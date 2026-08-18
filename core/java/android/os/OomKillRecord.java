@@ -30,6 +30,7 @@ import com.android.internal.util.FrameworkStatsLog;
  * system/memory/libmeminfo/libmemevents/include/memevents/bpf_types.h
  * </pre>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public final class OomKillRecord {
     private long mTimeStampInMillis;

@@ -514,16 +514,27 @@ public class AssociationStore {
     public AssociationInfo getAssociationByAssociationToken(
             int userId, @Nullable UUID associationToken) {
         if (associationToken == null) {
+            Slog.w(TAG, "getAssociationByAssociationToken: associationToken is null for userId="
+                    + userId);
             return null;
         }
+        final String tokenStr = associationToken.toString();
+        final String tokenSuffix = tokenStr.length() >= 4
+                ? tokenStr.substring(tokenStr.length() - 4) : tokenStr;
+
         final List<AssociationInfo> associationsForUser = getAssociationsByUser(userId);
 
         for (AssociationInfo ai : associationsForUser) {
             if (isEqualConstantTime(associationToken, ai.getAssociationToken())) {
+                Slog.i(TAG, "getAssociationByAssociationToken: found match associationId=["
+                        + ai.getId() + "] for userId=" + userId
+                        + ", tokenSuffix=..." + tokenSuffix);
                 return ai;
             }
         }
 
+        Slog.i(TAG, "getAssociationByAssociationToken: found no match for userId=" + userId
+                + ", tokenSuffix=..." + tokenSuffix);
         return null;
     }
 

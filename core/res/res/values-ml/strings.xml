@@ -2188,7 +2188,7 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> ഇപ്പോൾ ലഭ്യമല്ല. <xliff:g id="APP_NAME_1">%2$s</xliff:g> ആണ് ഇത് മാനേജ് ചെയ്യുന്നത്."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"കൂടുതലറിയുക"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"ആപ്പ് പുനഃരാരംഭിക്കുക"</string>
-    <string name="app_lock_feature_label" msgid="5968670905558721666">"ആപ്പ് ലോക്ക് ചെയ്യൂ"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"ആപ്പ് ലോക്ക്"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"സ്‌ക്രീൻ ലോക്ക് ചേർക്കുക"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"നിങ്ങളുടെ സ്ക്രീൻ ലോക്ക് ഒരു പിൻ, പാറ്റേൺ അല്ലെങ്കിൽ പാസ്‌വേഡ് ആകാം. ഉപകരണം അൺലോക്ക് ചെയ്യാനും ലോക്ക് ചെയ്ത ആപ്പുകൾ ആക്‌സസ് ചെയ്യാനും നിങ്ങൾ ഇത് ഉപയോഗിക്കും."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"ആദ്യം ഒരു സ്ക്രീൻ ലോക്ക് ചേർക്കുക"</string>
@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ആപ്പ് താൽക്കാലികമായി നിർത്തി"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ഈ ഉപകരണത്തിൽ ഇന്ന് <xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിനുള്ള സമയ പരിധിയിൽ നിങ്ങൾ എത്തി. ഈ പരിധി നിങ്ങളുടെ രക്ഷിതാവാണ് സജ്ജീകരിച്ചത്, ഇത് നാളെ വീണ്ടും ആരംഭിക്കും."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ആപ്പ് പരിധികൾ കാണുക"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="APP_NAME">%2$s</xliff:g> എന്നതിന് <xliff:g id="TIME_LIMIT">%1$s</xliff:g> പരിധി സജ്ജീകരിച്ചു"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> ഉടൻ താൽക്കാലികമായി നിർത്തും"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> മിനിറ്റ് ശേഷിക്കുന്നു"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"മറ്റുള്ളവർക്ക് കാസ്റ്റ് ചെയ്യൂ"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> എന്നതിൽ നിന്ന് ഒട്ടിച്ചു"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> എന്നതിൽ നിന്ന് <xliff:g id="APP_NAME">%1$s</xliff:g> പേസ്റ്റ് ചെയ്തു"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"സ്റ്റോർ നില മാറ്റി"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"ഈ ആപ്പ് സ്റ്റോർ ഇപ്പോൾ Android-ൽ രജിസ്റ്റർ ചെയ്തിട്ടില്ല. "<a href="https://support.google.com/android">"കൂടുതലറിയുക"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ഓർമ്മിക്കുക"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"നിങ്ങളുടെ ഉപകരണത്തിൽ ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാനും മാനേജ് ചെയ്യാനും ഈ ആപ്പിന് അനുമതിയുണ്ട്."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"വിശ്വസനീയമല്ലാത്ത ഉറവിടങ്ങളിൽ നിന്നുള്ള ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യുന്നത് നിങ്ങളുടെ ഉപകരണത്തെയും ഡാറ്റയെയും അപകടത്തിലാക്കിയേക്കാം. "<annotation id="settings_link">"ക്രമീകരണത്തിൽ"</annotation>" നിങ്ങളുടെ മുൻഗണന അപ്ഡേറ്റ് ചെയ്യാം"</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"അടയ്ക്കുക"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ഇപ്പോൾ ഈ ആപ്പ് രജിസ്റ്റർ ചെയ്ത ആപ്പ് സ്റ്റോറാണ്"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ഈ ആപ്പ് സ്റ്റോർ Android-ൽ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്, നിങ്ങളുടെ ഉപകരണത്തിൽ ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാനും മാനേജ് ചെയ്യാനും ഇതിന് കഴിയും"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ആപ്പുകളുടെ റിവ്യൂകൾ, ഡൗൺലോഡുകൾ, അപ്ഡേറ്റുകൾ എന്നിവ മാനേജ് ചെയ്യുന്നത് ഡെവലപ്പർ ആയ %1$s ആണ്."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ആപ്പുകളുടെ റിവ്യൂകൾ, ഡൗൺലോഡുകൾ, അപ്ഡേറ്റുകൾ എന്നിവ മാനേജ് ചെയ്യുന്നത് ഡെവലപ്പർ ആണ്."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"രജിസ്റ്റർ ചെയ്ത ആപ്പ് സ്റ്റോറുകളെ കുറിച്ച് "<a href="https://support.google.com/android">"കൂടുതലറിയുക"</a></string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"സ്റ്റോർ നിബന്ധനകളും നയങ്ങളും പിന്തുണയും കാണുക"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"മനസ്സിലായി"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"സുരക്ഷയും സ്വകാര്യതയും"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"സ്‌മാർട്ട് അസിസ്റ്റൻസ് ഡാറ്റ"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"സ്‌മാർട്ട് അസിസ്റ്റൻസ് ഓണാണ്, നിർദ്ദേശങ്ങൾക്കായി നിങ്ങളുടെ ആപ്പുകളിൽ നിന്നുള്ള ഡാറ്റ <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> എന്നതുമായി പങ്കിടുന്നു"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"വീണ്ടും കാണിക്കരുത്"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

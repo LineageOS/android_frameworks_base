@@ -32,9 +32,6 @@ interface AgentIconInteractor {
     /** State for the SceneTransitionLayout of the agent icon. */
     val stlState: HoistedSceneTransitionLayoutState
 
-    /** Whether the agent icon is currently showing a whisper. */
-    val isAgentWhispering: Boolean
-
     /**
      * Whether the feature is supported by this device and build. This is not expected to change
      * during runtime.

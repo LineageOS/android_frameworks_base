@@ -40,7 +40,7 @@ public class HeadsetProfile implements LocalBluetoothProfile {
     private static final String TAG = "HeadsetProfile";
 
     private BluetoothHeadset mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
     private final LocalBluetoothProfileManager mProfileManager;
@@ -78,8 +78,8 @@ public class HeadsetProfile implements LocalBluetoothProfile {
         }
 
         public void onServiceDisconnected(int profile) {
-            mProfileManager.callServiceDisconnectedListeners();
             mIsProfileReady = false;
+            mProfileManager.callServiceDisconnectedListeners();
         }
     }
 

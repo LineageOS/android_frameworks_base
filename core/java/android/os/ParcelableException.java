@@ -34,6 +34,7 @@ import java.io.IOException;
  * call {@link #maybeRethrow(Class)} for all expected exception types.
  * </ul>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public final class ParcelableException extends RuntimeException implements Parcelable {
     public ParcelableException(Throwable t) {

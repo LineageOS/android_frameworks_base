@@ -20,12 +20,9 @@
     <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; 앱에서 &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;에 액세스하도록 허용하시겠습니까?"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"이 <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>에서 <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> 기능을 사용 설정하고 <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>을(를) 근처에 두세요."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"기기를 찾을 수 없습니다. 나중에 다시 시도해 주세요."</string>
-    <!-- no translation found for discovery_bluetooth (6829463461977970286) -->
-    <skip />
-    <!-- no translation found for discovery_wifi (203079717036368373) -->
-    <skip />
-    <!-- no translation found for discovery_mixed (5090043863840050277) -->
-    <skip />
+    <string name="discovery_bluetooth" msgid="6829463461977970286">"블루투스 및 위치"</string>
+    <string name="discovery_wifi" msgid="203079717036368373">"Wi-Fi 및 위치"</string>
+    <string name="discovery_mixed" msgid="5090043863840050277">"블루투스, Wi-Fi, 위치"</string>
     <string name="profile_name_watch" msgid="8908790865722968970">"워치"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"내 워치"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;에서 관리할 기기 선택"</string>

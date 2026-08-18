@@ -58,6 +58,7 @@ import android.os.Binder;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.util.proto.ProtoOutputStream;
+import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.InsetsFrameProvider;
 import android.view.InsetsSource;
@@ -663,7 +664,7 @@ public class DisplayPolicyTests extends WindowTestsBase {
     }
 
     @Test
-    public void testShouldBeHiddenByKeyguard_ImeLayeringTarget_CannotShowWhenLocked() {
+    public void testShouldImeBeHiddenByKeyguard_ImeLayeringTarget_CannotShowWhenLocked() {
         ((TestWindowManagerPolicy) mWm.mPolicy).mKeyguardShowingAndNotOccluded = true;
 
         final WindowState imeWindow = createInputMethodWindow(true, true, false);
@@ -679,11 +680,11 @@ public class DisplayPolicyTests extends WindowTestsBase {
 
         final DisplayPolicy displayPolicy = mDisplayContent.getDisplayPolicy();
 
-        assertTrue(displayPolicy.shouldBeHiddenByKeyguard(imeWindow, appWindow));
+        assertTrue(displayPolicy.shouldImeBeHiddenByKeyguard(imeWindow, appWindow));
     }
 
     @Test
-    public void testShouldBeHiddenByKeyguard_ImeLayeringTarget_CanShowWhenLocked() {
+    public void testShouldImeBeHiddenByKeyguard_ImeLayeringTarget_CanShowWhenLocked() {
         ((TestWindowManagerPolicy) mWm.mPolicy).mKeyguardShowingAndNotOccluded = true;
 
         final WindowState imeWindow = createInputMethodWindow(true, true, false);
@@ -699,6 +700,66 @@ public class DisplayPolicyTests extends WindowTestsBase {
 
         final DisplayPolicy displayPolicy = mDisplayContent.getDisplayPolicy();
 
-        assertFalse(displayPolicy.shouldBeHiddenByKeyguard(imeWindow, appWindow));
+        assertFalse(displayPolicy.shouldImeBeHiddenByKeyguard(imeWindow, appWindow));
+    }
+
+    @Test
+    public void testShouldImeBeHiddenByKeyguard_secondaryDisplay_defaultUser() {
+        ((TestWindowManagerPolicy) mWm.mPolicy).mKeyguardShowingAndNotOccluded = true;
+
+        final DisplayContent secondaryDisplay = createNewDisplay();
+        final WindowState imeWindow = createInputMethodWindow(true, true, false);
+        secondaryDisplay.setImeWindow(imeWindow);
+
+        doReturn(Display.DEFAULT_DISPLAY).when(mWm.mUmInternal)
+                .getMainDisplayAssignedToUser(imeWindow.mShowUserId);
+
+        final DisplayPolicy secondaryPolicy = secondaryDisplay.getDisplayPolicy();
+
+        assertTrue(secondaryPolicy.shouldImeBeHiddenByKeyguard(imeWindow, null));
+    }
+
+    @Test
+    public void testShouldImeBeHiddenByKeyguard_secondaryDisplay_secondaryUser() {
+        ((TestWindowManagerPolicy) mWm.mPolicy).mKeyguardShowingAndNotOccluded = true;
+
+        final DisplayContent secondaryDisplay = createNewDisplay();
+        final WindowState imeWindow = createInputMethodWindow(true, true, false);
+        secondaryDisplay.setImeWindow(imeWindow);
+
+        doReturn(secondaryDisplay.getDisplayId()).when(mWm.mUmInternal)
+                .getMainDisplayAssignedToUser(imeWindow.mShowUserId);
+
+        final DisplayPolicy secondaryPolicy = secondaryDisplay.getDisplayPolicy();
+
+        assertFalse(secondaryPolicy.shouldImeBeHiddenByKeyguard(imeWindow, null));
+    }
+
+    @Test
+    public void testShouldWindowBeHiddenByKeyguard_keyguardShowing() {
+        final WindowState win = createApplicationWindow();
+        final DisplayPolicy displayPolicy = mDisplayContent.getDisplayPolicy();
+
+        ((TestWindowManagerPolicy) mWm.mPolicy).mKeyguardShowingAndNotOccluded = false;
+        assertFalse(displayPolicy.shouldWindowBeHiddenByKeyguard(win));
+
+        ((TestWindowManagerPolicy) mWm.mPolicy).mKeyguardShowingAndNotOccluded = true;
+        assertTrue(displayPolicy.shouldWindowBeHiddenByKeyguard(win));
+    }
+
+    @Test
+    public void testShouldWindowBeHiddenByKeyguard_keyguardOccluded() {
+        ((TestWindowManagerPolicy) mWm.mPolicy).mKeyguardShowingAndNotOccluded = true;
+        spyOn(mWm.mPolicy);
+        doReturn(true).when(mWm.mPolicy).isKeyguardOccluded();
+
+        final WindowState win = createApplicationWindow();
+        final DisplayPolicy displayPolicy = mDisplayContent.getDisplayPolicy();
+
+        win.mAttrs.flags |= FLAG_SHOW_WHEN_LOCKED;
+        assertFalse(displayPolicy.shouldWindowBeHiddenByKeyguard(win));
+
+        win.mAttrs.flags &= ~FLAG_SHOW_WHEN_LOCKED;
+        assertTrue(displayPolicy.shouldWindowBeHiddenByKeyguard(win));
     }
 }

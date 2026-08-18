@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"அனுமதி தேவை"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"நிறுவல் தடுக்கப்பட்டது"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"ஆப்ஸை நிறுவ &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; ஆதாரத்தை அனுமதிக்கவா?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"ஆப்ஸ் தயாராகிறது…"</string>
     <string name="title_install" msgid="6806728682404990326">"இந்த ஆப்ஸை நிறுவவா?"</string>
     <string name="title_installing" msgid="3738380766257176010">"நிறுவுகிறது…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"இந்த ஆப்ஸ்டோர் Android உடன் பதிவுசெய்யப்பட்டுள்ளது"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"இந்த ஸ்டோரை நிறுவுவது உங்கள் சாதனத்தில் ஆப்ஸை நிறுவவும் நிர்வகிக்கவும் அதை அனுமதிக்கும்"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ஆப்ஸ் தொடர்பான கருத்துகள், பதிவிறக்கங்கள், புதுப்பிப்புகள் ஆகியவற்றை டெவெலப்பர் <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> நிர்வகிக்கிறார்"</string>
-    <string name="store_information" msgid="4195243014491461386">"ஸ்டோர் தகவல்கள்"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"ஸ்டோர் விதிமுறைகள், கொள்கைகள் &amp; உதவி"</string>
-    <string name="learn_more" msgid="6186130161634565700">"மேலும் அறிக"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"ஸ்டோர் நிறுவப்பட்டது"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"ஸ்டோர் புதுப்பிக்கப்பட்டது"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"பொதுவாக இந்த ஆப்ஸ் &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; இல் இருந்து புதுப்பிப்புகளைப் பெறும். வேறு உரிமையாளர் மூலம் புதுப்பித்தால் எதிர்காலத்தில் டேப்லெட்டில் இடம்பெற்றுள்ள எந்த உரிமையாளரிடம் இருந்தும் புதுப்பிப்புகளைப் பெறக்கூடும். ஆப்ஸ் செயல்பாடுகள் மாறுபடக்கூடும்."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"உங்கள் பாதுகாப்புக்காக, இந்த ஆதாரத்திலிருந்து அறியப்படாத ஆப்ஸை டிவியில் நிறுவ தற்போது அனுமதியில்லை. இதை அமைப்புகளில் மாற்றலாம்."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"உங்கள் பாதுகாப்புக்காக, இந்த ஆதாரத்திலிருந்து அறியப்படாத ஆப்ஸை வாட்ச்சில் நிறுவ தற்போது அனுமதியில்லை. இதை அமைப்புகளில் மாற்றலாம்."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"உங்கள் பாதுகாப்புக்காக, இந்த ஆதாரத்திலிருந்து அறியப்படாத ஆப்ஸை மொபைலில் நிறுவ தற்போது அனுமதியில்லை. இதை அமைப்புகளில் மாற்றலாம்."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"இந்த ஆதாரத்தில் இருந்து ஆப்ஸை நிறுவும் வகையில் உங்கள் சாதனம் தற்போது உள்ளமைக்கப்படவில்லை. ஆப்ஸை நிறுவ இந்த ஆதாரத்தை அனுமதிப்பது உங்கள் சாதனத்திற்கும் தரவிற்கும் ஆபத்தை ஏற்படுத்தக்கூடும். <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> பகுதியில் இந்த அனுமதியை நீங்கள் கட்டுப்படுத்தலாம்."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"இந்த ஆதாரத்தில் இருந்து ஆப்ஸை நிறுவும் வகையில் உங்கள் டிவி தற்போது உள்ளமைக்கப்படவில்லை. ஆப்ஸை நிறுவ இந்த ஆதாரத்தை அனுமதிப்பது உங்கள் சாதனத்திற்கும் தரவிற்கும் ஆபத்தை ஏற்படுத்தக்கூடும். <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> பகுதியில் இந்த அனுமதியை நீங்கள் கட்டுப்படுத்தலாம்."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"இந்த ஆதாரத்தில் இருந்து ஆப்ஸை நிறுவும் வகையில் உங்கள் வாட்ச் தற்போது உள்ளமைக்கப்படவில்லை. ஆப்ஸை நிறுவ இந்த ஆதாரத்தை அனுமதிப்பது உங்கள் சாதனத்திற்கும் தரவிற்கும் ஆபத்தை ஏற்படுத்தக்கூடும். <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> பகுதியில் இந்த அனுமதியை நீங்கள் கட்டுப்படுத்தலாம்."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"இந்த ஆதாரத்தில் இருந்து ஆப்ஸை நிறுவும் வகையில் உங்கள் டேப்லெட் தற்போது உள்ளமைக்கப்படவில்லை. ஆப்ஸை நிறுவ இந்த ஆதாரத்தை அனுமதிப்பது உங்கள் சாதனத்திற்கும் தரவிற்கும் ஆபத்தை ஏற்படுத்தக்கூடும். <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> பகுதியில் இந்த அனுமதியை நீங்கள் கட்டுப்படுத்தலாம்."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"அறியப்படாத ஆப்ஸால் உங்கள் மொபைலும் தனிப்பட்ட தரவும் அதிகப் பாதிப்புக்கு உள்ளாகலாம். இந்த ஆப்ஸை நிறுவுவதன் மூலம், அதைப் பயன்படுத்தும்போது உங்கள் மொபைலுக்குப் பாதிப்பு ஏற்பட்டாலோ தரவை இழந்தாலோ அதற்கு நீங்கள்தான் பொறுப்பாவீர்கள் என்பதை ஏற்கிறீர்கள்."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"அறியப்படாத ஆப்ஸால் உங்கள் டேப்லெட்டும் தனிப்பட்ட தரவும் அதிகப் பாதிப்புக்கு உள்ளாகலாம். இந்த ஆப்ஸை நிறுவுவதன் மூலம், அதைப் பயன்படுத்தும்போது உங்கள் டேப்லெட்டுக்குப் பாதிப்பு ஏற்பட்டாலோ தரவை இழந்தாலோ அதற்கு நீங்கள்தான் பொறுப்பாவீர்கள் என்பதை ஏற்கிறீர்கள்."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"அறியப்படாத ஆப்ஸால் உங்கள் டிவியும் தனிப்பட்ட தரவும் அதிகப் பாதிப்புக்கு உள்ளாகலாம். இந்த ஆப்ஸை நிறுவுவதன் மூலம், அதைப் பயன்படுத்தும்போது உங்கள் டிவிக்குப் பாதிப்பு ஏற்பட்டாலோ தரவை இழந்தாலோ அதற்கு நீங்கள்தான் பொறுப்பாவீர்கள் என்பதை ஏற்கிறீர்கள்."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"மீட்டெடு"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"புதுப்பிப்புகளை நிறுவல் நீக்கு"</string>
     <string name="button_settings" msgid="3837571366246132287">"அமைப்புகள்"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"அமைப்புகள்"</string>
     <string name="button_retry" msgid="6736082260813816198">"மீண்டும் முயல்க"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"எப்போதும் அனுமதி"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"இப்போது மட்டும்"</string>

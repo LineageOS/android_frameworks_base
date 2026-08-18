@@ -68,15 +68,7 @@ class GestureDetectionStateTest : SysuiTestCase() {
         val testCase = GestureDetectionTestUtils.commonTestCaseFastSineX
         detector.reset()
         val triggered = GestureDetectionTestUtils.simulateMovementOnDetector(detector, testCase)
-        assertFalse("Expected NEGATIVE: High frequency sine", triggered)
-    }
-
-    @Test
-    fun med_freq_sine() {
-        val testCase = GestureDetectionTestUtils.commonTestCaseMediumSineX
-        detector.reset()
-        val triggered = GestureDetectionTestUtils.simulateMovementOnDetector(detector, testCase)
-        assertFalse("Expected NEGATIVE: Medium frequency sine insufficient amplitude", triggered)
+        assertTrue("Expected POSITIVE: High frequency sine", triggered)
     }
 
     @Test
@@ -111,7 +103,7 @@ class GestureDetectionStateTest : SysuiTestCase() {
         assertFalse("Expected NEGATIVE: Slow back and forth", triggered)
     }
 
-    // --- V3 Specific Frequency Tests ---
+    // --- Frequency Tests ---
 
     @Test
     fun v3_just_right() {
@@ -136,29 +128,8 @@ class GestureDetectionStateTest : SysuiTestCase() {
     }
 
     @Test
-    fun v3_too_fast() {
-        // 15Hz -> half period = 33.3ms < 45ms. Should be rejected by frequency gate.
-        val points =
-            GestureDetectionTestUtils.generateSineWaveDiagonal(
-                amplitude = 200f,
-                frequency = 15.0,
-                durationMs = 2000,
-                timeStepMs = 15,
-            )
-        detector.reset()
-        val triggered =
-            GestureDetectionTestUtils.simulateMovementOnDetector(
-                detector,
-                points,
-                timeStepMs = 15L,
-                density = 2.0f,
-            )
-        assertFalse("Expected NEGATIVE: Too fast frequency (15Hz) should be rejected", triggered)
-    }
-
-    @Test
     fun v3_too_slow() {
-        // 0.5Hz -> half period = 1000ms > 500ms. Should be rejected by frequency gate.
+        // 0.5Hz -> half period = 1000ms. Should be rejected by exponential decay timescale.
         val points =
             GestureDetectionTestUtils.generateSineWaveDiagonal(
                 amplitude = 200f,
@@ -206,195 +177,181 @@ class GestureDetectionStateTest : SysuiTestCase() {
         )
     }
 
-    // --- White Box Tests ---
-
-    // Test Pattern: Two points separated by 10ms.
-    // Expected Behaviour: EMA correctly blends positions.
     @org.junit.Test
-    fun addSample_appliesEmaCorrectly() {
-        val density = 1.0f
-        // Initial sample (Initializes budget and EMA, but no evaluation yet)
-        detector.addSample(CursorPosition(100f, 100f, 0), 0L, density)
-        assertTrue(detector.emaInitialized)
-        org.junit.Assert.assertEquals(100f, detector.emaLastX, 0.001f)
-        org.junit.Assert.assertEquals(100f, detector.emaLastY, 0.001f)
-
-        // Second sample after 17ms (enough to trigger EVAL_INTERVAL_MS = 16.67ms)
-        // Interpolation will be 100% at this tick.
-        // EMA_TAU_MS = 10.0f
-        // alpha = 1 - exp(-16.666/10) = 1 - exp(-1.666) = 0.811
-        // New X = (1 - 0.811) * 100 + 0.811 * 200 = 18.9 + 162.2 = 181.1
-        detector.addSample(CursorPosition(200f, 200f, 0), 17L, density)
-        org.junit.Assert.assertEquals(
-            181.1f,
-            detector.emaLastX,
-            0.5f,
-        ) // Relax tolerance due to float arithmetic
-        org.junit.Assert.assertEquals(181.1f, detector.emaLastY, 0.5f)
-    }
-
-    @org.junit.Test
-    fun addSample_syntheticClock_burstProcessing() {
-        val density = 1.0f
+    fun straight_line_motion_doesNotTrigger() {
         detector.reset()
-        // Initial sample
-        detector.addSample(CursorPosition(0f, 0f, 0), 0L, density)
-        // Second sample with large delay (50ms)
-        // EVAL_INTERVAL_MS = 16.67f
-        // Budget = 50ms
-        // Tick 1 at 16ms
-        // Tick 2 at 32ms
-        // Budget remains 16.66ms < 16.67ms
-        detector.addSample(CursorPosition(100f, 100f, 0), 50L, density)
-        // We expect 2 synthetic ticks to have been executed.
-        // pcaWindow should have 2 elements.
-        org.junit.Assert.assertEquals(2, detector.pcaWindow.size)
-    }
-
-    @org.junit.Test
-    fun addSample_syntheticClock_fastBursts() {
-        val density = 1.0f
-        detector.reset()
-        // Initial sample
-        detector.addSample(CursorPosition(0f, 0f, 0), 0L, density)
-        // Samples arriving faster than EVAL_INTERVAL_MS (16.67ms)
-        detector.addSample(CursorPosition(10f, 10f, 0), 5L, density) // dt=5, budget=5. No tick.
-        org.junit.Assert.assertEquals(0, detector.pcaWindow.size)
-        detector.addSample(CursorPosition(20f, 20f, 0), 10L, density) // dt=5, budget=10. No tick.
-        org.junit.Assert.assertEquals(0, detector.pcaWindow.size)
-        detector.addSample(CursorPosition(30f, 30f, 0), 15L, density) // dt=5, budget=15. No tick.
-        org.junit.Assert.assertEquals(0, detector.pcaWindow.size)
-        detector.addSample(CursorPosition(40f, 40f, 0), 20L, density) // dt=5, budget=20. Tick!
-        // Budget 20 >= 16.67. One tick executed.
-        // Budget becomes 3.33.
-        org.junit.Assert.assertEquals(1, detector.pcaWindow.size)
-    }
-
-    @org.junit.Test
-    fun addSample_syntheticClock_interpolation() {
-        val density = 1.0f
-        detector.reset()
-        // Initial sample
-        detector.addSample(CursorPosition(0f, 0f, 0), 0L, density)
-        // Second sample with large delay (50ms) to trigger multiple ticks
-        detector.addSample(CursorPosition(100f, 100f, 0), 50L, density)
-        // Tick 1 at 16ms. Interpolation t = 16/50 = 0.32
-        // InterpPos = (32, 32)
-        // Tick 2 at 32ms. Interpolation t = 32/50 = 0.64
-        // InterpPos = (64, 64)
-        // We can check the values in pcaWindow.
-        // Note: They are filtered by EMA, so they won't be exactly 32 or 64.
-        // But we can check they are increasing and between 0 and 100.
-        val p1 = detector.pcaWindow[0]
-        val p2 = detector.pcaWindow[1]
-        assertTrue(p1.x > 0f && p1.x < 100f)
-        assertTrue(p1.y > 0f && p1.y < 100f)
-        assertTrue(p2.x > p1.x && p2.x < 100f)
-        assertTrue(p2.y > p1.y && p2.y < 100f)
-    }
-
-    @org.junit.Test
-    fun addSample_inCooldownState_skipsHeavyMathButKeepsWarm() {
-        val density = 1.0f
-        detector.reset()
-        // Initial sample (Initializes budget and EMA, but not lastEvalTimeMs yet)
-        detector.addSample(CursorPosition(0f, 0f, 0), 0L, density)
-        // Second sample at 16.67ms to trigger first evaluateSample and initialize lastEvalTimeMs
-        detector.addSample(CursorPosition(10f, 10f, 0), 17L, density)
-        // Manually set bucket score to verify it drains but doesn't payout
-        detector.bucketScore = 50.0f
-        // Send a sample with inCooldownState = true
-        // EVAL_INTERVAL_MS = 16.67f. Send at 34ms to trigger one tick.
+        // Fast move across the screen in a straight line (500 DIPs)
+        val points = mutableListOf<Pair<Float, Float>>()
+        for (i in 0..20) {
+            points.add(Pair(i * 25f, 100f))
+        }
         val triggered =
-            detector.addSample(CursorPosition(100f, 100f, 0), 34L, density, inCooldownState = true)
-
-        // Should NOT trigger
-        assertFalse(triggered)
-        // Buffer should still be updated (warm)
-        // 1 priming + 1 cooldown = 2 samples total in window now
-        org.junit.Assert.assertEquals(2, detector.pcaWindow.size)
-        // Bucket score should have drained slightly, but definitely not spiked up
-        // With inCooldownState = true, heavy math is skipped so no payout is added.
-        assertTrue(
-            "Bucket score should drain or stay same, but was ${detector.bucketScore}",
-            detector.bucketScore < 50.0f,
+            GestureDetectionTestUtils.simulateMovementOnDetector(
+                detector,
+                points,
+                timeStepMs = 15L,
+                density = 1.0f,
+            )
+        assertFalse("Expected NEGATIVE: Straight line motion should not trigger", triggered)
+        org.junit.Assert.assertEquals(
+            "Straight line should accumulate ~0 degrees",
+            0f,
+            detector.smoothedAngle,
+            1.0f,
         )
     }
 
-    // Test Pattern: Stationary cursor after custom score injection.
-    // Expected Behaviour: Score decays towards zero.
-    @org.junit.Test
-    fun addSample_leakyBucketDecay() {
-        val density = 1.0f
-        // Boot the detector
-        detector.addSample(CursorPosition(100f, 100f, 0), 0L, density)
-        detector.addSample(CursorPosition(100f, 100f, 0), 15L, density)
-
-        // Manually set score and streak
-        detector.bucketScore = 50.0f
-        detector.currentNonContributingStreak = 0
-
-        // Advance time without movement to trigger decay.
-        // Streak acceleration will kick in, causing fast decay.
-        for (i in 2..28) {
-            detector.addSample(CursorPosition(100f, 100f, 0), i * 15L, density)
-        }
-
-        // Score should decay to a small value.
-        org.junit.Assert.assertTrue(
-            "Score should decay to a small value",
-            detector.bucketScore < 1.0f,
-        )
-    }
+    // --- V4 Turning Angle Tests ---
 
     @org.junit.Test
-    fun addSample_incrementalPcaMatchesManual() {
+    fun addSample_sharp180DegreeTurn_accumulatesTurningAngle() {
         val density = 1.0f
         detector.reset()
 
-        // Generate some synthetic movement
-        val points =
-            GestureDetectionTestUtils.generateSineWaveDiagonal(
-                amplitude = 100f,
-                frequency = 5.0,
-                durationMs = 1000,
-                timeStepMs = 15,
-            )
+        // P0: Start at (0, 0) at t=0
+        detector.addSample(CursorPosition(0f, 0f, 0), 0L, density)
+        // P1: Move to (100, 0) at t=15ms (travels 100 DIPs > 20 DIP min length scale)
+        detector.addSample(CursorPosition(100f, 0f, 0), 15L, density)
+        org.junit.Assert.assertEquals(
+            0f,
+            detector.smoothedAngle,
+            0.01f,
+        ) // Need at least 2 segments for an angle
 
-        // Simulate movement and check invariants after each sample
-        var timestamp = 0L
-        for (p in points) {
-            detector.addSample(CursorPosition(p.first, p.second, 0), timestamp, density)
-            timestamp += 15L
+        // P2: Reverse back to (0, 0) at t=30ms (180-degree turn)
+        detector.addSample(CursorPosition(0f, 0f, 0), 30L, density)
 
-            // Skip checking until we have at least one element
-            if (detector.pcaWindow.isEmpty()) continue
+        // Expected angle is ~180 degrees (with a tiny fraction decayed over 15ms)
+        assertTrue(
+            "Expected ~180 degrees accumulated, was ${detector.smoothedAngle}",
+            detector.smoothedAngle > 170.0f && detector.smoothedAngle <= 180.0f,
+        )
+    }
 
-            // Manual calculation
-            var manualSumX = 0.0
-            var manualSumY = 0.0
-            var manualSumXX = 0.0
-            var manualSumYY = 0.0
-            var manualSumXY = 0.0
+    @org.junit.Test
+    fun addSample_rightAngleTurn_accumulates90Degrees() {
+        val density = 1.0f
+        detector.reset()
 
-            for (point in detector.pcaWindow) {
-                val x = point.x.toDouble()
-                val y = point.y.toDouble()
-                manualSumX += x
-                manualSumY += y
-                manualSumXX += x * x
-                manualSumYY += y * y
-                manualSumXY += x * y
+        // P0: Start at (0, 0) at t=0
+        detector.addSample(CursorPosition(0f, 0f, 0), 0L, density)
+        // P1: Move right to (100, 0) at t=15ms
+        detector.addSample(CursorPosition(100f, 0f, 0), 15L, density)
+        // P2: Turn down to (100, 100) at t=30ms (90-degree turn)
+        detector.addSample(CursorPosition(100f, 100f, 0), 30L, density)
+
+        // Expected angle is ~90 degrees (with slight decay over 15ms)
+        assertTrue(
+            "Expected ~90 degrees accumulated, was ${detector.smoothedAngle}",
+            detector.smoothedAngle > 80.0f && detector.smoothedAngle <= 90.0f,
+        )
+    }
+
+    @org.junit.Test
+    fun addSample_belowMinLengthScale_doesNotFormWaypoints() {
+        val density = 1.0f
+        detector.reset()
+
+        // Send micro-movements of 5 DIPs (well below Level 2 min length scale of 25 DIPs)
+        detector.addSample(CursorPosition(0f, 0f, 0), 0L, density)
+        detector.addSample(CursorPosition(5f, 0f, 0), 10L, density)
+        detector.addSample(CursorPosition(0f, 0f, 0), 20L, density)
+        detector.addSample(CursorPosition(5f, 0f, 0), 30L, density)
+
+        assertFalse("Should not have formed second waypoint", detector.hasWaypointPrev2)
+        org.junit.Assert.assertEquals("Angle should remain 0", 0f, detector.smoothedAngle, 0.001f)
+    }
+
+    @org.junit.Test
+    fun addSample_idleGapAbove100ms_marksWaypointStale() {
+        val density = 1.0f
+        detector.reset()
+
+        // P0: Start at (0, 0) at t=0
+        detector.addSample(CursorPosition(0f, 0f, 0), 0L, density)
+        // P1: Move to (100, 0) at t=20ms (forms valid first segment)
+        detector.addSample(CursorPosition(100f, 0f, 0), 20L, density)
+        assertTrue(detector.hasWaypointPrev1)
+
+        // Idle pause: user stops moving for 200ms (> 100ms IDLE_THRESHOLD_MS)
+        // P2: Move back to (0, 0) at t=250ms
+        detector.addSample(CursorPosition(0f, 0f, 0), 250L, density)
+
+        // Because the gap was 230ms (>100ms), waypoint was stale and should NOT compute turn angle
+        org.junit.Assert.assertEquals(
+            "Stale movement after pause should not accumulate angle",
+            0f,
+            detector.smoothedAngle,
+            0.001f,
+        )
+    }
+
+    @org.junit.Test
+    fun addSample_inCooldownState_returnsFalseAndDoesNotTrigger() {
+        val density = 1.0f
+        detector.reset()
+
+        // Create enough 180-degree swings to exceed the threshold (> 900 deg)
+        var x = 0f
+        var t = 0L
+        var triggered = false
+
+        for (i in 0..10) {
+            x = if (i % 2 == 0) 0f else 100f
+            t += 20L
+            if (detector.addSample(CursorPosition(x, 0f, 0), t, density, inCooldownState = true)) {
+                triggered = true
             }
-
-            // Assert match
-            val delta = 0.001 // Small tolerance for floating point
-            org.junit.Assert.assertEquals("SumX mismatch", manualSumX, detector.pcaSumX, delta)
-            org.junit.Assert.assertEquals("SumY mismatch", manualSumY, detector.pcaSumY, delta)
-            org.junit.Assert.assertEquals("SumXX mismatch", manualSumXX, detector.pcaSumXX, delta)
-            org.junit.Assert.assertEquals("SumYY mismatch", manualSumYY, detector.pcaSumYY, delta)
-            org.junit.Assert.assertEquals("SumXY mismatch", manualSumXY, detector.pcaSumXY, delta)
         }
+
+        assertFalse("Must strictly return false while inCooldownState = true", triggered)
+    }
+
+    @org.junit.Test
+    fun addSample_exponentialDecay_reducesAccumulatedAngle() {
+        val density = 1.0f
+        detector.reset()
+
+        // Create a 180-degree turn at t=0..30ms
+        detector.addSample(CursorPosition(0f, 0f, 0), 0L, density)
+        detector.addSample(CursorPosition(100f, 0f, 0), 15L, density)
+        detector.addSample(CursorPosition(0f, 0f, 0), 30L, density)
+
+        val initialAngle = detector.smoothedAngle
+        assertTrue("Initial angle should be ~180", initialAngle > 170f)
+
+        // Advance time by 750ms (timescaleMs for Level 2) with stationary position
+        detector.addSample(CursorPosition(0f, 0f, 0), 780L, density)
+
+        // After 1 time constant (750ms), score should decay to approximately initialAngle * exp(-1)
+        // (~36.8%)
+        val expectedDecayedAngle = initialAngle * kotlin.math.exp(-1.0f)
+        org.junit.Assert.assertEquals(
+            "Angle should decay exponentially according to timescale",
+            expectedDecayedAngle,
+            detector.smoothedAngle,
+            2.0f,
+        )
+    }
+
+    @org.junit.Test
+    fun reset_clearsAllState() {
+        val density = 1.0f
+        // Add movement to build state
+        detector.addSample(CursorPosition(0f, 0f, 0), 0L, density)
+        detector.addSample(CursorPosition(100f, 0f, 0), 15L, density)
+        detector.addSample(CursorPosition(0f, 0f, 0), 30L, density)
+        assertTrue(detector.smoothedAngle > 0f)
+        assertTrue(detector.hasWaypointPrev1)
+        assertTrue(detector.hasWaypointPrev2)
+
+        // Reset
+        detector.reset()
+
+        org.junit.Assert.assertEquals(0f, detector.smoothedAngle, 0.001f)
+        assertFalse(detector.hasWaypointPrev1)
+        assertFalse(detector.hasWaypointPrev2)
+        org.junit.Assert.assertEquals(-1L, detector.lastSampleTimeMs)
     }
 
     // --- Edge Cases ---

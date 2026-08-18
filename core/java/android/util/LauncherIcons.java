@@ -32,6 +32,7 @@ import android.graphics.drawable.LayerDrawable;
 /**
  * Utility class to handle icon treatments (e.g., shadow generation) for the Launcher icons.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public final class LauncherIcons {
 

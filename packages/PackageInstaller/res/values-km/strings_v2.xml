@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"តម្រូវ​ឱ្យ​មាន​ការអនុញ្ញាត"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"បាន​ទប់ស្កាត់​ការ​ដំឡើង"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"អនុញ្ញាតឱ្យ &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; ដំឡើងកម្មវិធីឬ?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"កំពុងរៀបចំកម្មវិធី…"</string>
     <string name="title_install" msgid="6806728682404990326">"ដំឡើង​កម្មវិធី​នេះឬ?"</string>
     <string name="title_installing" msgid="3738380766257176010">"កំពុងដំឡើង…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"ហាងកម្មវិធីនេះត្រូវបានចុះឈ្មោះជាមួយ Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ការដំឡើងហាងនេះនឹងអនុញ្ញាតឱ្យហាងនេះដំឡើង និងគ្រប់គ្រងកម្មវិធីនៅលើឧបករណ៍របស់អ្នក"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ការវាយតម្លៃ ការទាញយក និងការដំឡើងកំណែកម្មវិធីត្រូវបានគ្រប់គ្រងដោយអ្នក​អភិវឌ្ឍន៍ <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <string name="store_information" msgid="4195243014491461386">"ព័ត៌មាន​អំពីហាង"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"លក្ខខណ្ឌ គោលការណ៍ និងជំនួយរបស់ហាង"</string>
-    <string name="learn_more" msgid="6186130161634565700">"ស្វែងយល់បន្ថែម"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"បានដំឡើងហាង"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"បានដំឡើងកំណែហាង"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ជាទូទៅ កម្មវិធីនេះទទួលបានកំណែថ្មីពី &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;។ តាមរយៈការដំឡើងកំណែដោយប្រើប្រភពផ្សេង អ្នកអាចទទួលបានកំណែថ្មីៗនាពេលអនាគតពីប្រភពណាក៏បាននៅលើថេប្លេតរបស់អ្នក។ មុខងារ​កម្មវិធីអាចមានការផ្លាស់ប្ដូរ។"</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"ដើម្បីសុវត្ថិភាពរបស់អ្នក បច្ចុប្បន្នទូរទស្សន៍របស់អ្នកមិនត្រូវបានអនុញ្ញាតឱ្យដំឡើងកម្មវិធីដែលមិនស្គាល់ពីប្រភពនេះទេ។ អ្នកអាច​ប្ដូរវាបាន​នៅក្នុងការ​កំណត់។"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"ដើម្បីសុវត្ថិភាពរបស់អ្នក បច្ចុប្បន្ននាឡិការបស់អ្នកមិនត្រូវបានអនុញ្ញាតឱ្យដំឡើងកម្មវិធីដែលមិនស្គាល់ពីប្រភពនេះទេ។ អ្នកអាច​ប្ដូរវាបាន​នៅក្នុងការ​កំណត់។"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"ដើម្បីសុវត្ថិភាពរបស់អ្នក បច្ចុប្បន្នទូរសព្ទរបស់អ្នកមិនត្រូវបានអនុញ្ញាតឱ្យដំឡើងកម្មវិធីដែលមិនស្គាល់ពីប្រភពនេះទេ។ អ្នកអាច​ប្ដូរវាបាន​នៅក្នុងការ​កំណត់។"</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"បច្ចុប្បន្ន ឧបករណ៍របស់អ្នកមិនត្រូវបានកំណត់រចនាសម្ព័ន្ធឱ្យដំឡើងកម្មវិធីពីប្រភពនេះទេ។ ការអនុញ្ញាតឱ្យប្រភពនេះដំឡើងកម្មវិធីអាចធ្វើឱ្យឧបករណ៍ និងទិន្នន័យរបស់អ្នកប្រឈមនឹងហានិភ័យ។ អ្នកអាចគ្រប់គ្រងការអនុញ្ញាតនេះនៅក្នុង<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>។"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"បច្ចុប្បន្ន ទូរទស្សន៍របស់អ្នកមិនត្រូវបានកំណត់រចនាសម្ព័ន្ធឱ្យដំឡើងកម្មវិធីពីប្រភពនេះទេ។ ការអនុញ្ញាតឱ្យប្រភពនេះដំឡើងកម្មវិធីអាចធ្វើឱ្យឧបករណ៍ និងទិន្នន័យរបស់អ្នកប្រឈមនឹងហានិភ័យ។ អ្នកអាចគ្រប់គ្រងការអនុញ្ញាតនេះនៅក្នុង<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>។"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"បច្ចុប្បន្ន នាឡិការបស់អ្នកមិនត្រូវបានកំណត់រចនាសម្ព័ន្ធឱ្យដំឡើងកម្មវិធីពីប្រភពនេះទេ។ ការអនុញ្ញាតឱ្យប្រភពនេះដំឡើងកម្មវិធីអាចធ្វើឱ្យឧបករណ៍ និងទិន្នន័យរបស់អ្នកប្រឈមនឹងហានិភ័យ។ អ្នកអាចគ្រប់គ្រងការអនុញ្ញាតនេះនៅក្នុង<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>។"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"បច្ចុប្បន្ន ថេប្លេតរបស់អ្នកមិនត្រូវបានកំណត់រចនាសម្ព័ន្ធឱ្យដំឡើងកម្មវិធីពីប្រភពនេះទេ។ ការអនុញ្ញាតឱ្យប្រភពនេះដំឡើងកម្មវិធីអាចធ្វើឱ្យឧបករណ៍ និងទិន្នន័យរបស់អ្នកប្រឈមនឹងហានិភ័យ។ អ្នកអាចគ្រប់គ្រងការអនុញ្ញាតនេះនៅក្នុង<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>។"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"ទូរសព្ទ និងទិន្នន័យផ្ទាល់ខ្លួនរបស់អ្នកងាយនឹងរងគ្រោះពីការវាយប្រហារពីកម្មវិធីដែលមិនស្គាល់។ ប្រសិនបើដំឡើងកម្មវិធីនេះ មានន័យថាអ្នកទទួលខុសត្រូវលើការខូចខាតទាំងឡាយចំពោះទូរសព្ទ ឬការបាត់បង់ទិន្នន័យរបស់អ្នក ដែលអាចបណ្ដាលមកពីការប្រើប្រាស់កម្មវិធីនេះ។"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"ថេប្លេត និងទិន្នន័យផ្ទាល់ខ្លួនរបស់អ្នកងាយនឹងរងគ្រោះពីការវាយប្រហារពីកម្មវិធីដែលមិនស្គាល់។ ប្រសិនបើដំឡើងកម្មវិធីនេះ មានន័យថាអ្នកទទួលខុសត្រូវលើការខូចខាតទាំងឡាយចំពោះថេប្លេត ឬការបាត់បង់ទិន្នន័យរបស់អ្នក ដែលអាចបណ្ដាលមកពីការប្រើប្រាស់កម្មវិធីនេះ។"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"ទូរទស្សន៍ និងទិន្នន័យផ្ទាល់ខ្លួនរបស់អ្នកងាយនឹងរងគ្រោះពីការវាយប្រហារពីកម្មវិធីដែលមិនស្គាល់។ ប្រសិនបើដំឡើងកម្មវិធីនេះ មានន័យថាអ្នកទទួលខុសត្រូវលើការខូចខាតទាំងឡាយចំពោះទូរទស្សន៍ ឬការបាត់បង់ទិន្នន័យរបស់អ្នក ដែលអាចបណ្ដាលមកពីការប្រើប្រាស់កម្មវិធីនេះ។"</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"ស្ដារ"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"លុប​កំណែថ្មី"</string>
     <string name="button_settings" msgid="3837571366246132287">"ការកំណត់"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"ការកំណត់"</string>
     <string name="button_retry" msgid="6736082260813816198">"ព្យាយាមម្ដងទៀត"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"អនុញ្ញាត​ជានិច្ច"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"តែពេលនេះ​ប៉ុណ្ណោះ"</string>

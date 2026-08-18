@@ -87,7 +87,7 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
     private final CachedBluetoothDeviceManager mDeviceManager;
     private BluetoothLeBroadcastMetadata mBluetoothLeBroadcastMetadata;
     private BluetoothLeBroadcastMetadata.Builder mBuilder;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
     private Executor mExecutor;
     // Cached assistant callbacks being register before service is connected.
     private final Map<BluetoothLeBroadcastAssistant.Callback, Executor> mCachedCallbackExecutorMap =
@@ -148,12 +148,12 @@ public class LocalBluetoothLeBroadcastAssistant implements LocalBluetoothProfile
                     if (DEBUG) {
                         Log.d(TAG, "Bluetooth service disconnected");
                     }
-                    mProfileManager.callServiceDisconnectedListeners();
                     if (mIsProfileReady) {
                         mIsProfileReady = false;
                         unregisterServiceCallBack(mAssistantCallback);
                         mCachedCallbackExecutorMap.clear();
                     }
+                    mProfileManager.callServiceDisconnectedListeners();
                 }
             };
 

@@ -25,6 +25,7 @@ import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertNotNull;
 import static junit.framework.Assert.assertTrue;
+import static junit.framework.Assert.assertNull;
 
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -50,6 +51,7 @@ import android.text.method.TransformationMethod;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.contentcapture.FakeContentCaptureSession;
 import android.view.inputmethod.EditorInfo;
@@ -693,6 +695,119 @@ public class TextViewTest {
         public int getInputType() {
             mGetInputTypeCalled = true;
             return super.getInputType();
+        }
+    }
+
+    @Presubmit
+    @Test
+    @UiThreadTest
+    public void testEditorMethods_withoutSelectionController() {
+        EditText editText = new EditText(mActivity);
+        Editor editor = editText.getEditorForTesting();
+        assertNotNull(editor);
+
+        // Test hasSelectionController
+        assertFalse(editor.hasSelectionController());
+
+        // Test touchPositionIsInSelection
+        assertFalse(editor.touchPositionIsInSelection());
+
+        // Test selectCurrentWord
+        assertFalse(editor.selectCurrentWord());
+
+        // Test selectCurrentWordAndStartDrag
+        assertFalse(editor.selectCurrentWordAndStartDrag());
+    }
+
+    @Presubmit
+    @Test
+    @UiThreadTest
+    public void testStartActionMode_withoutSelectionController() {
+        EditText editText = new EditText(mActivity);
+        editText.setText("test");
+        editText.setSelection(0, 4);
+
+        ViewGroup content = mActivity.findViewById(android.R.id.content);
+        content.addView(editText);
+        try {
+            Editor editor = editText.getEditorForTesting();
+            assertNotNull(editor);
+            // Layout is null, so selection controller is not enabled
+            assertNull(editText.getLayout());
+            assertFalse(editor.hasSelectionController());
+
+            // This should not crash (NPE)
+            // 0 is Editor.TextActionMode.SELECTION
+            editor.startActionModeInternal(0);
+        } finally {
+            content.removeView(editText);
+        }
+    }
+
+    @Presubmit
+    @Test
+    @UiThreadTest
+    public void testEditorMethods_withSelectionController() {
+        EditText editText = new EditText(mActivity);
+        editText.setText("test");
+        editText.setSelection(0, 4);
+
+        ViewGroup content = mActivity.findViewById(android.R.id.content);
+        content.addView(editText);
+        try {
+            // Force layout to enable selection controller
+            editText.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            editText.layout(0, 0, 100, 100);
+
+            Editor editor = editText.getEditorForTesting();
+            assertNotNull(editor);
+            assertNotNull(editText.getLayout());
+            assertTrue(editor.hasSelectionController());
+
+            // Test touchPositionIsInSelection
+            assertFalse(editor.touchPositionIsInSelection());
+
+            // Test selectCurrentWord
+            editor.selectCurrentWord();
+
+            // Test selectCurrentWordAndStartDrag
+            editor.selectCurrentWordAndStartDrag();
+        } finally {
+            content.removeView(editText);
+        }
+    }
+
+    @Presubmit
+    @Test
+    @UiThreadTest
+    public void testStartActionMode_withSelectionController() {
+        EditText editText = new EditText(mActivity);
+        editText.setText("test");
+        editText.setSelection(0, 4);
+
+        ViewGroup content = mActivity.findViewById(android.R.id.content);
+        content.addView(editText);
+        try {
+            // Force layout to enable selection controller
+            editText.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            editText.layout(0, 0, 100, 100);
+
+            Editor editor = editText.getEditorForTesting();
+            assertNotNull(editor);
+            assertNotNull(editText.getLayout());
+            assertTrue(editor.hasSelectionController());
+
+            // 0 is Editor.TextActionMode.SELECTION
+            // First call: selectionController.mStartHandle is null, will trigger initHandles()
+            editor.startActionModeInternal(0);
+
+            // Stop action mode
+            editor.stopTextActionMode();
+
+            // Second call: selectionController.mStartHandle is now NOT null, will bypass initHandles()
+            editor.startActionModeInternal(0);
+        } finally {
+            content.removeView(editText);
         }
     }
 }

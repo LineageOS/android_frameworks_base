@@ -798,16 +798,18 @@ public class PackageManagerServiceTest {
             // Read initial state
             int initialVersion = buffer.getInt(0);
 
-            // Trigger invalidation by changing a component setting via Binder IPC
+            // Trigger invalidation by changing permission flags via Binder IPC
             mUiAutomation.adoptShellPermissionIdentity(
-                    Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE);
+                    Manifest.permission.GRANT_RUNTIME_PERMISSIONS);
             try {
-                mIPackageManager.setComponentEnabledSetting(
-                        new ComponentName(PACKAGE_NAME, "DummyClass"),
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED, 0,
-                        UserHandle.myUserId(), PACKAGE_NAME);
-            } catch (IllegalArgumentException e) {
-                // Expected if the component doesn't actually exist
+                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getContext()
+                        .getPackageManager().updatePermissionFlags(
+                                Manifest.permission.INTERNET, PACKAGE_NAME,
+                                PackageManager.FLAG_PERMISSION_USER_SET,
+                                PackageManager.FLAG_PERMISSION_USER_SET,
+                                android.os.Process.myUserHandle());
+            } catch (Exception e) {
+                // Expected if permission flag cannot be updated on this package
             }
 
             // Read next state

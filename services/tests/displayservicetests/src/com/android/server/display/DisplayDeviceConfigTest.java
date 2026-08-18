@@ -61,6 +61,8 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.R;
 import com.android.internal.display.BrightnessUtils;
+import com.android.server.display.config.AutoBrightnessConfigData;
+import com.android.server.display.config.DisplayConfigSourceReason;
 import com.android.server.display.config.DisplayDeviceConfigUtils;
 import com.android.server.display.config.HdrBrightnessData;
 import com.android.server.display.config.HighBrightnessModeData;
@@ -373,7 +375,7 @@ public final class DisplayDeviceConfigTest {
     @Test
     public void testConfigValuesFromConfigResource() {
         setupDisplayDeviceConfigFromConfigResourceFile();
-        verifyConfigValuesFromConfigResource();
+        verifyConfigValuesFromConfigResource(DisplayConfigSourceReason.REASON_NONE);
     }
 
     @Test
@@ -444,16 +446,8 @@ public final class DisplayDeviceConfigTest {
                 + "<displayConfiguration />\n");
 
         // We should fall back to the config resource
-        verifyConfigValuesFromConfigResource();
+        verifyConfigValuesFromConfigResource(DisplayConfigSourceReason.REASON_IDLE_MISSING);
 
-        assertEquals(3000, mDisplayDeviceConfig.getAutoBrightnessConfigData()
-                .debounceConfig().brightening());
-        assertEquals(4000, mDisplayDeviceConfig.getAutoBrightnessConfigData()
-                .debounceConfig().darkening());
-        assertEquals(3000, mDisplayDeviceConfig.getAutoBrightnessConfigData()
-                .debounceConfig().brighteningIdle());
-        assertEquals(4000, mDisplayDeviceConfig.getAutoBrightnessConfigData()
-                .debounceConfig().darkeningIdle());
     }
 
     @Test
@@ -782,7 +776,7 @@ public final class DisplayDeviceConfigTest {
         assertEquals(0.6f, data.maxBrightnessLimits.get(1200f), SMALL_DELTA);
     }
 
-    private void verifyConfigValuesFromConfigResource() {
+    private void verifyConfigValuesFromConfigResource(int extraIdleReason) {
         assertNull(mDisplayDeviceConfig.getName());
         assertArrayEquals(mDisplayDeviceConfig.getAutoBrightnessBrighteningLevelsNits(),
                 new float[]{2.0f, 200.0f, 600.0f}, ZERO_DELTA);
@@ -868,6 +862,34 @@ public final class DisplayDeviceConfigTest {
         assertEquals("", mDisplayDeviceConfig.getAmbientLightSensor().name);
         assertTrue(mDisplayDeviceConfig.isAutoBrightnessAvailable());
 
+        AutoBrightnessConfigData.LightDebounces debounces =
+                mDisplayDeviceConfig.getAutoBrightnessConfigData().debounceConfig();
+        int expectedReason = DisplayConfigSourceReason.SOURCE_GLOBAL_XML
+                | DisplayConfigSourceReason.REASON_DISPLAY_MISSING;
+
+        assertEquals(3000, debounces.brightening());
+        assertEquals(expectedReason, debounces.brighteningReason().flags());
+
+        assertEquals(4000, debounces.darkening());
+        assertEquals(expectedReason, debounces.darkeningReason().flags());
+
+        int expectedIdleReason = expectedReason | extraIdleReason;
+
+        assertEquals(3000, debounces.brighteningIdle());
+        assertEquals(expectedIdleReason, debounces.brighteningIdleReason().flags());
+
+        assertEquals(4000, debounces.darkeningIdle());
+        assertEquals(expectedIdleReason, debounces.darkeningIdleReason().flags());
+
+        AutoBrightnessConfigData.RampGammas gammas =
+                mDisplayDeviceConfig.getAutoBrightnessConfigData().gammasConfig();
+        assertTrue(Float.isNaN(gammas.brightening()));
+        int expectedGammasReason = DisplayConfigSourceReason.SOURCE_DEFAULT
+                | DisplayConfigSourceReason.REASON_DISPLAY_MISSING;
+        assertEquals(expectedGammasReason, gammas.brighteningReason().flags());
+        assertTrue(Float.isNaN(gammas.darkening()));
+        assertEquals(expectedGammasReason, gammas.darkeningReason().flags());
+
         assertEquals(brightnessIntToFloat(35),
                 mDisplayDeviceConfig.getBrightnessCapForWearBedtimeMode(), ZERO_DELTA);
         assertEquals(List.of(), mDisplayDeviceConfig
@@ -878,14 +900,54 @@ public final class DisplayDeviceConfigTest {
     public void testLightDebounceFromDisplayConfig() throws IOException {
         setupDisplayDeviceConfigFromDisplayConfigFile();
 
-        assertEquals(mDisplayDeviceConfig.getAutoBrightnessConfigData()
-                .debounceConfig().brightening(), 2000);
-        assertEquals(mDisplayDeviceConfig.getAutoBrightnessConfigData()
-                .debounceConfig().darkening(), 1000);
-        assertEquals(mDisplayDeviceConfig.getAutoBrightnessConfigData()
-                .debounceConfig().brighteningIdle(), 2500);
-        assertEquals(mDisplayDeviceConfig.getAutoBrightnessConfigData()
-                .debounceConfig().darkeningIdle(), 1500);
+        AutoBrightnessConfigData.LightDebounces debounces =
+                mDisplayDeviceConfig.getAutoBrightnessConfigData().debounceConfig();
+
+        int expectedReason = DisplayConfigSourceReason.SOURCE_DISPLAY_XML
+                | DisplayConfigSourceReason.REASON_NONE;
+
+        assertEquals(2000, debounces.brightening());
+        assertEquals(expectedReason, debounces.brighteningReason().flags());
+
+        assertEquals(1000, debounces.darkening());
+        assertEquals(expectedReason, debounces.darkeningReason().flags());
+
+        assertEquals(2500, debounces.brighteningIdle());
+        assertEquals(expectedReason, debounces.brighteningIdleReason().flags());
+
+        assertEquals(1500, debounces.darkeningIdle());
+        assertEquals(expectedReason, debounces.darkeningIdleReason().flags());
+    }
+
+    @Test
+    public void testAutoBrightnessConfigData_initFromDefaultValues() {
+        mDisplayDeviceConfig = DisplayDeviceConfig.create(mContext, /* useConfigXml= */ false);
+
+        AutoBrightnessConfigData.LightDebounces debounces =
+                mDisplayDeviceConfig.getAutoBrightnessConfigData().debounceConfig();
+
+        int expectedReason = DisplayConfigSourceReason.SOURCE_DEFAULT
+                | DisplayConfigSourceReason.REASON_DISPLAY_MISSING
+                | DisplayConfigSourceReason.REASON_GLOBAL_MISSING;
+
+        assertEquals(-1L, debounces.brightening());
+        assertEquals(expectedReason, debounces.brighteningReason().flags());
+
+        assertEquals(-1L, debounces.darkening());
+        assertEquals(expectedReason, debounces.darkeningReason().flags());
+
+        assertEquals(-1L, debounces.brighteningIdle());
+        assertEquals(expectedReason, debounces.brighteningIdleReason().flags());
+
+        assertEquals(-1L, debounces.darkeningIdle());
+        assertEquals(expectedReason, debounces.darkeningIdleReason().flags());
+
+        AutoBrightnessConfigData.RampGammas gammas =
+                mDisplayDeviceConfig.getAutoBrightnessConfigData().gammasConfig();
+        assertTrue(Float.isNaN(gammas.brightening()));
+        assertEquals(expectedReason, gammas.brighteningReason().flags());
+        assertTrue(Float.isNaN(gammas.darkening()));
+        assertEquals(expectedReason, gammas.darkeningReason().flags());
     }
 
     @Test
@@ -2228,10 +2290,17 @@ public final class DisplayDeviceConfigTest {
     public void testAutoBrightnessGammaAndRampLimits() throws IOException {
         setupDisplayDeviceConfigFromDisplayConfigFile();
 
-        assertEquals(2.0f, mDisplayDeviceConfig.getAutoBrightnessConfigData()
-                .gammasConfig().brightening(), ZERO_DELTA);
-        assertEquals(3.0f, mDisplayDeviceConfig.getAutoBrightnessConfigData()
-                .gammasConfig().darkening(), ZERO_DELTA);
+        AutoBrightnessConfigData.RampGammas gammas =
+                mDisplayDeviceConfig.getAutoBrightnessConfigData().gammasConfig();
+
+        int expectedReason = DisplayConfigSourceReason.SOURCE_DISPLAY_XML
+                | DisplayConfigSourceReason.REASON_NONE;
+
+        assertEquals(2.0f, gammas.brightening(), ZERO_DELTA);
+        assertEquals(expectedReason, gammas.brighteningReason().flags());
+
+        assertEquals(3.0f, gammas.darkening(), ZERO_DELTA);
+        assertEquals(expectedReason, gammas.darkeningReason().flags());
 
         Spline luxDeltaToRampIncreaseMaxMillis =
                 mDisplayDeviceConfig.getLuxDeltaToRampIncreaseMaxMillis();

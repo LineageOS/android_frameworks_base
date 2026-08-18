@@ -21,6 +21,7 @@ import android.annotation.NonNull;
  * Base exception thrown when an app tries to start a foreground {@link Service}
  * without a valid type.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class ForegroundServiceTypeException extends ServiceStartNotAllowedException {
     /**
      * Constructor.

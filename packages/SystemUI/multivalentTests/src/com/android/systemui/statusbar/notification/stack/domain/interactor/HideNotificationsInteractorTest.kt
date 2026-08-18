@@ -26,11 +26,12 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.ui.data.repository.ConfigurationRepositoryImpl
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractorImpl
 import com.android.systemui.coroutines.collectValues
-import com.android.systemui.power.data.repository.FakePowerRepository
-import com.android.systemui.power.domain.interactor.PowerInteractor
+import com.android.systemui.power.data.repository.powerRepository
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.power.shared.model.ScreenPowerState.SCREEN_ON
 import com.android.systemui.power.shared.model.WakefulnessState.STARTING_TO_SLEEP
 import com.android.systemui.statusbar.policy.FakeConfigurationController
+import com.android.systemui.testKosmos
 import com.android.systemui.unfold.FakeUnfoldTransitionProvider
 import com.android.systemui.unfold.data.repository.UnfoldTransitionRepositoryImpl
 import com.android.systemui.unfold.domain.interactor.UnfoldTransitionInteractor
@@ -53,21 +54,14 @@ import org.mockito.MockitoAnnotations
 @RunWith(AndroidJUnit4::class)
 open class HideNotificationsInteractorTest : SysuiTestCase() {
 
+    private val kosmos = testKosmos()
     private val testScope = TestScope()
 
     private val animationStatus = FakeAnimationStatusRepository()
     private val configurationController = FakeConfigurationController()
     private val unfoldTransitionProgressProvider = FakeUnfoldTransitionProvider()
-    private val powerRepository = FakePowerRepository()
-    private val powerInteractor =
-        PowerInteractor(
-            applicationScope = testScope.backgroundScope,
-            repository = powerRepository,
-            falsingCollector = mock(),
-            screenOffAnimationController = mock(),
-            statusBarStateController = mock(),
-            cameraGestureHelper = mock(),
-        )
+    private val powerRepository = kosmos.powerRepository
+    private val powerInteractor = kosmos.powerInteractor
 
     private val configurationRepository =
         ConfigurationRepositoryImpl(

@@ -54,7 +54,8 @@ class GeneratorLogAllMethod {
         val body = statements.joinToString("\n")
         val methodName = InjectedNames.logAllMethod(type.fqn)
         return """
-            @android.annotation.Hide
+            ${InjectedNames.ANNOTATION_GENERATED}
+            ${InjectedNames.ANNOTATION_HIDE}
             public final void $methodName(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
                 $body
             }
@@ -66,7 +67,8 @@ class GeneratorLogAllMethod {
         val call = "${InjectedNames.logAllMethod(type.fqn)}(${InjectedNames.WRITER_VARIABLE});"
         val body = GeneratorUtils.wrapWithProtoSections(call, type.entryPointProto)
         return """
-            @android.annotation.Hide
+            ${InjectedNames.ANNOTATION_GENERATED}
+            ${InjectedNames.ANNOTATION_HIDE}
             public void ${InjectedNames.ENTRYPOINT_LOG_ALL_METHOD}(${InjectedNames.WRITER_CLASS_FQN} ${InjectedNames.WRITER_VARIABLE}) {
                 $body
             }

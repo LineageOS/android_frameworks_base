@@ -18,7 +18,7 @@ package android.os;
 
 import android.annotation.Hide;
 import android.util.Log;
-import android.util.Size;
+
 import com.android.internal.util.FastPrintWriter;
 
 import java.io.FileOutputStream;
@@ -29,6 +29,7 @@ import java.util.Map;
 /**
  * Class used to track binder transactions. It indexes the transactions by the stack trace.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class TransactionTracker {
     private Map<String, Long> mTraces;

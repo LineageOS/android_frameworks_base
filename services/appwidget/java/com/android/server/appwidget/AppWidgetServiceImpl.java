@@ -18,6 +18,7 @@ package com.android.server.appwidget;
 
 import static android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL;
 import static android.appwidget.flags.Flags.appLockWidgetRemoval;
+import static android.appwidget.flags.Flags.deleteWidgetSkipNullUpdate;
 import static android.appwidget.flags.Flags.enforceRemoteComposeLimits;
 import static android.appwidget.flags.Flags.remoteViewsProto;
 import static android.appwidget.flags.Flags.serializeAllWidgetOptions;
@@ -45,7 +46,6 @@ import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
 import android.app.AlarmManager;
-import android.app.AppGlobals;
 import android.app.AppOpsManager;
 import android.app.AppOpsManagerInternal;
 import android.app.BroadcastOptions;
@@ -76,9 +76,7 @@ import android.content.IntentFilter;
 import android.content.IntentSender;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.IPackageManager;
 import android.content.pm.LauncherApps;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
@@ -154,7 +152,6 @@ import com.android.internal.content.PackageMonitor;
 import com.android.internal.infra.AndroidFuture;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.SomeArgs;
-import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.modules.utils.TypedXmlPullParser;
@@ -351,7 +348,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
 
     private final Context mContext;
 
-    private IPackageManager mPackageManager;
     private AlarmManager mAlarmManager;
     private UserManager mUserManager;
     private AppOpsManager mAppOpsManager;
@@ -364,6 +360,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
     private UsageStatsManagerInternal mUsageStatsManagerInternal;
 
     private SecurityPolicy mSecurityPolicy;
+
+    // Helper for resolving package UIDs, canonical package names, provider info, and receivers.
+    private final AppWidgetPackageResolver mPackageResolver;
 
     // Handler to the background thread that saves states to disk.
     private Handler mSaveStateHandler;
@@ -435,12 +434,17 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             };
 
     AppWidgetServiceImpl(Context context) {
+        this(context, new AppWidgetPackageResolver(context));
+    }
+
+    @VisibleForTesting
+    AppWidgetServiceImpl(Context context, AppWidgetPackageResolver packageResolver) {
         mContext = context;
+        mPackageResolver = packageResolver;
     }
 
     @RequiresPermission(android.Manifest.permission.READ_DEVICE_CONFIG)
     public void onStart() {
-        mPackageManager = AppGlobals.getPackageManager();
         mAlarmManager = (AlarmManager) mContext.getSystemService(Context.ALARM_SERVICE);
         mUserManager = (UserManager) mContext.getSystemService(Context.USER_SERVICE);
         mAppOpsManager = (AppOpsManager) mContext.getSystemService(Context.APP_OPS_SERVICE);
@@ -814,7 +818,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                     // TODO: http://b/22388012
                     UserHandle mainUser = mUserManager.getMainUser();
                     if (newPackageAdded && mainUser != null && userId == mainUser.getIdentifier()) {
-                        final int uid = getUidForPackage(pkgName, userId);
+                        final int uid = mPackageResolver.getUidForPackage(pkgName, userId);
                         if (uid >= 0) {
                             resolveHostUidLocked(pkgName, uid);
                         }
@@ -944,26 +948,12 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         boolean changed = provider.setMaskedByLockedProfileLocked(isProfileLocked);
         changed |= provider.setMaskedByQuietProfileLocked(isQuietModeEnabled);
 
-        boolean suspended;
-        boolean stopped;
-        try {
-            suspended =
-                    mPackageManager.isPackageSuspendedForUser(
-                            provider.id.componentName.getPackageName(), userId);
-            stopped =
-                    mPackageManager.isPackageStoppedForUser(
-                            provider.id.componentName.getPackageName(), userId);
-        } catch (Exception e) {
-            Slog.e(
-                    TAG,
-                    "Could not get package suspended/stopped state for "
-                            + provider.id.componentName.getPackageName()
-                            + " "
-                            + provider.getUserId(),
-                    e);
-            suspended = false;
-            stopped = false;
-        }
+        boolean suspended =
+                mPackageResolver.isPackageSuspendedForUser(
+                        provider.id.componentName.getPackageName(), userId);
+        boolean stopped =
+                mPackageResolver.isPackageStoppedForUser(
+                        provider.id.componentName.getPackageName(), userId);
         changed |= provider.setMaskedBySuspendedPackageLocked(suspended);
         changed |= provider.setMaskedByStoppedPackageLocked(stopped);
 
@@ -1017,15 +1007,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             return;
         }
 
-        boolean isStopped;
-        try {
-            isStopped =
-                    mPackageManager.isPackageStoppedForUser(
-                            packageName, UserHandle.getUserId(providerUid));
-        } catch (Exception e) {
-            Slog.e(TAG, "Failed to query package stopped state", e);
-            return;
-        }
+        boolean isStopped =
+                mPackageResolver.isPackageStoppedForUser(
+                        packageName, UserHandle.getUserId(providerUid));
 
         if (DEBUG) {
             Slog.i(
@@ -1507,7 +1491,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
 
         synchronized (mLock) {
             // Instant apps cannot host app widgets.
-            if (mSecurityPolicy.isInstantAppLocked(callingPackage, userId)) {
+            if (mPackageResolver.isInstantApp(callingPackage, userId)) {
                 Slog.w(TAG, "Instant package " + callingPackage + " cannot host app widgets");
                 return ParceledListSlice.emptyList();
             }
@@ -1594,7 +1578,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
 
         synchronized (mLock) {
             // Instant apps cannot host app widgets.
-            if (mSecurityPolicy.isInstantAppLocked(callingPackage, userId)) {
+            if (mPackageResolver.isInstantApp(callingPackage, userId)) {
                 Slog.w(TAG, "Instant package " + callingPackage + " cannot host app widgets");
                 return AppWidgetManager.INVALID_APPWIDGET_ID;
             }
@@ -1718,7 +1702,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             // The grants are stored in user state wich gets the grant.
             ensureGroupStateLoadedLocked(userId);
 
-            final int packageUid = getUidForPackage(packageName, userId);
+            final int packageUid = mPackageResolver.getUidForPackage(packageName, userId);
             if (packageUid < 0) {
                 return false;
             }
@@ -1752,7 +1736,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             // The grants are stored in user state wich gets the grant.
             ensureGroupStateLoadedLocked(userId);
 
-            final int packageUid = getUidForPackage(packageName, userId);
+            final int packageUid = mPackageResolver.getUidForPackage(packageName, userId);
             if (packageUid < 0) {
                 return;
             }
@@ -1916,7 +1900,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             }
 
             final int providerUid =
-                    getUidForPackage(providerComponent.getPackageName(), providerProfileId);
+                    mPackageResolver.getUidForPackage(
+                            providerComponent.getPackageName(), providerProfileId);
             if (providerUid < 0) {
                 Slog.e(
                         TAG,
@@ -2660,12 +2645,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
     @Override
     public boolean isRequestPinAppWidgetSupported(String callingPackage) {
         synchronized (mLock) {
-            if (mSecurityPolicy.isCallerInstantAppLocked()) {
-                Slog.w(
-                        TAG,
-                        "Instant uid "
-                                + Binder.getCallingUid()
-                                + " query information about app widgets");
+            final int callingUid = Binder.getCallingUid();
+            if (mPackageResolver.isCallerInstantApp(callingUid)) {
+                Slog.w(TAG, "Instant uid " + callingUid + " query information about app widgets");
                 return false;
             }
         }
@@ -2805,7 +2787,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         }
 
         synchronized (mLock) {
-            if (mSecurityPolicy.isCallerInstantAppLocked()) {
+            if (mPackageResolver.isCallerInstantApp(callingUid)) {
                 Slog.w(TAG, "Instant uid " + callingUid + " cannot access widget providers");
                 return ParceledListSlice.emptyList();
             }
@@ -3492,7 +3474,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         for (int i = 0; i < profileCount; i++) {
             final int profileId = profileIds[i];
 
-            List<ResolveInfo> receivers = queryIntentReceivers(intent, profileId);
+            List<ResolveInfo> receivers = mPackageResolver.queryIntentReceivers(intent, profileId);
             if (receivers == null) {
                 if (DEBUG) {
                     Slog.i(TAG, "No receivers found for profile " + profileId + ". Skipping.");
@@ -3563,7 +3545,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             }
         }
 
-        if (isPackageAppLockEnabled(providerId)) {
+        if (mPackageResolver.isPackageAppLockEnabled(providerId)) {
             Slog.i(TAG, "Skipping app lock enabled provider: " + providerId);
             return false;
         }
@@ -3596,17 +3578,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         return false;
     }
 
-    private boolean isPackageAppLockEnabled(ProviderId providerId) {
-        try {
-            return appLockWidgetRemoval()
-                    && mPackageManager.isPackageAppLockEnabled(
-                            providerId.componentName.getPackageName(),
-                            UserHandle.getUserId(providerId.uid));
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
     // Remove widgets for provider that are hosted in userId.
     private void deleteWidgetsLocked(Provider provider, int userId) {
         if (DEBUG) {
@@ -3617,8 +3588,13 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             Widget widget = provider.widgets.get(i);
             if (userId == UserHandle.USER_ALL || userId == widget.host.getUserId()) {
                 provider.widgets.remove(i);
-                // Call back with empty RemoteViews
-                updateAppWidgetInstanceLocked(widget, null, false);
+                if (deleteWidgetSkipNullUpdate()) {
+                    widget.views = null;
+                    widget.maskedViews = null;
+                } else {
+                    // Call back with empty RemoteViews
+                    updateAppWidgetInstanceLocked(widget, null, false);
+                }
                 // clear out references to this appWidgetId
                 widget.host.widgets.remove(widget);
                 removeWidgetLocked(widget, true);
@@ -4207,82 +4183,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         }
     }
 
-    private int getUidForPackage(String packageName, int userId) {
-        PackageInfo pkgInfo = null;
-
-        final long identity = Binder.clearCallingIdentity();
-        try {
-            pkgInfo = mPackageManager.getPackageInfo(packageName, 0, userId);
-        } catch (RemoteException re) {
-            // Shouldn't happen, local call
-        } finally {
-            Binder.restoreCallingIdentity(identity);
-        }
-
-        if (pkgInfo == null || pkgInfo.applicationInfo == null) {
-            return -1;
-        }
-
-        return pkgInfo.applicationInfo.uid;
-    }
-
-    private ActivityInfo getProviderInfo(ComponentName componentName, int userId) {
-        Intent intent = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
-        intent.setComponent(componentName);
-
-        List<ResolveInfo> receivers = queryIntentReceivers(intent, userId);
-        // We are setting component, so there is only one or none.
-        if (receivers != null && !receivers.isEmpty()) {
-            return receivers.get(0).activityInfo;
-        }
-
-        return null;
-    }
-
-    @Nullable
-    private List<ResolveInfo> queryIntentReceivers(Intent intent, int userId) {
-        final long identity = Binder.clearCallingIdentity();
-        try {
-            int flags = PackageManager.GET_META_DATA;
-
-            // We really need packages to be around and parsed to know if they
-            // provide widgets.
-            flags |= PackageManager.MATCH_DEBUG_TRIAGED_MISSING;
-
-            // Let's see all the apps, both boot-aware and boot-unaware in case we initialize before
-            // boot is complete.
-            flags |=
-                    PackageManager.MATCH_DIRECT_BOOT_AWARE
-                            | PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
-
-            // Widgets referencing shared libraries need to have their
-            // dependencies loaded.
-            flags |= PackageManager.GET_SHARED_LIBRARY_FILES;
-
-            List<ResolveInfo> receivers =
-                    mPackageManager
-                            .queryIntentReceivers(
-                                    intent,
-                                    intent.resolveTypeIfNeeded(mContext.getContentResolver()),
-                                    flags,
-                                    userId)
-                            .getList();
-            Slog.i(
-                    TAG,
-                    "queryIntentReceivers for user "
-                            + userId
-                            + " found: "
-                            + receivers.size()
-                            + " receivers.");
-            return receivers;
-        } catch (RemoteException re) {
-            Slog.w(TAG, "Failed to query intent receivers for user " + userId, re);
-            return null;
-        } finally {
-            Binder.restoreCallingIdentity(identity);
-        }
-    }
-
     /**
      * This does not use the usual onUserUnlocked() listener mechanism because it is invoked at a
      * choreographed point in the middle of the user unlock sequence, before the boot-completed
@@ -4753,19 +4653,20 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                         String pkg = parser.getAttributeValue(null, "pkg");
                         String cl = parser.getAttributeValue(null, "cl");
 
-                        pkg = getCanonicalPackageName(pkg, cl, userId);
+                        pkg = mPackageResolver.getCanonicalPackageName(pkg, cl, userId);
                         if (pkg == null) {
                             continue;
                         }
 
-                        final int uid = getUidForPackage(pkg, userId);
+                        final int uid = mPackageResolver.getUidForPackage(pkg, userId);
                         if (uid < 0) {
                             continue;
                         }
 
                         ComponentName componentName = new ComponentName(pkg, cl);
 
-                        ActivityInfo providerInfo = getProviderInfo(componentName, userId);
+                        ActivityInfo providerInfo =
+                                mPackageResolver.getProviderInfo(componentName, userId);
                         if (providerInfo == null) {
                             Slog.w(
                                     TAG,
@@ -4830,7 +4731,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                         // TODO: do we need to check that this package has the same signature
                         // as before?
                         String pkg = parser.getAttributeValue(null, "pkg");
-                        final int uid = getUidForPackage(pkg, userId);
+                        final int uid = mPackageResolver.getUidForPackage(pkg, userId);
                         final int hostId = parser.getAttributeIntHex(null, "id");
 
                         final boolean zombie = (uid < 0);
@@ -4846,7 +4747,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                         }
                     } else if ("b".equals(tag)) {
                         String packageName = parser.getAttributeValue(null, "packageName");
-                        final int uid = getUidForPackage(packageName, userId);
+                        final int uid = mPackageResolver.getUidForPackage(packageName, userId);
                         if (uid >= 0) {
                             Pair<Integer, String> packageId = Pair.create(userId, packageName);
                             mPackagesWithBindWidgetPermission.add(packageId);
@@ -5060,17 +4961,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 continue;
             }
 
-            ApplicationInfo newAppInfo = null;
-            try {
-                newAppInfo =
-                        mPackageManager.getApplicationInfo(
-                                packageName, PackageManager.GET_SHARED_LIBRARY_FILES, userId);
-            } catch (RemoteException e) {
-                Slog.w(
-                        TAG,
-                        "Failed to retrieve app info for " + packageName + " userId=" + userId,
-                        e);
-            }
+            ApplicationInfo newAppInfo =
+                    mPackageResolver.getApplicationInfo(
+                            packageName, PackageManager.GET_SHARED_LIBRARY_FILES, userId);
             if (newAppInfo == null || provider.info == null || provider.info.providerInfo == null) {
                 continue;
             }
@@ -5117,7 +5010,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         HashSet<ProviderId> keep = new HashSet<>();
         Intent intent = new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE);
         intent.setPackage(packageName);
-        List<ResolveInfo> broadcastReceivers = queryIntentReceivers(intent, userId);
+        List<ResolveInfo> broadcastReceivers =
+                mPackageResolver.queryIntentReceivers(intent, userId);
 
         // add the missing ones and collect which ones to keep
         int N = broadcastReceivers == null ? 0 : broadcastReceivers.size();
@@ -5143,7 +5037,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 } else {
                     AppWidgetProviderInfo info =
                             createPartialProviderInfo(providerId, ri, provider);
-                    if (info != null && !isPackageAppLockEnabled(providerId)) {
+                    if (info != null && !mPackageResolver.isPackageAppLockEnabled(providerId)) {
                         keep.add(providerId);
                         // Use the new AppWidgetProviderInfo.
                         provider.setPartialInfoLocked(info);
@@ -5242,27 +5136,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         }
 
         return removed;
-    }
-
-    private String getCanonicalPackageName(String packageName, String className, int userId) {
-        final long identity = Binder.clearCallingIdentity();
-        try {
-            try {
-                AppGlobals.getPackageManager()
-                        .getReceiverInfo(new ComponentName(packageName, className), 0, userId);
-                return packageName;
-            } catch (RemoteException re) {
-                String[] packageNames =
-                        mContext.getPackageManager()
-                                .currentToCanonicalPackageNames(new String[] {packageName});
-                if (packageNames != null && packageNames.length > 0) {
-                    return packageNames[0];
-                }
-            }
-        } finally {
-            Binder.restoreCallingIdentity(identity);
-        }
-        return null;
     }
 
     /**
@@ -6118,35 +5991,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                     "hasBindAppWidgetPermission packageName=" + packageName);
         }
 
-        public boolean isCallerInstantAppLocked() {
-            final int callingUid = Binder.getCallingUid();
-            final long identity = Binder.clearCallingIdentity();
-            try {
-                final String[] uidPackages = mPackageManager.getPackagesForUid(callingUid);
-                if (!ArrayUtils.isEmpty(uidPackages)) {
-                    return mPackageManager.isInstantApp(
-                            uidPackages[0], UserHandle.getUserId(callingUid));
-                }
-            } catch (RemoteException e) {
-                /* ignore - same process */
-            } finally {
-                Binder.restoreCallingIdentity(identity);
-            }
-            return false;
-        }
-
-        public boolean isInstantAppLocked(String packageName, int userId) {
-            final long identity = Binder.clearCallingIdentity();
-            try {
-                return mPackageManager.isInstantApp(packageName, userId);
-            } catch (RemoteException e) {
-                /* ignore - same process */
-            } finally {
-                Binder.restoreCallingIdentity(identity);
-            }
-            return false;
-        }
-
         private void enforceCallerIsSystem() {
             final int callingUid = Binder.getCallingUid();
             if (!UserHandle.isSameApp(callingUid, Process.SYSTEM_UID)
@@ -6173,7 +6017,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
 
         private boolean isCallerBindAppWidgetAllowListedLocked(String packageName) {
             final int userId = UserHandle.getCallingUserId();
-            final int packageUid = getUidForPackage(packageName, userId);
+            final int packageUid = mPackageResolver.getUidForPackage(packageName, userId);
             if (packageUid < 0) {
                 throw new IllegalArgumentException(
                         "No package " + packageName + " for user " + userId);
@@ -7139,7 +6983,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                             // placeholder whose uid will be fixed up at PACKAGE_ADDED time.
                             String pkg = parser.getAttributeValue(null, "pkg");
 
-                            final int uid = getUidForPackage(pkg, userId);
+                            final int uid = mPackageResolver.getUidForPackage(pkg, userId);
                             final int hostId = parser.getAttributeIntHex(null, "id");
 
                             HostId id = new HostId(uid, hostId, pkg);

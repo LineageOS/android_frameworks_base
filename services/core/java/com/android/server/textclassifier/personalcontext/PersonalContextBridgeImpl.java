@@ -27,6 +27,7 @@ import android.service.textclassifier.TextClassifierService;
 import android.util.Log;
 import android.util.Slog;
 import android.view.textclassifier.TextClassification;
+import android.view.textclassifier.TextClassifier;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
@@ -74,7 +75,20 @@ public class PersonalContextBridgeImpl extends PersonalContextBridge {
             Slog.w(TAG, "Personal context not enabled. Skipping wrapping callback.");
             return callback;
         }
-        return new MergeCallback(new TextClassificationKey(sessionId, request), callback);
+        long timeoutInMillis = mConfig.mTimeoutInMillis();
+        Bundle extras = request.getExtras();
+        if (extras != null
+                && extras.containsKey(TextClassifier.EXTRA_CLASSIFICATION_TIMEOUT_MS)) {
+            long requestTimeout = extras.getLong(
+                    TextClassifier.EXTRA_CLASSIFICATION_TIMEOUT_MS);
+            if (requestTimeout == TextClassifier.TIMEOUT_NO_TIMEOUT) {
+                timeoutInMillis = 0;
+            } else {
+                timeoutInMillis = requestTimeout;
+            }
+        }
+        return new MergeCallback(
+                new TextClassificationKey(sessionId, request), callback, timeoutInMillis);
     }
 
     @Override
@@ -85,11 +99,15 @@ public class PersonalContextBridgeImpl extends PersonalContextBridge {
     private class MergeCallback extends ITextClassifierCallback.Stub {
         private final TextClassificationKey mSession;
         private final ITextClassifierCallback mWrappedCallback;
+        private final long mTimeoutInMillis;
 
         MergeCallback(
-                TextClassificationKey session, @NonNull ITextClassifierCallback wrappedCallback) {
+                TextClassificationKey session,
+                @NonNull ITextClassifierCallback wrappedCallback,
+                long timeoutInMillis) {
             mSession = session;
             mWrappedCallback = Objects.requireNonNull(wrappedCallback);
+            mTimeoutInMillis = timeoutInMillis;
         }
 
         @Override
@@ -110,6 +128,7 @@ public class PersonalContextBridgeImpl extends PersonalContextBridge {
             TextClassification originalResult = TextClassifierService.getResponse(result);
             mReceiver.getAsync(
                     mSession,
+                    mTimeoutInMillis,
                     new OutcomeReceiver<>() {
                         @Override
                         public void onResult(TextClassification personalContextResult) {

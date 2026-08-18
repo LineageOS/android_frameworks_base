@@ -21,8 +21,6 @@ import static android.Manifest.permission.USE_PINNED_WINDOWING_LAYER;
 import static android.app.ActivityManager.AppTask.WINDOWING_LAYER_NORMAL_APP;
 import static android.app.ActivityManager.AppTask.WINDOWING_LAYER_PINNED;
 import static android.app.AppOpsManager.MODE_ALLOWED;
-import static android.app.TaskInfo.SELF_MOVABLE_ALLOWED;
-import static android.app.TaskInfo.SELF_MOVABLE_DEFAULT;
 import static android.app.TaskMoveRequestHandler.REMOTE_CALLBACK_BOUNDS_KEY;
 import static android.app.TaskMoveRequestHandler.REMOTE_CALLBACK_DISPLAY_ID_KEY;
 import static android.app.TaskMoveRequestHandler.REMOTE_CALLBACK_RESULT_KEY;
@@ -34,7 +32,6 @@ import static android.app.TaskMoveRequestHandler.RESULT_FAILED_IMMOVABLE_TASK;
 import static android.app.TaskMoveRequestHandler.RESULT_FAILED_NONEXISTENT_DISPLAY;
 import static android.app.TaskMoveRequestHandler.RESULT_FAILED_NO_PERMISSIONS;
 import static android.app.TaskMoveRequestHandler.RESULT_FAILED_UNABLE_TO_PLACE_TASK;
-import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.WindowManager.TRANSIT_CHANGE;
@@ -353,10 +350,7 @@ class AppTaskImpl extends IAppTask.Stub {
             return RESULT_FAILED_BAD_BOUNDS;
         }
 
-        final int taskMovableState = task.getSelfMovable();
-        final boolean isTaskMovable = (taskMovableState == SELF_MOVABLE_ALLOWED
-                || (taskMovableState == SELF_MOVABLE_DEFAULT
-                && task.getWindowingMode() == WINDOWING_MODE_FREEFORM));
+        final boolean isTaskMovable = task.isSelfMovable();
         if (!isTaskMovable) {
             return RESULT_FAILED_IMMOVABLE_TASK;
         }

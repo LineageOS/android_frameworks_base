@@ -58,6 +58,7 @@ import com.android.internal.os.BackgroundThread;
 import com.android.server.EventLogTags;
 import com.android.server.display.brightness.BrightnessEvent;
 import com.android.server.display.brightness.clamper.BrightnessClamperController;
+import com.android.server.display.config.AutoBrightnessConfigData;
 import com.android.server.display.config.HysteresisLevels;
 
 import java.io.PrintWriter;
@@ -150,10 +151,7 @@ public class AutomaticBrightnessController {
     // when adapting to brighter or darker environments.  This parameter controls how quickly
     // brightness changes occur in response to an observed change in light level that exceeds the
     // hysteresis threshold.
-    private final long mBrighteningLightDebounceConfig;
-    private final long mDarkeningLightDebounceConfig;
-    private final long mBrighteningLightDebounceConfigIdle;
-    private final long mDarkeningLightDebounceConfigIdle;
+    private final AutoBrightnessConfigData mAutoBrightnessConfigData;
 
     // If true immediately after the screen is turned on the controller will try to adjust the
     // brightness based on the current sensor reads. If false, the controller will collect more data
@@ -292,8 +290,7 @@ public class AutomaticBrightnessController {
             SparseArray<BrightnessMappingStrategy> brightnessMappingStrategyMap,
             int lightSensorWarmUpTime, float brightnessMin, float brightnessMax,
             float dozeScaleFactor, int lightSensorRate, int initialLightSensorRate,
-            long brighteningLightDebounceConfig, long darkeningLightDebounceConfig,
-            long brighteningLightDebounceConfigIdle, long darkeningLightDebounceConfigIdle,
+            AutoBrightnessConfigData autoBrightnessConfigData,
             boolean resetAmbientLuxAfterWarmUpConfig, HysteresisLevels ambientBrightnessThresholds,
             HysteresisLevels screenBrightnessThresholds,
             HysteresisLevels ambientBrightnessThresholdsIdle,
@@ -304,8 +301,7 @@ public class AutomaticBrightnessController {
         this(new Injector(), callbacks, looper, sensorManager, lightSensor,
                 brightnessMappingStrategyMap, lightSensorWarmUpTime, brightnessMin, brightnessMax,
                 dozeScaleFactor, lightSensorRate, initialLightSensorRate,
-                brighteningLightDebounceConfig, darkeningLightDebounceConfig,
-                brighteningLightDebounceConfigIdle, darkeningLightDebounceConfigIdle,
+                autoBrightnessConfigData,
                 resetAmbientLuxAfterWarmUpConfig, ambientBrightnessThresholds,
                 screenBrightnessThresholds, ambientBrightnessThresholdsIdle,
                 screenBrightnessThresholdsIdle, context, hbmController, clamperController,
@@ -319,8 +315,7 @@ public class AutomaticBrightnessController {
             SparseArray<BrightnessMappingStrategy> brightnessMappingStrategyMap,
             int lightSensorWarmUpTime, float brightnessMin, float brightnessMax,
             float dozeScaleFactor, int lightSensorRate, int initialLightSensorRate,
-            long brighteningLightDebounceConfig, long darkeningLightDebounceConfig,
-            long brighteningLightDebounceConfigIdle, long darkeningLightDebounceConfigIdle,
+            AutoBrightnessConfigData autoBrightnessConfigData,
             boolean resetAmbientLuxAfterWarmUpConfig, HysteresisLevels ambientBrightnessThresholds,
             HysteresisLevels screenBrightnessThresholds,
             HysteresisLevels ambientBrightnessThresholdsIdle,
@@ -341,10 +336,7 @@ public class AutomaticBrightnessController {
         mNormalLightSensorRate = lightSensorRate;
         mInitialLightSensorRate = initialLightSensorRate;
         mCurrentLightSensorRate = -1;
-        mBrighteningLightDebounceConfig = brighteningLightDebounceConfig;
-        mDarkeningLightDebounceConfig = darkeningLightDebounceConfig;
-        mBrighteningLightDebounceConfigIdle = brighteningLightDebounceConfigIdle;
-        mDarkeningLightDebounceConfigIdle = darkeningLightDebounceConfigIdle;
+        mAutoBrightnessConfigData = autoBrightnessConfigData;
         mResetAmbientLuxAfterWarmUpConfig = resetAmbientLuxAfterWarmUpConfig;
         mAmbientLightHorizonLong = ambientLightHorizonLong;
         mAmbientLightHorizonShort = ambientLightHorizonShort;
@@ -631,10 +623,7 @@ public class AutomaticBrightnessController {
         ipw.println("mInitialLightSensorRate=" + mInitialLightSensorRate);
         ipw.println("mNormalLightSensorRate=" + mNormalLightSensorRate);
         ipw.println("mLightSensorWarmUpTimeConfig=" + mLightSensorWarmUpTimeConfig);
-        ipw.println("mBrighteningLightDebounceConfig=" + mBrighteningLightDebounceConfig);
-        ipw.println("mDarkeningLightDebounceConfig=" + mDarkeningLightDebounceConfig);
-        ipw.println("mBrighteningLightDebounceConfigIdle=" + mBrighteningLightDebounceConfigIdle);
-        ipw.println("mDarkeningLightDebounceConfigIdle=" + mDarkeningLightDebounceConfigIdle);
+        ipw.println("mAutoBrightnessConfigData=" + mAutoBrightnessConfigData);
         ipw.println("mResetAmbientLuxAfterWarmUpConfig=" + mResetAmbientLuxAfterWarmUpConfig);
         ipw.println("mAmbientLightHorizonLong=" + mAmbientLightHorizonLong);
         ipw.println("mAmbientLightHorizonShort=" + mAmbientLightHorizonShort);
@@ -886,7 +875,8 @@ public class AutomaticBrightnessController {
             earliestValidTime = mAmbientLightRingBuffer.getTime(i);
         }
         return earliestValidTime + (isInIdleMode()
-                ? mBrighteningLightDebounceConfigIdle : mBrighteningLightDebounceConfig);
+                ? mAutoBrightnessConfigData.debounceConfig().brighteningIdle()
+                : mAutoBrightnessConfigData.debounceConfig().brightening());
     }
 
     private long nextAmbientLightDarkeningTransition(long time) {
@@ -899,7 +889,8 @@ public class AutomaticBrightnessController {
             earliestValidTime = mAmbientLightRingBuffer.getTime(i);
         }
         return earliestValidTime + (isInIdleMode()
-                ? mDarkeningLightDebounceConfigIdle : mDarkeningLightDebounceConfig);
+                ? mAutoBrightnessConfigData.debounceConfig().darkeningIdle()
+                : mAutoBrightnessConfigData.debounceConfig().darkening());
     }
 
     private void updateAmbientLux() {

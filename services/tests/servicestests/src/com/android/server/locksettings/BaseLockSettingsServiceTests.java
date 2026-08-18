@@ -70,6 +70,7 @@ import com.android.server.locksettings.FakeKeyStore.FakeKeyStoreRule;
 import com.android.server.locksettings.recoverablekeystore.RecoverableKeyStoreManager;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.security.authenticationpolicy.SecureLockDeviceServiceInternal;
+import com.android.server.security.weaver.PasswordSlotManagerTestable;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;

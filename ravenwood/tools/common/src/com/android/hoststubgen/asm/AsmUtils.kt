@@ -604,7 +604,13 @@ abstract class UnifiedVisitor {
 
         fun AnnotationVisitor.addParams(params: List<NameValue>): AnnotationVisitor {
             params.forEach {
-                this.visit(it.name, it.value)
+                if (it.value is List<*>) {
+                    val av = this.visitArray(it.name)
+                    it.value.forEach { v -> av.visit(null, v) }
+                    av.visitEnd()
+                } else {
+                    this.visit(it.name, it.value)
+                }
             }
             return this
         }

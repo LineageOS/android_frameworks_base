@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 /**
  * Exception thrown when an app tries to start a {@link Service} when it's not allowed to do so.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class ServiceStartNotAllowedException extends IllegalStateException {
     ServiceStartNotAllowedException(@NonNull String message) {
         super(message);

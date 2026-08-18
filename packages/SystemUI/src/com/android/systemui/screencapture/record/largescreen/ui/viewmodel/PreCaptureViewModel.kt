@@ -31,12 +31,12 @@ import com.android.internal.logging.UiEventLogger
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.mediaprojection.MediaProjectionCaptureTarget
-import com.android.systemui.res.R
 import com.android.systemui.screencapture.ScreenCaptureEvent
 import com.android.systemui.screencapture.common.ScreenCapture
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
+import com.android.systemui.screencapture.record.domain.interactor.WarningMessageInteractor
 import com.android.systemui.screencapture.record.largescreen.domain.interactor.AppWindowInteractor
 import com.android.systemui.screencapture.record.largescreen.domain.interactor.LargeScreenCaptureParametersInteractor
 import com.android.systemui.screencapture.record.largescreen.domain.interactor.ScreenshotInteractor
@@ -74,6 +74,7 @@ constructor(
     private val uiEventLogger: UiEventLogger,
     @ScreenCapture private val screenCaptureUiParams: ScreenCaptureUiParameters,
     toolbarViewModelFactory: PreCaptureToolbarViewModel.Factory,
+    private val warningMessageInteractor: WarningMessageInteractor,
     private val appWindowInteractor: AppWindowInteractor,
     private val context: Context,
 ) : HydratedActivatable(), DrawableLoaderViewModel by drawableLoaderViewModel {
@@ -178,8 +179,7 @@ constructor(
         updateCaptureType(selectedType)
     }
 
-    private suspend fun showDisclaimer(resId: Int) {
-        val newMessage = context.getString(resId)
+    private suspend fun showDisclaimer(newMessage: String) {
         if (snackbarHostState.currentSnackbarData?.visuals?.message == newMessage) {
             return
         }
@@ -409,13 +409,11 @@ constructor(
             combine(captureTypeSource, captureRegionSource) { type, region -> type to region }
                 .mapLatest { (type, region) ->
                     if (type == ScreenCaptureType.RECORDING) {
-                        val resId =
-                            if (region == ScreenCaptureRegion.FULLSCREEN) {
-                                R.string.screenrecord_permission_dialog_warning_entire_screen
-                            } else {
-                                R.string.screenrecord_permission_dialog_warning_single_app
-                            }
-                        showDisclaimer(resId)
+                        showDisclaimer(
+                            warningMessageInteractor.getMessage(
+                                region == ScreenCaptureRegion.FULLSCREEN
+                            )
+                        )
                     } else {
                         hideDisclaimer()
                     }

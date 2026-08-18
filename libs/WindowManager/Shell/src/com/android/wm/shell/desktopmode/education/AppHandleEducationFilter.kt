@@ -18,9 +18,11 @@ package com.android.wm.shell.desktopmode.education
 
 import android.annotation.IntegerRes
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.KeyguardManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.SystemClock
+import android.provider.Settings.Global
 import android.provider.Settings.Secure
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.CaptionState
@@ -37,6 +39,8 @@ class AppHandleEducationFilter(
 ) {
     private val usageStatsManager =
         context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+    private val keyguardManager =
+        context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
 
     suspend fun shouldShowDesktopModeEducation(captionState: CaptionState.AppHeader): Boolean =
         shouldShowDesktopModeEducation(captionState.runningTaskInfo)
@@ -50,7 +54,7 @@ class AppHandleEducationFilter(
      * If [FORCE_SHOW_DESKTOP_MODE_EDUCATION] is true, this method will always return true.
      */
     fun shouldShowAppHandleEducation(): Boolean {
-        if (isEducationForceHidden()) return false
+        if (isEducationForceHidden() || isKeyguardLocked()) return false
         if (FORCE_SHOW_DESKTOP_MODE_EDUCATION) return true
         // TODO (b/532654855) fix issue with incorrect returned value from isOtherEducationShowing
         return isUserSetupComplete()
@@ -64,7 +68,7 @@ class AppHandleEducationFilter(
      * If [FORCE_SHOW_DESKTOP_MODE_EDUCATION] is true, this method will always return true.
      */
     private suspend fun shouldShowDesktopModeEducation(taskInfo: RunningTaskInfo): Boolean {
-        if (isEducationForceHidden()) return false
+        if (isEducationForceHidden() || isKeyguardLocked()) return false
         if (FORCE_SHOW_DESKTOP_MODE_EDUCATION) return true
 
         val focusAppPackageName = taskInfo.topActivityInfo?.packageName ?: return false
@@ -78,7 +82,9 @@ class AppHandleEducationFilter(
     }
 
     private fun isEducationForceHidden(): Boolean =
-        Secure.getInt(context.contentResolver, FORCE_HIDE_DESKTOP_MODE_EDUCATION_SETTING, 0) != 0
+        Global.getInt(context.contentResolver, FORCE_HIDE_DESKTOP_MODE_EDUCATION_SETTING, 0) != 0
+
+    private fun isKeyguardLocked(): Boolean = keyguardManager?.isKeyguardLocked ?: false
 
     private fun isFocusAppInAllowlist(focusAppPackageName: String): Boolean =
         focusAppPackageName in

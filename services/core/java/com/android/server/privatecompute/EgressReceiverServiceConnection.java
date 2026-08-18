@@ -39,6 +39,7 @@ import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.util.Log;
 
@@ -310,7 +311,21 @@ final class EgressReceiverServiceConnection implements ServiceConnection {
             @Nullable EgressResponse response,
             @Nullable PccEgressException error,
             int binderCallingUid) {
+        Trace.traceBegin(
+                Trace.TRACE_TAG_SYSTEM_SERVER,
+                "EgressReceiverServiceConnection#handleResponse");
+        try {
+            handleResponseInternal(pendingRequest, response, error, binderCallingUid);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
+    }
 
+    private void handleResponseInternal(
+            @NonNull PendingRequest pendingRequest,
+            @Nullable EgressResponse response,
+            @Nullable PccEgressException error,
+            int binderCallingUid) {
         boolean shouldUnbind = false;
         boolean isValid = true;
         int targetUid;

@@ -21,6 +21,7 @@ import android.compat.annotation.UnsupportedAppUsage;
 
 import java.util.ArrayList;
 
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class RegistrantList
 {

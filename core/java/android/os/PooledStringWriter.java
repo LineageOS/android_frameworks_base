@@ -25,6 +25,7 @@ import java.util.HashMap;
  * in conjunction with {@link android.os.PooledStringReader}.  This really needs
  * to be pushed in to Parcel itself, but doing that is...  complicated.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class PooledStringWriter {
     private final Parcel mOut;

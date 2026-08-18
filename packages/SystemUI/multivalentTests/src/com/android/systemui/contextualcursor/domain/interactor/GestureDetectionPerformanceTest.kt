@@ -34,7 +34,7 @@ import org.junit.runner.RunWith
  * ## Measured Timings (Steady-State @ 15ms interval)
  * | Algorithm      | Steady-State Avg Step Time | Peak Step Time | Algorithmic Latency |
  * |----------------|----------------------------|----------------|---------------------|
- * | **State (V3)** | ~150 ns                    | ~0.04 ms       | ~525 ms             |
+ * | **State (V4)** | ~55 ns                     | ~0.01 ms       | ~345 ms             |
  *
  * Note: Peak times are maximum observed wall-clock time for a single step. Algorithmic latency is
  * simulated time to trigger on a standard fast shake.
@@ -61,18 +61,18 @@ class GestureDetectionPerformanceTest : SysuiTestCase() {
         println("=== Step Execution Benchmarks ===")
 
         val stateStats =
-            benchmarkStepExecution(stateDetector, testCase.points, "State (V3)", testCase.density)
+            benchmarkStepExecution(stateDetector, testCase.points, "State (V4)", testCase.density)
 
         // Loose regression assertions to catch catastrophic degradation.
         // Wall-clock time can vary; thresholds are set with high margins.
 
-        // State (V3)
+        // State (V4)
         org.junit.Assert.assertTrue(
-            "V3 Average exceeds safety limit",
+            "V4 Average exceeds safety limit",
             stateStats.avgNs < 100_000,
         ) // < 100µs
         org.junit.Assert.assertTrue(
-            "V3 Peak exceeds safety limit",
+            "V4 Peak exceeds safety limit",
             stateStats.peakNs < 10_000_000,
         ) // < 10ms
     }
@@ -82,7 +82,7 @@ class GestureDetectionPerformanceTest : SysuiTestCase() {
         val testCase = GestureDetectionTestUtils.commonTestCaseFastSineX
         println("=== Algorithmic Latency ===")
 
-        measureAlgorithmicLatency(stateDetector, testCase.points, "State (V3)", testCase.density)
+        measureAlgorithmicLatency(stateDetector, testCase.points, "State (V4)", testCase.density)
     }
 
     private fun benchmarkStepExecution(

@@ -88,6 +88,7 @@ android_test {
         "StatsdTestUtils",
         "testables",
         "truth",
+        "modules-utils-testable-system-properties",
         // TODO: remove once Android migrates to JUnit 4.12, which provides assertThrows
         "testng",
         "compatibility-device-util-axt",

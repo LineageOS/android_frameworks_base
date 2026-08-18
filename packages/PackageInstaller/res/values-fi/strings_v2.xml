@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Lupa tarvitaan"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Asennus estetty"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"Saako &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; asentaa sovelluksia?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Sovellusta valmistellaan…"</string>
     <string name="title_install" msgid="6806728682404990326">"Asennetaanko sovellus?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Asennetaan…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Tämä sovelluskauppa on rekisteröity Androidiin"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Kun asennat tämän kaupan, se voi asentaa ja hallinnoida sovelluksia laitteellasi"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Kehittäjä (<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>) vastaa kaikista sovellusten arvosteluista, latauksista ja päivityksistä"</string>
-    <string name="store_information" msgid="4195243014491461386">"Kaupan tiedot"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Kaupan ehdot, käytännöt ja tuki"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Lue lisää"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"Kauppa asennettu"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Kauppa päivitetty"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Sovellus saa päivitykset yleensä täältä: &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Kun päivität uudesta lähteestä, tulevat päivitykset voivat tulla mistä tahansa tabletilla olevasta lähteestä. Sovelluksen toiminnot voivat muuttua."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Turvallisuussyistä televisiosi ei tällä hetkellä voi asentaa tuntemattomia sovelluksia tästä lähteestä. Voit muuttaa tätä asetuksissa."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Turvallisuussyistä kellosi ei tällä hetkellä voi asentaa tuntemattomia sovelluksia tästä lähteestä. Voit muuttaa tätä asetuksissa."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Turvallisuussyistä puhelimesi ei tällä hetkellä voi asentaa tuntemattomia sovelluksia tästä lähteestä. Voit muuttaa tätä asetuksissa."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"Laitetta ei ole tällä hetkellä määritetty asentamaan sovelluksia tästä lähteestä. Jos sallit lähteen asentaa sovelluksia, laitteesi ja datasi voivat vaarantua. Voit muuttaa lupaa täältä: <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"TV:tä ei ole tällä hetkellä määritetty asentamaan sovelluksia tästä lähteestä. Jos sallit lähteen asentaa sovelluksia, laitteesi ja datasi voivat vaarantua. Voit muuttaa lupaa täältä: <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"Kelloa ei ole tällä hetkellä määritetty asentamaan sovelluksia tästä lähteestä. Jos sallit lähteen asentaa sovelluksia, laitteesi ja datasi voivat vaarantua. Voit muuttaa lupaa täältä: <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"Tablettia ei ole tällä hetkellä määritetty asentamaan sovelluksia tästä lähteestä. Jos sallit lähteen asentaa sovelluksia, laitteesi ja datasi voivat vaarantua. Voit muuttaa lupaa täältä: <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Tuntemattomat sovellukset voivat helpommin kaapata puhelimesi ja henkilökohtaisen datasi. Lataamalla sovelluksia tästä lähteestä hyväksyt, että olet itse vastuussa puhelimellesi aiheutuvista vahingoista tai datan menetyksestä, jotka voivat johtua sovellusten käytöstä."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Tuntemattomat sovellukset voivat helpommin kaapata tablettisi ja henkilökohtaisen datasi. Lataamalla sovelluksia tästä lähteestä hyväksyt, että olet itse vastuussa tabletillesi aiheutuvista vahingoista tai datan menetyksestä, jotka voivat johtua sovellusten käytöstä."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Tuntemattomat sovellukset voivat helpommin kaapata televisiosi ja henkilökohtaisen datasi. Lataamalla sovelluksen hyväksyt, että olet itse vastuussa mahdollisista televisiolle aiheutuvista vahingoista tai datan menetyksestä, jotka voivat johtua sovellusten käytöstä."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"Palauta"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Poista päivitykset"</string>
     <string name="button_settings" msgid="3837571366246132287">"Asetukset"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"asetukset"</string>
     <string name="button_retry" msgid="6736082260813816198">"Yritä uudelleen"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"Salli aina"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"Vain tämän kerran"</string>

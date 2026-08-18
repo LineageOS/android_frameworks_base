@@ -27,7 +27,10 @@ import java.util.Iterator;
  * Iterating over an array in this fashion is 2.5x faster than iterating over a {@link HashSet}
  * so it is worth copying the contents of the set to an array when iterating over it
  * hundreds of times.
+ *
+ * @param <T> the type of elements maintained by this set
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public final class FastImmutableArraySet<T> extends AbstractSet<T> {
     FastIterator<T> mIterator;

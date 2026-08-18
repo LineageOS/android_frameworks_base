@@ -78,7 +78,7 @@ constructor(
             }
         }
 
-    private suspend fun preferredUserForTailButton(): UserHandle {
+    private fun preferredUserForTailButton(): UserHandle {
         val trackingUserId = userTracker.userHandle.identifier
         val userId =
             secureSettings.getIntForUser(

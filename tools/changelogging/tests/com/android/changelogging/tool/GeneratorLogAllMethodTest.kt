@@ -43,6 +43,7 @@ class GeneratorLogAllMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.logChange(com.protos.FIELD_0, mField0);
@@ -83,6 +84,7 @@ class GeneratorLogAllMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.writeEmptyMessage(com.protos.FIELD_0);
@@ -133,6 +135,7 @@ class GeneratorLogAllMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.writeEmptyMessage(com.protos.FIELD_0);
@@ -167,6 +170,7 @@ class GeneratorLogAllMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.writeEmptyMessage(com.protos.FIELD);
@@ -199,6 +203,7 @@ class GeneratorLogAllMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.logChange(com.protos.FIELD, System.identityHashCode(mObj));
@@ -219,6 +224,7 @@ class GeneratorLogAllMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.IDENTIFIER);
@@ -250,6 +256,7 @@ class GeneratorLogAllMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 if (mArray != null && mArray.length > 0) {
@@ -299,6 +306,7 @@ class GeneratorLogAllMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 if (mList != null && mList.size() > 0) {
@@ -338,6 +346,7 @@ class GeneratorLogAllMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 if (mList != null && mList.size() > 0) {
@@ -388,6 +397,7 @@ class GeneratorLogAllMethodTest {
 
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.PARENT_SECTION);
@@ -440,6 +450,7 @@ class GeneratorLogAllMethodTest {
         // because all fields (including immutable ones) must be written during a full log.
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.PARENT_SECTION);
@@ -468,6 +479,7 @@ class GeneratorLogAllMethodTest {
             )
         val expectedCode =
             """
+            @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.ENTRY_POINT);

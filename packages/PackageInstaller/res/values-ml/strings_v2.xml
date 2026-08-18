@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"അനുമതി ആവശ്യമാണ്"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ഇൻസ്റ്റാൾ ചെയ്യൽ ബ്ലോക്ക് ചെയ്തു"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; എന്നതിനെ അനുവദിക്കണോ?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"ആപ്പ് തയ്യാറാക്കുന്നു…"</string>
     <string name="title_install" msgid="6806728682404990326">"ഈ ആപ്പ് ഇൻസ്‌റ്റാൾ ചെയ്യണോ?"</string>
     <string name="title_installing" msgid="3738380766257176010">"ഇൻസ്‌റ്റാൾ ചെയ്യുന്നു…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"ഈ ആപ്പ് സ്റ്റോർ Android-ൽ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ട്"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ഈ സ്റ്റോർ ഇൻസ്റ്റാൾ ചെയ്യുന്നതിലൂടെ, നിങ്ങളുടെ ഉപകരണത്തിൽ ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാനും അവ മാനേജ് ചെയ്യാനും ഇതിന് അനുമതി ലഭിക്കും"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ആപ്പുകളുടെ റിവ്യൂകൾ, ഡൗൺലോഡുകൾ, അപ്ഡേറ്റുകൾ എന്നിവ മാനേജ് ചെയ്യുന്നത് ഡെവലപ്പർ ആയ <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> ആണ്"</string>
-    <string name="store_information" msgid="4195243014491461386">"സ്‌റ്റോർ വിവരങ്ങൾ"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"സ്റ്റോർ നിബന്ധനകൾ, നയങ്ങൾ, പിന്തുണ"</string>
-    <string name="learn_more" msgid="6186130161634565700">"കൂടുതലറിയുക"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"സ്റ്റോർ ഇൻസ്റ്റാൾ ചെയ്തു"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"സ്റ്റോർ അപ്ഡേറ്റ് ചെയ്തു"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ഈ ആപ്പിന് സാധാരണയായി &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; എന്നതിൽ നിന്ന് അപ്‌ഡേറ്റുകൾ ലഭിക്കാറുണ്ട്. മറ്റൊരു ഉറവിടം ഉപയോഗിച്ച് അപ്‌ഡേറ്റ് ചെയ്യുന്നതിലൂടെ, നിങ്ങളുടെ ടാബ്‌ലെറ്റിലെ ഏത് ഉറവിടത്തിൽ നിന്നും ഭാവിയിൽ അപ്‌ഡേറ്റുകൾ ലഭിച്ചേക്കാം. ആപ്പ് ഫംഗ്ഷണാലിറ്റി മാറിയേക്കാം."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"നിങ്ങളുടെ സുരക്ഷയ്‌ക്ക്, ഈ ഉറവിടത്തിൽ നിന്നുള്ള അജ്ഞാതമായ ആപ്പുകൾ ഇൻസ്‌റ്റാൾ ചെയ്യാൻ നിലവിൽ നിങ്ങളുടെ ടിവിക്ക് അനുമതിയില്ല. നിങ്ങൾക്ക് ഇത് ക്രമീകരണത്തിൽ മാറ്റാം."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"നിങ്ങളുടെ സുരക്ഷയ്‌ക്ക്, ഈ ഉറവിടത്തിൽ നിന്നുള്ള അജ്ഞാതമായ ആപ്പുകൾ ഇൻസ്‌റ്റാൾ ചെയ്യാൻ നിലവിൽ നിങ്ങളുടെ വാച്ചിന് അനുമതിയില്ല. നിങ്ങൾക്ക് ഇത് ക്രമീകരണത്തിൽ മാറ്റാം."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"നിങ്ങളുടെ സുരക്ഷയ്‌ക്ക്, ഈ ഉറവിടത്തിൽ നിന്നുള്ള അജ്ഞാതമായ ആപ്പുകൾ ഇൻസ്‌റ്റാൾ ചെയ്യാൻ നിലവിൽ നിങ്ങളുടെ ഫോണിന് അനുമതിയില്ല. നിങ്ങൾക്ക് ഇത് ക്രമീകരണത്തിൽ മാറ്റാം."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"ഈ ഉറവിടത്തിൽ നിന്ന് ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ നിങ്ങളുടെ ഉപകരണം നിലവിൽ കോൺഫിഗർ ചെയ്തിട്ടില്ല. ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ ഈ ഉറവിടത്തെ അനുവദിക്കുന്നത് നിങ്ങളുടെ ഉപകരണത്തെയും ഡാറ്റയെയും അപകടത്തിലാക്കിയേക്കാം. <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> എന്നതിൽ നിങ്ങൾക്ക് ഈ അനുമതി നിയന്ത്രിക്കാം."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"ഈ ഉറവിടത്തിൽ നിന്ന് ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ നിങ്ങളുടെ ടിവി നിലവിൽ കോൺഫിഗർ ചെയ്തിട്ടില്ല. ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ ഈ ഉറവിടത്തെ അനുവദിക്കുന്നത് നിങ്ങളുടെ ഉപകരണത്തെയും ഡാറ്റയെയും അപകടത്തിലാക്കിയേക്കാം. <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> എന്നതിൽ നിങ്ങൾക്ക് ഈ അനുമതി നിയന്ത്രിക്കാം."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"ഈ ഉറവിടത്തിൽ നിന്ന് ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ നിങ്ങളുടെ വാച്ച് നിലവിൽ കോൺഫിഗർ ചെയ്തിട്ടില്ല. ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ ഈ ഉറവിടത്തെ അനുവദിക്കുന്നത് നിങ്ങളുടെ ഉപകരണത്തെയും ഡാറ്റയെയും അപകടത്തിലാക്കിയേക്കാം. <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> എന്നതിൽ നിങ്ങൾക്ക് ഈ അനുമതി നിയന്ത്രിക്കാം."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"ഈ ഉറവിടത്തിൽ നിന്ന് ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ നിങ്ങളുടെ ടാബ്‌ലെറ്റ് നിലവിൽ കോൺഫിഗർ ചെയ്തിട്ടില്ല. ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ ഈ ഉറവിടത്തെ അനുവദിക്കുന്നത് നിങ്ങളുടെ ഉപകരണത്തെയും ഡാറ്റയെയും അപകടത്തിലാക്കിയേക്കാം. <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> എന്നതിൽ നിങ്ങൾക്ക് ഈ അനുമതി നിയന്ത്രിക്കാം."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"അജ്ഞാതമായ ആപ്പുകളാൽ നിങ്ങളുടെ ഫോണും വ്യക്തിഗത ഡാറ്റയും ആക്രമിക്കപ്പെടാനുള്ള സാധ്യത വളരെ കൂടുതലാണ്. ഈ ആപ്പ് ഇൻസ്‌റ്റാൾ ചെയ്യുന്നതിലൂടെ, ഇത് ഉപയോഗിക്കുന്നതുമൂലം നിങ്ങളുടെ ഫോണിന് സംഭവിച്ചേക്കാവുന്ന ഏത് നാശനഷ്‌ടത്തിന്റെയും അല്ലെങ്കിൽ ഡാറ്റാ നഷ്‌ടത്തിന്റെയും ഉത്തരവാദിത്തം നിങ്ങൾക്കാണെന്ന് നിങ്ങൾ അംഗീകരിക്കുന്നു."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"അജ്ഞാതമായ ആപ്പുകളാൽ നിങ്ങളുടെ ടാബ്‌ലെറ്റും വ്യക്തിഗത ഡാറ്റയും ആക്രമിക്കപ്പെടാനുള്ള സാധ്യത വളരെ കൂടുതലാണ്. ഈ ആപ്പ് ഇൻസ്‌റ്റാൾ ചെയ്യുന്നതിലൂടെ, ഇത് ഉപയോഗിക്കുന്നതുമൂലം നിങ്ങളുടെ ടാബ്‌ലെറ്റിന് സംഭവിച്ചേക്കാവുന്ന ഏത് നാശനഷ്‌ടത്തിന്റെയും അല്ലെങ്കിൽ ഡാറ്റാ നഷ്‌ടത്തിന്റെയും ഉത്തരവാദിത്തം നിങ്ങൾക്കാണെന്ന് നിങ്ങൾ അംഗീകരിക്കുന്നു."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"അജ്ഞാതമായ ആപ്പുകളാൽ നിങ്ങളുടെ ടിവിയും വ്യക്തിഗത ഡാറ്റയും ആക്രമിക്കപ്പെടാനുള്ള സാധ്യത വളരെ കൂടുതലാണ്. ഈ ആപ്പ് ഇൻസ്‌റ്റാൾ ചെയ്യുന്നതിലൂടെ, ഇത് ഉപയോഗിക്കുന്നതുമൂലം നിങ്ങളുടെ ടിവിക്ക് സംഭവിച്ചേക്കാവുന്ന ഏത് നാശനഷ്‌ടത്തിന്റെയും അല്ലെങ്കിൽ ഡാറ്റാ നഷ്‌ടത്തിന്റെയും ഉത്തരവാദിത്തം നിങ്ങൾക്കാണെന്ന് നിങ്ങൾ അംഗീകരിക്കുന്നു."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"പുനഃസ്ഥാപിക്കുക"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"അപ്ഡേറ്റുകൾ അൺഇൻസ്റ്റാൾ ചെയ്യുക"</string>
     <string name="button_settings" msgid="3837571366246132287">"ക്രമീകരണം"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"ക്രമീകരണം"</string>
     <string name="button_retry" msgid="6736082260813816198">"വീണ്ടും ശ്രമിക്കുക"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"എപ്പോഴും അനുവദിക്കുക"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"ഇത്തവണ മാത്രം"</string>

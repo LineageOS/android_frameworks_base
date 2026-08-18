@@ -20,12 +20,9 @@
     <string name="confirmation_title" msgid="2244241995958340998">"¿Permitir que la aplicación &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; acceda a &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Asegúrate de que este dispositivo (<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>) tenga el <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> activado y mantén <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> cerca."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"No se ha encontrado ningún dispositivo. Inténtalo de nuevo más tarde."</string>
-    <!-- no translation found for discovery_bluetooth (6829463461977970286) -->
-    <skip />
-    <!-- no translation found for discovery_wifi (203079717036368373) -->
-    <skip />
-    <!-- no translation found for discovery_mixed (5090043863840050277) -->
-    <skip />
+    <string name="discovery_bluetooth" msgid="6829463461977970286">"Bluetooth y ubicación"</string>
+    <string name="discovery_wifi" msgid="203079717036368373">"Wi-Fi y ubicación"</string>
+    <string name="discovery_mixed" msgid="5090043863840050277">"Bluetooth, Wi-Fi y ubicación"</string>
     <string name="profile_name_watch" msgid="8908790865722968970">"un reloj"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"tu reloj"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"Elige un dispositivo para que lo gestione &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>

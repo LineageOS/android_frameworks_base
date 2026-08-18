@@ -93,7 +93,6 @@ import android.content.res.XmlResourceParser;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.ServiceSpecificException;
-import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.UserManager.RemoveResult;
@@ -114,6 +113,7 @@ import androidx.test.annotation.UiThreadTest;
 import com.android.internal.R;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableSystemProperties;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
 import com.android.server.am.UserState;
@@ -198,12 +198,12 @@ public final class UserManagerServiceMockedTest {
     public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
             .spyStatic(UserManager.class)
             .spyStatic(LocalServices.class)
-            .spyStatic(SystemProperties.class)
             .spyStatic(ActivityManager.class)
             .spyStatic(UserHandle.class)
             .mockStatic(Settings.Global.class)
             .mockStatic(Settings.Secure.class)
             .mockStatic(Resources.class)
+            .addStaticMockFixtures(TestableSystemProperties::new)
             .build();
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule(
@@ -1235,6 +1235,11 @@ public final class UserManagerServiceMockedTest {
                 com.android.internal.R.bool.config_isMainUserPermanentAdmin);
         doReturn(false).when(mSpyResources).getBoolean(
                 com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
+        Log.d(TAG, "config_isMainUserPermanentAdmin: " + Resources.getSystem().getBoolean(
+                com.android.internal.R.bool.config_isMainUserPermanentAdmin));
+        Log.d(TAG, "config_supportProfilesOnNonMainUser: " + Resources.getSystem().getBoolean(
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser));
+        Log.d(TAG, "privateProfilesForAll: " + android.multiuser.Flags.privateProfilesForAll());
         assumeTrue(mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY));
         UserInfo user = mUms.createUserWithThrow(generateLongString(), USER_TYPE_FULL_SECONDARY, 0);
         assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, user.id, false))
@@ -2552,13 +2557,11 @@ public final class UserManagerServiceMockedTest {
     }
 
     private void mockMaxSupportedUsers(int maxUsers) {
-        doReturn(maxUsers).when(() ->
-                SystemProperties.getInt(eq("fw.max_users"), anyInt()));
+        TestableSystemProperties.set("fw.max_users", String.valueOf(maxUsers));
     }
 
     private void mockShowMultiuserUI(boolean show) {
-        doReturn(show).when(() ->
-                SystemProperties.getBoolean(eq("fw.show_multiuserui"), anyBoolean()));
+        TestableSystemProperties.set("fw.show_multiuserui", String.valueOf(show));
     }
 
     private void mockPrivateSpaceAutoLockPref(int val) {

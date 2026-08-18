@@ -44,6 +44,7 @@ android_test {
         "TestParameterInjector",
         "aatf",
         "accessibility_protos_lite",
+        "android.appwidget.flags-aconfig-java",
         "android.credentials.flags-aconfig-java",
         "androidx.test.core",
         "androidx.test.ext.junit",
@@ -93,6 +94,7 @@ android_test {
         "services.files",
         "services.net",
         "services.people",
+        "services.smartspace",
         "services.usage",
         "servicestests-assert-utils",
         "servicestests-utils",
@@ -1196,4 +1198,15 @@ test_module_config {
         "device-tests",
     ],
     include_filters: ["com.android.server.companion.datatransfer.crossdevicesync"],
+}
+
+android_ravenwood_test {
+    name: "TvInputManagerServiceRavenwoodTest",
+    team: "trendy_team_tv_os",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    srcs: [
+        "src/com/android/server/tv/TvInputManagerServiceTest.java",
+    ],
+    static_libs: ["services.core"],
+    auto_gen_config: true,
 }

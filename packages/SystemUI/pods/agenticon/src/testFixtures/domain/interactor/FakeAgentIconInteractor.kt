@@ -17,9 +17,6 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import android.graphics.Rect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
@@ -31,7 +28,6 @@ class FakeAgentIconInteractor : AgentIconInteractor {
     override val stlState: HoistedSceneTransitionLayoutState by lazy {
         HoistedSceneTransitionLayoutState(initialScene = AgentIconStl.Scenes.Icon)
     }
-    override var isAgentWhispering: Boolean by mutableStateOf(false)
 
     override val isFeatureSupported: Boolean = true
 

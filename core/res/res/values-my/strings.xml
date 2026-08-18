@@ -2739,7 +2739,7 @@
     <string name="keyboard_shortcut_group_applications_files" msgid="863938400765838051">"ဖိုင်များ"</string>
     <string name="keyboard_shortcut_group_applications" msgid="3010389163951364798">"အပလီကေးရှင်းများ"</string>
     <string name="fingerprint_loe_notification_msg" msgid="3927447270148854546">"သင့်လက်ဗွေများကို မသိရှိနိုင်တော့ပါ။ ‘လက်ဗွေသုံး လော့ခ်ဖွင့်ခြင်း’ ထပ်မံစနစ်ထည့်သွင်းပါ။"</string>
-    <string name="usb_apm_usb_plugged_in_when_locked_notification_app_title" msgid="285421860627714333">"လုံခြုံရေးနှင့် ကိုယ်ရေးအချက်အလက်လုံခြုံမှု"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_notification_app_title" msgid="285421860627714333">"စက်နှင့် အချက်အလက်လုံခြုံရေး"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_title" msgid="3711633462195368964">"စခရင်ဖွင့်ပြီး USB ပြန်လည်ချိတ်ဆက်ပါ"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_title" msgid="2426356396215833585">"USB ချိတ်ဆက်ရန်အတွက် စခရင်ဖွင့်ပါ"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_text" msgid="3936428118409384816">"‘အဆင့်မြင့်အကာအကွယ်’ ဖြင့် USB ချိတ်ဆက်မှု စတင်ရန်အတွက် သင့်စခရင်ကို ဖွင့်ထားရပါမည်"</string>
@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"အက်ပ်ကို ခဏရပ်ထားသည်"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ယနေ့ ဤစက်တွင် <xliff:g id="APP_NAME">%1$s</xliff:g> အတွက် အချိန်ကန့်သတ်ချက် ပြည့်သွားပါပြီ။ ဤကန့်သတ်ချက်ကို သင့်မိဘက သတ်မှတ်ထားပြီး မနက်ဖြန် ထပ်မံစတင်မည်။"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"အက်ပ်ကန့်သတ်ချက်များ ကြည့်ရန်"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="APP_NAME">%2$s</xliff:g> အတွက် <xliff:g id="TIME_LIMIT">%1$s</xliff:g> ကန့်သတ်ချက် သတ်မှတ်ထားသည်"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> မကြာမီ ခဏရပ်ပါမည်"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> မိနစ် ကျန်သည်"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"အခြားသူများထံ ကာစ်လုပ်ရန်"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> မှ ကူးထည့်ထားသည်"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> မှ <xliff:g id="APP_NAME">%1$s</xliff:g> သို့ ကူးထည့်ထားသည်"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"စတိုးအခြေအနေ ပြောင်းသွားသည်"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"ဤအက်ပ်စတိုးကို Android တွင် မှတ်ပုံတင်မထားတော့ပါ။ "<a href="https://support.google.com/android">"ပိုလေ့လာရန်"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"သတိပြုရန်"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"ဤအက်ပ်သည် သင့်စက်တွင် အက်ပ်များ ထည့်သွင်းရန်နှင့် စီမံရန် ခွင့်ပြုချက်ရှိသည်။"</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"စိတ်မချရသော ရင်းမြစ်များမှ အက်ပ်များ ထည့်သွင်းခြင်းသည် သင့်စက်နှင့် ဒေတာကို အန္တရာယ်ဖြစ်စေနိုင်သည်။ သင်၏သတ်မှတ်ချက်ကို "<annotation id="settings_link">"ဆက်တင်များ"</annotation>" တွင် အပ်ဒိတ်လုပ်နိုင်သည်"</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ပိတ်ရန်"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ဤအက်ပ်သည် မှတ်ပုံတင်ထားသော အက်ပ်စတိုး ဖြစ်သွားပြီ"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ဤအက်ပ်စတိုးကို Android တွင် မှတ်ပုံတင်ထားပြီး ၎င်းသည် သင့်စက်တွင် အက်ပ်များ ထည့်သွင်းနိုင်၊ စီမံနိုင်သည်"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"အက်ပ်သုံးသပ်ချက်၊ ဒေါင်းလုဒ်နှင့် အပ်ဒိတ်အားလုံးကို ဆော့ဖ်ဝဲရေးသူ %1$s က စီမံသည်။"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"အက်ပ်သုံးသပ်ချက်၊ ဒေါင်းလုဒ်နှင့် အပ်ဒိတ်အားလုံးကို ဆော့ဖ်ဝဲရေးသူက စီမံသည်။"</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"မှတ်ပုံတင်ထားသော အက်ပ်စတိုးများအကြောင်း "<a href="https://support.google.com/android">"ပိုလေ့လာရန်"</a></string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"စတိုး စည်းမျဉ်းများ၊ မူဝါဒများနှင့် အကူအညီကို ကြည့်ပါ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ရပါပြီ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"စက်နှင့်အချက်အလက်လုံခြုံရေး"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ကြိုတင်ပြင်ဆင် ကူညီမှုစနစ် ဒေတာ"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ကြိုတင်ပြင်ဆင် ကူညီမှုစနစ် ဖွင့်ထားသည်။ အကြံပြုချက်များအတွက် သင့်အက်ပ်များမှ ဒေတာကို <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> နှင့် မျှဝေနေသည်"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ထပ်မပြပါနှင့်"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

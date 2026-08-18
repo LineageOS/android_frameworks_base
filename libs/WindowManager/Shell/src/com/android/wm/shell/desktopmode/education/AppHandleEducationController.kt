@@ -74,6 +74,7 @@ class AppHandleEducationController(
         context.getColor(com.android.internal.R.color.materialColorOnTertiaryFixed)
     private val tertiaryFixedColor =
         context.getColor(com.android.internal.R.color.materialColorTertiaryFixed)
+
     private fun isEduFeatureEnabled() =
         desktopState.canEnterDesktopMode && Flags.enableDesktopWindowingAppHandleEducation()
 
@@ -98,7 +99,10 @@ class AppHandleEducationController(
                                 WINDOWING_MODE_MULTI_WINDOW
                     }
                     .debounce(SHARED_APP_HANDLE_EDUCATION_DELAY_MILLIS)
-                    .filter { !isAppHandleHintViewed() }
+                    .filter {
+                        !isAppHandleHintViewed() &&
+                            appHandleEducationFilter.shouldShowAppHandleEducation()
+                    }
                     .take(if (UNLIMITED_EDUCATION) Int.MAX_VALUE else 1)
                     .flowOn(backgroundDispatcher)
                     .collectLatest { captionState ->

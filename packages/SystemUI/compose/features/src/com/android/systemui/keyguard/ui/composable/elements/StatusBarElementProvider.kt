@@ -277,7 +277,7 @@ private fun SystemStatusIconsContainer(
             systemStatusIconBlocklistInteractor = systemStatusIconBlocklistInteractor,
             tint = tint,
             modifier =
-                modifier.onLayoutRectChanged { relativeLayoutBounds ->
+                Modifier.weight(1f, fill = false).onLayoutRectChanged { relativeLayoutBounds ->
                     bounds =
                         with(relativeLayoutBounds.boundsInScreen) { Rect(left, top, right, bottom) }
                 },
@@ -288,7 +288,7 @@ private fun SystemStatusIconsContainer(
         val height = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
         UnifiedBattery(
             modifier =
-                modifier.heightDp(height).wrapContentWidth().sysuiResTag(BatteryViewModel.TEST_TAG),
+                Modifier.heightDp(height).wrapContentWidth().sysuiResTag(BatteryViewModel.TEST_TAG),
             viewModel = batteryViewModel,
             isDarkProvider = { isDark },
         )

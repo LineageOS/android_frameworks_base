@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import com.android.app.tracing.coroutines.TrackTracer
 import com.android.systemui.blur.RenderEffect
+import com.google.errorprone.annotations.CompileTimeConstant
 
 /**
  * A blur modifier that takes a lambda for the radius in pixels instead of a value. This prevents
@@ -31,7 +32,7 @@ import com.android.systemui.blur.RenderEffect
  * @param trackName used to log the changes to the blur radius on perfetto traces.
  */
 @Composable
-fun Modifier.blur(trackName: String, radiusProvider: () -> Float): Modifier {
+fun Modifier.blur(@CompileTimeConstant trackName: String, radiusProvider: () -> Float): Modifier {
     return this then
         remember(trackName, radiusProvider) {
             Modifier.graphicsLayer {

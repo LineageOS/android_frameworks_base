@@ -107,6 +107,7 @@ import java.util.HashMap;
  *
  * </pre>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class CancellationSignalBeamer {
 

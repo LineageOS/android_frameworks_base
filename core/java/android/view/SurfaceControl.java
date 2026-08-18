@@ -76,6 +76,8 @@ import android.os.Looper;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.Trace;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.Slog;
@@ -125,6 +127,7 @@ import java.util.function.Consumer;
  * a parent. Geometric properties like transform, crop, and Z-ordering will be inherited
  * from the parent, as if the child were content in the parents buffer stream.
  */
+@RavenwoodKeepPartialClass
 public final class SurfaceControl implements Parcelable {
     private static final String TAG = "SurfaceControl";
 
@@ -3563,6 +3566,7 @@ public final class SurfaceControl implements Parcelable {
     /**
      * An atomic set of changes to a set of SurfaceControl.
      */
+    @RavenwoodKeepWholeClass
     public static class Transaction implements Closeable, Parcelable {
 
         @Hide

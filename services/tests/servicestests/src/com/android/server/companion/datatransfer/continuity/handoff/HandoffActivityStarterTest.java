@@ -31,6 +31,7 @@ import android.app.HandoffActivityData;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.net.Uri;
@@ -192,13 +193,15 @@ public class HandoffActivityStarterTest {
         int otherUserId = USER_ID + 1;
         String packageName = "com.example." + UUID.randomUUID().toString();
         ComponentName componentName = new ComponentName(packageName, packageName + ".Activity");
+        ActivityInfo activityInfo = new ActivityInfo();
+        activityInfo.exported = true;
         when(mMockPackageManagerInternal.getActivityInfo(
                         eq(componentName),
                         eq((long) (PackageManager.MATCH_DIRECT_BOOT_AWARE
                                 | PackageManager.MATCH_DIRECT_BOOT_UNAWARE)),
                         anyInt(),
                         eq(otherUserId)))
-                .thenReturn(new android.content.pm.ActivityInfo());
+                .thenReturn(activityInfo);
         when(mMockPackageManagerInternal.getActivityInfo(
                         eq(componentName),
                         eq((long) (PackageManager.MATCH_DIRECT_BOOT_AWARE
@@ -222,6 +225,38 @@ public class HandoffActivityStarterTest {
         List<Intent> attempts = getActivityStartAttempts(1);
         verifyActivityStartAttempted(
                 attempts.get(0), activityDataMessage.activity().getFallbackUri());
+    }
+
+    @Test
+    public void start_notExported_fallsBackToWeb() throws Exception {
+        // Create a test HandoffActivityData with an unexported package but a fallback URI.
+        HandoffActivityDataMessage activityData =
+                createTestHandoffActivity(true, /* exported= */ false, true);
+
+        when(mMockActivityTaskManagerInternal.startActivityWithConfig(
+                        any(), any(), any(), any(), anyInt()))
+                .thenReturn(ActivityManager.START_SUCCESS);
+
+        boolean result = mHandoffActivityStarter.start(activityData);
+
+        // Verify only one launch attempt was made, and it is for the fallback URI.
+        assertThat(result).isTrue();
+        List<Intent> attempts = getActivityStartAttempts(1);
+        verifyActivityStartAttempted(attempts.get(0), activityData.activity().getFallbackUri());
+    }
+
+    @Test
+    public void start_notExportedNoFallback_returnsFalse() throws Exception {
+        // Create a test HandoffActivityData with an unexported package and no fallback URI.
+        HandoffActivityDataMessage activityData =
+                createTestHandoffActivity(true, /* exported= */ false, false);
+
+        boolean result = mHandoffActivityStarter.start(activityData);
+
+        // Verify no launch attempts were made.
+        assertThat(result).isFalse();
+        verify(mMockActivityTaskManagerInternal, never())
+                .startActivityWithConfig(any(), any(), any(), any(), anyInt());
     }
 
     private static void verifyActivityStartAttempted(Intent actual, Uri expectedUri) {
@@ -249,17 +284,24 @@ public class HandoffActivityStarterTest {
 
     private HandoffActivityDataMessage createTestHandoffActivity(
             boolean installed, boolean hasFallbackUri) throws Exception {
+        return createTestHandoffActivity(installed, /* exported= */ true, hasFallbackUri);
+    }
+
+    private HandoffActivityDataMessage createTestHandoffActivity(
+            boolean installed, boolean exported, boolean hasFallbackUri) throws Exception {
 
         String packageName = "com.example." + UUID.randomUUID().toString();
         ComponentName componentName = new ComponentName(packageName, packageName + ".Activity");
         if (installed) {
+            ActivityInfo activityInfo = new ActivityInfo();
+            activityInfo.exported = exported;
             when(mMockPackageManagerInternal.getActivityInfo(
                             eq(componentName),
                             eq((long) (PackageManager.MATCH_DIRECT_BOOT_AWARE
                                     | PackageManager.MATCH_DIRECT_BOOT_UNAWARE)),
                             anyInt(),
                             eq(USER_ID)))
-                    .thenReturn(new android.content.pm.ActivityInfo());
+                    .thenReturn(activityInfo);
         } else {
             when(mMockPackageManagerInternal.getActivityInfo(
                             eq(componentName),

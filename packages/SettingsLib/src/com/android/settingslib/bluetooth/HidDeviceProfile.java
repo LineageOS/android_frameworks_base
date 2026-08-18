@@ -43,7 +43,7 @@ public class HidDeviceProfile implements LocalBluetoothProfile {
     static final String NAME = "HID DEVICE";
 
     private BluetoothHidDevice mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     HidDeviceProfile(
             Context context,

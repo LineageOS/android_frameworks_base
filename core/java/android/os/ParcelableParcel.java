@@ -23,6 +23,7 @@ import android.util.MathUtils;
 /**
  * Parcelable containing a raw Parcel of data.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class ParcelableParcel implements Parcelable {
     final Parcel mParcel;

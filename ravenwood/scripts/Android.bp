@@ -19,3 +19,9 @@ filegroup {
     srcs: ["update-enablement-policy.py"],
     visibility: [":__subpackages__"],
 }
+
+filegroup {
+    name: "ravenwood-sort-annotation-allowlist-script",
+    srcs: ["sort-annotation-allowlist.py"],
+    visibility: [":__subpackages__"],
+}

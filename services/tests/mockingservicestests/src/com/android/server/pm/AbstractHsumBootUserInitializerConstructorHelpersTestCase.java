@@ -18,19 +18,17 @@ package com.android.server.pm;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.server.pm.HsumBootUserInitializer.SYSPROP_DESIGNATE_MAIN_USER;
 
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.content.res.Resources;
 import android.os.Build;
-import android.os.SystemProperties;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
 
 import com.android.internal.R;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableSystemProperties;
 
 import com.google.common.truth.Expect;
 
@@ -50,7 +48,7 @@ abstract class AbstractHsumBootUserInitializerConstructorHelpersTestCase {
     @Rule
     public final ExtendedMockitoRule extendedMockito = new ExtendedMockitoRule.Builder(this)
             .mockStatic(Build.class)
-            .mockStatic(SystemProperties.class)
+            .addStaticMockFixtures(TestableSystemProperties::new)
             .build();
 
     @Rule
@@ -88,8 +86,7 @@ abstract class AbstractHsumBootUserInitializerConstructorHelpersTestCase {
 
     protected final void mockSysPropDesignateMainUser(boolean value) {
         Log.v(mTag, "mockSysPropDesignateMainUser(" + value + ")");
-        doReturn(value).when(
-                () -> SystemProperties.getBoolean(eq(SYSPROP_DESIGNATE_MAIN_USER), anyBoolean()));
+        TestableSystemProperties.set(SYSPROP_DESIGNATE_MAIN_USER, String.valueOf(value));
     }
 
 

@@ -35,6 +35,8 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.FileUtils;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.ParcelFileDescriptor.AutoCloseInputStream;
 import android.os.RemoteCallbackList;
@@ -64,10 +66,13 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * ClockManagerService provides access to the system clock. With ClockManagerService, you can get
@@ -82,6 +87,13 @@ public final class ClockManagerService extends IClockManagerService.Stub {
     private static final String CLOCK_DESCRIPTION_TAG = "clock_description";
     private static final String CLOCK_DIR_NAME = "clock";
     private static final String CLOCK_DESCRIPTION_FILE_NAME = "clock_description.xml";
+
+    // Max time allowed for a client to finish writing assets (10 seconds).
+    private static final long ASSET_TRANSFER_TIMEOUT_MS = Duration.ofSeconds(10).toMillis();
+
+    // Bound the threads with max 4 threads.
+    private final ExecutorService mIoExecutor = Executors.newFixedThreadPool(4);
+    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
 
     public static class Lifecycle extends SystemService {
         private ClockManagerService mService;
@@ -332,66 +344,93 @@ public final class ClockManagerService extends IClockManagerService.Stub {
 
         // Non-empty assets case
         // Start a background thread to process all file transfers.
-        new Thread(() -> {
-            boolean allTransfersSuccessful = true;
+        mIoExecutor.execute(
+                () -> {
+                    boolean allTransfersSuccessful = true;
 
-            // Read from pipe to temporary files
-            for (AssetTransferTask task : transferTasks) {
-                try (AutoCloseInputStream is = new AutoCloseInputStream(task.readEnd);
-                     FileOutputStream os = new FileOutputStream(task.tempFile)) {
+                    // Setup timeout, if the client hangs, this runnable will execute and close the
+                    // read pipes
+                    Runnable watchdogTask =
+                            () -> {
+                                Slog.e(TAG, "Asset transfer timed out! Force closing pipes.");
+                                for (AssetTransferTask task : transferTasks) {
+                                    try {
+                                        // Closing the readEnd forces FileUtils.copy() to unblock
+                                        // and throw an IOException
+                                        task.readEnd.close();
+                                    } catch (IOException ignored) {
+                                    }
+                                }
+                            };
 
-                    FileUtils.copy(is, os);
-                    os.getFD().sync();
+                    // Start the countdown
+                    mMainHandler.postDelayed(watchdogTask, ASSET_TRANSFER_TIMEOUT_MS);
 
-                } catch (IOException e) {
-                    Slog.e(TAG, "Failed to write clock asset from pipe: " + task.assetName, e);
-                    allTransfersSuccessful = false;
-                }
-            }
-
-            boolean committed = false;
-
-            // Synchronized commit the files
-            synchronized (mLock) {
-                // Check if the current job is the latest request
-                Long currentActiveToken = mUpdateTokens.get(resolvedUserId);
-                if (currentActiveToken == null || currentActiveToken != myUpdateToken) {
-                    Slog.w(TAG, "Aborting obsolete clock update for user " + resolvedUserId);
-                    for (AssetTransferTask task : transferTasks) {
-                        task.tempFile.delete();
-                    }
-                    return;
-                }
-
-                if (allTransfersSuccessful) {
-                    for (AssetTransferTask task : transferTasks) {
-                        task.tempFile.renameTo(task.finalFile);
-                    }
-                    setClockDescription(description, resolvedUserId);
-                    committed = true;
-                }
-            }
-
-            // Cleanup and notify listeners
-            if (committed) {
-                maybeCleanupOldAssets(clockDir, assetNames);
-                notifyClockChangedListeners(resolvedUserId);
-                if (completion != null) {
                     try {
-                        completion.onClockChanged();
-                    } catch (RemoteException e) {
-                        Slog.w(TAG, "Failed to notify completion callback", e);
-                    }
-                }
-            } else {
-                Slog.e(TAG, "Clock assets failed to transfer. Aborting description update.");
-                // Cleanup failed temp files
-                for (AssetTransferTask task : transferTasks) {
-                    task.tempFile.delete();
-                }
-            }
-        }, "ClockAssetWriter_UserId_" + resolvedUserId).start();
+                        for (AssetTransferTask task : transferTasks) {
+                            try (AutoCloseInputStream is = new AutoCloseInputStream(task.readEnd);
+                                    FileOutputStream os = new FileOutputStream(task.tempFile)) {
 
+                                // If the client hangs, the watchdog closes readEnd,
+                                // causing this to instantly throw an IOException.
+                                FileUtils.copy(is, os);
+                                os.getFD().sync();
+
+                            } catch (IOException e) {
+                                Slog.e(
+                                        TAG,
+                                        "Failed to write clock asset from pipe: " + task.assetName,
+                                        e);
+                                allTransfersSuccessful = false;
+                            }
+                        }
+                    } finally {
+                        // If we finished successfully or failed normally, cancel the timeout
+                        mMainHandler.removeCallbacks(watchdogTask);
+                    }
+
+                    boolean committed = false;
+                    synchronized (mLock) {
+                        Long currentActiveToken = mUpdateTokens.get(resolvedUserId);
+                        if (currentActiveToken == null || currentActiveToken != myUpdateToken) {
+                            Slog.w(
+                                    TAG,
+                                    "Aborting obsolete clock update for user " + resolvedUserId);
+                            for (AssetTransferTask task : transferTasks) {
+                                task.tempFile.delete();
+                            }
+                            return;
+                        }
+
+                        if (allTransfersSuccessful) {
+                            for (AssetTransferTask task : transferTasks) {
+                                task.tempFile.renameTo(task.finalFile);
+                            }
+                            setClockDescription(description, resolvedUserId);
+                            committed = true;
+                        }
+                    }
+
+                    // Cleanup and notify listeners
+                    if (committed) {
+                        maybeCleanupOldAssets(clockDir, assetNames);
+                        notifyClockChangedListeners(resolvedUserId);
+                        if (completion != null) {
+                            try {
+                                completion.onClockChanged();
+                            } catch (RemoteException e) {
+                                Slog.w(TAG, "Failed to notify completion callback", e);
+                            }
+                        }
+                    } else {
+                        Slog.e(
+                                TAG,
+                                "Clock assets failed to transfer. Aborting description update.");
+                        for (AssetTransferTask task : transferTasks) {
+                            task.tempFile.delete();
+                        }
+                    }
+                });
         return assetPipes;
     }
 
@@ -559,8 +598,8 @@ public final class ClockManagerService extends IClockManagerService.Stub {
             ipw.println("Update Tokens (" + mUpdateTokens.size() + " user(s)):");
             ipw.increaseIndent();
             for (int i = 0; i < mUpdateTokens.size(); i++) {
-                ipw.println("User " + mUpdateTokens.keyAt(i)
-                        + ": token=" + mUpdateTokens.valueAt(i));
+                ipw.println(
+                        "User " + mUpdateTokens.keyAt(i) + ": token=" + mUpdateTokens.valueAt(i));
             }
             ipw.decreaseIndent();
 

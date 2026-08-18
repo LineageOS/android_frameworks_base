@@ -3222,6 +3222,7 @@ public class ActivityManager {
      * the system may have killed its process and is only holding on to its
      * last state in order to restart it when the user returns.
      */
+    @RavenwoodKeepWholeClass
     public static class RunningTaskInfo extends TaskInfo implements Parcelable {
 
         /**

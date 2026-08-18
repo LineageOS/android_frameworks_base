@@ -298,7 +298,7 @@ suspend fun ApiType<*, *>.toTypeSpecResponse(
     val unit = when (this) {
         is AnyInt -> this.unitOfMeasurement
         is IntInRange -> this.unitOfMeasurement
-        else -> null
+        else -> this.getParameters()?.values?.get("unit")
     }
 
     val typeDef = TypeSpecDefinition(

@@ -6431,6 +6431,18 @@
          from the package name). -->
     <string name="config_allowedContentSafetyPackages" translatable="false"></string>
 
+    <!-- The component or package name of the default service that provides safety evaluator
+         capabilities. When left empty, the Safety Evaluator service is disabled and will not
+         publish to ServiceManager.
+         The value must be formatted as either:
+           1. A flattened ComponentName: "package_name/component_class_name"
+              (e.g., "com.example.evaluator/.ExampleSafetyEvaluatorService" or
+                     "com.example.evaluator/com.example.evaluator.ExampleSafetyEvaluatorService")
+           2. A package name: "package_name" (e.g., "com.example.evaluator")
+         The target service must implement the SafetyEvaluatorService contract and require the
+         android.permission.BIND_SAFETY_EVALUATOR_SERVICE permission. -->
+    <string name="config_defaultSafetyEvaluatorService" translatable="false"></string>
+
     <!-- Trigger a warning for notifications with RemoteView objects that are larger in bytes than
     this value (default 1MB)-->
     <integer name="config_notificationWarnRemoteViewSizeBytes">2000000</integer>

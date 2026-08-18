@@ -612,24 +612,107 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun clearAgentTask_resetsRepositoriesAndTransitionsBackToDefaultIcon() = kosmos.runTest {
-        enableAgentIconSetting()
-        underTest.setDefaultAgentState(package1DefaultState)
+    fun goBackToDefaultState_withTaskState_resetsRepos_transitionsBackToDefaultIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
 
-        val state = AgentTaskStateModel(addIcon, fakeClickAction)
-        val update = AgentTaskUpdateModel(state = state, event = null)
+            val state = AgentTaskStateModel(addIcon, fakeClickAction)
+            val update = AgentTaskUpdateModel(state = state, event = null)
+            val deferredResult = testScope.async { underTest.setAgentTask(update) }
+            runCurrent()
 
-        underTest.setAgentTask(update)
-        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
-        assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
-        assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
 
-        underTest.goBackToDefaultState(reason = "Test invocation")
+            assertThat(deferredResult.isCompleted).isTrue()
+            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasStateChanged).isTrue()
+            assertThat(outcome.wasEventShown).isFalse()
 
-        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
-        assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
-        assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
-    }
+            // WHEN default state is requested
+            underTest.goBackToDefaultState(reason = "Test invocation")
+
+            // THEN repo data is reset to the default state
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(shortWhisperSceneRepository.mainContent).isNull()
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun goBackToDefaultState_withTaskEvent_resetsRepos_transitionsBackToDefaultIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val event =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Event Text"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val update = AgentTaskUpdateModel(state = null, event = event)
+            val deferredResult = testScope.async { underTest.setAgentTask(update) }
+            runCurrent()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
+
+            // WHEN default state is requested
+            underTest.goBackToDefaultState(reason = "Test invocation")
+
+            // THEN repo data is reset to the default state
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(shortWhisperSceneRepository.mainContent).isNull()
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+
+            // THEN the last task outcome is received
+            assertThat(deferredResult.isCompleted).isTrue()
+            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasStateChanged).isFalse()
+            assertThat(outcome.wasEventShown).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun goBackToDefaultState_withTaskStateAndEvent_resetsRepos_transitionsBackToDefaultIcon() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+
+            val state = AgentTaskStateModel(addIcon, fakeClickAction)
+            val event =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Event Text"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val update = AgentTaskUpdateModel(state = state, event = event)
+            val deferredResult = testScope.async { underTest.setAgentTask(update) }
+            runCurrent()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
+
+            // WHEN default state is requested
+            underTest.goBackToDefaultState(reason = "Test invocation")
+
+            // THEN repo data is reset to the default state
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(shortWhisperSceneRepository.mainContent).isNull()
+            assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
+            assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
+
+            // THEN the last task outcome is received
+            assertThat(deferredResult.isCompleted).isTrue()
+            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
+            // The state never showed because the default state was requested before the whisper
+            // expired
+            assertThat(outcome.wasStateChanged).isFalse()
+            assertThat(outcome.wasEventShown).isTrue()
+        }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
@@ -1669,11 +1752,17 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
         runCurrent()
 
-        // Advance time by 4 seconds at a time and send a new task event. Assert at every time
+        // Advance time by 1 at a time and send a new task event. Assert at every time
         // that the text is never contextual
 
-        repeat(7) { i ->
-            advanceTimeBy(4.seconds)
+        val repetitions =
+            (AgentIconConfig.Whisper.Contextual.defaultDuration -
+                    AgentIconConfig.Whisper.Task.defaultDuration)
+                .inWholeSeconds
+                .toInt()
+
+        repeat(repetitions) { i ->
+            advanceTimeBy(1.seconds)
             val taskEvent =
                 AgentTaskEventModel(
                     mainContent = EventMainContentModel(text = "Event ${i + 1}"),
@@ -1688,16 +1777,190 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 .isNotEqualTo("Contextual event text")
             assertThat(contextualDeferredResult.isCompleted).isFalse()
         }
-        // t = 28s
-        advanceTimeBy(2.seconds)
+        // t = (contextualDuration - taskDuration)s
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
         // t = 30s
         assertThat(contextualDeferredResult.isCompleted).isTrue()
         assertThat(contextualDeferredResult.await()).isFalse()
     }
 
-    // TODO(b/521089999): Add test that verifies that (task event + state) followed by contextual,
-    // goes to the state set in the last setAgentTask pending state.
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun taskEventAndState_followedByContextual_goesToStateSetInLastSetAgentTask() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+        runCurrent()
+
+        val taskState = AgentTaskStateModel(addIcon, clickAction = fakeClickAction)
+        val taskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Task event text"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+        val taskUpdate = AgentTaskUpdateModel(state = taskState, event = taskEvent)
+
+        val taskDeferredResult = testScope.async { underTest.setAgentTask(taskUpdate) }
+        runCurrent()
+
+        // Verify task whisper is showing and state is enqueued
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Task event text")
+        assertThat(taskDeferredResult.isCompleted).isFalse()
+
+        // WHEN a contextual event is published while the task event whisper is active
+        val contextualEvent =
+            AgentContextualEventModel(
+                mainContent = EventMainContentModel(text = "Contextual event text"),
+                clickAction = EventClickAction.Callback({}),
+            )
+        val contextualDeferredResult = testScope.async {
+            underTest.publishContextualEvent(contextualEvent)
+        }
+        runCurrent()
+
+        // Task whisper should still be showing
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Task event text")
+        assertThat(contextualDeferredResult.isCompleted).isFalse()
+
+        // WHEN task whisper duration elapses
+        advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
+        runCurrent()
+
+        // THEN contextual whisper is now displayed
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual event text")
+
+        // WHEN remaining contextual whisper duration elapses
+        val remainingContextualTime =
+            AgentIconConfig.Whisper.Contextual.defaultDuration -
+                AgentIconConfig.Whisper.Task.defaultDuration
+        advanceTimeBy(remainingContextualTime)
+        runCurrent()
+
+        // THEN contextual event completes showing
+        assertThat(contextualDeferredResult.isCompleted).isTrue()
+        assertThat(contextualDeferredResult.await()).isTrue()
+
+        // THEN scene transitions to Icon with the custom task state (addIcon), NOT default icon
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
+        assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
+
+        // THEN task update result completes
+        assertThat(taskDeferredResult.isCompleted).isTrue()
+        val taskOutcome = taskDeferredResult.await() as SetAgentTaskResultModel.Outcome
+        assertThat(taskOutcome.wasStateChanged).isTrue()
+        assertThat(taskOutcome.wasEventShown).isTrue()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun contextualEvent_followedByTaskState_stateDisplayedAfterContextualExpires() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+            runCurrent()
+
+            val contextualEvent =
+                AgentContextualEventModel(
+                    mainContent = EventMainContentModel(text = "Contextual event text"),
+                    clickAction = EventClickAction.Callback({}),
+                )
+            val contextualDeferred = testScope.async {
+                underTest.publishContextualEvent(contextualEvent)
+            }
+            runCurrent()
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text)
+                .isEqualTo("Contextual event text")
+
+            // WHEN a task state (no event) is sent while contextual whisper is active
+            val taskState = AgentTaskStateModel(editIcon, clickAction = fakeClickAction)
+            val taskStateDeferred = testScope.async {
+                underTest.setAgentTask(AgentTaskUpdateModel(state = taskState, event = null))
+            }
+            runCurrent()
+
+            // Contextual whisper continues showing, task state is enqueued
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(taskStateDeferred.isCompleted).isFalse()
+
+            // WHEN contextual whisper expires
+            advanceTimeBy(AgentIconConfig.Whisper.Contextual.defaultDuration)
+            runCurrent()
+
+            // THEN contextual whisper finishes
+            assertThat(contextualDeferred.isCompleted).isTrue()
+            assertThat(contextualDeferred.await()).isTrue()
+
+            // THEN scene transitions to Icon showing the enqueued task state (editIcon)
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
+
+            assertThat(taskStateDeferred.isCompleted).isTrue()
+            val outcome = taskStateDeferred.await() as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasStateChanged).isTrue()
+            assertThat(outcome.wasEventShown).isFalse()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun contextualEvent_followedByTaskEventAndState_taskEventInterruptsContextual_stateDisplayedAfter() =
+        kosmos.runTest {
+            enableAgentIconSetting()
+            underTest.setDefaultAgentState(package1DefaultState)
+            runCurrent()
+
+            val contextualEvent =
+                AgentContextualEventModel(
+                    mainContent = EventMainContentModel(text = "Contextual event text"),
+                    clickAction = EventClickAction.Callback({}),
+                )
+            val contextualDeferred = testScope.async {
+                underTest.publishContextualEvent(contextualEvent)
+            }
+            runCurrent()
+
+            advanceTimeBy(3.seconds)
+            runCurrent()
+
+            // WHEN a task event + state is sent while contextual event is active
+            val taskState = AgentTaskStateModel(deleteIcon, clickAction = fakeClickAction)
+            val taskEvent =
+                AgentTaskEventModel(
+                    mainContent = EventMainContentModel(text = "Interrupting task event"),
+                    clickAction = EventClickAction.PendingIntent(fakeClickAction),
+                )
+            val taskDeferred = testScope.async {
+                underTest.setAgentTask(AgentTaskUpdateModel(state = taskState, event = taskEvent))
+            }
+            runCurrent()
+
+            // THEN contextual event finishes immediately (interrupted by task event)
+            assertThat(contextualDeferred.isCompleted).isTrue()
+            assertThat(contextualDeferred.await()).isTrue()
+
+            // THEN task event is shown immediately
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+            assertThat(shortWhisperSceneRepository.mainContent?.text)
+                .isEqualTo("Interrupting task event")
+            assertThat(taskDeferred.isCompleted).isFalse()
+
+            // WHEN task event finishes
+            advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
+            runCurrent()
+
+            // THEN task state shows in Icon scene
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+            assertThat(iconSceneRepository.icon).isEqualTo(deleteIcon)
+
+            assertThat(taskDeferred.isCompleted).isTrue()
+            val outcome = taskDeferred.await() as SetAgentTaskResultModel.Outcome
+            assertThat(outcome.wasStateChanged).isTrue()
+            assertThat(outcome.wasEventShown).isTrue()
+        }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
@@ -1728,11 +1991,21 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
         runCurrent()
 
-        // Advance time by 4 seconds at a time and send a new task event. Assert at every time
-        // that the text is never contextual
+        // Advance time by 1 at a time and send a new task event. Assert at every time
+        // that the text is never contextual.
+        // This will advance the time such that when the last task whisper finished, the remaining
+        // time is the minimum contextual duration. As the remaining time has to be strictly
+        // larger than this minimum for the contextual whisper to show, it won't show.
 
-        repeat(5) { i ->
-            advanceTimeBy(4.seconds)
+        val repetitions =
+            (AgentIconConfig.Whisper.Contextual.defaultDuration -
+                    AgentIconConfig.Whisper.Task.defaultDuration -
+                    AgentIconConfig.Whisper.Contextual.minRemainingDuration)
+                .inWholeSeconds
+                .toInt()
+
+        repeat(repetitions) { i ->
+            advanceTimeBy(1.seconds)
             val taskEvent =
                 AgentTaskEventModel(
                     mainContent = EventMainContentModel(text = "Event ${i + 1}"),
@@ -1747,10 +2020,10 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 .isNotEqualTo("Contextual event text")
             assertThat(contextualDeferredResult.isCompleted).isFalse()
         }
-        // t = 24s
         advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
-        // t = 25s Wait is over, immediately return false as it's not shown
+        // t = (contextualDuration - minContextualDuration)s
+        // Wait is over, immediately return false as it's not shown
         assertThat(contextualDeferredResult.isCompleted).isTrue()
         assertThat(shortWhisperSceneRepository.mainContent?.text)
             .isNotEqualTo("Contextual event text")
@@ -1786,11 +2059,20 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
         runCurrent()
 
-        // Advance time by 4 seconds at a time and send a new task event. Assert at every time
-        // that the text is never contextual
+        // Advance time by 1 at a time and send a new task event. Assert at every time
+        // that the text is never contextual.
+        // This will advance the time such that when the last task whisper finished, the remaining
+        // time is 1s more than the minimum contextual duration.
 
-        repeat(4) { i ->
-            advanceTimeBy(4.seconds)
+        val repetitions =
+            (AgentIconConfig.Whisper.Contextual.defaultDuration -
+                    AgentIconConfig.Whisper.Task.defaultDuration -
+                    AgentIconConfig.Whisper.Contextual.minRemainingDuration)
+                .inWholeSeconds
+                .toInt() - 1
+
+        repeat(repetitions) { i ->
+            advanceTimeBy(1.seconds)
             val taskEvent =
                 AgentTaskEventModel(
                     mainContent = EventMainContentModel(text = "Event ${i + 1}"),
@@ -1805,25 +2087,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 .isNotEqualTo("Contextual event text")
             assertThat(contextualDeferredResult.isCompleted).isFalse()
         }
-        // t = 16s
-        advanceTimeBy(3.seconds)
-        runCurrent()
-        // t = 19s
-        val taskEvent =
-            AgentTaskEventModel(
-                mainContent = EventMainContentModel(text = "Event 6"),
-                clickAction = EventClickAction.PendingIntent(fakeClickAction),
-            )
-        testScope.launch {
-            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = taskEvent))
-        }
-        runCurrent()
         advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
         runCurrent()
-        // t = 24s
+        // t = (contextualDuration - minContextualDuration - 1)s
         assertThat(contextualDeferredResult.isCompleted).isFalse()
         assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual event text")
-        advanceTimeBy(6.seconds)
+        advanceTimeBy(AgentIconConfig.Whisper.Contextual.minRemainingDuration + 1.seconds)
         runCurrent()
         // t = 30s
         assertThat(contextualDeferredResult.isCompleted).isTrue()

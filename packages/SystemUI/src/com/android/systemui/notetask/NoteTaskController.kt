@@ -343,10 +343,7 @@ constructor(
      * Set `android:enabled` property in the `AndroidManifest` associated with
      * [NoteTaskSetConsentActivity] component to [value].
      */
-    suspend fun setNoteTaskSetConsentActivityEnabled(
-        user: UserHandle,
-        hasNotesRoleHolder: Boolean,
-    ) {
+    fun setNoteTaskSetConsentActivityEnabled(user: UserHandle, hasNotesRoleHolder: Boolean) {
         if (!userManager.isUserUnlocked(user)) {
             debugLog { "setNoteTaskSetConsentActivityEnabled call but user locked: user=$user" }
             return

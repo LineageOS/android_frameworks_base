@@ -16,10 +16,12 @@
 
 package com.android.wm.shell.desktopmode.education
 
+import android.app.KeyguardManager
 import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.SystemProperties
+import android.provider.Settings.Global
 import android.provider.Settings.Secure
 import android.testing.AndroidTestingRunner
 import android.testing.TestableContext
@@ -44,7 +46,6 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.Mock
-import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
@@ -60,6 +61,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
         ExtendedMockitoRule.Builder(this).mockStatic(SystemProperties::class.java).build()!!
     @Mock private lateinit var datastoreRepository: AppHandleEducationDatastoreRepository
     @Mock private lateinit var mockUsageStatsManager: UsageStatsManager
+    @Mock private lateinit var mockKeyguardManager: KeyguardManager
     private lateinit var educationFilter: AppHandleEducationFilter
     private lateinit var testableResources: TestableResources
     private lateinit var testableContext: TestableContext
@@ -69,6 +71,8 @@ class AppHandleEducationFilterTest : ShellTestCase() {
         MockitoAnnotations.initMocks(this)
         testableContext = TestableContext(mContext)
         Secure.putInt(testableContext.contentResolver, Secure.USER_SETUP_COMPLETE, 1)
+        Secure.putInt(testableContext.contentResolver, Secure.LAUNCHER_TASKBAR_EDUCATION_SHOWING, 0)
+        Global.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 0)
         testableResources =
             testableContext.orCreateTestableResources.apply {
                 addOverride(
@@ -87,6 +91,8 @@ class AppHandleEducationFilterTest : ShellTestCase() {
                 addOverride(R.integer.desktop_windowing_education_app_launch_interval_seconds, 100)
             }
         testableContext.addMockSystemService(Context.USAGE_STATS_SERVICE, mockUsageStatsManager)
+        testableContext.addMockSystemService(Context.KEYGUARD_SERVICE, mockKeyguardManager)
+        whenever(mockKeyguardManager.isKeyguardLocked).thenReturn(false)
         educationFilter = AppHandleEducationFilter(testableContext, datastoreRepository)
     }
 
@@ -99,7 +105,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
                 appUsageStats = mapOf(GMAIL_PACKAGE_NAME to 4),
                 appUsageStatsLastUpdateTimestampMillis = Long.MAX_VALUE,
             )
-        `when`(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
+        whenever(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
 
         val result = educationFilter.shouldShowDesktopModeEducation(createAppHandleState())
 
@@ -121,7 +127,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
             )
         val captionState =
             createAppHandleState(createTaskInfo(runningTaskPackageName = YOUTUBE_PACKAGE_NAME))
-        `when`(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
+        whenever(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
 
         val result = educationFilter.shouldShowDesktopModeEducation(captionState)
 
@@ -141,7 +147,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
                 appUsageStats = mapOf(GMAIL_PACKAGE_NAME to 4),
                 appUsageStatsLastUpdateTimestampMillis = Long.MAX_VALUE,
             )
-        `when`(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
+        whenever(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
 
         val result = educationFilter.shouldShowDesktopModeEducation(createAppHandleState())
 
@@ -158,7 +164,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
                 appUsageStats = mapOf(GMAIL_PACKAGE_NAME to 2),
                 appUsageStatsLastUpdateTimestampMillis = Long.MAX_VALUE,
             )
-        `when`(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
+        whenever(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
 
         val result = educationFilter.shouldShowDesktopModeEducation(createAppHandleState())
 
@@ -183,9 +189,9 @@ class AppHandleEducationFilterTest : ShellTestCase() {
             )
         // The mocked UsageStatsManager is configured to return a launch count of 2 for Gmail.
         // This value is below the minimum required count of 3.
-        `when`(mockUsageStatsManager.queryAndAggregateUsageStats(anyLong(), anyLong()))
+        whenever(mockUsageStatsManager.queryAndAggregateUsageStats(anyLong(), anyLong()))
             .thenReturn(mapOf(GMAIL_PACKAGE_NAME to UsageStats().apply { mAppLaunchCount = 2 }))
-        `when`(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
+        whenever(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
 
         val result = educationFilter.shouldShowDesktopModeEducation(createAppHandleState())
 
@@ -208,7 +214,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
                 appUsageStats = mapOf(GMAIL_PACKAGE_NAME to 2),
                 appUsageStatsLastUpdateTimestampMillis = Long.MAX_VALUE,
             )
-        `when`(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
+        whenever(datastoreRepository.windowingEducationProto()).thenReturn(windowingEducationProto)
 
         val result = educationFilter.shouldShowDesktopModeEducation(createAppHandleState())
 
@@ -247,7 +253,7 @@ class AppHandleEducationFilterTest : ShellTestCase() {
 
     @Test
     fun shouldShowAppHandleEducation_forceHideSettingEnabled_returnsFalse() = runTest {
-        Secure.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 1)
+        Global.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 1)
 
         val result = educationFilter.shouldShowAppHandleEducation()
 
@@ -256,10 +262,31 @@ class AppHandleEducationFilterTest : ShellTestCase() {
 
     @Test
     fun shouldShowDesktopModeEducation_forceHideSettingEnabled_returnsFalse() = runTest {
-        Secure.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 1)
+        Global.putInt(testableContext.contentResolver, "force_hide_desktop_mode_education", 1)
 
         val result = educationFilter.shouldShowDesktopModeEducation(createAppHandleState())
 
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun shouldShowAppHandleEducation_keyguardLocked_returnsFalse() = runTest {
+        whenever(mockKeyguardManager.isKeyguardLocked).thenReturn(true)
+        val result = educationFilter.shouldShowAppHandleEducation()
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun shouldShowAppHandleEducation_keyguardUnlocked_returnsTrue() = runTest {
+        whenever(mockKeyguardManager.isKeyguardLocked).thenReturn(false)
+        val result = educationFilter.shouldShowAppHandleEducation()
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun shouldShowDesktopModeEducation_keyguardLocked_returnsFalse() = runTest {
+        whenever(mockKeyguardManager.isKeyguardLocked).thenReturn(true)
+        val result = educationFilter.shouldShowDesktopModeEducation(createAppHandleState())
         assertThat(result).isFalse()
     }
 }

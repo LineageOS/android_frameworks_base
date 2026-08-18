@@ -270,6 +270,9 @@ class HandleMenuAnimator(
         val handleWidthDelta = targetWidth - handleWidth
         val handleHeightDelta = targetHeight - handleHeight
 
+        val handleMenuLayerType = handleMenu.layerType
+        val handleViewLayerType = handleView.layerType
+
         val showMenuAnimation =
             if (expand) {
                     ValueAnimator.ofFloat(0f, 1f)
@@ -292,8 +295,8 @@ class HandleMenuAnimator(
                     }
                     doOnEnd {
                         if (Flags.enableAppHandleMenuAnimation()) {
-                            handleMenu.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-                            handleView.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+                            handleMenu.setLayerType(handleMenuLayerType, null)
+                            handleView.setLayerType(handleViewLayerType, null)
                         }
                     }
                     addUpdateListener { animator ->

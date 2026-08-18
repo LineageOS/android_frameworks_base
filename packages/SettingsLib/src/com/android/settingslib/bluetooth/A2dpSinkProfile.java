@@ -38,7 +38,7 @@ final class A2dpSinkProfile implements LocalBluetoothProfile {
     private static final String TAG = "A2dpSinkProfile";
 
     private BluetoothA2dpSink mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
 

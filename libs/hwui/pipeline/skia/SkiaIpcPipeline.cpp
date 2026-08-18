@@ -18,6 +18,7 @@
 
 #include "DeviceInfo.h"
 #include "LightingInfo.h"
+#include "Properties.h"
 #include "RenderNodeDrawable.h"
 #include "renderthread/Frame.h"
 #include "utils/Color.h"
@@ -134,19 +135,22 @@ void SkiaIpcPipeline::renderLayersImpl(const LayerUpdateQueue& layers, bool opaq
 bool SkiaIpcPipeline::createOrUpdateLayer(RenderNode* node,
                                           const DamageAccumulator& damageAccumulator,
                                           ErrorHandler* errorHandler) {
-    if (node->getLayerSurface() && node->getLayerSurface()->width() == node->getWidth() &&
-        node->getLayerSurface()->height() == node->getHeight()) {
-        return false;
-    }
+    // compute the size of the surface (i.e. texture) to be allocated for this layer
+    const int surfaceWidth = ceilf(node->getWidth() / float(LAYER_SIZE)) * LAYER_SIZE;
+    const int surfaceHeight = ceilf(node->getHeight() / float(LAYER_SIZE)) * LAYER_SIZE;
 
-    auto surface = mOoprClient->setNodeSurface(node->getOoprNodeHandle(), node->getWidth(),
-                                               node->getHeight());
-    if (!surface) {
-        return false;
-    }
+    SkSurface* layer = node->getLayerSurface();
+    if (!layer || layer->width() != surfaceWidth || layer->height() != surfaceHeight) {
+        auto surface =
+                mOoprClient->setNodeSurface(node->getOoprNodeHandle(), surfaceWidth, surfaceHeight);
+        if (!surface) {
+            return false;
+        }
 
-    node->setLayerSurface(std::move(surface));
-    return true;
+        node->setLayerSurface(std::move(surface));
+        return true;
+    }
+    return false;
 }
 
 MakeCurrentResult SkiaIpcPipeline::makeCurrent() {

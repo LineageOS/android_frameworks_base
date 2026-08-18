@@ -1077,19 +1077,39 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(BIG_LOCKS_CATEGORY).emit();
     }
 
-    private static SharedMemory sPackageInfoCacheBuffer;
-    private static ByteBuffer sPackageInfoCacheByteBuffer;
+    private static SharedMemory sPermissionInvalidationCacheBuffer;
+    private static ByteBuffer sPermissionInvalidationCacheByteBuffer;
 
-    private static synchronized void initPackageInvalidationCacheNative() {
-        if (sPackageInfoCacheBuffer != null) return;
+    private static synchronized void initPermissionInvalidationCacheNative() {
+        if (sPermissionInvalidationCacheBuffer != null) return;
         try {
-            sPackageInfoCacheBuffer = SharedMemory.create(
-                    "PackageInvalidationCacheNative", /* size= */ 4);
-            sPackageInfoCacheByteBuffer = sPackageInfoCacheBuffer.mapReadWrite();
-            sPackageInfoCacheByteBuffer.putInt(0, 0);
-            sPackageInfoCacheBuffer.setProtect(OsConstants.PROT_READ);
+            sPermissionInvalidationCacheBuffer = SharedMemory.create(
+                    "PermissionInvalidationCacheNative", /* size= */ 4);
+            sPermissionInvalidationCacheByteBuffer =
+                    sPermissionInvalidationCacheBuffer.mapReadWrite();
+            sPermissionInvalidationCacheByteBuffer.putInt(0, 0);
+            sPermissionInvalidationCacheBuffer.setProtect(OsConstants.PROT_READ);
         } catch (Exception e) {
-            Slog.e(TAG, "Failed to initialize PackageInvalidationCacheNative", e);
+            Slog.e(TAG, "Failed to initialize PermissionInvalidationCacheNative", e);
+        }
+    }
+
+    private static boolean shouldInvalidateNativePermissionCache(int invalidationReason) {
+        // Exclude disk persistence/serialization events (WRITE_* / SCHEDULE_WRITE_*) as well as
+        // package visibility/overlay changes that do not affect runtime permission grant states,
+        // avoiding unnecessary cache invalidation in native permission checks.
+        switch (invalidationReason) {
+            case PackageMetrics.INVALIDATION_REASON_APP_FILTER_CHANGE:
+            case PackageMetrics.INVALIDATION_REASON_GRANT_IMPLICIT_ACCESS:
+            case PackageMetrics.INVALIDATION_REASON_SCHEDULE_WRITE_SETTINGS:
+            case PackageMetrics.INVALIDATION_REASON_SCHEDULE_WRITE_PACKAGE_LIST:
+            case PackageMetrics.INVALIDATION_REASON_SCHEDULE_WRITE_PACKAGE_RESTRICTIONS:
+            case PackageMetrics.INVALIDATION_REASON_WRITE_SETTINGS:
+            case PackageMetrics.INVALIDATION_REASON_WRITE_PACKAGE_RESTRICTIONS:
+            case PackageMetrics.INVALIDATION_REASON_ENABLE_OVERLAY_PACKAGES:
+                return false;
+            default:
+                return true;
         }
     }
 
@@ -1099,12 +1119,13 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     @Hide
     public static void invalidatePackageInfoCache(int invalidationReason) {
         PackageManager.invalidatePackageInfoCache();
-        if (sPackageInfoCacheByteBuffer != null) {
+        if (sPermissionInvalidationCacheByteBuffer != null
+                && shouldInvalidateNativePermissionCache(invalidationReason)) {
             try {
-                int version = sPackageInfoCacheByteBuffer.getInt(0) + 1;
-                sPackageInfoCacheByteBuffer.putInt(0, version);
+                int version = sPermissionInvalidationCacheByteBuffer.getInt(0) + 1;
+                sPermissionInvalidationCacheByteBuffer.putInt(0, version);
             } catch (Exception e) {
-                Slog.e(TAG, "Failed to increment PackageInvalidationCacheNative", e);
+                Slog.e(TAG, "Failed to increment PermissionInvalidationCacheNative", e);
             }
         }
         onChanged();
@@ -7431,8 +7452,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
         @Override
         public ParcelFileDescriptor getPermissionInvalidationCacheFd() throws IOException {
-            initPackageInvalidationCacheNative();
-            return sPackageInfoCacheBuffer != null ? sPackageInfoCacheBuffer.getFdDup() : null;
+            initPermissionInvalidationCacheNative();
+            return sPermissionInvalidationCacheBuffer != null
+                    ? sPermissionInvalidationCacheBuffer.getFdDup() : null;
         }
 
         @NonNull

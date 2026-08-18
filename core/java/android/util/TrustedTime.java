@@ -25,6 +25,8 @@ import android.os.Build;
  * server.
  * @deprecated Only kept for UnsupportedAppUsage. Do not use. See {@link NtpTrustedTime}
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
+@Deprecated
 @Hide
 public interface TrustedTime {
     /**

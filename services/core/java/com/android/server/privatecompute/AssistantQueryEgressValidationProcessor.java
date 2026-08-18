@@ -25,6 +25,7 @@ import android.app.privatecompute.AssistantQueryResponse;
 import android.app.privatecompute.PccSandboxManager;
 import android.app.privatecompute.flags.Flags;
 import android.os.SystemClock;
+import android.os.Trace;
 import android.service.personalcontext.hint.ContextHint;
 import android.util.Log;
 
@@ -282,51 +283,79 @@ final class AssistantQueryEgressValidationProcessor {
         }
 
         mBackgroundExecutor.execute(() -> {
-            final String sessionId = EgressValidationUtils.getSessionId(request);
-            if (sessionId == null) {
-                Log.w(TAG, "writeEgressEventToAuditLog: sessionId is null");
-                return;
+            Trace.traceBegin(
+                    Trace.TRACE_TAG_SYSTEM_SERVER,
+                    "AssistantQueryEgressValidationProcessor#writeEgressEventToAuditLog");
+            try {
+                writeEgressEventToAuditLogInternal(
+                        userId, callingUid, targetUid, packageName, request, response, auditMode);
+            } finally {
+                Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
             }
-
-            final String scopedSessionId =
-                    EgressValidationUtils.getSessionIdWithUid(userId, sessionId);
-            boolean isFlushedToDb = false;
-            List<ContextHint> inMemoryHints = Collections.emptyList();
-
-            if (auditMode == PccSandboxManager.STATUS_ALL) {
-                synchronized (mLock) {
-                    final SessionInfo sessionInfo = mActiveSessions.get(scopedSessionId);
-                    if (sessionInfo == null) {
-                        Log.w(TAG, "writeEgressEventToAuditLog: Active session not found for key: "
-                                + scopedSessionId);
-                        return;
-                    }
-                    isFlushedToDb = sessionInfo.isFlushedToDb();
-                    if (!isFlushedToDb && sessionInfo.getHints() != null) {
-                        inMemoryHints = new ArrayList<>(sessionInfo.getHints());
-                    }
-                }
-            }
-
-            List<ContextHint> hintsToAudit = null;
-            if (auditMode == PccSandboxManager.STATUS_ALL) {
-                if (isFlushedToDb) {
-                    final EgressValidationDatabase db = mEgressValidationHelper.getDatabase();
-                    if (db != null) {
-                        hintsToAudit = db.getHintsForSession(scopedSessionId);
-                    } else {
-                        hintsToAudit = Collections.emptyList();
-                    }
-                } else if (!inMemoryHints.isEmpty()) {
-                    hintsToAudit = inMemoryHints;
-                }
-            }
-
-            final EgressEvent event = new AssistantQueryEgressEvent(
-                    userId, callingUid, targetUid, packageName, request, response, hintsToAudit);
-
-            mAuditLogger.writeEgressEventToAuditLog(event);
         });
+    }
+
+    private void writeEgressEventToAuditLogInternal(
+            @UserIdInt final int userId,
+            final int callingUid,
+            final int targetUid,
+            @NonNull final String packageName,
+            @NonNull final AssistantQueryRequest request,
+            @Nullable final AssistantQueryResponse response,
+            final int auditMode) {
+        final String sessionId = EgressValidationUtils.getSessionId(request);
+        if (sessionId == null) {
+            Log.w(TAG, "writeEgressEventToAuditLog: sessionId is null");
+            return;
+        }
+
+        final String scopedSessionId =
+                EgressValidationUtils.getSessionIdWithUid(userId, sessionId);
+        boolean isFlushedToDb = false;
+        List<ContextHint> inMemoryHints = Collections.emptyList();
+
+        if (auditMode == PccSandboxManager.STATUS_ALL) {
+            synchronized (mLock) {
+                final SessionInfo sessionInfo = mActiveSessions.get(scopedSessionId);
+                if (sessionInfo == null) {
+                    Log.w(
+                            TAG,
+                            "writeEgressEventToAuditLog: Active session not found for key: "
+                                    + scopedSessionId);
+                    return;
+                }
+                isFlushedToDb = sessionInfo.isFlushedToDb();
+                if (!isFlushedToDb && sessionInfo.getHints() != null) {
+                    inMemoryHints = new ArrayList<>(sessionInfo.getHints());
+                }
+            }
+        }
+
+        List<ContextHint> hintsToAudit = null;
+        if (auditMode == PccSandboxManager.STATUS_ALL) {
+            if (isFlushedToDb) {
+                final EgressValidationDatabase db = mEgressValidationHelper.getDatabase();
+                if (db != null) {
+                    hintsToAudit = db.getHintsForSession(scopedSessionId);
+                } else {
+                    hintsToAudit = Collections.emptyList();
+                }
+            } else if (!inMemoryHints.isEmpty()) {
+                hintsToAudit = inMemoryHints;
+            }
+        }
+
+        final EgressEvent event =
+                new AssistantQueryEgressEvent(
+                        userId,
+                        callingUid,
+                        targetUid,
+                        packageName,
+                        request,
+                        response,
+                        hintsToAudit);
+
+        mAuditLogger.writeEgressEventToAuditLog(event);
     }
 
     /**

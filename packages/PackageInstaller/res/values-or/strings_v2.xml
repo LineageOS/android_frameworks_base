@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"ଅନୁମତି ଆବଶ୍ୟକ"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ଇନଷ୍ଟଲକୁ ବ୍ଲକ କରାଯାଇଛି"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt;କୁ ଅନୁମତି ଦେବେ?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"ଆପକୁ ପ୍ରସ୍ତୁତ କରାଯାଉଛି…"</string>
     <string name="title_install" msgid="6806728682404990326">"ଏହି ଆପକୁ ଇନଷ୍ଟଲ କରିବେ?"</string>
     <string name="title_installing" msgid="3738380766257176010">"ଇନଷ୍ଟଲ କରାଯାଉଛି…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"ଏହି ଆପ ଷ୍ଟୋର Android ସହ ପଞ୍ଜିକୃତ ଅଟେ"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ଏହି ଷ୍ଟୋରକୁ ଇନଷ୍ଟଲ କରିବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସରେ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ଏବଂ ପରିଚାଳନା କରିବାକୁ ଅନୁମତି ଦେବ"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ଯେ କୌଣସି ଆପ ସମୀକ୍ଷା, ଡାଉନଲୋଡ ଏବଂ ଅପଡେଟ ଡେଭେଲପର, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>ଙ୍କ ଦ୍ୱାରା ପରିଚାଳିତ ହୁଏ"</string>
-    <string name="store_information" msgid="4195243014491461386">"ଷ୍ଟୋର ସୂଚନା"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"ଷ୍ଟୋରର ସର୍ତ୍ତାବଳୀ, ନୀତି ଏବଂ ସପୋର୍ଟ"</string>
-    <string name="learn_more" msgid="6186130161634565700">"ଅଧିକ ଜାଣନ୍ତୁ"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"ଷ୍ଟୋର ଇନଷ୍ଟଲ କରାଯାଇଛି"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"ଷ୍ଟୋର ଅପଡେଟ କରାଯାଇଛି"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ଏହି ଆପ ସାଧାରଣତଃ &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;ରୁ ଅପଡେଟ ଗ୍ରହଣ କରେ। ଏକ ଭିନ୍ନ ସୋର୍ସକୁ ବ୍ୟବହାର କରି ଅପଡେଟ କରିବା ଫଳରେ ଆପଣ ଆପଣଙ୍କ ଟାବଲେଟରେ ଯେ କୌଣସି ସୋର୍ସରୁ ଭବିଷ୍ୟତର ଅପଡେଟଗୁଡ଼ିକ ପାଇପାରନ୍ତି। ଆପ କାର୍ଯ୍ୟକ୍ଷମତା ପରିବର୍ତ୍ତନ ହୋଇପାରେ।"</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"ଆପଣଙ୍କ ସୁରକ୍ଷା ପାଇଁ, ଆପଣଙ୍କ ଟିଭିକୁ ବର୍ତ୍ତମାନ ଏହି ସୋର୍ସରୁ ଆସିଥିବା ଅଜଣା ଆପ୍ସକୁ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଅନୁମତି ଦିଆଯାଇନାହିଁ। ଆପଣ ଏହାକୁ ସେଟିଂସରେ ପରିବର୍ତ୍ତନ କରିପାରିବେ।"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"ଆପଣଙ୍କ ସୁରକ୍ଷା ପାଇଁ ବର୍ତ୍ତମାନ ଏହି ସୋର୍ସରୁ ଅଜଣା ଆପ୍ସକୁ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଆପଣଙ୍କ ୱାଚକୁ ଅନୁମତି ଦିଆଯାଇନାହିଁ। ଆପଣ ଏହାକୁ ସେଟିଂସରେ ପରିବର୍ତ୍ତନ କରିପାରିବେ।"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"ଆପଣଙ୍କ ସୁରକ୍ଷା ପାଇଁ, ଆପଣଙ୍କ ଫୋନକୁ ବର୍ତ୍ତମାନ ଏହି ସୋର୍ସରୁ ଆସିଥିବା ଅଜଣା ଆପ୍ସକୁ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଅନୁମତି ଦିଆଯାଇନାହିଁ। ଆପଣ ଏହାକୁ ସେଟିଂସରେ ପରିବର୍ତ୍ତନ କରିପାରିବେ।"</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"ଏହି ସୋର୍ସରୁ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଆପଣଙ୍କ ଡିଭାଇସକୁ ବର୍ତ୍ତମାନ କନଫିଗର କରାଯାଇନାହିଁ। ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଏହି ସୋର୍ସକୁ ଅନୁମତି ଦେବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସ ଏବଂ ଡାଟାକୁ ବିପଦରେ ପକାଇପାରେ। ଆପଣ ଏହି ଅନୁମତିକୁ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ରେ ନିୟନ୍ତ୍ରଣ କରିପାରିବେ।"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"ଏହି ସୋର୍ସରୁ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଆପଣଙ୍କ ଟିଭିକୁ ବର୍ତ୍ତମାନ କନଫିଗର କରାଯାଇନାହିଁ। ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଏହି ସୋର୍ସକୁ ଅନୁମତି ଦେବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସ ଏବଂ ଡାଟାକୁ ବିପଦରେ ପକାଇପାରେ। ଆପଣ ଏହି ଅନୁମତିକୁ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ରେ ନିୟନ୍ତ୍ରଣ କରିପାରିବେ।"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"ଏହି ସୋର୍ସରୁ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଆପଣଙ୍କ ୱାଚକୁ ବର୍ତ୍ତମାନ କନଫିଗର କରାଯାଇନାହିଁ। ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଏହି ସୋର୍ସକୁ ଅନୁମତି ଦେବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସ ଏବଂ ଡାଟାକୁ ବିପଦରେ ପକାଇପାରେ। ଆପଣ ଏହି ଅନୁମତିକୁ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ରେ ନିୟନ୍ତ୍ରଣ କରିପାରିବେ।"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"ଏହି ସୋର୍ସରୁ ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଆପଣଙ୍କ ଟାବଲେଟକୁ ବର୍ତ୍ତମାନ କନଫିଗର କରାଯାଇନାହିଁ। ଆପ୍ସ ଇନଷ୍ଟଲ କରିବା ପାଇଁ ଏହି ସୋର୍ସକୁ ଅନୁମତି ଦେବା ଫଳରେ ଏହା ଆପଣଙ୍କ ଡିଭାଇସ ଏବଂ ଡାଟାକୁ ବିପଦରେ ପକାଇପାରେ। ଆପଣ ଏହି ଅନୁମତିକୁ <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>ରେ ନିୟନ୍ତ୍ରଣ କରିପାରିବେ।"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"ଆପଣଙ୍କ ଫୋନ ଏବଂ ବ୍ୟକ୍ତିଗତ ଡାଟା ଅଜଣା ଆପ୍ସର ଆକ୍ରମଣ ପ୍ରତି ଅଧିକ ଅସୁରକ୍ଷିତ ଅଟେ। ଏହି ଆପକୁ ଇନଷ୍ଟଲ କରି, ଆପଣ ଏହାର ବ୍ୟବହାର ଯୋଗୁଁ ଆପଣଙ୍କର ଟିଭିରେ ହେଉଥିବା ଯେ କୌଣସି କ୍ଷତି କିମ୍ବା ଡାଟା ହରାଇବା ପାଇଁ ଦାୟୀ ଅଟନ୍ତି ବୋଲି ରାଜି ହେଉଛନ୍ତି।"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"ଆପଣଙ୍କ ଟାବଲେଟ ଏବଂ ବ୍ୟକ୍ତିଗତ ଡାଟା ଅଜଣା ଆପ୍ସର ଆକ୍ରମଣ ପ୍ରତି ଅଧିକ ଅସୁରକ୍ଷିତ ଅଟେ। ଏହି ଆପକୁ ଇନଷ୍ଟଲ କରି, ଆପଣ ଏହାର ବ୍ୟବହାର ଯୋଗୁଁ ଆପଣଙ୍କର ଟିଭିରେ ହେଉଥିବା ଯେ କୌଣସି କ୍ଷତି କିମ୍ବା ଡାଟା ହରାଇବା ପାଇଁ ଦାୟୀ ଅଟନ୍ତି ବୋଲି ରାଜି ହେଉଛନ୍ତି।"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"ଆପଣଙ୍କ ଟିଭି ଏବଂ ବ୍ୟକ୍ତିଗତ ଡାଟା ଅଜଣା ଆପ୍ସର ଆକ୍ରମଣ ପ୍ରତି ଅଧିକ ଅସୁରକ୍ଷିତ ଅଟେ। ଏହି ଆପକୁ ଇନଷ୍ଟଲ କରି, ଆପଣ ଏହାର ବ୍ୟବହାର ଯୋଗୁଁ ଆପଣଙ୍କର ଟିଭିରେ ହେଉଥିବା ଯେ କୌଣସି କ୍ଷତି କିମ୍ବା ଡାଟା ହରାଇବା ପାଇଁ ଦାୟୀ ଅଟନ୍ତି ବୋଲି ରାଜି ହେଉଛନ୍ତି।"</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"ରିଷ୍ଟୋର କରନ୍ତୁ"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"ଅପଡେଟଗୁଡ଼ିକୁ ଅନଇନଷ୍ଟଲ କରନ୍ତୁ"</string>
     <string name="button_settings" msgid="3837571366246132287">"ସେଟିଂସ"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"ସେଟିଂସ"</string>
     <string name="button_retry" msgid="6736082260813816198">"ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"ସର୍ବଦା ଅନୁମତି ଦିଅନ୍ତୁ"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"କେବଳ ଏହି ଥର"</string>

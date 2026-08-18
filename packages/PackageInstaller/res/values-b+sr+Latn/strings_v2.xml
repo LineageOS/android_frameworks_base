@@ -60,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Ova prodavnica aplikacija je registrovana u Android-u"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Instaliranjem ove prodavnice omogućavate joj da instalira aplikacije na uređaju i upravlja njima"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Programer <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> upravlja svim recenzijama aplikacija, preuzimanjima i ažuriranjima"</string>
-    <string name="store_information" msgid="4195243014491461386">"Informacije o prodavnici"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Uslovi, smernice i podrška za prodavnicu"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Saznajte više"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"Prodavnica je instalirana"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Prodavnica je ažurirana"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Ova aplikacija obično dobija ažuriranja od: &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ako ažurirate iz drugog izvora, možete da primate buduća ažuriranja iz bilo kog izvora na tabletu. Funkcije aplikacije mogu da se promene."</string>

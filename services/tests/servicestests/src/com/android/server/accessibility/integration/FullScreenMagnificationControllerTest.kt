@@ -26,6 +26,7 @@ import android.app.UiAutomation
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -176,7 +177,25 @@ class FullScreenMagnificationControllerTest {
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_IGNORE_USER_CONTEXT_CHANGES_FOR_SPECIFIC_TRANSITIONS)
+    @RequiresFlagsDisabled(android.view.accessibility.Flags.FLAG_A11Y_BUTTON_USABILITY_IMPROVEMENTS)
     fun testShortcutChooserTransition_alwaysOnDisabled_keepsMagnification() {
+        verifyShortcutChooserTransition_keepsMagnification(
+            ShortcutConstants.CHOOSER_PACKAGE_NAME,
+            AccessibilityWindowInfo.TYPE_APPLICATION)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_IGNORE_USER_CONTEXT_CHANGES_FOR_SPECIFIC_TRANSITIONS,
+        android.view.accessibility.Flags.FLAG_A11Y_BUTTON_USABILITY_IMPROVEMENTS)
+    fun testSysUiShortcutChooserTransition_alwaysOnDisabled_keepsMagnification() {
+        verifyShortcutChooserTransition_keepsMagnification(
+            instrumentation.targetContext.getString(
+                com.android.internal.R.string.config_systemUi),
+            AccessibilityWindowInfo.TYPE_SYSTEM)
+    }
+
+    fun verifyShortcutChooserTransition_keepsMagnification(
+        packageName: String, expectedWindowType: Int) {
         scaleTo(2f)
         assertMagnification(activated = true, scale = 2f)
 
@@ -192,13 +211,12 @@ class FullScreenMagnificationControllerTest {
                 },
                 eventFilter = { event ->
                     event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-                            event.packageName?.toString() == ShortcutConstants.CHOOSER_PACKAGE_NAME
+                            event.packageName?.toString() == packageName
                 },
                 windowStateCondition = {
                     uiAutomation.windows.any {
-                        it.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
-                                it.root?.packageName?.toString() == ShortcutConstants.CHOOSER_PACKAGE_NAME &&
-                                it.isFocused
+                        it.type == expectedWindowType &&
+                                it.root?.packageName?.toString() == packageName && it.isFocused
                     }
                 },
                 description = "Shortcut Chooser to appear"
@@ -228,9 +246,6 @@ class FullScreenMagnificationControllerTest {
                 },
                 description = "TestActivity to regain focus"
             )
-            assertWithMessage("TestActivity was not resumed")
-                .that(instrumentation.waitForMonitorWithTimeout(monitor, MAGNIFICATION_TIMEOUT.inWholeMilliseconds))
-                .isNotNull()
 
             // Verify the dialog dismiss does not cause the magnification reset
             assertMagnification(activated = true, scale = 2f)

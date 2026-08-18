@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"Inahitaji ruhusa"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"Uwekaji umezuiwa"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"Ungependa kuruhusu &lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; iweke programu kwenye kifaa?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"Inaandaa programu…"</string>
     <string name="title_install" msgid="6806728682404990326">"Ungependa kuweka programu hii kwenye kifaa?"</string>
     <string name="title_installing" msgid="3738380766257176010">"Inaweka kwenye kifaa…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Duka hili la programu limesajiliwa kwenye Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Kuweka duka hili kutaliruhusu liweke na kudhibiti programu kwenye kifaa chako"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Maoni, upakuaji na masasisho yoyote ya programu yanadhibitiwa na msanidi programu, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <string name="store_information" msgid="4195243014491461386">"Maelezo ya duka"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"Sheria na masharti, sera na usaidizi wa duka"</string>
-    <string name="learn_more" msgid="6186130161634565700">"Pata maelezo zaidi"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"Duka limewekwa"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Duka limesasishwa"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Programu hii kwa kawaida hupokea masasisho kutoka &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Kwa kusasisha ukitumia chanzo tofauti, unaweza kupokea masasisho ya baadaye kutoka chanzo chochote kwenye kishikwambi chako. Utendaji wa programu unaweza kubadilika."</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Kwa sababu ya usalama wako, kwa sasa huruhusiwi kuweka programu zisizojulikana kwenye TV yako kutoka chanzo hiki. Unaweza kubadilisha hali hii katika Mipangilio."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Kwa sababu ya usalama wako, kwa sasa huruhusiwi kuweka programu zisizojulikana kwenye saa yako kutoka chanzo hiki. Unaweza kubadilisha hali hii katika Mipangilio."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Kwa sababu ya usalama wako, kwa sasa huruhusiwi kuweka programu zisizojulikana kwenye simu yako kutoka chanzo hiki. Unaweza kubadilisha hali hii katika Mipangilio."</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"Kwa sasa kifaa chako hakijawekewa mipangilio ya kuweka programu kutoka kwenye chanzo hiki. Kuruhusu chanzo hiki kiweke programu kwenye kifaa kunaweza kuhatarisha kifaa na data yako. Unaweza kudhibiti ruhusa hii katika <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"Kwa sasa TV yako haijawekewa mipangilio ya kuweka programu kutoka kwenye chanzo hiki. Kuruhusu chanzo hiki kiweke programu kwenye kifaa kunaweza kuhatarisha kifaa na data yako. Unaweza kudhibiti ruhusa hii katika <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"Kwa sasa saa yako haijawekewa mipangilio ya kuweka programu kutoka kwenye chanzo hiki. Kuruhusu chanzo hiki kiweke programu kwenye kifaa kunaweza kuhatarisha kifaa na data yako. Unaweza kudhibiti ruhusa hii katika <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"Kwa sasa kishikwambi chako hakijawekewa mipangilio ya kuweka programu kutoka kwenye chanzo hiki. Kuruhusu chanzo hiki kiweke programu kwenye kifaa kunaweza kuhatarisha kifaa na data yako. Unaweza kudhibiti ruhusa hii katika <xliff:g id="SETTINGS_LINK">%1$s</xliff:g>."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Data yako binafsi na ya simu yako inaweza kuathiriwa zaidi na programu zisizojulikana. Kwa kuweka programu hii kwenye simu, unakubali kuwajibikia uharibifu wowote kwenye simu yako au kupotea kwa data kutokana na matumizi yake."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Data yako binafsi na ya kishikwambi chako inaweza kuathiriwa zaidi na programu zisizojulikana. Kwa kuweka programu hii kwenye kishikwambi, unakubali kuwajibikia uharibifu wowote kwenye kishikwambi chako au kupotea kwa data kutokana na matumizi yake."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Data yako binafsi na ya TV yako inaweza kuathiriwa zaidi na programu zisizojulikana. Kwa kuweka programu hii kwenye TV, unakubali kuwajibikia uharibifu wowote kwenye TV yako au kupotea kwa data kutokana na matumizi yake."</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"Rejesha"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Ondoa masasisho"</string>
     <string name="button_settings" msgid="3837571366246132287">"Mipangilio"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"mipangilio"</string>
     <string name="button_retry" msgid="6736082260813816198">"Jaribu tena"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"Ruhusu kila wakati"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"Mara hii pekee"</string>

@@ -35,6 +35,7 @@ import android.view.SurfaceControl;
 import android.window.TransitionInfo;
 import android.window.WindowContainerToken;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.ShellExecutor;
@@ -182,11 +183,18 @@ public class RotationPlanner implements ITransitionPlanner {
         }
     }
 
+    @VisibleForTesting
+    ScreenRotationAnimation createScreenRotationAnimation(Context context,
+            TransactionPool pool, SurfaceControl.Transaction t, TransitionInfo.Change change,
+            SurfaceControl rootLeash, int animHint, int flags) {
+        return new ScreenRotationAnimation(context, pool, t, change, rootLeash, animHint, flags);
+    }
+
     @Nullable
-    private WindowAnimation planRotationAnimation(SurfaceControl.Transaction startTransaction,
+    WindowAnimation planRotationAnimation(SurfaceControl.Transaction startTransaction,
             TransitionInfo.Change change, TransitionInfo info, int animHint, int flags) {
         final int rootIdx = TransitionUtil.rootIndexFor(change, info);
-        final ScreenRotationAnimation anim = new ScreenRotationAnimation(mContext,
+        final ScreenRotationAnimation anim = createScreenRotationAnimation(mContext,
                 mTransactionPool, startTransaction, change, info.getRoot(rootIdx).getLeash(),
                 animHint, flags);
 

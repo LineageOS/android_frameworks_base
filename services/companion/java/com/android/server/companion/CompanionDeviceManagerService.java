@@ -1009,12 +1009,6 @@ public class CompanionDeviceManagerService extends SystemService {
             getAssociationByAssociationToken_enforcePermission();
             enforceCallerIsSystemOrCanInteractWithUserId(getContext(), userId);
 
-            final String tokenStr = associationToken != null ? associationToken.toString() : "null";
-            final String tokenSuffix = tokenStr.length() >= 4
-                    ? tokenStr.substring(tokenStr.length() - 4) : tokenStr;
-            Slog.i(TAG, "getAssociationByAssociationToken: userId=" + userId
-                    + ", tokenSuffix=..." + tokenSuffix);
-
             return mAssociationStore.getAssociationByAssociationToken(userId,
                     associationToken != null ? associationToken.getUuid() : null);
         }

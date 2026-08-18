@@ -262,20 +262,6 @@ void CursorWindow::updateSlotsData() {
     mSlotsEnd = static_cast<uint8_t*>(mData) + mSlotsOffset;
 }
 
-void* CursorWindow::offsetToPtr(uint32_t offset, uint32_t bufferSize = 0) {
-    if (offset > mSize) {
-        LOG(ERROR) << "Offset " << offset
-                << " out of bounds, max value " << mSize;
-        return nullptr;
-    }
-    if (bufferSize > mSize - offset) {
-        LOG(ERROR) << "End offset " << (static_cast<uint64_t>(offset) + bufferSize)
-                << " out of bounds, max value " << mSize;
-        return nullptr;
-    }
-    return static_cast<uint8_t*>(mData) + offset;
-}
-
 uint32_t CursorWindow::offsetFromPtr(void* ptr) {
     return static_cast<uint8_t*>(ptr) - static_cast<uint8_t*>(mData);
 }
@@ -347,8 +333,17 @@ status_t CursorWindow::alloc(size_t size, uint32_t* outOffset) {
 }
 
 void CursorWindow::logFieldSlotError(uint32_t row, uint32_t column) {
-    LOG(ERROR) << "Failed to read row " << row << ", column " << column
-            << " from a window with " << mNumRows << " rows, " << mNumColumns << " columns";
+    LOG(ERROR) << "Failed to read row " << row << ", column " << column << " from a window with "
+               << mNumRows << " rows, " << mNumColumns << " columns";
+}
+
+void CursorWindow::logOffsetToPtrError(uint32_t offset, uint32_t bufferSize) {
+    if (offset > mSize) {
+        LOG(ERROR) << "Offset " << offset << " out of bounds, max value " << mSize;
+    } else {
+        LOG(ERROR) << "End offset " << (static_cast<uint64_t>(offset) + bufferSize)
+                   << " out of bounds, max value " << mSize;
+    }
 }
 
 status_t CursorWindow::putBlob(uint32_t row, uint32_t column, const void* value, size_t size) {

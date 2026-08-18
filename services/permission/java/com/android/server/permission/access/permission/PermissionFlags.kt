@@ -536,6 +536,7 @@ object PermissionFlags {
             flags = flags or TRUSTED_UI_CONSENTED
         }
         flags = flags or (oldFlags and PURPOSE_REVOKED)
+        flags = flags or (oldFlags and PRIVATE_COMPUTE_CORE_ONLY)
         return flags
     }
 

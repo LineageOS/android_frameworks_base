@@ -2189,7 +2189,7 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"Апликација <xliff:g id="APP_NAME_0">%1$s</xliff:g> тренутно није доступна. <xliff:g id="APP_NAME_1">%2$s</xliff:g> управља доступношћу."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Сазнајте више"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Опозови паузирање апликације"</string>
-    <string name="app_lock_feature_label" msgid="5968670905558721666">"Закључавање апликација"</string>
+    <string name="app_lock_feature_label" msgid="5968670905558721666">"Закључавање апликације"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Додај откључавање екрана"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Екран може да се откључа помоћу PIN-а, шаблона или лозинке. Њих користите за откључавање уређаја и приступ закључаним апликацијама."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Прво додајте откључавање екрана"</string>
@@ -2216,11 +2216,11 @@
     <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Ради ваше безбедности, само ви можете да приступите овој апликацији помоћу откључавања отиском прста, откључавања лицем или PIN-а"</string>
     <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Ради ваше безбедности, само ви можете да приступите овој апликацији помоћу откључавања отиском прста, откључавања лицем или шаблона"</string>
     <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Ради ваше безбедности, само ви можете да приступите овој апликацији помоћу откључавања отиском прста, откључавања лицем или лозинке"</string>
-    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Са закључавањем апликација"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Са закључавањем апликације"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Садржај обавештења ће бити скривен"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Виџети и пречице ће бити уклоњени"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"AI агенти и услуге којима сте дозволили приступ услузи %1$s и даље ће моћи да приступају њеним подацима"</string>
-    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Додај закључавање апликација"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Додај закључавање апликације"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Слике могу и даље да се приказују у другим апликацијама"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Апликације са приступом сликама"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Фајлови могу и даље да се приказују у другим апликацијама"</string>
@@ -2787,20 +2787,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Налепљено са уређаја <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Апликација <xliff:g id="APP_NAME">%1$s</xliff:g> је налепила податке са уређаја <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Статус продавнице је промењен"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Ова продавница апликација више није регистрована на Android-у. "<a href="https://support.google.com/android">"Сазнајте више"</a></string>
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Ова продавница апликација више није регистрована на Android-у. &lt;a href=%1$s&gt;Сазнајте више&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Имајте на уму"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Ова апликација има дозволу да инсталира апликације на уређају и управља њима."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Инсталирање апликација из непоузданих извора може да угрози уређај и податке. Ову опцију можете да ажурирате у "<annotation id="settings_link">"подешавањима"</annotation></string>
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Ова апликација има дозволу да инсталира апликације на уређају и управља њима. Ову опцију можете да ажурирате у "<annotation id="settings_link">"подешавањима"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Затвори"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Ово је сада регистрована продавница апликација"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Ова продавница апликација је регистрована у Android-у и може да инсталира апликације на уређају и управља њима"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Програмер, %1$s, управља свим рецензијама апликација, преузимањима и ажурирањима."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Програмер управља свим рецензијама апликација, преузимањима и ажурирањима."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"Сазнајте више"</a>" о регистрованим продавницама апликација"</string>
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Сазнајте више&lt;/a&gt; о регистрованим продавницама апликација"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Прегледајте услове, смернице и подршку за продавницу"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Важи"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Безбедност и приватност"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Подаци проактивне помоћи"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Проактивна помоћ је укључена, подаци из апликација се деле са услугом <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ради предлога"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Не приказуј поново"</string>
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Поверење између уређаја"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Поуздани агент на више уређаја"</string>
 </resources>

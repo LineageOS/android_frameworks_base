@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"需要權限"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"已封鎖安裝"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"要允許「<xliff:g id="SOURCE_NAME">%1$s</xliff:g>」&lt;b&gt;&lt;/b&gt;安裝應用程式嗎？"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"正在準備應用程式…"</string>
     <string name="title_install" msgid="6806728682404990326">"要安裝此應用程式嗎？"</string>
     <string name="title_installing" msgid="3738380766257176010">"正在安裝…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"此應用程式商店已在 Android 註冊"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"安裝此商店後，該商店將可在你的裝置上安裝及管理應用程式"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"任何應用程式評論、下載和更新均由開發人員 <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> 管理"</string>
-    <string name="store_information" msgid="4195243014491461386">"商店資料"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"商店條款、政策及支援"</string>
-    <string name="learn_more" msgid="6186130161634565700">"瞭解詳情"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"已安裝商店"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"已更新商店"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，平板電腦未來可能會收到任何來源的更新。應用程式功能可能會有變動。"</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"為安全起見，你的電視目前不得安裝此來源的不明應用程式。你可以在「設定」中變更這項設定。"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"為安全起見，你的手錶目前不得安裝此來源的不明應用程式。你可以在「設定」中變更這項設定。"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"為安全起見，你的手機目前不得安裝此來源的不明應用程式。你可以在「設定」中變更這項設定。"</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"你的裝置目前未設定為允許安裝此來源安裝應用程式。允許此來源安裝應用程式，可能會危害你的裝置和資料安全。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中控制此權限。"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"你的電視目前未設定為允許安裝此來源安裝應用程式。允許此來源安裝應用程式，可能會危害你的裝置和資料安全。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中控制此權限。"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"你的手錶目前未設定為允許安裝此來源安裝應用程式。允許此來源安裝應用程式，可能會危害你的裝置和資料安全。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中控制此權限。"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"你的平板電腦目前未設定為允許安裝此來源安裝應用程式。允許此來源安裝應用程式，可能會危害你的裝置和資料安全。你可以在「<xliff:g id="SETTINGS_LINK">%1$s</xliff:g>」中控制此權限。"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"不明應用程式較容易攻擊你的手機和個人資料。安裝此應用程式，即表示你同意承擔因使用此應用程式而導致手機損壞或資料遺失的責任。"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"不明應用程式較容易攻擊你的平板電腦和個人資料。安裝此應用程式，即表示你同意承擔因使用此應用程式而導致平板電腦損壞或資料遺失的責任。"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"不明應用程式較容易攻擊你的電視和個人資料。安裝此應用程式，即表示你同意承擔因使用此應用程式而導致電視損壞或資料遺失的責任。"</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"還原"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"解除安裝更新"</string>
     <string name="button_settings" msgid="3837571366246132287">"設定"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"設定"</string>
     <string name="button_retry" msgid="6736082260813816198">"再試一次"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"一律允許"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"僅限這次"</string>

@@ -67,7 +67,7 @@ public class HearingAidProfile implements LocalBluetoothProfile {
     private Context mContext;
 
     private BluetoothHearingAid mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
 

@@ -19,6 +19,7 @@ package android.os;
 import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class AsyncResult
 {

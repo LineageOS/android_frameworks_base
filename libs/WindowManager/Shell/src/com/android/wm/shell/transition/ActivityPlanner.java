@@ -32,6 +32,7 @@ import android.view.animation.Animation;
 import android.window.TransitionInfo;
 
 import com.android.internal.R;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.TransitionAnimation;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayInsetsController;
@@ -55,11 +56,20 @@ public class ActivityPlanner implements ITransitionPlanner {
     public ActivityPlanner(Context context, TransactionPool pool,
             DisplayController displayController, DisplayInsetsController displayInsetsController,
             ShellExecutor mainExecutor, ShellExecutor animExecutor) {
+        this(pool, displayController, displayInsetsController, mainExecutor, animExecutor,
+                new TransitionAnimation(context, false, "ActivityPlanner"));
+    }
+
+    @VisibleForTesting
+    ActivityPlanner(TransactionPool pool,
+            DisplayController displayController, DisplayInsetsController displayInsetsController,
+            ShellExecutor mainExecutor, ShellExecutor animExecutor,
+            TransitionAnimation transitionAnimation) {
         mTransactionPool = pool;
         mDisplayController = displayController;
         mMainExecutor = mainExecutor;
         mAnimExecutor = animExecutor;
-        mTransitionAnimation = new TransitionAnimation(context, false, "ActivityPlanner");
+        mTransitionAnimation = transitionAnimation;
         mRotator = new CounterRotatorHelper();
         mRoundedContentBounds = new TransitionAnimationHelper.RoundedContentTracker(
                 displayController, displayInsetsController);

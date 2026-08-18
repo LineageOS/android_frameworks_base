@@ -33,6 +33,7 @@ import com.android.systemui.Flags
 import com.android.systemui.LauncherProxyService
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.ui.viewmodel.AgentIconSuppressionViewModel
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.display.dagger.DisplayAware
@@ -362,6 +363,7 @@ constructor(
     private val launcherProxyService: LauncherProxyService,
     private val notificationSettingsInteractor: NotificationSettingsInteractor,
     private val agentIconInteractor: AgentIconInteractor,
+    @DisplayAware private val agentIconSuppressionViewModel: AgentIconSuppressionViewModel,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     val logger = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -517,11 +519,17 @@ constructor(
         combine(
                 ongoingActivityChipsViewModel.chips,
                 homeStatusBarVisibilityInteractor.canShowOngoingActivityChips,
-            ) { chips, canShow ->
-                ChipsVisibilityModel(chips, areChipsAllowed = canShow)
+                agentIconSuppressionViewModel.isAgentWhispering,
+            ) { chips, canShow, isSuppressed ->
+                ChipsVisibilityModel(
+                    chips = chips,
+                    areChipsAllowed = canShow,
+                    isSuppressed = isSuppressed,
+                )
             }
             .traceEach(trackGroup(TRACK_GROUP, "chips"), logcat = true) {
-                "Chips[allowed=${it.areChipsAllowed} numChips=${it.chips.active.size}]"
+                "Chips[allowed=${it.areChipsAllowed} isSuppressed=${it.isSuppressed} " +
+                    "numChips=${it.chips.active.size}]"
             }
             .stateIn(
                 bgDisplayScope,
@@ -658,14 +666,19 @@ constructor(
     override val isClockVisible: Flow<VisibilityModel> =
         combine(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
+                agentIconSuppressionViewModel.isAgentWhispering,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
-            ) { shouldStatusBarBeVisible, visibilityViaDisableFlags ->
-                val showClock = shouldStatusBarBeVisible && visibilityViaDisableFlags.isClockAllowed
+            ) { shouldStatusBarBeVisible, isSuppressedByAgentIcon, visibilityViaDisableFlags ->
+                val showClock =
+                    shouldStatusBarBeVisible &&
+                        !isSuppressedByAgentIcon &&
+                        visibilityViaDisableFlags.isClockAllowed
                 // Always use View.INVISIBLE here, so that animations work
                 VisibilityInputs(
                     visibility = showClock.toVisibleOrInvisible(),
                     allowedByPolicy = shouldStatusBarBeVisible,
                     disableFlags = visibilityViaDisableFlags,
+                    isSuppressed = isSuppressedByAgentIcon,
                 )
             }
             .toVisibilityModel()
@@ -689,15 +702,23 @@ constructor(
         combine(
                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
                 isAnyChipVisible,
+                agentIconSuppressionViewModel.isAgentWhispering,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
-            ) { shouldStatusBarBeVisible, anyChipVisible, visibilityViaDisableFlags ->
+            ) {
+                shouldStatusBarBeVisible,
+                anyChipVisible,
+                isSuppressedByAgentIcon,
+                visibilityViaDisableFlags ->
                 val allowedByPolicy = shouldStatusBarBeVisible && !anyChipVisible
                 val showNotificationIconContainer =
-                    allowedByPolicy && visibilityViaDisableFlags.areNotificationIconsAllowed
+                    allowedByPolicy &&
+                        !isSuppressedByAgentIcon &&
+                        visibilityViaDisableFlags.areNotificationIconsAllowed
                 VisibilityInputs(
                     visibility = showNotificationIconContainer.toVisibleOrGone(),
                     allowedByPolicy = allowedByPolicy,
                     disableFlags = visibilityViaDisableFlags,
+                    isSuppressed = isSuppressedByAgentIcon,
                 )
             }
             .toVisibilityModel()
@@ -856,6 +877,7 @@ fun interface StatusBarTintColor {
  * - We do NOT animate if the change was triggered by a policy change (e.g. shade open/close).
  * - We DO animate if the change was triggered only by disable flags changes, and the flags request
  *   animation.
+ * - We DO animate if the change was triggered by agent icon whisper suppression.
  */
 private fun Flow<VisibilityInputs>.toVisibilityModel(): Flow<VisibilityModel> {
     return this.pairwise(initialValue = null)
@@ -865,8 +887,10 @@ private fun Flow<VisibilityInputs>.toVisibilityModel(): Flow<VisibilityModel> {
             } else {
                 val policyChanged = current.allowedByPolicy != previous.allowedByPolicy
                 val disableFlagsChanged = current.disableFlags != previous.disableFlags
-                // Only animate if policy didn't change, but disable flags did, and they request it.
-                val animate = !policyChanged && disableFlagsChanged && current.disableFlags.animate
+                val isSuppressedChanged = current.isSuppressed != previous.isSuppressed
+                val animate =
+                    isSuppressedChanged ||
+                        (!policyChanged && disableFlagsChanged && current.disableFlags.animate)
                 VisibilityModel(current.visibility, animate)
             }
         }
@@ -877,4 +901,5 @@ private data class VisibilityInputs(
     val visibility: Int,
     val allowedByPolicy: Boolean,
     val disableFlags: StatusBarDisableFlagsVisibilityModel,
+    val isSuppressed: Boolean = false,
 )

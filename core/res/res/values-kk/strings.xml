@@ -2215,9 +2215,9 @@
     <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Қауіпсіздік мақсатында бұл қолданбаға саусақ ізімен ашу, бет тану немесе PIN коды арқылы тек сіз кіре аласыз."</string>
     <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Қауіпсіздік мақсатында бұл қолданбаға саусақ ізімен ашу, бет тану немесе өрнек арқылы тек сіз кіре аласыз."</string>
     <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Қауіпсіздік мақсатында бұл қолданбаға саусақ ізімен ашу, бет тану немесе құпия сөз арқылы тек сіз кіре аласыз."</string>
-    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Қолданба құлпымен"</string>
-    <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Хабарландыру контенті жасырылады"</string>
-    <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Виджеттер мен таңбашалар өшіріледі"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Қолданбаға құлып орнатқанда:"</string>
+    <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Хабарландыру контенті жасырылады."</string>
+    <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Виджеттер мен таңбашалар өшіріледі."</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"%1$s деректерін пайдалануға рұқсатыңызды берген жасанды интеллект агенттері мен қызметтері оларды пайдалана береді."</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Қолданба құлпын қосу"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Фотосуреттеріңіз басқа қолданбаларда көрсетіле беруі мүмкін"</string>
@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Қолданба кідіртілді"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Бүгін осы құрылғыда <xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасын пайдалануға берілген уақыт бітті. Бұл шекті ата-анаңыз орнатқан, ол ертең қайта жаңартылады."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Қолданба шектеулерін көру"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"<xliff:g id="APP_NAME">%2$s</xliff:g> қолданбасына <xliff:g id="TIME_LIMIT">%1$s</xliff:g> уақыт шегі орнатылды."</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> сәлден кейін кідіртіледі"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"<xliff:g id="TIME_LEFT">%1$d</xliff:g> мин. қалды."</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Басқаларға трансляциялау"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> қолданбасынан қойылды."</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> қолданбасынан <xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасына қойылды."</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Дүкен күйі өзгертілді"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"Бұл қолданба дүкені Android жүйесінде тіркелмеген. "<a href="https://support.google.com/android">"Толық ақпарат"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Есте сақтаңыз"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"Бұл қолданбаның құрылғыңыздағы қолданбаларды орнатуға және басқаруға рұқсаты бар."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"Сенімсіз дереккөздерден қолданбаларды орнату құрылғыңыз бен деректеріңізге қауіп төндіруі мүмкін. Таңдалған параметрді "<annotation id="settings_link">"параметрлер"</annotation>" бөлімінде өзгертуге болады."</string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Жабу"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Қолданба тіркелген қолданба дүкені болып табылады"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Бұл қолданба дүкені Android жүйесінде тіркелген және құрылғыңыздағы қолданбаларды орнатып, басқара алады."</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Қолданбаға қатысты пікірлерді, жүктеп алу және жаңарту әрекеттерін әзірлеуші (%1$s) реттейді."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Қолданбаға қатысты пікірлерді, жүктеп алу және жаңарту әрекеттерін әзірлеуші реттейді."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"Тіркелген қолданба дүкендері туралы "<a href="https://support.google.com/android">"толық ақпарат алыңыз"</a>"."</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Дүкеннің шарттарын, саясаттарын және қолдау қызметін қараңыз."</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Түсінікті"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Қауіпсіздік және құпиялық"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Проактивті көмек деректері"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Проактивті көмек параметрі қосулы, қолданбалардағы деректер ұсыныстар алу үшін <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> қызметіне жіберіледі."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Қайта көрсетілмесін"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

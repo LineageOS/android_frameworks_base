@@ -21,6 +21,7 @@ import static com.android.server.display.color.DisplayTransformManager.LEVEL_COL
 import android.annotation.ColorInt;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.ColorSpace;
 import android.hardware.display.ColorDisplayManager;
 import android.opengl.Matrix;
 
@@ -41,6 +42,29 @@ public class ColorFilterTintController extends TintController {
     private static final float TINT_STRENGTH = 1.0f;
     private static final float INTENSITY_SCALE = 100.0f;
     private static final int DEFAULT_INTENSITY_SCALE = 40;
+
+    // BT.709 relative luminance coefficients fallback
+    private static final float FALLBACK_BT709_LUMINANCE_RED = 0.2126f;
+    private static final float FALLBACK_BT709_LUMINANCE_GREEN = 0.7152f;
+    private static final float FALLBACK_BT709_LUMINANCE_BLUE = 0.0722f;
+
+    private static final float BT709_LUMINANCE_RED;
+    private static final float BT709_LUMINANCE_GREEN;
+    private static final float BT709_LUMINANCE_BLUE;
+
+    static {
+        ColorSpace colorSpace = ColorSpace.get(ColorSpace.Named.SRGB);
+        if (colorSpace instanceof ColorSpace.Rgb) {
+            float[] transform = ((ColorSpace.Rgb) colorSpace).getTransform();
+            BT709_LUMINANCE_RED = transform[1];
+            BT709_LUMINANCE_GREEN = transform[4];
+            BT709_LUMINANCE_BLUE = transform[7];
+        } else {
+            BT709_LUMINANCE_RED = FALLBACK_BT709_LUMINANCE_RED;
+            BT709_LUMINANCE_GREEN = FALLBACK_BT709_LUMINANCE_GREEN;
+            BT709_LUMINANCE_BLUE = FALLBACK_BT709_LUMINANCE_BLUE;
+        }
+    }
 
     private final float[] mMatrix = new float[16];
     private int mDefaultIntensity;
@@ -109,6 +133,20 @@ public class ColorFilterTintController extends TintController {
         boolean isFullySaturated = hsv[1] >= 0.95f;
         boolean isFullBrightness = hsv[2] >= 0.95f;
         return isFullySaturated && isFullBrightness;
+    }
+
+    /**
+     * Get the relative luminance of the current color filter matrix or -1 if controller is not
+     * activated.
+     */
+    public float getLuminance() {
+        if (!isActivated()) {
+            return -1f;
+        }
+
+        // Calculate relative luminance using BT.709 / sRGB linear luminance coefficients
+        return BT709_LUMINANCE_RED * mMatrix[0] + BT709_LUMINANCE_GREEN * mMatrix[5]
+                + BT709_LUMINANCE_BLUE * mMatrix[10];
     }
 
     @Override

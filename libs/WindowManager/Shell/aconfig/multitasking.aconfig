@@ -584,3 +584,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "bubbles_fix_launcher_home"
+    namespace: "multitasking"
+    description: "Uses HomeVisibilityState to check if launcher is on home for bubbles"
+    bug: "543696925"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

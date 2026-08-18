@@ -249,6 +249,215 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testCanResizeToBounds_flagDisabled() {
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FREEFORM)
+                .build();
+        final Rect bounds = new Rect(0, 0, 100, 200);
+        assertTrue(task.canResizeToBounds(bounds));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testCanResizeToBounds_flagEnabled() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .setCreatedByOrganizer(true)
+                .build();
+        rootTask.setCanLeafTasksResizeFreely(true);
+        final Rect bounds = new Rect(0, 0, 100, 200);
+        assertTrue(rootTask.canResizeToBounds(bounds));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testCanResizeFreely_flagEnabled_fullscreen() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
+                .setCreatedByOrganizer(true)
+                .build();
+        rootTask.setCanLeafTasksResizeFreely(true);
+        final Task childTask = new TaskBuilder(mSupervisor)
+                .setParentTask(rootTask)
+                .build();
+        assertFalse(childTask.canResizeFreely());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testCanResizeFreely_flagEnabled_multiWindow() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .setCreatedByOrganizer(true)
+                .build();
+        rootTask.setCanLeafTasksResizeFreely(true);
+        final Task childTask = new TaskBuilder(mSupervisor)
+                .setParentTask(rootTask)
+                .build();
+        assertTrue(childTask.canResizeFreely());
+    }
+
+    @Test
+    public void testCanHoldSelfMovableTasks_isRootTask() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .build();
+        assertTrue(rootTask.canHoldSelfMovableTasks());
+    }
+
+    @Test
+    public void testCanHoldSelfMovableTasks_isRootTask_notCreatedByOrganizer() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(false)
+                .build();
+        assertFalse(rootTask.canHoldSelfMovableTasks());
+    }
+
+    @Test
+    public void testCanHoldSelfMovableTasks_notRootTask() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .build();
+        final Task task = new TaskBuilder(mSupervisor)
+                .setParentTask(rootTask)
+                .build();
+        assertFalse(task.canHoldSelfMovableTasks());
+    }
+
+    @Test
+    public void testCanHoldSelfMovableTasks_detached() {
+        final Task task = new Task.Builder(mAtm).buildInner();
+        assertFalse(task.canHoldSelfMovableTasks());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testGetIsTaskMoveAllowed_flagDisabled_freeform() {
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FREEFORM)
+                .build();
+        assertTrue(task.getIsTaskMoveAllowed());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testGetIsTaskMoveAllowed_flagDisabled_nonFreeform() {
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
+                .build();
+        assertFalse(task.getIsTaskMoveAllowed());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testGetIsTaskMoveAllowed_flagEnabled_allowed() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .build();
+        rootTask.setIsTaskMoveAllowed(true);
+        assertTrue(rootTask.getIsTaskMoveAllowed());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testGetIsTaskMoveAllowed_flagEnabled_disallowed() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .build();
+        rootTask.setIsTaskMoveAllowed(false);
+        assertFalse(rootTask.getIsTaskMoveAllowed());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testIsSelfMovable_flagDisabled_freeform() {
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FREEFORM)
+                .build();
+        assertTrue(task.isSelfMovable());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testIsSelfMovable_flagDisabled_nonFreeform() {
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
+                .build();
+        assertFalse(task.isSelfMovable());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testIsSelfMovable_flagEnabled_allowed() {
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        task.setSelfMovable(TaskInfo.SELF_MOVABLE_ALLOWED);
+        assertTrue(task.isSelfMovable());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testIsSelfMovable_flagEnabled_denied() {
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        task.setSelfMovable(TaskInfo.SELF_MOVABLE_DENIED);
+        assertFalse(task.isSelfMovable());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testIsSelfMovable_flagEnabled_default_moveAllowed() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .setCreatedByOrganizer(true)
+                .build();
+        rootTask.setIsTaskMoveAllowed(true);
+        final Task task = new TaskBuilder(mSupervisor)
+                .setParentTask(rootTask)
+                .build();
+        task.setSelfMovable(TaskInfo.SELF_MOVABLE_DEFAULT);
+        assertTrue(task.isSelfMovable());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testIsSelfMovable_flagEnabled_default_moveDisallowed() {
+        final Task rootTask = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .setCreatedByOrganizer(true)
+                .build();
+        rootTask.setIsTaskMoveAllowed(false);
+        final Task task = new TaskBuilder(mSupervisor)
+                .setParentTask(rootTask)
+                .build();
+        task.setSelfMovable(TaskInfo.SELF_MOVABLE_DEFAULT);
+        assertFalse(task.isSelfMovable());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testIsSelfMovable_flagEnabled_fullscreen_allowed() {
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
+                .build();
+        task.setSelfMovable(TaskInfo.SELF_MOVABLE_ALLOWED);
+        assertTrue(task.isSelfMovable());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testIsSelfMovable_flagEnabled_fullscreen_default() {
+        final Task task = new TaskBuilder(mSupervisor)
+                .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
+                .build();
+        task.setSelfMovable(TaskInfo.SELF_MOVABLE_DEFAULT);
+        assertFalse(task.isSelfMovable());
+    }
+
+    @Test
     public void testReparent() {
         final Task taskController1 = createTask(mDisplayContent);
         final Task task = createTaskInRootTask(taskController1, 0 /* userId */);
@@ -335,6 +544,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
     public void testBounds() {
         final Task rootTask1 = createTask(mDisplayContent);
         final Task task = createTaskInRootTask(rootTask1, 0 /* userId */);
@@ -588,6 +798,7 @@ public class TaskTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
     public void testResolveNonResizableTaskWindowingMode() {
         // Test with no support non-resizable in multi window regardless the screen size.
         mAtm.mSupportsNonResizableMultiWindow = -1;
@@ -610,6 +821,41 @@ public class TaskTests extends WindowTestsBase {
         // The resolved override windowing mode of a non-resizeable task should be resolved as
         // fullscreen, even when requested as freeform windowing mode
         requestedOverride.setWindowingMode(WINDOWING_MODE_FREEFORM);
+        task.resolveOverrideConfiguration(parentConfig);
+        assertThat(resolvedOverride.getWindowingMode()).isEqualTo(WINDOWING_MODE_FULLSCREEN);
+
+        // The resolved override windowing mode of a non-resizeable task can be undefined as long
+        // as its parents is not in multi-window mode.
+        parentConfig.windowConfiguration.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
+        requestedOverride.setWindowingMode(WINDOWING_MODE_UNDEFINED);
+        task.resolveOverrideConfiguration(parentConfig);
+        assertThat(resolvedOverride.getWindowingMode()).isEqualTo(WINDOWING_MODE_UNDEFINED);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FREEFORM_DEPRECATION_ENABLED)
+    public void testResolveNonResizableTaskWindowingMode_flagEnabled() {
+        // Test with no support non-resizable in multi window regardless the screen size.
+        mAtm.mSupportsNonResizableMultiWindow = -1;
+
+        final Task task = createTask(mDisplayContent);
+        Configuration parentConfig = task.getParent().getConfiguration();
+        parentConfig.windowConfiguration.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        doReturn(false).when(task).isResizeable();
+        WindowConfiguration requestedOverride =
+                task.getRequestedOverrideConfiguration().windowConfiguration;
+        WindowConfiguration resolvedOverride =
+                task.getResolvedOverrideConfiguration().windowConfiguration;
+
+        // The resolved override windowing mode of a non-resizeable task should be resolved as
+        // fullscreen even as a child of a multi-window display.
+        requestedOverride.setWindowingMode(WINDOWING_MODE_UNDEFINED);
+        task.resolveOverrideConfiguration(parentConfig);
+        assertThat(resolvedOverride.getWindowingMode()).isEqualTo(WINDOWING_MODE_FULLSCREEN);
+
+        // The resolved override windowing mode of a non-resizeable task should be resolved as
+        // fullscreen, even when requested as multi-window windowing mode
+        requestedOverride.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
         task.resolveOverrideConfiguration(parentConfig);
         assertThat(resolvedOverride.getWindowingMode()).isEqualTo(WINDOWING_MODE_FULLSCREEN);
 

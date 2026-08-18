@@ -34,7 +34,8 @@ open class AnyInt(val unitOfMeasurement: String? = null): DirectApiType<Int> {
     override val externalType: EType<Int> = EType.Int
     override fun getDescription(context: Context): String =
         context.getString(R.string.any_int_type_description)
-    override fun getKey(): String = "AnyInt"
+    override fun getKey(): String =
+        if (unitOfMeasurement != null) "AnyInt:$unitOfMeasurement" else "AnyInt"
 
     companion object : AnyInt()
 }

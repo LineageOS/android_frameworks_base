@@ -29,7 +29,6 @@ import static org.mockito.Mockito.verify;
 import android.content.ComponentName;
 import android.graphics.Rect;
 import android.os.Binder;
-import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.testing.AndroidTestingRunner;
@@ -74,6 +73,7 @@ public class TaskPlannerTest extends ShellTestCase {
     private final TestShellExecutor mMainExecutor = new TestShellExecutor();
     private final TestShellExecutor mAnimExecutor = new TestShellExecutor();
 
+    private final TransitionAnimation mTransitionAnimation = mock(TransitionAnimation.class);
     private TaskPlanner mPlanner;
 
     @Before
@@ -81,9 +81,9 @@ public class TaskPlannerTest extends ShellTestCase {
         if (Looper.myLooper() == null) {
             Looper.prepare();
         }
-        TransitionAnimation.initAttributeCache(mContext, new Handler(Looper.getMainLooper()));
         mPlanner = new TaskPlanner(mContext, mTransactionPool,
-                mDisplayController, mDisplayInsetsController, mMainExecutor, mAnimExecutor);
+                mDisplayController, mDisplayInsetsController, mMainExecutor, mAnimExecutor,
+                mTransitionAnimation);
     }
 
     @After

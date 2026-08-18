@@ -989,12 +989,21 @@ public final class TvInputManagerService extends SystemService {
         }
     }
 
-    private boolean isServiceSingleUser(ComponentName component) {
+    @VisibleForTesting
+    static boolean isServiceSingleUser(Context context, ComponentName component) {
         try {
-            ServiceInfo serviceInfo = getContext().getPackageManager()
+            ServiceInfo serviceInfo = context.getPackageManager()
                     .getServiceInfo(component, 0);
             // Check if the single-user flag is present
-            return (serviceInfo.flags & ServiceInfo.FLAG_SINGLE_USER) != 0;
+            boolean isSingleUser = (serviceInfo.flags & ServiceInfo.FLAG_SINGLE_USER) != 0;
+
+            // Only apps with the INTERACT_ACROSS_USERS permission can operate as true single-user
+            // services. If the permission is missing, the system ignores the
+            // android:singleUser="true" flag and creates a separate service instance for each
+            // user instead.
+            return isSingleUser && context.getPackageManager().checkPermission(
+                    android.Manifest.permission.INTERACT_ACROSS_USERS,
+                    component.getPackageName()) == PackageManager.PERMISSION_GRANTED;
         } catch (PackageManager.NameNotFoundException e) {
             // Handle the case where the service is not found
             Slog.e(TAG, "Service not found: " + component, e);
@@ -3837,7 +3846,7 @@ public final class TvInputManagerService extends SystemService {
                             + ")");
         }
         int bindUserId = userId;
-        if (kidsModeTvdbSharing() && isServiceSingleUser(serviceState.component)) {
+        if (kidsModeTvdbSharing() && isServiceSingleUser(getContext(), serviceState.component)) {
             bindUserId = UserHandle.USER_SYSTEM;
         }
         Intent i =

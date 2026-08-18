@@ -24,12 +24,14 @@ import android.os.Binder;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Interface for a window container to communicate with the window manager. This also acts as a
  * token.
  */
 @TestApi
+@RavenwoodKeepWholeClass
 public final class WindowContainerToken implements Parcelable {
 
     private final IWindowContainerToken mRealToken;

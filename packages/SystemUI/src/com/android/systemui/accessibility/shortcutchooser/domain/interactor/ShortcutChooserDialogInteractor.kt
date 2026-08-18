@@ -218,7 +218,7 @@ constructor(
         }
     }
 
-    private suspend fun createDialogRequest(
+    private fun createDialogRequest(
         @UserShortcutType shortcutType: Int,
         intent: Intent,
     ): DialogRequestModel? {

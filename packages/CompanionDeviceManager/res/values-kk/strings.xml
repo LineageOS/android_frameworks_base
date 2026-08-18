@@ -20,12 +20,9 @@
     <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; қолданбасына &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; құрылғысының дерегін пайдалануға рұқсат беру керек пе?"</string>
     <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Құрылғыдағы (<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>) <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> қосулы болуын тексеріп, <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> одан алыстамауын қадағалаңыз."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Ешқандай құрылғы табылмады. Кейінірек қайталап көріңіз."</string>
-    <!-- no translation found for discovery_bluetooth (6829463461977970286) -->
-    <skip />
-    <!-- no translation found for discovery_wifi (203079717036368373) -->
-    <skip />
-    <!-- no translation found for discovery_mixed (5090043863840050277) -->
-    <skip />
+    <string name="discovery_bluetooth" msgid="6829463461977970286">"Bluetooth және локация"</string>
+    <string name="discovery_wifi" msgid="203079717036368373">"Wi-Fi және локация"</string>
+    <string name="discovery_mixed" msgid="5090043863840050277">"Bluetooth, Wi-Fi және локация"</string>
     <string name="profile_name_watch" msgid="8908790865722968970">"сағат"</string>
     <string name="profile_name_watch_possessive" msgid="9098859583374977853">"сағатыңыз"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; арқылы басқарылатын құрылғыны таңдаңыз"</string>

@@ -3147,8 +3147,8 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 && ((mAttrs.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0)
                 && (mActivityRecord == null || mActivityRecord.windowsAreFocusable(fromUserTouch))
                 // can it receive touches
-                && (!com.android.window.flags.Flags.legacyFocusabilityCleanup()
-                        && (mActivityRecord == null || mActivityRecord.getTask() == null
+                && (com.android.window.flags.Flags.legacyFocusabilityCleanup()
+                        || (mActivityRecord == null || mActivityRecord.getTask() == null
                         || !mActivityRecord.getTask().getRootTask().shouldIgnoreInput()));
 
         if (!canReceiveKeys) {
@@ -4436,12 +4436,16 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         super.resetDragResizingChangeReported();
     }
 
-    private boolean computeDragResizing() {
+    /**
+     * Returns whether the window is currently in drag resizing mode.
+     */
+    @VisibleForTesting
+    boolean computeDragResizing() {
         final Task task = getTask();
         if (task == null) {
             return false;
         }
-        if (!inFreeformWindowingMode() && !task.getRootTask().mCreatedByOrganizer) {
+        if (!task.canResizeFreely() && !task.getRootTask().mCreatedByOrganizer) {
             return false;
         }
         // TODO(157912944): formalize drag-resizing so that exceptions aren't hardcoded like this

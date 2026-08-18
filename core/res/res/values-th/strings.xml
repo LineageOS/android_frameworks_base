@@ -2202,7 +2202,7 @@
     <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> และ <xliff:g id="APP3">%3$s</xliff:g> ได้รับการปกป้องด้วยการล็อกแอป"</string>
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} และอีก # แอปได้รับการปกป้องด้วยการล็อกแอป}other{{app1}, {app2}, {app3} และอีก # แอปได้รับการปกป้องด้วยการล็อกแอป}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"หากต้องการเข้าถึงแอปบนจอแสดงผลนี้ ให้ยืนยันตัวตนในอุปกรณ์อีกเครื่องของคุณก่อน"</string>
-    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"หากต้องเพิ่มการล็อกแอปให้กับ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"เพิ่มการล็อกแอปให้กับ <xliff:g id="APP_NAME">%1$s</xliff:g> ไหม"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"เพื่อความปลอดภัย คุณเท่านั้นที่จะเข้าถึงแอปนี้ได้ด้วย PIN"</string>
     <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"เพื่อความปลอดภัย คุณเท่านั้นที่จะเข้าถึงแอปนี้ได้ด้วยรูปแบบ"</string>
     <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"เพื่อความปลอดภัย คุณเท่านั้นที่จะเข้าถึงแอปนี้ได้ด้วยรหัสผ่าน"</string>
@@ -2761,8 +2761,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"แอปหยุดชั่วคราว"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"วันนี้คุณใช้งาน <xliff:g id="APP_NAME">%1$s</xliff:g> บนอุปกรณ์นี้ถึงขีดจำกัดเวลาแล้ว ขีดจำกัดนี้ตั้งค่าโดยผู้ปกครองของคุณและจะเริ่มอีกครั้งในวันพรุ่งนี้"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ดูการจำกัดการใช้แอป"</string>
-    <!-- no translation found for supervision_app_time_limit_set_content_v2 (7964822132050978964) -->
-    <skip />
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"จำกัดเวลาใช้ <xliff:g id="TIME_LIMIT">%1$s</xliff:g> สำหรับ <xliff:g id="APP_NAME">%2$s</xliff:g> แล้ว"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"<xliff:g id="APP_NAME">%1$s</xliff:g> จะหยุดชั่วคราวเร็วๆ นี้"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"เหลืออีก <xliff:g id="TIME_LEFT">%1$d</xliff:g> นาที"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"แคสต์ไปยังอุปกรณ์อื่นๆ"</string>
@@ -2787,20 +2786,26 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"วางจาก <xliff:g id="DEVICE_NAME">%1$s</xliff:g> แล้ว"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"วาง <xliff:g id="APP_NAME">%1$s</xliff:g> จาก <xliff:g id="DEVICE_NAME">%2$s</xliff:g> แล้ว"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"สถานะ Store มีการเปลี่ยนแปลง"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"App Store นี้ไม่ได้ลงทะเบียนกับ Android อีกต่อไป "<a href="https://support.google.com/android">"ดูข้อมูลเพิ่มเติม"</a></string>
+    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"โปรดทราบ"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"แอปนี้มีสิทธิ์ติดตั้งและจัดการแอปในอุปกรณ์ของคุณ"</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"การติดตั้งแอปจากแหล่งที่มาที่ไม่น่าเชื่อถืออาจทำให้อุปกรณ์และข้อมูลของคุณมีความเสี่ยง คุณอัปเดตค่ากำหนดได้ใน"<annotation id="settings_link">"การตั้งค่า"</annotation></string>
+    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
+    <skip />
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ปิด"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ตอนนี้แอปนี้เป็น App Store ที่ลงทะเบียนแล้ว"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"App Store นี้ลงทะเบียนกับ Android แล้ว และสามารถติดตั้งและจัดการแอปในอุปกรณ์ของคุณ"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"รีวิว การดาวน์โหลด และการอัปเดตแอปทั้งหมดจะจัดการโดยนักพัฒนาแอป %1$s"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"รีวิว การดาวน์โหลด และการอัปเดตแอปทั้งหมดจะจัดการโดยนักพัฒนาแอป"</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802"><a href="https://support.google.com/android">"ดูข้อมูลเพิ่มเติม"</a>"เกี่ยวกับ App Store ที่ลงทะเบียน"</string>
+    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
+    <skip />
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ข้อกำหนด นโยบาย และการสนับสนุนของ Store"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"รับทราบ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ความปลอดภัยและความเป็นส่วนตัว"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ข้อมูลการให้ความช่วยเหลือเชิงรุก"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"การให้ความช่วยเหลือเชิงรุกเปิดอยู่ ระบบจะแชร์ข้อมูลจากแอปของคุณกับ <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> เพื่อให้คำแนะนำ"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ไม่ต้องแสดงอีก"</string>
+    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
+    <skip />
+    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
+    <skip />
 </resources>

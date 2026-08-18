@@ -36,6 +36,7 @@ import java.security.SecureRandom;
  * Salt and expiration time are being stored under the tag passed in by the calling package --
  * intended usage is the calling package name.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public class HashedStringCache {
     private static HashedStringCache sHashedStringCache = null;

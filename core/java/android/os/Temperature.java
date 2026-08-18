@@ -31,6 +31,7 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Temperature values used by IThermalService.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Hide
 public final class Temperature implements Parcelable {
     /** Temperature value */

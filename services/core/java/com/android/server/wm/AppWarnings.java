@@ -381,7 +381,7 @@ class AppWarnings {
      */
     @UiThread
     private void showUnsupportedDisplaySizeDialogUiThread(@NonNull ActivityRecord ar) {
-        final int userId = getUserIdForActivity(ar);
+        final int userId = getUserIdForPackageFlags(ar);
         UnsupportedDisplaySizeDialog unsupportedDisplaySizeDialog;
         if (mUnsupportedDisplaySizeDialogs != null) {
             unsupportedDisplaySizeDialog = mUnsupportedDisplaySizeDialogs.get(userId);
@@ -410,7 +410,7 @@ class AppWarnings {
      */
     @UiThread
     private void showUnsupportedCompileSdkDialogUiThread(@NonNull ActivityRecord ar) {
-        final int userId = getUserIdForActivity(ar);
+        final int userId = getUserIdForPackageFlags(ar);
         UnsupportedCompileSdkDialog unsupportedCompileSdkDialog;
         if (mUnsupportedCompileSdkDialogs != null) {
             unsupportedCompileSdkDialog = mUnsupportedCompileSdkDialogs.get(userId);
@@ -439,7 +439,7 @@ class AppWarnings {
      */
     @UiThread
     private void showDeprecatedTargetSdkDialogUiThread(@NonNull ActivityRecord ar) {
-        final int userId = getUserIdForActivity(ar);
+        final int userId = getUserIdForPackageFlags(ar);
         DeprecatedTargetSdkVersionDialog deprecatedTargetSdkVersionDialog;
         if (mDeprecatedTargetSdkVersionDialogs != null) {
             deprecatedTargetSdkVersionDialog = mDeprecatedTargetSdkVersionDialogs.get(userId);
@@ -468,7 +468,7 @@ class AppWarnings {
      */
     @UiThread
     private void showDeprecatedAbiDialogUiThread(@NonNull ActivityRecord ar) {
-        final int userId = getUserIdForActivity(ar);
+        final int userId = getUserIdForPackageFlags(ar);
         DeprecatedAbiDialog deprecatedAbiDialog;
         if (mDeprecatedAbiDialogs != null) {
             deprecatedAbiDialog = mDeprecatedAbiDialogs.get(userId);
@@ -498,7 +498,7 @@ class AppWarnings {
             return;
         }
 
-        final int userId = getUserIdForActivity(ar);
+        final int userId = getUserIdForPackageFlags(ar);
         PageSizeMismatchDialog pageSizeMismatchDialog;
         if (mPageSizeMismatchDialogs != null) {
             pageSizeMismatchDialog = mPageSizeMismatchDialogs.get(userId);
@@ -543,7 +543,7 @@ class AppWarnings {
         if (!android.permission.flags.Flags.registeredAppStore()) {
             return;
         }
-        final int userId = getUserIdForActivity(ar);
+        final int userId = ar.mUserId;
         PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
         if (pmi == null) {
             return;
@@ -586,32 +586,45 @@ class AppWarnings {
             }
         };
 
-        if (transitionState == PackageManager.REGISTERED_APP_STORE_STATUS_LOSS) {
-            RegisteredAppStoreLostStatusDialog dialog = new RegisteredAppStoreLostStatusDialog(
-                    AppWarnings.this,
-                    context,
-                    ar.packageName,
-                    userId);
-            dialogRef[0] = dialog;
-            dialog.show();
+        switch (transitionState) {
+            case PackageManager.REGISTERED_APP_STORE_STATUS_LOSS:
+            case PackageManager.REGISTERED_APP_STORE_STATUS_LOSS_NO_PERMISSION: {
+                final boolean hasInstallPermission =
+                        transitionState == PackageManager.REGISTERED_APP_STORE_STATUS_LOSS;
+                RegisteredAppStoreLostStatusDialog dialog =
+                        new RegisteredAppStoreLostStatusDialog(
+                                AppWarnings.this,
+                                context,
+                                ar.packageName,
+                                userId,
+                                hasInstallPermission);
+                dialogRef[0] = dialog;
+                dialog.show();
 
-            if (mRegisteredAppStoreLostStatusDialogs == null) {
-                mRegisteredAppStoreLostStatusDialogs = new SparseArray<>();
+                if (mRegisteredAppStoreLostStatusDialogs == null) {
+                    mRegisteredAppStoreLostStatusDialogs = new SparseArray<>();
+                }
+                mRegisteredAppStoreLostStatusDialogs.put(userId, dialog);
+                break;
             }
-            mRegisteredAppStoreLostStatusDialogs.put(userId, dialog);
-        } else if (transitionState == PackageManager.REGISTERED_APP_STORE_STATUS_GAIN) {
-            RegisteredAppStoreGainedStatusDialog dialog = new RegisteredAppStoreGainedStatusDialog(
-                    AppWarnings.this,
-                    context,
-                    ar.packageName,
-                    userId);
-            dialogRef[0] = dialog;
-            dialog.show();
+            case PackageManager.REGISTERED_APP_STORE_STATUS_GAIN: {
+                RegisteredAppStoreGainedStatusDialog dialog =
+                        new RegisteredAppStoreGainedStatusDialog(
+                                AppWarnings.this,
+                                context,
+                                ar.packageName,
+                                userId);
+                dialogRef[0] = dialog;
+                dialog.show();
 
-            if (mRegisteredAppStoreGainedStatusDialogs == null) {
-                mRegisteredAppStoreGainedStatusDialogs = new SparseArray<>();
+                if (mRegisteredAppStoreGainedStatusDialogs == null) {
+                    mRegisteredAppStoreGainedStatusDialogs = new SparseArray<>();
+                }
+                mRegisteredAppStoreGainedStatusDialogs.put(userId, dialog);
+                break;
             }
-            mRegisteredAppStoreGainedStatusDialogs.put(userId, dialog);
+            default:
+                break;
         }
     }
 
@@ -767,7 +780,8 @@ class AppWarnings {
     }
 
     /**
-     * Returns the user ID for handling AppWarnings per user.
+     * Returns the user ID for handling package warning flags per user.
+     * <p>
      * Per-user AppWarnings only affects the behavior of the devices that enable
      * the visible background users.
      * If the device doesn't enable visible background users, it will return the system user ID
@@ -775,8 +789,14 @@ class AppWarnings {
      * to preserve existing behavior of the device.
      * Otherwise, it will return the main user (i.e., not a profile) that is assigned to the display
      * where the activity is launched.
+     * <p>
+     * Note: This user ID is specifically used for managing persistent package flags
+     * ({@link #mPackageFlags}, such as "Do not show again" preferences via
+     * {@link #hasPackageFlag}/{@link #setPackageFlag}). For warnings that do not use
+     * persistent suppression flags in {@link #mPackageFlags}, use
+     * {@link ActivityRecord#mUserId} directly.
      */
-    private @UserIdInt int getUserIdForActivity(@NonNull ActivityRecord ar) {
+    private @UserIdInt int getUserIdForPackageFlags(@NonNull ActivityRecord ar) {
         if (!isVisibleBackgroundUsersEnabled()) {
             return USER_SYSTEM;
         }

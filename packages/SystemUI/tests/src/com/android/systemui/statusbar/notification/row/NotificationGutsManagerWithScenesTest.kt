@@ -58,7 +58,6 @@ import com.android.systemui.people.widget.PeopleSpaceWidgetManager
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin
 import com.android.systemui.plugins.statusbar.statusBarStateController
-import com.android.systemui.power.domain.interactor.PowerInteractorFactory.create
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.data.repository.WindowRootViewVisibilityRepository
 import com.android.systemui.scene.domain.interactor.WindowRootViewVisibilityInteractor
@@ -186,7 +185,7 @@ class NotificationGutsManagerWithScenesTest(flags: FlagsParameterization) : Sysu
                 FakeKeyguardRepository(),
                 headsUpManager,
                 kosmos.shadeInteractor,
-                create().powerInteractor,
+                kosmos.powerInteractor,
                 activeNotificationsInteractor,
                 kosmos.headsUpNotificationInteractor,
             ) {

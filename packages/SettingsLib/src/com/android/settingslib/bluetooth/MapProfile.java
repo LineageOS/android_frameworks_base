@@ -39,7 +39,7 @@ public class MapProfile implements LocalBluetoothProfile {
     private static final String TAG = "MapProfile";
 
     private BluetoothMap mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
     private final LocalBluetoothProfileManager mProfileManager;
@@ -71,13 +71,13 @@ public class MapProfile implements LocalBluetoothProfile {
                 device.refresh();
             }
 
-            mProfileManager.callServiceConnectedListeners();
             mIsProfileReady = true;
+            mProfileManager.callServiceConnectedListeners();
         }
 
         public void onServiceDisconnected(int profile) {
-            mProfileManager.callServiceDisconnectedListeners();
             mIsProfileReady = false;
+            mProfileManager.callServiceDisconnectedListeners();
         }
     }
 

@@ -129,9 +129,9 @@ class MagnificationPanelTest : SysuiTestCase() {
             )
 
         panelView = magnificationPanel.panelView
-        zoomSeekbar = panelView.findViewById(R.id.magnifier_zoom_slider)
-        magnifyTypingSwitch = panelView.findViewById(R.id.magnifier_typing_switch)
-        magnifyKeyboardSwitch = panelView.findViewById(R.id.magnifier_keyboard_switch)
+        zoomSeekbar = panelView.findViewById(R.id.magnification_panel_zoom_slider)
+        magnifyTypingSwitch = panelView.findViewById(R.id.magnification_panel_typing_switch)
+        magnifyKeyboardSwitch = panelView.findViewById(R.id.magnification_panel_keyboard_switch)
         callbackMagnificationScaleCaptor = ArgumentCaptor.forClass(Float::class.java)
     }
 
@@ -199,19 +199,22 @@ class MagnificationPanelTest : SysuiTestCase() {
         )
         magnificationPanel.showPanel()
 
-        assertThat(getInternalView<View>(R.id.magnifier_size_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_size_view).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<View>(R.id.magnifier_size_button_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_size_button_view).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<View>(R.id.magnifier_full_button).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_full_button).visibility)
             .isEqualTo(View.GONE)
-        assertThat(getInternalView<Button>(R.id.magnifier_edit_button).visibility)
+        assertThat(getInternalView<Button>(R.id.magnification_panel_edit_button).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<LinearLayout>(R.id.magnifier_horizontal_lock_view).visibility)
+        assertThat(
+                getInternalView<LinearLayout>(R.id.magnification_panel_horizontal_lock_view)
+                    .visibility
+            )
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<View>(R.id.magnifier_keyboard_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_keyboard_view).visibility)
             .isEqualTo(View.GONE)
-        assertThat(getInternalView<View>(R.id.magnifier_typing_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_typing_view).visibility)
             .isEqualTo(View.VISIBLE)
     }
 
@@ -223,19 +226,22 @@ class MagnificationPanelTest : SysuiTestCase() {
         )
         magnificationPanel.showPanel()
 
-        assertThat(getInternalView<View>(R.id.magnifier_size_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_size_view).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<View>(R.id.magnifier_size_button_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_size_button_view).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<View>(R.id.magnifier_full_button).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_full_button).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<Button>(R.id.magnifier_edit_button).visibility)
+        assertThat(getInternalView<Button>(R.id.magnification_panel_edit_button).visibility)
             .isEqualTo(View.INVISIBLE)
-        assertThat(getInternalView<LinearLayout>(R.id.magnifier_horizontal_lock_view).visibility)
+        assertThat(
+                getInternalView<LinearLayout>(R.id.magnification_panel_horizontal_lock_view)
+                    .visibility
+            )
             .isEqualTo(View.GONE)
-        assertThat(getInternalView<View>(R.id.magnifier_keyboard_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_keyboard_view).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<View>(R.id.magnifier_typing_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_typing_view).visibility)
             .isEqualTo(View.VISIBLE)
     }
 
@@ -247,19 +253,22 @@ class MagnificationPanelTest : SysuiTestCase() {
         )
         magnificationPanel.showPanel()
 
-        assertThat(getInternalView<View>(R.id.magnifier_size_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_size_view).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<View>(R.id.magnifier_size_button_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_size_button_view).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<View>(R.id.magnifier_full_button).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_full_button).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<Button>(R.id.magnifier_edit_button).visibility)
+        assertThat(getInternalView<Button>(R.id.magnification_panel_edit_button).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<LinearLayout>(R.id.magnifier_horizontal_lock_view).visibility)
+        assertThat(
+                getInternalView<LinearLayout>(R.id.magnification_panel_horizontal_lock_view)
+                    .visibility
+            )
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<View>(R.id.magnifier_keyboard_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_keyboard_view).visibility)
             .isEqualTo(View.GONE)
-        assertThat(getInternalView<View>(R.id.magnifier_typing_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_typing_view).visibility)
             .isEqualTo(View.VISIBLE)
     }
 
@@ -271,14 +280,18 @@ class MagnificationPanelTest : SysuiTestCase() {
         )
         magnificationPanel.showPanel()
 
-        assertThat(getInternalView<View>(R.id.magnifier_size_view).visibility).isEqualTo(View.GONE)
-        assertThat(getInternalView<View>(R.id.magnifier_size_button_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_size_view).visibility)
             .isEqualTo(View.GONE)
-        assertThat(getInternalView<LinearLayout>(R.id.magnifier_horizontal_lock_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_size_button_view).visibility)
             .isEqualTo(View.GONE)
-        assertThat(getInternalView<View>(R.id.magnifier_keyboard_view).visibility)
+        assertThat(
+                getInternalView<LinearLayout>(R.id.magnification_panel_horizontal_lock_view)
+                    .visibility
+            )
+            .isEqualTo(View.GONE)
+        assertThat(getInternalView<View>(R.id.magnification_panel_keyboard_view).visibility)
             .isEqualTo(View.VISIBLE)
-        assertThat(getInternalView<View>(R.id.magnifier_typing_view).visibility)
+        assertThat(getInternalView<View>(R.id.magnification_panel_typing_view).visibility)
             .isEqualTo(View.VISIBLE)
     }
 
@@ -290,7 +303,7 @@ class MagnificationPanelTest : SysuiTestCase() {
         )
         magnificationPanel.updateSelectedButton(MagnificationSize.MEDIUM)
         magnificationPanel.showPanel()
-        assertThat(getInternalView<View>(R.id.magnifier_full_button).isSelected).isTrue()
+        assertThat(getInternalView<View>(R.id.magnification_panel_full_button).isSelected).isTrue()
     }
 
     @Test
@@ -301,7 +314,10 @@ class MagnificationPanelTest : SysuiTestCase() {
         )
         magnificationPanel.showPanel()
 
-        verifyModeSwitchAndSizeAfterClick(R.id.magnifier_small_button, MagnificationSize.SMALL)
+        verifyModeSwitchAndSizeAfterClick(
+            R.id.magnification_panel_small_button,
+            MagnificationSize.SMALL,
+        )
     }
 
     @Test
@@ -312,7 +328,10 @@ class MagnificationPanelTest : SysuiTestCase() {
         )
         magnificationPanel.showPanel()
 
-        verifyModeSwitchAndSizeAfterClick(R.id.magnifier_medium_button, MagnificationSize.MEDIUM)
+        verifyModeSwitchAndSizeAfterClick(
+            R.id.magnification_panel_medium_button,
+            MagnificationSize.MEDIUM,
+        )
     }
 
     @Test
@@ -323,7 +342,10 @@ class MagnificationPanelTest : SysuiTestCase() {
         )
         magnificationPanel.showPanel()
 
-        verifyModeSwitchAndSizeAfterClick(R.id.magnifier_large_button, MagnificationSize.LARGE)
+        verifyModeSwitchAndSizeAfterClick(
+            R.id.magnification_panel_large_button,
+            MagnificationSize.LARGE,
+        )
     }
 
     private fun verifyModeSwitchAndSizeAfterClick(@IdRes viewId: Int, expectedSizeIndex: Int) {
@@ -343,8 +365,8 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     @Test
     fun performClick_fullScreenModeButton_switchToFullScreenMode() {
-        val fullScreenModeButton: View = getInternalView(R.id.magnifier_full_button)
-        getInternalView<View>(R.id.magnifier_panel_view)
+        val fullScreenModeButton: View = getInternalView(R.id.magnification_panel_full_button)
+        getInternalView<View>(R.id.magnification_panel_view)
 
         setupMagnificationCapabilityAndMode(
             /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_ALL,
@@ -365,7 +387,7 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     @Test
     fun performClick_editButton_startEditWindowMagnificationSize() {
-        val editButton: View = getInternalView(R.id.magnifier_edit_button)
+        val editButton: View = getInternalView(R.id.magnification_panel_edit_button)
 
         setupMagnificationCapabilityAndMode(
             /* capability = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
@@ -388,7 +410,7 @@ class MagnificationPanelTest : SysuiTestCase() {
     @Test
     fun performClick_setDiagonalScrollingSwitch_toggleDiagonalScrollingSwitchMode() {
         val diagonalScrollingSwitch: CompoundButton =
-            getInternalView(R.id.magnifier_horizontal_lock_switch)
+            getInternalView(R.id.magnification_panel_horizontal_lock_switch)
         val currentCheckedState = diagonalScrollingSwitch.isChecked
 
         setupMagnificationCapabilityAndMode(
@@ -411,7 +433,8 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     @Test
     fun performClick_setMagnifyTypingSwitch_toggleMagnifyTypingSwitchMode() {
-        val magnifyTypingSwitch: CompoundButton = getInternalView(R.id.magnifier_typing_switch)
+        val magnifyTypingSwitch: CompoundButton =
+            getInternalView(R.id.magnification_panel_typing_switch)
         val currentCheckedState = magnifyTypingSwitch.isChecked
 
         setupMagnificationCapabilityAndMode(
@@ -441,7 +464,8 @@ class MagnificationPanelTest : SysuiTestCase() {
 
     @Test
     fun performClick_setMagnifyKeyboardSwitch_toggleMagnifyKeyboardSwitchMode() {
-        val magnifyKeyboardSwitch: CompoundButton = getInternalView(R.id.magnifier_keyboard_switch)
+        val magnifyKeyboardSwitch: CompoundButton =
+            getInternalView(R.id.magnification_panel_keyboard_switch)
         val currentCheckedState = magnifyKeyboardSwitch.isChecked
 
         setupMagnificationCapabilityAndMode(
@@ -476,16 +500,17 @@ class MagnificationPanelTest : SysuiTestCase() {
             /* mode = */ ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW,
         )
         magnificationPanel.showPanel()
-        var magnifierMediumButton: View = getInternalView(R.id.magnifier_medium_button)
-        magnifierMediumButton.performClick()
+        var magnificationMediumButton: View =
+            getInternalView(R.id.magnification_panel_medium_button)
+        magnificationMediumButton.performClick()
 
         magnificationPanel.onConfigurationChanged(ActivityInfo.CONFIG_UI_MODE)
 
         // Since the view is re-inflated after onConfigurationChanged,
         // we need to get the view again.
         panelView = magnificationPanel.panelView
-        magnifierMediumButton = getInternalView(R.id.magnifier_medium_button)
-        assertThat(magnifierMediumButton.isSelected).isTrue()
+        magnificationMediumButton = getInternalView(R.id.magnification_panel_medium_button)
+        assertThat(magnificationMediumButton.isSelected).isTrue()
     }
 
     @Test
@@ -692,7 +717,7 @@ class MagnificationPanelTest : SysuiTestCase() {
         magnificationPanel.showPanel()
 
         val diagonalScrollingSwitch: CompoundButton =
-            getInternalView(R.id.magnifier_horizontal_lock_switch)
+            getInternalView(R.id.magnification_panel_horizontal_lock_switch)
         assertThat(diagonalScrollingSwitch.isChecked).isEqualTo(true)
     }
 
@@ -714,7 +739,7 @@ class MagnificationPanelTest : SysuiTestCase() {
         magnificationPanel.showPanel()
 
         val diagonalScrollingSwitch: CompoundButton =
-            getInternalView(R.id.magnifier_horizontal_lock_switch)
+            getInternalView(R.id.magnification_panel_horizontal_lock_switch)
         assertThat(diagonalScrollingSwitch.isChecked).isEqualTo(false)
     }
 
@@ -806,7 +831,7 @@ class MagnificationPanelTest : SysuiTestCase() {
         // inflateView() would create new settingsView in MagnificationPanel so we
         // need to retrieve the new zoomSeekbar
         panelView = magnificationPanel.panelView
-        zoomSeekbar = panelView.findViewById(R.id.magnifier_zoom_slider)
+        zoomSeekbar = panelView.findViewById(R.id.magnification_panel_zoom_slider)
         assertThat(zoomSeekbar.progress).isEqualTo(10)
         assertThat(zoomSeekbar.max).isEqualTo(seekBarMax)
     }

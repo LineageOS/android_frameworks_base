@@ -19,6 +19,7 @@ package com.android.internal.os;
 /**
  * Exception occurred when the mount point has already been unavailable.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class FuseUnavailableMountException extends Exception {
     public FuseUnavailableMountException(int mountId) {
         super("AppFuse mount point " + mountId + " is unavailable");

@@ -2786,20 +2786,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> से चिपकाया गया"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> से <xliff:g id="APP_NAME">%1$s</xliff:g> में चिपकाया गया"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"स्टोर का स्टेटस बदल गया है"</string>
-    <string name="ras_lost_dialog_message" msgid="2427751689021356697">"यह ऐप स्टोर, अब Android के साथ रजिस्टर नहीं है. "<a href="https://support.google.com/android">"ज़्यादा जानें"</a></string>
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"यह ऐप स्टोर, अब Android के साथ रजिस्टर नहीं है. &lt;a href=%1$s&gt;ज़्यादा जानें&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ध्यान रखें"</string>
-    <string name="ras_lost_detail_permission" msgid="8890691965119716052">"इस ऐप्लिकेशन को आपके डिवाइस पर ऐप्लिकेशन इंस्टॉल करने और उन्हें मैनेज करने की अनुमति है."</string>
-    <string name="ras_lost_detail_risk" msgid="2835054817529870974">"गैर-भरोसेमंद सोर्स से ऐप्लिकेशन इंस्टॉल करने पर, आपके डिवाइस और डेटा की सुरक्षा को खतरा हो सकता है. "<annotation id="settings_link">"सेटिंग"</annotation>" में जाकर, अपनी प्राथमिकता अपडेट की जा सकती है"</string>
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"इस ऐप्लिकेशन के पास आपके डिवाइस पर ऐप्लिकेशन इंस्टॉल और मैनेज करने की अनुमति है. "<annotation id="settings_link">"सेटिंग"</annotation>" में जाकर, अपनी प्राथमिकता अपडेट की जा सकती है"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"बंद करें"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"यह ऐप्लिकेशन अब रजिस्टर किया गया ऐप स्टोर है"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"यह ऐप स्टोर, Android के साथ रजिस्टर है. यह आपके डिवाइस पर ऐप्लिकेशन इंस्टॉल और मैनेज कर सकता है"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ऐप्लिकेशन की सभी समीक्षाएं, डाउनलोड, और अपडेट मैनेज करने की ज़िम्मेदारी डेवलपर %1$s की है."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ऐप्लिकेशन की सभी समीक्षाएं, डाउनलोड, और अपडेट मैनेज करने की ज़िम्मेदारी डेवलपर की है."</string>
-    <string name="ras_gained_detail_learn_more" msgid="5116178898861865802">"रजिस्टर किए गए ऐप स्टोर के बारे में "<a href="https://support.google.com/android">"ज़्यादा जानें"</a></string>
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"रजिस्टर किए गए ऐप स्टोर के बारे में &lt;a href=%1$s&gt;ज़्यादा जानें&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"स्टोर के इस्तेमाल की शर्तें, उसकी नीतियां, और सहायता से जुड़ी जानकारी देखें"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ठीक है"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"सुरक्षा और निजता"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"अपने-आप मिलने वाली मदद की सुविधा से जुड़ा डेटा"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"अपने-आप मिलने वाली मदद की सुविधा चालू है. सुझाव देने के लिए, आपके ऐप्लिकेशन का डेटा <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> के साथ शेयर किया जाता है"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"फिर से न दिखाएं"</string>
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"भरोसेमंद क्रॉस-डिवाइस सेवाएं"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"क्रॉस-डिवाइस सेवाओं को मैनेज करने वाला भरोसेमंद एजेंट"</string>
 </resources>

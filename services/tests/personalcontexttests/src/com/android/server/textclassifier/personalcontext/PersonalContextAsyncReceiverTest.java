@@ -24,6 +24,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.os.OutcomeReceiver;
@@ -82,26 +83,34 @@ public class PersonalContextAsyncReceiverTest {
     public void testGetAsync_afterPut_returnsImmediately() {
         mRetriever.put(TEST_KEY, TEST_CLASSIFICATION);
 
-        mRetriever.getAsync(TEST_KEY, result -> assertThat(result).isEqualTo(TEST_CLASSIFICATION));
+        mRetriever.getAsync(
+                TEST_KEY,
+                TEST_TIMEOUT_MILLIS,
+                result -> assertThat(result).isEqualTo(TEST_CLASSIFICATION));
     }
 
     @Test
     public void testGetAsync_beforePut_returnsAfter() {
-        mRetriever.getAsync(TEST_KEY, result -> assertThat(result).isEqualTo(TEST_CLASSIFICATION));
+        mRetriever.getAsync(
+                TEST_KEY,
+                TEST_TIMEOUT_MILLIS,
+                result -> assertThat(result).isEqualTo(TEST_CLASSIFICATION));
 
         mRetriever.put(TEST_KEY, TEST_CLASSIFICATION);
+
+        verify(mScheduledFuture).cancel(false);
     }
 
     @Test
     public void testGetAsync_withoutPut_timesOut() throws Exception {
-        mRetriever.getAsync(TEST_KEY, expectTimeoutRetriever());
+        mRetriever.getAsync(TEST_KEY, TEST_TIMEOUT_MILLIS, expectTimeoutRetriever());
 
         getTimeoutTask().run();
     }
 
     @Test
     public void testGetAsync_afterTimeout_returnsNothing() throws Exception {
-        mRetriever.getAsync(TEST_KEY, expectTimeoutRetriever());
+        mRetriever.getAsync(TEST_KEY, TEST_TIMEOUT_MILLIS, expectTimeoutRetriever());
         getTimeoutTask().run();
 
         mRetriever.put(TEST_KEY, TEST_CLASSIFICATION);
@@ -110,10 +119,11 @@ public class PersonalContextAsyncReceiverTest {
     @Test
     public void testGetAsync_withGetAsyncAlreadyCalled_returnsNothing() {
         mRetriever.put(TEST_KEY, TEST_CLASSIFICATION);
-        mRetriever.getAsync(TEST_KEY, result -> {});
+        mRetriever.getAsync(TEST_KEY, TEST_TIMEOUT_MILLIS, result -> {});
 
         mRetriever.getAsync(
                 TEST_KEY,
+                TEST_TIMEOUT_MILLIS,
                 new OutcomeReceiver<>() {
                     @Override
                     public void onResult(TextClassification result) {
@@ -128,6 +138,28 @@ public class PersonalContextAsyncReceiverTest {
     }
 
     @Test
+    public void testGetAsync_overridesExisting_cancelsPreviousTask() {
+        mRetriever.getAsync(
+                TEST_KEY,
+                TEST_TIMEOUT_MILLIS,
+                new OutcomeReceiver<>() {
+                    @Override
+                    public void onResult(TextClassification result) {
+                        assertWithMessage("Should not receive a result.").fail();
+                    }
+
+                    @Override
+                    public void onError(@NonNull TimeoutException e) {
+                        assertThat(e).hasMessageThat().contains("Overridden");
+                    }
+                });
+
+        mRetriever.getAsync(TEST_KEY, TEST_TIMEOUT_MILLIS, result -> {});
+
+        verify(mScheduledFuture).cancel(true);
+    }
+
+    @Test
     public void testGetAsync_withSessionsFull_timesOut() {
         mRetriever.put(TEST_KEY, TEST_CLASSIFICATION);
 
@@ -137,7 +169,13 @@ public class PersonalContextAsyncReceiverTest {
                     TEST_CLASSIFICATION);
         }
 
-        mRetriever.getAsync(TEST_KEY, expectTimeoutRetriever());
+        mRetriever.getAsync(TEST_KEY, TEST_TIMEOUT_MILLIS, expectTimeoutRetriever());
+    }
+
+    @Test
+    public void testGetAsync_zeroTimeout_doesNotScheduleCancellationTask() {
+        mRetriever.getAsync(TEST_KEY, 0, result -> {});
+        verifyNoInteractions(mScheduledExecutorService);
     }
 
     private Runnable getTimeoutTask() {

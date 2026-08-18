@@ -16,9 +16,9 @@
 
 package android.util;
 
-import java.util.ArrayList;
-
 import android.os.SystemClock;
+
+import java.util.ArrayList;
 
 /**
  * A utility class to help log timings splits throughout a method call.
@@ -51,6 +51,7 @@ import android.os.SystemClock;
  *   can overemphasize cheap operations, or underemphasize repeated operations. This timing
  *   system also does not take CPU scheduling or frequency into account.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @Deprecated
 public class TimingLogger {
 

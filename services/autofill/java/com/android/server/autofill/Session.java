@@ -6004,15 +6004,11 @@ final class Session
 
         // Custom icon wasn't fetched, use the default package icon instead
         if (serviceIcon == null) {
-            if (sSupportMultiUserMultiDisplay) {
-                final long token = Binder.clearCallingIdentity();
-                try {
-                    serviceIcon = mService.getServiceIconLocked();
-                } finally {
-                    Binder.restoreCallingIdentity(token);
-                }
-            } else {
+            final long token = Binder.clearCallingIdentity();
+            try {
                 serviceIcon = mService.getServiceIconLocked();
+            } finally {
+                Binder.restoreCallingIdentity(token);
             }
         }
 
@@ -6051,15 +6047,11 @@ final class Session
 
         // Custom label wasn't fetched, use the default package name instead
         if (serviceLabel == null) {
-            if (sSupportMultiUserMultiDisplay) {
-                final long token = Binder.clearCallingIdentity();
-                try {
-                    serviceLabel = mService.getServiceLabelLocked();
-                } finally {
-                    Binder.restoreCallingIdentity(token);
-                }
-            } else {
+            final long token = Binder.clearCallingIdentity();
+            try {
                 serviceLabel = mService.getServiceLabelLocked();
+            } finally {
+                Binder.restoreCallingIdentity(token);
             }
         }
 

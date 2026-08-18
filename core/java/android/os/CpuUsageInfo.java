@@ -21,6 +21,7 @@ import android.annotation.Hide;
 /**
  * CPU usage information per core.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class CpuUsageInfo implements Parcelable {
     private long mActive;
     private long mTotal;

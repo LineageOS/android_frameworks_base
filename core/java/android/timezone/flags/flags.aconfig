@@ -32,6 +32,8 @@ flag {
     namespace: "location"
     description: "Enable the use of home time zone API."
     bug: "462709479"
+    # Required for @FlaggedApi on the API surface
+    is_exported: true
 }
 
 flag {

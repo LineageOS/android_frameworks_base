@@ -3256,7 +3256,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
-    @Ignore("b/277916462")
     public void testSetApplicationHiddenWithDO() throws Exception {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
         setupDeviceOwner();
@@ -3265,14 +3264,15 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         mockEmptyPolicyExemptApps();
 
         String packageName = "com.google.android.test";
+        mockSetApplicationHiddenSettingAsUser(packageName);
 
         dpm.setApplicationHidden(admin1, packageName, true);
-        verify(getServices().ipackageManager)
-                .setApplicationHiddenSettingAsUser(packageName, true, UserHandle.USER_SYSTEM);
+        verify(getServices().packageManager)
+                .setApplicationHiddenSettingAsUser(packageName, true, UserHandle.SYSTEM);
 
         dpm.setApplicationHidden(admin1, packageName, false);
-        verify(getServices().ipackageManager)
-                .setApplicationHiddenSettingAsUser(packageName, false, UserHandle.USER_SYSTEM);
+        verify(getServices().packageManager)
+                .setApplicationHiddenSettingAsUser(packageName, false, UserHandle.SYSTEM);
 
         verify(getServices().ipackageManager, never())
                 .getPackageInfo(
@@ -3286,7 +3286,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
-    @Ignore("b/277916462")
     public void testSetApplicationHiddenWithPOOfOrganizationOwnedDevice() throws Exception {
         final int MANAGED_PROFILE_USER_ID = CALLER_USER_HANDLE;
         final int MANAGED_PROFILE_ADMIN_UID =
@@ -3300,6 +3299,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         mockEmptyPolicyExemptApps();
 
         String packageName = "com.google.android.test";
+        mockSetApplicationHiddenSettingAsUser(packageName);
 
         ApplicationInfo applicationInfo = new ApplicationInfo();
         applicationInfo.flags = ApplicationInfo.FLAG_SYSTEM;
@@ -3314,12 +3314,96 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                 .thenReturn(applicationInfo);
 
         parentDpm.setApplicationHidden(admin1, packageName, true);
-        verify(getServices().ipackageManager)
-                .setApplicationHiddenSettingAsUser(packageName, true, UserHandle.USER_SYSTEM);
+        verify(getServices().packageManager)
+                .setApplicationHiddenSettingAsUser(packageName, true, UserHandle.SYSTEM);
 
         parentDpm.setApplicationHidden(admin1, packageName, false);
-        verify(getServices().ipackageManager)
-                .setApplicationHiddenSettingAsUser(packageName, false, UserHandle.USER_SYSTEM);
+        verify(getServices().packageManager)
+                .setApplicationHiddenSettingAsUser(packageName, false, UserHandle.SYSTEM);
+    }
+
+    @Test
+    public void testSetApplicationHiddenBySystem_setsPolicy() throws Exception {
+        String packageName = "com.google.android.test";
+        mockEmptyPolicyExemptApps();
+        mockSetApplicationHiddenSettingAsUser(packageName);
+
+        dpms.mLocalService.setApplicationHiddenBySystem(
+                "system", packageName, UserHandle.USER_SYSTEM, true);
+
+        assertThat(
+                        getDevicePolicyEngine()
+                                .getResolvedPolicy(
+                                        PolicyDefinition.APPLICATION_HIDDEN(packageName),
+                                        UserHandle.USER_SYSTEM))
+                .isTrue();
+        verify(getServices().packageManager)
+                .setApplicationHiddenSettingAsUser(packageName, true, UserHandle.SYSTEM);
+    }
+
+    @Test
+    public void testSetApplicationHiddenBySystem_policyExemptApp_doesNotSetPolicy()
+            throws Exception {
+        String packageName = "com.google.android.test";
+        mockPolicyExemptApps(packageName);
+        mockVendorPolicyExemptApps();
+        mockApplicationHiddenPolicyExemptApps();
+
+        dpms.mLocalService.setApplicationHiddenBySystem(
+                "system", packageName, UserHandle.USER_SYSTEM, true);
+
+        assertThat(
+                        getDevicePolicyEngine()
+                                .getResolvedPolicy(
+                                        PolicyDefinition.APPLICATION_HIDDEN(packageName),
+                                        UserHandle.USER_SYSTEM))
+                .isNull();
+        verify(getServices().packageManager, never())
+                .setApplicationHiddenSettingAsUser(
+                        anyString(), anyBoolean(), any(UserHandle.class));
+    }
+
+    @Test
+    public void testSetApplicationHiddenBySystem_vendorPolicyExemptApp_doesNotSetPolicy()
+            throws Exception {
+        String packageName = "com.google.android.test";
+        mockPolicyExemptApps();
+        mockVendorPolicyExemptApps(packageName);
+        mockApplicationHiddenPolicyExemptApps();
+
+        dpms.mLocalService.setApplicationHiddenBySystem(
+                "system", packageName, UserHandle.USER_SYSTEM, true);
+
+        assertThat(
+                        getDevicePolicyEngine()
+                                .getResolvedPolicy(
+                                        PolicyDefinition.APPLICATION_HIDDEN(packageName),
+                                        UserHandle.USER_SYSTEM))
+                .isNull();
+        verify(getServices().packageManager, never())
+                .setApplicationHiddenSettingAsUser(
+                        anyString(), anyBoolean(), any(UserHandle.class));
+    }
+
+    @Test
+    public void testSetApplicationHiddenBySystem_applicationHiddenExemptApp_doesNotSetPolicy()
+            throws Exception {
+        String packageName = "com.google.android.test";
+        mockEmptyPolicyExemptApps();
+        mockApplicationHiddenPolicyExemptApps(packageName);
+
+        dpms.mLocalService.setApplicationHiddenBySystem(
+                "system", packageName, UserHandle.USER_SYSTEM, true);
+
+        assertThat(
+                        getDevicePolicyEngine()
+                                .getResolvedPolicy(
+                                        PolicyDefinition.APPLICATION_HIDDEN(packageName),
+                                        UserHandle.USER_SYSTEM))
+                .isNull();
+        verify(getServices().packageManager, never())
+                .setApplicationHiddenSettingAsUser(
+                        anyString(), anyBoolean(), any(UserHandle.class));
     }
 
     @Test
@@ -5426,6 +5510,97 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
         dpm.setSecurityLoggingEnabled(admin1, false);
         verify(getServices().settings).securityLogSetLoggingEnabledProperty(false);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_POLICY_STREAMLINING,
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED
+    })
+    @SuppressWarnings("GuardedBy")
+    public void testBoot_streamliningEnabled_loggingEnabled_startedByDpe() throws Exception {
+        // GIVEN policy streamlining is enabled, and USER_SECURITY_LOGGING is set by DO.
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        getServices().removeUser(CALLER_USER_HANDLE);
+        when(getServices()
+                        .roleManagerForMock
+                        .getRoleHoldersAsUser(
+                                RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, UserHandle.SYSTEM))
+                .thenReturn(List.of(admin1.getPackageName()));
+        doReturn(DpmMockContext.CALLER_SYSTEM_USER_UID)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(eq(admin1.getPackageName()), anyLong(), eq(UserHandle.USER_SYSTEM));
+        when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(true);
+
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        dpm.setPolicy(
+                Reporting.USER_SECURITY_LOGGING,
+                DevicePolicyManager.POLICY_SCOPE_USER,
+                Reporting.SECURITY_LOGGING_ENABLED);
+        assertTrue(isSecurityLogMonitorRunning());
+
+        // Simulate reboot: monitor starts in a stopped state on boot.
+        getSecurityLogMonitor().stop();
+        assertFalse(isSecurityLogMonitorRunning());
+
+        // WHEN we reapply policies on boot (DPE part of boot sequence).
+        getDevicePolicyEngine().reapplyAllPoliciesOnBootLocked();
+
+        // THEN the monitor should be started by DPE callbacks.
+        assertTrue(isSecurityLogMonitorRunning());
+
+        // WHEN we invoke maybeStartSecurityLogMonitorOnActivityManagerReady.
+        invokeMaybeStartSecurityLogMonitorOnActivityManagerReady();
+
+        // THEN the monitor should still be running.
+        assertTrue(isSecurityLogMonitorRunning());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
+    public void testBoot_streamliningDisabled_loggingEnabled_startedByLegacyBoot()
+            throws Exception {
+        // GIVEN policy streamlining is disabled, and SECURITY_LOGGING is set by DO.
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        getServices().removeUser(CALLER_USER_HANDLE);
+        when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(true);
+
+        dpm.setSecurityLoggingEnabled(admin1, true);
+        assertTrue(isSecurityLogMonitorRunning());
+
+        // Simulate reboot: monitor starts in a stopped state on boot.
+        getSecurityLogMonitor().stop();
+        assertFalse(isSecurityLogMonitorRunning());
+
+        // WHEN we invoke maybeStartSecurityLogMonitorOnActivityManagerReady (legacy boot path).
+        invokeMaybeStartSecurityLogMonitorOnActivityManagerReady();
+
+        // THEN the monitor should be started by the legacy boot path.
+        assertTrue(isSecurityLogMonitorRunning());
+    }
+
+    private SecurityLogMonitor getSecurityLogMonitor() throws Exception {
+        java.lang.reflect.Field field =
+                DevicePolicyManagerService.class.getDeclaredField("mSecurityLogMonitor");
+        field.setAccessible(true);
+        return (SecurityLogMonitor) field.get(dpms);
+    }
+
+    private boolean isSecurityLogMonitorRunning() throws Exception {
+        SecurityLogMonitor monitor = getSecurityLogMonitor();
+        java.lang.reflect.Field field = SecurityLogMonitor.class.getDeclaredField("mMonitorThread");
+        field.setAccessible(true);
+        return field.get(monitor) != null;
+    }
+
+    private void invokeMaybeStartSecurityLogMonitorOnActivityManagerReady() throws Exception {
+        java.lang.reflect.Method method =
+                DevicePolicyManagerService.class.getDeclaredMethod(
+                        "maybeStartSecurityLogMonitorOnActivityManagerReady");
+        method.setAccessible(true);
+        method.invoke(dpms);
     }
 
     @Test
@@ -11643,11 +11818,26 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         when(mContext.resources.getStringArray(R.array.vendor_policy_exempt_apps)).thenReturn(apps);
     }
 
+    private void mockApplicationHiddenPolicyExemptApps(String... apps) {
+        Log.d(
+                TAG,
+                "Mocking R.array.application_hidden_policy_exempt_apps to return "
+                        + Arrays.toString(apps));
+        when(mContext.resources.getStringArray(R.array.application_hidden_policy_exempt_apps))
+                .thenReturn(apps);
+    }
+
     private void mockEmptyPolicyExemptApps() {
-        when(mContext.getResources().getStringArray(R.array.policy_exempt_apps))
-                .thenReturn(new String[0]);
-        when(mContext.getResources().getStringArray(R.array.vendor_policy_exempt_apps))
-                .thenReturn(new String[0]);
+        mockPolicyExemptApps();
+        mockVendorPolicyExemptApps();
+        mockApplicationHiddenPolicyExemptApps();
+    }
+
+    private void mockSetApplicationHiddenSettingAsUser(String packageName) {
+        doReturn(true)
+                .when(getServices().packageManager)
+                .setApplicationHiddenSettingAsUser(
+                        eq(packageName), anyBoolean(), any(UserHandle.class));
     }
 
     private boolean isDeprecatedPasswordApisSupported() {
@@ -11983,8 +12173,8 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
     @Test
     @EnableFlags({
-            Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING,
-            Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING,
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED
     })
     public void testGetSecurityLoggingTargetUserId_coverage() throws Exception {
         java.lang.reflect.Method method =
@@ -12026,7 +12216,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         target = (int) method.invoke(dpms, 12345);
         assertThat(target).isEqualTo(UserHandle.USER_NULL);
     }
-
 
     private void mockMteNotSupported() {
         when(getServices()

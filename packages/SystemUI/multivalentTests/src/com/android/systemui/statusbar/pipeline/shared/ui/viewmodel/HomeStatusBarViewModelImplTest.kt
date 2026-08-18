@@ -42,6 +42,7 @@ import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.ui.viewmodel.fakeAgentIconSuppressionViewModel
 import com.android.systemui.desktop.domain.interactor.enableUsingDesktopStatusBar
 import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
@@ -1994,6 +1995,75 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
 
             assertThat(latest).isFalse()
         }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun ongoingActivityChips_whisperActive_isSuppressedIsTrue() = kosmos.runTest {
+        transitionKeyguardToGone()
+
+        screenRecordRepository.screenRecordState.value = ScreenRecordModel.Recording
+        assertThat(underTest.ongoingActivityChips.areChipsAllowed).isTrue()
+        assertThat(underTest.ongoingActivityChips.isSuppressed).isFalse()
+        assertThat(underTest.ongoingActivityChips.chips.active).isNotEmpty()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = true
+
+        assertThat(underTest.ongoingActivityChips.areChipsAllowed).isTrue()
+        assertThat(underTest.ongoingActivityChips.isSuppressed).isTrue()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = false
+
+        assertThat(underTest.ongoingActivityChips.areChipsAllowed).isTrue()
+        assertThat(underTest.ongoingActivityChips.isSuppressed).isFalse()
+        assertThat(underTest.ongoingActivityChips.chips.active).isNotEmpty()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun isNotificationIconContainerVisible_whisperActive_isGoneWithAnimation() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isNotificationIconContainerVisibleFlow)
+        transitionKeyguardToGone()
+
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(latest!!.shouldAnimateChange).isFalse()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = true
+
+        assertThat(latest!!.visibility).isEqualTo(View.GONE)
+        assertThat(latest!!.shouldAnimateChange).isTrue()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = false
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(latest!!.shouldAnimateChange).isTrue()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun isClockVisible_whisperActive_isInvisibleWithAnimation() = kosmos.runTest {
+        val latest by collectLastValue(underTest.isClockVisible)
+        transitionKeyguardToGone()
+
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(latest!!.shouldAnimateChange).isFalse()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = true
+
+        assertThat(latest!!.visibility).isEqualTo(View.INVISIBLE)
+        assertThat(latest!!.shouldAnimateChange).isTrue()
+
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = false
+
+        assertThat(latest!!.visibility).isEqualTo(View.VISIBLE)
+        assertThat(latest!!.shouldAnimateChange).isTrue()
+    }
 
     companion object {
         @JvmStatic

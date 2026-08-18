@@ -200,7 +200,7 @@ constructor(
             }
         }
         scope.launch {
-            powerInteractor.isAsleep.collect { isAsleep ->
+            powerInteractor.isAsleepEvents.collect { isAsleep ->
                 if (isAsleep) {
                     alternateBouncerInteractor.hide()
                     dismissCallbackRegistry.notifyDismissCancelled()

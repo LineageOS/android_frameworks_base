@@ -21,13 +21,13 @@
   <path
       android:pathData="M0,24l0,-4l24,-0l0,4z"
       android:strokeWidth="1"
-      android:fillColor="@color/accessibility_window_magnifier_corner_view_color"
+      android:fillColor="@color/accessibility_window_magnification_corner_view_color"
       android:fillType="evenOdd"
       android:strokeColor="#00000000"/>
   <path
       android:pathData="M0,24l0,-24l4,-0l0,24z"
       android:strokeWidth="1"
-      android:fillColor="@color/accessibility_window_magnifier_corner_view_color"
+      android:fillColor="@color/accessibility_window_magnification_corner_view_color"
       android:fillType="evenOdd"
       android:strokeColor="#00000000"/>
 </vector>

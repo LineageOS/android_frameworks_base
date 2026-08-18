@@ -42,6 +42,24 @@ _SANS_SERIF = parse_family_from_json("""{
   }]
 }""")
 
+_ROBOTO = parse_family_from_json("""{
+  "name": "roboto",
+  "fonts": [{
+    "file": "Roboto-Regular.ttf",
+    "supportedAxes": "wght,ital",
+    "axes": { "wdth": "100" }
+  }]
+}""")
+
+_SANS_SERIF_CUSTOM = parse_family_from_json("""{
+  "name": "sans-serif",
+  "fonts": [{
+    "file": "CustomSans-Regular.ttf",
+    "supportedAxes": "wght,ital",
+    "axes": { "wdth": "100" }
+  }]
+}""")
+
 _SERIF = parse_family_from_json("""{
   "name": "serif",
   "fonts": [{
@@ -344,6 +362,47 @@ class XmlBuilderTest(unittest.TestCase):
     self.assertEqual("serif", xml.families[4].fonts[1].fallback_for)
     self.assertEqual("ja", xml.families[5].lang)  # _HANS (_HANS_SERIF)
     self.assertEqual("serif", xml.families[5].fonts[1].fallback_for)
+
+  def test_generate_xml_with_roboto(self):
+    xml = generate_xml(
+        fallback=_FALLBACK,
+        aliases=_ALIASES,
+        families=[
+            _SANS_SERIF_CUSTOM,
+            _SERIF,
+            _ROBOTO,
+            _ARABIC,
+            _ARABIC_UI,
+            _HANS,
+            _HANS_SERIF,
+            _JA,
+            _JA_SERIF,
+            _JA_HENTAIGANA,
+        ],
+    )
+    self.assertEqual("roboto", xml.families[0].name)
+    self.assertEqual("sans-serif", xml.families[1].name)
+    self.assertEqual("serif", xml.families[2].name)
+
+  def test_generate_xml_with_roboto_and_sans_serif_is_roboto(self):
+    xml = generate_xml(
+        fallback=_FALLBACK,
+        aliases=_ALIASES,
+        families=[
+            _SANS_SERIF,
+            _SERIF,
+            _ROBOTO,
+            _ARABIC,
+            _ARABIC_UI,
+            _HANS,
+            _HANS_SERIF,
+            _JA,
+            _JA_SERIF,
+            _JA_HENTAIGANA,
+        ],
+    )
+    self.assertEqual("sans-serif", xml.families[0].name)
+    self.assertTrue(any(f.name == "roboto" for f in xml.families))
 
   def test_write_fonts_xml(self):
     xml = generate_xml(

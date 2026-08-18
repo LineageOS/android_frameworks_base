@@ -5,6 +5,9 @@
     },
     {
       "name": "CtsAppFunctionTestCases"
+    },
+    {
+      "name": "CtsAppInteractionTestCases"
     }
   ]
 }

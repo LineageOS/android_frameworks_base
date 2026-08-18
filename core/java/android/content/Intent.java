@@ -22,6 +22,7 @@ import static android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE;
 import static android.security.Flags.FLAG_PREVENT_INTENT_REDIRECT;
 import static android.security.Flags.preventIntentRedirect;
 import static android.timezone.flags.Flags.FLAG_ENABLE_HOME_TIME_ZONE_API;
+import static android.timezone.flags.Flags.FLAG_ENABLE_HOME_TIME_ZONE_USAGE;
 
 import static com.android.internal.util.FrameworkStatsLog.IMPLICIT_URI_GRANT_EVENT_REPORTED;
 import static com.android.internal.util.FrameworkStatsLog.IMPLICIT_URI_GRANT_EVENT_REPORTED__ACCESS_TYPE__READ;
@@ -2741,6 +2742,27 @@ public class Intent implements Parcelable, Cloneable {
     @BroadcastBehavior(includeBackground = true, protectedBroadcast = true)
     public static final String ACTION_HOME_TIME_ZONE_CHANGED =
             "android.intent.action.HOME_TIME_ZONE_CHANGED";
+
+    /**
+     * Broadcast Action: Indicates that the user's home time zone offset has changed without the
+     * time zone having changed. This happens for example during seasonal clock changes, or when a
+     * region changes offset.
+     *
+     * <ul>
+     *   <li>{@link #EXTRA_OLD_TIMEZONE_OFFSET} - The old time zone offset in seconds.
+     *   <li>{@link #EXTRA_NEW_TIMEZONE_OFFSET} - The new time zone offset in seconds.
+     * </ul>
+     *
+     * <p class="note">This is a protected intent that can only be sent by the system.
+     * <p class="note">This requires the
+     * {@link android.Manifest.permission#READ_HOME_TIME_ZONE} permission.
+     */
+    @FlaggedApi(FLAG_ENABLE_HOME_TIME_ZONE_USAGE)
+    @RequiresPermission(android.Manifest.permission.READ_HOME_TIME_ZONE)
+    @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
+    @BroadcastBehavior(includeBackground = true, protectedBroadcast = true)
+    public static final String ACTION_HOME_TIME_ZONE_OFFSET_CHANGED =
+            "android.intent.action.HOME_TIME_ZONE_OFFSET_CHANGED";
 
     /**
      * Alarm Changed Action: This is broadcast when the AlarmClock

@@ -21,6 +21,7 @@ import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.ConcurrentLinkedQueue
 import org.junit.Test
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.MethodNode
@@ -54,9 +55,10 @@ class RuntimeCheckTest {
         }
         val an = AnnotationNode(RuntimeCheckHandler.HOST_STUB_GEN_PROCESSED_AS_REDIRECT_DESC)
         an.values = listOf(
-            HostStubGenProcessedAsRedirect.TARGET_CLASS_FIELD, targetClass,
+            HostStubGenProcessedAsRedirect.TARGET_CLASS_FIELD, Type.getObjectType(targetClass),
             HostStubGenProcessedAsRedirect.TARGET_METHOD_FIELD, targetMethod,
-            HostStubGenProcessedAsRedirect.TARGET_DESC_FIELD, targetDesc,
+            HostStubGenProcessedAsRedirect.TARGET_ARGS_FIELD, listOf(*Type.getArgumentTypes(targetDesc)),
+            HostStubGenProcessedAsRedirect.TARGET_RETURN_TYPE_FIELD, Type.getReturnType(targetDesc),
         )
         mn.visibleAnnotations.add(an)
     }

@@ -42,6 +42,8 @@ import android.util.Spline;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.display.BrightnessUtils;
 import com.android.internal.util.Preconditions;
+import com.android.server.LocalServices;
+import com.android.server.display.color.ColorDisplayService.ColorDisplayServiceInternal;
 import com.android.server.display.utils.Plog;
 import com.android.server.display.whitebalance.DisplayWhiteBalanceController;
 
@@ -865,6 +867,8 @@ public abstract class BrightnessMappingStrategy {
 
         @Nullable
         private final DisplayWhiteBalanceController mDisplayWhiteBalanceController;
+        @Nullable
+        private ColorDisplayServiceInternal mColorDisplayServiceInternal;
 
         @AutomaticBrightnessController.AutomaticBrightnessMode
         private final int mMode;
@@ -950,9 +954,26 @@ public abstract class BrightnessMappingStrategy {
                 @ApplicationInfo.Category int category) {
             float nits = mBrightnessSpline.interpolate(lux);
 
-            // Adjust nits to compensate for display white balance colour strength.
+            // IMPORTANT: The order of the following brightness adjustments is critical.
+            // Environmental adaptations (e.g., Display White Balance) must be applied
+            // BEFORE user accessibility overrides (e.g., Color Filters).
+            // This ordering ensures that accessibility filters modify the brightness
+            // value that has already been adjusted for the ambient environment.
+
+            // 1. Adjust nits to compensate for display white balance colour strength.
             if (mDisplayWhiteBalanceController != null) {
                 nits = mDisplayWhiteBalanceController.calculateAdjustedBrightnessNits(nits);
+            }
+
+            // 2. Adjust nits to compensate for color filter strength.
+            if (android.view.accessibility.Flags.enableColorFilter()) {
+                if (mColorDisplayServiceInternal == null) {
+                    mColorDisplayServiceInternal =
+                            LocalServices.getService(ColorDisplayServiceInternal.class);
+                }
+                if (mColorDisplayServiceInternal != null) {
+                    nits = mColorDisplayServiceInternal.getColorFilterAdjustedBrightnessNits(nits);
+                }
             }
 
             float brightness = mAdjustedNitsToBrightnessSpline.interpolate(nits);

@@ -18,6 +18,7 @@ package com.android.systemui.integration.compose.agenticon
 
 import android.graphics.drawable.Icon
 import android.platform.test.annotations.EnableFlags
+import android.testing.TestableLooper
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconUiDispatcher
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
@@ -39,6 +41,7 @@ import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.composable.agentIconComposer
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
+import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runCurrent
@@ -50,14 +53,19 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.LooperMode
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+@TestableLooper.RunWithLooper
+@LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
+@SystemUiIntegrationTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class AgentIconJourneyTest : IntegrationTestBase() {
     @Test
     fun updateAgentIcon() = kosmos.runTest {
+        setAgentIconSupported(true)
         agentIconUiDispatcher = Dispatchers.Main
         composeTestRule.runOnUiThread { enableAgentIconSetting() }
         runCurrent()
@@ -65,7 +73,7 @@ class AgentIconJourneyTest : IntegrationTestBase() {
         composeTestRule.runOnUiThread {
             agentIconInteractor.setDefaultAgentState(defaultAgentIconState)
         }
-        composeTestRule.waitForIdle()
+        runCurrentAndIdle()
 
         composeTestRule.setContent {
             agentIconComposer.Content(
@@ -77,6 +85,7 @@ class AgentIconJourneyTest : IntegrationTestBase() {
                 modifier = Modifier.padding(start = 36.dp, top = 16.dp),
             )
         }
+        composeTestRule.waitForIdle()
 
         // Verify default icon is shown.
         composeTestRule
@@ -108,9 +117,10 @@ class AgentIconJourneyTest : IntegrationTestBase() {
             )
         val update = AgentTaskUpdateModel(state = newTaskState, event = newTaskEvent)
 
-        // Send task update.
-        backgroundScope.launch { agentIconInteractor.setAgentTask(update) }
-        runCurrent()
+        composeTestRule.runOnUiThread {
+            backgroundScope.launch { agentIconInteractor.setAgentTask(update) }
+        }
+        composeTestRule.waitForIdle()
 
         // Verify whisper is shown.
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()

@@ -39,7 +39,7 @@ final class SapProfile implements LocalBluetoothProfile {
     private static final String TAG = "SapProfile";
 
     private BluetoothSap mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
     private final LocalBluetoothProfileManager mProfileManager;
@@ -72,13 +72,13 @@ final class SapProfile implements LocalBluetoothProfile {
                 device.refresh();
             }
 
-            mProfileManager.callServiceConnectedListeners();
             mIsProfileReady = true;
+            mProfileManager.callServiceConnectedListeners();
         }
 
         public void onServiceDisconnected(int profile) {
-            mProfileManager.callServiceDisconnectedListeners();
             mIsProfileReady = false;
+            mProfileManager.callServiceDisconnectedListeners();
         }
     }
 

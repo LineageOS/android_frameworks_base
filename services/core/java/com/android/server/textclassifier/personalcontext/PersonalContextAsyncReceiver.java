@@ -71,7 +71,10 @@ public class PersonalContextAsyncReceiver {
         if (mIdToTasks.containsKey(key)) {
             synchronized (mIdToResults) {
                 mIdToTasks.get(key).receiver.onResult(textClassification);
-                mIdToTasks.get(key).cancellationTask.cancel(false);
+                ScheduledFuture<?> task = mIdToTasks.get(key).cancellationTask;
+                if (task != null) {
+                    task.cancel(false);
+                }
                 clearSession(key);
             }
         } else {
@@ -95,6 +98,7 @@ public class PersonalContextAsyncReceiver {
      */
     public void getAsync(
             @NonNull TextClassificationKey key,
+            long timeoutInMillis,
             @NonNull OutcomeReceiver<TextClassification, TimeoutException> callback) {
         if (mIdToTasks.containsKey(key)) {
             Slog.w(TAG, "Only one callback is allowed to wait on given session.");
@@ -102,7 +106,11 @@ public class PersonalContextAsyncReceiver {
                     .get(key)
                     .receiver
                     .onError(new TimeoutException("Overridden by new request."));
-            mIdToTasks.get(key).cancellationTask.cancel(true);
+            @SuppressWarnings("GuardedBy")
+            ScheduledFuture<?> task = mIdToTasks.get(key).cancellationTask;
+            if (task != null) {
+                task.cancel(true);
+            }
             mIdToTasks.remove(key);
         }
         if (mIdToResults.containsKey(key)) {
@@ -113,16 +121,20 @@ public class PersonalContextAsyncReceiver {
             return;
         }
 
-        ScheduledFuture<?> cancellationTask =
-                mScheduledExecutorService.schedule(
-                        () -> {
-                            callback.onError(
-                                    new TimeoutException(
-                                            "Timed out while waiting for personal context result"));
-                            clearSession(key);
-                        },
-                        mTimeoutInMillis,
-                        TimeUnit.MILLISECONDS);
+        ScheduledFuture<?> cancellationTask = null;
+        if (timeoutInMillis > 0) {
+            cancellationTask =
+                    mScheduledExecutorService.schedule(
+                            () -> {
+                                callback.onError(
+                                        new TimeoutException(
+                                                "Timed out while waiting for "
+                                                        + "personal context result"));
+                                clearSession(key);
+                            },
+                            timeoutInMillis,
+                            TimeUnit.MILLISECONDS);
+        }
         synchronized (mIdToResults) {
             mIdToTasks.put(key, new PersonalContextBridgeTask(callback, cancellationTask));
             mSessions.add(key);
@@ -171,7 +183,10 @@ public class PersonalContextAsyncReceiver {
         TextClassificationKey oldestSession = mSessions.poll();
         mIdToResults.remove(oldestSession);
         if (mIdToTasks.containsKey(oldestSession)) {
-            mIdToTasks.get(oldestSession).cancellationTask.cancel(false);
+            ScheduledFuture<?> task = mIdToTasks.get(oldestSession).cancellationTask;
+            if (task != null) {
+                task.cancel(false);
+            }
             mIdToTasks.remove(oldestSession);
         }
     }

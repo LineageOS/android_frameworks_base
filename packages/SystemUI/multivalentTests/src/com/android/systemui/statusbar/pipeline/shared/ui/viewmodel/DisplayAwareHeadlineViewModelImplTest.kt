@@ -22,8 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
-import com.android.systemui.agenticon.domain.interactor.fakeAgentIconInteractor
+import com.android.systemui.agenticon.ui.viewmodel.fakeAgentIconSuppressionViewModel
 import com.android.systemui.animation.Expandable
 import com.android.systemui.display.data.repository.displayStateRepository
 import com.android.systemui.flags.EnableSceneContainer
@@ -73,11 +72,7 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
         displayAwareHeadlineViewModelImpl.also { it.activateIn(testScope) }
     }
 
-    @Before
-    fun setUp() = kosmos.run {
-        headlineItemsAdapter = fakeHeadlineItemsAdapter
-        agentIconInteractor = fakeAgentIconInteractor
-    }
+    @Before fun setUp() = kosmos.run { headlineItemsAdapter = fakeHeadlineItemsAdapter }
 
     @Test
     fun items_correctlyProvidesItems() = kosmos.runTest {
@@ -143,14 +138,14 @@ class DisplayAwareHeadlineViewModelImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun chips_whenAgentWhisperingOnDefaultDisplay_chipsAreSuppressed() = kosmos.runTest {
+    fun chips_whenAgentWhispering_chipsAreSuppressed() = kosmos.runTest {
         fakeHeadlineItemsAdapter.chips.value = listOf(Item1, Item2)
         assertThat(underTest.chips).hasSize(2)
 
-        fakeAgentIconInteractor.isAgentWhispering = true
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = true
         assertThat(underTest.chips).isEmpty()
 
-        fakeAgentIconInteractor.isAgentWhispering = false
+        fakeAgentIconSuppressionViewModel.isAgentWhispering.value = false
         assertThat(underTest.chips).hasSize(2)
     }
 

@@ -19,8 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"अनुमति चाहिन्छ"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"इन्स्टल गर्न रोक लगाइएको छ"</string>
-    <!-- no translation found for title_three_button_unknown_source (958180097614673619) -->
-    <skip />
+    <string name="title_three_button_unknown_source" msgid="958180097614673619">"&lt;b&gt;<xliff:g id="SOURCE_NAME">%1$s</xliff:g>&lt;/b&gt; लाई एपहरू इन्स्टल गर्ने अनुमति दिने हो?"</string>
     <string name="title_install_staging" msgid="6207460764383813714">"एप इन्स्टल गरिँदै छ…"</string>
     <string name="title_install" msgid="6806728682404990326">"यो एप इन्स्टल गर्ने हो?"</string>
     <string name="title_installing" msgid="3738380766257176010">"इन्स्टल गरिँदै छ…"</string>
@@ -61,9 +60,12 @@
     <string name="registered_app_store_registered" msgid="8421438933011653044">"यो एप स्टोर Android मा दर्ता गरिएको छ"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"तपाईंले यो स्टोर इन्स्टल गर्नुभयो भने यसले तपाईंको डिभाइसमा एपहरू इन्स्टल गर्न र व्यवस्थापन गर्न पाउने छ"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"एपसम्बन्धी सबै समीक्षा, डाउनलोड र अपडेटहरू विकासकर्ता <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> ले व्यवस्थापन गर्छन्"</string>
-    <string name="store_information" msgid="4195243014491461386">"स्टोरसम्बन्धी जानकारी"</string>
-    <string name="store_terms_policies_support" msgid="6499697841109746496">"स्टोरका सर्त, नीति तथा सहायता"</string>
-    <string name="learn_more" msgid="6186130161634565700">"थप जान्नुहोस्"</string>
+    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
+    <skip />
+    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
+    <skip />
+    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
+    <skip />
     <string name="title_store_installed" msgid="381818133713397157">"स्टोर इन्स्टल गरिएको छ"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"स्टोर अपडेट गरिएको छ"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"यो एपले सामान्यतया &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; बाट अपडेटहरू प्राप्त गर्छ। तपाईंले अर्कै स्रोत प्रयोग गरी अपडेट गर्नुभयो भने तपाईं भविष्यमा आफ्नो ट्याब्लेटमा भएको जुनसुकै स्रोतबाट अपडेटहरू प्राप्त गर्न सक्नुहुन्छ। यसो गर्दा एपका मुख्य सुविधाहरू परिवर्तन हुन सक्छन्।"</string>
@@ -73,14 +75,10 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"तपाईंको सुरक्षार्थ हाल तपाईंको टिभीमा यो स्रोतबाट अज्ञात एपहरू इन्स्टल गर्ने अनुमति दिइएको छैन। तपाईं सेटिङमा गई यो सेटिङ बदल्न सक्नुहुन्छ।"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"तपाईंको सुरक्षार्थ हाल तपाईंको स्मार्ट वाचमा यो स्रोतबाट अज्ञात एपहरू इन्स्टल गर्ने अनुमति दिइएको छैन। तपाईं सेटिङमा गई यो सेटिङ बदल्न सक्नुहुन्छ।"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"तपाईंको सुरक्षार्थ हाल तपाईंको फोनमा यो स्रोतबाट अज्ञात एपहरू इन्स्टल गर्ने अनुमति दिइएको छैन। तपाईं सेटिङमा गई यो सेटिङ बदल्न सक्नुहुन्छ।"</string>
-    <!-- no translation found for message_three_button_unknown_source (5022996913479592411) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2585622159874000595) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (2978261904238081367) -->
-    <skip />
-    <!-- no translation found for message_three_button_unknown_source (3724113402647536783) -->
-    <skip />
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"तपाईंको डिभाइस हाल यो स्रोतबाट एपहरू इन्स्टल गर्न मिल्ने गरी कन्फिगर गरिएको छैन। तपाईंले यो स्रोतलाई एपहरू इन्स्टल गर्ने अनुमति दिनुभयो भने तपाईंको डिभाइस र डेटा जोखिममा पर्न सक्छन्। तपाईं <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> मा गई यो अनुमति नियन्त्रण गर्न सक्नुहुन्छ।"</string>
+    <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"तपाईंको टिभी हाल यो स्रोतबाट एपहरू इन्स्टल गर्न मिल्ने गरी कन्फिगर गरिएको छैन। तपाईंले यो स्रोतलाई एपहरू इन्स्टल गर्ने अनुमति दिनुभयो भने तपाईंको डिभाइस र डेटा जोखिममा पर्न सक्छन्। तपाईं <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> मा गई यो अनुमति नियन्त्रण गर्न सक्नुहुन्छ।"</string>
+    <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"तपाईंको स्मार्ट वाच हाल यो स्रोतबाट एपहरू इन्स्टल गर्न मिल्ने गरी कन्फिगर गरिएको छैन। तपाईंले यो स्रोतलाई एपहरू इन्स्टल गर्ने अनुमति दिनुभयो भने तपाईंको डिभाइस र डेटा जोखिममा पर्न सक्छन्। तपाईं <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> मा गई यो अनुमति नियन्त्रण गर्न सक्नुहुन्छ।"</string>
+    <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"तपाईंको ट्याब्लेट हाल यो स्रोतबाट एपहरू इन्स्टल गर्न मिल्ने गरी कन्फिगर गरिएको छैन। तपाईंले यो स्रोतलाई एपहरू इन्स्टल गर्ने अनुमति दिनुभयो भने तपाईंको डिभाइस र डेटा जोखिममा पर्न सक्छन्। तपाईं <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> मा गई यो अनुमति नियन्त्रण गर्न सक्नुहुन्छ।"</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"तपाईंको फोन र व्यक्तिगत जानकारी अज्ञात एपहरूबाट हुने आक्रमणमा पर्न सक्ने जोखिम अझ बढी हुन्छ। तपाईंले यो एप इन्स्टल गर्नुभयो भने तपाईं यसको प्रयोगबाट आफ्नो फोनमा हुन सक्ने क्षति वा जानकारीको नोक्सानीको जिम्मेवारी आफैँ लिने कुरामा सहमति जनाउनुहुन्छ भन्ने अर्थ लाग्छ।"</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"तपाईंको ट्याब्लेट र व्यक्तिगत जानकारी अज्ञात एपहरूबाट हुने आक्रमणमा पर्न सक्ने जोखिम अझ बढी हुन्छ। तपाईंले यो एप इन्स्टल गर्नुभयो भने तपाईं यसको प्रयोगबाट आफ्नो ट्याब्लेटमा हुन सक्ने क्षति वा जानकारीको नोक्सानीको जिम्मेवारी आफैँ लिने कुरामा सहमति जनाउनुहुन्छ भन्ने अर्थ लाग्छ।"</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"तपाईंको टिभी र व्यक्तिगत जानकारी अज्ञात एपहरूबाट हुने आक्रमणमा पर्न सक्ने जोखिम अझ बढी हुन्छ। तपाईंले यो एप इन्स्टल गर्नुभयो भने तपाईं यसको प्रयोगबाट आफ्नो टिभीमा हुन सक्ने क्षति वा जानकारीको नोक्सानीको जिम्मेवारी आफैँ लिने कुरामा सहमति जनाउनुहुन्छ भन्ने अर्थ लाग्छ।"</string>
@@ -146,8 +144,7 @@
     <string name="button_restore" msgid="4388317532933866637">"रिस्टोर गर्नुहोस्"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"अपडेटहरू अनइन्स्टल गर्नुहोस्"</string>
     <string name="button_settings" msgid="3837571366246132287">"सेटिङ"</string>
-    <!-- no translation found for button_settings_inline (9012788593689803568) -->
-    <skip />
+    <string name="button_settings_inline" msgid="9012788593689803568">"सेटिङ"</string>
     <string name="button_retry" msgid="6736082260813816198">"फेरि प्रयास गर्नुहोस्"</string>
     <string name="button_always_allow" msgid="3401056283520589832">"सधैँ अनुमति दिनुहोस्"</string>
     <string name="button_allow_once" msgid="3024677838600258707">"यस पटक मात्र"</string>
