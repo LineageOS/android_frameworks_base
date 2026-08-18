@@ -34,6 +34,7 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
+import com.android.internal.util.ArrayUtils;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -163,7 +164,10 @@ class ComputerControlCdmMonitor {
         if (associations != null) {
             Slog.i(TAG, "updateTransports called for " + associations.size() + " associations");
             for (int i = 0; i < associations.size(); i++) {
-                newAttachedTransports.add(associations.get(i).getId());
+                final AssociationInfo info = associations.get(i);
+                if (isCrossDeviceAgent(info)) {
+                    newAttachedTransports.add(info.getId());
+                }
             }
         }
 
@@ -198,6 +202,25 @@ class ComputerControlCdmMonitor {
 
     private void onMessageReceivedCallback(int associationId, byte[] message) {
         Slog.v(TAG, "onMessageReceivedCallback for associationId " + associationId);
+
+        boolean isAgent = false;
+        final List<AssociationInfo> associations =
+                mCompanionDeviceManager.getAllAssociations(mUserId);
+        if (associations != null) {
+            for (int i = 0; i < associations.size(); i++) {
+                final AssociationInfo info = associations.get(i);
+                if (info.getId() == associationId) {
+                    isAgent = isCrossDeviceAgent(info);
+                    break;
+                }
+            }
+        }
+
+        if (!isAgent) {
+            Slog.w(TAG, "Received message from non-agent association: " + associationId);
+            return;
+        }
+
         for (int i = 0; i < mListeners.size(); i++) {
             mListeners.valueAt(i).onMessageReceived(associationId, message);
         }
@@ -208,7 +231,7 @@ class ComputerControlCdmMonitor {
         if (associationList != null) {
             for (int i = 0; i < associationList.size(); i++) {
                 final AssociationInfo info = associationList.get(i);
-                if (info != null && info.isRemoteAiAgentSupported()) {
+                if (isCrossDeviceAgent(info)) {
                     toSubscribe.add(info);
                 }
             }
@@ -227,7 +250,7 @@ class ComputerControlCdmMonitor {
             for (int i = 0; i < toSubscribe.size(); i++) {
                 final int associationId = associationIds[i];
                 final boolean present = mCompanionDeviceManager.isDevicePresent(associationId);
-                Slog.v(TAG, "Initial state of association: " + associationId + " present: "
+                Slog.v(TAG, "Initial state of association: " + associationId + " device present: "
                         + present);
                 if (present) {
                     handlePresenceEvent(new DevicePresenceEvent.Builder()
@@ -286,12 +309,20 @@ class ComputerControlCdmMonitor {
         mCompanionDeviceManager.requestAction(request, SERVICE_NAME, new int[]{associationId});
     }
 
-    private void postIfNeeded(Runnable runnable) {
+    private void postIfNeeded(@NonNull Runnable runnable) {
         if (Thread.currentThread() == mHandler.getLooper().getThread()) {
             runnable.run();
         } else {
             mHandler.post(runnable);
         }
+    }
+
+    private boolean isCrossDeviceAgent(@NonNull AssociationInfo association) {
+        return association != null
+                && association.isTrusted()
+                && ArrayUtils.contains(
+                        association.getTrustTypes(),
+                        CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION);
     }
 
     /**
