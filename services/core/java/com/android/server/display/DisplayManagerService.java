@@ -2316,9 +2316,14 @@ public final class DisplayManagerService extends SystemService {
                     // Declare that mirroring shouldn't begin until user reviews the permission
                     // dialog.
                     waitForPermissionConsent = true;
-                } else {
-                    userPermissionGranted = true;
                 }
+                // If a MediaProjection is present, the virtual display is being created for
+                // screen recording/casting, which requires capturing layers from all UIDs:
+                // - Fresh projection (projection.isValid() == true): User consent was granted.
+                // - Token reuse (projection.isValid() == false): The display is configured for
+                //   all UIDs upfront, but actual capture is held by waitForPermissionConsent
+                //   until the user re-grants consent.
+                userPermissionGranted = true;
                 flags = projection.applyVirtualDisplayFlags(flags);
             }
         } catch (RemoteException e) {
