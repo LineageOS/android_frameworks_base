@@ -74,7 +74,7 @@ void BM_CanvasOpBuffer_record_simpleBitmapView(benchmark::State& benchState) {
             canvas.save(SaveFlags::MatrixClip);
             canvas.draw(CanvasOp<CanvasOpType::DrawRect> {
                     .rect = SkRect::MakeWH(100, 100),
-                    .paint = rectPaint,
+                    .paint = rectPaint.toSkPaint(),
             });
             canvas.restore();
         }

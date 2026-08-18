@@ -184,9 +184,9 @@ protected:
         return dst;
     }
 
-    // proc(const SkPaint& modifiedPaint)
+    // proc(const Paint& modifiedPaint)
     template <typename Proc>
-    void applyLooper(const Paint* paint, Proc proc, void (*preFilter)(SkPaint&) = nullptr) {
+    void applyLooper(const Paint* paint, Proc proc, void (*preFilter)(Paint&) = nullptr) {
         BlurDrawLooper* looper = paint ? paint->getLooper() : nullptr;
         Paint pnt = paint ? *paint : Paint();
         if (preFilter) {

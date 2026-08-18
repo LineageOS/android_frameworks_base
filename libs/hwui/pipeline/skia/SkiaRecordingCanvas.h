@@ -93,7 +93,7 @@ private:
     std::unique_ptr<SkiaDisplayList> mDisplayList;
     StartReorderBarrierDrawable* mCurrentBarrier;
 
-    static void FilterForImage(SkPaint&);
+    static void FilterForImage(Paint&);
 
     /**
      *  A new SkiaDisplayList is created or recycled if available.

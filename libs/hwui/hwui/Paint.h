@@ -17,9 +17,15 @@
 #ifndef ANDROID_GRAPHICS_PAINT_H_
 #define ANDROID_GRAPHICS_PAINT_H_
 
+#include <SkBlender.h>
+#include <SkColorFilter.h>
 #include <SkFont.h>
+#include <SkImageFilter.h>
+#include <SkMaskFilter.h>
 #include <SkPaint.h>
+#include <SkPathEffect.h>
 #include <SkSamplingOptions.h>
+#include <SkShader.h>
 #include <cutils/compiler.h>
 #include <minikin/FamilyVariant.h>
 #include <minikin/FontFamily.h>
@@ -35,7 +41,7 @@ namespace android {
 
 class BlurDrawLooper;
 
-class Paint : public SkPaint {
+class Paint {
 public:
     // Default values for underlined and strikethrough text,
     // as defined by Skia in SkTextFormatParams.h.
@@ -50,6 +56,10 @@ public:
     constexpr static float kStdStrikeThru_Top =
             kStdStrikeThru_Offset - 0.5f * kStdStrikeThru_Thickness;
 
+    using Style = SkPaint::Style;
+    using Cap = SkPaint::Cap;
+    using Join = SkPaint::Join;
+
     Paint();
     Paint(const Paint& paint);
     ~Paint();
@@ -59,21 +69,94 @@ public:
     friend bool operator==(const Paint& a, const Paint& b);
     friend bool operator!=(const Paint& a, const Paint& b) { return !(a == b); }
 
+    // Direct access to underlying SkPaint for rendering backends
+    SkPaint& toSkPaint() { return mSkPaint; }
+    const SkPaint& toSkPaint() const { return mSkPaint; }
+
+    // Forwarding methods for SkPaint API
+    void reset();
+    void setAntiAlias(bool);
+    bool isAntiAlias() const { return mSkPaint.isAntiAlias(); }
+
+    void setDither(bool dither) { mSkPaint.setDither(dither); }
+    bool isDither() const { return mSkPaint.isDither(); }
+
+    SkColor getColor() const { return mSkPaint.getColor(); }
+    SkColor4f getColor4f() const { return mSkPaint.getColor4f(); }
+    void setColor(SkColor color) { mSkPaint.setColor(color); }
+    void setColor(const SkColor4f& color, SkColorSpace* cs = nullptr) {
+        mSkPaint.setColor(color, cs);
+    }
+    void setColor4f(const SkColor4f& color, SkColorSpace* cs = nullptr) {
+        mSkPaint.setColor4f(color, cs);
+    }
+    void setAlpha(U8CPU a) { mSkPaint.setAlpha(a); }
+    void setAlphaf(float a) { mSkPaint.setAlphaf(a); }
+    float getAlphaf() const { return mSkPaint.getAlphaf(); }
+    uint8_t getAlpha() const { return mSkPaint.getAlpha(); }
+
+    SkPaint::Style getStyle() const { return mSkPaint.getStyle(); }
+    void setStyle(SkPaint::Style style) { mSkPaint.setStyle(style); }
+
+    SkScalar getStrokeWidth() const { return mSkPaint.getStrokeWidth(); }
+    void setStrokeWidth(SkScalar width) { mSkPaint.setStrokeWidth(width); }
+
+    SkScalar getStrokeMiter() const { return mSkPaint.getStrokeMiter(); }
+    void setStrokeMiter(SkScalar miter) { mSkPaint.setStrokeMiter(miter); }
+
+    SkPaint::Cap getStrokeCap() const { return mSkPaint.getStrokeCap(); }
+    void setStrokeCap(SkPaint::Cap cap) { mSkPaint.setStrokeCap(cap); }
+
+    SkPaint::Join getStrokeJoin() const { return mSkPaint.getStrokeJoin(); }
+    void setStrokeJoin(SkPaint::Join join) { mSkPaint.setStrokeJoin(join); }
+
+    void setBlendMode(SkBlendMode mode) { mSkPaint.setBlendMode(mode); }
+    std::optional<SkBlendMode> asBlendMode() const { return mSkPaint.asBlendMode(); }
+    SkBlendMode getBlendMode_or(SkBlendMode defaultMode) const {
+        return mSkPaint.getBlendMode_or(defaultMode);
+    }
+
+    SkShader* getShader() const { return mSkPaint.getShader(); }
+    sk_sp<SkShader> refShader() const { return mSkPaint.refShader(); }
+    void setShader(sk_sp<SkShader> shader) { mSkPaint.setShader(std::move(shader)); }
+
+    SkColorFilter* getColorFilter() const { return mSkPaint.getColorFilter(); }
+    sk_sp<SkColorFilter> refColorFilter() const { return mSkPaint.refColorFilter(); }
+    void setColorFilter(sk_sp<SkColorFilter> filter) { mSkPaint.setColorFilter(std::move(filter)); }
+
+    SkPathEffect* getPathEffect() const { return mSkPaint.getPathEffect(); }
+    sk_sp<SkPathEffect> refPathEffect() const { return mSkPaint.refPathEffect(); }
+    void setPathEffect(sk_sp<SkPathEffect> effect) { mSkPaint.setPathEffect(std::move(effect)); }
+
+    SkMaskFilter* getMaskFilter() const { return mSkPaint.getMaskFilter(); }
+    sk_sp<SkMaskFilter> refMaskFilter() const { return mSkPaint.refMaskFilter(); }
+    void setMaskFilter(sk_sp<SkMaskFilter> filter) { mSkPaint.setMaskFilter(std::move(filter)); }
+
+    SkImageFilter* getImageFilter() const { return mSkPaint.getImageFilter(); }
+    sk_sp<SkImageFilter> refImageFilter() const { return mSkPaint.refImageFilter(); }
+    void setImageFilter(sk_sp<SkImageFilter> filter) {
+        mSkPaint.setImageFilter(std::move(filter));
+    }
+
+    SkBlender* getBlender() const { return mSkPaint.getBlender(); }
+    sk_sp<SkBlender> refBlender() const { return mSkPaint.refBlender(); }
+    void setBlender(sk_sp<SkBlender> blender) { mSkPaint.setBlender(std::move(blender)); }
+
+    bool canComputeFastBounds() const { return mSkPaint.canComputeFastBounds(); }
+    const SkRect& computeFastBounds(const SkRect& orig, SkRect* storage) const {
+        return mSkPaint.computeFastBounds(orig, storage);
+    }
+    const SkRect& computeFastStrokeBounds(const SkRect& orig, SkRect* storage) const {
+        return mSkPaint.computeFastStrokeBounds(orig, storage);
+    }
+
     SkFont& getSkFont() { return mFont; }
     const SkFont& getSkFont() const { return mFont; }
 
     BlurDrawLooper* getLooper() const { return mLooper.get(); }
     void setLooper(sk_sp<BlurDrawLooper> looper);
 
-    // These shadow the methods on SkPaint, but we need to so we can keep related
-    // attributes in-sync.
-
-    void reset();
-    void setAntiAlias(bool);
-
-    bool nothingToDraw() const { return !mLooper && SkPaint::nothingToDraw(); }
-
-    // End method shadowing
+    bool nothingToDraw() const { return !mLooper && mSkPaint.nothingToDraw(); }
 
     void setLetterSpacing(float letterSpacing) { mLetterSpacing = letterSpacing; }
 
@@ -182,6 +265,7 @@ public:
     static void SetSkPaintJavaFlags(SkPaint*, uint32_t flags);
 
 private:
+    SkPaint mSkPaint;
     SkFont mFont;
     sk_sp<BlurDrawLooper> mLooper;
 

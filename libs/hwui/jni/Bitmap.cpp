@@ -1117,7 +1117,7 @@ static jobject Bitmap_extractAlpha(JNIEnv* env, jobject clazz,
     SkBitmap dst;
     HeapAllocator allocator;
 
-    src.extractAlpha(&dst, paint, &allocator, &offset);
+    src.extractAlpha(&dst, paint ? &paint->toSkPaint() : nullptr, &allocator, &offset);
     // If Skia can't allocate pixels for destination bitmap, it resets
     // it, that is set its pixels buffer to NULL, and zero width and height.
     if (dst.getPixels() == NULL && src.getPixels() != NULL) {
