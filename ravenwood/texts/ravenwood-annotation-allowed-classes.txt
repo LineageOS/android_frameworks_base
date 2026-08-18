@@ -895,6 +895,8 @@ android.view.inputmethod.CursorAnchorInfo
 android.view.inputmethod.DeleteGesture
 android.view.inputmethod.DeleteRangeGesture
 android.view.inputmethod.EditorInfo
+android.view.inputmethod.ExtractedText
+android.view.inputmethod.ExtractedTextRequest
 android.view.inputmethod.HandwritingGesture
 android.view.inputmethod.InputBinding
 android.view.inputmethod.InputConnection
@@ -913,6 +915,7 @@ android.view.inputmethod.SelectGesture
 android.view.inputmethod.SelectRangeGesture
 android.view.inputmethod.SparseRectFArray
 android.view.inputmethod.SurroundingText
+android.view.inputmethod.ViewFocusParameterInfo
 android.window.ActivityTransitionInfo
 android.window.DesktopExperienceFlags
 android.window.DesktopModeFlags

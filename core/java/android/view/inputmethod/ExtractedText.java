@@ -26,6 +26,7 @@ import android.text.TextUtils;
  * This contains information about a portion of the currently edited text,
  * that the IME should display into its own interface while in extracted mode.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ExtractedText implements Parcelable {
     /**
      * The text that has been extracted.

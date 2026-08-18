@@ -30,6 +30,7 @@ import com.android.internal.view.IInputMethodManager;
  * are switching from a non-editable view to another non-editable view, in which case we avoid
  * a binder call into the {@link com.android.server.inputmethod.InputMethodManagerService}.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 final class ViewFocusParameterInfo {
     @Nullable final EditorInfo mPreviousEditorInfo;
     @StartInputFlags final int mPreviousStartInputFlags;
