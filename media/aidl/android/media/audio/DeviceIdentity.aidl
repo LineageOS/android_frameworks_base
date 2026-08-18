@@ -27,5 +27,5 @@ parcelable DeviceIdentity {
     // Defaults invalid type/role
     int role;
     int type;
-    String address;
+    String address = "";
 }
