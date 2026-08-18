@@ -73,7 +73,7 @@ public class LeAudioProfile implements LocalBluetoothProfile {
     private Context mContext;
 
     private BluetoothLeAudio mService;
-    private boolean mIsProfileReady;
+    private volatile boolean mIsProfileReady;
 
     private final CachedBluetoothDeviceManager mDeviceManager;
 
@@ -114,7 +114,6 @@ public class LeAudioProfile implements LocalBluetoothProfile {
 
             // Check current list of CachedDevices to see if any are hearing aid devices.
             mDeviceManager.updateHearingAidsDevices();
-            mProfileManager.callServiceConnectedListeners();
             if (!mIsProfileReady) {
                 mIsProfileReady = true;
                 if (DEBUG) {
@@ -126,17 +125,18 @@ public class LeAudioProfile implements LocalBluetoothProfile {
                 mCachedCallbackExecutorMap.forEach(
                         (callback, executor) -> registerCallback(executor, callback));
             }
+            mProfileManager.callServiceConnectedListeners();
         }
 
         public void onServiceDisconnected(int profile) {
             if (DEBUG) {
                 Log.d(TAG, "Bluetooth service disconnected");
             }
-            mProfileManager.callServiceDisconnectedListeners();
             if (mIsProfileReady) {
                 mIsProfileReady = false;
                 mCachedCallbackExecutorMap.clear();
             }
+            mProfileManager.callServiceDisconnectedListeners();
         }
     }
 
