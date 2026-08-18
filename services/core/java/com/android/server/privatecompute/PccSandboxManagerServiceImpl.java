@@ -83,6 +83,7 @@ import android.os.ShellCallback;
 import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.os.SystemProperties;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.service.personalcontext.UnderstanderSettings;
 import android.service.personalcontext.hint.BundleHint;
@@ -1224,6 +1225,17 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     @Override
     @RequiresNoPermission
     public void egressData(EgressRequest request, IEgressCallback callback) {
+        Trace.traceBegin(
+            Trace.TRACE_TAG_SYSTEM_SERVER,
+            "PccSandboxManagerServiceImpl#egressData");
+        try {
+            egressDataInternal(request, callback);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
+    }
+
+    private void egressDataInternal(EgressRequest request, IEgressCallback callback) {
         Objects.requireNonNull(callback, "IEgressCallback must not be null");
         final int callingUid = mInjector.getCallingUid();
         if (!isCallerPccOrAllowed(callingUid)) {
@@ -1255,6 +1267,18 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
     }
 
     private void validateAssistantQueryRequest(AssistantQueryRequest request, int callingUid) {
+        Trace.traceBegin(
+                Trace.TRACE_TAG_SYSTEM_SERVER,
+                "PccSandboxManagerServiceImpl#validateAssistantQueryRequest");
+        try {
+            validateAssistantQueryRequestInternal(request, callingUid);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
+    }
+
+    private void validateAssistantQueryRequestInternal(
+            AssistantQueryRequest request, int callingUid) {
         final int userId = UserHandle.getUserId(callingUid);
         final String targetPackage = getDefaultAssistantPackage(userId);
         if (targetPackage == null) {
@@ -1271,7 +1295,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         final AssistantQueryRequest.Query queryPayload =
                 Objects.requireNonNull(request.getQuery(), "Query payload must not be null");
         final String sessionId =
-                Objects.requireNonNull(queryPayload.getSessionId(), "Session ID must not be null");
+                Objects.requireNonNull(
+                        queryPayload.getSessionId(), "Session ID must not be null");
 
         // Validate Query Size Threshold
         final String queryString =
@@ -1286,7 +1311,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
 
         // Consent Validation
         if (!hasUserConsent(userId, targetPackage)) {
-            throw new SecurityException("Egress consent missing for package: " + targetPackage);
+            throw new SecurityException(
+                    "Egress consent missing for package: " + targetPackage);
         }
 
         synchronized (mLock) {
@@ -1314,6 +1340,20 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
             @NonNull AssistantQueryRequest request,
             @NonNull IEgressCallback callback,
             int callingUid) {
+        Trace.traceBegin(
+                Trace.TRACE_TAG_SYSTEM_SERVER,
+                "PccSandboxManagerServiceImpl#dispatchToEgressReceiverService");
+        try {
+            egressDataQueryAssistantInternal(request, callback, callingUid);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
+    }
+
+    private void egressDataQueryAssistantInternal(
+            @NonNull AssistantQueryRequest request,
+            @NonNull IEgressCallback callback,
+            int callingUid) {
         final int userId = UserHandle.getUserId(callingUid);
         final String sessionId = request.getQuery().getSessionId();
         final String targetPackage = getDefaultAssistantPackage(userId);
@@ -1330,12 +1370,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
 
         if (Flags.enableIntentClassification()) {
-            // Fail-closed security guarantee: If Content Protection screening throws an exception
-            // (e.g. inference timeout exceeding SCAN_CONTENT_TIMEOUT_MS or service failure),
-            // we reject the egress request to prevent unverified data from leaving the PCC sandbox.
+            // Fail-closed security guarantee: If Content Protection screening throws an
+            // exception (e.g. inference timeout exceeding SCAN_CONTENT_TIMEOUT_MS or service
+            // failure), we reject the egress request to prevent unverified data from leaving
+            // the PCC sandbox.
             try {
-                ContentProtectionResponse response =
-                        mContentProtectionHandler.scanContentProtection(request, userId);
+                ContentProtectionResponse response = scanContentProtection(request, userId);
+
                 if (response == null) {
                     removeSessionIdAndNotifyError(
                             userId,
@@ -1355,7 +1396,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                             new PccEgressException(
                                     PccEgressException.ERROR_CONTENT_SENSITIVE,
                                     "Egress rejected: sensitive content detected",
-                                    mContentProtectionHandler.toSensitiveCategoryInfo(response));
+                                    mContentProtectionHandler.toSensitiveCategoryInfo(
+                                            response));
                     removeSessionIdAndNotifyError(userId, sessionId, callback, error);
                     return;
                 }
@@ -1379,6 +1421,18 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
 
         bindAndForwardToProxy(targetPackage, request, callback, callingUid, userId);
+    }
+
+    private ContentProtectionResponse scanContentProtection(
+            @NonNull AssistantQueryRequest request, int userId) throws Exception {
+        Trace.traceBegin(
+                Trace.TRACE_TAG_SYSTEM_SERVER,
+                "PccSandboxManagerServiceImpl#scanContentProtection");
+        try {
+            return mContentProtectionHandler.scanContentProtection(request, userId);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 
     private void removeSessionIdAndNotifyError(
