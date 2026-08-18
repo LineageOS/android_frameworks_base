@@ -5513,6 +5513,97 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_POLICY_STREAMLINING,
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED
+    })
+    @SuppressWarnings("GuardedBy")
+    public void testBoot_streamliningEnabled_loggingEnabled_startedByDpe() throws Exception {
+        // GIVEN policy streamlining is enabled, and USER_SECURITY_LOGGING is set by DO.
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        getServices().removeUser(CALLER_USER_HANDLE);
+        when(getServices()
+                        .roleManagerForMock
+                        .getRoleHoldersAsUser(
+                                RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT, UserHandle.SYSTEM))
+                .thenReturn(List.of(admin1.getPackageName()));
+        doReturn(DpmMockContext.CALLER_SYSTEM_USER_UID)
+                .when(getServices().packageManagerInternal)
+                .getPackageUid(eq(admin1.getPackageName()), anyLong(), eq(UserHandle.USER_SYSTEM));
+        when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(true);
+
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING);
+        dpm.setPolicy(
+                Reporting.USER_SECURITY_LOGGING,
+                DevicePolicyManager.POLICY_SCOPE_USER,
+                Reporting.SECURITY_LOGGING_ENABLED);
+        assertTrue(isSecurityLogMonitorRunning());
+
+        // Simulate reboot: monitor starts in a stopped state on boot.
+        getSecurityLogMonitor().stop();
+        assertFalse(isSecurityLogMonitorRunning());
+
+        // WHEN we reapply policies on boot (DPE part of boot sequence).
+        getDevicePolicyEngine().reapplyAllPoliciesOnBootLocked();
+
+        // THEN the monitor should be started by DPE callbacks.
+        assertTrue(isSecurityLogMonitorRunning());
+
+        // WHEN we invoke maybeStartSecurityLogMonitorOnActivityManagerReady.
+        invokeMaybeStartSecurityLogMonitorOnActivityManagerReady();
+
+        // THEN the monitor should still be running.
+        assertTrue(isSecurityLogMonitorRunning());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
+    public void testBoot_streamliningDisabled_loggingEnabled_startedByLegacyBoot()
+            throws Exception {
+        // GIVEN policy streamlining is disabled, and SECURITY_LOGGING is set by DO.
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        getServices().removeUser(CALLER_USER_HANDLE);
+        when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(true);
+
+        dpm.setSecurityLoggingEnabled(admin1, true);
+        assertTrue(isSecurityLogMonitorRunning());
+
+        // Simulate reboot: monitor starts in a stopped state on boot.
+        getSecurityLogMonitor().stop();
+        assertFalse(isSecurityLogMonitorRunning());
+
+        // WHEN we invoke maybeStartSecurityLogMonitorOnActivityManagerReady (legacy boot path).
+        invokeMaybeStartSecurityLogMonitorOnActivityManagerReady();
+
+        // THEN the monitor should be started by the legacy boot path.
+        assertTrue(isSecurityLogMonitorRunning());
+    }
+
+    private SecurityLogMonitor getSecurityLogMonitor() throws Exception {
+        java.lang.reflect.Field field =
+                DevicePolicyManagerService.class.getDeclaredField("mSecurityLogMonitor");
+        field.setAccessible(true);
+        return (SecurityLogMonitor) field.get(dpms);
+    }
+
+    private boolean isSecurityLogMonitorRunning() throws Exception {
+        SecurityLogMonitor monitor = getSecurityLogMonitor();
+        java.lang.reflect.Field field = SecurityLogMonitor.class.getDeclaredField("mMonitorThread");
+        field.setAccessible(true);
+        return field.get(monitor) != null;
+    }
+
+    private void invokeMaybeStartSecurityLogMonitorOnActivityManagerReady() throws Exception {
+        java.lang.reflect.Method method =
+                DevicePolicyManagerService.class.getDeclaredMethod(
+                        "maybeStartSecurityLogMonitorOnActivityManagerReady");
+        method.setAccessible(true);
+        method.invoke(dpms);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
     public void testSecurityLoggingMigration_legacyToStreamlined() throws Exception {
         mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
@@ -12082,8 +12173,8 @@ public class DevicePolicyManagerTest extends DpmTestBase {
 
     @Test
     @EnableFlags({
-            Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING,
-            Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING,
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED
     })
     public void testGetSecurityLoggingTargetUserId_coverage() throws Exception {
         java.lang.reflect.Method method =
@@ -12125,7 +12216,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         target = (int) method.invoke(dpms, 12345);
         assertThat(target).isEqualTo(UserHandle.USER_NULL);
     }
-
 
     private void mockMteNotSupported() {
         when(getServices()
