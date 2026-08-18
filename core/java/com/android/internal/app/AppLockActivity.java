@@ -27,9 +27,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
-import android.app.DownloadManager;
 import android.app.KeyguardManager;
 import android.app.admin.DevicePolicyManager;
+import android.app.role.RoleManager;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -42,7 +42,6 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.hardware.biometrics.BiometricManager.Authenticators;
 import android.hardware.biometrics.BiometricPrompt;
-import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
@@ -68,6 +67,7 @@ import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.widget.ResolverDrawerLayout;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -93,14 +93,16 @@ import java.util.Objects;
  *         activity with the request code {@code REQUEST_CODE_APP_PERMISSION_REVIEW_DIALOG} will be
  *         shown.
  *         <ul>
- *             <li><b>Photos App:</b> Identified by its ability to handle an
- *                 {@link android.content.Intent#ACTION_VIEW} intent with {@code image/*} or
- *                 {@code video/*} MIME types.</li>
- *             <li><b>Files App:</b> Identified by its ability to handle the
- *                 {@link DownloadManager#ACTION_VIEW_DOWNLOADS} intent.</li>
- *             <li><b>Messages App:</b> Identified by its ability to handle the
- *                 {@link android.content.Intent#ACTION_SENDTO} intent with an {@code sms:},
- *                 {@code smsto:}, {@code mms:}, or {@code mmsto:} scheme.</li>
+ *             <li><b>Photos App:</b> Identified by holding the
+ *                 {@code android.app.role.SYSTEM_GALLERY} role, or being a pre-installed system
+ *                 app that declares the {@link android.content.Intent#CATEGORY_APP_GALLERY}
+ *                 category.</li>
+ *             <li><b>Files App:</b> Identified by being a pre-installed system app that declares
+ *                 the {@link android.content.Intent#CATEGORY_APP_FILES} category.</li>
+ *             <li><b>Messages App:</b> Identified by holding the
+ *                 {@link android.app.role.RoleManager#ROLE_SMS} role, or being a pre-installed
+ *                 system app that declares the
+ *                 {@link android.content.Intent#CATEGORY_APP_MESSAGING} category.</li>
  *         </ul>
  *     </li>
  *     <li>Finally, a biometric prompt is displayed to authenticate the user before enabling App
@@ -132,18 +134,23 @@ public class AppLockActivity extends Activity {
     private static final boolean DEBUG = Build.IS_DEBUGGABLE && Log.isLoggable(TAG, Log.DEBUG);
 
     private static final String SYSTEM_PACKAGE_NAME = "android";
+    private static final String ROLE_SYSTEM_GALLERY = "android.app.role.SYSTEM_GALLERY";
     private static final int APP_LOCK_STATE_CHANGE_RESULT_TOAST_DURATION = Toast.LENGTH_SHORT;
-    private static final String[] MESSAGES_SCHEMES = {"sms:", "smsto:", "mms:", "mmsto:"};
 
     // Request codes used to identify the originating request.
     private static final int REQUEST_CODE_SET_SCREEN_LOCK = 1;
     private static final int REQUEST_CODE_USER_EDUCATION_DIALOG = 2;
     private static final int REQUEST_CODE_APP_PERMISSION_REVIEW_DIALOG = 3;
 
+    private static final Injector DEFAULT_INJECTOR = new Injector();
     @Nullable
     private static Injector sInjector;
 
-    private final Injector mInjector = sInjector == null ? new Injector() : sInjector;
+    private static Injector getInjector() {
+        return sInjector != null ? sInjector : DEFAULT_INJECTOR;
+    }
+
+    private final Injector mInjector = getInjector();
 
     private KeyguardManager mKeyguardManager;
 
@@ -307,7 +314,7 @@ public class AppLockActivity extends Activity {
     }
 
     static int getCallingUid() {
-        return sInjector == null ? Binder.getCallingUid() : sInjector.getCallingUid();
+        return getInjector().getCallingUid();
     }
 
     /** Displays a dialog prompting the user to set up a secure screen lock. */
@@ -669,11 +676,12 @@ public class AppLockActivity extends Activity {
         enforceSystemOrRootUid();
         Objects.requireNonNull(packageName, "packageName cannot be null");
 
-        if (isPhotoApp(context, packageName)) {
+        final boolean isSystemApp = isSystemApp(context, packageName);
+        if (isPhotoApp(context, packageName, isSystemApp)) {
             return AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS;
-        } else if (isFilesApp(context, packageName)) {
+        } else if (isFilesApp(context, packageName, isSystemApp)) {
             return AppLockPermissionReviewActivity.REVIEW_TYPE_FILES;
-        } else if (isMessagesApp(context, packageName)) {
+        } else if (isMessagesApp(context, packageName, isSystemApp)) {
             return AppLockPermissionReviewActivity.REVIEW_TYPE_MESSAGES;
         }
 
@@ -681,59 +689,77 @@ public class AppLockActivity extends Activity {
     }
 
     /**
-     * Determines if an app is a "Files app" by checking if it handles the
-     * {@link DownloadManager#ACTION_VIEW_DOWNLOADS} intent.
+     * Determines if an app is a "Files app" by checking if it is a pre-installed system app
+     * declaring the {@link Intent#CATEGORY_APP_FILES} category.
+     *
+     * <p>Note: Using canonical explicit intent categories with {@link Intent#ACTION_MAIN} is
+     * preferred over implicit intent sniffing (e.g., checking for download viewing intents).
+     * This prevents third-party apps from hijacking generic broad broadcast/receiver intents
+     * and triggering false classifications.
      */
-    private static boolean isFilesApp(Context context, String packageName) {
-        final Intent intent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
-        intent.setPackage(packageName);
-        return context.getPackageManager().resolveActivity(intent,
-                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY)) != null;
+    private static boolean isFilesApp(Context context, String packageName, boolean isSystemApp) {
+        return isSystemApp && declaresCategory(context, packageName, Intent.CATEGORY_APP_FILES);
     }
 
     /**
-     * Determines if an app is a "Messages app" by checking if it handles the
-     * {@link Intent#ACTION_SENDTO} intent with an {@code sms:}, {@code smsto:}, {@code mms:}, or
-     * {@code mmsto:} scheme.
+     * Determines if an app is a "Messages app" by checking if it holds the
+     * {@link RoleManager#ROLE_SMS} role, or is a pre-installed system app declaring the
+     * {@link Intent#CATEGORY_APP_MESSAGING} category.
+     *
+     * <p>Note: Using canonical system roles and explicit intent categories with
+     * {@link Intent#ACTION_MAIN} is preferred over implicit intent sniffing (e.g., checking for
+     * {@link Intent#ACTION_SENDTO} with {@code smsto:}). This prevents third-party apps from
+     * hijacking generic broad broadcast/receiver intents and triggering false classifications.
      */
-    private static boolean isMessagesApp(Context context, String packageName) {
-        final PackageManager pm = context.getPackageManager();
-        final Intent intent = new Intent(Intent.ACTION_SENDTO);
-        intent.setPackage(packageName);
-        for (String scheme : MESSAGES_SCHEMES) {
-            intent.setData(Uri.parse(scheme));
-            if (pm.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(
-                    PackageManager.MATCH_DEFAULT_ONLY)) != null) {
-                return true;
-            }
+    private static boolean isMessagesApp(Context context, String packageName, boolean isSystemApp) {
+        if (isRoleHolder(context, RoleManager.ROLE_SMS, packageName)) {
+            return true;
+        }
+        return isSystemApp && declaresCategory(context, packageName, Intent.CATEGORY_APP_MESSAGING);
+    }
+
+    /**
+     * Determines if an app is a "Photos app" by checking if it holds the
+     * {@code android.app.role.SYSTEM_GALLERY} role, or is a pre-installed system app declaring the
+     * {@link Intent#CATEGORY_APP_GALLERY} category.
+     *
+     * <p>Note: Using canonical system roles and explicit intent categories with
+     * {@link Intent#ACTION_MAIN} is preferred over implicit intent sniffing (e.g., checking for
+     * {@link Intent#ACTION_VIEW} with {@code image/*} or {@code video/*}). This prevents
+     * third-party apps from hijacking generic broad broadcast/receiver intents and triggering false
+     * classifications.
+     */
+    private static boolean isPhotoApp(Context context, String packageName, boolean isSystemApp) {
+        if (isRoleHolder(context, ROLE_SYSTEM_GALLERY, packageName)) {
+            return true;
+        }
+        return isSystemApp && declaresCategory(context, packageName, Intent.CATEGORY_APP_GALLERY);
+    }
+
+    private static boolean isRoleHolder(Context context, String roleName, String packageName) {
+        return getInjector().getRoleHolders(context, roleName).contains(packageName);
+    }
+
+    private static boolean isSystemApp(Context context, String packageName) {
+        try {
+            final ApplicationInfo info = context.getPackageManager().getApplicationInfo(packageName,
+                    ApplicationInfoFlags.of(/* flags= */ 0));
+            final int systemFlags =
+                    ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP;
+            return info != null && (info.flags & systemFlags) != 0;
+        } catch (PackageManager.NameNotFoundException e) {
+            Slog.w(TAG, "Package " + packageName + " not found when checking system app", e);
         }
         return false;
     }
 
-    /**
-     * Determines if an app is a "photo app" by checking if it can handle image or video MIME
-     * types.
-     */
-    private static boolean isPhotoApp(Context context, String packageName) {
-        return canPackageHandleMimeType(context, packageName, "image/*")
-            || canPackageHandleMimeType(context, packageName, "video/*");
-    }
+    private static boolean declaresCategory(Context context, String packageName, String category) {
+        final Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(category);
+        intent.setPackage(packageName);
 
-    private static boolean canPackageHandleMimeType(Context context, String packageName,
-            String mimeType) {
-        try {
-            final Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setPackage(packageName);
-            intent.setType(mimeType);
-
-            List<ResolveInfo> activities = context.getPackageManager().queryIntentActivities(intent,
-                    PackageManager.MATCH_DEFAULT_ONLY);
-            return !activities.isEmpty();
-        } catch (Exception e) {
-            Slog.e(TAG, "Failed to query intent activities for " + packageName + " with "
-                    + mimeType, e);
-            return false;
-        }
+        return context.getPackageManager().resolveActivity(intent,
+                PackageManager.ResolveInfoFlags.of(/* flags= */ 0)) != null;
     }
 
     /* Informs the user via a toast whether the App Lock state was changed successfully. */
@@ -782,6 +808,13 @@ public class AppLockActivity extends Activity {
         /** Returns the calling UID. */
         public int getCallingUid() {
             return Binder.getCallingUid();
+        }
+
+        /** Returns the list of role holders for the given role. */
+        public List<String> getRoleHolders(Context context, String roleName) {
+            final RoleManager roleManager = context.getSystemService(RoleManager.class);
+            return roleManager != null ? roleManager.getRoleHolders(roleName)
+                    : Collections.emptyList();
         }
     }
 }
