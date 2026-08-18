@@ -23,9 +23,11 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
+
 import java.util.Objects;
 
 /** Exception thrown when an app interaction operation fails. */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @FlaggedApi(FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
 public class AppInteractionException extends Exception {
     @Hide public static final int ERROR_UNKNOWN = 0;

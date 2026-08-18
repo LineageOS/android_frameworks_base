@@ -22,6 +22,7 @@ import android.os.Parcelable;
 /**
  * Exception thrown when an app tries to start a foreground {@link Service} with an invalid type.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class InvalidForegroundServiceTypeException
         extends ForegroundServiceTypeException implements Parcelable {
     /**

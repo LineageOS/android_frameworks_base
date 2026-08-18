@@ -26,6 +26,7 @@ import android.util.AndroidRuntimeException;
  * its variants fails because it is not possible to satisfy requirements specified in the {@link
  * android.app.ActivityOptions} passed in the {@link android.content.Context#startActivity} call.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_REQUIRE_MOVABLE_TASK_API)
 public class InfeasibleActivityOptionsException extends AndroidRuntimeException {
 

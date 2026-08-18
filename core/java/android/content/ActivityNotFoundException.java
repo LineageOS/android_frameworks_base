@@ -21,6 +21,7 @@ package android.content;
  * one of its variants fails because an Activity can not be found to execute
  * the given Intent.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ActivityNotFoundException extends RuntimeException
 {
     public ActivityNotFoundException()

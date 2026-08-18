@@ -23,6 +23,7 @@ import android.os.Parcelable;
  * Exception thrown when an app tries to start a foreground {@link Service} when it's not allowed to
  * do so.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class ForegroundServiceStartNotAllowedException
         extends ServiceStartNotAllowedException implements Parcelable {
     /**
