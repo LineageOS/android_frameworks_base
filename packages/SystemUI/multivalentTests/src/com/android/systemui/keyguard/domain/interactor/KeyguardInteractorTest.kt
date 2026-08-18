@@ -89,201 +89,193 @@ class KeyguardInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun onCameraLaunchDetected() =
-        testScope.runTest {
-            val flow = underTest.onCameraLaunchDetected
-            val cameraLaunchSource = collectLastValue(flow)
-            runCurrent()
+    fun onCameraLaunchDetected() = testScope.runTest {
+        val flow = underTest.onCameraLaunchDetected
+        val cameraLaunchSource = collectLastValue(flow)
+        runCurrent()
 
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                isSecureCamera = true,
-            )
-            assertThat(cameraLaunchSource()!!.type).isEqualTo(CameraLaunchType.POWER_DOUBLE_TAP)
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+            isSecureCamera = true,
+        )
+        assertThat(cameraLaunchSource()!!.type).isEqualTo(CameraLaunchType.POWER_DOUBLE_TAP)
 
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_WIGGLE,
-                isSecureCamera = true,
-            )
-            assertThat(cameraLaunchSource()!!.type).isEqualTo(CameraLaunchType.WIGGLE)
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_WIGGLE,
+            isSecureCamera = true,
+        )
+        assertThat(cameraLaunchSource()!!.type).isEqualTo(CameraLaunchType.WIGGLE)
 
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_LIFT_TRIGGER,
-                isSecureCamera = true,
-            )
-            assertThat(cameraLaunchSource()!!.type).isEqualTo(CameraLaunchType.LIFT_TRIGGER)
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_LIFT_TRIGGER,
+            isSecureCamera = true,
+        )
+        assertThat(cameraLaunchSource()!!.type).isEqualTo(CameraLaunchType.LIFT_TRIGGER)
 
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_QUICK_AFFORDANCE,
-                isSecureCamera = true,
-            )
-            assertThat(cameraLaunchSource()!!.type).isEqualTo(CameraLaunchType.QUICK_AFFORDANCE)
-        }
-
-    @Test
-    @DisableSceneContainer
-    fun testKeyguardGuardVisibilityStopsSecureCamera() =
-        testScope.runTest {
-            val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
-            runCurrent()
-
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                isSecureCamera = true,
-            )
-
-            assertThat(secureCameraActive()).isTrue()
-
-            // Keyguard is showing but occluded
-            repository.setKeyguardShowing(true)
-            repository.setKeyguardOccluded(true)
-            assertThat(secureCameraActive()).isTrue()
-
-            // Keyguard is showing and not occluded
-            repository.setKeyguardOccluded(false)
-            assertThat(secureCameraActive()).isFalse()
-        }
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_QUICK_AFFORDANCE,
+            isSecureCamera = true,
+        )
+        assertThat(cameraLaunchSource()!!.type).isEqualTo(CameraLaunchType.QUICK_AFFORDANCE)
+    }
 
     @Test
     @DisableSceneContainer
-    fun testBouncerShowingResetsSecureCameraState() =
-        testScope.runTest {
-            val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
-            runCurrent()
+    fun testKeyguardGuardVisibilityStopsSecureCamera() = testScope.runTest {
+        val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
+        runCurrent()
 
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                isSecureCamera = true,
-            )
-            assertThat(secureCameraActive()).isTrue()
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+            isSecureCamera = true,
+        )
 
-            // Keyguard is showing and not occluded
-            repository.setKeyguardShowing(true)
-            repository.setKeyguardOccluded(true)
-            assertThat(secureCameraActive()).isTrue()
+        assertThat(secureCameraActive()).isTrue()
 
-            bouncerRepository.setPrimaryShow(true)
-            kosmos.bouncerIsShowing()
-            assertThat(secureCameraActive()).isFalse()
-        }
+        // Keyguard is showing but occluded
+        repository.setKeyguardShowing(true)
+        repository.setKeyguardOccluded(true)
+        assertThat(secureCameraActive()).isTrue()
+
+        // Keyguard is showing and not occluded
+        repository.setKeyguardOccluded(false)
+        assertThat(secureCameraActive()).isFalse()
+    }
 
     @Test
     @DisableSceneContainer
-    fun testGoneStateResetsCameraActive() =
-        testScope.runTest {
-            val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
-            runCurrent()
+    fun testBouncerShowingResetsSecureCameraState() = testScope.runTest {
+        val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
+        runCurrent()
 
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                isSecureCamera = true,
-            )
-            assertThat(secureCameraActive()).isTrue()
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+            isSecureCamera = true,
+        )
+        assertThat(secureCameraActive()).isTrue()
 
-            keyguardTransitionRepository.sendTransitionSteps(from = OCCLUDED, to = GONE, testScope)
-            assertThat(secureCameraActive()).isFalse()
-        }
+        // Keyguard is showing and not occluded
+        repository.setKeyguardShowing(true)
+        repository.setKeyguardOccluded(true)
+        assertThat(secureCameraActive()).isTrue()
+
+        bouncerRepository.setPrimaryShow(true)
+        kosmos.bouncerIsShowing()
+        assertThat(secureCameraActive()).isFalse()
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun testGoneStateResetsCameraActive() = testScope.runTest {
+        val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
+        runCurrent()
+
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+            isSecureCamera = true,
+        )
+        assertThat(secureCameraActive()).isTrue()
+
+        keyguardTransitionRepository.sendTransitionSteps(from = OCCLUDED, to = GONE, testScope)
+        assertThat(secureCameraActive()).isFalse()
+    }
 
     @Test
     @EnableSceneContainer
-    fun testScenesGoneStateResetsCameraActive() =
-        testScope.runTest {
-            val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
-            runCurrent()
+    fun testScenesGoneStateResetsCameraActive() = testScope.runTest {
+        val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
+        runCurrent()
 
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                isSecureCamera = true,
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+            isSecureCamera = true,
+        )
+        assertThat(secureCameraActive()).isTrue()
+
+        transitionState.value =
+            ObservableTransitionState.Transition(
+                fromScene = Scenes.Lockscreen,
+                toScene = Scenes.Gone,
+                currentScene = flowOf(Scenes.Gone),
+                progress = flowOf(1f),
+                isInitiatedByUserInput = false,
+                isUserInputOngoing = flowOf(false),
             )
-            assertThat(secureCameraActive()).isTrue()
+        runCurrent()
 
-            transitionState.value =
-                ObservableTransitionState.Transition(
-                    fromScene = Scenes.Lockscreen,
-                    toScene = Scenes.Gone,
-                    currentScene = flowOf(Scenes.Gone),
-                    progress = flowOf(1f),
-                    isInitiatedByUserInput = false,
-                    isUserInputOngoing = flowOf(false),
-                )
-            runCurrent()
-
-            assertThat(secureCameraActive()).isFalse()
-        }
+        assertThat(secureCameraActive()).isFalse()
+    }
 
     /** Regression test for b/373700726. */
     @Test
     @DisableSceneContainer
-    fun testSecureCameraStillFalseAfterDeviceUnlocked() =
-        testScope.runTest {
-            val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
-            runCurrent()
+    fun testSecureCameraStillFalseAfterDeviceUnlocked() = testScope.runTest {
+        val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
+        runCurrent()
 
-            // Launch camera
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                isSecureCamera = true,
-            )
-            assertThat(secureCameraActive()).isTrue()
+        // Launch camera
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+            isSecureCamera = true,
+        )
+        assertThat(secureCameraActive()).isTrue()
 
-            // Go back to keyguard
-            repository.setKeyguardShowing(true)
-            repository.setKeyguardOccluded(false)
-            assertThat(secureCameraActive()).isFalse()
+        // Go back to keyguard
+        repository.setKeyguardShowing(true)
+        repository.setKeyguardOccluded(false)
+        assertThat(secureCameraActive()).isFalse()
 
-            // WHEN device is unlocked (and therefore keyguard is no longer showing)
-            repository.setKeyguardShowing(false)
+        // WHEN device is unlocked (and therefore keyguard is no longer showing)
+        repository.setKeyguardShowing(false)
 
-            // THEN we still show secure camera as *not* active
-            assertThat(secureCameraActive()).isFalse()
-        }
+        // THEN we still show secure camera as *not* active
+        assertThat(secureCameraActive()).isFalse()
+    }
 
     /** Regression test for b/373700726. */
     @Test
     @DisableSceneContainer
-    fun testSecureCameraStillFalseAfterBouncerDismissed() =
-        testScope.runTest {
-            val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
-            runCurrent()
+    fun testSecureCameraStillFalseAfterBouncerDismissed() = testScope.runTest {
+        val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
+        runCurrent()
 
-            // Launch camera
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                isSecureCamera = true,
-            )
-            assertThat(secureCameraActive()).isTrue()
+        // Launch camera
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+            isSecureCamera = true,
+        )
+        assertThat(secureCameraActive()).isTrue()
 
-            // Show bouncer
-            bouncerRepository.setPrimaryShow(true)
-            kosmos.bouncerIsShowing()
-            assertThat(secureCameraActive()).isFalse()
+        // Show bouncer
+        bouncerRepository.setPrimaryShow(true)
+        kosmos.bouncerIsShowing()
+        assertThat(secureCameraActive()).isFalse()
 
-            // WHEN device is unlocked (and therefore the bouncer is no longer showing)
-            bouncerRepository.setPrimaryShow(false)
-            kosmos.bouncerIsNotShowing()
+        // WHEN device is unlocked (and therefore the bouncer is no longer showing)
+        bouncerRepository.setPrimaryShow(false)
+        kosmos.bouncerIsNotShowing()
 
-            // THEN we still show secure camera as *not* active
-            assertThat(secureCameraActive()).isFalse()
-        }
+        // THEN we still show secure camera as *not* active
+        assertThat(secureCameraActive()).isFalse()
+    }
 
     @Test
-    fun secureCameraRemainFalseOnInsecureCameraLaunch() =
-        testScope.runTest {
-            val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
-            runCurrent()
+    fun secureCameraRemainFalseOnInsecureCameraLaunch() = testScope.runTest {
+        val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
+        runCurrent()
 
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                isSecureCamera = false,
-            )
-            assertThat(secureCameraActive()).isFalse()
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+            isSecureCamera = false,
+        )
+        assertThat(secureCameraActive()).isFalse()
 
-            underTest.onCameraLaunchDetected(
-                StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
-                isSecureCamera = true,
-            )
-            assertThat(secureCameraActive()).isTrue()
-        }
+        underTest.onCameraLaunchDetected(
+            StatusBarManager.CAMERA_LAUNCH_SOURCE_POWER_DOUBLE_TAP,
+            isSecureCamera = true,
+        )
+        assertThat(secureCameraActive()).isTrue()
+    }
 
     @Test
     @DisableSceneContainer
@@ -303,235 +295,216 @@ class KeyguardInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun secureCameraIsNotActiveWhenNoCameraLaunchEventHasBeenFiredYet() =
-        testScope.runTest {
-            val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
-            runCurrent()
+    fun secureCameraIsNotActiveWhenNoCameraLaunchEventHasBeenFiredYet() = testScope.runTest {
+        val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
+        runCurrent()
 
-            assertThat(secureCameraActive()).isFalse()
-        }
-
-    @Test
-    @DisableSceneContainer
-    fun dismissAlpha() =
-        testScope.runTest {
-            val dismissAlpha by collectLastValue(underTest.dismissAlpha)
-            assertThat(dismissAlpha).isEqualTo(1f)
-
-            keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
-
-            repository.setStatusBarState(StatusBarState.KEYGUARD)
-            // User begins to swipe up
-            shadeRepository.setLegacyShadeExpansion(0.99f)
-
-            // When not dismissable, the last alpha value should still be present
-            repository.setKeyguardDismissible(false)
-            assertThat(dismissAlpha).isEqualTo(1f)
-
-            repository.setKeyguardDismissible(true)
-            shadeRepository.setLegacyShadeExpansion(0.98f)
-            assertThat(dismissAlpha).isGreaterThan(0.5f)
-        }
+        assertThat(secureCameraActive()).isFalse()
+    }
 
     @Test
     @DisableSceneContainer
-    fun dismissAlpha_whenShadeResetsEmitsOne() =
-        testScope.runTest {
-            val dismissAlpha by collectValues(underTest.dismissAlpha)
-            assertThat(dismissAlpha[0]).isEqualTo(1f)
-            assertThat(dismissAlpha.size).isEqualTo(1)
+    fun dismissAlpha() = testScope.runTest {
+        val dismissAlpha by collectLastValue(underTest.dismissAlpha)
+        assertThat(dismissAlpha).isEqualTo(1f)
 
-            keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
+        keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
 
-            // User begins to swipe up
-            repository.setStatusBarState(StatusBarState.KEYGUARD)
-            repository.setKeyguardDismissible(true)
-            shadeRepository.setLegacyShadeExpansion(0.98f)
+        repository.setStatusBarState(StatusBarState.KEYGUARD)
+        // User begins to swipe up
+        shadeRepository.setLegacyShadeExpansion(0.99f)
 
-            assertThat(dismissAlpha[1]).isGreaterThan(0.5f)
-            assertThat(dismissAlpha[1]).isLessThan(1f)
-            assertThat(dismissAlpha.size).isEqualTo(2)
+        // When not dismissable, the last alpha value should still be present
+        repository.setKeyguardDismissible(false)
+        assertThat(dismissAlpha).isEqualTo(1f)
 
-            // Now reset the shade
-            shadeRepository.setLegacyShadeExpansion(1f)
-            assertThat(dismissAlpha[2]).isEqualTo(1f)
-            assertThat(dismissAlpha.size).isEqualTo(3)
-        }
+        repository.setKeyguardDismissible(true)
+        shadeRepository.setLegacyShadeExpansion(0.98f)
+        assertThat(dismissAlpha).isGreaterThan(0.5f)
+    }
 
     @Test
     @DisableSceneContainer
-    fun dismissAlpha_doesNotEmitWhenNotDismissible() =
-        testScope.runTest {
-            val dismissAlpha by collectValues(underTest.dismissAlpha)
-            assertThat(dismissAlpha[0]).isEqualTo(1f)
-            assertThat(dismissAlpha.size).isEqualTo(1)
+    fun dismissAlpha_whenShadeResetsEmitsOne() = testScope.runTest {
+        val dismissAlpha by collectValues(underTest.dismissAlpha)
+        assertThat(dismissAlpha[0]).isEqualTo(1f)
+        assertThat(dismissAlpha.size).isEqualTo(1)
 
-            keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
+        keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
 
-            // User begins to swipe up when not dimissible, which would show bouncer
-            repository.setStatusBarState(StatusBarState.KEYGUARD)
-            repository.setKeyguardDismissible(false)
-            shadeRepository.setLegacyShadeExpansion(0.98f)
+        // User begins to swipe up
+        repository.setStatusBarState(StatusBarState.KEYGUARD)
+        repository.setKeyguardDismissible(true)
+        shadeRepository.setLegacyShadeExpansion(0.98f)
 
-            assertThat(dismissAlpha[0]).isEqualTo(1f)
-            assertThat(dismissAlpha.size).isEqualTo(1)
+        assertThat(dismissAlpha[1]).isGreaterThan(0.5f)
+        assertThat(dismissAlpha[1]).isLessThan(1f)
+        assertThat(dismissAlpha.size).isEqualTo(2)
 
-            // Shade reset should not affect dismiss alpha when not dismissible
-            shadeRepository.setLegacyShadeExpansion(0f)
-            assertThat(dismissAlpha[0]).isEqualTo(1f)
-            assertThat(dismissAlpha.size).isEqualTo(1)
-        }
-
-    @Test
-    @DisableSceneContainer
-    fun dismissAlpha_doesNotEmitWhenQsIsExpandedAndKeyguardDismissible() =
-        testScope.runTest {
-            val dismissAlpha by collectValues(underTest.dismissAlpha)
-            assertThat(dismissAlpha[0]).isEqualTo(1f)
-            assertThat(dismissAlpha.size).isEqualTo(1)
-
-            keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
-
-            // QS is fully expanded
-            shadeRepository.setQsExpansion(1f)
-
-            // User begins to swipe up when dimissible
-            repository.setStatusBarState(StatusBarState.KEYGUARD)
-            repository.setKeyguardDismissible(true)
-
-            shadeRepository.setLegacyShadeExpansion(0.5f)
-            runCurrent()
-
-            shadeRepository.setLegacyShadeExpansion(0.98f)
-            runCurrent()
-
-            assertThat(dismissAlpha[0]).isEqualTo(1f)
-            assertThat(dismissAlpha.size).isEqualTo(1)
-        }
+        // Now reset the shade
+        shadeRepository.setLegacyShadeExpansion(1f)
+        assertThat(dismissAlpha[2]).isEqualTo(1f)
+        assertThat(dismissAlpha.size).isEqualTo(3)
+    }
 
     @Test
     @DisableSceneContainer
-    fun dismissAlpha_onGlanceableHub_doesNotEmitWhenShadeResets() =
-        testScope.runTest {
-            val dismissAlpha by collectValues(underTest.dismissAlpha)
-            assertThat(dismissAlpha[0]).isEqualTo(1f)
-            assertThat(dismissAlpha.size).isEqualTo(1)
+    fun dismissAlpha_doesNotEmitWhenNotDismissible() = testScope.runTest {
+        val dismissAlpha by collectValues(underTest.dismissAlpha)
+        assertThat(dismissAlpha[0]).isEqualTo(1f)
+        assertThat(dismissAlpha.size).isEqualTo(1)
 
-            keyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.AOD,
-                to = KeyguardState.LOCKSCREEN,
-                testScope,
-            )
+        keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
 
-            // User begins to swipe up
-            repository.setStatusBarState(StatusBarState.KEYGUARD)
-            repository.setKeyguardDismissible(true)
-            shadeRepository.setLegacyShadeExpansion(0.98f)
+        // User begins to swipe up when not dimissible, which would show bouncer
+        repository.setStatusBarState(StatusBarState.KEYGUARD)
+        repository.setKeyguardDismissible(false)
+        shadeRepository.setLegacyShadeExpansion(0.98f)
 
-            assertThat(dismissAlpha[1]).isGreaterThan(0.5f)
-            assertThat(dismissAlpha[1]).isLessThan(1f)
-            assertThat(dismissAlpha.size).isEqualTo(2)
+        assertThat(dismissAlpha[0]).isEqualTo(1f)
+        assertThat(dismissAlpha.size).isEqualTo(1)
 
-            keyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.GLANCEABLE_HUB,
-                testScope,
-            )
-
-            // Now reset the shade and verify we don't emit any new values
-            shadeRepository.setLegacyShadeExpansion(1f)
-            assertThat(dismissAlpha.size).isEqualTo(2)
-        }
+        // Shade reset should not affect dismiss alpha when not dismissible
+        shadeRepository.setLegacyShadeExpansion(0f)
+        assertThat(dismissAlpha[0]).isEqualTo(1f)
+        assertThat(dismissAlpha.size).isEqualTo(1)
+    }
 
     @Test
     @DisableSceneContainer
-    fun dismissAlpha_doesNotEmitWhileTransitioning() =
-        testScope.runTest {
-            val dismissAlpha by collectLastValue(underTest.dismissAlpha)
-            assertThat(dismissAlpha).isEqualTo(1f)
+    fun dismissAlpha_doesNotEmitWhenQsIsExpandedAndKeyguardDismissible() = testScope.runTest {
+        val dismissAlpha by collectValues(underTest.dismissAlpha)
+        assertThat(dismissAlpha[0]).isEqualTo(1f)
+        assertThat(dismissAlpha.size).isEqualTo(1)
 
-            keyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    TransitionStep(
-                        from = AOD,
-                        to = KeyguardState.GONE,
-                        value = 0f,
-                        transitionState = STARTED,
-                    ),
-                    TransitionStep(
-                        from = AOD,
-                        to = KeyguardState.GONE,
-                        value = 0.1f,
-                        transitionState = TransitionState.RUNNING,
-                    ),
+        keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
+
+        // QS is fully expanded
+        shadeRepository.setQsExpansion(1f)
+
+        // User begins to swipe up when dimissible
+        repository.setStatusBarState(StatusBarState.KEYGUARD)
+        repository.setKeyguardDismissible(true)
+
+        shadeRepository.setLegacyShadeExpansion(0.5f)
+        runCurrent()
+
+        shadeRepository.setLegacyShadeExpansion(0.98f)
+        runCurrent()
+
+        assertThat(dismissAlpha[0]).isEqualTo(1f)
+        assertThat(dismissAlpha.size).isEqualTo(1)
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun dismissAlpha_onGlanceableHub_doesNotEmitWhenShadeResets() = testScope.runTest {
+        val dismissAlpha by collectValues(underTest.dismissAlpha)
+        assertThat(dismissAlpha[0]).isEqualTo(1f)
+        assertThat(dismissAlpha.size).isEqualTo(1)
+
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.AOD,
+            to = KeyguardState.LOCKSCREEN,
+            testScope,
+        )
+
+        // User begins to swipe up
+        repository.setStatusBarState(StatusBarState.KEYGUARD)
+        repository.setKeyguardDismissible(true)
+        shadeRepository.setLegacyShadeExpansion(0.98f)
+
+        assertThat(dismissAlpha[1]).isGreaterThan(0.5f)
+        assertThat(dismissAlpha[1]).isLessThan(1f)
+        assertThat(dismissAlpha.size).isEqualTo(2)
+
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.GLANCEABLE_HUB,
+            testScope,
+        )
+
+        // Now reset the shade and verify we don't emit any new values
+        shadeRepository.setLegacyShadeExpansion(1f)
+        assertThat(dismissAlpha.size).isEqualTo(2)
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun dismissAlpha_doesNotEmitWhileTransitioning() = testScope.runTest {
+        val dismissAlpha by collectLastValue(underTest.dismissAlpha)
+        assertThat(dismissAlpha).isEqualTo(1f)
+
+        keyguardTransitionRepository.sendTransitionSteps(
+            listOf(
+                TransitionStep(
+                    from = AOD,
+                    to = KeyguardState.GONE,
+                    value = 0f,
+                    transitionState = STARTED,
                 ),
-                testScope,
-            )
+                TransitionStep(
+                    from = AOD,
+                    to = KeyguardState.GONE,
+                    value = 0.1f,
+                    transitionState = TransitionState.RUNNING,
+                ),
+            ),
+            testScope,
+        )
 
-            repository.setKeyguardDismissible(true)
-            shadeRepository.setLegacyShadeExpansion(0.98f)
+        repository.setKeyguardDismissible(true)
+        shadeRepository.setLegacyShadeExpansion(0.98f)
 
-            // Should still be one
-            assertThat(dismissAlpha).isEqualTo(1f)
-        }
-
-    @Test
-    fun keyguardTranslationY_whenGoneEmitsZero() =
-        testScope.runTest {
-            val keyguardTranslationY by collectLastValue(underTest.keyguardTranslationY)
-
-            configRepository.setDimensionPixelSize(
-                R.dimen.keyguard_translate_distance_on_swipe_up,
-                100,
-            )
-            configRepository.onAnyConfigurationChange()
-
-            shadeRepository.setLegacyShadeExpansion(0f)
-
-            keyguardTransitionRepository.sendTransitionSteps(
-                from = AOD,
-                to = KeyguardState.GONE,
-                testScope,
-            )
-
-            assertThat(keyguardTranslationY).isEqualTo(0f)
-        }
+        // Should still be one
+        assertThat(dismissAlpha).isEqualTo(1f)
+    }
 
     @Test
-    fun keyguardTranslationY_whenNotGoneAndShadeIsFullyCollapsedEmitsZero() =
-        testScope.runTest {
-            val keyguardTranslationY by collectLastValue(underTest.keyguardTranslationY)
+    fun keyguardTranslationY_whenGoneEmitsZero() = testScope.runTest {
+        val keyguardTranslationY by collectLastValue(underTest.keyguardTranslationY)
 
-            configRepository.setDimensionPixelSize(
-                R.dimen.keyguard_translate_distance_on_swipe_up,
-                100,
-            )
-            configRepository.onAnyConfigurationChange()
+        configRepository.setDimensionPixelSize(R.dimen.keyguard_translate_distance_on_swipe_up, 100)
+        configRepository.onAnyConfigurationChange()
 
-            shadeRepository.setLegacyShadeExpansion(0f)
+        shadeRepository.setLegacyShadeExpansion(0f)
 
-            keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = AOD,
+            to = KeyguardState.GONE,
+            testScope,
+        )
 
-            assertThat(keyguardTranslationY).isEqualTo(0f)
-        }
+        assertThat(keyguardTranslationY).isEqualTo(0f)
+    }
 
     @Test
-    fun keyguardTranslationY_whenNotGoneAndShadeIsReesetEmitsZero() =
-        testScope.runTest {
-            val keyguardTranslationY by collectLastValue(underTest.keyguardTranslationY)
+    fun keyguardTranslationY_whenNotGoneAndShadeIsFullyCollapsedEmitsZero() = testScope.runTest {
+        val keyguardTranslationY by collectLastValue(underTest.keyguardTranslationY)
 
-            configRepository.setDimensionPixelSize(
-                R.dimen.keyguard_translate_distance_on_swipe_up,
-                100,
-            )
-            configRepository.onAnyConfigurationChange()
+        configRepository.setDimensionPixelSize(R.dimen.keyguard_translate_distance_on_swipe_up, 100)
+        configRepository.onAnyConfigurationChange()
 
-            shadeRepository.setLegacyShadeExpansion(1f)
+        shadeRepository.setLegacyShadeExpansion(0f)
 
-            keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
+        keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
 
-            assertThat(keyguardTranslationY).isEqualTo(0f)
-        }
+        assertThat(keyguardTranslationY).isEqualTo(0f)
+    }
+
+    @Test
+    fun keyguardTranslationY_whenNotGoneAndShadeIsReesetEmitsZero() = testScope.runTest {
+        val keyguardTranslationY by collectLastValue(underTest.keyguardTranslationY)
+
+        configRepository.setDimensionPixelSize(R.dimen.keyguard_translate_distance_on_swipe_up, 100)
+        configRepository.onAnyConfigurationChange()
+
+        shadeRepository.setLegacyShadeExpansion(1f)
+
+        keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
+
+        assertThat(keyguardTranslationY).isEqualTo(0f)
+    }
 
     @Test
     @DisableSceneContainer
@@ -569,160 +542,151 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun isDreamingNotDozing_falseWhenDozing() =
-        testScope.runTest {
-            val isDreamingNotDozing by collectLastValue(underTest.isDreamingNotDozing)
+    fun isDreamingNotDozing_falseWhenDozing() = testScope.runTest {
+        val isDreamingNotDozing by collectLastValue(underTest.isDreamingNotDozing)
 
-            repository.setDozeTransitionModel(
-                DozeTransitionModel(from = DozeStateModel.INITIALIZED, to = DozeStateModel.DOZE_AOD)
-            )
+        repository.setDozeTransitionModel(
+            DozeTransitionModel(from = DozeStateModel.INITIALIZED, to = DozeStateModel.DOZE_AOD)
+        )
 
-            assertThat(isDreamingNotDozing).isEqualTo(false)
-        }
-
-    @Test
-    fun isDreamingNotDozing_falseWhenNotDozingAndNotDreaming() =
-        testScope.runTest {
-            val isDreamingNotDozing by collectLastValue(underTest.isDreamingNotDozing)
-
-            repository.setDozeTransitionModel(
-                DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
-            )
-            advanceTimeBy(1000L)
-
-            assertThat(isDreamingNotDozing).isEqualTo(false)
-        }
+        assertThat(isDreamingNotDozing).isEqualTo(false)
+    }
 
     @Test
-    fun isDreamingNotDozing_trueWhenNotDozingAndIsDreaming_afterDelay() =
-        testScope.runTest {
-            val isDreamingNotDozing by collectLastValue(underTest.isDreamingNotDozing)
-            runCurrent()
+    fun isDreamingNotDozing_falseWhenNotDozingAndNotDreaming() = testScope.runTest {
+        val isDreamingNotDozing by collectLastValue(underTest.isDreamingNotDozing)
 
-            repository.setDreaming(true)
-            repository.setDozeTransitionModel(
-                DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
-            )
-            // After some delay, still false
-            advanceTimeBy(300L)
-            assertThat(isDreamingNotDozing).isEqualTo(false)
+        repository.setDozeTransitionModel(
+            DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
+        )
+        advanceTimeBy(1000L)
 
-            // After more delay, is true
-            advanceTimeBy(300L)
-            assertThat(isDreamingNotDozing).isEqualTo(true)
+        assertThat(isDreamingNotDozing).isEqualTo(false)
+    }
 
-            // Also changes back after the minimal debounce
-            repository.setDreaming(false)
-            advanceTimeBy(55L)
-            assertThat(isDreamingNotDozing).isEqualTo(false)
-        }
+    @Test
+    fun isDreamingNotDozing_trueWhenNotDozingAndIsDreaming_afterDelay() = testScope.runTest {
+        val isDreamingNotDozing by collectLastValue(underTest.isDreamingNotDozing)
+        runCurrent()
+
+        repository.setDreaming(true)
+        repository.setDozeTransitionModel(
+            DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
+        )
+        // After some delay, still false
+        advanceTimeBy(300L)
+        assertThat(isDreamingNotDozing).isEqualTo(false)
+
+        // After more delay, is true
+        advanceTimeBy(300L)
+        assertThat(isDreamingNotDozing).isEqualTo(true)
+
+        // Also changes back after the minimal debounce
+        repository.setDreaming(false)
+        advanceTimeBy(55L)
+        assertThat(isDreamingNotDozing).isEqualTo(false)
+    }
 
     @Test
     @EnableSceneContainer
-    fun animationDozingTransitions() =
-        testScope.runTest {
-            val isAnimate by collectLastValue(underTest.animateDozingTransitions)
+    fun animationDozingTransitions() = testScope.runTest {
+        val isAnimate by collectLastValue(underTest.animateDozingTransitions)
 
-            underTest.setAnimateDozingTransitions(true)
-            runCurrent()
-            assertThat(isAnimate).isTrue()
+        underTest.setAnimateDozingTransitions(true)
+        runCurrent()
+        assertThat(isAnimate).isTrue()
 
-            underTest.setAnimateDozingTransitions(false)
-            runCurrent()
-            assertThat(isAnimate).isFalse()
+        underTest.setAnimateDozingTransitions(false)
+        runCurrent()
+        assertThat(isAnimate).isFalse()
 
-            underTest.setAnimateDozingTransitions(true)
-            transitionState.value =
-                ObservableTransitionState.Transition(
-                    fromScene = Scenes.Gone,
-                    toScene = Scenes.Lockscreen,
-                    currentScene = flowOf(Scenes.Lockscreen),
-                    progress = flowOf(0f),
-                    isInitiatedByUserInput = false,
-                    isUserInputOngoing = flowOf(false),
-                )
-            runCurrent()
-            assertThat(isAnimate).isFalse()
-        }
-
-    @Test
-    fun dozeAmount_updatedByAodTransitionWhenAodEnabled() =
-        testScope.runTest {
-            val dozeAmount by collectLastValue(underTest.dozeAmount)
-
-            keyguardRepository.setAodAvailable(true)
-
-            sendTransitionStep(TransitionStep(to = AOD, value = 0f, transitionState = STARTED))
-            assertThat(dozeAmount).isEqualTo(0f)
-
-            sendTransitionStep(TransitionStep(to = AOD, value = 0.5f, transitionState = RUNNING))
-            assertThat(dozeAmount).isEqualTo(0.5f)
-
-            sendTransitionStep(TransitionStep(to = AOD, value = 1f, transitionState = FINISHED))
-            assertThat(dozeAmount).isEqualTo(1f)
-
-            sendTransitionStep(TransitionStep(AOD, LOCKSCREEN, 0f, STARTED))
-            assertThat(dozeAmount).isEqualTo(1f)
-
-            sendTransitionStep(TransitionStep(AOD, LOCKSCREEN, 0.5f, RUNNING))
-            assertThat(dozeAmount).isEqualTo(0.5f)
-
-            sendTransitionStep(TransitionStep(AOD, LOCKSCREEN, 1f, FINISHED))
-            assertThat(dozeAmount).isEqualTo(0f)
-        }
+        underTest.setAnimateDozingTransitions(true)
+        transitionState.value =
+            ObservableTransitionState.Transition(
+                fromScene = Scenes.Gone,
+                toScene = Scenes.Lockscreen,
+                currentScene = flowOf(Scenes.Lockscreen),
+                progress = flowOf(0f),
+                isInitiatedByUserInput = false,
+                isUserInputOngoing = flowOf(false),
+            )
+        runCurrent()
+        assertThat(isAnimate).isFalse()
+    }
 
     @Test
-    fun dozeAmount_updatedByDozeTransitionWhenAodDisabled() =
-        testScope.runTest {
-            val dozeAmount by collectLastValue(underTest.dozeAmount)
+    fun dozeAmount_updatedByAodTransitionWhenAodEnabled() = testScope.runTest {
+        val dozeAmount by collectLastValue(underTest.dozeAmount)
 
-            keyguardRepository.setAodAvailable(false)
+        keyguardRepository.setAodAvailable(true)
 
-            sendTransitionStep(TransitionStep(to = DOZING, value = 0f, transitionState = STARTED))
-            assertThat(dozeAmount).isEqualTo(0f)
+        sendTransitionStep(TransitionStep(to = AOD, value = 0f, transitionState = STARTED))
+        assertThat(dozeAmount).isEqualTo(0f)
 
-            sendTransitionStep(TransitionStep(to = DOZING, value = 0.5f, transitionState = RUNNING))
-            assertThat(dozeAmount).isEqualTo(0.5f)
+        sendTransitionStep(TransitionStep(to = AOD, value = 0.5f, transitionState = RUNNING))
+        assertThat(dozeAmount).isEqualTo(0.5f)
 
-            sendTransitionStep(TransitionStep(to = DOZING, value = 1f, transitionState = FINISHED))
-            assertThat(dozeAmount).isEqualTo(1f)
+        sendTransitionStep(TransitionStep(to = AOD, value = 1f, transitionState = FINISHED))
+        assertThat(dozeAmount).isEqualTo(1f)
 
-            sendTransitionStep(TransitionStep(DOZING, LOCKSCREEN, 0f, STARTED))
-            assertThat(dozeAmount).isEqualTo(1f)
+        sendTransitionStep(TransitionStep(AOD, LOCKSCREEN, 0f, STARTED))
+        assertThat(dozeAmount).isEqualTo(1f)
 
-            sendTransitionStep(TransitionStep(DOZING, LOCKSCREEN, 0.5f, RUNNING))
-            assertThat(dozeAmount).isEqualTo(0.5f)
+        sendTransitionStep(TransitionStep(AOD, LOCKSCREEN, 0.5f, RUNNING))
+        assertThat(dozeAmount).isEqualTo(0.5f)
 
-            sendTransitionStep(TransitionStep(DOZING, LOCKSCREEN, 1f, FINISHED))
-            assertThat(dozeAmount).isEqualTo(0f)
-        }
-
-    @Test
-    fun primaryBouncerShowing_initialValueFalse() =
-        testScope.runTest {
-            val primaryBouncerShowing by collectLastValue(underTest.primaryBouncerShowing)
-            assertThat(primaryBouncerShowing).isFalse()
-        }
+        sendTransitionStep(TransitionStep(AOD, LOCKSCREEN, 1f, FINISHED))
+        assertThat(dozeAmount).isEqualTo(0f)
+    }
 
     @Test
-    fun primaryBouncerShowing_bouncerShow() =
-        testScope.runTest {
-            val primaryBouncerShowing by collectLastValue(underTest.primaryBouncerShowing)
-            bouncerRepository.setPrimaryShow(true)
-            kosmos.bouncerIsShowing()
-            runCurrent()
-            assertThat(primaryBouncerShowing).isTrue()
-        }
+    fun dozeAmount_updatedByDozeTransitionWhenAodDisabled() = testScope.runTest {
+        val dozeAmount by collectLastValue(underTest.dozeAmount)
+
+        keyguardRepository.setAodAvailable(false)
+
+        sendTransitionStep(TransitionStep(to = DOZING, value = 0f, transitionState = STARTED))
+        assertThat(dozeAmount).isEqualTo(0f)
+
+        sendTransitionStep(TransitionStep(to = DOZING, value = 0.5f, transitionState = RUNNING))
+        assertThat(dozeAmount).isEqualTo(0.5f)
+
+        sendTransitionStep(TransitionStep(to = DOZING, value = 1f, transitionState = FINISHED))
+        assertThat(dozeAmount).isEqualTo(1f)
+
+        sendTransitionStep(TransitionStep(DOZING, LOCKSCREEN, 0f, STARTED))
+        assertThat(dozeAmount).isEqualTo(1f)
+
+        sendTransitionStep(TransitionStep(DOZING, LOCKSCREEN, 0.5f, RUNNING))
+        assertThat(dozeAmount).isEqualTo(0.5f)
+
+        sendTransitionStep(TransitionStep(DOZING, LOCKSCREEN, 1f, FINISHED))
+        assertThat(dozeAmount).isEqualTo(0f)
+    }
 
     @Test
-    fun primaryBouncerShowing_bouncerShowingSoon() =
-        testScope.runTest {
-            val primaryBouncerShowing by collectLastValue(underTest.primaryBouncerShowing)
-            bouncerRepository.setPrimaryShowingSoon(true)
-            kosmos.bouncerIsShowing()
-            runCurrent()
-            assertThat(primaryBouncerShowing).isTrue()
-        }
+    fun primaryBouncerShowing_initialValueFalse() = testScope.runTest {
+        val primaryBouncerShowing by collectLastValue(underTest.primaryBouncerShowing)
+        assertThat(primaryBouncerShowing).isFalse()
+    }
+
+    @Test
+    fun primaryBouncerShowing_bouncerShow() = testScope.runTest {
+        val primaryBouncerShowing by collectLastValue(underTest.primaryBouncerShowing)
+        bouncerRepository.setPrimaryShow(true)
+        kosmos.bouncerIsShowing()
+        runCurrent()
+        assertThat(primaryBouncerShowing).isTrue()
+    }
+
+    @Test
+    fun primaryBouncerShowing_bouncerShowingSoon() = testScope.runTest {
+        val primaryBouncerShowing by collectLastValue(underTest.primaryBouncerShowing)
+        bouncerRepository.setPrimaryShowingSoon(true)
+        kosmos.bouncerIsShowing()
+        runCurrent()
+        assertThat(primaryBouncerShowing).isTrue()
+    }
 
     private suspend fun sendTransitionStep(step: TransitionStep) {
         keyguardTransitionRepository.sendTransitionStep(step)
