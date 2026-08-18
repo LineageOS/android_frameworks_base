@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.screencapture.record.smallscreen.domain.interactor
+package com.android.systemui.screencapture.record.domain.interactor
 
 import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
