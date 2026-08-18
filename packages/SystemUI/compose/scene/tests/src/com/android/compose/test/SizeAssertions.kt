@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.dp
 fun SemanticsNodeInteraction.assertSizeIsEqualTo(
     expectedWidth: Dp,
     expectedHeight: Dp = expectedWidth,
+    tolerance: Dp = defaultTolerance(),
 ): SemanticsNodeInteraction {
-    val tolerance = defaultTolerance()
     assertWidthIsEqualTo(expectedWidth, tolerance)
     assertHeightIsEqualTo(expectedHeight, tolerance)
     return this
@@ -37,8 +37,9 @@ fun SemanticsNodeInteraction.assertSizeIsEqualTo(
 fun SemanticsNodeInteraction.assertPositionInRootIsEqualTo(
     expectedLeft: Dp,
     expectedTop: Dp,
+    tolerance: Dp = defaultTolerance(),
 ): SemanticsNodeInteraction {
-    return androidxAssertPositionInRootIsEqualTo(expectedLeft, expectedTop, defaultTolerance())
+    return androidxAssertPositionInRootIsEqualTo(expectedLeft, expectedTop, tolerance)
 }
 
 private fun SemanticsNodeInteraction.defaultTolerance(): Dp {

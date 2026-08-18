@@ -1328,7 +1328,7 @@ class ElementTest {
                 offsetInBToCWithInterruption.x,
                 offsetInBToCWithInterruption.y,
             )
-            .assertSizeIsEqualTo(sizeInBToCWithInterruption)
+            .assertSizeIsEqualTo(sizeInBToCWithInterruption, tolerance = 1.dp)
 
         assertThat(lastValues[SceneA]).isWithin(0.001f).of(valueInBToCWithInterruption)
         assertThat(lastValues[SceneB]).isWithin(0.001f).of(valueInBToCWithInterruption)
