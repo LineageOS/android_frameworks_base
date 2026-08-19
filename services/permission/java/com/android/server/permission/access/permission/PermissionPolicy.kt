@@ -91,9 +91,10 @@ class PermissionPolicy : Policy() {
     }
 
     override fun MutateStateScope.onAppIdRemoved(appId: Int) {
-        newState.userStates.forEachIndexed { userStateIndex, _, userState ->
+        newState.permissionUserStates.forEachIndexed { userStateIndex, _, userState ->
             if (appId in userState.appIdPermissionFlags) {
-                newState.mutateUserStateAt(userStateIndex).mutateAppIdPermissionFlags() -= appId
+                newState.mutatePermissionUserStateAt(userStateIndex).mutateAppIdPermissionFlags() -=
+                    appId
                 // Skip notifying the change listeners since the app ID no longer exists.
             }
         }
@@ -193,7 +194,8 @@ class PermissionPolicy : Policy() {
         val androidPackage = packageState.androidPackage ?: return
         val appId = packageState.appId
         androidPackage.requestedPermissions.forEach { permissionName ->
-            val permission = newState.systemState.permissions[permissionName] ?: return@forEach
+            val permission =
+                newState.permissionSystemState.permissions[permissionName] ?: return@forEach
             if (!permission.isHardOrSoftRestricted) {
                 return@forEach
             }
@@ -284,7 +286,8 @@ class PermissionPolicy : Policy() {
         val androidPackage = packageState.androidPackage ?: return
         val appId = packageState.appId
         androidPackage.requestedPermissions.forEach { permissionName ->
-            val permission = newState.systemState.permissions[permissionName] ?: return@forEach
+            val permission =
+                newState.permissionSystemState.permissions[permissionName] ?: return@forEach
             if (!permission.isRuntime || permission.isRemoved) {
                 return@forEach
             }
@@ -337,7 +340,7 @@ class PermissionPolicy : Policy() {
             if (!canAdoptPermissions(packageName, originalPackageName)) {
                 return@forEachIndexed
             }
-            newState.systemState.permissions.forEachIndexed permissions@{
+            newState.permissionSystemState.permissions.forEachIndexed permissions@{
                 permissionIndex,
                 permissionName,
                 oldPermission ->
@@ -361,7 +364,7 @@ class PermissionPolicy : Policy() {
                         appId = 0,
                     )
                 newState
-                    .mutateSystemState()
+                    .mutatePermissionSystemState()
                     .mutatePermissions()
                     .putAt(permissionIndex, newPermission)
                 changedPermissionNames += permissionName
@@ -415,7 +418,8 @@ class PermissionPolicy : Policy() {
                 )!!
             // TODO: Clear permission state on group take-over?
             val permissionGroupName = newPermissionGroup.name
-            val oldPermissionGroup = newState.systemState.permissionGroups[permissionGroupName]
+            val oldPermissionGroup =
+                newState.permissionSystemState.permissionGroups[permissionGroupName]
             if (
                 oldPermissionGroup != null &&
                     newPermissionGroup.packageName != oldPermissionGroup.packageName
@@ -451,7 +455,7 @@ class PermissionPolicy : Policy() {
                         " declared in another package $oldPackageName",
                 )
             }
-            newState.mutateSystemState().mutatePermissionGroups()[permissionGroupName] =
+            newState.mutatePermissionSystemState().mutatePermissionGroups()[permissionGroupName] =
                 newPermissionGroup
         }
     }
@@ -476,9 +480,9 @@ class PermissionPolicy : Policy() {
             val permissionName = newPermissionInfo.name
             val oldPermission =
                 if (parsedPermission.isTree) {
-                    newState.systemState.permissionTrees[permissionName]
+                    newState.permissionSystemState.permissionTrees[permissionName]
                 } else {
-                    newState.systemState.permissions[permissionName]
+                    newState.permissionSystemState.permissions[permissionName]
                 }
 
             // Different from the old implementation, which may add an (incomplete) signature
@@ -596,9 +600,11 @@ class PermissionPolicy : Policy() {
                 )
 
             if (parsedPermission.isTree) {
-                newState.mutateSystemState().mutatePermissionTrees()[permissionName] = newPermission
+                newState.mutatePermissionSystemState().mutatePermissionTrees()[permissionName] =
+                    newPermission
             } else {
-                newState.mutateSystemState().mutatePermissions()[permissionName] = newPermission
+                newState.mutatePermissionSystemState().mutatePermissions()[permissionName] =
+                    newPermission
                 val isPermissionChanged =
                     oldPermission == null ||
                         newPackageName != oldPermission.packageName ||
@@ -630,7 +636,7 @@ class PermissionPolicy : Policy() {
             newState.externalState.disabledSystemPackageStates[packageName]?.androidPackage
         // Unlike in the previous implementation, we now also retain permission trees defined by
         // disabled system packages for consistency with permissions.
-        newState.systemState.permissionTrees.forEachReversedIndexed {
+        newState.permissionSystemState.permissionTrees.forEachReversedIndexed {
             permissionTreeIndex,
             permissionTreeName,
             permissionTree ->
@@ -644,17 +650,20 @@ class PermissionPolicy : Policy() {
                         it.isTree && it.name == permissionTreeName
                     } != true)
             ) {
-                newState.mutateSystemState().mutatePermissionTrees().removeAt(permissionTreeIndex)
+                newState
+                    .mutatePermissionSystemState()
+                    .mutatePermissionTrees()
+                    .removeAt(permissionTreeIndex)
             }
         }
 
-        newState.systemState.permissions.forEachReversedIndexed {
+        newState.permissionSystemState.permissions.forEachReversedIndexed {
             permissionIndex,
             permissionName,
             permission ->
             val updatedPermission = updatePermissionIfDynamic(permission)
             newState
-                .mutateSystemState()
+                .mutatePermissionSystemState()
                 .mutatePermissions()
                 .putAt(permissionIndex, updatedPermission)
             if (
@@ -677,7 +686,7 @@ class PermissionPolicy : Policy() {
                         setPermissionFlags(appId, userId, permissionName, 0)
                     }
                 }
-                newState.mutateSystemState().mutatePermissions().removeAt(permissionIndex)
+                newState.mutatePermissionSystemState().mutatePermissions().removeAt(permissionIndex)
                 changedPermissionNames += permissionName
             }
         }
@@ -711,7 +720,7 @@ class PermissionPolicy : Policy() {
             // the previous implementation.
             requestedPermissions += it.androidPackage!!.requestedPermissions
         }
-        newState.userStates.forEachIndexed { _, userId, userState ->
+        newState.permissionUserStates.forEachIndexed { _, userId, userState ->
             userState.appIdPermissionFlags[appId]?.forEachReversedIndexed { _, permissionName, _ ->
                 if (permissionName !in requestedPermissions) {
                     setPermissionFlags(appId, userId, permissionName, 0)
@@ -770,7 +779,7 @@ class PermissionPolicy : Policy() {
         val shouldRevokeStorageAndMediaPermissions =
             isNewlyRequestingLegacyExternalStorage || isTargetSdkVersionDowngraded
         if (shouldRevokeStorageAndMediaPermissions) {
-            newState.userStates.forEachIndexed { _, userId, userState ->
+            newState.permissionUserStates.forEachIndexed { _, userId, userState ->
                 userState.appIdPermissionFlags[appId]?.forEachReversedIndexed {
                     _,
                     permissionName,
@@ -820,7 +829,7 @@ class PermissionPolicy : Policy() {
             }
 
         // Walk the list of user IDs and revoke states as needed.
-        newState.userStates.forEachIndexed { _, userId, _ ->
+        newState.permissionUserStates.forEachIndexed { _, userId, _ ->
             // First sync BODY_SENSORS and READ_HEART_RATE, if required.
             var isBodySensorsGranted =
                 isRuntimePermissionGranted(appId, userId, Manifest.permission.BODY_SENSORS)
@@ -890,9 +899,9 @@ class PermissionPolicy : Policy() {
     }
 
     private fun MutateStateScope.clearNearbyDevicesPermissionsUserFlagsOnPackageUpdate(appId: Int) =
-        newState.userStates.forEachIndexed { _, userId, userState ->
+        newState.permissionUserStates.forEachIndexed { _, userId, userState ->
             val oldPermissionFlags =
-                oldState.userStates[userId]
+                oldState.permissionUserStates[userId]
                     ?.appIdPermissionFlags[appId]
                     ?.get(Manifest.permission.ACCESS_LOCAL_NETWORK) ?: 0
             if (oldPermissionFlags.hasBits(PermissionFlags.IMPLICIT)) {
@@ -930,7 +939,7 @@ class PermissionPolicy : Policy() {
         if (!onlyForLocationButton) {
             return
         }
-        newState.userStates.forEachIndexed { _, userId, _ ->
+        newState.permissionUserStates.forEachIndexed { _, userId, _ ->
             if (
                 isRuntimePermissionGranted(appId, userId, Manifest.permission.ACCESS_FINE_LOCATION)
             ) {
@@ -1063,7 +1072,7 @@ class PermissionPolicy : Policy() {
             return
         }
 
-        val permission = newState.systemState.permissions[permissionName]
+        val permission = newState.permissionSystemState.permissions[permissionName]
         val oldFlags = getPermissionFlags(appId, userId, permissionName)
         if (permission == null) {
             if (oldFlags == 0) {
@@ -1223,7 +1232,7 @@ class PermissionPolicy : Policy() {
                 val isAnySourcePermissionNonRuntime =
                     sourcePermissions?.anyIndexed { _, sourcePermissionName ->
                         val sourcePermission =
-                            newState.systemState.permissions[sourcePermissionName]
+                            newState.permissionSystemState.permissions[sourcePermissionName]
                         checkNotNull(sourcePermission) {
                             "Unknown source permission $sourcePermissionName in split permissions"
                         }
@@ -1375,7 +1384,8 @@ class PermissionPolicy : Policy() {
             implicitPermissions += it.androidPackage!!.implicitPermissions
         }
         implicitPermissions.forEachIndexed implicitPermissions@{ _, implicitPermissionName ->
-            val implicitPermission = newState.systemState.permissions[implicitPermissionName]
+            val implicitPermission =
+                newState.permissionSystemState.permissions[implicitPermissionName]
             checkNotNull(implicitPermission) {
                 "Unknown implicit permission $implicitPermissionName in split permissions"
             }
@@ -1393,7 +1403,8 @@ class PermissionPolicy : Policy() {
                     ?: return@implicitPermissions
             var newFlags = getPermissionFlags(appId, userId, implicitPermissionName)
             sourcePermissions.forEachIndexed sourcePermissions@{ _, sourcePermissionName ->
-                val sourcePermission = newState.systemState.permissions[sourcePermissionName]
+                val sourcePermission =
+                    newState.permissionSystemState.permissions[sourcePermissionName]
                 checkNotNull(sourcePermission) {
                     "Unknown source permission $sourcePermissionName in split permissions"
                 }
@@ -1955,27 +1966,30 @@ class PermissionPolicy : Policy() {
         }
     }
 
-    override fun BinaryXmlPullParser.parseSystemState(state: MutableAccessState) {
-        with(persistence) { this@parseSystemState.parseSystemState(state) }
+    override fun BinaryXmlPullParser.parsePermissionSystemState(state: MutableAccessState) {
+        with(persistence) { this@parsePermissionSystemState.parseSystemState(state) }
     }
 
-    override fun BinaryXmlSerializer.serializeSystemState(state: AccessState) {
-        with(persistence) { this@serializeSystemState.serializeSystemState(state) }
+    override fun BinaryXmlSerializer.serializePermissionSystemState(state: AccessState) {
+        with(persistence) { this@serializePermissionSystemState.serializeSystemState(state) }
     }
 
-    override fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
-        with(persistence) { this@parseUserState.parseUserState(state, userId) }
+    override fun BinaryXmlPullParser.parsePermissionUserState(
+        state: MutableAccessState,
+        userId: Int,
+    ) {
+        with(persistence) { this@parsePermissionUserState.parseUserState(state, userId) }
     }
 
-    override fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
-        with(persistence) { this@serializeUserState.serializeUserState(state, userId) }
+    override fun BinaryXmlSerializer.serializePermissionUserState(state: AccessState, userId: Int) {
+        with(persistence) { this@serializePermissionUserState.serializeUserState(state, userId) }
     }
 
     fun GetStateScope.getPermissionTrees(): IndexedMap<String, Permission> =
-        state.systemState.permissionTrees
+        state.permissionSystemState.permissionTrees
 
     fun GetStateScope.findPermissionTree(permissionName: String): Permission? =
-        state.systemState.permissionTrees.firstNotNullOfOrNullIndexed {
+        state.permissionSystemState.permissionTrees.firstNotNullOfOrNullIndexed {
             _,
             permissionTreeName,
             permissionTree ->
@@ -1991,31 +2005,32 @@ class PermissionPolicy : Policy() {
         }
 
     fun MutateStateScope.addPermissionTree(permission: Permission) {
-        newState.mutateSystemState().mutatePermissionTrees()[permission.name] = permission
+        newState.mutatePermissionSystemState().mutatePermissionTrees()[permission.name] = permission
     }
 
     /** returns all permission group definitions available in the system */
     fun GetStateScope.getPermissionGroups(): IndexedMap<String, PermissionGroupInfo> =
-        state.systemState.permissionGroups
+        state.permissionSystemState.permissionGroups
 
     /** returns all permission definitions available in the system */
     fun GetStateScope.getPermissions(): IndexedMap<String, Permission> =
-        state.systemState.permissions
+        state.permissionSystemState.permissions
 
     fun MutateStateScope.addPermission(
         permission: Permission,
         isSynchronousWrite: Boolean = false,
     ) {
         val writeMode = if (isSynchronousWrite) WriteMode.SYNCHRONOUS else WriteMode.ASYNCHRONOUS
-        newState.mutateSystemState(writeMode).mutatePermissions()[permission.name] = permission
+        newState.mutatePermissionSystemState(writeMode).mutatePermissions()[permission.name] =
+            permission
     }
 
     fun MutateStateScope.removePermission(permission: Permission) {
-        newState.mutateSystemState().mutatePermissions() -= permission.name
+        newState.mutatePermissionSystemState().mutatePermissions() -= permission.name
     }
 
     fun GetStateScope.getUidPermissionFlags(appId: Int, userId: Int): IndexedMap<String, Int>? =
-        state.userStates[userId]?.appIdPermissionFlags?.get(appId)
+        state.permissionUserStates[userId]?.appIdPermissionFlags?.get(appId)
 
     fun GetStateScope.getPermissionFlags(appId: Int, userId: Int, permissionName: String): Int =
         getPermissionFlags(state, appId, userId, permissionName)
@@ -2032,10 +2047,13 @@ class PermissionPolicy : Policy() {
         userId: Int,
         permissionName: String,
     ): Int =
-        state.userStates[userId]?.appIdPermissionFlags?.get(appId).getWithDefault(permissionName, 0)
+        state.permissionUserStates[userId]
+            ?.appIdPermissionFlags
+            ?.get(appId)
+            .getWithDefault(permissionName, 0)
 
     fun GetStateScope.getAllPermissionFlags(appId: Int, userId: Int): IndexedMap<String, Int>? =
-        state.userStates[userId]?.appIdPermissionFlags?.get(appId)
+        state.permissionUserStates[userId]?.appIdPermissionFlags?.get(appId)
 
     fun MutateStateScope.setPermissionFlags(
         appId: Int,
@@ -2052,7 +2070,7 @@ class PermissionPolicy : Policy() {
         flagMask: Int,
         flagValues: Int,
     ): Boolean {
-        if (userId !in newState.userStates) {
+        if (userId !in newState.permissionUserStates) {
             // Despite that we check UserManagerInternal.exists() in PermissionService, we may still
             // sometimes get race conditions between that check and the actual mutateState() call.
             // This should rarely happen but at least we should not crash.
@@ -2060,14 +2078,15 @@ class PermissionPolicy : Policy() {
             return false
         }
         val oldFlags =
-            newState.userStates[userId]!!
+            newState.permissionUserStates[userId]!!
                 .appIdPermissionFlags[appId]
                 .getWithDefault(permissionName, 0)
         val newFlags = (oldFlags andInv flagMask) or (flagValues and flagMask)
         if (oldFlags == newFlags) {
             return false
         }
-        val appIdPermissionFlags = newState.mutateUserState(userId)!!.mutateAppIdPermissionFlags()
+        val appIdPermissionFlags =
+            newState.mutatePermissionUserState(userId)!!.mutateAppIdPermissionFlags()
         val permissionFlags = appIdPermissionFlags.mutateOrPut(appId) { MutableIndexedMap() }
         permissionFlags.putWithDefault(permissionName, newFlags, 0)
         if (permissionFlags.isEmpty()) {
@@ -2091,15 +2110,15 @@ class PermissionPolicy : Policy() {
         }
     }
 
-    override fun migrateSystemState(state: MutableAccessState) {
-        migration.migrateSystemState(state)
+    override fun migratePermissionSystemState(state: MutableAccessState) {
+        migration.migratePermissionSystemState(state)
     }
 
-    override fun migrateUserState(state: MutableAccessState, userId: Int) {
-        migration.migrateUserState(state, userId)
+    override fun migratePermissionUserState(state: MutableAccessState, userId: Int) {
+        migration.migratePermissionUserState(state, userId)
     }
 
-    override fun MutateStateScope.upgradePackageState(
+    override fun MutateStateScope.upgradePermissionPackageState(
         packageState: PackageState,
         userId: Int,
         version: Int,

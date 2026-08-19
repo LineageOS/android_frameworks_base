@@ -476,7 +476,7 @@ class PermissionUpgrade(private val policy: PermissionPolicy) {
             "Granting runtime permission for package: ${packageState.packageName}, " +
                 "permission: $permissionName, userId: $userId",
         )
-        val permission = newState.systemState.permissions[permissionName]!!
+        val permission = newState.permissionSystemState.permissions[permissionName]!!
         if (packageState.getUserStateOrDefault(userId).isInstantApp && !permission.isInstant) {
             return
         }

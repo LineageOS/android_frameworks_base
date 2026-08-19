@@ -58,7 +58,7 @@ class PermissionPersistence {
         state: MutableAccessState,
         isPermissionTree: Boolean,
     ) {
-        val systemState = state.mutateSystemState(WriteMode.NONE)
+        val systemState = state.mutatePermissionSystemState(WriteMode.NONE)
         val permissions =
             if (isPermissionTree) {
                 systemState.mutatePermissionTrees()
@@ -119,7 +119,7 @@ class PermissionPersistence {
     }
 
     fun BinaryXmlSerializer.serializeSystemState(state: AccessState) {
-        val systemState = state.systemState
+        val systemState = state.permissionSystemState
         serializePermissions(TAG_PERMISSION_TREES, systemState.permissionTrees)
         serializePermissions(TAG_PERMISSIONS, systemState.permissions)
     }
@@ -154,7 +154,7 @@ class PermissionPersistence {
     }
 
     private fun BinaryXmlPullParser.parseAppIdPermissions(state: MutableAccessState, userId: Int) {
-        val userState = state.mutateUserState(userId, WriteMode.NONE)!!
+        val userState = state.mutatePermissionUserState(userId, WriteMode.NONE)!!
         val appIdPermissionFlags = userState.mutateAppIdPermissionFlags()
         forEachTag {
             when (tagName) {
@@ -192,7 +192,7 @@ class PermissionPersistence {
     }
 
     fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
-        serializeAppIdPermissions(state.userStates[userId]!!.appIdPermissionFlags)
+        serializeAppIdPermissions(state.permissionUserStates[userId]!!.appIdPermissionFlags)
     }
 
     private fun BinaryXmlSerializer.serializeAppIdPermissions(

@@ -1074,7 +1074,9 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
             )
         }
 
-        mutateState { with(permissionPolicy) { upgradePackageState(packageState, USER_ID_0, 18) } }
+        mutateState {
+            with(permissionPolicy) { upgradePermissionPackageState(packageState, USER_ID_0, 18) }
+        }
 
         NEARBY_DEVICES_PERMISSIONS.forEachIndexed { _, permissionName ->
             val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, permissionName)
@@ -1155,7 +1157,7 @@ class PermissionPolicyPermissionStatesTest : BasePermissionPolicyTest() {
 
         mutateState {
             addPackageState(newPackageState, newState)
-            with(permissionPolicy) { upgradePackageState(newPackageState, USER_ID_0, 18) }
+            with(permissionPolicy) { upgradePermissionPackageState(newPackageState, USER_ID_0, 18) }
         }
 
         val actualFlags =

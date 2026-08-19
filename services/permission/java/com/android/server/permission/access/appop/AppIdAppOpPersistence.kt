@@ -43,7 +43,7 @@ class AppIdAppOpPersistence : BaseAppOpPersistence() {
     }
 
     private fun BinaryXmlPullParser.parseAppIdAppOps(state: MutableAccessState, userId: Int) {
-        val userState = state.mutateUserState(userId, WriteMode.NONE)!!
+        val userState = state.mutatePermissionUserState(userId, WriteMode.NONE)!!
         val appIdAppOpModes = userState.mutateAppIdAppOpModes()
         forEachTag {
             when (tagName) {
@@ -72,7 +72,7 @@ class AppIdAppOpPersistence : BaseAppOpPersistence() {
     }
 
     override fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
-        serializeAppIdAppOps(state.userStates[userId]!!.appIdAppOpModes)
+        serializeAppIdAppOps(state.permissionUserStates[userId]!!.appIdAppOpModes)
     }
 
     private fun BinaryXmlSerializer.serializeAppIdAppOps(appIdAppOpModes: AppIdAppOpModes) {

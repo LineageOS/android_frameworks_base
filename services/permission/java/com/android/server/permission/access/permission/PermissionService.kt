@@ -2261,7 +2261,7 @@ class PermissionService(private val service: AccessCheckingService) :
         val appIds = MutableIndexedSet<Int>()
 
         val packageStates = packageManagerLocal.withUnfilteredSnapshot().use { it.packageStates }
-        state.userStates.forEachIndexed { _, _, userState ->
+        state.permissionUserStates.forEachIndexed { _, _, userState ->
             userState.appIdPermissionFlags.forEachIndexed { _, appId, _ -> appIds.add(appId) }
             userState.appIdAppOpModes.forEachIndexed { _, appId, _ -> appIds.add(appId) }
             userState.packageVersions.forEachIndexed packageVersions@{ _, packageName, _ ->
@@ -2294,7 +2294,7 @@ class PermissionService(private val service: AccessCheckingService) :
     private fun IndentingPrintWriter.dumpSystemState(state: AccessState) {
         println("Permissions:")
         withIndent {
-            state.systemState.permissions.forEachIndexed { _, _, permission ->
+            state.permissionSystemState.permissions.forEachIndexed { _, _, permission ->
                 val protectionLevel = PermissionInfo.protectionToString(permission.protectionLevel)
                 println(
                     "${permission.name}: " +
@@ -2310,14 +2310,14 @@ class PermissionService(private val service: AccessCheckingService) :
 
         println("Permission groups:")
         withIndent {
-            state.systemState.permissionGroups.forEachIndexed { _, _, permissionGroup ->
+            state.permissionSystemState.permissionGroups.forEachIndexed { _, _, permissionGroup ->
                 println("${permissionGroup.name}: " + "packageName=${permissionGroup.packageName}")
             }
         }
 
         println("Permission trees:")
         withIndent {
-            state.systemState.permissionTrees.forEachIndexed { _, _, permissionTree ->
+            state.permissionSystemState.permissionTrees.forEachIndexed { _, _, permissionTree ->
                 println(
                     "${permissionTree.name}: " +
                         "packageName=${permissionTree.packageName}, " +
@@ -2334,7 +2334,7 @@ class PermissionService(private val service: AccessCheckingService) :
     ) {
         println("App ID: $appId")
         withIndent {
-            state.userStates.forEachIndexed { _, userId, userState ->
+            state.permissionUserStates.forEachIndexed { _, userId, userState ->
                 println("User: $userId")
                 withIndent {
                     println("Permissions:")
@@ -2480,12 +2480,12 @@ class PermissionService(private val service: AccessCheckingService) :
     override fun writeLegacyPermissionStateTEMP() {}
 
     override fun getDefaultPermissionGrantFingerprint(userId: Int): String? = service.getState {
-        state.userStates[userId]!!.defaultPermissionGrantFingerprint
+        state.permissionUserStates[userId]!!.pregrantFingerprint
     }
 
     override fun setDefaultPermissionGrantFingerprint(fingerprint: String, userId: Int) {
         service.mutateState {
-            newState.mutateUserState(userId)!!.setDefaultPermissionGrantFingerprint(fingerprint)
+            newState.mutatePermissionUserState(userId)!!.setPregrantFingerprint(fingerprint)
         }
     }
 
@@ -2660,7 +2660,7 @@ class PermissionService(private val service: AccessCheckingService) :
 
     private fun getBpfMapUidsPermissionBits(permissionNames: List<String>) = service.getState {
         SparseIntArray().apply {
-            state.userStates.forEachIndexed { _, userId, _ ->
+            state.permissionUserStates.forEachIndexed { _, userId, _ ->
                 getBpfMapUidsPermissionBitsForUser(userId, permissionNames, true, this)
             }
         }
@@ -2682,7 +2682,8 @@ class PermissionService(private val service: AccessCheckingService) :
     ): SparseIntArray = service.getState {
         val appIds = MutableIntSet()
         if (includeAppUids) {
-            state.userStates[userId]!!.appIdPermissionFlags.forEachIndexed { _, appId, _ ->
+            state.permissionUserStates[userId]!!.appIdPermissionFlags.forEachIndexed { _, appId, _
+                ->
                 appIds += appId
             }
         }
@@ -2751,7 +2752,7 @@ class PermissionService(private val service: AccessCheckingService) :
         permissionName: String,
     ): Boolean {
         if (isInstantApp) {
-            val permission = state.systemState.permissions[permissionName] ?: return false
+            val permission = state.permissionSystemState.permissions[permissionName] ?: return false
             if (!permission.isInstant) {
                 return false
             }
