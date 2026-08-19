@@ -455,6 +455,31 @@ int Tree::draw(Canvas* outCanvas, SkColorFilter* colorFilter, const SkRect& boun
 }
 
 void Tree::drawStaging(Canvas* outCanvas) {
+    if (!mStagingProperties.allowCaching()) {
+        SkCanvas* canvas = outCanvas->asSkCanvas();
+        if (!canvas) {
+            return;
+        }
+        if (mStagingProperties.getViewportWidth() <= 0 ||
+            mStagingProperties.getViewportHeight() <= 0) {
+            return;
+        }
+        const SkRect& bounds = mStagingProperties.getBounds();
+        Paint skp;
+        getPaintFor(&skp, mStagingProperties);
+        SkPaint paint = skp.toSkPaint();
+        int count = canvas->save();
+        if (paint.getAlpha() < 255 || paint.getColorFilter() != nullptr) {
+            canvas->saveLayer(bounds, &paint);
+        }
+        float scaleX = bounds.width() / mStagingProperties.getViewportWidth();
+        float scaleY = bounds.height() / mStagingProperties.getViewportHeight();
+        canvas->scale(scaleX, scaleY);
+        mRootNode->draw(canvas, true);
+        canvas->restoreToCount(count);
+        return;
+    }
+
     bool redrawNeeded = allocateBitmapIfNeeded(mStagingCache, mStagingProperties.getScaledWidth(),
                                                mStagingProperties.getScaledHeight());
     // draw bitmap cache
@@ -498,6 +523,24 @@ Bitmap& Tree::getBitmapUpdateIfDirty() {
 void Tree::draw(SkCanvas* canvas, const SkRect& bounds, const SkPaint& inPaint) {
     if (canvas->quickReject(bounds)) {
         // The RenderNode is on screen, but the AVD is not.
+        return;
+    }
+
+    if (!mProperties.allowCaching()) {
+        if (mProperties.getViewportWidth() <= 0 || mProperties.getViewportHeight() <= 0) {
+            return;
+        }
+        SkPaint paint = inPaint;
+        paint.setAlpha(mProperties.getRootAlpha() * 255);
+        int count = canvas->save();
+        if (paint.getAlpha() < 255 || paint.getColorFilter() != nullptr) {
+            canvas->saveLayer(bounds, &paint);
+        }
+        float scaleX = bounds.width() / mProperties.getViewportWidth();
+        float scaleY = bounds.height() / mProperties.getViewportHeight();
+        canvas->scale(scaleX, scaleY);
+        mRootNode->draw(canvas, false);
+        canvas->restoreToCount(count);
         return;
     }
 

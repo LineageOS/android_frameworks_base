@@ -163,10 +163,10 @@ public:
     virtual void drawLayer(uirenderer::DeferredLayerUpdater* layerHandle) override;
     virtual void drawRenderNode(uirenderer::RenderNode* renderNode) override;
     virtual void drawPicture(const SkPicture& picture) override;
+    virtual SkCanvas* asSkCanvas() override { return mCanvas; }
 
 protected:
     SkiaCanvas();
-    SkCanvas* asSkCanvas() { return mCanvas; }
     void reset(SkCanvas* skiaCanvas);
     void drawDrawable(SkDrawable* drawable) { mCanvas->drawDrawable(drawable); }
 
