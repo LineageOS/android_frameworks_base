@@ -144,6 +144,10 @@ class FullscreenHeaderViewHolder(
     private var lastHeaderState: HeaderState? = null
 
     init {
+        if (Flags.enableNoDropCursorOnFullscreenCaptionDrag()) {
+            captionView.setGestureInterceptor(gestureInterceptor)
+        }
+
         rootView.setHoverChangeListener {
             windowDecorationActions.onCaptionHoveredChanged(currentTaskInfo.taskId)
         }

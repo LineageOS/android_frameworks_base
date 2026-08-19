@@ -17,6 +17,8 @@
 package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.Region
 import android.hardware.display.DisplayManager
@@ -26,16 +28,24 @@ import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.Display.DEFAULT_DISPLAY
+import android.view.InputDevice
+import android.view.InsetsState
 import android.view.MotionEvent
+import android.view.PointerIcon
+import android.view.ViewConfiguration
+import android.window.DisplayAreaInfo
 import androidx.test.filters.SmallTest
+import com.android.testing.wm.util.MockToken
 import com.android.window.flags.Flags
 import com.android.wm.shell.R
+import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestHandler
 import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.MultiDisplayTestUtil.TestDisplay.DISPLAY_0
 import com.android.wm.shell.desktopmode.DesktopTasksController
+import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
@@ -56,6 +66,7 @@ import com.android.wm.shell.windowdecor.common.WindowDecorationGestureExclusionT
 import com.android.wm.shell.windowdecor.dragresize.FixedAspectRatioTaskPositionerDecorator
 import com.android.wm.shell.windowdecor.dragresize.ResizeTaskPositioner
 import com.google.common.truth.Truth.assertThat
+import java.util.Optional
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +77,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -97,6 +109,7 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
         mock<WindowDecorationGestureExclusionTracker>()
     private val mockCaptionVisibilityHelper = mock<CaptionVisibilityHelper>()
     private val mockPinnedLayerController = mock<PinnedLayerController>()
+    private val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
 
     private val testDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
     private val testHandler = TestHandler(Looper.getMainLooper())
@@ -121,6 +134,7 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
         whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(display)
         whenever(mockDisplayController.getDisplayLayout(DEFAULT_DISPLAY)).thenReturn(displayLayout)
         whenever(mockDisplayController.getDisplayContext(DEFAULT_DISPLAY)).thenReturn(context)
+        whenever(mockDisplayController.getInsetsState(any())).thenReturn(InsetsState())
         whenever(mockWindowDecorationExclusionTracker.getExclusionRegion(DEFAULT_DISPLAY))
             .thenReturn(defaultDisplayExclusionRegion)
         whenever(mockCaptionVisibilityHelper.shouldCreateCaption(any(), eq(false))).thenReturn(true)
@@ -136,6 +150,10 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
                 desktopState,
                 desktopConfig,
             )
+        desktopState.canEnterDesktopMode = true
+        val tda = DisplayAreaInfo(MockToken().token(), DEFAULT_DISPLAY, 0)
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(any())).thenReturn(tda)
     }
 
     @After
@@ -214,215 +232,271 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
     /** Verifies that an app header drag gesture invokes onDragPositioningEnd. */
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR)
-    fun testAppHeaderDrag_invokesDragPositioningEndCallback() =
-        testScope.runTest {
-            val taskInfo = createAppHeaderTask(TASK_BOUNDS)
+    fun testAppHeaderDrag_invokesDragPositioningEndCallback() = testScope.runTest {
+        val taskInfo = createAppHeaderTask(TASK_BOUNDS)
 
-            // Initially, the task is in full immersive mode, so drag is NOT allowed
-            val mockDesktopRepository = mock<DesktopRepository>()
-            val mockUserRepositories = mock<DesktopUserRepositories>()
-            whenever(mockUserRepositories.getProfile(any())).thenReturn(mockDesktopRepository)
-            whenever(mockUserRepositories.current).thenReturn(mockDesktopRepository)
-            userRepositories = mockUserRepositories
+        // Initially, the task is in full immersive mode, so drag is NOT allowed
+        val mockDesktopRepository = mock<DesktopRepository>()
+        val mockUserRepositories = mock<DesktopUserRepositories>()
+        whenever(mockUserRepositories.getProfile(any())).thenReturn(mockDesktopRepository)
+        whenever(mockUserRepositories.current).thenReturn(mockDesktopRepository)
+        userRepositories = mockUserRepositories
 
-            // Set to false initially to avoid NPE in relayout during setup
-            whenever(mockDesktopRepository.isTaskInFullImmersiveState(taskInfo.taskId))
-                .thenReturn(false)
+        // Set to false initially to avoid NPE in relayout during setup
+        whenever(mockDesktopRepository.isTaskInFullImmersiveState(taskInfo.taskId))
+            .thenReturn(false)
 
-            val decor = setUpWindowDecoration(taskInfo)
+        val decor = setUpWindowDecoration(taskInfo)
 
-            val positioner =
-                ResizeTaskPositioner(
-                    decor.wrapped,
-                    mockDisplayController,
-                    mock(),
-                    mock(),
-                    mock(),
-                    testHandler,
-                    mockDesktopTasksController,
-                    userRepositories,
-                    mock(),
-                )
-            val decoratedPositioner =
-                FixedAspectRatioTaskPositionerDecorator(decor.wrapped, positioner)
+        val positioner =
+            ResizeTaskPositioner(
+                decor.wrapped,
+                mockDisplayController,
+                mock(),
+                mock(),
+                mock(),
+                testHandler,
+                mockDesktopTasksController,
+                userRepositories,
+                mock(),
+            )
+        val decoratedPositioner = FixedAspectRatioTaskPositionerDecorator(decor.wrapped, positioner)
 
-            val touchEventListener =
-                DesktopModeTouchEventListener(
-                    context,
-                    taskInfo,
-                    decoratedPositioner,
-                    { taskId: Int -> windowDecorations[taskId] },
-                    mockDesktopTasksController,
-                    mockTaskOperations,
-                    mock(),
-                    mockWindowDecorationActions,
-                    userRepositories,
-                    mockWindowDecorationExclusionTracker,
-                    testInputPilferer,
-                    mock(),
-                    mock(),
-                    mock(),
-                    { mock() },
-                    mock(),
-                    mock(),
-                    mockPinnedLayerController,
-                )
+        val touchEventListener =
+            DesktopModeTouchEventListener(
+                context,
+                taskInfo,
+                decoratedPositioner,
+                { taskId: Int -> windowDecorations[taskId] },
+                mockDesktopTasksController,
+                mockTaskOperations,
+                mock(),
+                mockWindowDecorationActions,
+                userRepositories,
+                mockWindowDecorationExclusionTracker,
+                testInputPilferer,
+                mock(),
+                mock(),
+                mock(),
+                { mock() },
+                mock(),
+                mock(),
+                mockPinnedLayerController,
+            )
 
-            val appHeader =
-                assertNotNull(
-                    decor.findViewById(R.id.desktop_mode_caption),
-                    "Expected decoration to have an app header view",
-                )
-            val x = TASK_BOUNDS.left + 50f
-            val y = TASK_BOUNDS.top + (APP_HEADER_HEIGHT / 2f)
+        val appHeader =
+            assertNotNull(
+                decor.findViewById(R.id.desktop_mode_caption),
+                "Expected decoration to have an app header view",
+            )
+        val x = TASK_BOUNDS.left + 50f
+        val y = TASK_BOUNDS.top + (APP_HEADER_HEIGHT / 2f)
 
-            // Send ACTION_DOWN.
-            // Because dragAllowed is false (in immersive mode), onDragPositioningStart is NOT
-            // called,
-            // but the touch event returns true so the DragDetector tracks it.
-            val startTime = SystemClock.uptimeMillis()
-            val downEvent =
-                MotionEvent.obtain(
-                    /* downTime = */ startTime,
-                    /* eventTime = */ startTime,
-                    /* action = */ MotionEvent.ACTION_DOWN,
-                    /* x = */ x,
-                    /* y = */ y,
-                    /* metaState = */ 0,
-                )
-            touchEventListener.onTouch(appHeader, downEvent)
+        // Send ACTION_DOWN.
+        // Because dragAllowed is false (in immersive mode), onDragPositioningStart is NOT
+        // called,
+        // but the touch event returns true so the DragDetector tracks it.
+        val startTime = SystemClock.uptimeMillis()
+        val downEvent =
+            MotionEvent.obtain(
+                /* downTime = */ startTime,
+                /* eventTime = */ startTime,
+                /* action = */ MotionEvent.ACTION_DOWN,
+                /* x = */ x,
+                /* y = */ y,
+                /* metaState = */ 0,
+            )
+        touchEventListener.onTouch(appHeader, downEvent)
 
-            val moveEvent =
-                MotionEvent.obtain(
-                    /* downTime = */ startTime,
-                    /* eventTime = */ startTime + 100,
-                    /* action = */ MotionEvent.ACTION_MOVE,
-                    /* x = */ x + 500f,
-                    /* y = */ y,
-                    /* metaState = */ 0,
-                )
-            touchEventListener.onTouch(appHeader, moveEvent)
+        val moveEvent =
+            MotionEvent.obtain(
+                /* downTime = */ startTime,
+                /* eventTime = */ startTime + 100,
+                /* action = */ MotionEvent.ACTION_MOVE,
+                /* x = */ x + 500f,
+                /* y = */ y,
+                /* metaState = */ 0,
+            )
+        touchEventListener.onTouch(appHeader, moveEvent)
 
-            // Send ACTION_UP.
-            // Because dragAllowed is now true (exited immersive mode), the code unconditionally
-            // calls
-            // onDragPositioningEnd, which checks the drag session and throws an
-            // IllegalStateException
-            // because onDragPositioningStart was never called!
-            val upEvent =
-                MotionEvent.obtain(
-                    /* downTime = */ startTime,
-                    /* eventTime = */ startTime + 200,
-                    /* action = */ MotionEvent.ACTION_UP,
-                    /* x = */ x + 500f,
-                    /* y = */ y,
-                    /* metaState = */ 0,
-                )
+        // Send ACTION_UP.
+        // Because dragAllowed is now true (exited immersive mode), the code unconditionally
+        // calls
+        // onDragPositioningEnd, which checks the drag session and throws an
+        // IllegalStateException
+        // because onDragPositioningStart was never called!
+        val upEvent =
+            MotionEvent.obtain(
+                /* downTime = */ startTime,
+                /* eventTime = */ startTime + 200,
+                /* action = */ MotionEvent.ACTION_UP,
+                /* x = */ x + 500f,
+                /* y = */ y,
+                /* metaState = */ 0,
+            )
 
-            // This dispatch should not crash with IllegalStateException.
-            val result = touchEventListener.onTouch(appHeader, upEvent)
-            assertFalse(result)
-            verify(mockDesktopTasksController)
-                .onDragPositioningEnd(
-                    taskInfo = eq(taskInfo),
-                    taskSurface = any(),
-                    inputCoordinate = any(),
-                    currentDragBounds = any(),
-                    validDragArea = any(),
-                    dragStartBounds = eq(TASK_BOUNDS),
-                    motionEvent = eq(upEvent),
-                )
-        }
+        // This dispatch should not crash with IllegalStateException.
+        val result = touchEventListener.onTouch(appHeader, upEvent)
+        assertFalse(result)
+        verify(mockDesktopTasksController)
+            .onDragPositioningEnd(
+                taskInfo = eq(taskInfo),
+                taskSurface = any(),
+                inputCoordinate = any(),
+                currentDragBounds = any(),
+                validDragArea = any(),
+                dragStartBounds = eq(TASK_BOUNDS),
+                motionEvent = eq(upEvent),
+            )
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR)
-    fun testCustomAppHeaderClick_inCustomizedRegion_doesNotPilfer() =
-        testScope.runTest {
-            val decor =
-                setUpWindowDecoration(createCustomAppHeaderTask(TASK_BOUNDS)).apply {
-                    addCustomCaptionContent(
-                        outRegion = defaultDisplayExclusionRegion,
-                        contentWidth = 100,
-                    )
-                }
-            val appHeader =
-                assertNotNull(
-                    decor.findViewById(com.android.wm.shell.R.id.desktop_mode_caption),
-                    "Expected decoration to have an app header view",
+    fun testCustomAppHeaderClick_inCustomizedRegion_doesNotPilfer() = testScope.runTest {
+        val decor =
+            setUpWindowDecoration(createCustomAppHeaderTask(TASK_BOUNDS)).apply {
+                addCustomCaptionContent(
+                    outRegion = defaultDisplayExclusionRegion,
+                    contentWidth = 100,
                 )
-            val x = TASK_BOUNDS.left + CUSTOMIZABLE_REGION_MARGIN_START + 50f
-            val y = TASK_BOUNDS.top + (APP_HEADER_HEIGHT / 2f)
-            val startTime = SystemClock.uptimeMillis()
-            appHeader.dispatchTouchEvent(
-                MotionEvent.obtain(
-                    /* downTime = */ startTime,
-                    /* eventTime = */ startTime,
-                    /* action = */ MotionEvent.ACTION_DOWN,
-                    /* x = */ x,
-                    /* y = */ y,
-                    /* metaState = */ 0,
-                )
+            }
+        val appHeader =
+            assertNotNull(
+                decor.findViewById(com.android.wm.shell.R.id.desktop_mode_caption),
+                "Expected decoration to have an app header view",
             )
-            appHeader.dispatchTouchEvent(
-                MotionEvent.obtain(
-                    /* downTime = */ startTime,
-                    /* eventTime = */ startTime + 20,
-                    /* action = */ MotionEvent.ACTION_UP,
-                    /* x = */ x,
-                    /* y = */ y,
-                    /* metaState = */ 0,
-                )
+        val x = TASK_BOUNDS.left + CUSTOMIZABLE_REGION_MARGIN_START + 50f
+        val y = TASK_BOUNDS.top + (APP_HEADER_HEIGHT / 2f)
+        val startTime = SystemClock.uptimeMillis()
+        appHeader.dispatchTouchEvent(
+            MotionEvent.obtain(
+                /* downTime = */ startTime,
+                /* eventTime = */ startTime,
+                /* action = */ MotionEvent.ACTION_DOWN,
+                /* x = */ x,
+                /* y = */ y,
+                /* metaState = */ 0,
             )
-            flushAll()
+        )
+        appHeader.dispatchTouchEvent(
+            MotionEvent.obtain(
+                /* downTime = */ startTime,
+                /* eventTime = */ startTime + 20,
+                /* action = */ MotionEvent.ACTION_UP,
+                /* x = */ x,
+                /* y = */ y,
+                /* metaState = */ 0,
+            )
+        )
+        flushAll()
 
-            assertThat(testInputPilferer.pilferCallCount).isEqualTo(0)
-        }
+        assertThat(testInputPilferer.pilferCallCount).isEqualTo(0)
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR)
-    fun testCustomAppHeaderClick_inSystemRegion_pilfers() =
-        testScope.runTest {
-            val decor =
-                setUpWindowDecoration(createCustomAppHeaderTask(TASK_BOUNDS)).apply {
-                    addCustomCaptionContent(
-                        outRegion = defaultDisplayExclusionRegion,
-                        contentWidth = 100,
-                    )
-                }
-            val appHeader =
-                assertNotNull(
-                    decor.findViewById(com.android.wm.shell.R.id.desktop_mode_caption),
-                    "Expected decoration to have an app header view",
+    fun testCustomAppHeaderClick_inSystemRegion_pilfers() = testScope.runTest {
+        val decor =
+            setUpWindowDecoration(createCustomAppHeaderTask(TASK_BOUNDS)).apply {
+                addCustomCaptionContent(
+                    outRegion = defaultDisplayExclusionRegion,
+                    contentWidth = 100,
                 )
-            val x = TASK_BOUNDS.left + (CUSTOMIZABLE_REGION_MARGIN_START / 2f)
-            val y = TASK_BOUNDS.top + (APP_HEADER_HEIGHT / 2f)
-
-            val startTime = SystemClock.uptimeMillis()
-            appHeader.dispatchTouchEvent(
-                MotionEvent.obtain(
-                    /* downTime = */ startTime,
-                    /* eventTime = */ startTime,
-                    /* action = */ MotionEvent.ACTION_DOWN,
-                    /* x = */ x,
-                    /* y = */ y,
-                    /* metaState = */ 0,
-                )
+            }
+        val appHeader =
+            assertNotNull(
+                decor.findViewById(com.android.wm.shell.R.id.desktop_mode_caption),
+                "Expected decoration to have an app header view",
             )
-            appHeader.dispatchTouchEvent(
-                MotionEvent.obtain(
-                    /* downTime = */ startTime,
-                    /* eventTime = */ startTime + 20,
-                    /* action = */ MotionEvent.ACTION_UP,
-                    /* x = */ x,
-                    /* y = */ y,
-                    /* metaState = */ 0,
-                )
-            )
-            flushAll()
+        val x = TASK_BOUNDS.left + (CUSTOMIZABLE_REGION_MARGIN_START / 2f)
+        val y = TASK_BOUNDS.top + (APP_HEADER_HEIGHT / 2f)
 
-            assertThat(testInputPilferer.pilferCallCount).isEqualTo(1)
-            assertThat(testInputPilferer.lastPilferedView).isEqualTo(appHeader)
-        }
+        val startTime = SystemClock.uptimeMillis()
+        appHeader.dispatchTouchEvent(
+            MotionEvent.obtain(
+                /* downTime = */ startTime,
+                /* eventTime = */ startTime,
+                /* action = */ MotionEvent.ACTION_DOWN,
+                /* x = */ x,
+                /* y = */ y,
+                /* metaState = */ 0,
+            )
+        )
+        appHeader.dispatchTouchEvent(
+            MotionEvent.obtain(
+                /* downTime = */ startTime,
+                /* eventTime = */ startTime + 20,
+                /* action = */ MotionEvent.ACTION_UP,
+                /* x = */ x,
+                /* y = */ y,
+                /* metaState = */ 0,
+            )
+        )
+        flushAll()
+
+        assertThat(testInputPilferer.pilferCallCount).isEqualTo(1)
+        assertThat(testInputPilferer.lastPilferedView).isEqualTo(appHeader)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_NO_DROP_CURSOR_ON_FULLSCREEN_CAPTION_DRAG,
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun testFullscreenCaptionHeaderDrag_setsNoDropCursorIcon_andResetsOnUp() = testScope.runTest {
+        val taskInfo = createFullscreenTask()
+        val windowDecor = setUpWindowDecoration(taskInfo)
+        flushAll()
+        // The fullscreen header launches a coroutine on backgroundScope to update the caption view.
+        // Since backgroundScope is not executed by flushAll(), calling runCurrent() is necessary to
+        // run the update before querying the view below.
+        testScope.runCurrent()
+
+        val captionView =
+            assertNotNull(
+                windowDecor.findViewById(R.id.desktop_mode_caption) as? WindowDecorLinearLayout,
+                "Expected decoration to have a caption view",
+            )
+
+        val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+
+        val downTime = 0L
+        val downEvent =
+            obtainMouseMotionEvent(downTime, downTime, MotionEvent.ACTION_DOWN, 100f, 100f, 0)
+        captionView.dispatchTouchEvent(downEvent)
+        assertThat(captionView.onResolvePointerIcon(downEvent, 0)?.type)
+            .isNotEqualTo(PointerIcon.TYPE_NO_DROP)
+        downEvent.recycle()
+
+        val moveEvent =
+            obtainMouseMotionEvent(
+                downTime,
+                downTime + 20,
+                MotionEvent.ACTION_MOVE,
+                100f + touchSlop + 50f,
+                100f,
+                0,
+            )
+        captionView.dispatchTouchEvent(moveEvent)
+        assertThat(captionView.onResolvePointerIcon(moveEvent, 0)?.type)
+            .isEqualTo(PointerIcon.TYPE_NO_DROP)
+        moveEvent.recycle()
+
+        val upEvent =
+            obtainMouseMotionEvent(
+                downTime,
+                downTime + 40,
+                MotionEvent.ACTION_UP,
+                100f + touchSlop + 50f,
+                100f,
+                0,
+            )
+        captionView.dispatchTouchEvent(upEvent)
+        assertThat(captionView.onResolvePointerIcon(upEvent, 0)?.type)
+            .isNotEqualTo(PointerIcon.TYPE_NO_DROP)
+        upEvent.recycle()
+    }
 
     private fun setUpWindowDecoration(
         taskInfo: ActivityManager.RunningTaskInfo
@@ -448,6 +522,8 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
                     TestAppHeaderViewHolderFactory(TestHeaderDimensions(context.resources)),
                 windowDecorationExclusionTracker = mockWindowDecorationExclusionTracker,
                 pinnedLayerController = mockPinnedLayerController,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+                statusBarHoverPositionProvider = { Optional.of(PointF(0f, 0f)) },
             )
             .also {
                 assertThat(windowDecorations[taskInfo.taskId]).isNull()
@@ -460,6 +536,18 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
         testExecutor.flushAll()
         TestableLooper.get(this).processAllMessages()
     }
+
+    private fun obtainMouseMotionEvent(
+        downTime: Long,
+        eventTime: Long,
+        action: Int,
+        x: Float,
+        y: Float,
+        metaState: Int,
+    ): MotionEvent =
+        MotionEvent.obtain(downTime, eventTime, action, x, y, metaState).apply {
+            setSource(InputDevice.SOURCE_MOUSE)
+        }
 
     private companion object {
         private val TASK_BOUNDS = Rect(200, 200, 800, 600) // 600x400
