@@ -59,7 +59,13 @@ flag {
   bug: "304478551"
 }
 
-
+flag {
+  name: "runtime_shader_copy_constructor"
+  is_exported: true
+  namespace: "core_graphics"
+  description: "API to copy a RuntimeShader sharing the SkRuntimeEffect"
+  bug: "526766198"
+}
 
 flag {
   name: "requested_formats_v"
