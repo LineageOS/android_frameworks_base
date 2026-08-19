@@ -18,6 +18,7 @@ package com.android.systemui.screencapture.domain.interactor
 
 import android.content.applicationContext
 import com.android.internal.logging.uiEventLogger
+import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.mediaprojection.devicepolicy.mockDevicePolicyResolver
@@ -33,5 +34,6 @@ var Kosmos.screenCaptureUiInteractor: ScreenCaptureUiInteractor by Kosmos.Fixtur
         userRepository = userRepository,
         devicePolicyResolver = { mockDevicePolicyResolver },
         uiEventLogger = uiEventLogger,
+        deviceEntryInteractor = deviceEntryInteractor,
     )
 }

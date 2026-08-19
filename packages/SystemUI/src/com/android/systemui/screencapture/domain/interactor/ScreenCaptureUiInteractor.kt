@@ -19,9 +19,12 @@ package com.android.systemui.screencapture.domain.interactor
 import android.content.Context
 import android.os.UserHandle
 import android.widget.Toast
+import com.android.app.tracing.coroutines.launchInTraced
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.mediaprojection.devicepolicy.ScreenCaptureDevicePolicyResolver
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
@@ -33,23 +36,38 @@ import com.android.systemui.user.data.repository.UserRepository
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 @SysUISingleton
 class ScreenCaptureUiInteractor
 @Inject
 constructor(
-    @Application private val context: Context,
-    @Application private val applicationScope: CoroutineScope,
-    private val deviceStateInteractor: ScreenCaptureDeviceStateInteractor,
+    @param:Application private val context: Context,
+    @param:Application private val applicationScope: CoroutineScope,
+    deviceStateInteractor: ScreenCaptureDeviceStateInteractor,
     private val repository: ScreenCaptureUiRepository,
     private val userRepository: UserRepository,
     private val devicePolicyResolver: Lazy<ScreenCaptureDevicePolicyResolver>,
     private val uiEventLogger: UiEventLogger,
-) {
+    private val deviceEntryInteractor: DeviceEntryInteractor,
+) : HydratedActivatable() {
 
     val isLargeScreen: StateFlow<Boolean> = deviceStateInteractor.isLargeScreen
+
+    override suspend fun onActivated() {
+        coroutineScope {
+            deviceEntryInteractor.isDeviceEntered
+                .onEach { isDeviceEntered ->
+                    if (!isDeviceEntered) {
+                        ScreenCaptureType.entries.forEach { hide(it) }
+                    }
+                }
+                .launchInTraced("ScreenCaptureUiInteractor#isDeviceEntered", this)
+        }
+    }
 
     fun uiState(type: ScreenCaptureType): StateFlow<ScreenCaptureUiState> = repository.uiState(type)
 
