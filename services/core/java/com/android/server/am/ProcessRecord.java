@@ -1279,6 +1279,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     }
 
     @Override
+    @GuardedBy(anyOf = {"mService.mProcLock", "mProcLock"})
+    public long getEarliestFreezableTime() {
+        return mOptRecord.getEarliestFreezableTime();
+    }
+
+    @Override
     public int getApplicationUid() {
         return info.uid;
     }
@@ -1671,6 +1677,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         // Release the lock before calling the notifier, in case that calls back into AM.
         if (t != null) t.onProcessPausedCancelled();
         mServices.onProcessFrozenCancelled();
+    }
+
+    @Override
+    public long getFreezerDebounceTimeout() {
+        return mService.getCachedAppOptimizer().getFreezerDebounceTimeout();
     }
 
     /**

@@ -206,6 +206,12 @@ public abstract class OomAdjuster {
      * allow list. The capability will go away as soon as it is removed from the allow list.
      */
     public static final int CPU_TIME_REASON_ALLOW_LIST = 1 << 3;
+    /**
+     * The process has PROCESS_CAPABILITY_CPU_TIME because it is within its freeze debounce window.
+     * This reason is mutually exclusive with non-transmitted intrinsic reasons (ALLOW_LIST, OTHER)
+     * because it is only evaluated when getIntrinsicCpuTimeReasons() returns CPU_TIME_REASON_NONE.
+     */
+    public static final int CPU_TIME_REASON_FREEZE_DEBOUNCE = 1 << 4;
 
 
     @IntDef(flag = true, prefix = "CPU_TIME_REASON_", value = {
@@ -214,6 +220,7 @@ public abstract class OomAdjuster {
             CPU_TIME_REASON_TRANSMITTED,
             CPU_TIME_REASON_TRANSMITTED_LEGACY,
             CPU_TIME_REASON_ALLOW_LIST,
+            CPU_TIME_REASON_FREEZE_DEBOUNCE,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CpuTimeReasons {
@@ -2006,13 +2013,59 @@ public abstract class OomAdjuster {
     }
     // LINT.ThenChange(CapabilityController.java:evaluateProcStatePolicy)
 
+    /**
+     * Returns whether the process has an intrinsic requirement for CPU time based on its active
+     * lifecycle state (e.g., allowlisted, top, foreground activities, FGS, executing services,
+     * broadcasts, instrumentation), without generating observability reason bitmasks.
+     */
+    static boolean requiresCpuTimeIntrinsically(ProcessRecordInternal app,
+            @ProcessState int procState, boolean hasForegroundActivities) {
+        return getIntrinsicCpuTimeReasons(app, procState, hasForegroundActivities)
+                != CPU_TIME_REASON_NONE;
+    }
+
+    /**
+     * Returns the bitmask of intrinsic reasons why a process requires CPU_TIME capability (e.g.
+     * procstate <= TOP, allowlist, executing services, foreground services, broadcasts,
+     * instrumentation).
+     *
+     * <p>Note: This method evaluates intrinsic reasons only and does not handle the freeze
+     * debounce reason ({@link #CPU_TIME_REASON_FREEZE_DEBOUNCE}). Scoped freeze debounce reasons
+     * are evaluated separately in {@link #getCpuCapability(ProcessRecordInternal, int, boolean,
+     * long)}.
+     */
     // LINT.IfChange(getCpuCapability)
     @CpuTimeReasons
-    private static int getCpuTimeReasons(ProcessRecordInternal app,
+    static int getIntrinsicCpuTimeReasons(ProcessRecordInternal app,
             @ProcessState int procState, boolean hasForegroundActivities) {
+        if (!Flags.alignProcessFreezeExecution()) {
+            return getCpuTimeReasons(app, procState, hasForegroundActivities);
+        }
+        int reasons = CPU_TIME_REASON_NONE;
         // Note: persistent processes always get CPU_TIME with reason CPU_TIME_REASON_OTHER.
         // Currently, we only cite CPU_TIME_REASON_OTHER for all reasons. More specific reasons
         // can be used when they become interesting to observe.
+        final UidRecordInternal uidRec = app.getUidRecord();
+        if (uidRec != null && uidRec.isCurAllowListed()) {
+            // Process is in the power allowlist.
+            reasons |= CPU_TIME_REASON_ALLOW_LIST;
+        }
+        if ((procState <= PROCESS_STATE_TOP && procState != PROCESS_STATE_UNKNOWN)
+                || hasForegroundActivities
+                || app.getServices().hasExecutingServices()
+                || app.getServices().hasForegroundServices()
+                || app.getReceivers().isReceivingBroadcast()
+                || app.hasActiveInstrumentation()) {
+            reasons |= CPU_TIME_REASON_OTHER;
+        }
+
+        return reasons;
+    }
+
+    // TODO(b/404848037): Remove this method when Flags.alignProcessFreezeExecution() is enabled.
+    @CpuTimeReasons
+    private static int getCpuTimeReasons(ProcessRecordInternal app,
+            @ProcessState int procState, boolean hasForegroundActivities) {
         final UidRecordInternal uidRec = app.getUidRecord();
         if (uidRec != null && uidRec.isCurAllowListed()) {
             // Process is in the power allowlist.
@@ -2046,11 +2099,41 @@ public abstract class OomAdjuster {
         return CPU_TIME_REASON_NONE;
     }
 
-    protected static int getCpuCapability(ProcessRecordInternal app, @ProcessState int procState,
-            boolean hasForegroundActivities) {
-        final int reasons = getCpuTimeReasons(app, procState, hasForegroundActivities);
-        app.addCurCpuTimeReasons(reasons);
-        return (reasons != CPU_TIME_REASON_NONE) ? PROCESS_CAPABILITY_CPU_TIME : 0;
+    /**
+     * Evaluates CPU capabilities and records observability reasons for a process, updating freeze
+     * timestamp tracking and scheduling follow-up updates as needed.
+     */
+    @GuardedBy({"mServiceLock", "mProcLock"})
+    protected int processCpuCapabilityAndReasons(ProcessRecordInternal app,
+            @ProcessState int procState, boolean hasForegroundActivities, long now) {
+        if (!Flags.alignProcessFreezeExecution()) {
+            final int reasons = getCpuTimeReasons(app, procState, hasForegroundActivities);
+            app.addCurCpuTimeReasons(reasons);
+            return reasons != CPU_TIME_REASON_NONE ? PROCESS_CAPABILITY_CPU_TIME : 0;
+        }
+
+        if (requiresCpuTimeIntrinsically(app, procState, hasForegroundActivities)) {
+            app.setFrozenStartTimeMillis(0);
+            final int reasons =
+                    getIntrinsicCpuTimeReasons(app, procState, hasForegroundActivities);
+            app.addCurCpuTimeReasons(reasons);
+            return PROCESS_CAPABILITY_CPU_TIME;
+        }
+
+        if (app.getFrozenStartTimeMillis() == 0) {
+            // Since intrinsic CPU requirements are gone, initialize the freeze debounce deadline.
+            // After this, app.isFreezeDebouncing(now) will evaluate to true for the grace period
+            // duration.
+            app.setFrozenStartTimeMillis(now + app.getFreezerDebounceTimeout());
+        }
+
+        if (app.isFreezeDebouncing(now)) {
+            app.addCurCpuTimeReasons(CPU_TIME_REASON_FREEZE_DEBOUNCE);
+            maybeSetProcessFollowUpUpdateLocked(app, app.getFrozenStartTimeMillis(), now);
+            return PROCESS_CAPABILITY_CPU_TIME;
+        }
+
+        return 0;
     }
     // LINT.ThenChange(CapabilityController.java:evaluateCpuTimePolicy)
 
@@ -2777,9 +2860,14 @@ public abstract class OomAdjuster {
         }
 
         mFollowUpUpdateSet.add(proc);
-        proc.setFollowupUpdateUptimeMs(updateUptimeMs);
+        final long existingUpdateUptimeMs = proc.getFollowupUpdateUptimeMs();
+        if (Flags.alignProcessFreezeExecution() && existingUpdateUptimeMs > 0) {
+            proc.setFollowupUpdateUptimeMs(Math.min(existingUpdateUptimeMs, updateUptimeMs));
+        } else {
+            proc.setFollowupUpdateUptimeMs(updateUptimeMs);
+        }
 
-        scheduleFollowUpOomAdjusterUpdateLocked(updateUptimeMs, now);
+        scheduleFollowUpOomAdjusterUpdateLocked(proc.getFollowupUpdateUptimeMs(), now);
     }
 
 
