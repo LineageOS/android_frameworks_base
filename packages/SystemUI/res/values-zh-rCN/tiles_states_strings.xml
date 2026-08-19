@@ -199,11 +199,6 @@
     <item msgid="6419996398343291862">"关闭"</item>
     <item msgid="5908720590832378783">"开启"</item>
   </string-array>
-  <string-array name="tile_states_desktopeffects">
-    <item msgid="6253480000354287321">"不可用"</item>
-    <item msgid="6641673879029894995">"已关闭"</item>
-    <item msgid="5806682401126108403">"已开启"</item>
-  </string-array>
   <string-array name="tile_states_battery_charging">
     <item msgid="7997022271404074195">"不可用"</item>
     <item msgid="9200787142547749446">"关闭"</item>

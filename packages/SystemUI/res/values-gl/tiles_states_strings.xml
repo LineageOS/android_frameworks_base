@@ -199,11 +199,6 @@
     <item msgid="6419996398343291862">"Opción desactivada"</item>
     <item msgid="5908720590832378783">"Opción activada"</item>
   </string-array>
-  <string-array name="tile_states_desktopeffects">
-    <item msgid="6253480000354287321">"Non dispoñible"</item>
-    <item msgid="6641673879029894995">"Desactivado"</item>
-    <item msgid="5806682401126108403">"Activado"</item>
-  </string-array>
   <string-array name="tile_states_battery_charging">
     <item msgid="7997022271404074195">"Non dispoñible"</item>
     <item msgid="9200787142547749446">"Desactivada"</item>

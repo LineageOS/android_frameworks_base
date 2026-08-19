@@ -199,11 +199,6 @@
     <item msgid="6419996398343291862">"Isključeno"</item>
     <item msgid="5908720590832378783">"Uključeno"</item>
   </string-array>
-  <string-array name="tile_states_desktopeffects">
-    <item msgid="6253480000354287321">"Nedostupno"</item>
-    <item msgid="6641673879029894995">"Isključeno"</item>
-    <item msgid="5806682401126108403">"Uključeno"</item>
-  </string-array>
   <string-array name="tile_states_battery_charging">
     <item msgid="7997022271404074195">"Nedostupno"</item>
     <item msgid="9200787142547749446">"Isključeno"</item>

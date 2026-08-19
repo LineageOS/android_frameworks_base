@@ -199,11 +199,6 @@
     <item msgid="6419996398343291862">"Անջատված է"</item>
     <item msgid="5908720590832378783">"Միացված է"</item>
   </string-array>
-  <string-array name="tile_states_desktopeffects">
-    <item msgid="6253480000354287321">"Հասանելի չէ"</item>
-    <item msgid="6641673879029894995">"Անջատված է"</item>
-    <item msgid="5806682401126108403">"Միացված է"</item>
-  </string-array>
   <string-array name="tile_states_battery_charging">
     <item msgid="7997022271404074195">"Հասանելի չէ"</item>
     <item msgid="9200787142547749446">"Անջատված է"</item>

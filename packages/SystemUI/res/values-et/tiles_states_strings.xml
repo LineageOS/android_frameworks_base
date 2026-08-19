@@ -199,11 +199,6 @@
     <item msgid="6419996398343291862">"Väljas"</item>
     <item msgid="5908720590832378783">"Sees"</item>
   </string-array>
-  <string-array name="tile_states_desktopeffects">
-    <item msgid="6253480000354287321">"Pole saadaval"</item>
-    <item msgid="6641673879029894995">"Väljas"</item>
-    <item msgid="5806682401126108403">"Sees"</item>
-  </string-array>
   <string-array name="tile_states_battery_charging">
     <item msgid="7997022271404074195">"Pole saadaval"</item>
     <item msgid="9200787142547749446">"Väljas"</item>
