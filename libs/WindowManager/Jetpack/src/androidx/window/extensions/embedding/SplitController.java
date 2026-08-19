@@ -959,15 +959,16 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     }
 
     @GuardedBy("mLock")
-    private void updateContainersInTask(@NonNull WindowContainerTransaction wct,
-            @NonNull TaskContainer taskContainer) {
+    private void updateContainersInTask(
+            @NonNull final WindowContainerTransaction wct,
+            @NonNull final TaskContainer taskContainer) {
         taskContainer.mTaskFragmentContainersNeedsUpdate = false;
 
-        // Update all TaskFragments in the Task. Make a copy of the list since some may be
-        // removed on updating.
-        final List<TaskFragmentContainer> containers
-                = new ArrayList<>(taskContainer.getTaskFragmentContainers());
-        for (int i = containers.size() - 1; i >= 0; i--) {
+        // Iterate bottom-to-top so underlying split bounds are calculated first, ensuring
+        // foreground splits and overlays retain final precedence in the WindowContainerTransaction.
+        final List<TaskFragmentContainer> containers =
+                new ArrayList<>(taskContainer.getTaskFragmentContainers());
+        for (int i = 0; i < containers.size(); i++) {
             final TaskFragmentContainer container = containers.get(i);
             // Wait until onTaskFragmentAppeared to update new container.
             if (!container.isFinished() && !container.isWaitingActivityAppear()) {
@@ -2144,23 +2145,26 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     }
 
     /**
-     * Updates {@link SplitContainer} with the given {@link SplitAttributes} if the
-     * {@link SplitContainer} is the top most and not finished. If passed {@link SplitAttributes}
-     * are {@code null}, the {@link SplitAttributes} will be calculated with
-     * {@link SplitPresenter#computeSplitAttributes}.
+     * Updates {@link SplitContainer} with the given {@link SplitAttributes}. If {@code
+     * splitAttributes} is specified, updates are skipped for non-topmost splits. If {@code
+     * splitAttributes} is {@code null}, attributes are recalculated using {@link
+     * SplitPresenter#computeSplitAttributes} so relative bounds stay valid across rotation or
+     * resize events for all active splits in the task.
      *
-     * @param splitContainer  The {@link SplitContainer} to update
+     * @param splitContainer The {@link SplitContainer} to update
      * @param splitAttributes Update with this {@code splitAttributes} if it is not {@code null}.
-     *                        Otherwise, use the value calculated by
-     *                        {@link SplitPresenter#computeSplitAttributes}
-     * @return {@code true} if the update succeed. Otherwise, returns {@code false}.
+     *     Otherwise, use the value calculated by {@link SplitPresenter#computeSplitAttributes}
+     * @return {@code true} if the update succeeded. Otherwise, returns {@code false}.
      */
     @VisibleForTesting
     @GuardedBy("mLock")
-    boolean updateSplitContainerIfNeeded(@NonNull SplitContainer splitContainer,
-            @NonNull WindowContainerTransaction wct, @Nullable SplitAttributes splitAttributes) {
-        if (!isTopMostSplit(splitContainer)) {
-            // Skip position update - it isn't the topmost split.
+    boolean updateSplitContainerIfNeeded(
+            @NonNull final SplitContainer splitContainer,
+            @NonNull final WindowContainerTransaction wct,
+            @Nullable SplitAttributes splitAttributes) {
+        if (splitAttributes != null && !isTopMostSplit(splitContainer)) {
+            // Skip explicit overrides for non-topmost splits. Background splits will apply their
+            // updated default attributes when they become topmost.
             return false;
         }
         if (splitContainer.getPrimaryContainer().isFinished()
@@ -2187,13 +2191,11 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
         return true;
     }
 
-    /**
-     * Whether the given split is the topmost split in the Task.
-     */
-    private boolean isTopMostSplit(@NonNull SplitContainer splitContainer) {
-        final List<SplitContainer> splitContainers = splitContainer.getPrimaryContainer()
-                .getTaskContainer().getSplitContainers();
-        return splitContainer == splitContainers.get(splitContainers.size() - 1);
+    /** Whether the given split is the topmost split in the Task. */
+    private boolean isTopMostSplit(@NonNull final SplitContainer splitContainer) {
+        final List<SplitContainer> splitContainers =
+                splitContainer.getTaskContainer().getSplitContainers();
+        return !splitContainers.isEmpty() && splitContainer == splitContainers.getLast();
     }
 
     /**
