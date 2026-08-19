@@ -150,6 +150,15 @@ fun Kosmos.enableAgentIconSetting() {
 }
 
 /**
+ * Enable agenticon setting and start UI repositories (including iconSceneRepository) for Compose UI
+ * tests.
+ */
+fun Kosmos.startAgentIconUiRepositories() {
+    enableAgentIconSetting()
+    iconSceneRepository.start()
+}
+
+/**
  * Disable the agenticon setting for the current user, and start the agentIcon repository and
  * interactor
  */

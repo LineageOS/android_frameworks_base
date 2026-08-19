@@ -26,7 +26,7 @@ import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.settings.userTracker
 import com.android.systemui.supervision.supervisionManager
 
-var Kosmos.securityController by Fixture {
+var Kosmos.securityController: SecurityController by Fixture {
     SecurityControllerImpl(
         applicationContext,
         userTracker,
@@ -38,3 +38,5 @@ var Kosmos.securityController by Fixture {
         { supervisionManager },
     )
 }
+
+val Kosmos.fakeSecurityController: FakeSecurityController by Fixture { FakeSecurityController() }

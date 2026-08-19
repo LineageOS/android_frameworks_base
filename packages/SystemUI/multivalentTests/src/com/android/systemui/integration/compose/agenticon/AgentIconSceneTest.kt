@@ -16,38 +16,34 @@
 
 package com.android.systemui.integration.compose.agenticon
 
-import android.graphics.drawable.Icon
+import android.content.Intent
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.agenticon.data.repository.setAgentIconSupported
-import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
-import com.android.systemui.agenticon.domain.interactor.agentIconUiDispatcher
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
-import com.android.systemui.agenticon.domain.interactor.enableAgentIconSetting
-import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
-import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
-import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryRepository
-import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
-import com.android.systemui.integration.compose.IntegrationTestBase
-import com.android.systemui.kosmos.backgroundScope
-import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.media.swipeDownFromTopCenter
+import com.android.systemui.plugins.activityStarter
 import com.android.systemui.scene.domain.interactor.sceneInteractor
-import com.android.systemui.scene.initialSceneKey
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.scene.ui.composable.sceneContainerSetup
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.verify
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.whenever
 import org.robolectric.annotation.LooperMode
 
 @SmallTest
@@ -55,60 +51,91 @@ import org.robolectric.annotation.LooperMode
 @TestableLooper.RunWithLooper
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @EnableSceneContainer
-@EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+@EnableFlags(StatusBarAgentIcon.FLAG_NAME)
 @SystemUiIntegrationTest
-class AgentIconSceneTest : IntegrationTestBase() {
-
-    @Before
-    fun setup() {
-        kosmos.setAgentIconSupported(true)
-        // Set device to LOCKED to prevent automatic transition to Gone scene.
-        kosmos.fakeDeviceEntryRepository.deviceUnlockStatus.value =
-            DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
-    }
+class AgentIconSceneTest : AgentIconTestBase() {
 
     @Test
-    fun agentIcon_visibleInLockScreenStatusBar() = kosmos.runTest {
-        agentIconUiDispatcher = Dispatchers.Main
-        initialSceneKey = Scenes.Lockscreen
-
-        composeTestRule.runOnUiThread { enableAgentIconSetting() }
-        runCurrent()
-
-        composeTestRule.runOnUiThread {
-            agentIconInteractor.setDefaultAgentState(defaultAgentIconState)
-        }
-        runCurrentAndIdle()
-        composeTestRule.setContent { sceneContainerSetup.Content(Modifier) }
-        composeTestRule.waitForIdle()
+    fun visibleInLockScreenStatusBar() = kosmos.runTest {
+        setupAgentIconContent(initialScene = Scenes.Lockscreen)
 
         // Verify we are on the Lockscreen scene.
         assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Lockscreen)
-
         assertAtLeastOneNodeIsDisplayed(
             requireNotNull(defaultAgentIconState.icon.contentDescription)
         )
 
-        val newIcon =
-            UntrustedIconModel(
-                Icon.createWithResource(FAKE_PACKAGE_NAME, android.R.drawable.ic_menu_delete),
-                NEW_STATE_ICON_CONTENT_DESCRIPTION,
-                FAKE_PACKAGE_NAME,
-            )
-        val newTaskState =
-            AgentTaskStateModel(icon = newIcon, clickAction = null, shouldLoopAnimation = false)
-        val update = AgentTaskUpdateModel(state = newTaskState, event = null)
-
-        composeTestRule.runOnUiThread {
-            backgroundScope.launch { agentIconInteractor.setAgentTask(update) }
-        }
-        runCurrentAndIdle()
-        // Verify icon is shown in the Lockscreen status bar.
+        // Send task update and verify icon is shown in the Lockscreen status bar.
+        setAgentTask()
         assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
     }
 
-    private companion object {
-        const val FAKE_PACKAGE_NAME = "android"
-        const val NEW_STATE_ICON_CONTENT_DESCRIPTION = "New State Icon"
+    @Test
+    fun visibleInQqsHeader_duringActiveTask() = kosmos.runTest {
+        setupAgentIconContent(initialScene = Scenes.Shade)
+        setAgentTask()
+
+        // Verify we are on the Shade scene.
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+
+        // Verify icon is shown in the QQS / Shade status bar header.
+        assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+    }
+
+    @Test
+    fun visibleInQsHeader_duringActiveTask() = kosmos.runTest {
+        setupAgentIconContent(initialScene = Scenes.Shade)
+
+        setAgentTask()
+
+        composeTestRule.swipeDownFromTopCenter()
+        runCurrentAndIdle()
+
+        // Verify we are on the QS.
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.QuickSettings)
+
+        // Verify icon is shown in the Quick Settings header.
+        assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+    }
+
+    // TODO(b/548484104): Add a new case to test interaction in QS.
+    @Test
+    fun interactionInShadeHeader() = kosmos.runTest {
+        setupAgentIconContent(initialScene = Scenes.Shade)
+
+        val pendingIntent = createPendingIntent(context)
+        whenever(
+                activityStarter.postStartActivityDismissingKeyguard(
+                    eq(pendingIntent),
+                    anyOrNull<Intent>(),
+                )
+            )
+            .then { sceneInteractor.changeScene(Scenes.Gone, "agent_icon_clicked") }
+
+        setAgentTask(clickAction = pendingIntent)
+
+        // Verify we are on the Shade scene.
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+
+        // Verify icon is shown in the Shade header.
+        assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+
+        // Click the agent icon in the shade header.
+        composeTestRule
+            .onNode(
+                hasContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION, substring = true) and
+                    hasAnyAncestor(hasTestTag(Scenes.Shade.testTag)),
+                useUnmergedTree = true,
+            )
+            .assertIsDisplayed()
+            .performTouchInput { click() }
+        runCurrentAndIdle()
+
+        // Verify the mocked callback/ActivityStarter was triggered with the pending intent.
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(eq(pendingIntent), anyOrNull<Intent>())
+
+        // Verify scene transitioned to Gone.
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Gone)
     }
 }
