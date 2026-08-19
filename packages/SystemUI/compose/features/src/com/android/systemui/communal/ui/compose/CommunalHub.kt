@@ -886,9 +886,12 @@ private fun HorizontalGridWrapper(
     val isDragging = dragDropState?.draggingItemKey != null
     val flingBehavior =
         rememberSnapFlingBehavior(lazyGridState = gridState, snapPosition = SnapPosition.Start)
+    val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     ResponsiveLazyHorizontalGrid(
-        // Use flexible aspect ratio on compact screens to maximize the real estate
-        cellAspectRatio = if (isCompactWindow()) 0f else 1.5f,
+        // Use flexible aspect ratio on compact screens or in portrait to maximize the real estate
+        cellAspectRatio =
+            if (isCompactWindow() || isPortrait) Dimensions.CellAspectRatio.FLEXIBLE
+            else Dimensions.CellAspectRatio.THREE_BY_TWO,
         modifier = modifier,
         state = gridState,
         flingBehavior = flingBehavior,
@@ -2410,6 +2413,11 @@ class Dimensions(val context: Context, val config: Configuration) {
         // The sizing/padding of the floating menu in glanceable hub edit mode
         val FloatingMenuPaddingBottom
             get() = 12.adjustedDp
+    }
+
+    object CellAspectRatio {
+        const val FLEXIBLE = 0f
+        const val THREE_BY_TWO = 1.5f
     }
 }
 
