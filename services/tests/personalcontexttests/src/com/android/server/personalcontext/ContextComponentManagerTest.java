@@ -361,7 +361,10 @@ public class ContextComponentManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @EnableFlags({
+        Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PCC_ACCESS_CONTROL
+    })
     public void testRegisterUnderstanders_additionalFromSetting_agentType_roleAssistantAllowed()
             throws Exception {
         final String packageName = "com.whatever";
@@ -393,7 +396,10 @@ public class ContextComponentManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @EnableFlags({
+        Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PCC_ACCESS_CONTROL
+    })
     public void testRegisterUnderstanders_additionalFromSetting_agentType_roleAssistantDenied()
             throws Exception {
         final String packageName = "com.whatever";
@@ -423,7 +429,10 @@ public class ContextComponentManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @EnableFlags({
+        Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PCC_ACCESS_CONTROL
+    })
     public void testRegisterUnderstanders_additionalFromSetting_oemType_systemPackageAllowed()
             throws Exception {
         final String packageName = "com.whatever";
@@ -453,7 +462,10 @@ public class ContextComponentManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    @EnableFlags({
+        Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
+        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PCC_ACCESS_CONTROL
+    })
     public void testRegisterUnderstanders_additionalFromSetting_oemType_systemPackageDenied()
             throws Exception {
         final String packageName = "com.whatever";
