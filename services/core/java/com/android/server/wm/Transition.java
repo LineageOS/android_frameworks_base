@@ -2386,7 +2386,7 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
 
     private void removeStartingWindowIfAny() {
         // Skip if player is not enabled.
-        if (!mIsPlayerEnabled) {
+        if (!mIsPlayerEnabled || mController.isFlushing()) {
             return;
         }
         for (int i = mParticipants.size() - 1; i >= 0; --i) {
