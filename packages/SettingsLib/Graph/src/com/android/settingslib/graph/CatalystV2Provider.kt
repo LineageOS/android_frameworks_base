@@ -141,6 +141,7 @@ private const val SETTING_MAX_EXECUTION_TIME_MS =
 class LocalCatalystV2Provider
 @JvmOverloads
 constructor(
+    // TODO(b/549063002): Re-evaluate the usage of English context.
     private val context: Context,
     private val readPermissionChecker: ApiPermissionChecker<Any>,
     private val writePermissionChecker: ApiPermissionChecker<SetPreferencesRequest>,
@@ -149,9 +150,7 @@ constructor(
     private val callerSource: Int = SettingsApiCallerSource.INTERNAL,
     private val metricsLogger: SettingsApiProviderMetricsLogger? = null,
 ) : CatalystV2Provider {
-
-    private val application: Context
-        get() = context
+    private val TAG = "LocalCatalystV2Provider"
 
     /**
      * Retrieves screen definitions and their associated metadata (preferences, type specs,
@@ -260,21 +259,21 @@ constructor(
         callingPid: Int,
         callingUid: Int,
     ): GetPreferencesResponse = usePreferenceHierarchyScope {
-        val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
+        val apiContext = PreferenceScreenRegistry.apiContextGenerator(context)
         val state =
             RequestState(
                 apiContext = apiContext,
                 scope = this,
                 request = request,
-                typeSpecGenerator = TypeSpecGenerator(application, apiContext),
-                preconditionEvaluator = PreconditionEvaluator(application),
+                typeSpecGenerator = TypeSpecGenerator(context, apiContext),
+                preconditionEvaluator = PreconditionEvaluator(context),
                 callingPid = callingPid,
                 callingUid = callingUid,
             )
 
         val checksum =
             calculateFiltersChecksum(state.validIncludeFilters, state.validExcludeFilters)
-        val prefToScreenMap = PreferenceScreenRegistry.getPreferenceToScreenMap(application)
+        val prefToScreenMap = PreferenceScreenRegistry.getPreferenceToScreenMap(context)
         val keysToProcess = getKeysToProcess(state, prefToScreenMap)
         val startIndex = getStartIndex(request.pageToken, checksum, keysToProcess)
 
@@ -305,14 +304,14 @@ constructor(
         callingPid: Int,
         callingUid: Int,
     ): GetScreensResponse = usePreferenceHierarchyScope {
-        val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
+        val apiContext = PreferenceScreenRegistry.apiContextGenerator(context)
         val state =
             GetScreensRequestState(
                 apiContext = apiContext,
                 scope = this,
                 request = request,
-                typeSpecGenerator = TypeSpecGenerator(application, apiContext),
-                preconditionEvaluator = PreconditionEvaluator(application),
+                typeSpecGenerator = TypeSpecGenerator(context, apiContext),
+                preconditionEvaluator = PreconditionEvaluator(context),
                 callingPid = callingPid,
                 callingUid = callingUid,
             )
@@ -330,8 +329,11 @@ constructor(
             preferences = if (request.includePreferences) state.pagePreferences else emptySet(),
             typeSpecs = getFinalTypeSpecsForScreens(request, state.pageTypeSpecs),
             preconditions =
-                if (request.includePreconditions) state.pagePreconditions.values.toSet()
-                else emptySet(),
+                if (request.includePreconditions) {
+                    state.pagePreconditions.values.toSet()
+                } else {
+                    emptySet()
+                },
             nextPageToken =
                 getNextPageToken(nextIndex, keysToProcess.size, lastProcessedKey, checksum),
         )
@@ -351,8 +353,8 @@ constructor(
         targetPreconditions: MutableMap<String, PreconditionState>,
     ) {
         preconditions.forEach { precondition ->
-            val id = precondition.getKey(application)
-            val def = precondition.toPrecondition(application, paramsSchema)
+            val id = precondition.getKey(context)
+            val def = precondition.toPrecondition(context, paramsSchema)
 
             val existing = targetPreconditions[id]
             if (existing == null) {
@@ -375,8 +377,8 @@ constructor(
         targetPreconditions: MutableMap<String, PreconditionState>,
     ) {
         preconditions.forEach { precondition ->
-            val id = precondition.getKey(application)
-            val def = precondition.toPrecondition(application, paramsSchema)
+            val id = precondition.getKey(context)
+            val def = precondition.toPrecondition(context, paramsSchema)
 
             val existing = targetPreconditions[id]
             if (existing == null) {
@@ -436,7 +438,7 @@ constructor(
         val perScreenTimeout =
             try {
                 Settings.Global.getLong(
-                    application.contentResolver,
+                    context.contentResolver,
                     SETTING_PER_SCREEN_TIMEOUT_MS,
                     DEFAULT_PER_SCREEN_TIMEOUT_MS,
                 ).milliseconds
@@ -446,7 +448,7 @@ constructor(
         val maxExecutionTime =
             try {
                 Settings.Global.getLong(
-                    application.contentResolver,
+                    context.contentResolver,
                     SETTING_MAX_EXECUTION_TIME_MS,
                     DEFAULT_MAX_EXECUTION_TIME_MS,
                 ).milliseconds
@@ -773,8 +775,8 @@ constructor(
             checkPermission(readPermissionChecker, request, callingPid, callingUid)
 
             return usePreferenceHierarchyScope {
-                val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
-                val resolver = TypeSpecsResolver(application, apiContext)
+                val apiContext = PreferenceScreenRegistry.apiContextGenerator(context)
+                val resolver = TypeSpecsResolver(context, apiContext)
                 val resolvedSpecs = resolver.resolve(request, this)
                 GetTypeSpecsResponse(resolvedSpecs)
             }
@@ -872,7 +874,7 @@ constructor(
                 return SetPreferencesResult(errorResults)
             }
 
-            val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
+            val apiContext = PreferenceScreenRegistry.apiContextGenerator(context)
 
             for (req in request.requests) {
                 val result = processSetPreferenceRequest(
@@ -943,13 +945,14 @@ constructor(
     ): SetResult {
         val prefKey = request.preferenceKey
 
+
         return try {
             val preference =
-                PreferenceScreenRegistry.getScreenKeyForPreference(application, prefKey)
+                PreferenceScreenRegistry.getScreenKeyForPreference(context, prefKey)
                     ?.let { screenKey ->
                         val validatedParams =
                             resolveValidatedParameters(screenKey, request.parametersMap)
-                        getScreenInstance(application, screenKey, validatedParams, apiContext)
+                        getScreenInstance(context, screenKey, validatedParams, apiContext)
                                 as? PreferencesApiScreen
                     }
                     ?.preferences
@@ -1035,7 +1038,7 @@ constructor(
     ): Boolean {
         if (metadata is ApiPreference<*, *>) {
             val readPermit =
-                metadata.evalReadPermit(application, apiContext, callingPid, callingUid)
+                metadata.evalReadPermit(context, apiContext, callingPid, callingUid)
             return readPermit == ReadWritePermit.ALLOW
         } else {
             Log.e(TAG, "Preference with key ${metadata.key} is not an ApiPreference")
@@ -1047,7 +1050,7 @@ constructor(
         val isDebuggable = AppUtils.isDebuggable()
         val hasUnknownSensitivitySettings =
             Settings.Global.getInt(
-                application.contentResolver,
+                context.contentResolver,
                 "com.android.settings.UNKNOWN_SENSITIVITY_IS_AVAILABLE",
                 0,
             ) == 1
@@ -1069,8 +1072,8 @@ constructor(
             throw WriteValidationException.SensitivityDenied(preference.key)
         }
 
-        if (!preference.getWritePermissions(application)
-                .check(application, callingPid, callingUid)
+        if (!preference.getWritePermissions(context)
+                .check(context, callingPid, callingUid)
         ) {
             throw WriteValidationException.PermissionsDenied(preference.key)
         }
@@ -1079,15 +1082,15 @@ constructor(
             throw WriteValidationException.WriteNotSupported(preference.key)
         }
 
-        val opContext = preference.getApiOperationContext(application, apiContext)
+        val opContext = preference.getApiOperationContext(context, apiContext)
 
         val preconditionResult = preference.evaluatePreconditions(
-            application,
+            context,
             apiContext,
             preference.set?.preconditions ?: emptyList()
         )
         if (preconditionResult is Disallowed) {
-            val failureReason = preconditionResult.getReason(application)
+            val failureReason = preconditionResult.getReason(context)
             throw WriteValidationException.PreconditionDisallowed(preference.key, failureReason)
         }
 
@@ -1098,7 +1101,7 @@ constructor(
         for (valPrecondition in valuePreconditions) {
             val result = (valPrecondition as ValuePrecondition<Any>).evaluate(opContext, rawValue)
             if (result is Disallowed) {
-                val failureReason = result.getReason(application)
+                val failureReason = result.getReason(context)
                 throw WriteValidationException.ValuePreconditionDisallowed(
                     preference.key,
                     failureReason
@@ -1139,7 +1142,7 @@ constructor(
         apiContext: ApiContext
     ) {
         val prefKey = preference.key
-        val storage = preference.getStorage(application, apiContext)
+        val storage = preference.getStorage(context, apiContext)
         when (requestValue) {
             is BasicValue.BooleanValue -> storage.setBoolean(prefKey, requestValue.value)
             is BasicValue.IntValue -> storage.setInt(prefKey, requestValue.value)
@@ -1179,6 +1182,7 @@ constructor(
         val prefMetadataCache =
             mutableMapOf<ScreenInstanceReference, Map<String, PreferenceMetadata>>()
         val screenParamsCache = mutableMapOf<ScreenKey, Set<ValidatedKeyParameters>>()
+
         // Accumulators for the data collected for the current page of the response
         val pagePreferences = mutableSetOf<PreferenceState>()
         val pageTypeSpecs = mutableSetOf<TypeSpecState>()
@@ -1337,19 +1341,19 @@ constructor(
             val firstScreenMetadata =
                 screenCache.getOrPut(firstCacheKey) {
                     val metadata =
-                        getScreenInstance(application, screenKey, staticEvalParams, apiContext)
-                    if (metadata != null && metadata.isExposable(application)) metadata else null
+                        getScreenInstance(context, screenKey, staticEvalParams, apiContext)
+                    if (metadata != null && metadata.isExposable(context)) metadata else null
                 } ?: return null
 
             val firstPrefMetadataMap =
                 prefMetadataCache.getOrPut(firstCacheKey) {
                     val map = mutableMapOf<String, PreferenceMetadata>()
                     firstScreenMetadata
-                        .getPreferenceHierarchy(application, scope)
+                        .getPreferenceHierarchy(context, scope)
                         .forEachRecursivelyAsync { node ->
                             val metadata = node.metadata
                             if (
-                                metadata.isExposable(application) &&
+                                metadata.isExposable(context) &&
                                     metadata !is PreferenceScreenMetadata
                             ) {
                                 map[metadata.key] = metadata
@@ -1366,7 +1370,7 @@ constructor(
                         )
                         return null
                     }
-            val tags = staticMetadata.tags(application).toSet()
+            val tags = staticMetadata.tags(context).toSet()
             return StaticMetadataResult(staticEvalParams, firstScreenMetadata, staticMetadata, tags)
         }
 
@@ -1437,7 +1441,7 @@ constructor(
             val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
             val screenParamsSchema =
                 keyParamsSchema?.toParametersSchema(
-                    application,
+                    context,
                     apiContext,
                     targetTypeSpecs,
                     typeSpecGenerator,
@@ -1445,7 +1449,7 @@ constructor(
                 )
 
             return staticMetadataResult.staticMetadata.toDefinition(
-                application,
+                context,
                 staticMetadataResult.firstScreenMetadata,
                 apiContext,
                 targetTypeSpecs,
@@ -1464,8 +1468,8 @@ constructor(
             targetPreconditions: MutableMap<String, PreconditionState>,
         ) {
             preconditions.forEach { precondition ->
-                val id = precondition.getKey(application)
-                val def = precondition.toPrecondition(application, paramsSchema)
+                val id = precondition.getKey(context)
+                val def = precondition.toPrecondition(context, paramsSchema)
 
                 val filteredInstances =
                     if (request.dynamicDataIncluded && request.preconditionsIncluded) {
@@ -1475,8 +1479,11 @@ constructor(
                                 parametersMap = params,
                                 allowed = result == Allowed,
                                 disallowedReason =
-                                    if (result is Disallowed) result.getReason(application)
-                                    else null,
+                                    if (result is Disallowed) {
+                                        result.getReason(context)
+                                    } else {
+                                        null
+                                    },
                                 stabilityLevel =
                                     if (result is Disallowed) {
                                         when (result.stability) {
@@ -1542,7 +1549,7 @@ constructor(
             val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
             val screenParamsSchema =
                 keyParamsSchema?.toParametersSchema(
-                    application,
+                    context,
                     apiContext,
                     targetTypeSpecs,
                     typeSpecGenerator,
@@ -1564,7 +1571,7 @@ constructor(
                 val prefParams = resolvePreferenceParameters(metadata, validatedParams)
 
                 val hasReadAccess = validateReadAccess(metadata, callingPid, callingUid, apiContext)
-                val value = if (hasReadAccess) metadata.readValue(application, apiContext) else null
+                val value = if (hasReadAccess) metadata.readValue(context, apiContext) else null
                 instances.add(PreferenceInstance(prefParams, value))
 
                 evaluatePreconditionsForPreference(
@@ -1593,8 +1600,8 @@ constructor(
                 val cacheKey = Pair(screenKey, validatedParams)
                 screenCache.getOrPut(cacheKey) {
                     val metadata =
-                        getScreenInstance(application, screenKey, validatedParams, apiContext)
-                    if (metadata != null && metadata.isExposable(application)) metadata else null
+                        getScreenInstance(context, screenKey, validatedParams, apiContext)
+                    if (metadata != null && metadata.isExposable(context)) metadata else null
                 }
             }
         }
@@ -1607,11 +1614,11 @@ constructor(
             val cacheKey = Pair(screenKey, validatedParams)
             return prefMetadataCache.getOrPut(cacheKey) {
                 val map = mutableMapOf<String, PreferenceMetadata>()
-                screenMetadata.getPreferenceHierarchy(application, scope).forEachRecursivelyAsync {
+                screenMetadata.getPreferenceHierarchy(context, scope).forEachRecursivelyAsync {
                     node ->
                     val metadata = node.metadata
                     if (
-                        metadata.isExposable(application) && metadata !is PreferenceScreenMetadata
+                        metadata.isExposable(context) && metadata !is PreferenceScreenMetadata
                     ) {
                         map[metadata.key] = metadata
                     }
@@ -1663,7 +1670,7 @@ constructor(
 
             val opContext =
                 ApiOperationContext(
-                    context = application,
+                    context = context,
                     apiContext = apiContext,
                     parameters = validatedParams,
                 )
@@ -1719,7 +1726,7 @@ constructor(
             val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
             val screenParamsSchema =
                 keyParamsSchema?.toParametersSchema(
-                    application,
+                    context,
                     apiContext,
                     targetTypeSpecs,
                     typeSpecGenerator,
@@ -1762,7 +1769,7 @@ constructor(
             screenKey: ScreenKey,
             prefKey: String,
         ): ValidatedKeyParameters? {
-            if (!PreferenceScreenRegistry.isParameterized(application, screenKey)) {
+            if (!PreferenceScreenRegistry.isParameterized(context, screenKey)) {
                 return ValidatedKeyParameters.EMPTY
             }
 
@@ -1801,7 +1808,7 @@ constructor(
         ): Set<ValidatedKeyParameters> {
             return screenParamsCache.getOrPut(screenKey) {
                 val set = mutableSetOf<ValidatedKeyParameters>()
-                if (PreferenceScreenRegistry.isParameterized(application, screenKey)) {
+                if (PreferenceScreenRegistry.isParameterized(context, screenKey)) {
                     set.addAll(getParametersFromSchema(context, apiContext, screenKey))
                 } else {
                     set.add(ValidatedKeyParameters.EMPTY)
@@ -1912,7 +1919,7 @@ constructor(
             val firstParams = paramsToEvaluate.first()
             val firstScreenMetadata = resolveScreenMetadata(screenKey, firstParams) ?: return false
 
-            val tags = firstScreenMetadata.tags(application).toSet()
+            val tags = firstScreenMetadata.tags(context).toSet()
 
             val matchingTagFilters = includeTagFilters.filter { tags.contains(it.tag) }
             val matchingFilters = matchingKeyFilters + matchingTagFilters
@@ -1979,7 +1986,7 @@ constructor(
             val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
             val screenParamsSchema =
                 keyParamsSchema?.toParametersSchema(
-                    application,
+                    context,
                     apiContext,
                     targetTypeSpecs,
                     typeSpecGenerator,
@@ -1988,7 +1995,7 @@ constructor(
 
             val screenDefinition =
                 firstScreenMetadata.toScreenDefinition(
-                    application,
+                    context,
                     screenParamsSchema,
                     preferenceRefs,
                 )
@@ -2043,7 +2050,7 @@ constructor(
             screenKey: String
         ): List<ValidatedKeyParameters> {
             val list = mutableListOf<ValidatedKeyParameters>()
-            if (PreferenceScreenRegistry.isParameterized(application, screenKey)) {
+            if (PreferenceScreenRegistry.isParameterized(context, screenKey)) {
                 list.addAll(getParametersFromSchema(context, apiContext, screenKey))
                 if (FALLBACK_TO_EMPTY_PARAMETERS && list.isEmpty()) {
                     val schema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
@@ -2072,15 +2079,17 @@ constructor(
                     doubleCheck.orElse(null)
                 } else {
                     val metadata =
-                        getScreenInstance(application, screenKey, validatedParams, apiContext)
+                        getScreenInstance(context, screenKey, validatedParams, apiContext)
                     val result =
                         if (
                             metadata != null &&
-                                metadata.isExposable(application) &&
-                                metadata.isFlagEnabled(application)
-                        )
+                                metadata.isExposable(context) &&
+                                metadata.isFlagEnabled(context)
+                        ) {
                             metadata
-                        else null
+                        } else {
+                            null
+                        }
                     screenCache[cacheKey] = java.util.Optional.ofNullable(result)
                     result
                 }
@@ -2129,10 +2138,10 @@ constructor(
         ): Set<PreferenceDefinitionReference> {
             val preferenceRefs = mutableSetOf<PreferenceDefinitionReference>()
 
-            screenMetadata.getPreferenceHierarchy(application, scope).forEachRecursivelyAsync { node
+            screenMetadata.getPreferenceHierarchy(context, scope).forEachRecursivelyAsync { node
                 ->
                 val metadata = node.metadata
-                if (metadata.isExposable(application) && metadata !is PreferenceScreenMetadata) {
+                if (metadata.isExposable(context) && metadata !is PreferenceScreenMetadata) {
                     val prefKey = metadata.key
                     val prefParamsMap = resolvePreferenceParameters(metadata, screenParams)
                     preferenceRefs.add(PreferenceDefinitionReference(prefKey, prefParamsMap))
@@ -2141,7 +2150,7 @@ constructor(
                         val prefDef =
                             try {
                                 metadata.toDefinition(
-                                    application,
+                                    context,
                                     screenMetadata,
                                     apiContext,
                                     targetTypeSpecs,
@@ -2150,7 +2159,7 @@ constructor(
                                     request.includeTypeSpecs,
                                 )
                             } catch (e: Throwable) {
-                                android.util.Log.e("CatalystV2Provider", "Error converting pref $prefKey to definition", e)
+                                Log.e("CatalystV2Provider", "Error converting pref $prefKey to definition", e)
                                 null
                             }
 
@@ -2160,7 +2169,7 @@ constructor(
                                     val hasReadAccess =
                                         validateReadAccess(metadata, callingPid, callingUid, apiContext)
                                     val value =
-                                        if (hasReadAccess) metadata.readValue(application, apiContext)
+                                        if (hasReadAccess) metadata.readValue(context, apiContext)
                                         else null
                                     val prefInstance = PreferenceInstance(prefParamsMap, value)
                                     setOf(prefInstance)
@@ -2229,7 +2238,7 @@ constructor(
         ) {
             val opContext =
                 ApiOperationContext(
-                    context = application,
+                    context = context,
                     apiContext = apiContext,
                     parameters = validatedParams,
                 )
@@ -2282,7 +2291,7 @@ constructor(
 
             val opContext =
                 ApiOperationContext(
-                    context = application,
+                    context = context,
                     apiContext = apiContext,
                     parameters = validatedParams,
                 )
@@ -2290,7 +2299,7 @@ constructor(
             val keyParamsSchema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
             val screenParamsSchema =
                 keyParamsSchema?.toParametersSchema(
-                    application,
+                    context,
                     apiContext,
                     targetTypeSpecs,
                     typeSpecGenerator,
@@ -2319,8 +2328,8 @@ constructor(
             targetPreconditions: MutableMap<String, PreconditionState>,
         ) {
             preconditions.forEach { precondition ->
-                val id = precondition.getKey(application)
-                val def = precondition.toPrecondition(application, paramsSchema)
+                val id = precondition.getKey(context)
+                val def = precondition.toPrecondition(context, paramsSchema)
 
                 val filteredInstances =
                     if (request.includeDynamicData && request.includePreconditions) {
@@ -2330,8 +2339,11 @@ constructor(
                                 parametersMap = params,
                                 allowed = result == Allowed,
                                 disallowedReason =
-                                    if (result is Disallowed) result.getReason(application)
-                                    else null,
+                                    if (result is Disallowed) {
+                                        result.getReason(context)
+                                    } else {
+                                        null
+                                    },
                                 stabilityLevel =
                                     if (result is Disallowed) {
                                         when (result.stability) {

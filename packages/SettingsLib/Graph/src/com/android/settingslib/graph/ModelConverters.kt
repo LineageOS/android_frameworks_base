@@ -28,19 +28,17 @@ import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.PersistentPreference
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceScreenMetadata
-import com.android.settingslib.metadata.SensitivityLevel
-import com.android.settingslib.metadata.setWarningAsString
 import com.android.settingslib.metadata.isSetAllowed
 import com.android.settingslib.metadata.preferencesapi.ApiPreference
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.extractSafety
+import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition as MetadataPrecondition
 import com.android.settingslib.metadata.preferencesapi.preconditions.ValuePrecondition
 import com.android.settingslib.metadata.preferencesapi.types.AnyInt
 import com.android.settingslib.metadata.preferencesapi.types.ApiType
 import com.android.settingslib.metadata.preferencesapi.types.FiniteOptionsType
 import com.android.settingslib.metadata.preferencesapi.types.IntInRange
-import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition as MetadataPrecondition
-import com.android.settingslib.metadata.preferencesapi.adapter.ApiPreferenceAdapter
+import com.android.settingslib.metadata.setWarningAsString
 
 /** Converts [PreferenceMetadata] to [PreferenceDefinition] directly. */
 suspend fun PreferenceMetadata.toDefinition(
@@ -72,7 +70,9 @@ suspend fun PreferenceMetadata.toDefinition(
         } catch (e: Exception) {
             this.purpose.toString()
         }
-    } else ""
+    } else {
+        ""
+    }
     val hasParamsSchema = (this is ApiPreference<*, *> && this.getParametersSchema() != null) || screenParamsSchema != null
 
     val accessPreconditions = if (this is ApiPreference<*, *>) {
@@ -85,7 +85,9 @@ suspend fun PreferenceMetadata.toDefinition(
 
     val getPreconditions = if (this is ApiPreference<*, *>) {
         val list = mutableListOf<PreconditionRelation>()
-        this.get.preconditions.forEach { list.add(it.toPreconditionRelation(context, hasParamsSchema)) }
+        this.get.preconditions.forEach { list.add(
+            it.toPreconditionRelation(context, hasParamsSchema)
+        ) }
         list.toSet()
     } else {
         emptySet()
@@ -93,8 +95,12 @@ suspend fun PreferenceMetadata.toDefinition(
 
     val writePreconditions = if (this is ApiPreference<*, *>) {
         val list = mutableListOf<PreconditionRelation>()
-        this.set?.preconditions?.forEach { list.add(it.toPreconditionRelation(context, hasParamsSchema)) }
-        this.set?.valuePreconditions?.forEach { list.add(it.toPreconditionRelation(context, hasParamsSchema)) }
+        this.set?.preconditions?.forEach { list.add(
+            it.toPreconditionRelation(context, hasParamsSchema)
+        ) }
+        this.set?.valuePreconditions?.forEach { list.add(
+            it.toPreconditionRelation(context, hasParamsSchema)
+        ) }
         list.toSet()
     } else {
         emptySet()
@@ -209,13 +215,19 @@ fun Permissions.toRequirement(): PermissionRequirement? {
     }
     return when (this) {
         is AllOfPermissions -> {
-            if (reqs.isEmpty()) null
-            else reqs.reduce { acc, req -> PermissionRequirement.and(acc, req) }
+            if (reqs.isEmpty()) {
+                null
+            } else {
+                reqs.reduce { acc, req -> PermissionRequirement.and(acc, req) }
+            }
         }
 
         is AnyOfPermissions -> {
-            if (reqs.isEmpty()) null
-            else reqs.reduce { acc, req -> PermissionRequirement.or(acc, req) }
+            if (reqs.isEmpty()) {
+                null
+            } else {
+                reqs.reduce { acc, req -> PermissionRequirement.or(acc, req) }
+            }
         }
     }
 }
@@ -401,7 +413,13 @@ suspend fun KeyParametersSchema.toParametersSchema(
     context: Context,
     apiContext: ApiContext,
     allTypeSpecs: MutableSet<TypeSpecState>
-): ParametersSchemaMap = toParametersSchema(context, apiContext, allTypeSpecs, TypeSpecGenerator(context, apiContext), true)
+): ParametersSchemaMap = toParametersSchema(
+    context,
+    apiContext,
+    allTypeSpecs,
+    TypeSpecGenerator(context, apiContext),
+    true
+)
 
 /**
  * Converts [PreferenceScreenMetadata] to [ScreenDefinition].
@@ -422,7 +440,9 @@ fun PreferenceScreenMetadata.toScreenDefinition(
         } catch (e: Exception) {
             this.purpose.toString()
         }
-    } else ""
+    } else {
+        ""
+    }
 
     val permissionsRequirement = (this as? PreferencesApiScreen)?.screenPermissions?.toRequirement()
         ?: PermissionRequirement.ofPermission("android.permission.READ_SYSTEM_PREFERENCES")
@@ -459,7 +479,10 @@ fun PreferenceScreenMetadata.toScreenDefinition(
  * @param paramsSchema Optional parameters schema map.
  * @return The converted [PreconditionDefinition].
  */
-fun MetadataPrecondition.toPrecondition(context: Context, paramsSchema: ParametersSchemaMap? = null): PreconditionDefinition {
+fun MetadataPrecondition.toPrecondition(
+    context: Context,
+    paramsSchema: ParametersSchemaMap? = null
+): PreconditionDefinition {
     val desc = this.getDescription(context)
     val id = this.descriptionRes?.toString() ?: desc
     return PreconditionDefinition(
@@ -486,7 +509,10 @@ fun ValuePrecondition<*>.toPrecondition(context: Context, paramsSchema: Paramete
  * @param hasParamsSchema Whether the preference has a parameters schema.
  * @return The converted [PreconditionRelation].
  */
-fun MetadataPrecondition.toPreconditionRelation(context: Context, hasParamsSchema: Boolean = false): PreconditionRelation {
+fun MetadataPrecondition.toPreconditionRelation(
+    context: Context,
+    hasParamsSchema: Boolean = false
+): PreconditionRelation {
     val desc = this.getDescription(context)
     val id = this.descriptionRes?.toString() ?: desc
     val relationType = if (hasParamsSchema) RelationType.ofMatchContainer() else RelationType.ofNotApplicable()
@@ -499,7 +525,6 @@ fun ValuePrecondition<*>.toPreconditionRelation(context: Context, hasParamsSchem
     val relationType = if (hasParamsSchema) RelationType.ofMatchContainer() else RelationType.ofNotApplicable()
     return PreconditionRelation(preconditionKey = id, relationType = relationType)
 }
-
 
 /**
  * Generator that resolves and caches type specifications for [ApiType]s.
@@ -519,7 +544,10 @@ class TypeSpecGenerator(private val context: Context, private val apiContext: Ap
      * @param screenParamsSchema Optional parameters schema map.
      * @return The resolved [TypeSpecState].
      */
-    suspend fun generate(apiType: ApiType<*, *>, screenParamsSchema: ParametersSchemaMap? = null): TypeSpecState {
+    suspend fun generate(
+        apiType: ApiType<*, *>,
+        screenParamsSchema: ParametersSchemaMap? = null
+    ): TypeSpecState {
         val key = apiType.getKey()
         return cache.getOrPut(key) {
             apiType.toTypeSpecResponse(context, apiContext, screenParamsSchema)

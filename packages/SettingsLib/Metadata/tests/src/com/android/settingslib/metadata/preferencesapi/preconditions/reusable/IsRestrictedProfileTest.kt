@@ -110,7 +110,8 @@ class IsRestrictedProfileTest {
         mockUserManager.stub {
             on { isRestrictedProfile } doReturn false
         }
-        val preconditionWithCustomReason = IsRestrictedProfile(reasonString = "Custom Reason String")
+        val preconditionWithCustomReason =
+            IsRestrictedProfile(reasonString = "Custom Reason String")
 
         val result = preconditionWithCustomReason.evaluate(apiOperationContext)
 
