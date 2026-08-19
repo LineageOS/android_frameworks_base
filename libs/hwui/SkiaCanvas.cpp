@@ -248,7 +248,7 @@ void SkiaCanvas::restoreUnclippedLayer(int restoreCount, const Paint& paint) {
     }
 
     if (mCanvas->getSaveCount() == restoreCount + 1) {
-        SkCanvasPriv::DrawBehind(mCanvas, filterPaint(paint));
+        SkCanvasPriv::DrawBehind(mCanvas, filterPaint(paint).toSkPaint());
         this->restore();
     }
 }
@@ -489,7 +489,7 @@ void SkiaCanvas::onFilterPaint(Paint& paint) {
 }
 
 void SkiaCanvas::drawPaint(const Paint& paint) {
-    mCanvas->drawPaint(filterPaint(paint));
+    mCanvas->drawPaint(filterPaint(paint).toSkPaint());
 }
 
 // ----------------------------------------------------------------------------
@@ -507,12 +507,13 @@ void SkiaCanvas::drawPoints(const float* points, int count, const Paint& paint,
         points += 2;
     }
 
-    applyLooper(&paint,
-                [&](const SkPaint& p) { mCanvas->drawPoints(mode, {pts.get(), count}, p); });
+    applyLooper(&paint, [&](const Paint& p) {
+        mCanvas->drawPoints(mode, {pts.get(), count}, p.toSkPaint());
+    });
 }
 
 void SkiaCanvas::drawPoint(float x, float y, const Paint& paint) {
-    applyLooper(&paint, [&](const SkPaint& p) { mCanvas->drawPoint(x, y, p); });
+    applyLooper(&paint, [&](const Paint& p) { mCanvas->drawPoint(x, y, p.toSkPaint()); });
 }
 
 void SkiaCanvas::drawPoints(const float* points, int count, const Paint& paint) {
@@ -521,8 +522,9 @@ void SkiaCanvas::drawPoints(const float* points, int count, const Paint& paint) 
 
 void SkiaCanvas::drawLine(float startX, float startY, float stopX, float stopY,
                           const Paint& paint) {
-    applyLooper(&paint,
-                [&](const SkPaint& p) { mCanvas->drawLine(startX, startY, stopX, stopY, p); });
+    applyLooper(&paint, [&](const Paint& p) {
+        mCanvas->drawLine(startX, startY, stopX, stopY, p.toSkPaint());
+    });
 }
 
 void SkiaCanvas::drawLines(const float* points, int count, const Paint& paint) {
@@ -532,48 +534,49 @@ void SkiaCanvas::drawLines(const float* points, int count, const Paint& paint) {
 
 void SkiaCanvas::drawRect(float left, float top, float right, float bottom, const Paint& paint) {
     if (CC_UNLIKELY(paint.nothingToDraw())) return;
-    applyLooper(&paint, [&](const SkPaint& p) {
-        mCanvas->drawRect({left, top, right, bottom}, p);
+    applyLooper(&paint, [&](const Paint& p) {
+        mCanvas->drawRect({left, top, right, bottom}, p.toSkPaint());
     });
 }
 
 void SkiaCanvas::drawRegion(const SkRegion& region, const Paint& paint) {
     if (CC_UNLIKELY(paint.nothingToDraw())) return;
-    applyLooper(&paint, [&](const SkPaint& p) { mCanvas->drawRegion(region, p); });
+    applyLooper(&paint, [&](const Paint& p) { mCanvas->drawRegion(region, p.toSkPaint()); });
 }
 
 void SkiaCanvas::drawRoundRect(float left, float top, float right, float bottom, float rx, float ry,
                                const Paint& paint) {
     if (CC_UNLIKELY(paint.nothingToDraw())) return;
     SkRect rect = SkRect::MakeLTRB(left, top, right, bottom);
-    applyLooper(&paint, [&](const SkPaint& p) { mCanvas->drawRoundRect(rect, rx, ry, p); });
+    applyLooper(&paint,
+                [&](const Paint& p) { mCanvas->drawRoundRect(rect, rx, ry, p.toSkPaint()); });
 }
 
 void SkiaCanvas::drawDoubleRoundRect(const SkRRect& outer, const SkRRect& inner,
                                 const Paint& paint) {
-    applyLooper(&paint, [&](const SkPaint& p) { mCanvas->drawDRRect(outer, inner, p); });
+    applyLooper(&paint, [&](const Paint& p) { mCanvas->drawDRRect(outer, inner, p.toSkPaint()); });
 }
 
 void SkiaCanvas::drawCircle(float x, float y, float radius, const Paint& paint) {
     if (CC_UNLIKELY(radius <= 0 || paint.nothingToDraw())) return;
-    applyLooper(&paint, [&](const SkPaint& p) { mCanvas->drawCircle(x, y, radius, p); });
+    applyLooper(&paint, [&](const Paint& p) { mCanvas->drawCircle(x, y, radius, p.toSkPaint()); });
 }
 
 void SkiaCanvas::drawOval(float left, float top, float right, float bottom, const Paint& paint) {
     if (CC_UNLIKELY(paint.nothingToDraw())) return;
     SkRect oval = SkRect::MakeLTRB(left, top, right, bottom);
-    applyLooper(&paint, [&](const SkPaint& p) { mCanvas->drawOval(oval, p); });
+    applyLooper(&paint, [&](const Paint& p) { mCanvas->drawOval(oval, p.toSkPaint()); });
 }
 
 void SkiaCanvas::drawArc(float left, float top, float right, float bottom, float startAngle,
                          float sweepAngle, bool useCenter, const Paint& paint) {
     if (CC_UNLIKELY(paint.nothingToDraw())) return;
     SkRect arc = SkRect::MakeLTRB(left, top, right, bottom);
-    applyLooper(&paint, [&](const SkPaint& p) {
+    applyLooper(&paint, [&](const Paint& p) {
         if (fabs(sweepAngle) >= 360.0f) {
-            mCanvas->drawOval(arc, p);
+            mCanvas->drawOval(arc, p.toSkPaint());
         } else {
-            mCanvas->drawArc(arc, startAngle, sweepAngle, useCenter, p);
+            mCanvas->drawArc(arc, startAngle, sweepAngle, useCenter, p.toSkPaint());
         }
     });
 }
@@ -583,11 +586,12 @@ void SkiaCanvas::drawPath(const SkPath& path, const Paint& paint) {
     if (CC_UNLIKELY(path.isEmpty() && (!path.isInverseFillType()))) {
         return;
     }
-    applyLooper(&paint, [&](const SkPaint& p) { mCanvas->drawPath(path, p); });
+    applyLooper(&paint, [&](const Paint& p) { mCanvas->drawPath(path, p.toSkPaint()); });
 }
 
 void SkiaCanvas::drawVertices(const SkVertices* vertices, SkBlendMode mode, const Paint& paint) {
-    applyLooper(&paint, [&](const SkPaint& p) { mCanvas->drawVertices(vertices, mode, p); });
+    applyLooper(&paint,
+                [&](const Paint& p) { mCanvas->drawVertices(vertices, mode, p.toSkPaint()); });
 }
 
 void SkiaCanvas::drawMesh(const Mesh& mesh, sk_sp<SkBlender> blender, const Paint& paint) {
@@ -597,7 +601,7 @@ void SkiaCanvas::drawMesh(const Mesh& mesh, sk_sp<SkBlender> blender, const Pain
         context = recordingContext->asDirectContext();
     }
     mesh.refBufferData()->updateBuffers(context);
-    mCanvas->drawMesh(mesh.takeSnapshot().getSkMesh(), blender, paint);
+    mCanvas->drawMesh(mesh.takeSnapshot().getSkMesh(), blender, paint.toSkPaint());
 }
 
 // ----------------------------------------------------------------------------
@@ -645,7 +649,7 @@ void SkiaCanvas::drawBitmap(Bitmap& bitmap, float left, float top, const Paint* 
     }
 
     applyLooper(paint, [&](const Paint& p) {
-        mCanvas->drawImage(image, left, top, p.sampling(), &p);
+        mCanvas->drawImage(image, left, top, p.sampling(), &p.toSkPaint());
     });
 }
 
@@ -673,7 +677,7 @@ void SkiaCanvas::drawBitmap(Bitmap& bitmap, float srcLeft, float srcTop, float s
     }
 
     applyLooper(paint, [&](const Paint& p) {
-        mCanvas->drawImageRect(image, srcRect, dstRect, p.sampling(), &p,
+        mCanvas->drawImageRect(image, srcRect, dstRect, p.sampling(), &p.toSkPaint(),
                                SkCanvas::kFast_SrcRectConstraint);
     });
 }
@@ -764,7 +768,7 @@ void SkiaCanvas::drawBitmapMesh(Bitmap& bitmap, int meshWidth, int meshHeight,
 
     auto v = builder.detach();
     applyLooper(&pnt, [&](const Paint& p) {
-        SkPaint copy(p);
+        SkPaint copy(p.toSkPaint());
         auto s = p.sampling();
         if (s != sampling) {
             // applyLooper changed the quality?
@@ -801,7 +805,7 @@ void SkiaCanvas::drawNinePatch(Bitmap& bitmap, const Res_png_9patch& chunk, floa
     SkRect dst = SkRect::MakeLTRB(dstLeft, dstTop, dstRight, dstBottom);
     auto image = bitmap.makeImage();
     applyLooper(paint, [&](const Paint& p) {
-        mCanvas->drawImageLattice(image.get(), lattice, dst, p.filterMode(), &p);
+        mCanvas->drawImageLattice(image.get(), lattice, dst, p.filterMode(), &p.toSkPaint());
     });
 }
 
@@ -838,7 +842,8 @@ void SkiaCanvas::drawGlyphs(ReadGlyphFunc glyphFunc, int count, const Paint& pai
 
     sk_sp<SkTextBlob> textBlob(builder.make());
 
-    applyLooper(&paintCopy, [&](const SkPaint& p) { mCanvas->drawTextBlob(textBlob, 0, 0, p); });
+    applyLooper(&paintCopy,
+                [&](const Paint& p) { mCanvas->drawTextBlob(textBlob, 0, 0, p.toSkPaint()); });
 }
 
 void SkiaCanvas::drawLayoutOnPath(const minikin::Layout& layout, float hOffset, float vOffset,
@@ -877,7 +882,8 @@ void SkiaCanvas::drawLayoutOnPath(const minikin::Layout& layout, float hOffset, 
 
     sk_sp<SkTextBlob> textBlob(builder.make());
 
-    applyLooper(&paintCopy, [&](const SkPaint& p) { mCanvas->drawTextBlob(textBlob, 0, 0, p); });
+    applyLooper(&paintCopy,
+                [&](const Paint& p) { mCanvas->drawTextBlob(textBlob, 0, 0, p.toSkPaint()); });
 }
 
 // ----------------------------------------------------------------------------

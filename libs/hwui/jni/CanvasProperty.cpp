@@ -30,7 +30,7 @@ static jlong createFloat(JNIEnv* env, jobject clazz, jfloat initialValue) {
 
 static jlong createPaint(JNIEnv* env, jobject clazz, jlong paintPtr) {
     const Paint* paint = reinterpret_cast<const Paint*>(paintPtr);
-    return reinterpret_cast<jlong>(new CanvasPropertyPaint(*paint));
+    return reinterpret_cast<jlong>(new CanvasPropertyPaint(paint->toSkPaint()));
 }
 
 // ----------------------------------------------------------------------------

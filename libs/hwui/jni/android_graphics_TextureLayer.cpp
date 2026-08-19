@@ -39,7 +39,7 @@ static void TextureLayer_setLayerPaint(JNIEnv* env, jobject clazz,
     DeferredLayerUpdater* layer = reinterpret_cast<DeferredLayerUpdater*>(layerUpdaterPtr);
     if (layer) {
         Paint* paint = reinterpret_cast<Paint*>(paintPtr);
-        layer->setPaint(paint);
+        layer->setPaint(paint ? &paint->toSkPaint() : nullptr);
     }
 }
 
