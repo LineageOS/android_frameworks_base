@@ -121,10 +121,11 @@ public class UiModeNightTile extends QSTileImpl<QSTile.BooleanState> implements
     protected void handleUpdateState(BooleanState state, Object arg) {
         int uiMode = mUiModeManager.getNightMode();
         boolean powerSave = mBatteryController.isPowerSave();
+        boolean powerSaveForceNightMode = mBatteryController.isForceNightModePowerSave();
         boolean nightMode = (mContext.getResources().getConfiguration().uiMode
                         & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
 
-        if (powerSave) {
+        if (powerSave && powerSaveForceNightMode) {
             state.secondaryLabel = mContext.getResources().getString(
                     R.string.quick_settings_dark_mode_secondary_label_battery_saver);
         } else if (uiMode == UiModeManager.MODE_NIGHT_AUTO
@@ -162,7 +163,7 @@ public class UiModeNightTile extends QSTileImpl<QSTile.BooleanState> implements
         state.contentDescription = TextUtils.isEmpty(state.secondaryLabel)
                 ? state.label
                 : TextUtils.concat(state.label, ", ", state.secondaryLabel);
-        if (powerSave) {
+        if (powerSave && powerSaveForceNightMode) {
             state.state = Tile.STATE_UNAVAILABLE;
         } else {
             state.state = state.value ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE;

@@ -27,6 +27,7 @@ data class UiModeNightTileModel(
     val uiMode: Int,
     val isNightMode: Boolean,
     val isPowerSave: Boolean,
+    val isPowerSaveForceNightMode: Boolean,
     val isLocationEnabled: Boolean,
     val nightModeCustomType: Int,
     val is24HourFormat: Boolean,

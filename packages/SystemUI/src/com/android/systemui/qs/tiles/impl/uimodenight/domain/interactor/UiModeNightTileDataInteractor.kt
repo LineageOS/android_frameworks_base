@@ -49,41 +49,40 @@ constructor(
     override fun tileData(
         user: UserHandle,
         triggers: Flow<DataUpdateTrigger>,
-    ): Flow<UiModeNightTileModel> =
-        conflatedCallbackFlow {
-            // send initial state
-            trySend(createModel())
+    ): Flow<UiModeNightTileModel> = conflatedCallbackFlow {
+        // send initial state
+        trySend(createModel())
 
-            val configurationCallback =
-                object : ConfigurationController.ConfigurationListener {
-                    override fun onUiModeChanged() {
-                        trySend(createModel())
-                    }
+        val configurationCallback =
+            object : ConfigurationController.ConfigurationListener {
+                override fun onUiModeChanged() {
+                    trySend(createModel())
                 }
-            configurationController.addCallback(configurationCallback)
-
-            val batteryCallback =
-                object : BatteryController.BatteryStateChangeCallback {
-                    override fun onPowerSaveChanged(isPowerSave: Boolean) {
-                        trySend(createModel())
-                    }
-                }
-            batteryController.addCallback(batteryCallback)
-
-            val locationCallback =
-                object : LocationController.LocationChangeCallback {
-                    override fun onLocationSettingsChanged(locationEnabled: Boolean) {
-                        trySend(createModel())
-                    }
-                }
-            locationController.addCallback(locationCallback)
-
-            awaitClose {
-                configurationController.removeCallback(configurationCallback)
-                batteryController.removeCallback(batteryCallback)
-                locationController.removeCallback(locationCallback)
             }
+        configurationController.addCallback(configurationCallback)
+
+        val batteryCallback =
+            object : BatteryController.BatteryStateChangeCallback {
+                override fun onPowerSaveChanged(isPowerSave: Boolean) {
+                    trySend(createModel())
+                }
+            }
+        batteryController.addCallback(batteryCallback)
+
+        val locationCallback =
+            object : LocationController.LocationChangeCallback {
+                override fun onLocationSettingsChanged(locationEnabled: Boolean) {
+                    trySend(createModel())
+                }
+            }
+        locationController.addCallback(locationCallback)
+
+        awaitClose {
+            configurationController.removeCallback(configurationCallback)
+            batteryController.removeCallback(batteryCallback)
+            locationController.removeCallback(locationCallback)
         }
+    }
 
     private fun createModel(): UiModeNightTileModel {
         val uiMode = uiModeManager.nightMode
@@ -91,6 +90,7 @@ constructor(
             (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_YES
         val powerSave = batteryController.isPowerSave
+        val powerSaveForceNightMode = batteryController.isForceNightModePowerSave
         val locationEnabled = locationController.isLocationEnabled
         val nightModeCustomType = uiModeManager.nightModeCustomType
         val use24HourFormat = dateFormatUtil.is24HourFormat
@@ -101,6 +101,7 @@ constructor(
             uiMode,
             nightMode,
             powerSave,
+            powerSaveForceNightMode,
             locationEnabled,
             nightModeCustomType,
             use24HourFormat,

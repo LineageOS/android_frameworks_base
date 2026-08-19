@@ -38,6 +38,7 @@ import com.android.systemui.utils.leaks.FakeBatteryController
 import com.android.systemui.utils.leaks.FakeLocationController
 import com.google.common.truth.Truth.assertThat
 import java.time.LocalTime
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -47,6 +48,7 @@ import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.Mockito.verify
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class UiModeNightTileDataInteractorTest : SysuiTestCase() {
@@ -175,6 +177,32 @@ class UiModeNightTileDataInteractorTest : SysuiTestCase() {
         runCurrent()
 
         verify(dateFormatUtil).is24HourFormat
+    }
+
+    @Test
+    fun collectTileDataReadsBatterySaverForceNightModeTrue() = runTest {
+        batteryController.setIsForceNightModePowerSave(true)
+
+        val model by
+            collectLastValue(
+                underTest.tileData(TEST_USER, flowOf(DataUpdateTrigger.InitialRequest))
+            )
+        runCurrent()
+
+        assertThat(model?.isPowerSaveForceNightMode).isTrue()
+    }
+
+    @Test
+    fun collectTileDataReadsBatterySaverForceNightModeFalse() = runTest {
+        batteryController.setIsForceNightModePowerSave(false)
+
+        val model by
+            collectLastValue(
+                underTest.tileData(TEST_USER, flowOf(DataUpdateTrigger.InitialRequest))
+            )
+        runCurrent()
+
+        assertThat(model?.isPowerSaveForceNightMode).isFalse()
     }
 
     /**

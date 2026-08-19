@@ -84,7 +84,8 @@ class UiModeNightTileMapperTest : SysuiTestCase() {
 
     @Test
     fun mapsEnabledDataToUnavailableStateWhenOnPowerSave() {
-        val inputModel = createModel(nightMode = true, powerSave = true)
+        val inputModel =
+            createModel(nightMode = true, powerSave = true, powerSaveForceNightMode = true)
 
         val actualState: QSTileState = mapper.map(qsTileConfig, inputModel)
 
@@ -104,7 +105,8 @@ class UiModeNightTileMapperTest : SysuiTestCase() {
 
     @Test
     fun mapsDisabledDataToUnavailableStateWhenOnPowerSave() {
-        val inputModel = createModel(nightMode = false, powerSave = true)
+        val inputModel =
+            createModel(nightMode = false, powerSave = true, powerSaveForceNightMode = true)
 
         val actualState: QSTileState = mapper.map(qsTileConfig, inputModel)
 
@@ -484,6 +486,48 @@ class UiModeNightTileMapperTest : SysuiTestCase() {
                 activationState = QSTileState.ActivationState.UNAVAILABLE,
                 contentDescription = expectedContentDescription,
                 supportedActions = setOf(QSTileState.UserAction.LONG_CLICK),
+            )
+        QSTileStateSubject.assertThat(actualState).isEqualTo(expectedState)
+    }
+
+    @Test
+    fun mapsEnabledDataToActiveStateWhenOnPowerSaveWithoutForceNightMode() {
+        val inputModel =
+            createModel(nightMode = true, powerSave = true, powerSaveForceNightMode = false)
+
+        val actualState: QSTileState = mapper.map(qsTileConfig, inputModel)
+
+        val expectedLabel = context.getString(R.string.quick_settings_ui_mode_night_label)
+        val expectedState =
+            createUiNightModeTileState(
+                iconRes = R.drawable.qs_light_dark_theme_icon_on,
+                label = expectedLabel,
+                secondaryLabel = null,
+                activationState = QSTileState.ActivationState.ACTIVE,
+                contentDescription = expectedLabel,
+                supportedActions =
+                    setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK),
+            )
+        QSTileStateSubject.assertThat(actualState).isEqualTo(expectedState)
+    }
+
+    @Test
+    fun mapsDisabledDataToInactiveStateWhenOnPowerSaveWithoutForceNightMode() {
+        val inputModel =
+            createModel(nightMode = false, powerSave = true, powerSaveForceNightMode = false)
+
+        val actualState: QSTileState = mapper.map(qsTileConfig, inputModel)
+
+        val expectedLabel = context.getString(R.string.quick_settings_ui_mode_night_label)
+        val expectedState =
+            createUiNightModeTileState(
+                iconRes = R.drawable.qs_light_dark_theme_icon_off,
+                label = expectedLabel,
+                secondaryLabel = null,
+                activationState = QSTileState.ActivationState.INACTIVE,
+                contentDescription = expectedLabel,
+                supportedActions =
+                    setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK),
             )
         QSTileStateSubject.assertThat(actualState).isEqualTo(expectedState)
     }
