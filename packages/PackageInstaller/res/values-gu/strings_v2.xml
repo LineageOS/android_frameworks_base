@@ -57,8 +57,12 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ઇન્સ્ટૉલ કરેલું નથી"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"કંઈક ખોટું થયું"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"આ ઍપ સ્ટોર ઇન્સ્ટૉલ કરીએ?"</string>
+    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
+    <skip />
     <string name="registered_app_store_registered" msgid="8421438933011653044">"આ ઍપ સ્ટોર Android સાથે રજિસ્ટર થયેલો છે"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"આ સ્ટોર ઇન્સ્ટૉલ કરવાથી તેને તમારા ડિવાઇસ પર ઍપ ઇન્સ્ટૉલ કરવાની અને મેનેજ કરવાની મંજૂરી મળશે"</string>
+    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
+    <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ઍપના કોઈપણ રિવ્યૂ, ડાઉનલોડ અને અપડેટ ડેવલપર, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> દ્વારા મેનેજ કરવામાં આવે છે"</string>
     <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
     <skip />
