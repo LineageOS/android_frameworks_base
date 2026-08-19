@@ -1033,6 +1033,16 @@ flag {
 }
 
 flag {
+    name: "enable_preserve_caption_insets_for_invisible_tasks"
+    namespace: "lse_desktop_experience"
+    description: "Preserve caption insets when tasks become invisible."
+    bug: "538098402"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_preserve_desktop_z_order_on_exit"
     namespace: "lse_desktop_experience"
     description: "Preserve Desktop Desk Z-order on desktop exit when entering fullscreen or split-screen."

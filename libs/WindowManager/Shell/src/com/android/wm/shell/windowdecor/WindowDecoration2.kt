@@ -31,6 +31,7 @@ import android.graphics.Region
 import android.graphics.drawable.ColorDrawable
 import android.gui.BorderSettings
 import android.gui.BoxShadowSettings
+import android.os.Binder
 import android.os.Handler
 import android.os.Trace
 import android.view.Display
@@ -102,6 +103,9 @@ abstract class WindowDecoration2<T>(
 
     /** The controller responsible for managing the caption view and its interactions. */
     var captionController: CaptionController<T>? = null
+    /** The binder that owns the caption insets for this task. */
+    private var insetsOwner: Binder = Binder()
+    private var captionInsets: WindowDecorationInsets? = null
     /** Returns the display associated with the task. */
     var display: Display? = displayController.getDisplay(taskInfo.displayId)
     private var windowDecorConfig: Configuration? = null
@@ -346,7 +350,10 @@ abstract class WindowDecoration2<T>(
             }
 
             if (!taskInfo.isVisible) {
-                releaseViews(wct)
+                // Do not remove insets, otherwise when the task becomes visible again the insets
+                // will be brought back asynchronously (to the client) and will cause the app
+                // content to jump/flicker. See b/409144747.
+                releaseViews(wct, removeInsets = false)
                 if (params.setTaskVisibilityPositionAndCrop) {
                     finishT.hide(taskSurface)
                 }
@@ -425,10 +432,12 @@ abstract class WindowDecoration2<T>(
 
             val controller = getOrCreateCaptionController(params.captionType, wct, startT)
             if (controller == null) {
+                val removedInsets = removeInsetsIfNeeded(wct)
                 ProtoLog.d(
                     WM_SHELL_WINDOW_DECORATION,
-                    "relayout(task=%d) null caption controller, skipping",
+                    "relayout(task=%d) null caption controller, skipping (removedInsets=%b)",
                     taskInfo.taskId,
+                    removedInsets,
                 )
                 return null
             }
@@ -443,9 +452,24 @@ abstract class WindowDecoration2<T>(
                     decorWindowContext = decorWindowContext,
                     startT = startT,
                     finishT = finishT,
-                    wct = wct,
+                    insetsOwner = insetsOwner,
                 )
 
+            val newInsets = captionResult.captionInsets
+            if (newInsets != captionInsets) {
+                if (newInsets == null) {
+                    if (removeInsetsIfNeeded(wct)) {
+                        ProtoLog.d(
+                            WM_SHELL_WINDOW_DECORATION,
+                            "relayout(task=%d) removed insets",
+                            taskInfo.taskId,
+                        )
+                    }
+                } else {
+                    newInsets.update(wct)
+                }
+                captionInsets = newInsets
+            }
             lastValidDragArea = captionController?.calculateValidDragArea()
 
             return RelayoutResult(
@@ -481,6 +505,7 @@ abstract class WindowDecoration2<T>(
     private fun releaseCaptionController(
         wct: WindowContainerTransaction? = null,
         startT: SurfaceControl.Transaction? = null,
+        removeInsets: Boolean = true,
     ): Boolean {
         val shouldApplyTransactions =
             when {
@@ -493,6 +518,22 @@ abstract class WindowDecoration2<T>(
 
         val released = captionController?.close(finalWct, t) == true
         captionController = null
+        val shouldRemoveInsets =
+            if (Flags.enablePreserveCaptionInsetsForInvisibleTasks()) {
+                removeInsets
+            } else {
+                true
+            }
+        if (shouldRemoveInsets) {
+            if (removeInsetsIfNeeded(finalWct)) {
+                ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "%s: releaseCaptionController: insets removed for taskId=%d",
+                    TAG,
+                    taskInfo.taskId,
+                )
+            }
+        }
 
         if (!shouldApplyTransactions) {
             return released
@@ -737,7 +778,12 @@ abstract class WindowDecoration2<T>(
                     themeChanged ||
                     fontWeightChanged
             ) {
-                releaseViews(wct)
+                // Keep the insets, it's possible that after redrawing the views the end result
+                // will be the same (e.g. if only the theme changed) so this will avoid an
+                // unnecessary removal+addition. In the case the config change does affect the
+                // resulting insets (e.g. density change), the caption will relayout with the same
+                // |wct| and update the insets accordingly.
+                releaseViews(wct, removeInsets = false)
                 if (!obtainDisplayOrRegisterListener()) {
                     return
                 }
@@ -798,8 +844,21 @@ abstract class WindowDecoration2<T>(
         return true
     }
 
-    /** Releases all window decoration views. */
-    private fun releaseViews(wct: WindowContainerTransaction, isFromClose: Boolean = false) =
+    /**
+     * Releases all window decoration views.
+     *
+     * @param wct The window container transaction to add removal operations to.
+     * @param isFromClose True if this release is happening because the window decoration is
+     *   closing permanently.
+     * @param removeInsets True if caption insets should also be removed from WindowManager (e.g.
+     *   when closing permanently), or false if they should be preserved (e.g. when task becomes
+     *   invisible).
+     */
+    private fun releaseViews(
+        wct: WindowContainerTransaction,
+        isFromClose: Boolean = false,
+        removeInsets: Boolean = isFromClose,
+    ) =
         traceSection(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
             name = "WindowDecoration2#releaseViews",
@@ -820,7 +879,7 @@ abstract class WindowDecoration2<T>(
                 released = true
             }
 
-            released = released or releaseCaptionController(wct, t)
+            released = released or releaseCaptionController(wct, t, removeInsets = removeInsets)
             if (released) {
                 t.apply()
             }
@@ -831,7 +890,7 @@ abstract class WindowDecoration2<T>(
             displayController.removeDisplayWindowListener(onDisplaysChangedListener)
             taskDragResizer?.close()
             val wct = windowContainerTransactionSupplier()
-            releaseViews(wct, isFromClose = true)
+            releaseViews(wct, isFromClose = true, removeInsets = true)
             if (!wct.isEmpty) {
                 mainScope.launch {
                     transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
@@ -839,6 +898,19 @@ abstract class WindowDecoration2<T>(
             }
             taskSurface.release()
         }
+
+    private fun removeInsetsIfNeeded(wct: WindowContainerTransaction): Boolean {
+        if (captionInsets == null) {
+            return false
+        }
+        captionInsets?.remove(wct)
+        captionInsets = null
+         if (!Flags.enablePreserveCaptionInsetsForInvisibleTasks()) {
+            // Make |insetsOwner| a |val| when this flag is removed.
+            insetsOwner = Binder()
+        }
+        return true
+    }
 
     private fun cloneSurfaceControl(
         sc: SurfaceControl,

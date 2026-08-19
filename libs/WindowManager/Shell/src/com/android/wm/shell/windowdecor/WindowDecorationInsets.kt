@@ -72,7 +72,8 @@ private constructor(
         if (!shouldAddCaptionInset) return
         ProtoLog.d(
             WM_SHELL_WINDOW_DECORATION,
-            "update insets with id=%d for wc=%s with frame=%s, rects=%s",
+            "%s: update insets with id=%d for wc=%s with frame=%s, rects=%s",
+            TAG,
             insetsId,
             token,
             frame,
@@ -181,7 +182,8 @@ private constructor(
     fun remove(wct: WindowContainerTransaction) {
         ProtoLog.d(
             WM_SHELL_WINDOW_DECORATION,
-            "removing insets with id=%d for wc=%s",
+            "%s: removing insets with id=%d for wc=%s",
+            TAG,
             insetsId,
             token,
         )

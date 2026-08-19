@@ -80,12 +80,11 @@ abstract class CaptionController<T>(
             mainScopeImmediate.coroutineContext + mainControllerScope.coroutineContext[Job]!!
         )
 
-    private var captionInsets: WindowDecorationInsets? = null
-    private val insetsOwner = Binder()
     private var captionViewHost: WindowDecorViewHost? = null
     private var windowDecorationViewHolder: WindowDecorationViewHolder<*>? = null
     protected lateinit var captionLayoutResult: CaptionRelayoutResult
     private lateinit var decorWindowContext: Context
+    private val windowDecorationInsetsOwner = Binder()
     private var windowDecorationInsets: WindowDecorationInsets? = null
     protected lateinit var display: Display
 
@@ -191,7 +190,7 @@ abstract class CaptionController<T>(
         decorWindowContext: Context,
         startT: SurfaceControl.Transaction,
         finishT: SurfaceControl.Transaction,
-        wct: WindowContainerTransaction,
+        insetsOwner: Binder,
     ): CaptionRelayoutResult =
         traceSection(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
@@ -261,15 +260,16 @@ abstract class CaptionController<T>(
                 captionX,
                 excludeFromTaskSnapshot = excludeCaptionFromTaskSnapshot,
             )
-            updateCaptionInsets(
-                params = params,
-                elements = elements,
-                decorWindowContext = decorWindowContext,
-                wct = wct,
-                captionHeight = captionHeight,
-                taskBounds = taskBounds,
-                localCaptionBounds = localCaptionBounds,
-            )
+            val newInsets =
+                calculateCaptionInsets(
+                    params = params,
+                    elements = elements,
+                    decorWindowContext = decorWindowContext,
+                    captionHeight = captionHeight,
+                    taskBounds = taskBounds,
+                    localCaptionBounds = localCaptionBounds,
+                    insetsOwner = insetsOwner,
+                )
 
             traceSection(
                 traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
@@ -299,6 +299,7 @@ abstract class CaptionController<T>(
                     captionTopPadding = captionTopPadding,
                     customizableCaptionRegion = customizableCaptionRegion,
                     isCaptionVisible = shouldShowCaptionProtected(params.shouldForceShowCaption),
+                    captionInsets = newInsets,
                 )
             if (creatingNewViewHolder) {
                 updateViewHolder()
@@ -472,7 +473,7 @@ abstract class CaptionController<T>(
         val newInsets =
             WindowDecorationInsets(
                 token = taskInfo.token,
-                owner = insetsOwner,
+                owner = windowDecorationInsetsOwner,
                 frame = captionInsets,
                 boundingRects = emptyList(),
                 insetsBoundingRects = emptyList(),
@@ -484,19 +485,17 @@ abstract class CaptionController<T>(
         }
     }
 
-    private fun updateCaptionInsets(
+    private fun calculateCaptionInsets(
         params: RelayoutParams,
         elements: List<OccludingElement>,
         decorWindowContext: Context,
-        wct: WindowContainerTransaction,
         captionHeight: Int,
         taskBounds: Rect,
         localCaptionBounds: Rect,
-    ) {
+        insetsOwner: Binder,
+    ): WindowDecorationInsets? {
         if (!shouldShowCaptionProtected(params.shouldForceShowCaption) || !params.isInsetSource) {
-            captionInsets?.remove(wct)
-            captionInsets = null
-            return
+            return null
         }
         // Caption inset is the full width of the task with the |captionHeight| and
         // positioned at the top of the task bounds, also in absolute coordinates.
@@ -528,21 +527,15 @@ abstract class CaptionController<T>(
                 emptyList()
             }
 
-        val newInsets =
-            WindowDecorationInsets(
-                taskInfo.token,
-                insetsOwner,
-                captionInsetsRect,
-                boundingRects,
-                insetsBoundingRects,
-                params.insetSourceFlags,
-                params.isInsetSource,
-            )
-        if (newInsets != captionInsets) {
-            // Add or update this caption as an insets source.
-            captionInsets = newInsets
-            newInsets.update(wct)
-        }
+        return WindowDecorationInsets(
+            token = taskInfo.token,
+            owner = insetsOwner,
+            frame = captionInsetsRect,
+            boundingRects = boundingRects,
+            insetsBoundingRects = insetsBoundingRects,
+            flags = params.insetSourceFlags,
+            shouldAddCaptionInset = params.isInsetSource,
+        )
     }
 
     /** Checks whether the touch event falls inside the customizable caption region. */
@@ -588,8 +581,6 @@ abstract class CaptionController<T>(
             name = "CaptionController#releaseViews",
         ) {
             mainControllerScope.cancel()
-            captionInsets?.remove(wct)
-            captionInsets = null
             windowDecorationInsets?.remove(wct)
             windowDecorationInsets = null
             windowDecorationViewHolder = null
@@ -688,6 +679,8 @@ abstract class CaptionController<T>(
         val customizableCaptionRegion: Region,
         // Whether the caption is visible
         val isCaptionVisible: Boolean,
+        // The recalculated insets for the caption.
+        val captionInsets: WindowDecorationInsets? = null,
     )
 
     /** The type of caption added by this controller. */

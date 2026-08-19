@@ -28,6 +28,7 @@ import android.graphics.Insets
 import android.graphics.Point
 import android.graphics.PointF
 import android.graphics.Rect
+import android.os.Binder
 import android.os.Looper
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -1216,7 +1217,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             decorWindowContext = context,
             startT = StubTransaction(),
             finishT = StubTransaction(),
-            wct = WindowContainerTransaction(),
+            insetsOwner = Binder(),
         )
     }
 
@@ -1296,7 +1297,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             decorWindowContext = context,
             startT = StubTransaction(),
             finishT = StubTransaction(),
-            wct = WindowContainerTransaction(),
+            insetsOwner = Binder(),
         )
     }
 
@@ -1386,7 +1387,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             context,
             StubTransaction(),
             StubTransaction(),
-            WindowContainerTransaction(),
+            Binder(),
         )
 
         // Open layout menu
@@ -1426,7 +1427,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             context,
             StubTransaction(),
             StubTransaction(),
-            WindowContainerTransaction(),
+            Binder(),
         )
 
         // Verify menu is closed
