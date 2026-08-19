@@ -284,6 +284,39 @@
     },
     {
       "name": "CtsPackageInstallerCUJDeveloperVerificationTestCases"
+    },
+    {
+      "file_patterns": ["(/|^)PackageManagerService\\.java",
+        "(/|^)PackageInstallerService\\.java",
+        "(/|^)PackageInstallerSession\\.java",
+        "(/|^)RegisteredAppStoreController\\.java",
+        "(/|^)RegisteredAppStoreAllowlistConnector\\.java",
+        "(/|^)ComputerEngine\\.java"
+      ],
+      "name": "CtsRegisteredAppStoreTestCases",
+      "options": [
+        {
+          "exclude-annotation": "androidx.test.filters.FlakyTest"
+        }
+      ]
+    },
+    {
+      "file_patterns": ["(/|^)PackageManagerService\\.java",
+        "(/|^)PackageInstallerService\\.java",
+        "(/|^)PackageInstallerSession\\.java",
+        "(/|^)RegisteredAppStoreController\\.java",
+        "(/|^)RegisteredAppStoreAllowlistConnector\\.java",
+        "(/|^)ComputerEngine\\.java"
+      ],
+      "name": "CtsJobSchedulerTestCases",
+      "options": [
+        {
+          "exclude-annotation": "androidx.test.filters.FlakyTest"
+        },
+        {
+          "include-filter": "android.jobscheduler.cts.RegisteredAppStoreJobTest"
+        }
+      ]
     }
   ],
 "kernel-presubmit": [
@@ -564,6 +597,36 @@
     },
     {
       "name": "CtsPackageInstallerCUJDeveloperVerificationTestCases"
+    },
+    {
+      "file_patterns": ["(/|^)PackageManagerService\\.java",
+        "(/|^)PackageInstallerService\\.java",
+        "(/|^)PackageInstallerSession\\.java",
+        "(/|^)RegisteredAppStoreController\\.java",
+        "(/|^)RegisteredAppStoreAllowlistConnector\\.java",
+        "(/|^)ComputerEngine\\.java"
+      ],
+      "name": "CtsRegisteredAppStoreUiTestCases",
+      "options": [
+        {
+          "exclude-annotation": "androidx.test.filters.FlakyTest"
+        }
+      ]
+    },
+    {
+      "file_patterns": ["(/|^)PackageManagerService\\.java",
+        "(/|^)PackageInstallerService\\.java",
+        "(/|^)PackageInstallerSession\\.java",
+        "(/|^)RegisteredAppStoreController\\.java",
+        "(/|^)RegisteredAppStoreAllowlistConnector\\.java",
+        "(/|^)ComputerEngine\\.java"
+      ],
+      "name": "CtsPackageInstallerCUJRegisteredAppStoreTestCases",
+      "options": [
+        {
+          "exclude-annotation": "androidx.test.filters.FlakyTest"
+        }
+      ]
     }
   ],
   "desktop-presubmit": [
