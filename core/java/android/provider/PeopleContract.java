@@ -405,24 +405,21 @@ public final class PeopleContract {
          * @param cancellationSignal An optional {@link CancellationSignal} to cancel the refresh
          *     operation, or {@code null}.
          * @return {@code true} if the change notification was sent and refresh initiated, {@code
-         *     false} if the calling package is not a registered People Directory or if the query
-         *     arguments were null or empty.
+         *     false} if the calling package is not a registered People Directory.
+         * @throws IllegalArgumentException if {@code uri} or {@code queryArgs} are null, or if
+         *     {@code uri} or {@code queryArgs} contain invalid arguments.
          */
         public static boolean notifyChange(
                 @NonNull Context context,
                 @NonNull Uri uri,
                 @Nullable Bundle queryArgs,
                 @Nullable CancellationSignal cancellationSignal) {
-            ArrayList<Bundle> queries =
-                    queryArgs.getParcelableArrayList(QUERY_ARG_QUERIES, Bundle.class);
-            if (queries == null || queries.isEmpty()) {
-                android.util.Log.d(
-                        "PeopleContract", "queries is null or empty, skipping notifyChange");
-                return false;
-            }
+            Objects.requireNonNull(context, "context cannot be null");
+            List<PeopleContractInternal.SubQuery> queries =
+                    PeopleContractInternal.SubQuery.fromQueryArgsBundle(uri, queryArgs);
             Bundle refreshBundle = new Bundle();
             refreshBundle.putParcelable(QUERY_ARG_DEPENDENCY_URI, uri);
-            refreshBundle.putParcelableArrayList(PeopleContract.QUERY_ARG_QUERIES, queries);
+            refreshBundle.putAll(PeopleContractInternal.SubQuery.toQueryArgsBundle(queries));
             return context.getContentResolver()
                     .refresh(AUTHORITY_URI, refreshBundle, cancellationSignal);
         }
