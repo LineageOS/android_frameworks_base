@@ -29,6 +29,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
+import androidx.annotation.WorkerThread
 import androidx.core.content.FileProvider
 import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.Flags
@@ -56,14 +57,15 @@ class FeedbackLauncher
 constructor(
     @ShadeDisplayAware private val context: Context,
     private val packageManager: PackageManager,
-    private val displayManager: DisplayManager?,
+    private val displayManager: DisplayManager,
     private val imageCapture: ImageCapture,
     private val userTracker: UserTracker,
     private val broadcastSender: BroadcastSender,
     @Background private val backgroundExecutor: Executor,
-    private val focusedDisplayRepository: FocusedDisplayRepository? = null,
+    private val focusedDisplayRepository: FocusedDisplayRepository,
 ) {
     /** Finds the target system feedback activity component, if any. */
+    @WorkerThread
     fun getFeedbackActivityComponent(): ComponentName? {
         val activities =
             packageManager.queryIntentActivitiesAsUser(
@@ -83,6 +85,7 @@ constructor(
     }
 
     /** Finds the target legacy feedback receiver component, if any. */
+    @WorkerThread
     fun getFeedbackReceiverComponent(): ComponentName? {
         val receivers =
             packageManager.queryBroadcastReceiversAsUser(
@@ -116,6 +119,7 @@ constructor(
         }
     }
 
+    @WorkerThread
     private fun executeFeedbackLaunchInternal(fallbackReceiver: ComponentName?) {
         if (!Flags.globalActionsFeedbackActivityScreenshot()) {
             Log.i(
@@ -192,10 +196,10 @@ constructor(
     }
 
     /** Captures screenshots across active displays. */
+    @WorkerThread
     fun captureScreenshots(feedbackDir: File): List<Uri> {
         val screenshotUris = mutableListOf<Uri>()
-        val dm = displayManager ?: context.getSystemService(DisplayManager::class.java)
-        val displays = dm?.displays ?: emptyArray()
+        val displays = displayManager.displays ?: emptyArray()
         // Retrieves the active/focused display ID so its screenshot can be placed first in the
         // list. Falls back to the default display.
         val activeDisplayId = resolveActiveDisplayId()
@@ -219,6 +223,7 @@ constructor(
         return screenshotUris
     }
 
+    @WorkerThread
     fun resolveActiveDisplayId(): Int {
         val focusedTaskDisplayId =
             try {
@@ -228,11 +233,12 @@ constructor(
                 null
             }
         return focusedTaskDisplayId
-            ?: focusedDisplayRepository?.focusedDisplayId?.value
+            ?: focusedDisplayRepository.focusedDisplayId.value
             ?: context.display?.displayId
             ?: Display.DEFAULT_DISPLAY
     }
 
+    @WorkerThread
     private fun captureDisplayScreenshotUri(displayId: Int, feedbackDir: File): Uri? {
         val bitmap = imageCapture.captureDisplay(displayId)
         if (bitmap == null) {
@@ -284,6 +290,7 @@ constructor(
         const val STALE_SCREENSHOT_TIMEOUT_MS: Long = 10 * 60 * 1000L
 
         @JvmStatic
+        @WorkerThread
         fun cleanupStaleScreenshots(feedbackDir: File) {
             if (!feedbackDir.exists() || !feedbackDir.isDirectory) return
             val files = feedbackDir.listFiles() ?: return
