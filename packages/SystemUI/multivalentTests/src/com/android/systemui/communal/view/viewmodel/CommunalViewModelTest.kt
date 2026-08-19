@@ -652,6 +652,7 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertThat(isCommunalContentFlowFrozen).isEqualTo(false)
 
         // 2. When dreaming stopped by the new activity about to show on lock screen
+        fakeKeyguardRepository.setDreaming(false)
         fakeKeyguardRepository.setDreamingWithOverlay(false)
         advanceTimeBy(60.milliseconds)
 
@@ -762,6 +763,7 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         assertThat(communalContent).hasSize(3)
 
         // When dreaming stopped by another activity which should freeze flow
+        fakeKeyguardRepository.setDreaming(false)
         fakeKeyguardRepository.setDreamingWithOverlay(false)
         advanceTimeBy(60.milliseconds)
 
