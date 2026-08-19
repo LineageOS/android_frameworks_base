@@ -52,10 +52,11 @@ class FileInfo(
         """
 
 
-        // $GENERATED_WARNING_PREFIX v$CODEGEN_VERSION.
+        // region $GENERATED_WARNING_PREFIX v$CODEGEN_VERSION.
         //
         // DO NOT MODIFY!
         // CHECKSTYLE:OFF Generated code
+        // CHECKSTYLE:OFF LineLength
         //
         // To regenerate run:
         // $ $THIS_SCRIPT_LOCATION$CODEGEN_NAME ${cliArgs.dropLast(
@@ -163,6 +164,9 @@ class FileInfo(
         val sourceNoPrefix = fileInfo.sourceLines.drop(range.start)
         val generatedCodeRange = sourceNoPrefix
                 .indexOfFirst { it.startsWith(
+                    "$baseIndent$INDENT_SINGLE// region $GENERATED_WARNING_PREFIX"
+                ) || it.startsWith(
+                    // Legacy generated code doesn't have the region marker
                     "$baseIndent$INDENT_SINGLE// $GENERATED_WARNING_PREFIX"
                 ) }
                 .let { start ->
