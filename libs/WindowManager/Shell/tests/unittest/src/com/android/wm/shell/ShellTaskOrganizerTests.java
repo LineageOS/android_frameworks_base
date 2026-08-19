@@ -56,6 +56,7 @@ import android.graphics.Rect;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.util.SparseArray;
 import android.view.SurfaceControl;
@@ -1025,28 +1026,73 @@ public class ShellTaskOrganizerTests extends ShellTestCase {
     @Test
     @EnableFlags(Flags.FLAG_REPARENT_OVERVIEW_OVERLAY_ON_HOME_TASK_OVERLAY)
     public void testHomeTaskAppeared_createsHomeTaskAndOverviewOverlay() {
-        RunningTaskInfo taskInfo = createTaskInfo(
-                /* taskId= */ 1, ACTIVITY_TYPE_HOME, /* displayId= */ 2);
+        int displayId = 2;
+        RunningTaskInfo taskInfo = createTaskInfo(/* taskId= */ 1, ACTIVITY_TYPE_HOME, displayId);
         SurfaceControl taskLeash = new SurfaceControl.Builder().setName("home_task").build();
 
         mOrganizer.onTaskAppeared(taskInfo, taskLeash);
 
         assertNotNull(mOrganizer.getHomeTaskOverlayContainer());
         verify(mOrganizer).getOrCreateHomeTaskOverlayContainer(2);
-        verify(mOrganizer).getOrCreateOverviewOverlayContainer(2);
+        verify(mOrganizer).getOrCreateOverviewOverlayContainer(2, /* reparentAtCreation= */ false);
+        verify(mOrganizer).updateOverviewOverlayContainerLayer(any(), any(), any(), eq(displayId));
     }
 
     @Test
     @EnableFlags(Flags.FLAG_REPARENT_OVERVIEW_OVERLAY_ON_HOME_TASK_OVERLAY)
     public void testHomeTaskVanished_removesHomeTaskAndOverviewOverlay() {
-        RunningTaskInfo taskInfo = createTaskInfo(
-                /* taskId= */ 1, ACTIVITY_TYPE_HOME, /* displayId= */ 2);
+        int displayId = 2;
+        RunningTaskInfo taskInfo = createTaskInfo(/* taskId= */ 1, ACTIVITY_TYPE_HOME, displayId);
         SurfaceControl taskLeash = new SurfaceControl.Builder().setName("home_task").build();
 
         mOrganizer.onTaskAppeared(taskInfo, taskLeash);
         mOrganizer.onTaskVanished(taskInfo);
 
-        verify(mOrganizer).removeHomeTaskOverlayContainer(2);
-        verify(mOrganizer).removeOverviewOverlayLeash(2);
+        verify(mOrganizer).removeHomeTaskOverlayContainer(displayId);
+        verify(mOrganizer).removeOverviewOverlayLeash(displayId);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REPARENT_OVERVIEW_OVERLAY_ON_HOME_TASK_OVERLAY)
+    public void testGetOverviewOverlayContainer_homeTaskExists_createsAndReparents() {
+        int displayId = 2;
+        RunningTaskInfo taskInfo = createTaskInfo(/* taskId= */ 1, ACTIVITY_TYPE_HOME, displayId);
+        SurfaceControl taskLeash = new SurfaceControl.Builder().setName("home_task").build();
+        mOrganizer.onTaskAppeared(taskInfo, taskLeash);
+
+        SurfaceControl overviewOverlay = mOrganizer.getOverviewOverlayContainer(displayId);
+
+        assertNotNull(overviewOverlay);
+        verify(mOrganizer).getOrCreateOverviewOverlayContainer(displayId, true);
+        verify(mOrganizer).updateOverviewOverlayContainerLayer(any(), eq(overviewOverlay), any(),
+                eq(displayId));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REPARENT_OVERVIEW_OVERLAY_ON_HOME_TASK_OVERLAY)
+    public void testGetOverviewOverlayContainer_noHomeTask_createsWithoutReparenting() {
+        int displayId = 2;
+        SurfaceControl overviewOverlay = mOrganizer.getOverviewOverlayContainer(displayId);
+
+        assertNotNull(overviewOverlay);
+        verify(mOrganizer).getOrCreateOverviewOverlayContainer(displayId, true);
+        verify(mOrganizer, never()).updateOverviewOverlayContainerLayer(any(), eq(overviewOverlay),
+                any(), eq(displayId));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REPARENT_OVERVIEW_OVERLAY_ON_HOME_TASK_OVERLAY)
+    public void testGetOverviewOverlayContainer_flagDisabled_createsWithoutReparenting() {
+        int displayId = 2;
+        RunningTaskInfo taskInfo = createTaskInfo(/* taskId= */ 1, ACTIVITY_TYPE_HOME, displayId);
+        SurfaceControl taskLeash = new SurfaceControl.Builder().setName("home_task").build();
+        mOrganizer.onTaskAppeared(taskInfo, taskLeash);
+
+        SurfaceControl overviewOverlay = mOrganizer.getOverviewOverlayContainer(displayId);
+
+        assertNotNull(overviewOverlay);
+        verify(mOrganizer).getOrCreateOverviewOverlayContainer(displayId, true);
+        verify(mOrganizer, never()).updateOverviewOverlayContainerLayer(any(), eq(overviewOverlay),
+                any(), eq(displayId));
     }
 }
