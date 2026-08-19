@@ -2922,6 +2922,79 @@ public class MagnificationControllerTest {
         expect.that(newCenterY).isEqualTo(currentCenterY);
     }
 
+    @Test
+    public void setCursorFollowingMode_returnExpectedCursorFollowingMode() {
+        // by default is continuous mode
+        assertThat(mMagnificationController.getMagnificationCursorFollowingMode())
+                .isEqualTo(
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CONTINUOUS
+                );
+
+        mMagnificationController.setMagnificationCursorFollowingMode(
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CENTER);
+        assertThat(mMagnificationController.getMagnificationCursorFollowingMode())
+                .isEqualTo(
+                        Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CENTER);
+
+        mMagnificationController.setMagnificationCursorFollowingMode(
+                Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_EDGE);
+        assertThat(mMagnificationController.getMagnificationCursorFollowingMode())
+                .isEqualTo(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_EDGE);
+    }
+
+    @Test
+    public void setMagnificationFollowTypingEnabled_defaultTrueAndThenDisable_returnFalse() {
+        assertThat(mMagnificationController.isMagnificationFollowTypingEnabled()).isTrue();
+
+        mMagnificationController.setMagnificationFollowTypingEnabled(false);
+
+        assertThat(mMagnificationController.isMagnificationFollowTypingEnabled()).isFalse();
+    }
+
+    @Test
+    public void setMagnificationFollowKeyboardEnabled_defaultTrueAndThenDisable_returnFalse() {
+        assertThat(mMagnificationController.isMagnificationFollowKeyboardEnabled()).isTrue();
+
+        mMagnificationController.setMagnificationFollowKeyboardEnabled(false);
+
+        assertThat(mMagnificationController.isMagnificationFollowKeyboardEnabled()).isFalse();
+    }
+
+    @Test
+    public void setAlwaysOnMagnificationEnabled_defaultFalseAndSetTrue_returnTrue() {
+        assertThat(mMagnificationController.isAlwaysOnMagnificationEnabled()).isFalse();
+
+        mMagnificationController.setAlwaysOnMagnificationEnabled(true);
+
+        assertThat(mMagnificationController.isAlwaysOnMagnificationEnabled()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_MAGNIFICATION_NEW_SETTINGS_PAGE)
+    public void setMagnificationPanelButtonEnabled_defaultTrueAndSetFalse_returnFalse() {
+        assertThat(mMagnificationController.isMagnificationPanelButtonEnabled()).isTrue();
+
+        mMagnificationController.setMagnificationPanelButtonEnabled(false);
+
+        assertThat(mMagnificationController.isMagnificationPanelButtonEnabled()).isFalse();
+    }
+
+    @Test
+    public void dump_dumpsAllMagnificationPreferences() {
+        java.io.StringWriter stringWriter = new java.io.StringWriter();
+        java.io.PrintWriter printWriter = new java.io.PrintWriter(stringWriter);
+
+        mMagnificationController.dump(printWriter);
+        printWriter.flush();
+        String dumpStr = stringWriter.toString();
+
+        assertThat(dumpStr).contains("magnificationCursorFollowingMode");
+        assertThat(dumpStr).contains("magnificationFollowTypingEnabled");
+        assertThat(dumpStr).contains("magnificationFollowKeyboardEnabled");
+        assertThat(dumpStr).contains("alwaysOnMagnificationEnabled");
+        assertThat(dumpStr).contains("magnificationPanelButtonEnabled");
+    }
+
     private void advanceTime(long timeMs) {
         mSystemClock.advanceTime(timeMs);
         mTestLooper.moveTimeForward(timeMs);
