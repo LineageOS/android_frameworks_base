@@ -16,6 +16,7 @@
 
 package com.android.systemui.kairos.internal
 
+import androidx.collection.ScatterSet
 import com.android.systemui.kairos.internal.store.ArrayMapK
 import com.android.systemui.kairos.internal.store.FastIterable
 import com.android.systemui.kairos.internal.store.HashMapK
@@ -157,6 +158,42 @@ internal class StateSource<S>(init: Lazy<S>, val nameData: NameData) :
         error("WTF: state sources are never removed")
     }
 
+    override fun adjustDirectUpstream(scheduler: Scheduler, oldDepth: Int, newDepth: Int) {}
+
+    override fun moveIndirectUpstreamToDirect(
+        scheduler: Scheduler,
+        oldIndirectDepth: Int,
+        oldIndirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
+        newDirectDepth: Int,
+    ) {}
+
+    override fun adjustIndirectUpstream(
+        scheduler: Scheduler,
+        oldDepth: Int,
+        newDepth: Int,
+        removals: ScatterSet<MuxDeferredNode<*, *, *, *>>,
+        additions: ScatterSet<MuxDeferredNode<*, *, *, *>>,
+    ) {}
+
+    override fun moveDirectUpstreamToIndirect(
+        scheduler: Scheduler,
+        oldDirectDepth: Int,
+        newIndirectDepth: Int,
+        newIndirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
+    ) {}
+
+    override fun removeIndirectUpstream(
+        scheduler: Scheduler,
+        depth: Int,
+        indirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
+    ) {
+        kill()
+    }
+
+    override fun removeDirectUpstream(scheduler: Scheduler, depth: Int) {
+        kill()
+    }
+
     override fun toString(): String =
         "StateImpl(nameTag=$nameData, current=$_current, writeEpoch=$writeEpoch)"
 
@@ -167,7 +204,7 @@ internal class StateSource<S>(init: Lazy<S>, val nameData: NameData) :
         upstreamConnection = null
     }
 
-    fun schedule(logIndent: Int, evalScope: EvalScope) {
+    override fun schedule(logIndent: Int, evalScope: EvalScope) {
         // Note: this *relies* on the calm node (created in [activatedStateSource]) querying the
         //  current value of this state, thus caching it within the current transaction
         upstreamConnection!!.getPushEvent(logIndent, evalScope)

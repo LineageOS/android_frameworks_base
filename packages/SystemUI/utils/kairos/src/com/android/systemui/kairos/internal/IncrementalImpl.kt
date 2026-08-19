@@ -104,10 +104,10 @@ internal inline fun <K, V> calmUpdates(
     return patches to changes
 }
 
-internal fun <K, A, B> mapValuesImpl(
-    incrementalImpl: InitScope.() -> IncrementalImpl<K, A>,
+internal inline fun <K, A, B> mapValuesImpl(
+    noinline incrementalImpl: InitScope.() -> IncrementalImpl<K, A>,
     nameData: NameData,
-    transform: EvalScope.(Map.Entry<K, A>) -> B,
+    crossinline transform: EvalScope.(Map.Entry<K, A>) -> B,
 ): IncrementalImpl<K, B> {
     val store = DerivedMap(nameData, incrementalImpl) { map -> map.mapValues { transform(it) } }
     val mappedPatches =

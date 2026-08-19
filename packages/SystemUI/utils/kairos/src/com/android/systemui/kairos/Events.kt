@@ -211,8 +211,10 @@ internal fun <A, B> Events<A>.map(
  * @sample com.android.systemui.kairos.KairosSamples.mapCheap
  * @see map
  */
-fun <A, B> Events<A>.mapCheap(transform: TransactionScope.(A) -> B): Events<B> =
-    mapCheap(nameTag("Events.mapCheap").toNameData("Events.mapCheap"), transform)
+fun <A, B> Events<A>.mapCheap(
+    name: NameTag? = null,
+    transform: TransactionScope.(A) -> B,
+): Events<B> = mapCheap(name.toNameData("Events.mapCheap"), transform)
 
 internal fun <A, B> Events<A>.mapCheap(
     nameData: NameData,

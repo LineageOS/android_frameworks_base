@@ -42,7 +42,6 @@ internal class MuxPromptNode<W, K, V, R>(
 
     override fun visit(logIndent: Int, evalScope: EvalScope) {
         if (lifecycle.lifecycleState is MuxLifecycleState.Dead) return
-        check(epoch < evalScope.epoch) { "node unexpectedly visited multiple times in transaction" }
         logDuration(logIndent, { "MuxPrompt.visit" }) {
             val patch: FastIterable<K, EventsImpl<V>?>? = patchData
             patchData = null
@@ -66,12 +65,13 @@ internal class MuxPromptNode<W, K, V, R>(
             // with merging pre-switch and post-switch results
             adjustDownstreamDepths(evalScope)
             if (upstreamData.isNotEmpty()) {
+                check(epoch < evalScope.epoch) {
+                    "${this@MuxPromptNode} unexpectedly visited multiple times in transaction $epoch"
+                }
                 val results = evalScope.combiner(upstreamData)
                 upstreamData.clear()
                 transactionCache.put(evalScope, results)
-                if (!scheduleAll(currentLogIndent, downstreamSet, evalScope)) {
-                    evalScope.scheduleDeactivation(this@MuxPromptNode)
-                }
+                downstream?.schedule(currentLogIndent, evalScope)
             }
         }
     }
@@ -175,7 +175,7 @@ internal class MuxPromptNode<W, K, V, R>(
             depthTracker.applyChanges(
                 evalScope,
                 evalScope.scheduler,
-                downstreamSet,
+                downstream,
                 owner = this@MuxPromptNode,
             )
         }
@@ -300,7 +300,7 @@ internal class MuxPromptNode<W, K, V, R>(
 internal inline fun <A> switchPromptImplSingle(
     nameData: NameData,
     crossinline getStorage: EvalScope.() -> EventsImpl<A>,
-    crossinline getPatches: EvalScope.() -> EventsImpl<EventsImpl<A>>,
+    noinline getPatches: EvalScope.() -> EventsImpl<EventsImpl<A>>,
 ): EventsImpl<A> {
     val patches =
         mapImpl(getPatches, nameData + "patches") { newEvents, _ -> singletonMapKOf(newEvents) }
@@ -313,7 +313,8 @@ internal inline fun <A> switchPromptImplSingle(
         ) { singletonMap ->
             singletonMap.asSingletonMapK().getValue(Unit)
         }
-    return mapImpl({ switchPromptImpl }, nameData + "getResult") { node, logIndent ->
+    val resultName = nameData + "getResult"
+    return mapImpl({ switchPromptImpl }, resultName) { node, logIndent ->
         node.getPushEvent(logIndent, this)
     }
 }

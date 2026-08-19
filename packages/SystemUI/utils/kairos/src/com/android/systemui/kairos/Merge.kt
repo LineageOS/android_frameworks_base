@@ -19,6 +19,7 @@ package com.android.systemui.kairos
 import androidx.collection.mutableScatterMapOf
 import com.android.systemui.kairos.internal.EventsImpl
 import com.android.systemui.kairos.internal.constInit
+import com.android.systemui.kairos.internal.demuxed
 import com.android.systemui.kairos.internal.mapImpl
 import com.android.systemui.kairos.internal.mergeFoldNodes
 import com.android.systemui.kairos.internal.mergeNodes
@@ -74,12 +75,13 @@ internal fun <A> Events<A>.mergeWith(
 ): Events<A> {
     val node =
         mergeNodes(
-            nameData,
-            getPulse = { init.connect(initScope = this) },
-            getOther = { other.init.connect(initScope = this) },
-        ) { a, b ->
-            transformCoincidence(a, b)
-        }
+                nameData,
+                getPulse = { init.connect(initScope = this) },
+                getOther = { other.init.connect(initScope = this) },
+            ) { a, b ->
+                transformCoincidence(a, b)
+            }
+            .demuxed(nameData + "demuxed")
     return EventsInit(constInit(nameData, node))
 }
 
@@ -192,7 +194,11 @@ fun <A> Iterable<Events<A>>.merge(): Events<List<A>> =
 
 internal fun <A> Iterable<Events<A>>.merge(nameData: NameData): Events<List<A>> =
     EventsInit(
-        constInit(nameData, mergeNodes(nameData) { map { it.init.connect(initScope = this) } })
+        constInit(
+            nameData,
+            mergeNodes(nameData) { map { it.init.connect(initScope = this) } }
+                .demuxed(nameData + "demuxed"),
+        )
     )
 
 /**
@@ -218,7 +224,11 @@ fun <A> Iterable<Events<A>>.mergeLeft(): Events<A> =
 
 internal fun <A> Iterable<Events<A>>.mergeLeft(nameData: NameData): Events<A> =
     EventsInit(
-        constInit(nameData, mergeNodesLeft(nameData) { map { it.init.connect(initScope = this) } })
+        constInit(
+            nameData,
+            mergeNodesLeft(nameData) { map { it.init.connect(initScope = this) } }
+                .demuxed(nameData + "demuxed"),
+        )
     )
 
 /**
@@ -260,10 +270,11 @@ internal fun <S, T : S> mergeReduce(
         constInit(
             nameData,
             mergeReduceNodes(nameData, { events.map { it.init.connect(initScope = this) } }) {
-                s: S,
-                t: T ->
-                reduce(s, t)
-            },
+                    s: S,
+                    t: T ->
+                    reduce(s, t)
+                }
+                .demuxed(nameData + "demuxed"),
         )
     )
 
@@ -310,12 +321,13 @@ internal fun <A, B> mergeFold(
         constInit(
             nameData,
             mergeFoldNodes(
-                nameData,
-                initialValue,
-                { events.map { it.init.connect(initScope = this) } },
-            ) { a, b ->
-                fold(a, b)
-            },
+                    nameData,
+                    initialValue,
+                    { events.map { it.init.connect(initScope = this) } },
+                ) { a, b ->
+                    fold(a, b)
+                }
+                .demuxed(nameData + "demuxed"),
         )
     )
 
@@ -405,27 +417,28 @@ internal fun <K, V> Incremental<K, Events<V>>.mergeEventsIncrementally(
         constInit(
             nameData,
             switchDeferredImpl(
-                nameData,
-                getStorage = {
-                    MapHolderK(
-                        init
-                            .connect(initScope = this)
-                            .getCurrentWithEpoch(evalScope = this)
-                            .first
-                            .mapValues { (_, events) -> events.init.connect(initScope = this) }
-                    )
-                },
-                getPatches = { patches },
-                storeFactory = HashMapK.Factory(),
-            ) { nodesByKey ->
-                mutableScatterMapOf<K, V>()
-                    .also { results ->
-                        nodesByKey.asHashMapK().storage.forEach { key, node ->
-                            results[key] = node.getPushEvent(logIndent = 0, evalScope = this)
+                    nameData,
+                    getStorage = {
+                        MapHolderK(
+                            init
+                                .connect(initScope = this)
+                                .getCurrentWithEpoch(evalScope = this)
+                                .first
+                                .mapValues { (_, events) -> events.init.connect(initScope = this) }
+                        )
+                    },
+                    getPatches = { patches },
+                    storeFactory = HashMapK.Factory(),
+                ) { nodesByKey ->
+                    mutableScatterMapOf<K, V>()
+                        .also { results ->
+                            nodesByKey.asHashMapK().storage.forEach { key, node ->
+                                results[key] = node.getPushEvent(logIndent = 0, evalScope = this)
+                            }
                         }
-                    }
-                    .asMap()
-            },
+                        .asMap()
+                }
+                .demuxed(nameData + "demuxed"),
         )
     )
 }
@@ -474,27 +487,28 @@ internal fun <K, V> mergeEventsIncrementallyPromptly(
         constInit(
             nameData,
             switchPromptImpl(
-                nameData,
-                getStorage = {
-                    MapHolderK(
-                        store.init
-                            .connect(initScope = this)
-                            .getCurrentWithEpoch(evalScope = this)
-                            .first
-                            .mapValues { (_, events) -> events.init.connect(initScope = this) }
-                    )
-                },
-                getPatches = { patches },
-                storeFactory = HashMapK.Factory(),
-            ) { nodesByKey ->
-                mutableScatterMapOf<K, V>()
-                    .also { results ->
-                        nodesByKey.asHashMapK().storage.forEach { key, node ->
-                            results[key] = node.getPushEvent(logIndent = 0, evalScope = this)
+                    nameData,
+                    getStorage = {
+                        MapHolderK(
+                            store.init
+                                .connect(initScope = this)
+                                .getCurrentWithEpoch(evalScope = this)
+                                .first
+                                .mapValues { (_, events) -> events.init.connect(initScope = this) }
+                        )
+                    },
+                    getPatches = { patches },
+                    storeFactory = HashMapK.Factory(),
+                ) { nodesByKey ->
+                    mutableScatterMapOf<K, V>()
+                        .also { results ->
+                            nodesByKey.asHashMapK().storage.forEach { key, node ->
+                                results[key] = node.getPushEvent(logIndent = 0, evalScope = this)
+                            }
                         }
-                    }
-                    .asMap()
-            },
+                        .asMap()
+                }
+                .demuxed(nameData + "demuxed"),
         )
     )
 }

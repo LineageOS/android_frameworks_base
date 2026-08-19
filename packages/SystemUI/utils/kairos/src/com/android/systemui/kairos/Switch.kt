@@ -18,6 +18,7 @@ package com.android.systemui.kairos
 
 import com.android.systemui.kairos.internal.IncrementalImpl
 import com.android.systemui.kairos.internal.constInit
+import com.android.systemui.kairos.internal.demuxed
 import com.android.systemui.kairos.internal.init
 import com.android.systemui.kairos.internal.mapImpl
 import com.android.systemui.kairos.internal.switchDeferredImplSingle
@@ -49,12 +50,13 @@ internal fun <A> State<Events<A>>.switchEvents(nameData: NameData): Events<A> {
         constInit(
             nameData,
             switchDeferredImplSingle(
-                nameData,
-                getStorage = {
-                    init.connect(this).getCurrentWithEpoch(this).first.init.connect(this)
-                },
-                getPatches = { patches },
-            ),
+                    nameData,
+                    getStorage = {
+                        init.connect(this).getCurrentWithEpoch(this).first.init.connect(this)
+                    },
+                    getPatches = { patches },
+                )
+                .demuxed(nameData + "demuxed"),
         )
     )
 }
@@ -88,12 +90,13 @@ internal fun <A> State<Events<A>>.switchEventsPromptly(nameData: NameData): Even
         constInit(
             nameData,
             switchPromptImplSingle(
-                nameData,
-                getStorage = {
-                    init.connect(this).getCurrentWithEpoch(this).first.init.connect(this)
-                },
-                getPatches = { patches },
-            ),
+                    nameData,
+                    getStorage = {
+                        init.connect(this).getCurrentWithEpoch(this).first.init.connect(this)
+                    },
+                    getPatches = { patches },
+                )
+                .demuxed(nameData + "demuxed"),
         )
     )
 }

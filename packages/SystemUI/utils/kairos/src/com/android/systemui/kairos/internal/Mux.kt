@@ -47,7 +47,7 @@ internal sealed class MuxNode<W, K, V, R>(
     var scheduledEvalDepth = 0
     var scheduledCompactDepth = 0
 
-    val downstreamSet: DownstreamSet = DownstreamSet()
+    var downstream: SchedulableTarget? = null
 
     // TODO: inline DepthTracker? would need to be added to PushNode signature
     final override val depthTracker = DepthTracker()
@@ -68,31 +68,31 @@ internal sealed class MuxNode<W, K, V, R>(
         hasCurrentValue(evalScope)
 
     final override fun addDownstream(downstream: SchedulableTarget) {
-        downstreamSet.add(downstream)
+        check(this.downstream == null) {
+            "Cannot add downstream $downstream to $this: already connected to ${this.downstream}"
+        }
+        this.downstream = downstream
     }
 
     open fun die(evalScope: EvalScope) {}
 
     final override fun removeDownstream(downstream: SchedulableTarget) {
-        // TODO: return boolean?
-        downstreamSet.remove(downstream)
+        check(this.downstream === downstream) {
+            "[$this] downstream mismatch: expected ${this.downstream}, got $downstream"
+        }
+        this.downstream = null
     }
 
     final override fun removeDownstreamAndDeactivateIfNeeded(
         downstream: SchedulableTarget,
         evalScope: EvalScope,
     ) {
-        downstreamSet.remove(downstream)
-        val deactivate = downstreamSet.isEmpty()
-        if (deactivate) {
-            doDeactivate(evalScope)
-        }
+        removeDownstream(downstream)
+        doDeactivate(evalScope)
     }
 
     final override fun deactivateIfNeeded(evalScope: EvalScope) {
-        if (downstreamSet.isEmpty()) {
-            doDeactivate(evalScope)
-        }
+        doDeactivate(evalScope)
     }
 
     /** visit this node from the scheduler (push eval) */
@@ -102,9 +102,7 @@ internal sealed class MuxNode<W, K, V, R>(
     protected abstract fun doDeactivate(evalScope: EvalScope)
 
     final override fun scheduleDeactivationIfNeeded(evalScope: EvalScope) {
-        if (downstreamSet.isEmpty()) {
-            evalScope.scheduleDeactivation(this)
-        }
+        evalScope.scheduleDeactivation(this)
     }
 
     fun adjustDirectUpstream(scheduler: Scheduler, oldDepth: Int, newDepth: Int) {
@@ -189,7 +187,7 @@ internal sealed class MuxNode<W, K, V, R>(
 
     fun visitCompact(evalScope: EvalScope, scheduler: Scheduler) {
         if (depthTracker.isDirty()) {
-            depthTracker.applyChanges(evalScope, scheduler, downstreamSet, this@MuxNode)
+            depthTracker.applyChanges(evalScope, scheduler, downstream, this@MuxNode)
         }
     }
 
@@ -305,6 +303,7 @@ internal class MuxLifecycle<W, K, V, R>(var lifecycleState: MuxLifecycleState<W,
                             if (node == null) {
                                 MuxLifecycleState.Dead
                             } else {
+                                node.first.downstream = downstream
                                 MuxLifecycleState.Active(node.first)
                             }
                     }
@@ -316,7 +315,6 @@ internal class MuxLifecycle<W, K, V, R>(var lifecycleState: MuxLifecycleState<W,
                                 }
                             }
                         }
-                        node.addDownstream(downstream)
                         ActivationResult(
                             connection = NodeConnection(node, node),
                             needsEval = false,

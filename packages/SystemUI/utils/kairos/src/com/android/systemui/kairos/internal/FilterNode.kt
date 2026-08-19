@@ -43,7 +43,7 @@ internal class FilterNode<A>(
     @Suppress("NOTHING_TO_INLINE")
     inline fun hasCurrentValue(evalScope: EvalScope): Boolean = evalScope.epoch == epoch
 
-    override fun schedule(logIndent: Int, evalScope: EvalScope) =
+    override fun schedule(logIndent: Int, evalScope: EvalScope) {
         logDuration(logIndent, { "FilterNode.schedule" }) {
             val upstreamResult =
                 logDuration({ "upstream.getPushEvent" }) {
@@ -56,6 +56,7 @@ internal class FilterNode<A>(
                 }
             }
         }
+    }
 
     override fun adjustDirectUpstream(scheduler: Scheduler, oldDepth: Int, newDepth: Int) {
         downstreamSet.adjustDirectUpstream(scheduler, oldDepth, newDepth)
@@ -282,3 +283,5 @@ internal fun <A> filterImpl(
         nameData,
         FilterLifecycleState.Inactive(FilterActivator(nameData, getPulse, predicate)),
     )
+
+internal fun <A> EventsImpl<A>.demuxed(name: NameData) = filterImpl(name, { this@demuxed }) { true }
