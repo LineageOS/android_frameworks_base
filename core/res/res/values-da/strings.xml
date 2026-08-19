@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Tillader, at appen tænder skærmen."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"brug biometrisk hardware"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Tillader, at appen kan bruge biometrisk hardware til godkendelse"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"administrer hardware til fingeraftryk"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Tillader, at appen kan køre metoder til at tilføje og slette fingeraftryksskabeloner"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"bruge hardware til fingeraftryk"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Indsat fra <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> indsatte fra <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Butiksstatus er ændret"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Denne appbutik er ikke længere registreret hos Android. &lt;a href=%1$s&gt;Få flere oplysninger&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Husk!"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Denne app har tilladelse til at installere og administrere apps på din enhed. Du kan opdatere din præference i "<annotation id="settings_link">"indstillingerne"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Luk"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Denne app er nu en registreret appbutik"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Denne appbutik er registreret hos Android og kan installere og administrere apps på din enhed"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Alle appanmeldelser, -downloads og -opdateringer administreres af udvikleren, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Alle appanmeldelser, -downloads og -opdateringer administreres af udvikleren."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Få flere oplysninger&lt;/a&gt; om registrerede appbutikker"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Se vilkår, politikker og support for butikken"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sikkerhed og privatliv"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Data for Proaktiv hjælp"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktiv hjælp er aktiveret. Data fra dine apps deles med <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> for at give dig forslag"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Vis ikke igen"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Trust på tværs af enheder"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Trust agent på tværs af enheder"</string>
 </resources>

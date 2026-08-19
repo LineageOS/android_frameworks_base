@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"यो एपलाई स्क्रिन अन गर्ने अनुमति दिन्छ।"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"बायोमेट्रिक हार्डवेयर प्रयोग गर्नुहोस्‌"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"एपलाई प्रमाणीकरणका लागि बायोमेट्रिक हार्डवेयर प्रयोग गर्न अनुमति दिन्छ"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"फिंगरप्रिन्ट हार्डवेयर व्यवस्थापन गर्नुहोस्"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"एपलाई प्रयोगको लागि फिंगरप्रिन्ट टेम्प्लेट थप्न र मेटाउने तरिका आह्वान गर्न अनुमति दिन्छ।"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"फिंगरप्रिन्ट हार्डवेयर प्रयोग गर्नुहोस्"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> बाट पेस्ट गरियो"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> बाट <xliff:g id="APP_NAME">%1$s</xliff:g> मा पेस्ट गरियो"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"स्टोरको स्थिति परिवर्तन गरिएको छ"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"यो एप स्टोर अब Android मा दर्ता गरिएको छैन। &lt;a href=%1$s&gt;थप जान्नुहोस्&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ख्याल गर्नुहोस्"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"यो एपलाई तपाईंको डिभाइसमा एपहरू इन्स्टल गर्ने र व्यवस्थापन गर्ने अनुमति दिइएको छ। तपाईं "<annotation id="settings_link">"सेटिङ"</annotation>"मा गई आफ्नो प्राथमिकता परिवर्तन गर्न सक्नुहुन्छ"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"बन्द गर्नुहोस्"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"यो एप अब दर्ता गरिएको एप स्टोर हो"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"यो एप स्टोर Android मा दर्ता गरिएको छ र यसले तपाईंको डिभाइसमा एपहरू इन्स्टल गर्न र व्यवस्थापन गर्न सक्छ"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"एपसम्बन्धी सबै रिभ्यू, डाउनलोड र अपडेटहरू विकासकर्ता, %1$s ले व्यवस्थापन गर्छन्।"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"एपसम्बन्धी सबै रिभ्यू, डाउनलोड र अपडेटहरू विकासकर्ताले व्यवस्थापन गर्छन्।"</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"दर्ता गरिएका एप स्टोरहरूका बारेमा &lt;a href=%1$s&gt;थप जान्नुहोस्&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"स्टोरका सर्त, नीति तथा त्यहाँ पाइने सहायता हेर्नुहोस्"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"बुझेँ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"सुरक्षा तथा गोपनीयता"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"प्रोएक्टिभ एसिस्टेन्ससम्बन्धी डेटा"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"प्रोएक्टिभ एसिस्टेन्स अन गरिएको छ, सुझावहरू प्राप्त गर्न तपाईंका एपबाट लिइएको जानकारी <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> सँग सेयर गरिन्छ"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"फेरि नदेखाउनुहोस्"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"क्रस-डिभाइस ट्रस्ट"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"क्रस-डिभाइस ट्रस्ट एजेन्ट"</string>
 </resources>

@@ -701,6 +701,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Autorise l\'appli à allumer l\'écran."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"utiliser les composants biométriques"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Autoriser l\'application à utiliser les composants biométriques pour l\'authentification"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"Gérer le matériel d\'empreintes digitales"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Autoriser l\'application à invoquer des méthodes pour ajouter et supprimer des modèles d\'empreintes digitales"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"Utiliser le matériel d\'empreintes digitales"</string>
@@ -2227,7 +2231,7 @@
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Applis ayant accès à vos photos"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Vos fichiers peuvent s\'afficher dans d\'autres applis"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Applis ayant accès à vos fichiers"</string>
-    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"Vos messages peuvent toujours s\'afficher dans autres applis"</string>
+    <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"Vos messages peuvent toujours s\'afficher dans d\'autres app."</string>
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Applis ayant accès à vos messages"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Tout afficher"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Continuer"</string>
@@ -2789,26 +2793,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Collé depuis <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> collé depuis <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"État du magasin modifié"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Ce magasin d\'applications n\'est plus enregistré auprès d\'Android. &lt;a href=%1$s&gt;En savoir plus&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"À noter"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Cette appli est autorisée à installer et à gérer des applis sur votre appareil. Vous pouvez modifier vos préférences dans les "<annotation id="settings_link">"paramètres"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Fermer"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"L\'appli est désormais un magasin d\'app. enregistré"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Ce magasin d\'applications est enregistré auprès d\'Android et peut installer et gérer des applis sur votre appareil"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Les avis, téléchargements et mises à jour des applis sont gérés par le développeur, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Les avis, téléchargements et mises à jour des applis sont gérés par le développeur."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;En savoir plus&lt;/a&gt; sur les magasins d\'applications enregistrés"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Voir les conditions d\'utilisation, les règles et l\'assistance du magasin"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sécurité et confidentialité"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Données d\'assistance proactive"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"L\'assistance proactive est activée, et les données de vos applis sont partagées avec <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> pour vous proposer des suggestions"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne plus afficher"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Confiance inter-appareils"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent de confiance inter-appareils"</string>
 </resources>

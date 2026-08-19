@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"መተግበሪያው ማያ ገጹን እንዲያበራ ይፈቅድለታል።"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"ባዮሜትራዊ ሃርድዌርን መጠቀም"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"መተግበሪያው የባዮሜትራዊ ሃርድዌር ለማረጋገጥ ሥራ እንዲጠቀም ያስችለዋል"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"የጣት አሻራ ሃርድዌርን አስተዳድር"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"መተግበሪያው ጥቅም ላይ እንዲውሉ የጣት አሻራ ቅንብር ደንቦችን ለማከል እና ለመሰረዝ የሚያስችሉ ስልቶችን እንዲያስጀምር ያስችለዋል።"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"የጣት አሻራ ሃርድዌርን ተጠቀም"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"ከ<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ተለጥፏል"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> ከ<xliff:g id="DEVICE_NAME">%2$s</xliff:g> ተለጥፏል"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"የመደብር ሁኔታ ተለውጧል"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ይህ የመተግበሪያ መደብር ከእንግዲህ በAndroid አልተመዘገበም። &lt;a href=%1$s&gt;የበለጠ ለመረዳት&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ከግምት ውስጥ ያስገቡ"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"ይህ መተግበሪያ በመሣሪያዎ ላይ መተግበሪያዎችን ለመጫን እና ለማስተዳደር ፈቃድ አለው። ምርጫዎን "<annotation id="settings_link">"ቅንብሮች"</annotation>" ውስጥ ማዘመን ይችላሉ"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ዝጋ"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ይህ መተግበሪያ አሁን የተመዘገበ የመተግበሪያ መደብር ነው"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ይህ የመተግበሪያ መደብር በAndroid ተመዝግቧል እና በመሣሪያዎ ላይ መተግበሪያዎችን መጫን እና ማስተዳደር ይችላል"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ማናቸውም የመተግበሪያ ግምገማዎች፣ ውርዶች እና ዝማኔዎች በገንቢው፣ %1$s ይተዳደራሉ።"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ማናቸውም የመተግበሪያ ግምገማዎች፣ ውርዶች እና ዝማኔዎች በገንቢው ይተዳደራሉ።"</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"ስለተመዘገቡ የመተግበሪያ መደብሮች &lt;a href=%1$s&gt;የበለጠ ይወቁ&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"የመደብር ደንቦች፣ መመሪያዎች እና ድጋፍን ይመልከቱ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ገባኝ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ደኅንነት እና ግላዊነት"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"የንቁ ረዳት ውሂብ"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ንቁ ረዳት በርቷል፣ የአስተያየት ጥቆማዎች ለማግኘት ከመተግበሪያዎችዎ የመጣ ውሂብ ለ<xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ይጋራል"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ዳግም አታሳይ"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"የመሣሪያ ተሻጋሪ እምነት"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"የመሣሪያ ተሻጋሪ የተዓማኒነት ወኪል"</string>
 </resources>

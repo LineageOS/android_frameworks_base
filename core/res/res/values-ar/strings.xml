@@ -702,6 +702,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"يسمح هذا الإذن للتطبيق بتفعيل الشاشة."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"استخدام الأجهزة البيومترية"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"للسماح للتطبيق باستخدام الأجهزة البيومترية للمصادقة"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"لإدارة أجهزة بصمة الإصبع"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"للسماح للتطبيق باستدعاء طرق لإضافة نماذج من بصمات الأصابع وحذفها."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"استخدام أجهزة بصمة الإصبع"</string>
@@ -2790,26 +2794,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"تم لصق المقطع من \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"لصق \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" مقطعًا من \"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>\""</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"تم تغيير حالة المتجر"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"‏لم يعُد متجر التطبيقات هذا مسجّلاً في Android. &lt;a href=%1$s&gt;مزيد من المعلومات&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"تنبيه"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"يملك هذا التطبيق إذنًا بتثبيت التطبيقات وإدارتها على جهازك. يمكنك تعديل خياراتك المفضَّلة في "<annotation id="settings_link">"الإعدادات"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"إغلاق"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"أصبح هذا التطبيق الآن متجر تطبيقات مسجّلاً"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"‏متجر التطبيقات هذا مسجّل في Android ويمكنه تثبيت التطبيقات وإدارتها على جهازك"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"‏يدير المطوّر \"%1$s\" مراجعات التطبيقات وعمليات تنزيلها وتحديثها."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"يدير المطوّر مراجعات التطبيقات وعمليات تنزيلها وتحديثها."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"‏&lt;a href=%1$s&gt;مزيد من المعلومات&lt;/a&gt; حول متاجر التطبيقات المسجَّلة"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"الاطّلاع على بنود المتجر وسياساته وخدمات الدعم"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"حسنًا"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"الأمان والخصوصية"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"بيانات ميزة \"المساعدة الاستباقية\""</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ميزة \"المساعدة الاستباقية\" مفعَّلة، وتتم مشاركة بيانات واردة من تطبيقاتك مع \"<xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>\" لتقديم الاقتراحات"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"عدم الإظهار مرة أخرى"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"خدمة معتمَدة تعمل على أجهزة متعددة"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"وكيل معتمَد يعمل على أجهزة متعددة"</string>
 </resources>

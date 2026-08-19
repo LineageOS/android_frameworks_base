@@ -698,6 +698,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Membenarkan apl untuk menghidupkan skrin."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"gunakan perkakasan biometrik"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Membenarkan apl menggunakan perkakasan biometrik untuk pengesahan"</string>
+    <string name="permlab_useNpu" msgid="1723737211459148266">"gunakan perkakasan unit pemprosesan neural"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"Membenarkan apl menggunakan perkakasan unit pemprosesan neural"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"urus perkakasan cap jari"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Membenarkan apl menggunakan kaedah untuk menambahkan dan memadamkan templat cap jari untuk digunakan."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"gunakan perkakasan cap jari"</string>
@@ -2786,26 +2788,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Ditampal daripada <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> ditampal daripada <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Status kedai ditukar"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Gedung apl ini tidak didaftarkan dengan Android lagi. &lt;a href=%1$s&gt;Ketahui lebih lanjut&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Sentiasa ingat"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Apl ini mendapat kebenaran untuk memasang dan mengurus apl pada peranti anda. Anda boleh mengemaskinikan pilihan anda dalam "<annotation id="settings_link">"tetapan"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Tutup"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Kini apl ini merupakan gedung apl yang berdaftar"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Gedung apl ini didaftarkan dengan Android dan boleh memasang serta mengurus apl pada peranti anda"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Sebarang ulasan apl, muat turun dan kemaskinian diurus oleh pembangun, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Sebarang ulasan apl, muat turun dan kemaskinian diurus oleh pembangun."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Ketahui lebih lanjut&lt;/a&gt; tentang gedung apl yang didaftarkan"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Lihat syarat, dasar &amp; sokongan gedung"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Keselamatan &amp; privasi"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Data bantuan proaktif"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Bantuan proaktif dihidupkan, data daripada apl anda dikongsi dengan <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> untuk mendapatkan cadangan"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Jangan tunjukkan lagi"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Kepercayaan Silang Peranti"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Ejen amanah silang peranti"</string>
 </resources>

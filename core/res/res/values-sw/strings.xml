@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Huruhusu programu iwashe skrini."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"tumia maunzi ya kibiolojia"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Huruhusu programu itumie maunzi ya kibiolojia katika uthibitishaji"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"dhibiti maunzi ya alama ya kidole"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Huruhusu programu kuomba njia za kuongeza na kufuta violezo vya alama ya kidole kwa matumizi."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"tumia maunzi ya alama ya kidole"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Imebandika kutoka kwenye <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> imebandika kutoka kwenye <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Hali ya duka imebadilika"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Duka hili la programu limeacha kusajiliwa kwenye Android. &lt;a href=%1$s&gt;Pata maelezo zaidi&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Kumbuka"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Programu hii ina ruhusa ya kuweka na kudhibiti programu kwenye kifaa chako. Unaweza kusasisha mapendeleo yako katika "<annotation id="settings_link">"mipangilio"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Funga"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Programu hii sasa ni duka la programu lililosajiliwa"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Duka hili la programu limesajiliwa kwenye Android na linaweza kuweka na kudhibiti programu kwenye kifaa chako"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Maoni, upakuaji na masasisho yoyote ya programu yanadhibitiwa na msanidi programu, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Maoni, upakuaji na masasisho yoyote ya programu yanadhibitiwa na msanidi programu."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Pata maelezo zaidi&lt;/a&gt; kuhusu maduka ya programu yaliyosajiliwa"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Angalia sheria na masharti, sera na usaidizi wa duka"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Nimeelewa"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Usalama na faragha"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Data ya usaidizi unaojituma"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Mipangilio ya usaidizi unaojituma imewashwa, data kutoka kwenye programu zako inafikiwa na <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ili upate mapendekezo"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Usionyeshe tena"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Kuaminika kwa Kifaa Kilichounganishwa Kwingine"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Kipengele cha kutathmini hali ya kuaminika kwa kifaa kilichounganishwa kwingine"</string>
 </resources>

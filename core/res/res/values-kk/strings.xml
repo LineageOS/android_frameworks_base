@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Қолдабаға экранды қосуға рұқсат етеді."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"биометрикалық жабдықты пайдалану"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Аутентификациялау үшін қолданбаға биометрикалық жабдықты пайдалануға рұқсат береді"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"саусақ ізі жабдығын басқару"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Қолданбаға пайдаланатын саусақ ізі үлгілерін қосу және жою әдістерін шақыруға мүмкіндік береді."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"саусақ ізі жабдығын пайдалану"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> қолданбасынан қойылды."</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> қолданбасынан <xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасына қойылды."</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Дүкен күйі өзгертілді"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Бұл қолданба дүкені Android жүйесінде тіркелмеген. &lt;a href=%1$s&gt;Қосымша мәліметтер&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Есте сақтаңыз"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Бұл қолданбаның құрылғыңыздағы қолданбаларды орнатуға және басқаруға рұқсаты бар. Таңдалған параметрді "<annotation id="settings_link">"параметрлер"</annotation>" бөлімінде өзгертуге болады."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Жабу"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Қолданба тіркелген қолданба дүкені болып табылады"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Бұл қолданба дүкені Android жүйесінде тіркелген және құрылғыңыздағы қолданбаларды орнатып, басқара алады."</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Қолданбаға қатысты пікірлерді, жүктеп алу және жаңарту әрекеттерін әзірлеуші (%1$s) реттейді."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Қолданбаға қатысты пікірлерді, жүктеп алу және жаңарту әрекеттерін әзірлеуші реттейді."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"Тіркелген қолданба дүкендері туралы &lt;a href=%1$s&gt;толық ақпарат&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Дүкеннің шарттарын, саясаттарын және қолдау қызметін қараңыз."</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Түсінікті"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Қауіпсіздік және құпиялық"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Проактивті көмек деректері"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Проактивті көмек параметрі қосулы, қолданбалардағы деректер ұсыныстар алу үшін <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> қызметіне жіберіледі."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Қайта көрсетілмесін"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Аралық құрылғы сенімділігі"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Аралық құрылғының сенімді агенті"</string>
 </resources>
