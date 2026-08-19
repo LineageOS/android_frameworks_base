@@ -28,7 +28,6 @@ import static android.content.Context.KEYGUARD_SERVICE;
 import static android.content.Intent.EXTRA_USER_ID;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
-import static android.content.res.Resources.ID_NULL;
 import static android.provider.DeviceConfig.NAMESPACE_SYSTEMUI;
 
 import static com.android.server.appwidget.AppWidgetXmlUtil.deserializeWidgetSizesStr;
@@ -85,9 +84,6 @@ import android.content.pm.ShortcutServiceInternal;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
 import android.content.pm.UserPackage;
-import android.content.res.Resources;
-import android.content.res.TypedArray;
-import android.content.res.XmlResourceParser;
 import android.database.ContentObserver;
 import android.graphics.Point;
 import android.graphics.drawable.Icon;
@@ -119,7 +115,6 @@ import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.AtomicFile;
-import android.util.AttributeSet;
 import android.util.IntArray;
 import android.util.Log;
 import android.util.LongSparseArray;
@@ -131,7 +126,6 @@ import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
 import android.util.SparseLongArray;
 import android.util.StatsEvent;
-import android.util.TypedValue;
 import android.util.Xml;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
@@ -2612,7 +2606,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                             ? AppWidgetManager.META_DATA_APPWIDGET_PROVIDER
                             : metadataKey;
             AppWidgetProviderInfo info =
-                    parseAppWidgetProviderInfo(
+                    AppWidgetManifestParser.parseAppWidgetProviderInfo(
                             mContext,
                             providerId,
                             provider.getPartialInfoLocked().providerInfo,
@@ -3980,167 +3974,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         return null;
     }
 
-    private static AppWidgetProviderInfo parseAppWidgetProviderInfo(
-            Context context, ProviderId providerId, ActivityInfo activityInfo, String metadataKey) {
-        final PackageManager pm = context.getPackageManager();
-        try (XmlResourceParser parser = activityInfo.loadXmlMetaData(pm, metadataKey)) {
-            if (parser == null) {
-                Slog.w(
-                        TAG,
-                        "No "
-                                + metadataKey
-                                + " meta-data for AppWidget provider '"
-                                + providerId
-                                + '\'');
-                return null;
-            }
-
-            AttributeSet attrs = Xml.asAttributeSet(parser);
-
-            int type;
-            while ((type = parser.next()) != XmlPullParser.END_DOCUMENT
-                    && type != XmlPullParser.START_TAG) {
-                // drain whitespace, comments, etc.
-            }
-
-            String nodeName = parser.getName();
-            if (!"appwidget-provider".equals(nodeName)) {
-                Slog.w(
-                        TAG,
-                        "Meta-data does not start with appwidget-provider tag for"
-                                + " AppWidget provider "
-                                + providerId.componentName
-                                + " for user "
-                                + providerId.uid);
-                return null;
-            }
-
-            AppWidgetProviderInfo info = new AppWidgetProviderInfo();
-            info.provider = providerId.componentName;
-            info.providerInfo = activityInfo;
-            if (DEBUG) {
-                Objects.requireNonNull(activityInfo);
-            }
-
-            final Resources resources;
-            final long identity = Binder.clearCallingIdentity();
-            try {
-                final int userId = UserHandle.getUserId(providerId.uid);
-                final ApplicationInfo app =
-                        pm.getApplicationInfoAsUser(activityInfo.packageName, 0, userId);
-                resources = pm.getResourcesForApplication(app);
-            } finally {
-                Binder.restoreCallingIdentity(identity);
-            }
-
-            TypedArray sa =
-                    resources.obtainAttributes(
-                            attrs, com.android.internal.R.styleable.AppWidgetProviderInfo);
-
-            // These dimensions has to be resolved in the application's context.
-            // We simply send back the raw complex data, which will be
-            // converted to dp in {@link AppWidgetManager#getAppWidgetInfo}.
-            TypedValue value =
-                    sa.peekValue(com.android.internal.R.styleable.AppWidgetProviderInfo_minWidth);
-            info.minWidth = value != null ? value.data : 0;
-            value = sa.peekValue(com.android.internal.R.styleable.AppWidgetProviderInfo_minHeight);
-            info.minHeight = value != null ? value.data : 0;
-
-            value =
-                    sa.peekValue(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_minResizeWidth);
-            info.minResizeWidth = value != null ? value.data : info.minWidth;
-            value =
-                    sa.peekValue(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_minResizeHeight);
-            info.minResizeHeight = value != null ? value.data : info.minHeight;
-
-            value =
-                    sa.peekValue(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_maxResizeWidth);
-            info.maxResizeWidth = value != null ? value.data : 0;
-            value =
-                    sa.peekValue(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_maxResizeHeight);
-            info.maxResizeHeight = value != null ? value.data : 0;
-
-            info.targetCellWidth =
-                    sa.getInt(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_targetCellWidth,
-                            0);
-            info.targetCellHeight =
-                    sa.getInt(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_targetCellHeight,
-                            0);
-
-            info.updatePeriodMillis =
-                    sa.getInt(
-                            com.android.internal.R.styleable
-                                    .AppWidgetProviderInfo_updatePeriodMillis,
-                            0);
-            info.initialLayout =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_initialLayout,
-                            ID_NULL);
-            info.initialKeyguardLayout =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable
-                                    .AppWidgetProviderInfo_initialKeyguardLayout,
-                            ID_NULL);
-
-            String className =
-                    sa.getString(com.android.internal.R.styleable.AppWidgetProviderInfo_configure);
-            if (className != null) {
-                info.configure =
-                        new ComponentName(providerId.componentName.getPackageName(), className);
-            }
-            info.label = activityInfo.loadLabel(pm).toString();
-            info.icon = activityInfo.getIconResource();
-            info.previewImage =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_previewImage,
-                            ID_NULL);
-            info.previewLayout =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_previewLayout,
-                            ID_NULL);
-            info.autoAdvanceViewId =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable
-                                    .AppWidgetProviderInfo_autoAdvanceViewId,
-                            View.NO_ID);
-            info.resizeMode =
-                    sa.getInt(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_resizeMode,
-                            AppWidgetProviderInfo.RESIZE_NONE);
-            info.widgetCategory =
-                    sa.getInt(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_widgetCategory,
-                            AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
-            info.widgetFeatures =
-                    sa.getInt(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_widgetFeatures,
-                            0);
-            info.descriptionRes =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_description,
-                            ID_NULL);
-            sa.recycle();
-            return info;
-        } catch (IOException | PackageManager.NameNotFoundException | XmlPullParserException e) {
-            // Ok to catch Exception here, because anything going wrong because
-            // of what a client process passes to us should not be fatal for the
-            // system process.
-            Slog.w(
-                    TAG,
-                    "XML parsing failed for AppWidget provider "
-                            + providerId.componentName
-                            + " for user "
-                            + providerId.uid,
-                    e);
-            return null;
-        }
-    }
 
     /**
      * This does not use the usual onUserUnlocked() listener mechanism because it is invoked at a
@@ -6208,11 +6041,12 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                     AppWidgetProviderInfo newInfo = null;
                     if (!TextUtils.isEmpty(infoTag)) {
                         newInfo =
-                                parseAppWidgetProviderInfo(context, id, info.providerInfo, infoTag);
+                                AppWidgetManifestParser.parseAppWidgetProviderInfo(
+                                        context, id, info.providerInfo, infoTag);
                     }
                     if (newInfo == null) {
                         newInfo =
-                                parseAppWidgetProviderInfo(
+                                AppWidgetManifestParser.parseAppWidgetProviderInfo(
                                         context,
                                         id,
                                         info.providerInfo,
