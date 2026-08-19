@@ -1855,13 +1855,11 @@ please see styles_device_defaults.xml.
 
     <!-- Shared layout style for App Lock Info Item containers in App Lock user education dialog to reduce duplication -->
     <style name="AppLockInfoItemStyle">
-        <item name="layout_width">match_parent</item>
-        <item name="layout_height">wrap_content</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
         <item name="android:orientation">horizontal</item>
         <item name="android:gravity">center_vertical</item>
-        <item name="textAppearance">@style/TextAppearance.DeviceDefault.AppLock.ItemText</item>
-        <item name="paddingTop">@dimen/app_lock_padding_extra_small</item>
-        <item name="paddingBottom">@dimen/app_lock_padding_extra_small</item>
-        <item name="android:layout_marginBottom">@dimen/app_lock_margin_medium</item>
+        <item name="android:minHeight">@dimen/app_lock_item_icon_size</item>
+        <item name="android:layout_marginBottom">@dimen/app_lock_spacing_m</item>
     </style>
 </resources>
