@@ -3496,6 +3496,46 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
             return true;
         }
 
+        return dispatchUnfocusedGestureEvent(event);
+    }
+
+    /**
+     * Dispatches a gesture intent event to unfocused child views that have subscribed
+     * to the action.
+     * <p>
+     * This method is invoked as a fallback when neither the focused child view hierarchy
+     * nor this {@link ViewGroup} consumed the event. By default, it traverses child views
+     * in reverse order of addition (most recently added first), skipping the currently
+     * focused child.
+     * <p>
+     * Subclasses may override this method to customize the fallback dispatch logic.
+     *
+     * @param event The gesture intent event to dispatch.
+     * @return {@code true} if the event was handled (or consumed) by any unfocused child view,
+     *         {@code false} otherwise.
+     */
+    @Hide
+    @FlaggedApi(android.view.flags.Flags.FLAG_ABSTRACT_GESTURE_ACTION_VIEW_API)
+    protected boolean dispatchUnfocusedGestureEvent(@NonNull GestureIntent event) {
+        int action = event.getAction();
+        // Quick check if no children are subscribed to this action
+        if ((mChildGestureIntentActionSubscribedActions & (1 << action)) == 0) {
+            return false;
+        }
+
+        View focusedChild = getFocusedChild();
+        int count = mChildrenCount;
+        View[] children = mChildren;
+        // Dispatch in reverse order (LIFO) to prioritize more recently added views.
+        for (int i = count - 1; i >= 0; i--) {
+            View child = children[i];
+            // Skip the focused child (already tried) and check if the child/subtree is subscribed
+            if (child != focusedChild && child.hasGestureIntentSubscription(action)) {
+                if (child.dispatchGestureIntentEvent(event)) {
+                    return true;
+                }
+            }
+        }
         return false;
     }
 
