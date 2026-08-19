@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"స్క్రీన్‌ను ఆన్ చేయడానికి యాప్‌ను అనుమతిస్తుంది."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"బయోమెట్రిక్ హార్డ్‌వేర్‌ని ఉపయోగించండి"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"ప్రమాణీకరణ కోసం బయోమెట్రిక్ హార్డ్‌వేర్‌ను ఉపయోగించడానికి యాప్‌ని అనుమతిస్తుంది"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"వేలిముద్ర హార్డ్‌వేర్‌ని మేనేజ్ చేయడానికి అనుమతి"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"వినియోగం కోసం వేలిముద్ర టెంప్లేట్‌లను జోడించే, తొలగించే పద్ధతులను అమలు చేయడానికి యాప్‌ను అనుమతిస్తుంది."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"వేలిముద్ర హార్డ్‌వేర్‌ని ఉపయోగించడానికి అనుమతి"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> నుండి పేస్ట్ చేయబడింది"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> నుండి <xliff:g id="APP_NAME">%1$s</xliff:g> పేస్ట్ చేయబడింది"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"స్టోర్ స్టేటస్ మారింది"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ఈ యాప్ స్టోర్ ఇకపై Androidతో రిజిస్టర్ అయి ఉండదు. &lt;a href=%1$s&gt;మరింత తెలుసుకోండి&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"గుర్తుంచుకోండి"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"మీ డివైజ్‌లో యాప్‌లను ఇన్‌స్టాల్ చేయడానికి, మేనేజ్ చేయడానికి ఈ యాప్‌నకు అనుమతి ఉంది. మీరు "<annotation id="settings_link">"సెట్టింగ్‌ల"</annotation>"లో మీ ప్రాధాన్యతను అప్‌డేట్ చేయవచ్చు"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"మూసివేయండి"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ఈ యాప్ ఇప్పుడు రిజిస్టర్ అయిన యాప్ స్టోర్"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ఈ యాప్ స్టోర్ Androidతో రిజిస్టర్ అయింది, మీ డివైజ్‌లో యాప్‌లను ఇన్‌స్టాల్ చేయగలదు, మేనేజ్ చేయగలదు"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ఏవైనా యాప్ రివ్యూలు, డౌన్‌లోడ్‌లు, అప్‌డేట్‌లను డెవలపర్, %1$s మేనేజ్ చేస్తారు."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ఏవైనా యాప్ రివ్యూలు, డౌన్‌లోడ్‌లు, అప్‌డేట్‌లను డెవలపర్ మేనేజ్ చేస్తారు."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"రిజిస్టర్ చేసిన యాప్ స్టోర్‌ల గురించి &lt;a href=%1$s&gt;మరింత తెలుసుకోండి&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"స్టోర్ నియమాలు, పాలసీలు &amp; సపోర్ట్‌ను చూడండి"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"అర్థమైంది"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"సెక్యూరిటీ &amp; గోప్యత"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ముందస్తు సహాయం డేటా"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ముందస్తు సహాయం ఆన్‌లో ఉంది. సూచనల కోసం మీ యాప్‌ల డేటా <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>‌తో షేర్ అవుతోంది"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"మళ్లీ చూపవద్దు"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"క్రాస్-డివైజ్ ట్రస్ట్"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"క్రాస్-డివైజ్ విశ్వసనీయ ఏజెంట్"</string>
 </resources>

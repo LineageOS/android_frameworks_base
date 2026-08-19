@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"อนุญาตให้แอปเปิดหน้าจอ"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"ใช้ฮาร์ดแวร์ชีวมิติ"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"อนุญาตให้แอปใช้ฮาร์ดแวร์ชีวมิติเพื่อตรวจสอบสิทธิ์"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"จัดการฮาร์ดแวร์ลายนิ้วมือ"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"อนุญาตให้แอปเรียกใช้วิธีการเพื่อเพิ่มและลบเทมเพลตลายนิ้วมือสำหรับการใช้งาน"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"ใช้ฮาร์ดแวร์ลายนิ้วมือ"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"วางจาก <xliff:g id="DEVICE_NAME">%1$s</xliff:g> แล้ว"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"วาง <xliff:g id="APP_NAME">%1$s</xliff:g> จาก <xliff:g id="DEVICE_NAME">%2$s</xliff:g> แล้ว"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"สถานะ Store มีการเปลี่ยนแปลง"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"App Store นี้ไม่ได้ลงทะเบียนกับ Android อีกต่อไป &lt;a href=%1$s&gt;เรียนรู้เพิ่มเติม&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"โปรดทราบ"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"แอปนี้มีสิทธิ์ติดตั้งและจัดการแอปในอุปกรณ์ของคุณ คุณอัปเดตค่ากำหนดได้ใน"<annotation id="settings_link">"การตั้งค่า"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ปิด"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ตอนนี้แอปนี้เป็น App Store ที่ลงทะเบียนแล้ว"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"App Store นี้ลงทะเบียนกับ Android แล้ว และสามารถติดตั้งและจัดการแอปในอุปกรณ์ของคุณ"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"รีวิว การดาวน์โหลด และการอัปเดตแอปทั้งหมดจะจัดการโดยนักพัฒนาแอป %1$s"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"รีวิว การดาวน์โหลด และการอัปเดตแอปทั้งหมดจะจัดการโดยนักพัฒนาแอป"</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;ดูข้อมูลเพิ่มเติม&lt;/a&gt; เกี่ยวกับ App Store ที่ลงทะเบียน"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ข้อกำหนด นโยบาย และการสนับสนุนของ Store"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"รับทราบ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ความปลอดภัยและความเป็นส่วนตัว"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ข้อมูลการให้ความช่วยเหลือเชิงรุก"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"การให้ความช่วยเหลือเชิงรุกเปิดอยู่ ระบบจะแชร์ข้อมูลจากแอปของคุณกับ <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> เพื่อให้คำแนะนำ"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ไม่ต้องแสดงอีก"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"ความน่าเชื่อถือข้ามอุปกรณ์"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"เอเจนต์ความน่าเชื่อถือข้ามอุปกรณ์"</string>
 </resources>

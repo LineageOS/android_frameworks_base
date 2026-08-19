@@ -699,6 +699,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Aplikaciji omogućuje uključivanje zaslona."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"koristiti biometrijski hardver"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Aplikaciji omogućuje upotrebu biometrijskog hardvera radi autentifikacije"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"upravljanje hardverom za čitanje otisaka prstiju"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Aplikaciji omogućuje pozivanje načina za dodavanje i brisanje predložaka otisaka prstiju koji će se upotrijebiti."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"upotreba hardvera za čitanje otisaka prstiju"</string>
@@ -2787,26 +2791,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Zalijepljeno s uređaja <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> zalijepljena je s uređaja <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Status trgovine je promijenjen"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Ova trgovina aplikacija više nije registrirana na Androidu. &lt;a href=%1$s&gt;Saznajte više&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Napomena"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Ova aplikacija ima dopuštenje za instaliranje aplikacija i upravljanje njima na vašem uređaju. Svoje preferencije uvijek možete ažurirati u "<annotation id="settings_link">"postavkama"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Zatvori"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Aplikacija je registrirana trgovina aplikacija"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Ova je trgovina aplikacija registrirana na Androidu i može instalirati aplikacije na vaš uređaj i upravljati njima"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Svim recenzijama, preuzimanjima i ažuriranjima aplikacije upravlja razvojni programer, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Svim recenzijama, preuzimanjima i ažuriranjima aplikacije upravlja razvojni programer."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Saznajte više&lt;/a&gt; o registriranim trgovinama aplikacija"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Pogledajte uvjete, pravila i korisničku podršku trgovine"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Shvaćam"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sigurnost i privatnost"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Podaci proaktivne pomoći"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktivna pomoć je uključena, podaci iz vaših aplikacija dijele se s aplikacijom <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> radi davanja prijedloga"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne prikazuj ponovno"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Pouzdanost na različitim uređajima"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent za pouzdanost na različitim uređajima"</string>
 </resources>

@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"允許應用程式開啟螢幕。"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"使用生物識別硬件"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"允許應用程式使用生物識別硬件驗證"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"管理指紋硬件"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"允許應用程式調用加入和刪除指紋模板的方法以供使用。"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"使用指紋硬件"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"已貼上來自「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」的資料"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」已貼上來自「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」的資料"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"商店狀態已變更"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"此應用程式商店已不再是 Android 的註冊商店。&lt;a href=%1$s&gt;瞭解詳情&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"注意事項"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"此應用程式擁有在你的裝置上安裝和管理應用程式的權限。你可前往"<annotation id="settings_link">"設定"</annotation>"更新偏好設定"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"關閉"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"此應用程式現已成為註冊應用程式商店"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"此應用程式商店已成為 Android 註冊商店，並可在你的裝置上安裝和管理應用程式"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"任何應用程式評論、下載和更新均由開發人員 %1$s 管理。"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"任何應用程式評論、下載和更新均由開發人員管理。"</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;進一步瞭解&lt;/a&gt;已註冊的應用程式商店"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"商店條款、政策和支援"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"知道了"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"安全性和私隱權"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"「主動協助」資料"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"「主動協助」已開啟，系統會與 <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> 分享你的應用程式資料，以便提供建議"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"不要再顯示"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"跨裝置信任設定"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"跨裝置信任代理程式"</string>
 </resources>

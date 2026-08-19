@@ -699,6 +699,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Permite que la app encienda la pantalla."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"usar hardware biométrico"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Permite que la app use hardware biométrico para realizar la autenticación"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"Administrar el hardware de huellas dactilares"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Permite que la aplicación emplee métodos para agregar y eliminar plantillas de huellas dactilares para su uso."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"Utilizar hardware de huellas dactilares"</string>
@@ -2787,26 +2791,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Se pegó contenido de <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> pegó contenido de <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Se cambió el estado de la tienda"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Esta tienda de aplicaciones ya no está registrada en Android. &lt;a href=%1$s&gt;Más información&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Información importante"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Esta app tiene permiso para instalar y administrar apps en tu dispositivo. Puedes actualizar tus preferencias desde la "<annotation id="settings_link">"configuración"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Cerrar"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Esta app es una tienda de aplicaciones registrada"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Esta tienda de aplicaciones está registrada en Android y puede instalar y administrar apps en tu dispositivo"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"El desarrollador, %1$s, administra las opiniones, las descargas y las actualizaciones de las apps."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"El desarrollador administra las opiniones, las descargas y las actualizaciones de las apps."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Más información&lt;/a&gt; sobre las tiendas de aplicaciones registradas"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Visualiza las condiciones, las políticas y la asistencia de la tienda"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entendido"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Seguridad y privacidad"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Datos de Asistencia proactiva"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Asistencia proactiva está activada, y los datos de tus apps se comparten con <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> para ofrecerte sugerencias"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"No volver a mostrar"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Confianza multidispositivo"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agente de confianza multidispositivo"</string>
 </resources>

@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"앱이 화면을 켜도록 허용합니다."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"생체 인식 하드웨어 사용"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"앱에서 생체 인식 하드웨어를 인증에 사용하도록 허용합니다."</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"지문 하드웨어 관리"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"사용할 지문 템플릿의 추가 및 삭제 메소드를 앱에서 실행하도록 허용합니다."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"지문 하드웨어 사용"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>에서 붙여넣음"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱이 <xliff:g id="DEVICE_NAME">%2$s</xliff:g>에서 붙여넣음"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"스토어 상태가 변경됨"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"이 앱 스토어는 더 이상 Android에 등록되어 있지 않습니다. &lt;a href=%1$s&gt;자세히 알아보기&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"주의사항"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"이 앱은 기기에 앱을 설치하고 관리할 권한이 있습니다. "<annotation id="settings_link">"설정"</annotation>"에서 환경설정을 업데이트할 수 있습니다"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"닫기"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"이제 이 앱은 등록된 앱 스토어입니다"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"이 앱 스토어는 Android에 등록되어 있으며 기기에 앱을 설치하고 관리할 수 있습니다."</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"앱 리뷰, 다운로드, 업데이트는 개발자(%1$s)가 관리합니다."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"앱 리뷰, 다운로드, 업데이트는 개발자가 관리합니다."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"등록된 앱 스토어에 대해 &lt;a href=%1$s&gt;자세히 알아보기&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"스토어 약관, 정책 및 지원을 봅니다."</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"확인"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"보안 및 개인 정보 보호"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"능동적 지원 데이터"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"능동적 지원이 사용 설정되어 있으며, 추천을 위해 앱의 데이터가 <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>에 공유됩니다."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"다시 표시하지 않음"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"교차 기기 Trust"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"교차 기기 Trust Agent"</string>
 </resources>

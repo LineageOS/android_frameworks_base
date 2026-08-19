@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"允许应用唤醒屏幕。"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"使用生物特征硬件"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"允许该应用使用生物特征硬件进行身份验证"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"管理指纹硬件"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"允许该应用调用方法来添加和删除可用的指纹模板。"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"使用指纹硬件"</string>
@@ -745,7 +749,7 @@
     <string name="biometric_error_device_not_secured" msgid="3129845065043995924">"未设置任何 PIN 码、图案和密码"</string>
     <string name="biometric_error_generic" msgid="6784371929985434439">"进行身份验证时出错"</string>
     <string name="screen_lock_app_setting_name" msgid="6054944352976789228">"使用屏幕锁定凭证"</string>
-    <string name="screen_lock_dialog_default_subtitle" msgid="120359538048533695">"输入您的屏幕锁定凭证才能继续"</string>
+    <string name="screen_lock_dialog_default_subtitle" msgid="120359538048533695">"输入您的屏幕解锁方式才能继续"</string>
     <string name="fingerprint_acquired_partial" msgid="4323789264604479684">"请用力按住传感器"</string>
     <string name="fingerprint_acquired_insufficient" msgid="2410176550915730974">"无法识别指纹，请重试。"</string>
     <string name="fingerprint_acquired_imager_dirty" msgid="1770676120848224250">"请清洁指纹传感器，然后重试"</string>
@@ -2189,9 +2193,9 @@
     <string name="app_suspended_more_details" msgid="211260942831587014">"了解详情"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"取消暂停应用"</string>
     <string name="app_lock_feature_label" msgid="5968670905558721666">"应用锁"</string>
-    <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"添加屏幕锁定方式"</string>
-    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"您可以设置锁屏数字密码、图案或混合密码，此后就可以使用相应方式来解锁设备并访问锁定的应用。"</string>
-    <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"请先添加屏幕锁定方式"</string>
+    <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"添加屏幕解锁方式"</string>
+    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"您可以设置数字密码、图案或混合密码作为屏幕解锁方式，此后就可以使用相应方式来解锁设备并访问锁定的应用。"</string>
+    <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"请先添加屏幕解锁方式"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”已锁定"</string>
     <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"无法锁定“<xliff:g id="APP_NAME">%1$s</xliff:g>”"</string>
     <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"已移除应用锁"</string>
@@ -2203,13 +2207,13 @@
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{“{app1}”“{app2}”“{app3}”和另外 # 个应用受到应用锁的保护}other{“{app1}”“{app2}”“{app3}”和另外 # 个应用受到应用锁的保护}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"如需在此显示屏上访问该应用，请先在其他设备上验证您的身份"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"要为“<xliff:g id="APP_NAME">%1$s</xliff:g>”添加应用锁吗？"</string>
-    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"为保障您的安全，只有您可以使用 PIN 码来访问此应用"</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"为保障您的安全，只有您可以使用数字密码来访问此应用"</string>
     <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"为保障您的安全，只有您可以使用解锁图案来访问此应用"</string>
-    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"为保障您的安全，只有您可以使用密码来访问此应用"</string>
-    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"为保障您的安全，只有您可以使用指纹解锁或 PIN 码来访问此应用"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"为保障您的安全，只有您可以使用混合密码来访问此应用"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"为保障您的安全，只有您可以使用指纹解锁或数字密码来访问此应用"</string>
     <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"为保障您的安全，只有您可以使用指纹解锁或解锁图案来访问此应用"</string>
     <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"为保障您的安全，只有您可以使用指纹解锁或密码来访问此应用"</string>
-    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"为保障您的安全，只有您可以使用人脸解锁或 PIN 码来访问此应用"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"为保障您的安全，只有您可以使用人脸解锁或数字密码来访问此应用"</string>
     <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"为保障您的安全，只有您可以使用人脸解锁或解锁图案来访问此应用"</string>
     <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"为保障您的安全，只有您可以使用人脸解锁或密码来访问此应用"</string>
     <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"为保障您的安全，只有您可以使用指纹解锁、人脸解锁或 PIN 码来访问此应用"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"已从<xliff:g id="DEVICE_NAME">%1$s</xliff:g>粘贴"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”已从<xliff:g id="DEVICE_NAME">%2$s</xliff:g>粘贴"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"商店状态已更改"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"此应用商店已不再是 Android 注册商店。&lt;a href=%1$s&gt;了解详情&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"注意事项"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"此应用有权在您的设备上安装和管理应用。您可以在"<annotation id="settings_link">"设置"</annotation>"中更新偏好设置"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"关闭"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"此应用现已成为注册应用商店"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"此应用商店已在 Android 系统中注册，可以在您的设备上安装和管理应用"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"任何应用评价、下载和更新都由开发者%1$s 管理。"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"任何应用评价、下载和更新都由开发者管理。"</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;详细了解&lt;/a&gt;注册应用商店"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"参阅商店条款、政策和支持"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"知道了"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"安全和隐私"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"主动协助数据"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"主动协助功能已开启，系统会与 <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> 共享您的应用数据，以便为您提供建议"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"不再显示"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"跨设备信任"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"跨设备可信代理"</string>
 </resources>

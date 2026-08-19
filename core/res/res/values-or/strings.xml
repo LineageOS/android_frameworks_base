@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"ସ୍କ୍ରିନ ଚାଲୁ କରିବା ପାଇଁ ଆପକୁ ଅନୁମତି ଦିଏ।"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"ବାୟୋମେଟ୍ରିକ୍‌ ହାର୍ଡୱେର୍‌ ବ୍ୟବହାର କରନ୍ତୁ"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"ସ୍ୱୀକୃତି ପାଇଁ ବାୟୋମେଟ୍ରିକ୍‌ ହାର୍ଡୱେର୍‌ ବ୍ୟବହାର କରିବାକୁ ଅନୁମତି ଦିଏ"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"ଟିପଚିହ୍ନ ହାର୍ଡୱେର୍‍ ପରିଚାଳନା କରନ୍ତୁ"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"ବ୍ୟବହାର କରିବା ପାଇଁ ଟିପଚିହ୍ନ ଟେମ୍ପ୍ଲେଟ୍ ଯୋଡ଼ିବାକୁ ଓ ଡିଲିଟ୍‍ କରିବାକୁ ଆପକୁ ପ୍ରକ୍ରିୟା ଆରମ୍ଭ କରିବାକୁ ଦେଇଥାଏ।"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"ଟିପଚିହ୍ନ ହାର୍ଡୱେର୍‍ ବ୍ୟବହାର କରନ୍ତୁ"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ରୁ ପେଷ୍ଟ କରିଛି"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g>ରୁ ପେଷ୍ଟ କରିଛି"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ଷ୍ଟୋରର ସ୍ଥିତି ପରିବର୍ତ୍ତନ ହୋଇଛି"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ଏହି ଆପ ଷ୍ଟୋର ଆଉ Android ସହ ରେଜିଷ୍ଟର ନାହିଁ। &lt;a href=%1$s&gt;ଅଧିକ ଜାଣନ୍ତୁ&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ମନେ ରଖନ୍ତୁ"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"ଆପଣଙ୍କ ଡିଭାଇସରେ ଆପ୍ସ ଇନଷ୍ଟଲ ଏବଂ ପରିଚାଳନା କରିବାକୁ ଏହି ଆପ ପାଖରେ ଅନୁମତି ଅଛି। ଆପଣ "<annotation id="settings_link">"ସେଟିଂସ"</annotation>"ରେ ଆପଣଙ୍କ ପସନ୍ଦକୁ ଅପଡେଟ କରିପାରିବେ"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ବନ୍ଦ କରନ୍ତୁ"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ଏହି ଆପ ବର୍ତ୍ତମାନ ଏକ ପଞ୍ଜିକୃତ ଆପ ଷ୍ଟୋର ଅଟେ"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ଏହି ଆପ ଷ୍ଟୋର Android ସହ ପଞ୍ଜିକୃତ ଅଟେ ଏବଂ ଏହା ଆପଣଙ୍କ ଡିଭାଇସରେ ଆପ୍ସ ଇନଷ୍ଟଲ କରି ପରିଚାଳନା କରିପାରିବ"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ଯେ କୌଣସି ଆପ ରିଭ୍ୟୁ, ଡାଉନଲୋଡ ଏବଂ ଅପଡେଟ ଡେଭେଲପର, %1$sଙ୍କ ଦ୍ୱାରା ପରିଚାଳିତ ହୁଏ।"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ଯେ କୌଣସି ଆପ ରିଭ୍ୟୁ, ଡାଉନଲୋଡ ଏବଂ ଅପଡେଟ ଡେଭେଲପରଙ୍କ ଦ୍ୱାରା ପରିଚାଳିତ ହୁଏ।"</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"ରେଜିଷ୍ଟର ହୋଇଥିବା ଆପ ଷ୍ଟୋରଗୁଡ଼ିକ ବିଷୟରେ &lt;a href=%1$s&gt;ଅଧିକ ଜାଣନ୍ତୁ&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ଷ୍ଟୋରର ସର୍ତ୍ତାବଳୀ, ନୀତି ଏବଂ ସପୋର୍ଟ ଦେଖନ୍ତୁ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ବୁଝିଗଲି"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ସିକ୍ୟୁରିଟି ଏବଂ ଗୋପନୀୟତା"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ପ୍ରୋଆକ୍ଟିଭ ସହାୟତା ଡାଟା"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ପ୍ରୋଆକ୍ଟିଭ ସହାୟତା ଚାଲୁ ଅଛି, ପରାମର୍ଶଗୁଡ଼ିକ ପାଇଁ ଆପଣଙ୍କ ଆପ୍ସରୁ ଡାଟା <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ସହ ସେୟାର କରାଯାଇଛି"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ପୁଣି ଦେଖାନ୍ତୁ ନାହିଁ"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"କ୍ରସ-ଡିଭାଇସ ବିଶ୍ୱସ୍ତ"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"କ୍ରସ-ଡିଭାଇସ ବିଶ୍ୱସ୍ତ ପରିବେଶ"</string>
 </resources>

@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Leyfir forritinu að kveikja á skjánum."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"nota búnað fyrir líffræðileg gögn"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Leyfir forritinu að nota búnað fyrir líffræðileg gögn til auðkenningar"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"stjórna fingrafarabúnaði"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Gerir forritinu kleift að beita aðferðum til að bæta við og eyða fingrafarasniðmátum til notkunar."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"nota fingrafarabúnað"</string>
@@ -2199,7 +2203,7 @@
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Forritslás verður tekinn af <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Þetta forrit er varið með forritslás"</string>
     <string name="locked_app_biometric_prompt_desc_two_apps" msgid="7882184246013717905">"<xliff:g id="APP1">%1$s</xliff:g> og <xliff:g id="APP2">%2$s</xliff:g> eru varin með forritslás"</string>
-    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> og <xliff:g id="APP3">%3$s</xliff:g> eru varin með forritalás"</string>
+    <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> og <xliff:g id="APP3">%3$s</xliff:g> eru varin með forritslás"</string>
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} og # forrit til viðbótar eru varin með forritslás}one{{app1}, {app2}, {app3} og # forrit til viðbótar eru varin með forritslás}other{{app1}, {app2}, {app3} og # forrit til viðbótar eru varin með forritslás}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Til að fá aðgang að forritinu á þessum skjá skaltu fyrst staðfesta að þetta sért þú í hinu tækinu"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Bæta forritalæsingu við <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
@@ -2228,8 +2232,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Forrit með aðgang að skilaboðunum þínum"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Skoða allt"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Halda áfram"</string>
-    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Nú geturðu bætt forritalæsingu við mörg forrit í einu"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> er læst Stjórnaðu forritalæsingu á fljótlegan hátt hvenær sem er í stillingum. Til að auka öryggi geturðu einnig takmarkað aðgang að forritunum þínum með því að krefjast lífkennagreiningar."</string>
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Nú geturðu bætt forritslás við mörg forrit í einu"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> er læst Stjórnaðu forritslás á fljótlegan hátt hvenær sem er í stillingum. Til að auka öryggi geturðu einnig takmarkað aðgang að forritunum þínum með því að krefjast lífkennagreiningar."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Ljúka hléi vinnuforrita?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Ljúka hléi"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Neyðartilvik"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Límt úr <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> límt úr <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Staða verslunar breyttist"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Þessi forritaverslun er ekki lengur skráð hjá Android. &lt;a href=%1$s&gt;Nánar&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Hafðu í huga"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Þetta forrit hefur heimild til að setja upp og stjórna forritum í tækinu þínu. Þú getur breytt valinu í "<annotation id="settings_link">"stillingum"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Loka"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Þessi forritaverslun er nú skráð"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Þessi forritaverslun er skráð hjá Android og getur sett upp og stjórnað forritum í tækinu þínu"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Þróunaraðilinn „%1$s“ stjórnar öllum umsögnum, niðurhali og uppfærslum forritsins."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Þróunaraðilinn stjórnar öllum umsögnum, niðurhali og uppfærslum forritsins"</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Nánar&lt;/a&gt; um skráðar forritaverslanir"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Skilmálar, reglur og þjónusta verslunar"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Ég skil"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Öryggi og persónuvernd"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Gögn úr forvirkri aðstoð"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Kveikt er á forvirkri aðstoð, gögnum úr forritunum þínum er deilt með <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> til að fá tillögur"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ekki sýna aftur"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Traust á milli tækja"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Traustfulltrúi á milli tækja"</string>
 </resources>

@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Ivumela i-app ukuthi ivule isikrini."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"sebenzisa izingxenyekazi zekhompyutha ze-biometric"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Ivumela uhlelo lokusebenza ukuthi lusebenzise izingxenyekazi zekhompyutha ze-biometric ukuze kuqinisekiswe"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"phatha izingxenyekazi zekhompyutha zezigxivizo zeminwe"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Ivumela uhlelo lokusebenza ukuthi libuyisele izindlela zokungeza nokususa izifanekiso zezigxivizo zeminwe ngokusetshenziswa."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"sebenzisa izingxenyekazi zekhompyutha zezigxivizo zeminwe"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Inamathiselwe kusuka ku-<xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"I-<xliff:g id="APP_NAME">%1$s</xliff:g> inamathiselwe kusuka ku-<xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Isimo sesitolo sishintshile"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Le app store ayisabhalisiwe ne-Android. &lt;a href=%1$s&gt;Funda kabanzi&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Khumbula"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Le app inemvume yokufaka nokulawula ama-app kudivayisi yakho. Ungabuyekeza okuncamelayo "<annotation id="settings_link">"kumasethingi"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Vala"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Le app manje isiyi-app store ebhalisiwe"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Le app store ibhaliswe nge-Android futhi ingafaka futhi iphathe ama-app kudivayisi yakho"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Noma yiziphi izibuyekezo ze-app, ukudawuniloda nezibuyekezo ziphathwa unjiniyela, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Noma yiziphi izibuyekezo ze-app, ukudawuniloda nezibuyekezo ziphathwa unjiniyela."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Funda kabanzi&lt;/a&gt; mayelana nama-app store abhalisiwe"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Bona imigomo yesitolo, izinqubomgomo nosekelo"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Ngiyezwa"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Ukuvikeleka nobumfihlo"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Idatha yosizo oluyisendlalelo"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Usizo oluyisendlalelo luvuliwe, idatha evela kuma-app akho yabiwa ne-<xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ukuze uthole iziphakamiso"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ungabonisi futhi"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Ukuthembana Kwamadivayisi Amaningi"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Umenzeli wokuthemba wamadivayisi amaningi"</string>
 </resources>
