@@ -34,6 +34,7 @@
 
 #include "android_os_MessageQueue.h"
 #include "core_jni_helpers.h"
+#include "data_flow/data_flow_allocator.h"
 #include "data_flow/host/notification_manager.h"
 #include "data_flow/host/region_manager.h"
 #include "data_flow/host/remote_consumer.h"
@@ -54,6 +55,7 @@ using android::contexthub::data_flow::AllocatorRegion;
 using android::contexthub::data_flow::ConsumerManager;
 using android::contexthub::data_flow::ConsumerPolicyBuilder;
 using android::contexthub::data_flow::createRemoteConsumer;
+using android::contexthub::data_flow::DataFlowAllocator;
 using android::contexthub::data_flow::DataNotifier;
 using android::contexthub::data_flow::NotificationManager;
 using android::contexthub::data_flow::NotificationPolicy;
@@ -65,6 +67,8 @@ using android::contexthub::data_flow::UntypedConsumer;
 using android::contexthub::data_flow::UntypedProducer;
 using android::contexthub::data_flow::VariableDataConsumer;
 using android::contexthub::data_flow::VariableDataProducer;
+using android::contexthub::data_flow::internal::BlockHeader;
+using android::contexthub::data_flow::internal::VariableDataBlockHeader;
 
 static JavaVM* gVm = nullptr;
 
@@ -469,25 +473,27 @@ static jlong android_hardware_HubEndpoint_init(JNIEnv* env, jobject /* thiz */, 
     return reinterpret_cast<jlong>(resource);
 }
 
-static jintArray android_hardware_HubEndpoint_createDataFlowInfo(JNIEnv* env, jobject /* thiz */,
-                                                                 jlong handle, jint regionId,
-                                                                 jlong regionSize, jint regionFd,
-                                                                 jint elementSize, jint alignment,
-                                                                 jint minElementCount,
-                                                                 jint maxElementCount) {
+static jintArray android_hardware_HubEndpoint_createDataFlowInfo(
+        JNIEnv* env, jobject /* thiz */, jlong handle, jint regionId, jlong regionSize,
+        jint regionFd, jint elementSize, jint alignment, jint blockCapacity, jint minBlockCount,
+        jint maxBlockCount) {
     // Take ownership of the region fd. It will be automatically closed on error.
     ndk::ScopedFileDescriptor scopedRegionFd(regionFd);
 
-    RETURN_ON_FALSE(minElementCount > 0, nullptr, "minElementCount <= 0");
-    RETURN_ON_FALSE(maxElementCount >= minElementCount, nullptr,
-                    "maxElementCount < minElementCount");
+    RETURN_ON_FALSE(minBlockCount > 0, nullptr, "minBlockCount <= 0");
+    RETURN_ON_FALSE(maxBlockCount >= minBlockCount, nullptr,
+                    "maxBlockCount < minBlockCount");
 
     HubEndpointResource* resource = reinterpret_cast<HubEndpointResource*>(handle);
     RETURN_ON_FALSE(resource != nullptr, nullptr, "Invalid handle");
 
+    bool isFixedSize = elementSize > 0;
+
+    // Create output array
     jintArray javaArray = env->NewIntArray(4);
     RETURN_ON_FALSE(javaArray != nullptr, nullptr, "Failed to create int array");
 
+    // Map the shared data region.
     SharedDataRegion region = {};
     region.id = regionId;
     // Since allocations will likely use full pages, round up to the nearest page size.
@@ -504,38 +510,18 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(JNIEnv* env, jo
                              .id = {.aidlId = {.hubId = endpointId.hubId,
                                                .endpointId = endpointId.id}}};
 
+    // Create the producer using pre-calculated config.
     std::optional<std::variant<UntypedProducer, VariableDataProducer>> producer = std::nullopt;
     size_t queueOffset;
-    bool isFixedSize = elementSize > 0;
-
-    // Calculate the block capacity for both variable and fixed size producers, in units of
-    // bytes or elements, respectively. The target is to grow roughly kMaxBlockCountTarget times
-    // if needed. This matches what is done in CHRE.
-    // TODO(b/500044217): This will be replaced with a more robust solution
-    constexpr size_t kMinBlockCount = 1;
-    constexpr size_t kMaxBlockCountTarget = 4;
-
-    // Rounds up the block capacity to the nearest multiple of kMaxBlockCountTarget.
-    size_t blockCapacity = maxElementCount / kMaxBlockCountTarget;
-    if (maxElementCount % kMaxBlockCountTarget != 0) {
-        blockCapacity += kMaxBlockCountTarget;
-    }
-    if (blockCapacity < static_cast<size_t>(minElementCount)) {
-        blockCapacity = minElementCount;
-    }
-
-    size_t maxBlockCount = maxElementCount / blockCapacity;
-    if (maxElementCount % blockCapacity != 0) {
-        ++maxBlockCount;
-    }
-
     if (isFixedSize) {
         pw::Result<UntypedProducer> producerRes =
-                UntypedProducer::createRemote(alloc.value(), blockCapacity,
+                UntypedProducer::createRemote(alloc.value(), static_cast<size_t>(blockCapacity),
                                               static_cast<size_t>(elementSize),
-                                              static_cast<size_t>(alignment), maxBlockCount,
-                                              kMinBlockCount, resource->getNotifier(),
-                                              std::move(args), /* memAccess= */ nullptr,
+                                              static_cast<size_t>(alignment),
+                                              static_cast<size_t>(maxBlockCount),
+                                              static_cast<size_t>(minBlockCount),
+                                              resource->getNotifier(), std::move(args),
+                                              /* memAccess= */ nullptr,
                                               &pw::allocator::GetLibCAllocator());
         if (!producerRes.ok()) {
             resource->getRegionManager()->unmapHostProducerRegion(regionId);
@@ -546,9 +532,12 @@ static jintArray android_hardware_HubEndpoint_createDataFlowInfo(JNIEnv* env, jo
         producer = std::move(*producerRes);
     } else {
         pw::Result<VariableDataProducer> producerRes =
-                VariableDataProducer::createRemote(alloc.value(), blockCapacity, maxBlockCount,
-                                                   kMinBlockCount, resource->getNotifier(),
-                                                   std::move(args), /* memAccess= */ nullptr,
+                VariableDataProducer::createRemote(alloc.value(),
+                                                   static_cast<size_t>(blockCapacity),
+                                                   static_cast<size_t>(maxBlockCount),
+                                                   static_cast<size_t>(minBlockCount),
+                                                   resource->getNotifier(), std::move(args),
+                                                   /* memAccess= */ nullptr,
                                                    &pw::allocator::GetLibCAllocator());
         if (!producerRes.ok()) {
             resource->getRegionManager()->unmapHostProducerRegion(regionId);
@@ -1145,6 +1134,40 @@ static void android_hardware_HubEndpoint_deinit(JNIEnv* env, jobject thiz, jlong
     }
 }
 
+static jintArray android_hardware_HubEndpoint_calculateDataFlowConfig(
+        JNIEnv* env, jclass clazz, jint elementSize, jint alignment, jint minElementCount,
+        jint maxElementCount) {
+    bool isFixedSize = elementSize > 0;
+    size_t calcElementSize = isFixedSize ? static_cast<size_t>(elementSize) : 1;
+    pw::allocator::Layout blockHeaderLayout = isFixedSize
+            ? pw::allocator::Layout::Of<BlockHeader>()
+            : pw::allocator::Layout::Of<VariableDataBlockHeader>();
+
+    auto configResult = DataFlowAllocator::calculateConfig(
+            calcElementSize, static_cast<size_t>(alignment),
+            static_cast<size_t>(minElementCount), static_cast<size_t>(maxElementCount),
+            blockHeaderLayout);
+    if (!configResult.ok()) {
+        ALOGE("calculateDataFlowConfig: DataFlowAllocator::calculateConfig failed: %s",
+              configResult.status().str());
+        return nullptr;
+    }
+
+    jintArray javaArray = env->NewIntArray(4);
+    if (javaArray == nullptr) {
+        return nullptr;
+    }
+
+    jint out[4];
+    out[0] = static_cast<jint>(configResult->minRequiredBytes);
+    out[1] = static_cast<jint>(configResult->blockCapacity);
+    out[2] = static_cast<jint>(configResult->minBlockCount);
+    out[3] = static_cast<jint>(configResult->maxBlockCount);
+    env->SetIntArrayRegion(javaArray, 0, 4, out);
+
+    return javaArray;
+}
+
 static const JNINativeMethod method_table[] = {
         {"native_getSharedDataSupportVersion", "()[I",
          (void*)android_hardware_HubEndpoint_getSharedDataSupportVersion},
@@ -1152,7 +1175,9 @@ static const JNINativeMethod method_table[] = {
          "(Landroid/os/MessageQueue;Landroid/hardware/contexthub/"
          "HubEndpoint$DataFlowJniCallback;JJ)J",
          (void*)android_hardware_HubEndpoint_init},
-        {"native_createDataFlowInfo", "(JIJIIIII)[I",
+        {"native_calculateDataFlowConfig", "(IIII)[I",
+         (void*)android_hardware_HubEndpoint_calculateDataFlowConfig},
+        {"native_createDataFlowInfo", "(JIJIIIIII)[I",
          (void*)android_hardware_HubEndpoint_createDataFlowInfo},
         {"native_activateDataFlow", "(JII)Z", (void*)android_hardware_HubEndpoint_activateDataFlow},
         {"native_enableHostSink", "(JIJIIJIJIJIIIIIJJ)[I",
