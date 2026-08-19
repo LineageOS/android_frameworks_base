@@ -32,4 +32,7 @@
     <!-- Enable multi-audio focus by default for desktop -->
     <bool name="config_multi_audio_focus_enabled_default">true</bool>
 
+    <!-- 2: gestures only for back, home and overview -->
+    <integer name="config_navBarInteractionMode">2</integer>
+
 </resources>
