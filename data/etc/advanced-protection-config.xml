@@ -27,6 +27,7 @@
     - DISALLOW_USB
     - ENABLE_MTE
     - DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICES
+    - DISALLOW_STATE_CHANGE_VIA_ADB
 
     Use the featureFlag attribute to guard protection features with trunk stable flags. The
     featureFlag attribute supports addition and removal of protections features. For example,
@@ -46,5 +47,7 @@
         <protection id="DISALLOW_USB" />
         <protection id="ENABLE_MTE" />
         <protection id="DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICES" />
+        <protection id="DISALLOW_STATE_CHANGE_VIA_ADB"
+                    featureFlag="android.security.aapm_enterprise_integration" />
     </available-protections>
 </advanced-protection-config>
