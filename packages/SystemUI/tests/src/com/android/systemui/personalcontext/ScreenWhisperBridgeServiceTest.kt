@@ -94,9 +94,9 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val eventCaptor = argumentCaptor<AgentContextualEventModel>()
         verify(agentIconInteractor).publishContextualEvent(eventCaptor.capture())
         val event = eventCaptor.firstValue
-        assertThat(event.mainContent!!.text).isEqualTo(title)
-        assertThat(event.mainContent!!.leadingIcons).hasSize(1)
-        assertThat(event.mainContent!!.leadingIcons.first().icon).isEqualTo(icon)
+        assertThat(event.mainContent.text).isEqualTo(title)
+        assertThat(event.mainContent.leadingIcons).hasSize(1)
+        assertThat(event.mainContent.leadingIcons.first().icon).isEqualTo(icon)
 
         // Verify click invokes bridgeCallback
         assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
@@ -123,9 +123,9 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val eventCaptor = argumentCaptor<AgentContextualEventModel>()
         verify(agentIconInteractor).publishContextualEvent(eventCaptor.capture())
         val event = eventCaptor.firstValue
-        assertThat(event.mainContent!!.text).isEqualTo(title)
-        assertThat(event.mainContent!!.leadingIcons).hasSize(1)
-        assertThat(event.mainContent!!.leadingIcons.first().icon).isEqualTo(icon)
+        assertThat(event.mainContent.text).isEqualTo(title)
+        assertThat(event.mainContent.leadingIcons).hasSize(1)
+        assertThat(event.mainContent.leadingIcons.first().icon).isEqualTo(icon)
 
         // Verify click action callback triggers bridgeCallback.onWhisperClicked
         assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
@@ -169,7 +169,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val eventCaptor = argumentCaptor<AgentContextualEventModel>()
         verify(agentIconInteractor).publishContextualEvent(eventCaptor.capture())
         val event = eventCaptor.firstValue
-        assertThat(event.mainContent!!.text).isEqualTo(title)
+        assertThat(event.mainContent.text).isEqualTo(title)
     }
 
     @Test
@@ -188,7 +188,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
             val eventCaptor = argumentCaptor<AgentContextualEventModel>()
             verify(agentIconInteractor).publishContextualEvent(eventCaptor.capture())
             val event = eventCaptor.firstValue
-            assertThat(event.mainContent!!.text).isEqualTo(title)
+            assertThat(event.mainContent.text).isEqualTo(title)
             assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
         }
 }
