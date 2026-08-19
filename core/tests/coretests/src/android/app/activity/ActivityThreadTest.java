@@ -100,6 +100,8 @@ import android.util.Log;
 import android.util.MergedConfiguration;
 import android.util.PollingCheck;
 import android.util.Singleton;
+import android.util.proto.ProtoInputStream;
+import android.util.proto.ProtoOutputStream;
 import android.view.Display;
 import android.view.Surface;
 import android.view.View;
@@ -117,6 +119,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.ActivityTestRule;
 
 import com.android.internal.content.ReferrerIntent;
+import com.android.server.am.MemInfoDumpProto;
 
 import libcore.util.NativeAllocationRegistry;
 
@@ -1797,6 +1800,149 @@ public class ActivityThreadTest {
                 """;
 
         assertThat(result).isEqualTo(expected);
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpMemInfoTable} correctly formats the memory info table
+     * for a frozen process (where {@code dumpDalvik} is {@code false}, {@code dumpSummaryOnly} is
+     * {@code true}, zeroed runtime heap metrics are passed, and {@code hasSwappedOutPss} is
+     * {@code false}).
+     */
+    @Test
+    public void testDumpMemInfoTable_frozenProcess() {
+        final Debug.MemoryInfo memInfo = createTestMemoryInfo(/* hasSwappedOutPss= */ false);
+        final StringWriter sw = new StringWriter();
+        final PrintWriter pw = new PrintWriter(sw);
+
+        ActivityThread.dumpMemInfoTable(pw, memInfo, /* checkin= */ false,
+                /* dumpFullInfo= */ false, /* dumpDalvik= */ false, /* dumpSummaryOnly= */ true,
+                /* pid= */ 1234, "testProcess",
+                /* nativeMax= */ 0, /* nativeAllocated= */ 0, /* nativeFree= */ 0,
+                /* dalvikMax= */ 0, /* dalvikAllocated= */ 0, /* dalvikFree= */ 0);
+        pw.flush();
+
+        final String result = sw.toString();
+        final String expected = """
+\s
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:      300                           2200
+         Native Heap:      200                           1200
+                Code:        0                              0
+               Stack:        0                              0
+            Graphics:        0                              0
+       Private Other:     1900
+              System:     6000
+             Unknown:                                    3200
+\s
+           TOTAL PSS:     8400            TOTAL RSS:     6600      TOTAL SWAP (KB):     2100
+                """;
+
+        assertThat(result).isEqualTo(expected);
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpMemInfoTable} correctly writes only the summary proto
+     * fields for a frozen process.
+     */
+    @Test
+    public void testDumpMemInfoTable_proto_frozenProcess() throws Exception {
+        final Debug.MemoryInfo memInfo = createTestMemoryInfo(/* hasSwappedOutPss= */ false);
+        final ProtoOutputStream proto = new ProtoOutputStream();
+
+        ActivityThread.dumpMemInfoTable(proto, memInfo, /* dumpDalvik= */ false,
+                /* dumpSummaryOnly= */ true,
+                /* nativeMax= */ 0, /* nativeAllocated= */ 0, /* nativeFree= */ 0,
+                /* dalvikMax= */ 0, /* dalvikAllocated= */ 0, /* dalvikFree= */ 0);
+
+        assertProtoMemInfoFields(proto, /* expectSummary= */ true,
+                /* expectNativeHeap= */ false, /* expectDalvikHeap= */ false,
+                /* expectDalvikDetails= */ false);
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpMemInfoTable} correctly writes all proto fields when
+     * {@code dumpSummaryOnly} is {@code false} and {@code dumpDalvik} is {@code true}.
+     */
+    @Test
+    public void testDumpMemInfoTable_proto_normal() throws Exception {
+        final Debug.MemoryInfo memInfo = createTestMemoryInfo(/* hasSwappedOutPss= */ false);
+        setDalvikDetailPss(memInfo, Debug.MemoryInfo.OTHER_DALVIK_NORMAL, 100);
+        final ProtoOutputStream proto = new ProtoOutputStream();
+
+        ActivityThread.dumpMemInfoTable(proto, memInfo, /* dumpDalvik= */ true,
+                /* dumpSummaryOnly= */ false,
+                /* nativeMax= */ 10000, /* nativeAllocated= */ 6000, /* nativeFree= */ 4000,
+                /* dalvikMax= */ 20000, /* dalvikAllocated= */ 12000, /* dalvikFree= */ 8000);
+
+        assertProtoMemInfoFields(proto, /* expectSummary= */ true,
+                /* expectNativeHeap= */ true, /* expectDalvikHeap= */ true,
+                /* expectDalvikDetails= */ true);
+    }
+
+    /**
+     * Verifies that {@link ActivityThread#dumpMemInfoTable} correctly writes proto fields without
+     * Dalvik details when {@code dumpSummaryOnly} is {@code false} and {@code dumpDalvik} is
+     * {@code false}.
+     */
+    @Test
+    public void testDumpMemInfoTable_proto_withoutDalvikDetails() throws Exception {
+        final Debug.MemoryInfo memInfo = createTestMemoryInfo(/* hasSwappedOutPss= */ false);
+        setDalvikDetailPss(memInfo, Debug.MemoryInfo.OTHER_DALVIK_NORMAL, 100);
+        final ProtoOutputStream proto = new ProtoOutputStream();
+
+        ActivityThread.dumpMemInfoTable(proto, memInfo, /* dumpDalvik= */ false,
+                /* dumpSummaryOnly= */ false,
+                /* nativeMax= */ 10000, /* nativeAllocated= */ 6000, /* nativeFree= */ 4000,
+                /* dalvikMax= */ 20000, /* dalvikAllocated= */ 12000, /* dalvikFree= */ 8000);
+
+        assertProtoMemInfoFields(proto, /* expectSummary= */ true,
+                /* expectNativeHeap= */ true, /* expectDalvikHeap= */ true,
+                /* expectDalvikDetails= */ false);
+    }
+
+    private static void setDalvikDetailPss(Debug.MemoryInfo memInfo, int which, int pss) {
+        try {
+            final Field field = Debug.MemoryInfo.class.getDeclaredField("otherStats");
+            field.setAccessible(true);
+            final int[] otherStats = (int[]) field.get(memInfo);
+            otherStats[which * Debug.MemoryInfo.NUM_CATEGORIES + Debug.MemoryInfo.OFFSET_PSS] = pss;
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Failed to set otherStats", e);
+        }
+    }
+
+    /**
+     * Asserts whether specific memory sections are present or absent in the serialized proto.
+     *
+     * @param proto the serialized memory info proto output
+     * @param expectSummary whether the app summary section is expected
+     * @param expectNativeHeap whether the native heap section is expected
+     * @param expectDalvikHeap whether the Dalvik heap section is expected
+     * @param expectDalvikDetails whether the Dalvik details section is expected
+     */
+    private static void assertProtoMemInfoFields(ProtoOutputStream proto,
+            boolean expectSummary, boolean expectNativeHeap, boolean expectDalvikHeap,
+            boolean expectDalvikDetails) throws Exception {
+        final ProtoInputStream pis = new ProtoInputStream(proto.getBytes());
+        boolean hasSummary = false;
+        boolean hasNativeHeap = false;
+        boolean hasDalvikHeap = false;
+        boolean hasDalvikDetails = false;
+        while (pis.nextField() != ProtoInputStream.NO_MORE_FIELDS) {
+            switch (pis.getFieldNumber()) {
+                case (int) MemInfoDumpProto.ProcessMemory.APP_SUMMARY -> hasSummary = true;
+                case (int) MemInfoDumpProto.ProcessMemory.NATIVE_HEAP -> hasNativeHeap = true;
+                case (int) MemInfoDumpProto.ProcessMemory.DALVIK_HEAP -> hasDalvikHeap = true;
+                case (int) MemInfoDumpProto.ProcessMemory.DALVIK_DETAILS -> hasDalvikDetails = true;
+                default -> { }
+            }
+        }
+        assertThat(hasSummary).isEqualTo(expectSummary);
+        assertThat(hasNativeHeap).isEqualTo(expectNativeHeap);
+        assertThat(hasDalvikHeap).isEqualTo(expectDalvikHeap);
+        assertThat(hasDalvikDetails).isEqualTo(expectDalvikDetails);
     }
 
     /**
