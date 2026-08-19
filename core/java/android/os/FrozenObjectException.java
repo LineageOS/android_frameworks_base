@@ -29,6 +29,7 @@ import android.annotation.NonNull;
  * @see android.os.IBinder.FrozenStateChangeCallback
  */
 @FlaggedApi(Flags.FLAG_ENABLE_FROZEN_OBJECT_EXCEPTION)
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class FrozenObjectException extends RemoteException {
 
     @FlaggedApi(Flags.FLAG_ENABLE_FROZEN_OBJECT_EXCEPTION)

@@ -433,11 +433,15 @@ android.os.ConfigUpdate
 android.os.CountDownTimer
 android.os.CpuHeadroomParams
 android.os.CpuUsageInfo
+android.os.DdmSyncState
 android.os.DeadObjectException
 android.os.DeadSystemException
+android.os.DeadSystemRuntimeException
 android.os.Environment
 android.os.ExternalVibration
+android.os.FileUriExposedException
 android.os.FileUtils
+android.os.FrozenObjectException
 android.os.GpuHeadroomParams
 android.os.Handler
 android.os.HandlerExecutor
@@ -445,6 +449,7 @@ android.os.HandlerThread
 android.os.IBinder
 android.os.InputConstants
 android.os.IpcDataCache
+android.os.LimitExceededException
 android.os.LocaleList
 android.os.Looper
 android.os.LooperDoctor
@@ -452,6 +457,7 @@ android.os.Message
 android.os.MessageHeap
 android.os.MessageQueue
 android.os.MessageStack
+android.os.NetworkOnMainThreadException
 android.os.NewUserRequest
 android.os.NewUserResponse
 android.os.NullVibrator

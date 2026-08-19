@@ -33,6 +33,11 @@ import android.content.ActivityNotFoundException;
 import android.content.OperationApplicationException;
 import android.content.ReceiverCallNotAllowedException;
 import android.os.Bundle;
+import android.os.DeadSystemRuntimeException;
+import android.os.FileUriExposedException;
+import android.os.FrozenObjectException;
+import android.os.LimitExceededException;
+import android.os.NetworkOnMainThreadException;
 
 import com.android.internal.os.FuseUnavailableMountException;
 
@@ -154,5 +159,32 @@ public class RavenwoodExceptionsTest {
         var constructor = clazz.getDeclaredConstructor(String.class);
         constructor.setAccessible(true);
         constructor.newInstance("test");
+    }
+
+    @Test
+    public void testDeadSystemRuntimeException() {
+        new DeadSystemRuntimeException();
+    }
+
+    @Test
+    public void testFileUriExposedException() {
+        new FileUriExposedException("test");
+    }
+
+    @Test
+    public void testFrozenObjectException() {
+        new FrozenObjectException();
+        new FrozenObjectException("test");
+    }
+
+    @Test
+    public void testLimitExceededException() {
+        new LimitExceededException();
+        new LimitExceededException("test");
+    }
+
+    @Test
+    public void testNetworkOnMainThreadException() {
+        new NetworkOnMainThreadException();
     }
 }
