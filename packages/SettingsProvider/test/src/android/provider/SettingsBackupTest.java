@@ -830,7 +830,8 @@ public class SettingsBackupTest {
                  Settings.Secure.TRUSTED_LOCATIONS_COUNT,
                  Settings.Secure.IS_WALLET_SERVICE_AVAILABLE,
                  Settings.Secure.SEARCH_ENGINE_ROLE_AVAILABLE,
-                 Settings.Secure.USER_SETUP_SEARCH_ENGINE);
+                 Settings.Secure.USER_SETUP_SEARCH_ENGINE,
+                 Settings.Secure.SEARCH_ENGINE_ROLE_MIGRATED);
 
     @Test
     public void systemSettingsBackedUpOrDenied() {
