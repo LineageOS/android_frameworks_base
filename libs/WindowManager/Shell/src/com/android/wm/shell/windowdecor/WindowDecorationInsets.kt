@@ -182,7 +182,8 @@ private constructor(
     fun remove(wct: WindowContainerTransaction) {
         ProtoLog.d(
             WM_SHELL_WINDOW_DECORATION,
-            "removing insets with id=%d for wc=%s",
+            "%s: removing insets with id=%d for wc=%s",
+            TAG,
             insetsId,
             token,
         )
