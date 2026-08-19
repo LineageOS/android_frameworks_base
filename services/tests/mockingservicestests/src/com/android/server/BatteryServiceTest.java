@@ -37,6 +37,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.AppOpsManager;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.hardware.health.HealthInfo;
 import android.hardware.usb.UsbManager;
 import android.hardware.usb.UsbPort;
@@ -55,6 +56,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -1746,5 +1748,126 @@ public class BatteryServiceTest {
 
         assertThat(normalListener.await(HANDLER_IDLE_TIME_MS)).isTrue();
         assertThat(normalListener.mLastBatteryState.getBatteryLevel()).isEqualTo(80);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testBatteryPropertiesRegistrar_getBatteryState_privilegedCaller_returnsFullState()
+            throws Exception {
+        when(mContextMock.checkCallingOrSelfPermission(
+                android.Manifest.permission.BATTERY_STATS))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+
+        HealthInfo h = new HealthInfo();
+        h.batteryLevel = 85;
+        h.batteryStatus = BatteryManager.BATTERY_STATUS_CHARGING;
+        h.batteryPresent = true;
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        BatteryState state = registrar.getBatteryState();
+        assertThat(state).isNotNull();
+        assertThat(state.getBatteryLevel()).isEqualTo(85);
+        assertThat(state.getBatteryStatus()).isEqualTo(BatteryManager.BATTERY_STATUS_CHARGING);
+        assertThat(state.isStateUnknown()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testBatteryPropertiesRegistrar_getBatteryState_unprivileged_returnsPublicOnly()
+            throws Exception {
+        when(mContextMock.checkCallingOrSelfPermission(
+                android.Manifest.permission.BATTERY_STATS))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+
+        HealthInfo h = new HealthInfo();
+        h.batteryLevel = 85;
+        h.batteryStatus = BatteryManager.BATTERY_STATUS_CHARGING;
+        h.batteryPresent = true;
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        BatteryState state = registrar.getBatteryState();
+        assertThat(state).isNotNull();
+        // Public unprivileged properties are populated
+        assertThat(state.getBatteryLevel()).isEqualTo(85);
+        assertThat(state.getBatteryStatus()).isEqualTo(BatteryManager.BATTERY_STATUS_CHARGING);
+        // Privileged properties are not populated
+        assertThat(state.isPluggedIn()).isFalse();
+        assertThat(state.isBatteryDefenderActive()).isFalse();
+        assertThat(state.getPluggedType()).isEqualTo(0);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testBatteryPropertiesRegistrar_getBatteryState_flagDisabled_returnsNull()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+        assertThat(registrar.getBatteryState()).isNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_STATE_CHANGE_LISTENER)
+    public void testBatteryPropertiesRegistrar_getPropertyAndBatteryState_permissionParity()
+            throws Exception {
+        IBatteryPropertiesRegistrar registrar =
+                mBatteryService.getBatteryPropertiesRegistrarForTest();
+
+        HealthInfo h = new HealthInfo();
+        h.batteryLevel = 90;
+        h.batteryStatus = BatteryManager.BATTERY_STATUS_CHARGING;
+        h.batteryPresent = true;
+        mBatteryService.update(h);
+        waitForHandlerToExecute();
+
+        // 1. Test unprivileged caller: BATTERY_STATS denied
+        when(mContextMock.checkCallingOrSelfPermission(
+                android.Manifest.permission.BATTERY_STATS))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        ExtendedMockito.doThrow(new SecurityException())
+                .when(mContextMock).enforceCallingPermission(
+                        eq(android.Manifest.permission.BATTERY_STATS), any());
+
+        BatteryState unprivilegedState = registrar.getBatteryState();
+        assertThat(unprivilegedState).isNotNull();
+        assertThat(unprivilegedState.getBatteryLevel()).isEqualTo(90);
+        assertThat(unprivilegedState.getBatteryStatus())
+                .isEqualTo(BatteryManager.BATTERY_STATUS_CHARGING);
+        assertThat(unprivilegedState.isPluggedIn()).isFalse();
+        assertThat(unprivilegedState.getPluggedType()).isEqualTo(0);
+
+        // Verify getProperty parity for unprivileged caller
+        BatteryProperty prop = new BatteryProperty();
+        assertThrows(SecurityException.class, () ->
+                registrar.getProperty(BatteryManager.BATTERY_PROPERTY_PLUGGED_IN, prop));
+        assertThrows(SecurityException.class, () ->
+                registrar.getProperty(BatteryManager.BATTERY_PROPERTY_PLUGGED_TYPE, prop));
+
+        // 2. Test privileged caller: BATTERY_STATS granted
+        when(mContextMock.checkCallingOrSelfPermission(
+                android.Manifest.permission.BATTERY_STATS))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        ExtendedMockito.doNothing()
+                .when(mContextMock).enforceCallingPermission(
+                        eq(android.Manifest.permission.BATTERY_STATS), any());
+
+        BatteryState privilegedState = registrar.getBatteryState();
+        assertThat(privilegedState).isNotNull();
+        assertThat(privilegedState.getBatteryLevel()).isEqualTo(90);
+        assertThat(privilegedState.getBatteryStatus())
+                .isEqualTo(BatteryManager.BATTERY_STATUS_CHARGING);
+
+        // Verify getProperty succeeds for privileged caller
+        assertThat(registrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_PLUGGED_IN, prop)).isEqualTo(0);
+        assertThat(registrar.getProperty(
+                BatteryManager.BATTERY_PROPERTY_PLUGGED_TYPE, prop)).isEqualTo(0);
     }
 }

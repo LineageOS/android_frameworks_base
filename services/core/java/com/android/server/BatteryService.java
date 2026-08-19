@@ -2034,6 +2034,9 @@ public final class BatteryService extends SystemService {
                 ? isIncompatibleCharging()
                 : false;
 
+        // Extreme power save is not supported in AOSP system server yet.
+        final boolean extremePowerSave = false;
+
         final int batteryLevel;
         final int batteryStatus;
         final boolean pluggedIn;
@@ -2062,7 +2065,7 @@ public final class BatteryService extends SystemService {
 
         return buildBatteryState(batteryLevel, batteryStatus, pluggedIn, pluggedType,
                 batteryDefenderActive, incompatibleCharging, stateUnknown,
-                powerSave, false, showPercent, timeRemaining);
+                powerSave, extremePowerSave, showPercent, timeRemaining);
     }
 
     private void dispatchStateToListener(
@@ -2301,7 +2304,7 @@ public final class BatteryService extends SystemService {
                     if (stateOfHealthPublic()) {
                         break;
                     }
-
+                    // fall through
                 case BatteryManager.BATTERY_PROPERTY_MANUFACTURING_DATE:
                 case BatteryManager.BATTERY_PROPERTY_FIRST_USAGE_DATE:
                 case BatteryManager.BATTERY_PROPERTY_SERIAL_NUMBER:
@@ -2448,6 +2451,29 @@ public final class BatteryService extends SystemService {
                     android.Manifest.permission.BATTERY_STATS, null);
             Objects.requireNonNull(listener, "listener cannot be null");
             return mBatteryStateListeners.unregister(listener);
+        }
+
+        @Override
+        @RequiresPermission(
+                value = android.Manifest.permission.BATTERY_STATS, conditional = true)
+        public BatteryState getBatteryState() throws RemoteException {
+            if (!android.os.Flags.batteryStateChangeListener()) {
+                return null;
+            }
+            final boolean hasBatteryStats = mContext.checkCallingOrSelfPermission(
+                    android.Manifest.permission.BATTERY_STATS)
+                    == PackageManager.PERMISSION_GRANTED;
+            if (hasBatteryStats) {
+                // Pass all flags to populate the complete snapshot of all battery properties
+                // for caching in BatteryManager for privileged callers.
+                return getCurrentBatteryState(BatteryStateFlags.ALL_PROPERTIES_MASK);
+            }
+            // For unprivileged callers, return only public unprivileged properties
+            // (level and status) so that standard public APIs like
+            // BatteryManager.getIntProperty(CAPACITY) and BatteryManager.getIntProperty(STATUS)
+            // do not throw SecurityException.
+            final int publicFilter = BatteryStateFlags.UNPRIVILEGED_PROPERTIES_MASK;
+            return filterBatteryState(publicFilter, getCurrentBatteryState(publicFilter));
         }
     }
 
