@@ -129,19 +129,18 @@ class KeyguardTouchHandlingInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun isLongPressEnabled() =
-        testScope.runTest {
-            val isEnabled = collectLastValue(underTest.isLongPressHandlingEnabled)
-            KeyguardState.values().forEach { keyguardState ->
-                setUpState(keyguardState = keyguardState)
+    fun isLongPressEnabled() = testScope.runTest {
+        val isEnabled = collectLastValue(underTest.isLongPressHandlingEnabled)
+        KeyguardState.values().forEach { keyguardState ->
+            setUpState(keyguardState = keyguardState)
 
-                if (keyguardState == KeyguardState.LOCKSCREEN) {
-                    assertThat(isEnabled()).isTrue()
-                } else {
-                    assertThat(isEnabled()).isFalse()
-                }
+            if (keyguardState == KeyguardState.LOCKSCREEN) {
+                assertThat(isEnabled()).isTrue()
+            } else {
+                assertThat(isEnabled()).isFalse()
             }
         }
+    }
 
     @Test
     @EnableSceneContainer
@@ -151,166 +150,155 @@ class KeyguardTouchHandlingInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun isLongPressEnabled_alwaysFalseWhenQuickSettingsAreVisible() =
-        testScope.runTest {
-            val isEnabled = collectLastValue(underTest.isLongPressHandlingEnabled)
-            KeyguardState.values().forEach { keyguardState ->
-                setUpState(keyguardState = keyguardState, isQuickSettingsVisible = true)
+    fun isLongPressEnabled_alwaysFalseWhenQuickSettingsAreVisible() = testScope.runTest {
+        val isEnabled = collectLastValue(underTest.isLongPressHandlingEnabled)
+        KeyguardState.values().forEach { keyguardState ->
+            setUpState(keyguardState = keyguardState, isQuickSettingsVisible = true)
 
-                assertThat(isEnabled()).isFalse()
-            }
+            assertThat(isEnabled()).isFalse()
         }
+    }
 
     @Test
-    fun isLongPressEnabled_alwaysFalseWhenConfigEnabledBooleanIsFalse() =
-        testScope.runTest {
-            overrideResource(R.bool.long_press_keyguard_customize_lockscreen_enabled, false)
-            createUnderTest()
-            val isEnabled by collectLastValue(underTest.isLongPressHandlingEnabled)
-            runCurrent()
+    fun isLongPressEnabled_alwaysFalseWhenConfigEnabledBooleanIsFalse() = testScope.runTest {
+        overrideResource(R.bool.long_press_keyguard_customize_lockscreen_enabled, false)
+        createUnderTest()
+        val isEnabled by collectLastValue(underTest.isLongPressHandlingEnabled)
+        runCurrent()
 
-            assertThat(isEnabled).isFalse()
-        }
-
-    @Test
-    fun longPressed_menuClicked_showsSettings() =
-        testScope.runTest {
-            val isMenuVisible by collectLastValue(underTest.isMenuVisible)
-            val shouldOpenSettings by collectLastValue(underTest.shouldOpenSettings)
-            runCurrent()
-
-            underTest.onLongPress()
-            assertThat(isMenuVisible).isTrue()
-
-            underTest.onMenuTouchGestureEnded(/* isClick= */ true)
-
-            assertThat(isMenuVisible).isFalse()
-            assertThat(shouldOpenSettings).isTrue()
-        }
+        assertThat(isEnabled).isFalse()
+    }
 
     @Test
-    fun onSettingsShown_consumesSettingsShowEvent() =
-        testScope.runTest {
-            val shouldOpenSettings by collectLastValue(underTest.shouldOpenSettings)
-            runCurrent()
+    fun longPressed_menuClicked_showsSettings() = testScope.runTest {
+        val isMenuVisible by collectLastValue(underTest.isMenuVisible)
+        val shouldOpenSettings by collectLastValue(underTest.shouldOpenSettings)
+        runCurrent()
 
-            underTest.onLongPress()
-            underTest.onMenuTouchGestureEnded(/* isClick= */ true)
-            assertThat(shouldOpenSettings).isTrue()
+        underTest.onLongPress()
+        assertThat(isMenuVisible).isTrue()
 
-            underTest.onSettingsShown()
-            assertThat(shouldOpenSettings).isFalse()
-        }
+        underTest.onMenuTouchGestureEnded(/* isClick= */ true)
 
-    @Test
-    fun onTouchedOutside_neverShowsSettings() =
-        testScope.runTest {
-            val isMenuVisible by collectLastValue(underTest.isMenuVisible)
-            val shouldOpenSettings by collectLastValue(underTest.shouldOpenSettings)
-            runCurrent()
-
-            underTest.onTouchedOutside()
-
-            assertThat(isMenuVisible).isFalse()
-            assertThat(shouldOpenSettings).isFalse()
-        }
+        assertThat(isMenuVisible).isFalse()
+        assertThat(shouldOpenSettings).isTrue()
+    }
 
     @Test
-    fun longPressed_closeDialogsBroadcastReceived_popupDismissed() =
-        testScope.runTest {
-            val isMenuVisible by collectLastValue(underTest.isMenuVisible)
-            runCurrent()
+    fun onSettingsShown_consumesSettingsShowEvent() = testScope.runTest {
+        val shouldOpenSettings by collectLastValue(underTest.shouldOpenSettings)
+        runCurrent()
 
-            underTest.onLongPress()
-            assertThat(isMenuVisible).isTrue()
+        underTest.onLongPress()
+        underTest.onMenuTouchGestureEnded(/* isClick= */ true)
+        assertThat(shouldOpenSettings).isTrue()
 
-            fakeBroadcastDispatcher.sendIntentToMatchingReceiversOnly(
-                context,
-                Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS),
-            )
-
-            assertThat(isMenuVisible).isFalse()
-        }
+        underTest.onSettingsShown()
+        assertThat(shouldOpenSettings).isFalse()
+    }
 
     @Test
-    fun closesDialogAfterTimeout() =
-        testScope.runTest {
-            val isMenuVisible by collectLastValue(underTest.isMenuVisible)
-            runCurrent()
+    fun onTouchedOutside_neverShowsSettings() = testScope.runTest {
+        val isMenuVisible by collectLastValue(underTest.isMenuVisible)
+        val shouldOpenSettings by collectLastValue(underTest.shouldOpenSettings)
+        runCurrent()
 
-            underTest.onLongPress()
-            assertThat(isMenuVisible).isTrue()
+        underTest.onTouchedOutside()
 
-            advanceTimeBy(KeyguardTouchHandlingInteractor.DEFAULT_POPUP_AUTO_HIDE_TIMEOUT_MS)
-
-            assertThat(isMenuVisible).isFalse()
-        }
+        assertThat(isMenuVisible).isFalse()
+        assertThat(shouldOpenSettings).isFalse()
+    }
 
     @Test
-    fun closesDialogAfterTimeout_onlyAfterTouchGestureEnded() =
-        testScope.runTest {
-            val isMenuVisible by collectLastValue(underTest.isMenuVisible)
-            runCurrent()
+    fun longPressed_closeDialogsBroadcastReceived_popupDismissed() = testScope.runTest {
+        val isMenuVisible by collectLastValue(underTest.isMenuVisible)
+        runCurrent()
 
-            underTest.onLongPress()
-            assertThat(isMenuVisible).isTrue()
-            underTest.onMenuTouchGestureStarted()
+        underTest.onLongPress()
+        assertThat(isMenuVisible).isTrue()
 
-            advanceTimeBy(KeyguardTouchHandlingInteractor.DEFAULT_POPUP_AUTO_HIDE_TIMEOUT_MS)
-            assertThat(isMenuVisible).isTrue()
+        fakeBroadcastDispatcher.sendIntentToMatchingReceiversOnly(
+            context,
+            Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS),
+        )
 
-            underTest.onMenuTouchGestureEnded(/* isClick= */ false)
-            advanceTimeBy(KeyguardTouchHandlingInteractor.DEFAULT_POPUP_AUTO_HIDE_TIMEOUT_MS)
-            assertThat(isMenuVisible).isFalse()
-        }
+        assertThat(isMenuVisible).isFalse()
+    }
 
     @Test
-    fun logsWhenMenuIsShown() =
-        testScope.runTest {
-            collectLastValue(underTest.isMenuVisible)
-            runCurrent()
+    fun closesDialogAfterTimeout() = testScope.runTest {
+        val isMenuVisible by collectLastValue(underTest.isMenuVisible)
+        runCurrent()
 
-            underTest.onLongPress()
+        underTest.onLongPress()
+        assertThat(isMenuVisible).isTrue()
 
-            verify(logger)
-                .log(KeyguardTouchHandlingInteractor.LogEvents.LOCK_SCREEN_LONG_PRESS_POPUP_SHOWN)
-        }
+        advanceTimeBy(KeyguardTouchHandlingInteractor.DEFAULT_POPUP_AUTO_HIDE_TIMEOUT_MS)
 
-    @Test
-    fun logsWhenMenuIsClicked() =
-        testScope.runTest {
-            collectLastValue(underTest.isMenuVisible)
-            runCurrent()
-
-            underTest.onLongPress()
-            underTest.onMenuTouchGestureEnded(/* isClick= */ true)
-
-            verify(logger)
-                .log(KeyguardTouchHandlingInteractor.LogEvents.LOCK_SCREEN_LONG_PRESS_POPUP_CLICKED)
-        }
+        assertThat(isMenuVisible).isFalse()
+    }
 
     @Test
-    fun showMenu_leaveLockscreen_returnToLockscreen_menuNotVisible() =
-        testScope.runTest {
-            val isMenuVisible by collectLastValue(underTest.isMenuVisible)
-            runCurrent()
-            underTest.onLongPress()
-            assertThat(isMenuVisible).isTrue()
+    fun closesDialogAfterTimeout_onlyAfterTouchGestureEnded() = testScope.runTest {
+        val isMenuVisible by collectLastValue(underTest.isMenuVisible)
+        runCurrent()
 
-            keyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.GONE,
-                testScope,
-            )
-            assertThat(isMenuVisible).isFalse()
+        underTest.onLongPress()
+        assertThat(isMenuVisible).isTrue()
+        underTest.onMenuTouchGestureStarted()
 
-            keyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.GONE,
-                to = KeyguardState.LOCKSCREEN,
-                testScope,
-            )
-            assertThat(isMenuVisible).isFalse()
-        }
+        advanceTimeBy(KeyguardTouchHandlingInteractor.DEFAULT_POPUP_AUTO_HIDE_TIMEOUT_MS)
+        assertThat(isMenuVisible).isTrue()
+
+        underTest.onMenuTouchGestureEnded(/* isClick= */ false)
+        advanceTimeBy(KeyguardTouchHandlingInteractor.DEFAULT_POPUP_AUTO_HIDE_TIMEOUT_MS)
+        assertThat(isMenuVisible).isFalse()
+    }
+
+    @Test
+    fun logsWhenMenuIsShown() = testScope.runTest {
+        collectLastValue(underTest.isMenuVisible)
+        runCurrent()
+
+        underTest.onLongPress()
+
+        verify(logger)
+            .log(KeyguardTouchHandlingInteractor.LogEvents.LOCK_SCREEN_LONG_PRESS_POPUP_SHOWN)
+    }
+
+    @Test
+    fun logsWhenMenuIsClicked() = testScope.runTest {
+        collectLastValue(underTest.isMenuVisible)
+        runCurrent()
+
+        underTest.onLongPress()
+        underTest.onMenuTouchGestureEnded(/* isClick= */ true)
+
+        verify(logger)
+            .log(KeyguardTouchHandlingInteractor.LogEvents.LOCK_SCREEN_LONG_PRESS_POPUP_CLICKED)
+    }
+
+    @Test
+    fun showMenu_leaveLockscreen_returnToLockscreen_menuNotVisible() = testScope.runTest {
+        val isMenuVisible by collectLastValue(underTest.isMenuVisible)
+        runCurrent()
+        underTest.onLongPress()
+        assertThat(isMenuVisible).isTrue()
+
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.GONE,
+            testScope,
+        )
+        assertThat(isMenuVisible).isFalse()
+
+        keyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.GONE,
+            to = KeyguardState.LOCKSCREEN,
+            testScope,
+        )
+        assertThat(isMenuVisible).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_DOUBLE_TAP_TO_SLEEP)
@@ -411,6 +399,25 @@ class KeyguardTouchHandlingInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DOUBLE_TAP_TO_SLEEP)
+    fun onDoubleTap_doubleTapEnabled_passesCoordinatesToRepository() {
+        testScope.runTest {
+            secureSettingsRepository.setBoolean(Settings.Secure.DOUBLE_TAP_TO_SLEEP, true)
+            val isEnabled by collectLastValue(underTest.isDoubleTapHandlingEnabled)
+            val lastDoubleTapToSleepPosition by
+                collectLastValue(keyguardRepository.lastDoubleTapToSleepPosition)
+            runCurrent()
+
+            underTest.onDoubleTap(x = 100f, y = 200f)
+
+            assertThat(isEnabled).isTrue()
+            verify(powerManager)
+                .goToSleep(anyLong(), eq(PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP), eq(0))
+            assertThat(lastDoubleTapToSleepPosition).isEqualTo(Point(100, 200))
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_DOUBLE_TAP_TO_SLEEP)
     fun onDoubleTap_doubleTapDisabled() {
         testScope.runTest {
             secureSettingsRepository.setBoolean(Settings.Secure.DOUBLE_TAP_TO_SLEEP, false)
@@ -427,18 +434,16 @@ class KeyguardTouchHandlingInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    fun onClick_setsLastRootViewTapPosition() =
-        kosmos.runTest {
-            val lastRootViewTapPosition by
-                collectLastValue(keyguardRepository.lastRootViewTapPosition)
-            assertThat(lastRootViewTapPosition).isNull()
+    fun onClick_setsLastRootViewTapPosition() = kosmos.runTest {
+        val lastRootViewTapPosition by collectLastValue(keyguardRepository.lastRootViewTapPosition)
+        assertThat(lastRootViewTapPosition).isNull()
 
-            underTest.onClick(100f, 100f)
-            assertThat(lastRootViewTapPosition).isEqualTo(Point(100, 100))
+        underTest.onClick(100f, 100f)
+        assertThat(lastRootViewTapPosition).isEqualTo(Point(100, 100))
 
-            underTest.onClick(200f, 100f)
-            assertThat(lastRootViewTapPosition).isEqualTo(Point(200, 100))
-        }
+        underTest.onClick(200f, 100f)
+        assertThat(lastRootViewTapPosition).isEqualTo(Point(200, 100))
+    }
 
     private suspend fun createUnderTest(isRevampedWppFeatureEnabled: Boolean = true) {
         // This needs to be re-created for each test outside of kosmos since the flag values are
