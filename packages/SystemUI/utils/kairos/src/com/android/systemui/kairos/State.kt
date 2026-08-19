@@ -33,7 +33,7 @@ import com.android.systemui.kairos.util.NameData
 import com.android.systemui.kairos.util.NameTag
 import com.android.systemui.kairos.util.NameTaggingDisabled
 import com.android.systemui.kairos.util.WithPrev
-import com.android.systemui.kairos.util.nameTag
+import com.android.systemui.kairos.util.operatorName
 import com.android.systemui.kairos.util.plus
 import com.android.systemui.kairos.util.toNameData
 import kotlin.reflect.KProperty
@@ -59,7 +59,7 @@ sealed class State<out A> {
  * Returns a constant [State] that never changes. [changes] is equivalent to [emptyEvents] and
  * [TransactionScope.sample] will always produce [value].
  */
-fun <A> stateOf(value: A): State<A> = stateOf(nameTag("stateOf").toNameData("stateOf"), value)
+fun <A> stateOf(value: A): State<A> = stateOf(operatorName("stateOf"), value)
 
 internal fun <A> stateOf(nameData: NameData, value: A): State<A> =
     StateInit(constInit(nameData, constState(nameData, value)))
@@ -110,7 +110,7 @@ fun <A> deferredState(block: KairosScope.() -> State<A>): State<A> = deferInline
  * @sample com.android.systemui.kairos.KairosSamples.mapState
  */
 fun <A, B> State<A>.map(transform: KairosScope.(A) -> B): State<B> =
-    map(nameTag("State.map").toNameData("State.map"), transform)
+    map(operatorName("State.map"), transform)
 
 internal fun <A, B> State<A>.map(nameData: NameData, transform: KairosScope.(A) -> B): State<B> =
     StateInit(
@@ -129,7 +129,7 @@ internal fun <A, B> State<A>.map(nameData: NameData, transform: KairosScope.(A) 
  * @see State.map
  */
 fun <A, B> State<A>.mapCheapUnsafe(transform: KairosScope.(A) -> B): State<B> =
-    mapCheapUnsafe(nameTag("State.mapCheapUnsafe").toNameData("State.mapCheapUnsafe"), transform)
+    mapCheapUnsafe(operatorName("State.mapCheapUnsafe"), transform)
 
 internal fun <A, B> State<A>.mapCheapUnsafe(
     nameData: NameData,
@@ -149,8 +149,7 @@ internal fun <A, B> State<A>.mapCheapUnsafe(
  *   }
  * ```
  */
-fun <A, B> State<Pair<A, B>>.unzip(): Pair<State<A>, State<B>> =
-    unzip(nameTag("State.unzip").toNameData("State.unzip"))
+fun <A, B> State<Pair<A, B>>.unzip(): Pair<State<A>, State<B>> = unzip(operatorName("State.unzip"))
 
 internal fun <A, B> State<Pair<A, B>>.unzip(nameData: NameData): Pair<State<A>, State<B>> {
     val first = map(nameData + "getFirst") { it.first }
@@ -164,7 +163,7 @@ internal fun <A, B> State<Pair<A, B>>.unzip(nameData: NameData): Pair<State<A>, 
  * @sample com.android.systemui.kairos.KairosSamples.flatMap
  */
 fun <A, B> State<A>.flatMap(transform: KairosScope.(A) -> State<B>): State<B> =
-    flatMap(nameTag("State.flatMap").toNameData("State.flatMap"), transform)
+    flatMap(operatorName("State.flatMap"), transform)
 
 internal fun <A, B> State<A>.flatMap(
     nameData: NameData,
@@ -187,7 +186,7 @@ internal fun <A, B> State<A>.flatMap(
  *
  * @see flatMap
  */
-fun <A> State<State<A>>.flatten() = flatten(nameTag("State.flatten").toNameData("State.flatten"))
+fun <A> State<State<A>>.flatten() = flatten(operatorName("State.flatten"))
 
 internal fun <A> State<State<A>>.flatten(nameData: NameData) = flatMap(nameData) { it }
 
@@ -354,7 +353,7 @@ private inline fun <A> deferInline(crossinline block: InitScope.() -> State<A>):
  * ```
  */
 val <A> State<A>.transitions: Events<WithPrev<A, A>>
-    get() = transitions(nameTag("State.transitions").toNameData("State.transitions"))
+    get() = transitions(operatorName("State.transitions"))
 
 internal fun <A> State<A>.transitions(nameData: NameData) =
     changes(nameData + "changes").map(nameData) {
@@ -367,7 +366,7 @@ internal fun <A> State<A>.transitions(nameData: NameData) =
  * @sample com.android.systemui.kairos.KairosSamples.changes
  */
 val <A> State<A>.changes: Events<A>
-    get() = changes(nameTag("State.changes").toNameData("State.changes"))
+    get() = changes(operatorName("State.changes"))
 
 internal fun <A> State<A>.changes(nameData: NameData) =
     EventsInit(init(nameData) { init.connect(initScope = this).changes })

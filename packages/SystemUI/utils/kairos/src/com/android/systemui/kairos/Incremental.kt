@@ -38,6 +38,7 @@ import com.android.systemui.kairos.util.mapMaybeValues
 import com.android.systemui.kairos.util.mapPatchFromFullDiff
 import com.android.systemui.kairos.util.maybeOf
 import com.android.systemui.kairos.util.nameTag
+import com.android.systemui.kairos.util.operatorName
 import com.android.systemui.kairos.util.plus
 import com.android.systemui.kairos.util.toNameData
 import kotlin.reflect.KProperty
@@ -116,7 +117,7 @@ fun <K, V> deferredIncremental(block: KairosScope.() -> Incremental<K, V>): Incr
  * @see MapPatch
  */
 val <K, V> Incremental<K, V>.updates: Events<MapPatch<K, V>>
-    get() = updates(nameTag("Incremental.updates").toNameData("Incremental.updates"))
+    get() = updates(operatorName("Incremental.updates"))
 
 internal fun <K, V> Incremental<K, V>.updates(nameData: NameData) =
     EventsInit(init(nameData) { init.connect(this).patches })
@@ -130,8 +131,7 @@ internal class IncrementalInit<K, V>(override val init: Init<IncrementalImpl<K, 
  */
 fun <K, V, U> Incremental<K, V>.mapValues(
     transform: KairosScope.(Map.Entry<K, V>) -> U
-): Incremental<K, U> =
-    mapValues(nameTag("Incremental.mapValues").toNameData("Incremental.mapValues"), transform)
+): Incremental<K, U> = mapValues(operatorName("Incremental.mapValues"), transform)
 
 internal fun <K, V, U> Incremental<K, V>.mapValues(
     nameData: NameData,
@@ -258,11 +258,7 @@ fun <K, V> Incremental<K, State<Maybe<V>>>.applyStateIncrementally(): Incrementa
 fun <K, V, U> Incremental<K, V>.mapIncrementalState(
     transform: KairosScope.(Map.Entry<K, V>) -> State<Maybe<U>>
 ): Incremental<K, U> =
-    mapIncrementalState(
-        nameTag("Incremental.mapIncrementalState").toNameData("Incremental.mapIncrementalState"),
-        this,
-        transform,
-    )
+    mapIncrementalState(operatorName("Incremental.mapIncrementalState"), this, transform)
 
 /**
  * Returns an [Incremental] that reflects the state of the original [Incremental], but also adds /
@@ -280,11 +276,7 @@ fun <K, V, U> Incremental<K, V>.mapIncrementalState(
 fun <K, V> Incremental<K, V>.filterIncrementally(
     transform: KairosScope.(Map.Entry<K, V>) -> State<Boolean>
 ): Incremental<K, V> =
-    filterIncrementally(
-        nameTag("Incremental.filterIncrementally").toNameData("Incremental.filterIncrementally"),
-        this,
-        transform,
-    )
+    filterIncrementally(operatorName("Incremental.filterIncrementally"), this, transform)
 
 internal fun <K, V> flattenStateIncrementally(
     nameData: NameData,

@@ -20,9 +20,8 @@ import com.android.systemui.kairos.internal.DerivedMapCheap
 import com.android.systemui.kairos.internal.StateImpl
 import com.android.systemui.kairos.internal.init
 import com.android.systemui.kairos.util.NameData
-import com.android.systemui.kairos.util.nameTag
+import com.android.systemui.kairos.util.operatorName
 import com.android.systemui.kairos.util.plus
-import com.android.systemui.kairos.util.toNameData
 
 /**
  * Returns a [StateSelector] that can be used to efficiently check if the input [State] is currently
@@ -48,7 +47,7 @@ import com.android.systemui.kairos.util.toNameData
  * @see groupByKey
  */
 fun <A> State<A>.selector(numDistinctValues: Int? = null): StateSelector<A> =
-    selector(nameTag("State.selector").toNameData("State.selector"), numDistinctValues)
+    selector(operatorName("State.selector"), numDistinctValues)
 
 internal fun <A> State<A>.selector(
     nameData: NameData,
@@ -83,10 +82,7 @@ internal constructor(
      * @see selector
      */
     fun whenSelected(value: A): State<Boolean> =
-        whenSelected(
-            nameTag("StateSelector.whenSelected").toNameData("StateSelector.whenSelected"),
-            value,
-        )
+        whenSelected(operatorName("StateSelector.whenSelected"), value)
 
     internal fun whenSelected(nameData: NameData, value: A): State<Boolean> {
         return StateInit(

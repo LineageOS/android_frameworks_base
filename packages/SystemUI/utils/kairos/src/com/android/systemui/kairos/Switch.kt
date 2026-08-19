@@ -25,9 +25,8 @@ import com.android.systemui.kairos.internal.switchDeferredImplSingle
 import com.android.systemui.kairos.internal.switchPromptImplSingle
 import com.android.systemui.kairos.util.NameData
 import com.android.systemui.kairos.util.mapPatchFromFullDiff
-import com.android.systemui.kairos.util.nameTag
+import com.android.systemui.kairos.util.operatorName
 import com.android.systemui.kairos.util.plus
-import com.android.systemui.kairos.util.toNameData
 
 /**
  * Returns an [Events] that switches to the [Events] contained within this [State] whenever it
@@ -39,7 +38,7 @@ import com.android.systemui.kairos.util.toNameData
  * @sample com.android.systemui.kairos.KairosSamples.switchEvents
  */
 fun <A> State<Events<A>>.switchEvents(): Events<A> =
-    switchEvents(nameTag("State.switchEvents").toNameData("State.switchEvents"))
+    switchEvents(operatorName("State.switchEvents"))
 
 internal fun <A> State<Events<A>>.switchEvents(nameData: NameData): Events<A> {
     val patches =
@@ -77,9 +76,7 @@ internal fun <A> State<Events<A>>.switchEvents(nameData: NameData): Events<A> {
  */
 // TODO: parameter to handle coincidental emission from both old and new
 fun <A> State<Events<A>>.switchEventsPromptly(): Events<A> =
-    switchEventsPromptly(
-        nameTag("State.switchEventsPromptly").toNameData("State.switchEventsPromptly")
-    )
+    switchEventsPromptly(operatorName("State.switchEventsPromptly"))
 
 internal fun <A> State<Events<A>>.switchEventsPromptly(nameData: NameData): Events<A> {
     val patches =
@@ -103,7 +100,7 @@ internal fun <A> State<Events<A>>.switchEventsPromptly(nameData: NameData): Even
 
 /** Returns an [Incremental] that behaves like current value of this [State]. */
 fun <K, V> State<Incremental<K, V>>.switchIncremental(): Incremental<K, V> =
-    switchIncremental(nameTag("State.switchIncremental").toNameData("State.switchIncremental"))
+    switchIncremental(operatorName("State.switchIncremental"))
 
 internal fun <K, V> State<Incremental<K, V>>.switchIncremental(
     nameData: NameData
