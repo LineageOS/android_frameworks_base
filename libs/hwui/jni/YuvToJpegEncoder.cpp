@@ -164,8 +164,10 @@ void Yuv420SpToJpegEncoder::compress(jpeg_compress_struct* cinfo,
     uint8_t* yPlanar = yuv + offsets[0];
     uint8_t* vuPlanar = yuv + offsets[1];  // width * height;
 
+    int paddedWidth = (width + 15) & ~15;
     int uvWidth = width >> 1;
     int paddedUvWidth = (uvWidth + 7) & ~7;
+    uint8_t* yRows = new uint8_t[16 * paddedWidth];
     uint8_t* uRows = new uint8_t[8 * paddedUvWidth];
     uint8_t* vRows = new uint8_t[8 * paddedUvWidth];
 
@@ -181,7 +183,9 @@ void Yuv420SpToJpegEncoder::compress(jpeg_compress_struct* cinfo,
             if (safe_i >= height) {
                 safe_i = height - 1;
             }
-            y[i] = yPlanar + safe_i * fStrides[0];
+            uint8_t* yRowDest = yRows + i * paddedWidth;
+            memcpy(yRowDest, yPlanar + safe_i * fStrides[0], width);
+            y[i] = yRowDest;
 
             // construct u row and v row
             if ((i & 1) == 0) {
@@ -192,6 +196,7 @@ void Yuv420SpToJpegEncoder::compress(jpeg_compress_struct* cinfo,
           }
         jpeg_write_raw_data(cinfo, planes, 16);
     }
+    delete[] yRows;
     delete [] uRows;
     delete [] vRows;
 
@@ -242,7 +247,7 @@ void Yuv422IToJpegEncoder::compress(jpeg_compress_struct* cinfo,
 
     int width = cinfo->image_width;
     int height = cinfo->image_height;
-    int paddedWidth = (width + 7) & ~7;
+    int paddedWidth = (width + 15) & ~15;
     int uvWidth = width >> 1;
     int paddedUvWidth = (uvWidth + 7) & ~7;
     uint8_t* yRows = new uint8_t[16 * paddedWidth];
@@ -270,9 +275,9 @@ void Yuv422IToJpegEncoder::compress(jpeg_compress_struct* cinfo,
 
         jpeg_write_raw_data(cinfo, planes, 16);
     }
-    delete [] yRows;
-    delete [] uRows;
-    delete [] vRows;
+    delete[] yRows;
+    delete[] uRows;
+    delete[] vRows;
 }
 
 void Yuv422IToJpegEncoder::deinterleave(uint8_t* yuv, uint8_t* yRows, uint8_t* uRows,
