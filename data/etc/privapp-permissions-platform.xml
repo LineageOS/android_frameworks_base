@@ -792,6 +792,7 @@ applications that come with the platform
         <permission name="android.permission.CONTROL_SIM_AUTO_PIN_MANAGEMENT"/>
         <permission name="android.permission.MODIFY_AUDIO_ROUTING"/>
         <permission name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS"/>
+        <permission name="android.permission.GET_REGISTERED_APP_STORE_INFO"/>
     </privapp-permissions>
 
     <privapp-permissions package="com.android.bips">
