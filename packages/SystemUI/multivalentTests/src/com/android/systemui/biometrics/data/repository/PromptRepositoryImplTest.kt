@@ -25,7 +25,6 @@ import android.hardware.biometrics.PromptInfo
 import android.os.Handler
 import android.os.IBinder
 import android.testing.TestableLooper
-import android.view.SurfaceControlViewHost
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.widget.LockPatternUtils
@@ -65,7 +64,7 @@ private const val OP_PACKAGE_NAME = "biometric.testapp"
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@TestableLooper.RunWithLooper
+@TestableLooper.RunWithLooper(setAsMainLooper = true)
 class PromptRepositoryImplTest : SysuiTestCase() {
 
     @JvmField @Rule var mockitoRule = MockitoJUnit.rule()
@@ -78,7 +77,6 @@ class PromptRepositoryImplTest : SysuiTestCase() {
     @Mock private lateinit var biometricService: IBiometricService
     @Mock private lateinit var biometricSysuiCallback: IBiometricSysuiCallback
     @Mock private lateinit var styleSpec: BiometricPromptStyleSpec
-    @Mock private lateinit var surfacePackage: SurfaceControlViewHost.SurfacePackage
     @Mock private lateinit var hostToken: IBinder
     @Captor private lateinit var sysUiEventsCaptor: ArgumentCaptor<IBiometricSysuiEvents>
 
@@ -362,9 +360,10 @@ class PromptRepositoryImplTest : SysuiTestCase() {
         testableLooper.processAllMessages()
         verify(authController).onBiometricError(1, 2, 3)
 
-        sysUiEvents.onSurfacePackageAvailable(REQUEST_ID, surfacePackage, 100, 200)
+        sysUiEvents.onSurfacePackageAvailable(REQUEST_ID, /* surfacePackage */ null, 100, 200)
         testableLooper.processAllMessages()
-        verify(authController).onSurfacePackageAvailable(REQUEST_ID, surfacePackage, 100, 200)
+        verify(authController)
+            .onSurfacePackageAvailable(REQUEST_ID, /* surfacePackage */ null, 100, 200)
 
         sysUiEvents.resumeAuthentication(100L)
         testableLooper.processAllMessages()
