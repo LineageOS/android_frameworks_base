@@ -97,6 +97,7 @@ sealed class QuickActionChipModel {
 
     data class PopupChip(
         override val chipId: QuickActionChipId,
+        val chipResId: String = chipId.value,
         /** Icons shown on the chip when no specific hover behavior. */
         val icons: List<ChipIcon>,
         val chipContent: PopupChipContent? = null,

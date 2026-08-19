@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.android.compose.ui.graphics.painter.DrawablePainter
 import com.android.systemui.Flags
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.AvControlsPanelContentViewModel
@@ -468,7 +469,8 @@ private fun SensorAccessButton(
             modifier =
                 modifier
                     .clip(shape = RoundedCornerShape(22.dp))
-                    .clickable(onClick = { viewModel.enterDedicatedPage() }),
+                    .clickable(onClick = { viewModel.enterDedicatedPage() })
+                    .sysuiResTag(PRIVACY_DIALOG_ITEM_RES_ID),
             leadingContent =
                 if (ICONS_ENABLED)
                     viewModel.activeAppsIconDrawable?.let {
@@ -491,6 +493,7 @@ private fun SensorAccessButton(
                                     "${summary.prefix} ${stringResource(summary.suffixResId, summary.suffixArg)}"
                             },
                         style = MaterialTheme.typography.titleSmallEmphasized,
+                        modifier = Modifier.sysuiResTag(PRIVACY_DIALOG_APP_LABEL_RES_ID),
                     )
                 }
             },
@@ -513,6 +516,9 @@ private fun SensorAccessButton(
         )
     }
 }
+
+private const val PRIVACY_DIALOG_ITEM_RES_ID = "privacy_dialog_item"
+private const val PRIVACY_DIALOG_APP_LABEL_RES_ID = "privacy_dialog_app_label"
 
 private enum class AvButtonType {
     STUDIO_LOOK,

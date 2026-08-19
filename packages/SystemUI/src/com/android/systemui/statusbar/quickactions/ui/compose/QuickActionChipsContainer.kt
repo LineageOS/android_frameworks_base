@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.DesktopStatusBar
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
@@ -86,15 +87,16 @@ private fun Popup(chip: QuickActionChipModel.PopupChip, modifier: Modifier = Mod
 
     val boundsCache = remember { RectF() }
 
-    val positionedModifier = modifier.onGloballyPositioned { coordinates ->
-        val boundsInWindow = coordinates.boundsInWindow()
-        boundsCache.set(
-            boundsInWindow.left,
-            boundsInWindow.top,
-            boundsInWindow.right,
-            boundsInWindow.bottom,
-        )
-    }
+    val positionedModifier =
+        modifier.sysuiResTag(chip.chipResId).onGloballyPositioned { coordinates ->
+            val boundsInWindow = coordinates.boundsInWindow()
+            boundsCache.set(
+                boundsInWindow.left,
+                boundsInWindow.top,
+                boundsInWindow.right,
+                boundsInWindow.bottom,
+            )
+        }
 
     if (chip.chipId == QuickActionChipId.ShareScreenPrivacyIndicator) {
         QuickActionPopupChip(
