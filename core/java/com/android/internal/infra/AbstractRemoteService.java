@@ -351,7 +351,7 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
                 .append(String.valueOf(mUnfinishedRequests.size())).println();
         pw.append(prefix).append(tab).append("bound=")
                 .append(String.valueOf(mBound));
-        final boolean bound = handleIsBound();
+        final boolean bound = isConnected();
         pw.append(prefix).append(tab).append("connected=")
                 .append(String.valueOf(bound));
         final long idleTimeout = getTimeoutIdleBindMillis();
@@ -508,7 +508,7 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
     protected final void handlePendingRequest(@NonNull BasePendingRequest<S, I> pendingRequest) {
         if (checkIfDestroyed() || mCompleted) return;
 
-        if (!handleIsBound()) {
+        if (!isConnected()) {
             if (mVerbose) Slog.v(mTag, "handlePendingRequest(): queuing " + pendingRequest);
             handlePendingRequestWhileUnBound(pendingRequest);
             handleEnsureBound();
@@ -539,14 +539,12 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
      */
     abstract void handleBindFailure();
 
-    // This is actually checking isConnected. TODO: rename this and other related methods (or just
-    // stop using this class..)
-    private boolean handleIsBound() {
+    private boolean isConnected() {
         return mService != null;
     }
 
     private void handleEnsureBound() {
-        if (handleIsBound() || mConnecting) return;
+        if (isConnected() || mConnecting) return;
 
         if (fastFailRequired()) {
             Slog.w(mTag, "Service is in crash backoff. Refusing to bind: " + mComponentName);
@@ -587,11 +585,11 @@ public abstract class AbstractRemoteService<S extends AbstractRemoteService<S, I
     }
 
     private void handleEnsureUnbound() {
-        if (!handleIsBound() && !mConnecting) return;
+        if (!isConnected() && !mBound && !mConnecting) return;
 
         if (mVerbose) Slog.v(mTag, "ensureUnbound()");
         mConnecting = false;
-        if (handleIsBound()) {
+        if (isConnected()) {
             handleOnConnectedStateChangedInternal(false);
             if (mService != null) {
                 mService.asBinder().unlinkToDeath(this, 0);

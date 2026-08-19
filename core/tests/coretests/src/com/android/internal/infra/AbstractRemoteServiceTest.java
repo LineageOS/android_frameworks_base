@@ -246,6 +246,29 @@ public class AbstractRemoteServiceTest {
         assertThat(request.mFailed).isFalse();
     }
 
+    @Test
+    public void testPermanentService_destroyWhenBoundWithoutService_unbindsServiceConnection()
+            throws Exception {
+        mService = new TestRemoteService(mTestContext, mNonPccComponentName, mHandler);
+
+        // Bind initially
+        mService.scheduleBindAndWait();
+        assertThat(mTestContext.mLastConnection).isNotNull();
+
+        // Simulate binder died (mService becomes null, but mBound remains true)
+        mTestContext.resetCounts();
+        mService.binderDied();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        assertThat(mService.isBound()).isFalse();
+
+        // Destroy the service while mBound is true and mService is null
+        mService.destroy();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        // Verify unbindService was called to purge connection from AMS
+        assertThat(mTestContext.mUnbindServiceCalled).isTrue();
+    }
+
     private static class TestContext extends ContextWrapper {
         private int mBindServiceCount = 0;
         private boolean mUnbindServiceCalled = false;
