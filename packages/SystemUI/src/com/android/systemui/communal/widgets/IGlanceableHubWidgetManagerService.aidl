@@ -55,8 +55,6 @@ interface IGlanceableHubWidgetManagerService {
 
         oneway void updateAppWidgetDeferred(in String packageName, int appWidgetId);
 
-        oneway void onViewDataChanged(int viewId);
-
         @nullable AppWidgetEvent collectWidgetEvent();
     }
 

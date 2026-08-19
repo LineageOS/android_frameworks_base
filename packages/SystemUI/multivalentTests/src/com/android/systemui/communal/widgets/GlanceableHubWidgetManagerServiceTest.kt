@@ -164,9 +164,6 @@ class GlanceableHubWidgetManagerServiceTest : SysuiTestCase() {
             appWidgetHostListener.updateAppWidgetDeferred("pkg", 1)
             verify(listener).updateAppWidgetDeferred("pkg", 1)
 
-            appWidgetHostListener.onViewDataChanged(1)
-            verify(listener).onViewDataChanged(1)
-
             appWidgetHostListener.collectWidgetEvent()
             verify(listener).collectWidgetEvent()
         }

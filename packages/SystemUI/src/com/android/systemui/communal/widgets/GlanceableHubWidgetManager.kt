@@ -210,10 +210,6 @@ constructor(
                 listener.updateAppWidgetDeferred(packageName, appWidgetId)
             }
 
-            override fun onViewDataChanged(viewId: Int) {
-                listener.onViewDataChanged(viewId)
-            }
-
             override fun collectWidgetEvent(): AppWidgetEvent? {
                 return listener.collectWidgetEvent()
             }

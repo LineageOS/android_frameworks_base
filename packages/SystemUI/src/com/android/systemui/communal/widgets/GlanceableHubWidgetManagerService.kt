@@ -252,16 +252,6 @@ constructor(
                 }
             }
 
-            override fun onViewDataChanged(viewId: Int) {
-                try {
-                    listener.onViewDataChanged(viewId)
-                } catch (e: RemoteException) {
-                    logger.e({ "Error pushing on view data changed: $str1" }) {
-                        str1 = e.localizedMessage
-                    }
-                }
-            }
-
             override fun collectWidgetEvent(): AppWidgetEvent? {
                 if (!android.appwidget.flags.Flags.engagementMetrics()) return null
 

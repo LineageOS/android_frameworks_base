@@ -545,13 +545,6 @@ public class AppWidgetHost {
         }
 
         /**
-         * This function is called when the view ID is changed for the app widget
-         * @param viewId The new view ID to be be set for the widget
-         */
-        @Hide
-        void onViewDataChanged(int viewId);
-
-        /**
          * This function returns the current set of widget event data being tracked by this widget.
          */
         @Hide
