@@ -1,0 +1,94 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+syntax = "proto3";
+
+package com.android.server.trust.crossdevice.proto;
+
+option java_multiple_files = true;
+
+/**
+ * A request from the primary to the associated device to request enrollment.
+ */
+message EnrollAssociatedDeviceRequestProto {
+  bytes challenge = 1;
+}
+
+/**
+ * A response from the associated to the primary device indicating the
+ * enrollment result, and the information needed to request unlocks if the
+ * enrollment was successful.
+ */
+message EnrollAssociatedDeviceResponseProto {
+  // PEM encoded X.509 certificate chain ordered from leaf to root.
+  // The attestations certificates should never be saved on the verification
+  // device.
+  repeated bytes certificates = 1;
+}
+
+/**
+ * A request from the primary to the associated device to unlock the primary
+ * device.
+ */
+message UnlockPrimaryDeviceRequestProto {
+  bytes challenge = 1;
+  // The identifiers of keys that PD accepts. The keys not listed here can and
+  // should be deleted by AD.
+  repeated string accept_keys = 2;
+}
+
+/**
+ * A response from the associated to the primary device indicating whether the
+ * unlock request was granted, and the information needed to unlock if the
+ * request was granted.
+ */
+message UnlockPrimaryDeviceResponseProto {
+  // The identifier of the key that generates the challenge response.
+  string key = 1;
+  bytes challenge_response = 2;
+}
+
+/**
+ * A general error message.
+ */
+message ErrorProto {
+  enum ErrorCode {
+    ERROR_CODE_UNSPECIFIED = 0;
+    // The request is invalid.
+    INVALID_ARGUMENT = 1;
+    // The request cannot be handled at the moment. The request should be
+    // retried at a later time.
+    UNAVAILABLE = 2;
+    // The handler encountered internal issues. This usually indicates a bug.
+    INTERNAL = 3;
+  }
+  ErrorCode error_code = 1;
+  string error_message = 2;
+}
+
+message MessageProto {
+  // The ID used to pair the request and the response. The request and the
+  // corresponding response should have the same message ID.
+  uint64 message_id = 1;
+
+  oneof message {
+    ErrorProto error = 2;
+    EnrollAssociatedDeviceRequestProto enroll_associated_device_request = 3;
+    EnrollAssociatedDeviceResponseProto enroll_associated_device_response = 4;
+    UnlockPrimaryDeviceRequestProto unlock_primary_device_request = 5;
+    UnlockPrimaryDeviceResponseProto unlock_primary_device_response = 6;
+  }
+}
