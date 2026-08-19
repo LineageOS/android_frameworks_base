@@ -22,6 +22,8 @@ import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_REAR
 import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UNKNOWN;
 import static android.view.Display.INVALID_DISPLAY;
 
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityTaskManager;
@@ -45,9 +47,7 @@ import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.biometrics.BiometricPromptStyleSpec;
 import android.hardware.biometrics.BiometricStateListener;
 import android.hardware.biometrics.IBiometricContextListener;
-import android.hardware.biometrics.IBiometricService;
 import android.hardware.biometrics.IBiometricSysuiCallback;
-import android.hardware.biometrics.IBiometricSysuiEvents;
 import android.hardware.biometrics.PromptInfo;
 import android.hardware.display.DisplayManager;
 import android.hardware.face.FaceManager;
@@ -61,7 +61,6 @@ import android.hardware.fingerprint.IUdfpsRefreshRateRequestCallback;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
@@ -74,8 +73,6 @@ import android.view.MotionEvent;
 import android.view.SurfaceControlViewHost;
 import android.view.WindowManager;
 import android.widget.Toast;
-
-import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_BIOMETRIC_PROMPT_SHOWING;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -162,73 +159,6 @@ public class AuthController
 
     // TODO: These should just be saved from onSaveState
     private SomeArgs mCurrentDialogArgs;
-
-    private final IBiometricSysuiEvents.Stub mSysUiEventsStub =
-            new IBiometricSysuiEvents.Stub() {
-                @Override
-                public void showAuthenticationDialog(PromptInfo promptInfo,
-                        IBiometricSysuiCallback callback, int[] sensorIds,
-                        boolean credentialAllowed, boolean requireConfirmation, int userId,
-                        long operationId, String opPackageName, long requestId) {
-                    mHandler.post(
-                            () -> AuthController.this.showAuthenticationDialog(promptInfo, callback,
-                                    sensorIds, credentialAllowed, requireConfirmation, userId,
-                                    operationId, opPackageName, requestId));
-                }
-
-                @Override
-                public void onBiometricAuthenticated(int modality) {
-                    mHandler.post(() -> AuthController.this.onBiometricAuthenticated(modality));
-                }
-
-                @Override
-                public void onBiometricHelp(int modality, String message) {
-                    mHandler.post(() -> AuthController.this.onBiometricHelp(modality, message));
-                }
-
-                @Override
-                public void onBiometricError(int modality, int error, int vendorCode) {
-                    mHandler.post(() -> AuthController.this.onBiometricError(modality, error,
-                            vendorCode));
-                }
-
-                @Override
-                public void hideAuthenticationDialog(long requestId) {
-                    mHandler.post(() -> AuthController.this.hideAuthenticationDialog(requestId));
-                }
-
-                @Override
-                public void onSurfacePackageAvailable(long requestId,
-                        SurfaceControlViewHost.SurfacePackage surfacePackage, int width,
-                        int height) {
-                    mHandler.post(() -> AuthController.this.onSurfacePackageAvailable(requestId,
-                            surfacePackage, width, height));
-                }
-
-                @Override
-                public void resumeAuthentication(long sessionId) {
-                    mHandler.post(() -> AuthController.this.resumeAuthentication(sessionId));
-                }
-
-                @Override
-                public void pauseAuthentication(long sessionId) {
-                    mHandler.post(() -> AuthController.this.pauseAuthentication(sessionId));
-                }
-
-                @Override
-                public void setIsAuthenticationDelayed(long sessionId, boolean isDelayed) {
-                    mHandler.post(
-                            () -> AuthController.this.setIsAuthenticationDelayed(sessionId,
-                                    isDelayed));
-                }
-
-                @Override
-                public void onNextTranslationOffsetUpdated(long requestId, int offset) {
-                    mHandler.post(
-                            () -> AuthController.this.onNextTranslationOffsetUpdated(requestId,
-                                    offset));
-                }
-            };
 
     @NonNull private final WindowManager mWindowManager;
     @NonNull private final DisplayManager mDisplayManager;
@@ -968,21 +898,6 @@ public class AuthController
     @Override
     public void start() {
         mCommandQueue.addCallback(this);
-
-        IBiometricService biometricService =
-                IBiometricService.Stub.asInterface(
-                        ServiceManager.waitForService(Context.BIOMETRIC_SERVICE));
-        if (biometricService != null) {
-            try {
-                biometricService.registerSysuiEvents(mSysUiEventsStub);
-                Log.d(TAG, "Successfully registered SysUI events with BiometricService");
-            } catch (RemoteException e) {
-                Log.e(TAG, "Failed to register SysUI with BiometricService", e);
-            }
-        } else {
-            Log.e(TAG, "IBiometricService was null during start()");
-        }
-
         if (mFingerprintManager != null) {
             mFingerprintManager.addAuthenticatorsRegisteredCallback(
                     new IFingerprintAuthenticatorsRegisteredCallback.Stub() {
