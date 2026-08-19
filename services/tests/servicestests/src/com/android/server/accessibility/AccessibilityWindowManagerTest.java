@@ -21,7 +21,6 @@ import static com.android.server.accessibility.AccessibilityWindowManagerTest.Di
 import static com.android.server.accessibility.AccessibilityWindowManagerTest.EventWindowIdMatcher.eventWindowId;
 import static com.android.server.accessibility.AccessibilityWindowManagerTest.WindowChangesMatcher.a11yWindowChanges;
 import static com.android.server.accessibility.AccessibilityWindowManagerTest.WindowIdMatcher.windowId;
-import static com.android.window.flags.Flags.FLAG_USE_INPUT_REPORTED_FOCUS_FOR_ACCESSIBILITY;
 
 import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertNotNull;
@@ -1881,6 +1880,45 @@ public class AccessibilityWindowManagerTest {
         return (IBinder) topFocusedWindowTokenField.get(userWindowsState);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONCURRENT_UI_AUTOMATION)
+    public void areWindowsReadyForUser_scenarioTest() throws RemoteException {
+        // 1. Initially, no observers for TEST_USER_ID_1, should be ready
+        assertTrue(mA11yWindowManager.areWindowsReadyForUser(TEST_USER_ID_1));
+
+        // Assign SECONDARY_DISPLAY_ID to TEST_USER_ID_1
+        when(mMockA11yUserManager.getUserAssignedToDisplayLocked(SECONDARY_DISPLAY_ID))
+                .thenReturn(TEST_USER_ID_1);
+
+        // Mock windows for SECONDARY_DISPLAY_ID (needed for callbacks)
+        ArrayList<AccessibilityWindow> windowsForDisplay = new ArrayList<>();
+        for (int i = 0; i < NUM_GLOBAL_WINDOWS; i++) {
+            final IWindow token = addAccessibilityInteractionConnection(SECONDARY_DISPLAY_ID,
+                    true, TEST_USER_ID_1);
+            windowsForDisplay.add(createMockAccessibilityWindow(token, SECONDARY_DISPLAY_ID));
+        }
+        mWindows.put(SECONDARY_DISPLAY_ID, windowsForDisplay);
+
+        // Mock setWindowsForAccessibilityCallback to simulate synchronous callback
+        // during registration
+        doAnswer(invocation -> {
+            onAccessibilityWindowsChanged(SECONDARY_DISPLAY_ID, false);
+            return null;
+        }).when(mMockWindowManagerInternal).setWindowsForAccessibilityCallback(
+                eq(SECONDARY_DISPLAY_ID), any());
+
+        // 2. Start tracking. This will trigger the synchronous callback (which should be ignored)
+        mA11yWindowManager.startTrackingWindows(SECONDARY_DISPLAY_ID, false);
+
+        // Should NOT be ready yet because the callback was synchronous (mIsRegistering was true)
+        assertFalse(mA11yWindowManager.areWindowsReadyForUser(TEST_USER_ID_1));
+
+        // 3. Simulate asynchronous callback (mIsRegistering is now false)
+        onAccessibilityWindowsChanged(SECONDARY_DISPLAY_ID, false);
+
+        // Should be ready now
+        assertTrue(mA11yWindowManager.areWindowsReadyForUser(TEST_USER_ID_1));
+    }
     static class WindowIdMatcher extends TypeSafeMatcher<AccessibilityWindowInfo> {
         private final int mWindowId;
 
