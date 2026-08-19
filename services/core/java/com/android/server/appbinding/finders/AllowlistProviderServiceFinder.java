@@ -95,11 +95,19 @@ public class AllowlistProviderServiceFinder
     }
 
     /**
-     * Re-registers the listener when the service connection is established or re-established.
+     * Called when the persistent connection to the service is established or re-established.
      */
     @Override
-    public void onConnected(int userId, String packageName) {
-        mAllowlistManagerInternal.reRegisterListeners();
+    public void onConnected(int userId, @NonNull String packageName) {
+        mAllowlistManagerInternal.onProviderServiceConnected(userId, packageName);
+    }
+
+    /**
+     * Called when the persistent connection to the service is disconnected.
+     */
+    @Override
+    public void onDisconnected(int userId, @NonNull String packageName) {
+        mAllowlistManagerInternal.onProviderServiceDisconnected(userId, packageName);
     }
 
     private final AllowlistManagerInternal.TestProviderChangeListener mTestProviderChangeListener =
