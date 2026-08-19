@@ -102,6 +102,11 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
         (event.clickAction as EventClickAction.Callback).callback.invoke()
         verify(bridgeCallback).onWhisperClicked(wrapper)
+
+        // Verify attributionCallback invokes bridgeCallback.onWhisperLongClicked
+        assertThat(event.attributionCallback).isNotNull()
+        event.attributionCallback?.invoke()
+        verify(bridgeCallback).onWhisperLongClicked(wrapper)
     }
 
     @Test
@@ -132,6 +137,11 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val callback = (event.clickAction as EventClickAction.Callback).callback
         callback.invoke()
         verify(bridgeCallback).onWhisperClicked(wrapper)
+
+        // Verify attributionCallback triggers bridgeCallback.onWhisperLongClicked
+        assertThat(event.attributionCallback).isNotNull()
+        event.attributionCallback?.invoke()
+        verify(bridgeCallback).onWhisperLongClicked(wrapper)
     }
 
     @Test
