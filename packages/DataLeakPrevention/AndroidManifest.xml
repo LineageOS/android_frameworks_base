@@ -27,7 +27,7 @@
                   android:permission="com.android.dataleakprevention.permission.MANAGE_DATA_LEAK_PREVENTION"
                   android:excludeFromRecents="true"
                   android:launchMode="singleTop"
-                  android:theme="@android:style/Theme.DeviceDefault.Dialog.Alert">
+                  android:theme="@style/Theme.DataLeakPrevention.Empty">
         </activity>
 
         <service android:name=".DataLeakPreventionHelperService"
