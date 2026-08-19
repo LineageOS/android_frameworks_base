@@ -31,6 +31,7 @@ import static android.companion.CompanionResources.PERMISSION_NOTIFICATIONS;
 import static android.companion.CompanionResources.PERMISSION_NOTIFICATION_LISTENER_ACCESS;
 import static android.companion.CompanionResources.RESULT_CODE_ASSOCIATION_APPROVED;
 import static android.companion.CompanionResources.RESULT_CODE_ASSOCIATION_CREATED;
+import static android.companion.CompanionResources.ALLOWED_EXTRA_PERMISSIONS;
 import static android.content.ComponentName.createRelative;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
 
@@ -181,6 +182,11 @@ public class AssociationRequestsProcessor {
         }
         requireNonNull(packageName, "Package name MUST NOT be null");
         requireNonNull(callback, "Callback MUST NOT be null");
+
+        if (!request.getExtraPermissions().isEmpty()
+                && !ALLOWED_EXTRA_PERMISSIONS.containsAll(request.getExtraPermissions())) {
+            throw new IllegalArgumentException("Unsupported extra permissions.");
+        }
 
         final int packageUid = mPackageManagerInternal.getPackageUid(packageName, 0, userId);
         Slog.d(TAG, "processNewAssociationRequest() " + "request=" + request + ", " + "package=u"
