@@ -284,6 +284,9 @@ class RootTaskDesksOrganizer(
             wct.setFullscreenRequestAllowMode(token, REQUEST_ALLOW_MODE_ENTER)
         }
         wct.setHandlePackageUpdateForRootContainer(token, /* handlePackageUpdate= */ true)
+        if (Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
+            wct.setAllowOverrideBoundsForOrganizedChildTasks(token, true)
+        }
         if (!wct.isEmpty) {
             shellTaskOrganizer.applyTransaction(wct)
         }

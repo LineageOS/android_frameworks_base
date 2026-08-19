@@ -250,6 +250,13 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
+    name: "disallow_override_bounds_for_organized_leaf_tasks_by_default"
+    description: "Whether leaf tasks under created-by-organizer tasks default to not overriding bounds unless explicitly allowed."
+    bug: "410687864"
+}
+
+flag {
+    namespace: "windowing_sdk"
     name: "remove_activity_starter_object_pool"
     description: "Always instantiate a fresh ActivityStarter per request instead of using the object pool."
     bug: "532018358"
