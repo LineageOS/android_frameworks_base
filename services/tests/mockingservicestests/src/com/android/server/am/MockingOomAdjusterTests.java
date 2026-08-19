@@ -5114,11 +5114,17 @@ public class MockingOomAdjusterTests {
 
         TestCachedAppOptimizer(ActivityManagerService ams) {
             super(ams, null, new TestProcessDependencies());
+            mFreezerDebounceTimeout = 0;
         }
 
         @Override
         public boolean useFreezer() {
             return true;
+        }
+
+        @Override
+        public long getFreezerDebounceTimeout() {
+            return mFreezerDebounceTimeout;
         }
 
         @Override

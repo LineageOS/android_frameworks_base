@@ -85,6 +85,7 @@ import static com.android.server.am.psc.Constants.SYSTEM_ADJ;
 import static com.android.server.am.psc.Constants.UNKNOWN_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_MAX_ADJ;
+import static com.android.server.am.psc.OomAdjuster.requiresCpuTimeIntrinsically;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_BACKUP;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_FORCE_IMP;
@@ -632,7 +633,8 @@ public class OomAdjusterImpl extends OomAdjuster {
             mGraphGlobalArgs = null;
         }
         if (Flags.enableCapabilityControllerComputation()) {
-            mCapabilityController = new CapabilityController(mServiceLock, mProcLock);
+            mCapabilityController =
+                    new CapabilityController(mGraphGlobalArgs, mServiceLock, mProcLock);
         } else {
             mCapabilityController = null;
         }
@@ -1976,7 +1978,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         }
 
         capability |= getDefaultCapability(app, procState);
-        capability |= getCpuCapability(app, procState, foregroundActivities);
+        capability |= processCpuCapabilityAndReasons(app, procState, foregroundActivities, now);
         capability |= getImplicitCpuCapability(app, adj);
 
         // LINT.IfChange(computeOomAdjLSP_revokeBfslAndAudio)

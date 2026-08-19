@@ -45,6 +45,7 @@ import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
 import static com.android.server.am.psc.Constants.PSC_VALIDATION_TRACK_NAME;
 import static com.android.server.am.psc.OomAdjuster.ALL_CPU_TIME_CAPABILITIES;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_ALLOW_LIST;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_FREEZE_DEBOUNCE;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_OTHER;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED;
@@ -78,6 +79,7 @@ import com.android.server.am.Flags;
 import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
 import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
 import com.android.server.am.psc.OomAdjusterImpl.Connection.CpuTimeTransmissionType;
+import com.android.server.am.psc.ProcessGraph.GlobalArgs;
 import com.android.server.am.psc.ProcessGraph.GraphEdge;
 import com.android.server.am.psc.ProcessGraph.GraphNode;
 import com.android.server.am.psc.ProcessGraph.ProcessEdge;
@@ -96,6 +98,8 @@ import java.util.function.Consumer;
 final class CapabilityController {
     private static final String TAG = "CapabilityController";
 
+    private final @NonNull GlobalArgs mGlobalArgs;
+
     /** Lock protecting service-related operations (typically ActivityManagerService.this). */
     @SuppressWarnings("unused")
     private final @NonNull Object mServiceLock;
@@ -107,12 +111,17 @@ final class CapabilityController {
     /**
      * Constructs a new CapabilityController.
      *
+     * @param globalArgs the global arguments containing system state and time.
      * @param serviceLock the lock protecting service-related operations.
      * @param procLock the lock protecting process-related operations.
      */
-    CapabilityController(@NonNull Object serviceLock, @NonNull Object procLock) {
+    CapabilityController(@NonNull GlobalArgs globalArgs, @NonNull Object serviceLock,
+            @NonNull Object procLock) {
+        mGlobalArgs = Objects.requireNonNull(globalArgs);
         mServiceLock = Objects.requireNonNull(serviceLock);
         mProcLock = Objects.requireNonNull(procLock);
+        mUpdateCachedCapabilityFilterConsumer =
+                edge -> edge.updateCachedCapabilityFilter(mGlobalArgs);
     }
 
     /**
@@ -131,10 +140,9 @@ final class CapabilityController {
     private static final @ProcessCapability int CAPABILITIES_REVOKED_ABOVE_BFGS =
             PROCESS_CAPABILITY_BFSL | PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
 
-    private static final Consumer<GraphEdge> sUpdateCachedCapabilityFilterConsumer =
-            GraphEdge::updateCachedCapabilityFilter;
-    private static final Consumer<GraphEdge> sResetTargetConsumer =
-            CapabilityController::resetTarget;
+    private final Consumer<GraphEdge> mUpdateCachedCapabilityFilterConsumer;
+    private final Consumer<GraphEdge> mResetTargetConsumer =
+            this::resetTarget;
     private static final Consumer<GraphEdge> sUpdateTargetConsumer =
             CapabilityController::updateTargetCapability;
 
@@ -143,7 +151,8 @@ final class CapabilityController {
      * time reasons.
      */
     @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
-    static @ProcessCapability int evaluateFilter(@NonNull ProcessEdge edge) {
+    static @ProcessCapability int evaluateFilter(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
         edge.clearCpuTimeReasons();
         // No capability is granted to a non-running process.
         if (!edge.getTarget().isProcessRunning()) return PROCESS_CAPABILITY_NONE;
@@ -152,7 +161,7 @@ final class CapabilityController {
         return evaluateMaxAdjPolicy(edge)
                 | evaluateForegroundServicePolicy(edge)
                 | evaluateProcStatePolicy(edge)
-                | evaluateCpuTimePolicy(edge)
+                | evaluateCpuTimePolicy(edge, globalArgs)
                 | evaluateImplicitCpuTimePolicy(edge);
     }
 
@@ -299,36 +308,46 @@ final class CapabilityController {
     /** Evaluates process CPU time capability and updates CPU time reasons on the process edge. */
     // LINT.IfChange(evaluateCpuTimePolicy)
     @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
-    private static @ProcessCapability int evaluateCpuTimePolicy(@NonNull ProcessEdge edge) {
+    private static @ProcessCapability int evaluateCpuTimePolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
         final ProcessNode node = edge.getTarget();
+        final long now = globalArgs.getNowMs();
+        boolean hasReason = false;
         if (node.isCurAllowListed()) {
             edge.addCpuTimeReasons(CPU_TIME_REASON_ALLOW_LIST);
-            return PROCESS_CAPABILITY_CPU_TIME;
+            hasReason = true;
         }
         // TODO: b/482137218 - Replace all usages of CPU_TIME_REASON_OTHER with explicit reasons.
         if (node.getCurProcState() <= PROCESS_STATE_TOP
                 && node.getCurProcState() != PROCESS_STATE_UNKNOWN) {
             edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
-            return PROCESS_CAPABILITY_CPU_TIME;
+            hasReason = true;
         }
         if (node.hasForegroundActivities()) {
             edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
-            return PROCESS_CAPABILITY_CPU_TIME;
+            hasReason = true;
         }
         if (node.hasExecutingServices()) {
             edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
-            return PROCESS_CAPABILITY_CPU_TIME;
+            hasReason = true;
         }
         if (node.hasForegroundServices()) {
             edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
-            return PROCESS_CAPABILITY_CPU_TIME;
+            hasReason = true;
         }
         if (node.isReceivingBroadcast()) {
             edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
-            return PROCESS_CAPABILITY_CPU_TIME;
+            hasReason = true;
         }
         if (node.hasActiveInstrumentation()) {
             edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
+            hasReason = true;
+        }
+        if (!hasReason && node.isFreezeDebouncing(now)) {
+            edge.addCpuTimeReasons(CPU_TIME_REASON_FREEZE_DEBOUNCE);
+            hasReason = true;
+        }
+        if (hasReason) {
             return PROCESS_CAPABILITY_CPU_TIME;
         }
         return PROCESS_CAPABILITY_NONE;
@@ -593,10 +612,10 @@ final class CapabilityController {
      * Resets an edge's target's capabilities and CPU time reasons, and updates its incoming edge
      * filters to prepare for an update.
      */
-    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
-    private static void resetTarget(@NonNull GraphEdge edge) {
+    @GuardedBy({"mServiceLock", "mProcLock"})
+    private void resetTarget(@NonNull GraphEdge edge) {
         final ProcessNode node = edge.getTarget();
-        node.forEachIncomingEdge(sUpdateCachedCapabilityFilterConsumer);
+        node.forEachIncomingEdge(mUpdateCachedCapabilityFilterConsumer);
         node.clearCapability();
         node.clearCpuTimeReasons();
         node.clearImplicitCpuTimeReasons();
@@ -631,7 +650,7 @@ final class CapabilityController {
         // Update all incoming edges' filters, and clear capabilities for all reachable nodes.
         for (int i = 0, size = reachableNodes.size(); i < size; i++) {
             final ProcessNode node = reachableNodes.get(i);
-            node.forEachIncomingEdge(sUpdateCachedCapabilityFilterConsumer);
+            node.forEachIncomingEdge(mUpdateCachedCapabilityFilterConsumer);
             node.clearCapability();
             node.clearCpuTimeReasons();
             node.clearImplicitCpuTimeReasons();
@@ -681,7 +700,7 @@ final class CapabilityController {
         }
 
         // Update all edges' filters, and clear all nodes' capabilities.
-        systemNode.forEachOutgoingEdge(sResetTargetConsumer);
+        systemNode.forEachOutgoingEdge(mResetTargetConsumer);
 
         // Enqueue the system node, and propagate capabilities from nodes in the queue until no more
         // capabilities can be added.

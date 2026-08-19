@@ -818,6 +818,13 @@ public class CachedAppOptimizer {
         }
     }
 
+    /**
+     * Returns the freezer debounce timeout duration in milliseconds.
+     */
+    public long getFreezerDebounceTimeout() {
+        return mFreezerDebounceTimeout;
+    }
+
     @NeverCompile
     void dump(PrintWriter pw) {
         dumpCompact(pw);
@@ -1476,7 +1483,7 @@ public class CachedAppOptimizer {
         unfreezeTemporarily(app, reason, mFreezerDebounceTimeout);
     }
 
-    // This will ensure app will be out of the freezer for at least mFreezerDebounceTimeout.
+    // This will ensure app will be out of the freezer for at least delayMillis.
     @GuardedBy("mAm")
     @SuppressWarnings("GuardedBy")
     void unfreezeTemporarily(ProcessRecord app, @UnfreezeReason int reason, long delayMillis) {
@@ -1494,7 +1501,8 @@ public class CachedAppOptimizer {
 
     @GuardedBy({"mAm", "mProcLock"})
     void freezeAppAsyncLSP(ProcessRecord app) {
-        freezeAppAsyncLSP(app, updateEarliestFreezableTime(app, mFreezerDebounceTimeout));
+        final long delayMillis = Flags.alignProcessFreezeExecution() ? 0 : mFreezerDebounceTimeout;
+        freezeAppAsyncLSP(app, updateEarliestFreezableTime(app, delayMillis));
     }
 
     @GuardedBy({"mAm", "mProcLock"})

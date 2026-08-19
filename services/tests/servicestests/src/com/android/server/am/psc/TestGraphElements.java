@@ -31,6 +31,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
@@ -85,6 +86,7 @@ final class TestGraphElements {
         private final boolean mForcedToImportant;
         private boolean mToastActive;
         private final int mMaxAdj;
+        private final boolean mIsFreezeDebouncing;
         private final @ProcessState int mCurProcState;
         private final ArrayList<TestServiceRecord> mServices;
         private final long mProviderRetainTimeMs;
@@ -98,6 +100,7 @@ final class TestGraphElements {
                     /*procLock=*/ new Object());
             mIsBackupProcess = builder.mIsBackupProcess;
             mIsProcessRunning = builder.mIsProcessRunning;
+            mIsFreezeDebouncing = builder.mIsFreezeDebouncing;
             mHasUi = builder.mHasUi;
             mIsVisibleDozeUi = builder.mIsVisibleDozeUi;
             mIsHeavyWeightProcess = builder.mIsHeavyWeightProcess;
@@ -170,6 +173,11 @@ final class TestGraphElements {
         @Override
         boolean isPreviousProcess(@NonNull GlobalArgs args) {
             return mIsPreviousProcess;
+        }
+
+        @Override
+        boolean isFreezeDebouncing(long nowMs) {
+            return mIsFreezeDebouncing;
         }
 
         @Override
@@ -378,6 +386,7 @@ final class TestGraphElements {
             private boolean mHasIntrinsicImplicitCpuTime = false;
             private boolean mForcedToImportant = false;
             private boolean mToastActive = false;
+            private boolean mIsFreezeDebouncing = false;
             private int mMaxAdj = UNKNOWN_ADJ;
             private @ProcessState int mCurProcState = PROCESS_STATE_UNKNOWN;
             private boolean mHasStartedServices = false;
@@ -453,6 +462,11 @@ final class TestGraphElements {
 
             Builder withCurAllowListed(boolean isCurAllowListed) {
                 mIsCurAllowListed = isCurAllowListed;
+                return this;
+            }
+
+            Builder withIsFreezeDebouncing(boolean isFreezeDebouncing) {
+                mIsFreezeDebouncing = isFreezeDebouncing;
                 return this;
             }
 
@@ -636,7 +650,7 @@ final class TestGraphElements {
 
         @Override
         @ProcessCapability
-        int evaluateCapabilityFilter() {
+        int evaluateCapabilityFilter(@NonNull GlobalArgs globalArgs) {
             return mCapabilityFilter;
         }
 

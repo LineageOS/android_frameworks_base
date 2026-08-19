@@ -132,6 +132,7 @@ public abstract class BaseServiceTest {
 
         final CachedAppOptimizer cachedAppOptimizer = spy(realAms.getCachedAppOptimizer());
         doReturn(true).when(cachedAppOptimizer).useFreezer();
+        doReturn(0L).when(cachedAppOptimizer).getFreezerDebounceTimeout();
         doNothing().when(cachedAppOptimizer).freezeAppAsyncAtEarliestLSP(any());
         doNothing().when(cachedAppOptimizer).freezeAppAsyncLSP(any());
         realAms.setCachedAppOptimizer(cachedAppOptimizer);
