@@ -75,7 +75,6 @@ constructor(
         if (!StatusBarAgentIcon.isEnabled || !interactor.isFeatureSupported) {
             return
         }
-        // TODO(b/514311839): Block real API calls when demo mode is enabled
         commandRegistry.registerCommand(AgentIconCommand.NAME) { AgentIconCommand(commandCallback) }
     }
 
@@ -104,9 +103,8 @@ constructor(
                     }
                 } else {
                     val update = AgentTaskUpdateModel(state = state, event = event)
-                    // TODO: b/514310130 - Only set this if demo mode is enabled.
-                    // TODO: b/515407627 - This setter won't work if the default state isn't set.
-                    // Add another command for setting default state during demo mode.
+                    // Note: This setter won't work if the default state isn't set.
+                    // Consider adding another command for setting default state during demo mode.
                     backgroundScope.launch {
                         val result = interactor.setAgentTask(update)
                         logger.d({ "setAgentTask: $str1\nresult=$str2" }) {
@@ -117,7 +115,6 @@ constructor(
                 }
 
                 if (cmd.egress) {
-                    // TODO: b/514310130 - Only set this if demo mode is enabled
                     agentEgressInteractor.notePccEgressFromApp(
                         AppEgressModel.Egress(packageName = null, UserHandle.USER_NULL)
                     )

@@ -151,8 +151,6 @@ constructor(
                     }
                 }
         }
-
-        // TODO: b/515407627 - Re-fetch assistant info each time the assistant app updates.
     }
 
     private fun updateCurrentAgentDefaultState(user: UserHandle) {
