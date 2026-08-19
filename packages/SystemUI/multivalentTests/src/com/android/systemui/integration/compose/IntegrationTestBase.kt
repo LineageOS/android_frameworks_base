@@ -29,6 +29,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useStandardTestDispatcher
@@ -39,7 +40,7 @@ import org.junit.Rule
 import org.junit.rules.RuleChain
 
 open class IntegrationTestBase : SysuiTestCase() {
-    val kosmos = testKosmos().useStandardTestDispatcher()
+    val kosmos = setUpKosmos(testKosmos().useStandardTestDispatcher())
     val composeTestRule =
         createAndroidComposeRule<ComponentActivity>(
             effectContext = kosmos.testScope.coroutineContext
@@ -50,6 +51,10 @@ open class IntegrationTestBase : SysuiTestCase() {
     @get:Rule
     val chain: RuleChain =
         RuleChain.outerRule(wakeUpRule).around(composeTestRule).around(screenshotRule)
+
+    protected open fun setUpKosmos(kosmos: Kosmos): Kosmos {
+        return kosmos
+    }
 
     /** Runs current coroutines on the test scheduler and waits for compose to be idle. */
     protected fun runCurrentAndIdle() {
