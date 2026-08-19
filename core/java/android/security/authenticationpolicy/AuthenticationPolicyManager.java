@@ -43,6 +43,7 @@ import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.proximity.IProximityResultCallback;
+import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 import android.util.Log;
 import android.util.Slog;
 
@@ -100,7 +101,7 @@ import java.util.concurrent.Executor;
  *
  * <p>
  * Cross device access requests can be initiated on one device by calling
- * {@link #createCrossDeviceAuthenticationRequest(String, Executor, OutcomeReceiver)}.
+ * {@link #createCrossDeviceAuthenticationRequest(UUID, Executor, OutcomeReceiver)}.
  * The returned token should be transmitted to another device, via any means, and the receiving
  * service should then use that token to call
  * {@link #parseCrossDeviceAuthenticationRequest(byte[], String, Executor, OutcomeReceiver)}
@@ -120,7 +121,7 @@ public final class AuthenticationPolicyManager {
      * name aliases.
      *
      * <p>This property is only relevant for applications that use the cross-device
-     * authentication framework ({@link #createCrossDeviceAuthenticationRequest(String,
+     * authentication framework ({@link #createCrossDeviceAuthenticationRequest(UUID,
      * Executor, OutcomeReceiver)}). For example, an application
      * should use this property when the application's package name on a wearable, or any other
      * form factor, is different than the package name on the phone.
@@ -139,7 +140,7 @@ public final class AuthenticationPolicyManager {
      * signing certificates for cross-device authentication requests.
      *
      * <p>This property is only relevant for applications that use the cross-device
-     * authentication framework ({@link #createCrossDeviceAuthenticationRequest(String,
+     * authentication framework ({@link #createCrossDeviceAuthenticationRequest(UUID,
      * Executor, OutcomeReceiver)}).
      *
      * <p>This property allows the target application to trust cross-device authentication requests
@@ -642,6 +643,10 @@ public final class AuthenticationPolicyManager {
      * {@link android.companion.CompanionDeviceManager#requestDeviceTrustPairing} to ensure the
      * user is informed that cross-device actions are allowed. Untrusted associations will always
      * fail with an error.
+     * <p>
+     * Using this API may also require meeting additional requirements, such as showing an active
+     * notification to the user while the cross-device operation is in progress. Refer to the
+     * documentation of the service that is guarded by this API for details.
      *
      * @param associationToken the association token of the remote device where this request will
      *                         be processed
@@ -815,14 +820,44 @@ public final class AuthenticationPolicyManager {
             @NonNull Executor callbackExecutor,
             @NonNull OutcomeReceiver<CrossDeviceAuthenticatedMessage,
                     CrossDeviceAuthenticationException> callback) {
+        parseCrossDeviceAuthenticationRequest(
+                encryptedRequest,
+                originatingPackage,
+                new CrossDeviceAuthenticationExtensions.Builder().build(),
+                callbackExecutor,
+                callback);
+    }
+
+    /**
+     * Parses and verifies a cross-device authentication token, enforcing any required
+     * protected service extensions.
+     *
+     * @param encryptedRequest the encrypted request obtained from another device
+     * @param originatingPackage the package name of the app associated with the request
+     * @param extensions the required protected service extensions to verify
+     * @param callbackExecutor the executor on which to invoke the callback
+     * @param callback the receiver for the decrypted device state on success, or an exception on
+     *                failure
+     */
+    @Hide
+    @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+    public void parseCrossDeviceAuthenticationRequest(
+            @NonNull byte[] encryptedRequest,
+            @NonNull String originatingPackage,
+            @NonNull CrossDeviceAuthenticationExtensions extensions,
+            @NonNull Executor callbackExecutor,
+            @NonNull OutcomeReceiver<CrossDeviceAuthenticatedMessage,
+                    CrossDeviceAuthenticationException> callback) {
         Objects.requireNonNull(encryptedRequest, "encryptedRequest cannot be null");
         Objects.requireNonNull(originatingPackage, "originatingPackage cannot be null");
+        Objects.requireNonNull(extensions, "extensions cannot be null");
         Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
         Objects.requireNonNull(callback, "callback cannot be null");
 
         try {
             mAuthenticationPolicyService.parseCrossDeviceAuthenticationRequest(encryptedRequest,
                     originatingPackage,
+                    extensions,
                     new IParseCrossDeviceAuthenticationCallback.Stub() {
                         @Override
                         public void onSuccess(CrossDeviceAuthenticatedMessage result) {

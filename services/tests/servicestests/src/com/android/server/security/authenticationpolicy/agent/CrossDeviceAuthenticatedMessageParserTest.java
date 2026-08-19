@@ -24,8 +24,10 @@ import static org.mockito.Mockito.when;
 
 import org.mockito.Mockito;
 
+import android.annotation.NonNull;
 import android.app.KeyguardManager;
 import android.app.role.RoleManager;
+import android.companion.AssociationInfo;
 import android.companion.DeviceId;
 import android.content.Context;
 import android.content.pm.PackageInfo;
@@ -38,12 +40,15 @@ import android.os.UserHandle;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.security.authenticationpolicy.extensions.ComputerControlSourceDeviceInfo;
+import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
 import android.util.ArraySet;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto;
 import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.CallingPackageProto;
+import com.android.server.security.authenticationpolicy.agent.extensions.ProtectedServiceExtensions;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -93,6 +98,11 @@ public class CrossDeviceAuthenticatedMessageParserTest {
             .thenReturn(packageInfo);
     }
 
+    private byte[] serializeDeviceState(UUID uuid, UserHandle userHandle, String packageName)
+            throws Exception {
+        return mParser.serializeDeviceState(uuid, userHandle, packageName, null, List.of());
+    }
+
     @Test
     public void testSerializeAndDeserialize_success() throws Exception {
         when(mKeyguardManager.isDeviceSecure(TEST_USER_ID)).thenReturn(true);
@@ -101,7 +111,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)).thenReturn(true);
 
         final UUID uuid = UUID.randomUUID();
-        final byte[] payload = mParser.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        final byte[] payload = serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
         assertThat(payload).isNotNull();
 
         final CrossDeviceAuthenticationSourceDeviceInfo info =
@@ -137,7 +147,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
             .thenReturn(mockProperty);
 
         final UUID uuid = UUID.randomUUID();
-        final byte[] payload = mParser.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        final byte[] payload = serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
         assertThat(payload).isNotNull();
 
         final CrossDeviceAuthenticationSourceDeviceInfo info =
@@ -193,7 +203,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
 
         final UUID uuid = UUID.randomUUID();
         final byte[] payload = parserWithRoles.serializeDeviceState(
-                uuid, TEST_USER, TEST_PACKAGE);
+                uuid, TEST_USER, TEST_PACKAGE, null, List.of());
         assertThat(payload).isNotNull();
 
         final CrossDeviceAuthenticationSourceDeviceInfo info = parserWithRoles.deserialize(payload);
@@ -295,7 +305,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);
 
         final UUID uuid = UUID.randomUUID();
-        final byte[] payload = mParser.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        final byte[] payload = serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
         assertThat(payload).isNotNull();
 
         final CrossDeviceAuthenticationSourceDeviceInfo info = mParser.deserialize(payload);
@@ -320,7 +330,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);
 
         final UUID uuid = UUID.randomUUID();
-        final byte[] payload = mParser.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        final byte[] payload = serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
         assertThat(payload).isNotNull();
 
         final CrossDeviceAuthenticationSourceDeviceInfo info = mParser.deserialize(payload);
@@ -346,7 +356,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);
 
         final UUID uuid = UUID.randomUUID();
-        final byte[] payload = mParser.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        final byte[] payload = serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
         assertThat(payload).isNotNull();
 
         final CrossDeviceAuthenticationSourceDeviceInfo info = mParser.deserialize(payload);
@@ -471,5 +481,185 @@ public class CrossDeviceAuthenticatedMessageParserTest {
                 mParser.deserialize(proto.getBytes());
         assertThat(info).isNotNull();
         assertThat(info.getUserId()).isEqualTo(UserHandle.USER_NULL);
+    }
+
+    @Test
+    public void testSerializeAndDeserialize_withComputerControlExtension_allowed()
+            throws Exception {
+        final AssociationInfo associationInfo = new AssociationInfo.Builder(
+                123, TEST_USER_ID, TEST_PACKAGE).setDisplayName("test-device").build();
+        final ProtectedServiceExtensions extension = new ProtectedServiceExtensions() {
+            @Override
+            public void onInit(@NonNull Context context) {}
+
+            @Override
+            public void evaluate(
+                    @NonNull ProtoOutputStream proto,
+                    @NonNull AssociationInfo assoc,
+                    @NonNull UserHandle user,
+                    @NonNull String pkg) {
+                final long token = proto.start(CrossDeviceAuthenticatedMessageProto
+                        .ProtectedServiceExtensionsProto.COMPUTER_CONTROL);
+                proto.write(CrossDeviceAuthenticatedMessageProto.ComputerControlExtensionProto
+                        .ALLOWS_COMPUTER_CONTROL, true);
+                proto.end(token);
+            }
+
+            @Override
+            public boolean isRequired(@NonNull CrossDeviceAuthenticationExtensions extensions) {
+                return false;
+            }
+
+            @Override
+            public void verify(@NonNull CrossDeviceAuthenticationSourceDeviceInfo payload) {}
+        };
+
+        final UUID uuid = UUID.randomUUID();
+        final byte[] payload = mParser.serializeDeviceState(
+                uuid, TEST_USER, TEST_PACKAGE, associationInfo, List.of(extension));
+        assertThat(payload).isNotNull();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo deserialized =
+                mParser.deserialize(payload);
+        assertThat(deserialized.getProtectedServiceExtensions()).isNotNull();
+        final ComputerControlSourceDeviceInfo ccExt1 =
+                deserialized.getProtectedServiceExtensions().getComputerControlSourceDeviceInfo();
+        assertThat(ccExt1).isNotNull();
+        assertThat(ccExt1.allowsComputerControl()).isTrue();
+        assertThat(ccExt1.getErrorMessage()).isNull();
+    }
+
+    @Test
+    public void testSerializeAndDeserialize_withComputerControlExtension_notAllowedWithError()
+            throws Exception {
+        final AssociationInfo associationInfo = new AssociationInfo.Builder(
+                123, TEST_USER_ID, TEST_PACKAGE).setDisplayName("test-device").build();
+        final ProtectedServiceExtensions extension = new ProtectedServiceExtensions() {
+            @Override
+            public void onInit(@NonNull Context context) {}
+
+            @Override
+            public void evaluate(
+                    @NonNull ProtoOutputStream proto,
+                    @NonNull AssociationInfo assoc,
+                    @NonNull UserHandle user,
+                    @NonNull String pkg) {
+                final long token = proto.start(CrossDeviceAuthenticatedMessageProto
+                        .ProtectedServiceExtensionsProto.COMPUTER_CONTROL);
+                proto.write(CrossDeviceAuthenticatedMessageProto.ComputerControlExtensionProto
+                        .ALLOWS_COMPUTER_CONTROL, false);
+                proto.write(CrossDeviceAuthenticatedMessageProto.ComputerControlExtensionProto
+                        .ERROR_MESSAGE, "Custom failure reason");
+                proto.end(token);
+            }
+
+            @Override
+            public boolean isRequired(@NonNull CrossDeviceAuthenticationExtensions extensions) {
+                return false;
+            }
+
+            @Override
+            public void verify(@NonNull CrossDeviceAuthenticationSourceDeviceInfo payload) {}
+        };
+
+        final UUID uuid = UUID.randomUUID();
+        final byte[] payload = mParser.serializeDeviceState(
+                uuid, TEST_USER, TEST_PACKAGE, associationInfo, List.of(extension));
+        assertThat(payload).isNotNull();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo deserialized =
+                mParser.deserialize(payload);
+        assertThat(deserialized.getProtectedServiceExtensions()).isNotNull();
+        final ComputerControlSourceDeviceInfo ccExt2 =
+                deserialized.getProtectedServiceExtensions().getComputerControlSourceDeviceInfo();
+        assertThat(ccExt2).isNotNull();
+        assertThat(ccExt2.allowsComputerControl()).isFalse();
+        assertThat(ccExt2.getErrorMessage()).isEqualTo("Custom failure reason");
+    }
+
+    @Test
+    public void testCrossDeviceAuthenticationSourceDeviceInfo_parcelable_withExtensionsError() {
+        final UUID uuid = UUID.randomUUID();
+        final ComputerControlSourceDeviceInfo ccExt =
+                new ComputerControlSourceDeviceInfo.Builder()
+                        .setErrorMessage("Error detail")
+                        .build();
+        final CrossDeviceAuthenticationSourceDeviceInfo.ProtectedServiceExtensions extensions =
+                new CrossDeviceAuthenticationSourceDeviceInfo.ProtectedServiceExtensions.Builder()
+                        .setComputerControlSourceDeviceInfo(ccExt)
+                        .build();
+        final CrossDeviceAuthenticationSourceDeviceInfo original =
+                new CrossDeviceAuthenticationSourceDeviceInfo.Builder(uuid)
+                        .setPackageName(TEST_PACKAGE)
+                        .setTimestamp(Instant.now(mClock))
+                        .setProtectedServiceExtensions(extensions)
+                        .build();
+
+        final Parcel parcel = Parcel.obtain();
+        original.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        final CrossDeviceAuthenticationSourceDeviceInfo unparceled =
+                CrossDeviceAuthenticationSourceDeviceInfo.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertThat(unparceled.getProtectedServiceExtensions()).isNotNull();
+        final ComputerControlSourceDeviceInfo unparceledCcExt =
+                unparceled.getProtectedServiceExtensions().getComputerControlSourceDeviceInfo();
+        assertThat(unparceledCcExt).isNotNull();
+        assertThat(unparceledCcExt.allowsComputerControl()).isFalse();
+        assertThat(unparceledCcExt.getErrorMessage()).isEqualTo("Error detail");
+    }
+
+    @Test
+    public void testCrossDeviceAuthenticationSourceDeviceInfo_parcelable_withExtensionsAllowed() {
+        final UUID uuid = UUID.randomUUID();
+        final ComputerControlSourceDeviceInfo ccExt =
+                new ComputerControlSourceDeviceInfo.Builder()
+                        .setAllowsComputerControl(true)
+                        .build();
+        final CrossDeviceAuthenticationSourceDeviceInfo.ProtectedServiceExtensions extensions =
+                new CrossDeviceAuthenticationSourceDeviceInfo.ProtectedServiceExtensions.Builder()
+                        .setComputerControlSourceDeviceInfo(ccExt)
+                        .build();
+        final CrossDeviceAuthenticationSourceDeviceInfo original =
+                new CrossDeviceAuthenticationSourceDeviceInfo.Builder(uuid)
+                        .setPackageName(TEST_PACKAGE)
+                        .setTimestamp(Instant.now(mClock))
+                        .setProtectedServiceExtensions(extensions)
+                        .build();
+
+        final Parcel parcel = Parcel.obtain();
+        original.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        final CrossDeviceAuthenticationSourceDeviceInfo unparceled =
+                CrossDeviceAuthenticationSourceDeviceInfo.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        assertThat(unparceled.getProtectedServiceExtensions()).isNotNull();
+        final ComputerControlSourceDeviceInfo unparceledCcExt =
+                unparceled.getProtectedServiceExtensions().getComputerControlSourceDeviceInfo();
+        assertThat(unparceledCcExt).isNotNull();
+        assertThat(unparceledCcExt.allowsComputerControl()).isTrue();
+        assertThat(unparceledCcExt.getErrorMessage()).isNull();
+    }
+
+    @Test
+    public void testDeserialize_missingProtectedServiceExtensions_returnsNullExtensions()
+            throws Exception {
+        final ProtoOutputStream proto = new ProtoOutputStream();
+        final UUID uuid = UUID.randomUUID();
+        proto.write(CrossDeviceAuthenticatedMessageProto.UUID,
+                CrossDeviceAuthenticationSourceDeviceInfo.getBytesFromUuid(uuid));
+        final long callingPackageToken =
+                proto.start(CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE);
+        proto.write(CallingPackageProto.PACKAGE_NAME, TEST_PACKAGE);
+        proto.end(callingPackageToken);
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                mParser.deserialize(proto.getBytes());
+        assertThat(info).isNotNull();
+        assertThat(info.getProtectedServiceExtensions()).isNull();
     }
 }
