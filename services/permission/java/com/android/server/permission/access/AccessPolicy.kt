@@ -546,7 +546,8 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
         forEachTag {
             when (tagName) {
                 TAG_PACKAGE -> parsePackageVersion(packageVersions)
-                else -> Slog.w(LOG_TAG, "Ignoring unknown tag $name when parsing package versions")
+                else ->
+                    Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing package versions")
             }
         }
         packageVersions.forEachReversedIndexed { packageVersionIndex, packageName, _ ->

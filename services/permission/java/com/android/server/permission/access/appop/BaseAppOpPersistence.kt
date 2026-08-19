@@ -42,7 +42,7 @@ abstract class BaseAppOpPersistence {
         forEachTag {
             when (tagName) {
                 TAG_APP_OP -> parseAppOp(appOpModes)
-                else -> Slog.w(LOG_TAG, "Ignoring unknown tag $name when parsing app-op state")
+                else -> Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing app-op state")
             }
         }
     }

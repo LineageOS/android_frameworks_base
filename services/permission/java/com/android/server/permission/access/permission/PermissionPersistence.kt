@@ -66,7 +66,7 @@ class PermissionPersistence {
                 systemState.mutatePermissions()
             }
         forEachTag {
-            when (val tagName = tagName) {
+            when (tagName) {
                 TAG_PERMISSION -> parsePermission(permissions)
                 else -> Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing permissions")
             }
@@ -159,7 +159,8 @@ class PermissionPersistence {
         forEachTag {
             when (tagName) {
                 TAG_APP_ID -> parseAppId(appIdPermissionFlags)
-                else -> Slog.w(LOG_TAG, "Ignoring unknown tag $name when parsing permission state")
+                else ->
+                    Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing permission state")
             }
         }
         appIdPermissionFlags.forEachReversedIndexed { appIdIndex, appId, _ ->
@@ -178,7 +179,8 @@ class PermissionPersistence {
         forEachTag {
             when (tagName) {
                 TAG_PERMISSION -> parseAppIdPermission(permissionFlags)
-                else -> Slog.w(LOG_TAG, "Ignoring unknown tag $name when parsing permission state")
+                else ->
+                    Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing permission state")
             }
         }
     }
