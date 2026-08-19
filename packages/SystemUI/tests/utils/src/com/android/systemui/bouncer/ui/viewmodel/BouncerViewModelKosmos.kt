@@ -37,6 +37,8 @@ import com.android.systemui.keyguard.domain.interactor.keyguardMediaKeyInteracto
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.log.BouncerLogger
+import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.securelockdevice.domain.interactor.secureLockDeviceInteractor
 import com.android.systemui.securelockdevice.ui.viewmodel.secureLockDeviceBiometricAuthContentViewModelFactory
@@ -139,6 +141,8 @@ val Kosmos.patternBouncerViewModelFactory by Fixture {
     }
 }
 
+val Kosmos.bouncerLogger by Fixture { BouncerLogger(logcatLogBuffer("BouncerLog")) }
+
 val Kosmos.passwordBouncerViewModelFactory by Fixture {
     object : PasswordBouncerViewModel.Factory {
         override fun create(
@@ -150,6 +154,7 @@ val Kosmos.passwordBouncerViewModelFactory by Fixture {
                 interactor = bouncerInteractor,
                 inputMethodInteractor = inputMethodInteractor,
                 selectedUserInteractor = selectedUserInteractor,
+                bouncerLogger = bouncerLogger,
                 isInputEnabled = isInputEnabled,
                 onIntentionalUserInput = onIntentionalUserInput,
                 bouncerHapticPlayer = bouncerHapticPlayer,

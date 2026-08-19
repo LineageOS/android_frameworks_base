@@ -36,6 +36,7 @@ import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.bouncer.ui.helper.BouncerHapticPlayer
 import com.android.systemui.inputmethod.data.model.InputMethodModel
 import com.android.systemui.inputmethod.domain.interactor.InputMethodInteractor
+import com.android.systemui.log.BouncerLogger
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -72,6 +73,7 @@ constructor(
     interactor: BouncerInteractor,
     private val inputMethodInteractor: InputMethodInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
+    private val bouncerLogger: BouncerLogger,
     @Assisted isInputEnabled: () -> Boolean,
     @Assisted private val onIntentionalUserInput: () -> Unit,
     @Assisted bouncerHapticPlayer: BouncerHapticPlayer,
@@ -82,6 +84,10 @@ constructor(
         traceName = "PasswordBouncerViewModel",
         bouncerHapticPlayer = bouncerHapticPlayer,
     ) {
+
+    fun logImeInterception(disabled: Boolean) {
+        bouncerLogger.passwordBouncerImeInterception(disabled)
+    }
 
     val textFieldState = TextFieldState()
 
