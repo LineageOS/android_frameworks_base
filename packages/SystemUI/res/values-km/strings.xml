@@ -141,10 +141,8 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"ថត %s"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> កំពុងស្នើសុំថតអេក្រង់របស់អ្នក។ នៅពេល​អ្នកកំពុង​ថតអេក្រង់​ទាំងមូល​របស់អ្នក អ្វីគ្រប់យ៉ាង​ដែលបង្ហាញ​នៅលើ​អេក្រង់​របស់អ្នក​ត្រូវបាន​ថត។ ដូច្នេះ សូមប្រុងប្រយ័ត្នចំពោះអ្វីៗ ដូចជាពាក្យសម្ងាត់ ព័ត៌មានទូទាត់ប្រាក់ សារ រូបថត ព្រមទាំងសំឡេង និងវីដេអូ។"</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> កំពុងស្នើសុំថតអេក្រង់របស់អ្នក។ នៅពេលអ្នក​កំពុង​ថតកម្មវិធី​ណាមួយ អ្វីគ្រប់យ៉ាង​ដែលបង្ហាញ ឬលេង​នៅក្នុង​កម្មវិធីនោះ​ត្រូវបាន​ថត។ ដូច្នេះ សូមប្រុងប្រយ័ត្នចំពោះអ្វីៗ ដូចជាពាក្យសម្ងាត់ ព័ត៌មានទូទាត់ប្រាក់ សារ រូបថត ព្រមទាំងសំឡេង និងវីដេអូ។"</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri" msgid="3016891806689878585">"<xliff:g id="APPNAME_0">%1$s</xliff:g> កំពុងស្នើសុំថតអេក្រង់របស់អ្នក។ នៅពេល​អ្នកកំពុង​ថតអេក្រង់​ទាំងមូល​របស់អ្នក អ្វីគ្រប់យ៉ាង​ដែលបង្ហាញ​នៅលើ​អេក្រង់​របស់អ្នក​ត្រូវបាន​ថត។ ដូច្នេះ សូមប្រុងប្រយ័ត្នចំពោះអ្វីៗដូចជា ពាក្យសម្ងាត់ ព័ត៌មានលម្អិតអំពីការទូទាត់ប្រាក់ សារ រូបថត ព្រមទាំងសំឡេង និងវីដេអូ។ ឯកសារថតវីដេអូអេក្រង់របស់អ្នកនឹងត្រូវបានរក្សាទុក និងគ្រប់គ្រងដោយ <xliff:g id="APPNAME_1">%2$s</xliff:g>។"</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app_and_uri" msgid="7406925576523064356">"<xliff:g id="APPNAME_0">%1$s</xliff:g> កំពុងស្នើសុំថតអេក្រង់របស់អ្នក។ នៅពេលអ្នក​កំពុង​ថតកម្មវិធី​ណាមួយ អ្វីគ្រប់យ៉ាង​ដែលបង្ហាញ ឬលេង​នៅក្នុង​កម្មវិធីនោះ​ត្រូវបាន​ថត។ ដូច្នេះ សូមប្រុងប្រយ័ត្នចំពោះអ្វីៗដូចជា ពាក្យសម្ងាត់ ព័ត៌មានលម្អិតអំពីការទូទាត់ប្រាក់ សារ រូបថត ព្រមទាំងសំឡេង និងវីដេអូ។ ឯកសារថតវីដេអូអេក្រង់របស់អ្នកនឹងត្រូវបានរក្សាទុក និងគ្រប់គ្រងដោយ <xliff:g id="APPNAME_1">%2$s</xliff:g>។"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"នៅពេល​អ្នកកំពុង​ថតអេក្រង់​ទាំងមូល​របស់អ្នក អ្វីគ្រប់យ៉ាង​ដែលបង្ហាញ​នៅលើ​អេក្រង់​របស់អ្នក​ត្រូវបាន​ថត។ ដូច្នេះ សូមប្រុងប្រយ័ត្នចំពោះអ្វីៗដូចជា ពាក្យសម្ងាត់ ព័ត៌មានលម្អិតអំពីការទូទាត់ប្រាក់ សារ រូបថត ព្រមទាំងសំឡេង និងវីដេអូ។"</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"នៅពេលអ្នក​កំពុង​ថតកម្មវិធី​ណាមួយ អ្វីគ្រប់យ៉ាង​ដែលបង្ហាញ ឬចាក់​នៅក្នុង​កម្មវិធីនោះ​ត្រូវបាន​ថត។ ដូច្នេះ សូមប្រុងប្រយ័ត្នចំពោះអ្វីៗដូចជា ពាក្យសម្ងាត់ ព័ត៌មានលម្អិតអំពីការទូទាត់ប្រាក់ សារ រូបថត ព្រមទាំងសំឡេង និងវីដេអូ។"</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"ថត​អេក្រង់"</string>
@@ -320,8 +318,7 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"បញ្ជាក់"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"បញ្ជាក់ដើម្បីបង់ប្រាក់"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"បញ្ជាក់ដើម្បីចូលគណនី"</string>
-    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
-    <skip />
+    <string name="biometric_dialog_delayed_auth_button" msgid="7830858746823680469">"បន្តការផ្ទៀងផ្ទាត់"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"ព្យាយាម​ម្ដង​ទៀត"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"ចុចដើម្បីបោះបង់​ការផ្ទៀងផ្ទាត់"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"សូម​ព្យាយាម​ម្ដងទៀត"</string>
@@ -1092,8 +1089,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"បាន​ផ្អាក​រយៈពេល <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ម៉ោង}=2{# ម៉ោង}other{# ម៉ោង}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# នាទី}other{# នាទី}}"</string>
-    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
-    <skip />
+    <string name="notification_heads_up_hide_action" msgid="6112721241465211235">"លាក់"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"បើកម៉ឺនុយបញ្ចុះ"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"រំលេចការជូនដំណឹងឱ្យ​យកចិត្តទុកដាក់ជាបន្ទាន់ពី <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"មុខងារ​សន្សំ​ថ្ម"</string>
@@ -1639,8 +1635,7 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"កំពុងដំណើរការ"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"ពង្រីកការជូនដំណឹង"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"បង្រួមការជូនដំណឹង"</string>
-    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
-    <skip />
+    <string name="summarization_icon_content_description" msgid="7303504040115961257">"ការជូនដំណឹងដែលបានសង្ខេប៖"</string>
     <string name="headline_previous_content_description" msgid="2518528055715555507">"ឈីបមុន"</string>
     <string name="headline_next_content_description" msgid="6355168597466861298">"ឈីបបន្ទាប់"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"ទិន្នន័យ​ទូរសព្ទចល័ត"</string>
@@ -1661,6 +1656,8 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"ដើម្បី​ប្ដូរ​បណ្ដាញ សូមផ្ដាច់​អ៊ីសឺរណិត"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"ដើម្បីធ្វើឱ្យ​បទពិសោធប្រើប្រាស់​ឧបករណ៍ប្រសើរឡើង កម្មវិធី និងសេវាកម្ម​នៅតែអាចស្កេនរក​បណ្ដាញ Wi‑Fi បានគ្រប់ពេល ទោះបីជា​នៅពេលដែលបិទ Wi‑Fi ក៏ដោយ។ អ្នកអាចប្ដូរវាបាន​នៅក្នុង​ការកំណត់​ការស្កេន Wi‑Fi។ "<annotation id="link">"ប្ដូរ"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"បិទមុខងារពេល​ជិះ​យន្តហោះ"</string>
+    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
+    <skip />
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"<xliff:g id="APPNAME">%1$s</xliff:g> ចង់បញ្ចូល​ប្រអប់​ខាងក្រោម​ទៅក្នុង​ការកំណត់រហ័ស"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"<xliff:g id="APPNAME">%1$s</xliff:g> ចង់បញ្ចូលប្រអប់ទៅការកំណត់រហ័ស។ ជ្រើសរើសទំហំប្រអប់ ដើម្បីបន្ត។"</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"បញ្ចូល​ប្រអប់"</string>
@@ -1718,12 +1715,9 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"ជ្រើសរើសកម្មវិធីកំណត់ចំណាំលំនាំដើម ដើម្បីប្រើផ្លូវកាត់សម្រាប់ការកត់ចំណាំ"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ជ្រើសរើសកម្មវិធី"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"ផ្លូវកាត់កម្មវិធីទី %1$d"</string>
-    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
-    <skip />
+    <string name="app_launch_quick_affordance_setup_name" msgid="1251665329650024359">"បញ្ចូល​ថ្មី"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="4145354717918956711">"ផ្លូវកាត់ច្រើនពេក"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="6679254948023336479">"អ្នកអាចមានផ្លូវកាត់អេក្រង់ចាក់សោច្រើនបំផុត %1$d ប៉ុណ្ណោះ។ ដើម្បីបញ្ចូលផ្លូវកាត់ថ្មី សូមចុចឱ្យជាប់លើផ្លូវកាត់ដែលមានស្រាប់ ដើម្បីលុបវាជាមុនសិន។"</string>
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"លុបផ្លូវកាត់ឬ?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"តើអ្នក​ប្រាកដទេថាចង់លុប %1$s?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"តើអ្នកប្រាកដទេថាចង់លុបផ្លូវកាត់នេះ?"</string>

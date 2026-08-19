@@ -141,10 +141,8 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"ரெக்கார்டு %s"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> ஆப்ஸ் உங்கள் திரையை ரெக்கார்டு செய்யக் கேட்கிறது. முழுத் திரையை ரெக்கார்டு செய்யும்போது, அதில் காட்டப்படும் அனைத்தும் ரெக்கார்டு செய்யப்படும். எனவே கடவுச்சொற்கள், பேமெண்ட் விவரங்கள், மெசேஜ்கள், படங்கள், ஆடியோ, வீடியோ போன்றவற்றைக் கவனமாகக் கையாளுங்கள்."</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> ஆப்ஸ் உங்கள் திரையை ரெக்கார்டு செய்யக் கேட்கிறது. ஓர் ஆப்ஸை ரெக்கார்டு செய்யும்போது அதில் காட்டப்படும் அல்லது பிளே செய்யப்படும் அனைத்தும் ரெக்கார்டு செய்யப்படும். எனவே கடவுச்சொற்கள், பேமெண்ட் விவரங்கள், மெசேஜ்கள், படங்கள், ஆடியோ, வீடியோ போன்றவற்றைக் கவனமாகக் கையாளுங்கள்."</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri" msgid="3016891806689878585">"<xliff:g id="APPNAME_0">%1$s</xliff:g> ஆப்ஸ் உங்கள் திரையை ரெக்கார்டு செய்யக் கேட்கிறது. முழுத் திரையை ரெக்கார்டு செய்யும்போது, அதில் தோன்றும் அனைத்தும் ரெக்கார்டாகும். எனவே கடவுச்சொற்கள், பேமெண்ட் விவரங்கள், மெசேஜ்கள், படங்கள், ஆடியோ, வீடியோ போன்றவற்றைக் கவனமாகக் கையாளுங்கள். உங்கள் ஸ்கிரீன் ரெக்கார்டிங் ஃபைலை <xliff:g id="APPNAME_1">%2$s</xliff:g> ஆப்ஸ் சேமித்து நிர்வகிக்கும்."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app_and_uri" msgid="7406925576523064356">"<xliff:g id="APPNAME_0">%1$s</xliff:g> ஆப்ஸ் உங்கள் திரையை ரெக்கார்டு செய்யக் கேட்கிறது. ஓர் ஆப்ஸை ரெக்கார்டு செய்யும்போது, அதில் தோன்றும் அல்லது பிளேயாகும் அனைத்தும் ரெக்கார்டாகும். எனவே கடவுச்சொற்கள், பேமெண்ட் விவரங்கள், மெசேஜ்கள், படங்கள், ஆடியோ, வீடியோ போன்றவற்றைக் கவனமாகக் கையாளுங்கள். உங்கள் ஸ்கிரீன் ரெக்கார்டிங் ஃபைலை <xliff:g id="APPNAME_1">%2$s</xliff:g> ஆப்ஸ் சேமித்து நிர்வகிக்கும்."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"முழுத் திரையை நீங்கள் ரெக்கார்டு செய்யும்போது அதில் காட்டப்படும் அனைத்தும் ரெக்கார்டு செய்யப்படும். எனவே கடவுச்சொற்கள், பேமெண்ட் விவரங்கள், மெசேஜ்கள், படங்கள், ஆடியோ, வீடியோ போன்றவை குறித்துக் கவனத்துடன் இருங்கள்."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"ஓர் ஆப்ஸை ரெக்கார்டு செய்யும்போது அதில் காட்டப்படும் அல்லது பிளே செய்யப்படும் அனைத்தும் ரெக்கார்டு செய்யப்படும். எனவே கடவுச்சொற்கள், பேமெண்ட் விவரங்கள், மெசேஜ்கள், படங்கள், ஆடியோ, வீடியோ போன்றவை குறித்துக் கவனத்துடன் இருங்கள்."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"திரையை ரெக்கார்டு செய்"</string>
@@ -320,8 +318,7 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"உறுதிசெய்"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"பணம் செலுத்த உறுதிசெய்யுங்கள்"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"உள்நுழைய உறுதிசெய்யுங்கள்"</string>
-    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
-    <skip />
+    <string name="biometric_dialog_delayed_auth_button" msgid="7830858746823680469">"அங்கீகரிப்பைத் தொடரும்"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"மீண்டும் முயல்க"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"பயோமெட்ரிக் அடையாளத்தை ரத்துசெய்ய தட்டவும்"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"மீண்டும் முயலவும்"</string>
@@ -1092,8 +1089,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"உறக்கநிலையில் வைத்திருந்த நேரம்: <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# மணிநேரம்}=2{# மணிநேரம்}other{# மணிநேரம்}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# நிமிடம்}other{# நிமிடங்கள்}}"</string>
-    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
-    <skip />
+    <string name="notification_heads_up_hide_action" msgid="6112721241465211235">"மறை"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"தரமிறக்கும் மெனுவைத் திறக்கும்"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸில் இருந்து வரும் உடனடி கவனம் தேவைப்படும் அறிவிப்புகளை ஹைலைட் செய்யும்"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"பேட்டரி சேமிப்பு"</string>
@@ -1639,8 +1635,7 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"செயலிலுள்ளது"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"அறிவிப்பை விரிவாக்கும்"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"அறிவிப்பைச் சுருக்கும்"</string>
-    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
-    <skip />
+    <string name="summarization_icon_content_description" msgid="7303504040115961257">"சுருக்க விவர அறிவிப்பு:"</string>
     <string name="headline_previous_content_description" msgid="2518528055715555507">"முந்தைய சிப்"</string>
     <string name="headline_next_content_description" msgid="6355168597466861298">"அடுத்த சிப்"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"மொபைல் டேட்டா"</string>
@@ -1661,6 +1656,8 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"நெட்வொர்க்குகளை மாற்ற ஈதர்நெட் இணைப்பைத் துண்டிக்கவும்"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"சாதன அனுபவத்தை மேம்படுத்த, வைஃபை ஆஃப் செய்யப்பட்டிருந்தாலும்கூட எந்த நேரத்திலும் ஆப்ஸும் சேவைகளும் வைஃபை நெட்வொர்க்குகளைத் தேடலாம். வைஃபை ஸ்கேனிங் அமைப்புகளில் இதை மாற்றிக் கொள்ளலாம். "<annotation id="link">"மாற்று"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"விமான மோடை ஆஃப் செய்"</string>
+    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
+    <skip />
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"விரைவு அமைப்புகளில் பின்வரும் கட்டத்தைச் சேர்க்க <xliff:g id="APPNAME">%1$s</xliff:g> ஆப்ஸ் விரும்புகிறது"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"விரைவு அமைப்புகளில் கட்டத்தைச் சேர்க்க <xliff:g id="APPNAME">%1$s</xliff:g> ஆப்ஸ் விரும்புகிறது. தொடர்வதற்கு, கட்டத்தின் அளவைத் தேர்ந்தெடுக்கவும்."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"கட்டத்தைச் சேர்"</string>
@@ -1718,12 +1715,9 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"குறிப்பெடுத்தல் ஷார்ட்கட்டைப் பயன்படுத்த, குறிப்பெடுப்பதற்கான இயல்புநிலை ஆப்ஸைத் தேர்ந்தெடுக்கவும்"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ஆப்ஸைத் தேர்ந்தெடு"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"ஆப்ஸ் ஷார்ட்கட் %1$d"</string>
-    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
-    <skip />
+    <string name="app_launch_quick_affordance_setup_name" msgid="1251665329650024359">"புதியதைச் சேர்"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="4145354717918956711">"ஏராளமான ஷார்ட்கட்கள் உள்ளன"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="6679254948023336479">"அதிகபட்சமாக %1$d லாக் ஸ்கிரீன் ஷார்ட்கட்களை மட்டுமே வைத்திருக்கலாம். புதிதாக ஒன்றைச் சேர்க்க, ஏற்கெனவே உள்ள ஷார்ட்கட்டை முதலில் அழுத்திப் பிடித்து நீக்கவும்."</string>
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"ஷார்ட்கட்டை நீக்கவா?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"நிச்சயம் “%1$s” நீக்க வேண்டுமா?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"இந்த ஷார்ட்கட்டை நிச்சயம் நீக்க வேண்டுமா?"</string>

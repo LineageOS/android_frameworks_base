@@ -141,10 +141,8 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"‏تسجيل محتوى \"%s\""</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"يطلب \"<xliff:g id="APPNAME">%1$s</xliff:g>\" تسجيل شاشتك. عند تسجيل محتوى الشاشة بالكامل، سيتم تسجيل كل ما يظهر عليها. لذا يُرجى توخي الحذر بشأن معلوماتك، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور وملفات الصوت والفيديو."</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"يطلب \"<xliff:g id="APPNAME">%1$s</xliff:g>\" تسجيل شاشتك. أثناء تسجيل محتوى تطبيق معيّن، سيتم تسجيل كل ما يتم عرضه أو تشغيله داخل هذا التطبيق. لذا يُرجى توخي الحذر بشأن معلوماتك، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور وملفات الصوت والفيديو."</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri" msgid="3016891806689878585">"يطلب \"<xliff:g id="APPNAME_0">%1$s</xliff:g>\" تسجيل شاشتك. سيتم تسجيل كل المحتوى المعروض على الشاشة بكاملها، لذا يُرجى توخي الحذر بشأن المعلومات الظاهرة، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور والصوت والفيديو. وسيتم تخزين ملف تسجيل الشاشة وإدارته من خلال تطبيق \"<xliff:g id="APPNAME_1">%2$s</xliff:g>\"."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app_and_uri" msgid="7406925576523064356">"يطلب \"<xliff:g id="APPNAME_0">%1$s</xliff:g>\" تسجيل شاشتك. سيتم تسجيل كل المحتوى المعروض أو المشغَّل في هذا التطبيق، لذا يُرجى توخي الحذر بشأن المعلومات الظاهرة، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور والصوت والفيديو. وسيتم تخزين ملف تسجيل الشاشة وإدارته من خلال تطبيق \"<xliff:g id="APPNAME_1">%2$s</xliff:g>\"."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"سيتم تسجيل كل المحتوى المعروض أو المشغّل على الشاشة بكاملها، لذا يُرجى توخي الحذر بشأن المعلومات الظاهرة، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور والصوت والفيديوهات."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"سيتم تسجيل كل المحتوى المعروض أو المشغَّل على شاشة التطبيق، لذا يُرجى توخي الحذر بشأن المعلومات الظاهرة، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور والمقاطع الصوتية والفيديوهات."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"تسجيل الشاشة"</string>
@@ -320,8 +318,7 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"تأكيد"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"يُرجى التأكيد للدفع"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"يُرجى التأكيد لتسجيل الدخول"</string>
-    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
-    <skip />
+    <string name="biometric_dialog_delayed_auth_button" msgid="7830858746823680469">"مواصلة المصادقة"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"إعادة المحاولة"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"انقر لإلغاء المصادقة."</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"يُرجى إعادة المحاولة."</string>
@@ -1092,8 +1089,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"تم تأجيل الإشعار لمدة <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{ساعة واحدة}=2{ساعتان}zero{# ساعة}few{# ساعات}many{# ساعةً}other{# ساعة}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{دقيقة واحدة}zero{# دقيقة}two{دقيقتان}few{# دقائق}many{# دقيقةً}other{# دقيقة}}"</string>
-    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
-    <skip />
+    <string name="notification_heads_up_hide_action" msgid="6112721241465211235">"إخفاء"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"فتح قائمة خفض الترتيب"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"تمييز الإشعارات العاجلة من \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"توفير شحن البطارية"</string>
@@ -1639,8 +1635,7 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"مستمر"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"توسيع الإشعار"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"تصغير الإشعار"</string>
-    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
-    <skip />
+    <string name="summarization_icon_content_description" msgid="7303504040115961257">"الإشعار الملخَّص:"</string>
     <string name="headline_previous_content_description" msgid="2518528055715555507">"الشريحة السابقة"</string>
     <string name="headline_next_content_description" msgid="6355168597466861298">"الشريحة التالية"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"بيانات الجوّال"</string>
@@ -1661,6 +1656,8 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"للتبديل بين الشبكات، يجب فصل إيثرنت."</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"‏لتحسين تجربتك على الجهاز، يظل بإمكان التطبيقات والخدمات البحث عن شبكات Wi‑Fi في أي وقت، حتى عند إيقاف إعداد Wi‑Fi. وبإمكانك تغيير هذا الخيار في إعدادات البحث عن شبكات Wi-Fi. "<annotation id="link">"تغيير"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"إيقاف وضع الطيران"</string>
+    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
+    <skip />
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"يريد تطبيق <xliff:g id="APPNAME">%1$s</xliff:g> إضافة المربّع التالي إلى \"الإعدادات السريعة\""</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"يريد \"<xliff:g id="APPNAME">%1$s</xliff:g>\" إضافة مربّع إلى \"الإعدادات السريعة\". يُرجى اختيار حجم المربّع للمتابعة."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"إضافة المربّع"</string>
@@ -1718,12 +1715,9 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"اختَر تطبيقًا تلقائيًا لتدوين الملاحظات لاستخدام اختصار تدوين الملاحظات."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"اختيار تطبيق"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"‏اختصار التطبيق %1$d"</string>
-    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
-    <skip />
+    <string name="app_launch_quick_affordance_setup_name" msgid="1251665329650024359">"إضافة اختصار جديد"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="4145354717918956711">"اختصارات كثيرة جدًا"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="6679254948023336479">"‏الحد الأقصى للاختصارات المضافة على شاشة القفل هو %1$d. لإضافة اختصار جديد، يجب أولاً حذف اختصار حالي من خلال الضغط مع الاستمرار."</string>
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"حذف الاختصار؟"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"‏حذف \"%1$s\"؟"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"حذف هذا الاختصار؟"</string>
