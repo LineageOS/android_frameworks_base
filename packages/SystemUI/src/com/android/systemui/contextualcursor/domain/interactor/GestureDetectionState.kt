@@ -53,6 +53,12 @@ class GestureDetectionState(
     @VisibleForTesting var smoothedAngle = 0.0f
     @VisibleForTesting var lastSampleTimeMs = -1L
 
+    // PCA buffer for displacements between coarse waypoints (not raw points).
+    @VisibleForTesting internal val pcaDisplacementX = FloatArray(PCA_WINDOW_SIZE)
+    @VisibleForTesting internal val pcaDisplacementY = FloatArray(PCA_WINDOW_SIZE)
+    @VisibleForTesting internal var pcaIndex = 0
+    @VisibleForTesting internal var pcaCount = 0
+
     private data class StateParameters(
         val thresholdAngleDeg: Float,
         val minLengthScaleDip: Float,
@@ -69,7 +75,7 @@ class GestureDetectionState(
                     1 -> LEVEL_1_TOUCHPAD
                     2 -> LEVEL_2_TOUCHPAD
                     3 -> LEVEL_3_TOUCHPAD
-                    else -> LEVEL_1_TOUCHPAD
+                    else -> LEVEL_2_TOUCHPAD
                 }
             else ->
                 when (sensitivity.value) {
@@ -77,7 +83,7 @@ class GestureDetectionState(
                     1 -> LEVEL_1_MOUSE
                     2 -> LEVEL_2_MOUSE
                     3 -> LEVEL_3_MOUSE
-                    else -> LEVEL_1_MOUSE
+                    else -> LEVEL_2_MOUSE
                 }
         }
     }
@@ -86,6 +92,47 @@ class GestureDetectionState(
         val cross = uX * vY - uY * vX
         val dot = uX * vX + uY * vY
         return abs(atan2(cross, dot)) * DEGREES_PER_RADIAN
+    }
+
+    /**
+     * Computes linearity using PCA over the recent history of coarse waypoint displacements. This
+     * helps identify circular/curved motion (low linearity) vs straight zigzag motion (high
+     * linearity). Note: PCA is performed over coarse waypoints, not raw high-rate points.
+     */
+    @VisibleForTesting
+    internal fun computeLinearity(): Float {
+        // Require full budget of N waypoints before applying penalty
+        if (pcaCount < PCA_WINDOW_SIZE) return 1.0f
+
+        var sumX = 0.0
+        var sumY = 0.0
+        var sumXX = 0.0
+        var sumYY = 0.0
+        var sumXY = 0.0
+
+        for (i in 0 until PCA_WINDOW_SIZE) {
+            val x = pcaDisplacementX[i].toDouble()
+            val y = pcaDisplacementY[i].toDouble()
+            sumX += x
+            sumY += y
+            sumXX += x * x
+            sumYY += y * y
+            sumXY += x * y
+        }
+
+        val n = PCA_WINDOW_SIZE.toDouble()
+        val mx = sumX / n
+        val my = sumY / n
+
+        val covXX = ((sumXX / n) - mx * mx).toFloat()
+        val covYY = ((sumYY / n) - my * my).toFloat()
+        val covXY = ((sumXY / n) - mx * my).toFloat()
+
+        val diff = covXX - covYY
+        val eigenDiff = kotlin.math.sqrt(diff * diff + 4.0f * covXY * covXY)
+        val trace = covXX + covYY
+
+        return if (trace > 1e-6f) (eigenDiff / trace) else 0.0f
     }
 
     override fun addSample(
@@ -128,15 +175,30 @@ class GestureDetectionState(
                 val dtWaypoint = timestamp - waypointPrev1TimeMs
                 val isStale = dtWaypoint > IDLE_THRESHOLD_MS
 
+                // Update PCA window with coarse displacement (between waypoints)
+                if (!isStale) {
+                    pcaDisplacementX[pcaIndex] = dX
+                    pcaDisplacementY[pcaIndex] = dY
+                    pcaIndex = (pcaIndex + 1) % PCA_WINDOW_SIZE
+                    if (pcaCount < PCA_WINDOW_SIZE) pcaCount++
+                } else {
+                    // Stale waypoint chain; clear PCA history
+                    pcaIndex = 0
+                    pcaCount = 0
+                }
+
+                val linearityMultiplier = computeLinearity()
+
                 if (!isStale && hasWaypointPrev2) {
                     // Vector u = P_prev1 - P_prev2
                     val uX = waypointPrev1X - waypointPrev2X
                     val uY = waypointPrev1Y - waypointPrev2Y
                     // Vector v = P_current - P_prev1
-                    val vX = dipX - waypointPrev1X
-                    val vY = dipY - waypointPrev1Y
+                    val vX = dX
+                    val vY = dY
 
-                    smoothedAngle += angleBetweenVectors(uX, uY, vX, vY)
+                    val turnAngle = angleBetweenVectors(uX, uY, vX, vY)
+                    smoothedAngle += turnAngle * linearityMultiplier
                 }
 
                 if (isStale) {
@@ -172,62 +234,66 @@ class GestureDetectionState(
         hasWaypointPrev1 = false
         smoothedAngle = 0.0f
         lastSampleTimeMs = -1L
+        pcaIndex = 0
+        pcaCount = 0
     }
 
     companion object {
         private const val DEGREES_PER_RADIAN = 180.0f / 3.141592653589793f
         private const val IDLE_THRESHOLD_MS = 100L
+        @VisibleForTesting
+        internal const val PCA_WINDOW_SIZE = 6 // Linear gate budget (number of coarse waypoints)
 
         // Sensitivity Levels - Mouse
         private val LEVEL_0_MOUSE =
             StateParameters(
-                thresholdAngleDeg = 1100.0f,
-                minLengthScaleDip = 50.0f,
-                timescaleMs = 530.0f,
+                thresholdAngleDeg = 996.0f,
+                minLengthScaleDip = 57.0f,
+                timescaleMs = 500.0f,
             )
         private val LEVEL_1_MOUSE =
             StateParameters(
                 thresholdAngleDeg = 900.0f,
-                minLengthScaleDip = 37.0f,
-                timescaleMs = 650.0f,
+                minLengthScaleDip = 39.0f,
+                timescaleMs = 660.0f,
             )
         private val LEVEL_2_MOUSE =
             StateParameters(
-                thresholdAngleDeg = 900.0f,
-                minLengthScaleDip = 25.0f,
-                timescaleMs = 750.0f,
+                thresholdAngleDeg = 730.0f,
+                minLengthScaleDip = 22.0f,
+                timescaleMs = 770.0f,
             )
         private val LEVEL_3_MOUSE =
             StateParameters(
-                thresholdAngleDeg = 750.0f,
-                minLengthScaleDip = 20.0f,
-                timescaleMs = 750.0f,
+                thresholdAngleDeg = 650.0f,
+                minLengthScaleDip = 15.0f,
+                timescaleMs = 850.0f,
             )
 
-        // Sensitivity Levels - Touchpad / Trackpad (timescales +75ms)
+        // Sensitivity Levels - Touchpad / Trackpad
         private val LEVEL_0_TOUCHPAD =
             StateParameters(
-                thresholdAngleDeg = 1100.0f,
+                thresholdAngleDeg = 996.0f,
                 minLengthScaleDip = 50.0f,
-                timescaleMs = 605.0f,
+                timescaleMs = 600.0f,
             )
         private val LEVEL_1_TOUCHPAD =
             StateParameters(
                 thresholdAngleDeg = 900.0f,
-                minLengthScaleDip = 37.0f,
-                timescaleMs = 725.0f,
+                minLengthScaleDip = 32.0f,
+                timescaleMs = 760.0f,
             )
         private val LEVEL_2_TOUCHPAD =
             StateParameters(
-                thresholdAngleDeg = 900.0f,
-                minLengthScaleDip = 25.0f,
-                timescaleMs = 825.0f,
+                thresholdAngleDeg = 730.0f,
+                minLengthScaleDip = 15.0f,
+                timescaleMs = 870.0f,
             )
         private val LEVEL_3_TOUCHPAD =
             StateParameters(
-                thresholdAngleDeg = 750.0f,
-                minLengthScaleDip = 20.0f,
-                timescaleMs = 825.0f,
+                thresholdAngleDeg = 650.0f,
+                minLengthScaleDip = 8.0f,
+                timescaleMs = 950.0f,
             )
     }
 }

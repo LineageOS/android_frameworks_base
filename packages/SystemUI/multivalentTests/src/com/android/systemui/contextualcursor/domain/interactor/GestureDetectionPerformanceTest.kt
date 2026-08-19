@@ -44,7 +44,7 @@ import org.junit.runner.RunWith
 class GestureDetectionPerformanceTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val repository = kosmos.gestureDetectionRepository
-    private val sensitivityFlow = MutableStateFlow(1)
+    private val sensitivityFlow = MutableStateFlow(2)
 
     private lateinit var stateDetector: GestureDetectionState
 
