@@ -714,13 +714,25 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      */
     boolean requestEnterSplitSelect(RunningTaskInfo taskInfo,
             int splitPosition, Rect taskBounds, boolean startRecents,
-            @Nullable WindowContainerTransaction withRecentsWct) {
+            @Nullable WindowContainerTransaction withRecentsWct,
+            boolean skipHomeRevealAnimation) {
         Boolean requestHandled = false;
         for (SplitScreen.SplitSelectListener listener : mSelectListeners) {
             requestHandled |= listener.onRequestEnterSplitSelect(taskInfo, splitPosition,
-                    taskBounds, startRecents, withRecentsWct);
+                    taskBounds, startRecents, withRecentsWct, skipHomeRevealAnimation);
         }
         return requestHandled;
+    }
+
+    /**
+     * See {@link #requestEnterSplitSelect(RunningTaskInfo, int, Rect, boolean,
+     * WindowContainerTransaction, boolean)}
+     */
+    boolean requestEnterSplitSelect(RunningTaskInfo taskInfo,
+            int splitPosition, Rect taskBounds, boolean startRecents,
+            @Nullable WindowContainerTransaction withRecentsWct) {
+        return requestEnterSplitSelect(taskInfo, splitPosition, taskBounds, startRecents,
+                withRecentsWct, false /* skipHomeRevealAnimation */);
     }
 
     void startShortcut(String packageName, String shortcutId, @SplitPosition int position,

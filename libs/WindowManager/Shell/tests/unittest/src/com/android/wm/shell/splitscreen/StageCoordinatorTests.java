@@ -1629,7 +1629,8 @@ public class StageCoordinatorTests extends ShellTestCase {
         @Override
         public boolean onRequestEnterSplitSelect(ActivityManager.RunningTaskInfo taskInfo,
                 int splitPosition, Rect taskBounds, boolean startRecents,
-                @Nullable WindowContainerTransaction withRecentsWct) {
+                @Nullable WindowContainerTransaction withRecentsWct,
+                boolean skipHomeRevealAnimation) {
             return mAlwaysEnter;
         }
     }
