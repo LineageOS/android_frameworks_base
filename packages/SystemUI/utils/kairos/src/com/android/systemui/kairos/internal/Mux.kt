@@ -47,6 +47,9 @@ internal sealed class MuxNode<W, K, V, R>(
     var scheduledEvalDepth = 0
     var scheduledCompactDepth = 0
 
+    final override val isMarkedForEvaluation: Boolean
+        get() = markedForEvaluation
+
     var downstream: SchedulableTarget? = null
 
     // TODO: inline DepthTracker? would need to be added to PushNode signature
@@ -288,9 +291,15 @@ internal class MuxLifecycle<W, K, V, R>(var lifecycleState: MuxLifecycleState<W,
 
             is MuxLifecycleState.Active -> {
                 state.node.addDownstream(downstream)
+                val status =
+                    when {
+                        state.node.hasCurrentValue(evalScope) -> EvalStatus.HasResult
+                        state.node.isMarkedForEvaluation -> EvalStatus.Pending
+                        else -> EvalStatus.None
+                    }
                 ActivationResult(
                     connection = NodeConnection(state.node, state.node),
-                    needsEval = state.node.hasCurrentValue(evalScope),
+                    evalStatus = status,
                     followUpWork = null,
                 )
             }
@@ -298,16 +307,16 @@ internal class MuxLifecycle<W, K, V, R>(var lifecycleState: MuxLifecycleState<W,
             is MuxLifecycleState.Inactive -> {
                 state.spec
                     .activate(evalScope, this@MuxLifecycle)
-                    .also { node ->
+                    .also { result ->
                         lifecycleState =
-                            if (node == null) {
+                            if (result == null) {
                                 MuxLifecycleState.Dead
                             } else {
-                                node.first.downstream = downstream
-                                MuxLifecycleState.Active(node.first)
+                                result.first.downstream = downstream
+                                MuxLifecycleState.Active(result.first)
                             }
                     }
-                    ?.let { (node, postActivate) ->
+                    ?.let { (node, evalStatus, postActivate) ->
                         val followUpWork = postActivate?.let {
                             {
                                 if (!postActivate() && node.switchedIn.isEmpty()) {
@@ -317,7 +326,7 @@ internal class MuxLifecycle<W, K, V, R>(var lifecycleState: MuxLifecycleState<W,
                         }
                         ActivationResult(
                             connection = NodeConnection(node, node),
-                            needsEval = false,
+                            evalStatus = evalStatus,
                             followUpWork = followUpWork,
                         )
                     }
@@ -341,7 +350,7 @@ internal interface MuxActivator<W, K, V, R> {
     fun activate(
         evalScope: EvalScope,
         lifecycle: MuxLifecycle<W, K, V, R>,
-    ): Pair<MuxNode<W, K, V, R>, (() -> Boolean)?>?
+    ): Triple<MuxNode<W, K, V, R>, EvalStatus, (() -> Boolean)?>?
 }
 
 @Suppress("NOTHING_TO_INLINE")
@@ -355,14 +364,18 @@ internal fun <W, K, V, R> MuxNode<W, K, V, R>.initializeUpstream(
     evalScope: EvalScope,
     getStorage: EvalScope.() -> FastIterable<K, EventsImpl<V>>,
     storeFactory: MutableMapK.Factory<W, K>,
-): (() -> Unit)? {
+): Pair<Boolean, (() -> Unit)?> {
     val storage = getStorage(evalScope)
     var postWorkItems: MutableList<() -> Unit>? = null
+    var hasUpstreamPending = false
     val initUpstream = buildList {
         storage.forEach { key, events ->
             val branchNode = BranchNode(key)
             add(
-                events.activate(evalScope, branchNode)?.let { (conn, needsEval, postWork) ->
+                events.activate(evalScope, branchNode)?.let { (conn, evalStatus, postWork) ->
+                    if (evalStatus == EvalStatus.Pending) {
+                        hasUpstreamPending = true
+                    }
                     if (postWork != null) {
                         (postWorkItems
                                 ?: run { mutableListOf<() -> Unit>().also { postWorkItems = it } })
@@ -371,7 +384,7 @@ internal fun <W, K, V, R> MuxNode<W, K, V, R>.initializeUpstream(
                     Triple(
                         key,
                         branchNode.apply { upstream = conn },
-                        if (needsEval) conn.directUpstream else null,
+                        if (evalStatus == EvalStatus.HasResult) conn.directUpstream else null,
                     )
                 }
             )
@@ -385,13 +398,14 @@ internal fun <W, K, V, R> MuxNode<W, K, V, R>.initializeUpstream(
             upstream?.let { upstreamData[key] = upstream }
         }
     }
-    return postWorkItems?.let {
+    val postWork: (() -> Unit)? = postWorkItems?.let {
         {
             for (postWork in it) {
                 postWork()
             }
         }
     }
+    return hasUpstreamPending to postWork
 }
 
 internal fun <W, K, V, R> MuxNode<W, K, V, R>.initializeDepth() {

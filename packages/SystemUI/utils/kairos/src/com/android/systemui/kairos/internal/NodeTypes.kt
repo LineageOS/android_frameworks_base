@@ -47,6 +47,8 @@ Muxes + DmuxBranch
  */
 internal sealed interface PushNode<A> : PullNode<A> {
 
+    val isMarkedForEvaluation: Boolean
+
     fun hasCurrentValue(logIndent: Int, evalScope: EvalScope): Boolean
 
     val depthTracker: DepthTracker

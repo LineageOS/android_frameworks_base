@@ -47,10 +47,10 @@ internal inline fun <K, V> activatedIncremental(
     evalScope.scheduleOutput(
         OneShot(nameData + "activateIncremental") {
             changes.activate(evalScope = this, downstream = store)?.let {
-                (connection, needsEval, postWork) ->
+                (connection, evalStatus, postWork) ->
                 store.upstreamConnection = connection
                 postWork?.invoke()
-                if (needsEval) {
+                if (evalStatus == EvalStatus.HasResult) {
                     store.schedule(0, this)
                 }
             }
