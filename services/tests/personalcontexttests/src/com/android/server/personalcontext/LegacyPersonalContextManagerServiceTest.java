@@ -83,6 +83,7 @@ import com.android.server.personalcontext.PersonalContextManagerService.BinderPr
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstanderLegacy;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
+import com.android.server.personalcontext.util.TestExecutorUtil;
 
 import org.junit.Before;
 import org.junit.Ignore;
@@ -98,7 +99,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.Executors;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -212,7 +212,7 @@ public class LegacyPersonalContextManagerServiceTest {
                 spy(
                         new PersonalContextManagerService(
                                 mContext,
-                                Executors.newSingleThreadScheduledExecutor(),
+                                TestExecutorUtil.buildInlineExecutor(),
                                 (userContext,
                                         mOperatingModeProvider,
                                         mAccessController,
