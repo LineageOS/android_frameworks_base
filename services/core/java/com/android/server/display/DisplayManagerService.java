@@ -925,6 +925,7 @@ public final class DisplayManagerService extends SystemService {
             boolean userSwitching = mCurrentUserId != newUserId;
             if (userSwitching) {
                 mCurrentUserId = newUserId;
+                handleIncludeDefaultDisplayInTopologySettingChangeLocked();
             }
             mDisplayModeDirector.onSwitchUser();
 
@@ -1513,7 +1514,7 @@ public final class DisplayManagerService extends SystemService {
     private boolean getIncludeDefaultDisplayInTopologySetting() {
         ContentResolver resolver = mContext.getContentResolver();
         return Settings.Secure.getIntForUser(resolver, INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY, 0,
-                UserHandle.USER_CURRENT) != 0;
+                mCurrentUserId) != 0;
     }
 
     private void restoreResolutionFromBackup() {
