@@ -90,8 +90,10 @@ import org.mockito.quality.Strictness;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -2020,6 +2022,97 @@ public class LocalDisplayAdapterTest {
 
         // 4. Verify it did NOT recover (modeId remains INVALID_MODE_ID)
         assertThat(updatedInfo.modeId).isEqualTo(Display.Mode.INVALID_MODE_ID);
+    }
+
+    @Test
+    public void testGetDisplayModeSpecs_validAndInvalidCases() throws Exception {
+        SurfaceControl.DisplayMode displayMode = createFakeDisplayMode(0, 1920, 1080, 60f);
+        FakeDisplay display = new FakeDisplay(PORT_A,
+                new SurfaceControl.DisplayMode[]{displayMode}, 0, 0);
+
+        setUpDisplay(display);
+        updateAvailableDisplays();
+        mAdapter.registerLocked();
+        waitForHandlerToComplete(mHandler, HANDLER_WAIT_MS);
+
+        LocalDisplayAdapter.LocalDisplayDevice localDevice =
+                (LocalDisplayAdapter.LocalDisplayDevice) mListener.addedDisplays.get(0);
+
+        // 1. null specs -> returns null
+        assertThat(localDevice.getDisplayModeSpecs(null)).isNull();
+
+        // 2. baseModeId == 0 -> returns null
+        DisplayModeDirector.DesiredDisplayModeSpecs zeroSpecs =
+                new DisplayModeDirector.DesiredDisplayModeSpecs();
+        zeroSpecs.baseModeId = 0;
+        assertThat(localDevice.getDisplayModeSpecs(zeroSpecs)).isNull();
+
+        // 3. invalid baseModeId (not in supported modes) -> returns null
+        DisplayModeDirector.DesiredDisplayModeSpecs invalidSpecs =
+                new DisplayModeDirector.DesiredDisplayModeSpecs();
+        invalidSpecs.baseModeId = 9999;
+        assertThat(localDevice.getDisplayModeSpecs(invalidSpecs)).isNull();
+
+        // 4. valid baseModeId -> returns valid SurfaceControl.DesiredDisplayModeSpecs
+        int validModeId = localDevice.getDisplayDeviceInfoLocked().supportedModes[0].getModeId();
+        DisplayModeDirector.DesiredDisplayModeSpecs validSpecs =
+                new DisplayModeDirector.DesiredDisplayModeSpecs(
+                        validModeId, false, REFRESH_RATE_RANGES, REFRESH_RATE_RANGES, null, null);
+        SurfaceControl.DesiredDisplayModeSpecs sfSpecs =
+                localDevice.getDisplayModeSpecs(validSpecs);
+        assertThat(sfSpecs).isNotNull();
+        assertThat(sfSpecs.defaultMode).isEqualTo(0);
+        assertThat(sfSpecs.displayToken).isEqualTo(display.token);
+    }
+
+    @Test
+    public void testApplyBatchDisplayModeUpdatesLocked_filtersInvalidSpecs() throws Exception {
+        SurfaceControl.DisplayMode displayMode = createFakeDisplayMode(0, 1920, 1080, 60f);
+        FakeDisplay display = new FakeDisplay(PORT_A,
+                new SurfaceControl.DisplayMode[]{displayMode}, 0, 0);
+
+        setUpDisplay(display);
+        updateAvailableDisplays();
+        mAdapter.registerLocked();
+        waitForHandlerToComplete(mHandler, HANDLER_WAIT_MS);
+
+        LocalDisplayAdapter.LocalDisplayDevice localDevice =
+                (LocalDisplayAdapter.LocalDisplayDevice) mListener.addedDisplays.get(0);
+
+        // Batch with invalid specs (baseModeId == 0)
+        DisplayModeDirector.DesiredDisplayModeSpecs invalidSpecs =
+                new DisplayModeDirector.DesiredDisplayModeSpecs();
+        invalidSpecs.baseModeId = 0;
+
+        Map<DisplayDevice, DisplayModeDirector.DesiredDisplayModeSpecs> specsMap = new HashMap<>();
+        specsMap.put(localDevice, invalidSpecs);
+
+        IBinder token = new Binder();
+        mAdapter.applyBatchDisplayModeUpdatesLocked(token, specsMap);
+        waitForHandlerToComplete(mHandler, HANDLER_WAIT_MS);
+
+        // Should not call SurfaceControlProxy with empty/invalid specs
+        verify(mSurfaceControlProxy, never()).setDesiredDisplayModeSpecs(eq(token), any());
+
+        // Batch with valid specs
+        int validModeId = localDevice.getDisplayDeviceInfoLocked().supportedModes[0].getModeId();
+        DisplayModeDirector.DesiredDisplayModeSpecs validSpecs =
+                new DisplayModeDirector.DesiredDisplayModeSpecs(
+                        validModeId, false, REFRESH_RATE_RANGES, REFRESH_RATE_RANGES, null, null);
+        specsMap.put(localDevice, validSpecs);
+
+        mAdapter.applyBatchDisplayModeUpdatesLocked(token, specsMap);
+        waitForHandlerToComplete(mHandler, HANDLER_WAIT_MS);
+
+        verify(mSurfaceControlProxy).setDesiredDisplayModeSpecs(
+                eq(token),
+                eq(new SurfaceControl.DesiredDisplayModeSpecs[] {
+                        new SurfaceControl.DesiredDisplayModeSpecs(
+                                display.token,
+                                /* baseModeId */ 0,
+                                /* allowGroupSwitching */ false,
+                                REFRESH_RATE_RANGES, REFRESH_RATE_RANGES, null, null
+                        )}));
     }
 
     private void initDisplayOffloadSession() {
