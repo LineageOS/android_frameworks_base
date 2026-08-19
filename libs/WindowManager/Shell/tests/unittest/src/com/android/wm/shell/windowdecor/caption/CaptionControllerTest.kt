@@ -316,21 +316,6 @@ class CaptionControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun addCaptionInset_captionLayoutResultNotInitialized_doesNotCrash() = testScope.runTest {
-        val target =
-            TestCaptionController(
-                captionType = CaptionController.CaptionType.APP_HEADER,
-                taskInfo = createFreeformTask(),
-                windowDecorViewHostSupplier = mockViewHostSupplier,
-                taskOrganizer = mockTaskOrganizer,
-                testScope = testScope.backgroundScope,
-            )
-        // Verifies that calling addCaptionInset before relayout (when captionLayoutResult
-        // is not initialized) does not throw an UninitializedPropertyAccessException.
-        target.addCaptionInset(WindowContainerTransaction())
-    }
-
-    @Test
     fun checkTouchEventInCustomizableRegion_captionLayoutResultNotInitialized_returnsFalse() =
         testScope.runTest {
             val target =

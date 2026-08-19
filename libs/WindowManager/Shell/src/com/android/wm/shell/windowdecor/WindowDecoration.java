@@ -840,27 +840,6 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         return addWindow(v, namePrefix, t, ssg, xPos, yPos, width, height);
     }
 
-    /**
-     * Adds caption inset source to a WCT
-     */
-    public void addCaptionInset(WindowContainerTransaction wct) {
-        final int captionHeight = getCaptionHeight(mTaskInfo.getWindowingMode());
-        if (captionHeight == 0 || !mIsCaptionVisible) {
-            return;
-        }
-
-        final Rect captionInsets = new Rect(0, 0, 0, captionHeight);
-        final WindowDecorationInsets newInsets = new WindowDecorationInsets(mTaskInfo.token,
-                mOwner, captionInsets,
-                Collections.emptyList() /* boundingRects */,
-                Collections.emptyList() /* insetsBoundingRects */, 0 /* flags */,
-                true /* shouldAddCaptionInset */);
-        if (!newInsets.equals(mWindowDecorationInsets)) {
-            mWindowDecorationInsets = newInsets;
-            mWindowDecorationInsets.update(wct);
-        }
-    }
-
     static class RelayoutParams {
         RunningTaskInfo mRunningTaskInfo;
         int mLayoutResId;
