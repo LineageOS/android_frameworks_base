@@ -80,6 +80,7 @@ constructor(
 
     override fun start() {
         appScope.launch { screenCaptureComponentInteractor.initialize() }
+        appScope.launch { screenCaptureUiInteractor.activate() }
         if (screenCaptureRecordFeaturesInteractor.isScreenReactionsEduEnabled) {
             ScreenCaptureType.entries.forEach { observeBetterUiState(it) }
         } else {
