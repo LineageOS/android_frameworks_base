@@ -75,16 +75,16 @@ constructor(
                 autofillId: AutofillId,
                 activityToken: IBinder,
                 taskId: Int,
+                callback: IScreenWhisperBridgeCallback,
             ) {
                 val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
                 val clickAction = EventClickAction.Callback {
-                    autofillManager?.autofillRemoteApp(
-                        autofillId,
-                        details.title,
-                        activityToken,
-                        taskId,
-                    )
+                    try {
+                        callback.onWhisperClicked(insight)
+                    } catch (e: RemoteException) {
+                        Log.e(TAG, "Failed to send remote autofill click to renderer", e)
+                    }
                 }
                 publishToAgentIcon(details, clickAction)
             }
