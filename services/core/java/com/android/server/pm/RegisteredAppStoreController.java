@@ -266,23 +266,24 @@ public class RegisteredAppStoreController {
 
         final int userId = user.getIdentifier();
 
-        // 1. Revoke role for any current role holder that is NO LONGER allowlisted.
+        // 1. Revoke role for any current role holder that is NO LONGER qualified.
         if (roleHolders != null && !roleHolders.isEmpty()) {
             final int size = roleHolders.size();
             for (int i = 0; i < size; i++) {
                 final String packageName = roleHolders.get(i);
-                boolean allowlisted = checkPackageAllowlisted(snapshot, packageName, userId);
-                if (!allowlisted) {
+                boolean qualified = checkPackageQualified(snapshot, packageName, userId);
+                if (!qualified) {
                     if (DEBUG) {
                         Slog.i(TAG, "Package " + packageName
-                                + " holds ROLE_REGISTERED_APP_STORE but is not in allowlist for "
+                                + " holds ROLE_REGISTERED_APP_STORE but is not qualified for "
                                 + user + "; revoking role");
                     }
-                    revokeRole(packageName, user);
+                    revokeRole(packageName, user, mHandler::post, /* onComplete= */ null,
+                            /* updateLostStatus= */ true);
                 } else {
                     if (DEBUG) {
                         Slog.i(TAG, "Package " + packageName
-                                + " holds ROLE_REGISTERED_APP_STORE and is valid in allowlist for "
+                                + " holds ROLE_REGISTERED_APP_STORE and is valid for "
                                 + user);
                     }
                 }
@@ -301,18 +302,25 @@ public class RegisteredAppStoreController {
         }
     }
 
-    private boolean checkPackageAllowlisted(Computer snapshot, String packageName, int userId) {
+    private boolean checkPackageQualified(Computer snapshot, String packageName, int userId) {
         PackageStateInternal ps = snapshot.getPackageStateInternal(packageName);
-        if (ps == null) {
-            Slog.w(TAG, "checkPackageAllowlisted: packageState is null for " + packageName
+        if (ps == null || ps.getPkg() == null) {
+            Slog.w(TAG, "checkPackageQualified: packageState or pkg is null for " + packageName
                     + " for user " + userId);
+            return false;
+        }
+        if (!ps.getPkg().isRegisteredAppStoreCandidate()) {
+            if (DEBUG) {
+                Slog.i(TAG, "checkPackageQualified: package " + packageName
+                        + " is not candidate for user " + userId);
+            }
             return false;
         }
         final CachedDigests cached = getCachedDigests(ps);
         boolean isAllowlisted = mAllowlistConnector.isAllowlisted(packageName,
                 ps.getSigningDetails(), cached.mDigests, cached.mPastDigests, userId);
         if (DEBUG) {
-            Slog.i(TAG, "checkPackageAllowlisted: packageName=" + packageName + ", userId=" + userId
+            Slog.i(TAG, "checkPackageQualified: packageName=" + packageName + ", userId=" + userId
                     + ", isAllowlisted=" + isAllowlisted);
         }
         return isAllowlisted;
@@ -354,7 +362,8 @@ public class RegisteredAppStoreController {
         }
         UserHandle user = UserHandle.of(userId);
         if (ps.getUserStateOrDefault(userId).isInstalled()) {
-            grantRole(packageName, user);
+            grantRole(packageName, user, mHandler::post, /* onComplete= */ null,
+                    /* updateGainedStatus= */ true);
         } else {
             if (DEBUG) {
                 Slog.i(TAG, "handlePackageAllowlisted: package " + packageName
@@ -394,7 +403,8 @@ public class RegisteredAppStoreController {
                 Slog.i(TAG, "handlePackageDisallowlisted: Revoking role for " + packageName
                         + " for user " + user);
             }
-            revokeRole(packageName, user);
+            revokeRole(packageName, user, mHandler::post, /* onComplete= */ null,
+                    /* updateLostStatus= */ true);
         } else {
             if (DEBUG) {
                 Slog.i(TAG, "handlePackageDisallowlisted: Package " + packageName
@@ -403,81 +413,99 @@ public class RegisteredAppStoreController {
         }
     }
 
-    private void revokeRole(String packageName, UserHandle user) {
+    private void revokeRole(String packageName, UserHandle user,
+            Executor executor, @Nullable Runnable onComplete, boolean updateLostStatus) {
         try {
             if (DEBUG) {
                 Slog.i(TAG, "Attempting to revoke ROLE_REGISTERED_APP_STORE from "
                         + packageName + " for user " + user);
             }
             mRoleManager.removeRoleHolderAsUser(RoleManager.ROLE_REGISTERED_APP_STORE, packageName,
-                    /* flags= */ 0, user, mHandler::post, result -> {
+                    /* flags= */ 0, user, executor, result -> {
                         if (result) {
                             if (DEBUG) {
                                 Slog.i(TAG, "Successfully revoked ROLE_REGISTERED_APP_STORE from "
                                         + packageName + " for user " + user);
                             }
-                            synchronized (mLock) {
-                                int userId = user.getIdentifier();
-                                Set<String> gained = mGainedStatusPackages.get(userId);
-                                // If the package had gained status in this session but hasn't been
-                                // consumed yet, revoking it cancels out the gain
-                                // (no net change).
-                                if (gained == null || !gained.remove(packageName)) {
-                                    Set<String> lost = mLostStatusPackages.get(userId);
-                                    if (lost == null) {
-                                        lost = new ArraySet<>();
-                                        mLostStatusPackages.put(userId, lost);
+                            if (updateLostStatus) {
+                                synchronized (mLock) {
+                                    int userId = user.getIdentifier();
+                                    Set<String> gained = mGainedStatusPackages.get(userId);
+                                    // If the package had gained status in this session but
+                                    // hasn't been consumed yet, revoking it cancels out the
+                                    // gain (no net change).
+                                    if (gained == null || !gained.remove(packageName)) {
+                                        Set<String> lost = mLostStatusPackages.get(userId);
+                                        if (lost == null) {
+                                            lost = new ArraySet<>();
+                                            mLostStatusPackages.put(userId, lost);
+                                        }
+                                        lost.add(packageName);
                                     }
-                                    lost.add(packageName);
                                 }
                             }
                         } else {
                             Slog.w(TAG, "Failed to revoke ROLE_REGISTERED_APP_STORE from "
                                     + packageName + " for user " + user);
                         }
+                        if (onComplete != null) {
+                            onComplete.run();
+                        }
                     });
         } catch (Exception e) {
             Slog.w(TAG, "Error revoking ROLE_REGISTERED_APP_STORE from " + packageName
                     + " for user " + user, e);
+            if (onComplete != null) {
+                onComplete.run();
+            }
         }
     }
 
-    private void grantRole(String packageName, UserHandle user) {
+    private void grantRole(String packageName, UserHandle user,
+            Executor executor, @Nullable Runnable onComplete, boolean updateGainedStatus) {
         try {
             if (DEBUG) {
                 Slog.i(TAG, "Attempting to grant ROLE_REGISTERED_APP_STORE to "
                         + packageName + " for user " + user);
             }
             mRoleManager.addRoleHolderAsUser(RoleManager.ROLE_REGISTERED_APP_STORE, packageName,
-                    /* flags= */ 0, user, mHandler::post, result -> {
+                    /* flags= */ 0, user, executor, result -> {
                         if (result) {
                             if (DEBUG) {
                                 Slog.i(TAG, "Successfully granted ROLE_REGISTERED_APP_STORE to "
                                         + packageName + " for user " + user);
                             }
-                            synchronized (mLock) {
-                                int userId = user.getIdentifier();
-                                Set<String> lost = mLostStatusPackages.get(userId);
-                                // If the package had lost status in this session but hasn't been
-                                // consumed yet, granting it back cancels out the loss
-                                // (no net change).
-                                if (lost == null || !lost.remove(packageName)) {
-                                    Set<String> gained = mGainedStatusPackages.get(userId);
-                                    if (gained == null) {
-                                        gained = new ArraySet<>();
-                                        mGainedStatusPackages.put(userId, gained);
+                            if (updateGainedStatus) {
+                                synchronized (mLock) {
+                                    int userId = user.getIdentifier();
+                                    Set<String> lost = mLostStatusPackages.get(userId);
+                                    // If the package had lost status in this session but
+                                    // hasn't been consumed yet, granting it back cancels
+                                    // out the loss (no net change).
+                                    if (lost == null || !lost.remove(packageName)) {
+                                        Set<String> gained = mGainedStatusPackages.get(userId);
+                                        if (gained == null) {
+                                            gained = new ArraySet<>();
+                                            mGainedStatusPackages.put(userId, gained);
+                                        }
+                                        gained.add(packageName);
                                     }
-                                    gained.add(packageName);
                                 }
                             }
                         } else {
                             Slog.w(TAG, "Failed to grant ROLE_REGISTERED_APP_STORE to "
                                     + packageName + " for user " + user);
                         }
+                        if (onComplete != null) {
+                            onComplete.run();
+                        }
                     });
         } catch (Exception e) {
             Slog.w(TAG, "Error granting ROLE_REGISTERED_APP_STORE to " + packageName
                     + " for user " + user, e);
+            if (onComplete != null) {
+                onComplete.run();
+            }
         }
     }
 
@@ -685,7 +713,8 @@ public class RegisteredAppStoreController {
 
     /**
      * Checks if the package being installed is a registered app store candidate and allowlisted,
-     * and grants the REGISTERED_APP_STORE role to it for all newly installed users if so.
+     * and updates the REGISTERED_APP_STORE role and transition state accordingly for all newly
+     * installed users.
      */
     @SuppressLint("MissingPermission") // This can only be called by system server
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
@@ -703,65 +732,78 @@ public class RegisteredAppStoreController {
         }
 
         final AndroidPackage pkg = installRequest.getPkg();
-        if (pkg == null || !pkg.isRegisteredAppStoreCandidate()) {
+        if (pkg == null) {
             executor.execute(callback);
             return;
         }
+
+        final String packageName = pkg.getPackageName();
+        final boolean isFreshInstall = !installRequest.isInstallReplace();
+        final boolean isCandidate = pkg.isRegisteredAppStoreCandidate();
 
         if (DEBUG) {
-            Slog.i(TAG, "Candidate package installed: " + pkg.getPackageName()
-                    + " for users: " + Arrays.toString(userIds));
+            Slog.i(TAG, "maybeUpdateRegisteredAppStoreRole: package=" + packageName
+                    + ", isFreshInstall=" + isFreshInstall + ", isCandidate=" + isCandidate
+                    + ", users=" + Arrays.toString(userIds));
         }
 
-        // Filter user IDs to only those where the package is allowlisted.
-        final ArrayList<Integer> allowlistedUserIds = new ArrayList<>();
-        for (int i = 0; i < userIds.length; i++) {
-            final int userId = userIds[i];
-            boolean allowlisted = isPackageAllowlisted(pkg.getPackageName(),
-                    pkg.getSigningDetails(), userId);
-            if (DEBUG) {
-                Slog.i(TAG, "maybeUpdateRegisteredAppStoreRole: Checking if " + pkg.getPackageName()
-                        + " is allowlisted for user " + userId + ": " + allowlisted);
-            }
-            if (allowlisted) {
-                allowlistedUserIds.add(userId);
-            }
-        }
-
-        if (allowlistedUserIds.isEmpty()) {
-            if (DEBUG) {
-                Slog.i(TAG, "Candidate package " + pkg.getPackageName()
-                        + " is not in allowlist for any newly installed users: "
-                        + Arrays.toString(userIds));
-            }
+        // Fast path for fresh installs:
+        // A brand new install cannot already hold the role.
+        if (isFreshInstall && !isCandidate) {
             executor.execute(callback);
             return;
         }
 
-        final AtomicInteger remainingUsers = new AtomicInteger(allowlistedUserIds.size());
-        for (int i = 0; i < allowlistedUserIds.size(); i++) {
-            final int userId = allowlistedUserIds.get(i);
-            if (DEBUG) {
-                Slog.i(TAG, "Attempting to grant ROLE_REGISTERED_APP_STORE on install to "
-                        + pkg.getPackageName() + " for user " + userId);
+        final CachedDigests cached = getCachedDigests(installRequest.getScannedPackageSetting());
+        final List<Consumer<Runnable>> actions = new ArrayList<>();
+
+        for (int i = 0; i < userIds.length; i++) {
+            final int userId = userIds[i];
+            final UserHandle user = UserHandle.of(userId);
+
+            if (isFreshInstall) {
+                // Fresh install: only grant role if qualified; do not query existing holders
+                boolean isQualified = isPackageAllowlisted(packageName,
+                        pkg.getSigningDetails(), cached.mDigests, cached.mPastDigests, userId);
+                if (isQualified) {
+                    actions.add((onComplete) -> grantRole(packageName, user, executor,
+                            onComplete, /* updateGainedStatus= */ false));
+                }
+            } else {
+                // Update of existing package:
+                List<String> roleHolders = mRoleManager.getRoleHoldersAsUser(
+                        RoleManager.ROLE_REGISTERED_APP_STORE, user);
+                boolean currentlyHoldsRole = roleHolders != null
+                        && roleHolders.contains(packageName);
+                boolean isQualified = isCandidate && isPackageAllowlisted(packageName,
+                        pkg.getSigningDetails(), cached.mDigests, cached.mPastDigests, userId);
+
+                if (!currentlyHoldsRole && isQualified) {
+                    // Update gained status
+                    actions.add((onComplete) -> grantRole(packageName, user, executor,
+                            onComplete, /* updateGainedStatus= */ true));
+                } else if (currentlyHoldsRole && !isQualified) {
+                    // Update lost status
+                    actions.add((onComplete) -> revokeRole(packageName, user, executor,
+                            onComplete, /* updateLostStatus= */ true));
+                }
             }
-            Consumer<Boolean> consumer = (result) -> {
-                if (result) {
-                    if (DEBUG) {
-                        Slog.i(TAG, "Successfully granted ROLE_REGISTERED_APP_STORE on install to "
-                                + pkg.getPackageName() + " for user " + userId);
-                    }
-                } else {
-                    Slog.w(TAG, "Failed to grant ROLE_REGISTERED_APP_STORE on install to "
-                            + pkg.getPackageName() + " for user " + userId);
-                }
-                if (remainingUsers.decrementAndGet() == 0) {
-                    executor.execute(callback);
-                }
-            };
-            mRoleManager.addRoleHolderAsUser(RoleManager.ROLE_REGISTERED_APP_STORE,
-                    pkg.getPackageName(), /* flags= */ 0, UserHandle.of(userId),
-                    executor, consumer);
+        }
+
+        if (actions.isEmpty()) {
+            executor.execute(callback);
+            return;
+        }
+
+        final AtomicInteger remaining = new AtomicInteger(actions.size());
+        final Runnable onActionComplete = () -> {
+            if (remaining.decrementAndGet() == 0) {
+                executor.execute(callback);
+            }
+        };
+
+        for (int i = 0; i < actions.size(); i++) {
+            actions.get(i).accept(onActionComplete);
         }
     }
 
