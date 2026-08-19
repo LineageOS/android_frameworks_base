@@ -249,6 +249,17 @@ class SecurityLogMonitor implements Runnable {
     @Nullable
     private Consumer<List<SecurityEvent>> mInternalEventsCallback;
 
+    /**
+     * Returns whether multi-user security logging is enabled.
+     *
+     * <p>Requires both {@link Flags#policyStreamliningSecurityLoggingEnabled()} and
+     * {@link Flags#multiUserManagementReporting()} to be enabled.
+     */
+    private static boolean isMultiUserLoggingEnabled() {
+        return Flags.policyStreamliningSecurityLoggingEnabled()
+                && Flags.multiUserManagementReporting();
+    }
+
     void setAdvancedSecurityTelemetrySource(@Nullable AdvancedSecurityTelemetrySource source) {
         // TODO(b/532837736): Implement XDR telemetry source registration for security logs
     }
@@ -259,7 +270,7 @@ class SecurityLogMonitor implements Runnable {
         try {
             if (mMonitorThread != null) {
                 stopMonitorThreadLocked();
-                if (Flags.multiUserManagementReporting()) {
+                if (isMultiUserLoggingEnabled()) {
                     mUserLogStates.clear();
                 } else {
                     resetBatchBufferLocked();
@@ -430,7 +441,7 @@ class SecurityLogMonitor implements Runnable {
         mLock.lock();
         try {
             mPaused = true;
-            if (Flags.multiUserManagementReporting()) {
+            if (isMultiUserLoggingEnabled()) {
                 for (int i = 0; i < mUserLogStates.size(); i++) {
                     mUserLogStates.valueAt(i).mAllowedToRetrieve = false;
                 }
@@ -458,7 +469,7 @@ class SecurityLogMonitor implements Runnable {
                 return;
             }
             mPaused = false;
-            if (Flags.multiUserManagementReporting()) {
+            if (isMultiUserLoggingEnabled()) {
                 for (int i = 0; i < mUserLogStates.size(); i++) {
                     mUserLogStates.valueAt(i).mAllowedToRetrieve = false;
                 }
@@ -482,7 +493,7 @@ class SecurityLogMonitor implements Runnable {
         mLock.lock();
         try {
             // Only need to discard for DO.
-            if (Flags.multiUserManagementReporting()) {
+            if (isMultiUserLoggingEnabled()) {
                 UserLogState state = mUserLogStates.get(UserHandle.USER_ALL);
                 if (state != null) {
                     state.mAllowedToRetrieve = false;
@@ -662,7 +673,7 @@ class SecurityLogMonitor implements Runnable {
                 final Consumer<List<SecurityEvent>> callback = mInternalEventsCallback;
                 mHandler.post(() -> callback.accept(events));
             }
-            if (Flags.multiUserManagementReporting()) {
+            if (isMultiUserLoggingEnabled()) {
                 for (int i = 0; i < mUserLogStates.size(); i++) {
                     UserLogState state = mUserLogStates.valueAt(i);
                     if (!state.isBatchLogEnabled()) {
@@ -694,7 +705,7 @@ class SecurityLogMonitor implements Runnable {
             assignLogId(event);
         }
 
-        if (!Flags.multiUserManagementReporting() && mBatchLogEnabled) {
+        if (!isMultiUserLoggingEnabled() && mBatchLogEnabled) {
             addToBatchBufferLocked(dedupedLogs);
         }
         if (mAuditLogEnabled) {
@@ -812,7 +823,7 @@ class SecurityLogMonitor implements Runnable {
                 newLogs.clear();
 
                 boolean shouldNotify = false;
-                if (Flags.multiUserManagementReporting()) {
+                if (isMultiUserLoggingEnabled()) {
                     mLock.lockInterruptibly();
                     try {
                         for (int i = 0; i < mUserLogStates.size(); i++) {
@@ -857,7 +868,7 @@ class SecurityLogMonitor implements Runnable {
             if (mPaused) {
                 return;
             }
-            if (Flags.multiUserManagementReporting()) {
+            if (isMultiUserLoggingEnabled()) {
                 for (int i = 0; i < mUserLogStates.size(); i++) {
                     UserLogState state = mUserLogStates.valueAt(i);
                     if (!state.isBatchLogEnabled()) continue;
