@@ -18,6 +18,7 @@
 
 package com.android.server.permission.access
 
+import android.annotation.IntDef
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
@@ -42,8 +43,10 @@ import java.io.FileNotFoundException
 
 class AccessPersistence(private val policy: AccessPolicy) {
     private val scheduleLock = Any()
-    @GuardedBy("scheduleLock") private val pendingMutationTimesMillis = SparseLongArray()
-    @GuardedBy("scheduleLock") private val pendingStates = MutableIntMap<AccessState>()
+    @GuardedBy("scheduleLock")
+    private val pendingMutationTimesMillis = MutableIntMap<SparseLongArray>()
+    @GuardedBy("scheduleLock")
+    private val pendingStates = MutableIntMap<MutableIntMap<AccessState>>()
     @GuardedBy("scheduleLock") private lateinit var writeHandler: WriteHandler
 
     private val writeLock = Any()
@@ -56,31 +59,59 @@ class AccessPersistence(private val policy: AccessPolicy) {
      * Reads the state either from the disk or migrate legacy data when the data files are missing.
      */
     fun read(state: MutableAccessState) {
-        readSystemState(state)
-        state.externalState.userIds.forEachIndexed { _, userId -> readUserState(state, userId) }
-    }
-
-    private fun readSystemState(state: MutableAccessState) {
-        val fileExists =
-            systemFile.parse {
-                // This is the canonical way to call an extension function in a different class.
-                // TODO(b/259469752): Use context receiver for this when it becomes stable.
-                with(policy) { parseSystemState(state) }
-            }
-
-        if (!fileExists) {
-            policy.migrateSystemState(state)
-            state.systemState.write(state, UserHandle.USER_ALL)
+        readPermissionSystemState(state)
+        state.externalState.userIds.forEachIndexed { _, userId ->
+            readPermissionUserState(state, userId)
+        }
+        readAppInteractionSystemState(state)
+        state.externalState.userIds.forEachIndexed { _, userId ->
+            readAppInteractionUserState(state, userId)
         }
     }
 
-    private fun readUserState(state: MutableAccessState, userId: Int) {
-        val fileExists =
-            getUserFile(userId).parse { with(policy) { parseUserState(state, userId) } }
+    private fun readPermissionSystemState(state: MutableAccessState) {
+        val fileExists = permissionSystemFile.parse {
+            with(policy) { parsePermissionSystemState(state) }
+        }
 
         if (!fileExists) {
-            policy.migrateUserState(state, userId)
-            state.userStates[userId]!!.write(state, userId)
+            policy.migratePermissionSystemState(state)
+            state.permissionSystemState.write(state, UserHandle.USER_ALL)
+        }
+    }
+
+    private fun readPermissionUserState(state: MutableAccessState, userId: Int) {
+        val fileExists =
+            getPermissionUserFile(userId).parse {
+                with(policy) { parsePermissionUserState(state, userId) }
+            }
+
+        if (!fileExists) {
+            policy.migratePermissionUserState(state, userId)
+            state.permissionUserStates[userId]!!.write(state, userId)
+        }
+    }
+
+    private fun readAppInteractionSystemState(state: MutableAccessState) {
+        val fileExists = appInteractionSystemFile.parse {
+            with(policy) { parseAppInteractionSystemState(state) }
+        }
+
+        if (!fileExists) {
+            policy.migrateAppInteractionSystemState(state)
+            state.appInteractionSystemState.write(state, UserHandle.USER_ALL)
+        }
+    }
+
+    private fun readAppInteractionUserState(state: MutableAccessState, userId: Int) {
+        val fileExists =
+            getAppInteractionUserFile(userId).parse {
+                with(policy) { parseAppInteractionUserState(state, userId) }
+            }
+
+        if (!fileExists) {
+            policy.migrateAppInteractionUserState(state, userId)
+            state.appInteractionUserStates[userId]!!.write(state, userId)
         }
     }
 
@@ -100,23 +131,34 @@ class AccessPersistence(private val policy: AccessPolicy) {
         }
 
     fun write(state: AccessState) {
-        state.systemState.write(state, UserHandle.USER_ALL)
-        state.userStates.forEachIndexed { _, userId, userState -> userState.write(state, userId) }
+        state.permissionSystemState.write(state, UserHandle.USER_ALL)
+        state.permissionUserStates.forEachIndexed { _, userId, userState ->
+            userState.write(state, userId)
+        }
+        state.appInteractionSystemState.write(state, UserHandle.USER_ALL)
+        state.appInteractionUserStates.forEachIndexed { _, userId, userState ->
+            userState.write(state, userId)
+        }
     }
 
     private fun WritableState.write(state: AccessState, userId: Int) {
+        val stateType = stateType
         when (val writeMode = writeMode) {
             WriteMode.NONE -> {}
             WriteMode.ASYNCHRONOUS -> {
                 synchronized(scheduleLock) {
-                    writeHandler.removeMessages(userId)
-                    pendingStates[userId] = state
+                    // Passing stateType as obj is fine because JVM is guaranteed to cache integer
+                    // objects in [-128, 127] when autoboxing.
+                    writeHandler.removeMessages(userId, stateType)
+                    pendingStates.getOrPut(stateType) { MutableIntMap() }[userId] = state
                     // SystemClock.uptimeMillis() is used in Handler.sendMessageDelayed().
                     val currentTimeMillis = SystemClock.uptimeMillis()
+                    val pendingTimes =
+                        pendingMutationTimesMillis.getOrPut(stateType) { SparseLongArray() }
                     val pendingMutationTimeMillis =
-                        pendingMutationTimesMillis.getOrPut(userId) { currentTimeMillis }
+                        pendingTimes.getOrPut(userId) { currentTimeMillis }
                     val currentDelayMillis = currentTimeMillis - pendingMutationTimeMillis
-                    val message = writeHandler.obtainMessage(userId)
+                    val message = writeHandler.obtainMessage(userId, stateType)
                     if (currentDelayMillis > MAX_WRITE_DELAY_MILLIS) {
                         message.sendToTarget()
                     } else {
@@ -129,38 +171,64 @@ class AccessPersistence(private val policy: AccessPolicy) {
                 }
             }
             WriteMode.SYNCHRONOUS -> {
-                synchronized(scheduleLock) { pendingStates[userId] = state }
-                writePendingState(userId)
+                synchronized(scheduleLock) {
+                    pendingStates.getOrPut(stateType) { MutableIntMap() }[userId] = state
+                }
+                writePendingState(userId, stateType)
             }
             else -> error(writeMode)
         }
     }
 
-    private fun writePendingState(userId: Int) {
+    private fun writePendingState(userId: Int, @StateType stateType: Int) {
         synchronized(writeLock) {
             val state: AccessState?
             synchronized(scheduleLock) {
-                pendingMutationTimesMillis -= userId
-                state = pendingStates.remove(userId)
-                writeHandler.removeMessages(userId)
+                pendingMutationTimesMillis[stateType]?.let { it -= userId }
+                state = pendingStates[stateType]?.remove(userId)
+                writeHandler.removeMessages(userId, stateType)
             }
             if (state == null) {
                 return
             }
-            if (userId == UserHandle.USER_ALL) {
-                writeSystemState(state)
-            } else {
-                writeUserState(state, userId)
+            when (stateType) {
+                STATE_TYPE_PERMISSION ->
+                    if (userId == UserHandle.USER_ALL) {
+                        writePermissionSystemState(state)
+                    } else {
+                        writePermissionUserState(state, userId)
+                    }
+                STATE_TYPE_APP_INTERACTION ->
+                    if (userId == UserHandle.USER_ALL) {
+                        writeAppInteractionSystemState(state)
+                    } else {
+                        writeAppInteractionUserState(state, userId)
+                    }
+                else -> error(stateType)
             }
         }
     }
 
-    private fun writeSystemState(state: AccessState) {
-        systemFile.serialize { with(policy) { serializeSystemState(state) } }
+    private fun writePermissionSystemState(state: AccessState) {
+        permissionSystemFile.serialize { with(policy) { serializePermissionSystemState(state) } }
     }
 
-    private fun writeUserState(state: AccessState, userId: Int) {
-        getUserFile(userId).serialize { with(policy) { serializeUserState(state, userId) } }
+    private fun writePermissionUserState(state: AccessState, userId: Int) {
+        getPermissionUserFile(userId).serialize {
+            with(policy) { serializePermissionUserState(state, userId) }
+        }
+    }
+
+    private fun writeAppInteractionSystemState(state: AccessState) {
+        appInteractionSystemFile.serialize {
+            with(policy) { serializeAppInteractionSystemState(state) }
+        }
+    }
+
+    private fun writeAppInteractionUserState(state: AccessState, userId: Int) {
+        getAppInteractionUserFile(userId).serialize {
+            with(policy) { serializeAppInteractionUserState(state, userId) }
+        }
     }
 
     private inline fun File.serialize(block: BinaryXmlSerializer.() -> Unit) {
@@ -171,25 +239,40 @@ class AccessPersistence(private val policy: AccessPolicy) {
         }
     }
 
-    private val systemFile: File
-        get() = File(PermissionApex.systemDataDirectory, FILE_NAME)
+    private val permissionSystemFile: File
+        get() = File(PermissionApex.systemDataDirectory, PERMISSION_FILE_NAME)
 
-    private fun getUserFile(userId: Int): File =
-        File(PermissionApex.getUserDataDirectory(userId), FILE_NAME)
+    private fun getPermissionUserFile(userId: Int): File =
+        File(PermissionApex.getUserDataDirectory(userId), PERMISSION_FILE_NAME)
+
+    private val appInteractionSystemFile: File
+        get() = File(PermissionApex.systemDataDirectory, APP_INTERACTION_FILE_NAME)
+
+    private fun getAppInteractionUserFile(userId: Int): File =
+        File(PermissionApex.getUserDataDirectory(userId), APP_INTERACTION_FILE_NAME)
+
+    @Retention(AnnotationRetention.SOURCE)
+    @IntDef(value = [STATE_TYPE_PERMISSION, STATE_TYPE_APP_INTERACTION])
+    annotation class StateType
 
     companion object {
         private val LOG_TAG = AccessPersistence::class.java.simpleName
 
-        private const val FILE_NAME = "access.abx"
+        private const val PERMISSION_FILE_NAME = "access.abx"
+        private const val APP_INTERACTION_FILE_NAME = "app_interaction.abx"
 
         private const val WRITE_DELAY_TIME_MILLIS = 1000L
         private const val MAX_WRITE_DELAY_MILLIS = 2000L
+
+        const val STATE_TYPE_PERMISSION = 1
+        const val STATE_TYPE_APP_INTERACTION = 2
     }
 
     private inner class WriteHandler(looper: Looper) : Handler(looper) {
         override fun handleMessage(message: Message) {
             val userId = message.what
-            writePendingState(userId)
+            @StateType val stateType = message.obj as Int
+            writePendingState(userId, stateType)
         }
     }
 }

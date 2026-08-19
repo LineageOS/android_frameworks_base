@@ -127,6 +127,17 @@ flag {
 }
 
 flag {
+    name: "fix_split_screen_divider_visibility_state_computation"
+    namespace: "multitasking"
+    description: "Introduce a notion of different split-screen divider hiding reasons so that "
+                 "overlapping requests to temporarily disable the divider are correctly handled."
+    bug: "544611320"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_pip_box_shadows_v2"
     namespace: "multitasking"
     description: "Enables box shadows for PiP"

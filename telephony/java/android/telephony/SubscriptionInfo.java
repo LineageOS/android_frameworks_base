@@ -584,7 +584,8 @@ public class SubscriptionInfo implements Parcelable {
      */
     @Hide
     public boolean isActive() {
-        return mSimSlotIndex >= 0 || mType == SubscriptionManager.SUBSCRIPTION_TYPE_REMOTE_SIM;
+        return (mSimSlotIndex >= 0 && (!isEmbedded() || mPortIndex >= 0))
+                || mType == SubscriptionManager.SUBSCRIPTION_TYPE_REMOTE_SIM;
     }
 
     /**

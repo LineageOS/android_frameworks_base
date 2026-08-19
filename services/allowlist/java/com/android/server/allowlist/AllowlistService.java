@@ -84,6 +84,9 @@ public final class AllowlistService extends SystemService {
 
     private AppBindingService mAppBindingService;
 
+    private final BinderService mBinderService;
+    private final InternalService mInternalService;
+
     private final Object mLock = new Object();
 
     @GuardedBy("mLock")
@@ -119,68 +122,126 @@ public final class AllowlistService extends SystemService {
                 }
             };
 
-    // When the provider service dies, re-register all listeners once it's reconnected and
-    // then notify the listeners.
-    private final IBinder.DeathRecipient mProviderDeathRecipient = new IBinder.DeathRecipient() {
-        @Override
-        public void binderDied() {
-            Slog.w(LOG_TAG, "AllowlistProviderService disconnected.");
+    @GuardedBy("mLock")
+    private final ArraySet<String> mConnectedProviders = new ArraySet<>();
 
-            List<AllowlistRequest> testRequests = new ArrayList<>();
-            List<AllowlistRequest> nonTestRequests = new ArrayList<>();
+    @GuardedBy("mLock")
+    @Nullable
+    private String getProviderPackageNameLocked(int allowlistId) {
+        if (allowlistId == AllowlistManager.ALLOWLIST_ID_TEST) {
+            return mTestProviderPackageName;
+        }
+        return getContext().getResources().getString(
+                com.android.internal.R.string.config_allowlistProviderServicePackage);
+    }
+
+    @GuardedBy("mLock")
+    private boolean isProviderConnectedLocked(@Nullable String packageName) {
+        return packageName != null && mConnectedProviders.contains(packageName);
+    }
+
+    private void registerRequestToProviderService(@NonNull IAllowlistProviderService service,
+            @NonNull AllowlistRequest request, boolean dispatchOnSuccess) {
+        synchronized (mLock) {
+            if (!mRequestListeners.containsKey(request)) {
+                return;
+            }
+        }
+        try {
+            service.addRequestForAllowlistChange(request, mOnProviderAllowlistsChangedListener);
+        } catch (RemoteException e) {
+            Slog.e(LOG_TAG, "Exception when adding allowlist listener", e);
+            return;
+        }
+
+        boolean removedDuringIpc;
+        synchronized (mLock) {
+            removedDuringIpc = !mRequestListeners.containsKey(request);
+            if (!removedDuringIpc && dispatchOnSuccess) {
+                dispatchAllowlistChangedLocked(request);
+            }
+        }
+        if (removedDuringIpc) {
+            try {
+                service.removeRequestForAllowlistChange(request);
+            } catch (RemoteException e) {
+                Slog.e(LOG_TAG, "Exception when removing allowlist listener", e);
+            }
+        }
+    }
+
+    @VisibleForTesting
+    public void onProviderServiceConnected(int userId, @NonNull String packageName) {
+        if (userId != UserHandle.USER_SYSTEM) {
+            Slog.w(LOG_TAG, "Unexpected onProviderServiceConnected for non-system user " + userId);
+            return;
+        }
+
+        boolean isTestProvider;
+        boolean hasRequestsToRegister = false;
+
+        synchronized (mLock) {
+            mConnectedProviders.add(packageName);
+            isTestProvider = Objects.equals(packageName, mTestProviderPackageName);
+
+            for (AllowlistRequest request : mRequestListeners.keySet()) {
+                boolean isTestRequest =
+                        request.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_TEST;
+                if (isTestRequest == isTestProvider) {
+                    hasRequestsToRegister = true;
+                    break;
+                }
+            }
+        }
+
+        if (!hasRequestsToRegister) {
+            return;
+        }
+
+        dispatchAllowlistServiceEvent(isTestProvider, service -> {
+            if (service == null) {
+                Slog.e(LOG_TAG, "AllowlistProviderService connection is null");
+                return;
+            }
+
+            List<AllowlistRequest> requestsToRegister = new ArrayList<>();
             synchronized (mLock) {
                 for (AllowlistRequest request : mRequestListeners.keySet()) {
-                    if (request.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_TEST) {
-                        testRequests.add(request);
-                    } else {
-                        nonTestRequests.add(request);
+                    boolean isTestRequest =
+                            request.getAllowlistId() == AllowlistManager.ALLOWLIST_ID_TEST;
+                    if (isTestRequest == isTestProvider) {
+                        requestsToRegister.add(request);
                     }
                 }
             }
 
-            reRegisterListeners(testRequests, true);
-            reRegisterListeners(nonTestRequests, false);
+            if (requestsToRegister.isEmpty()) {
+                return;
+            }
+
+            for (AllowlistRequest request : requestsToRegister) {
+                registerRequestToProviderService(service, request, /* dispatchOnSuccess= */ true);
+            }
+        });
+    }
+
+    @VisibleForTesting
+    public void onProviderServiceDisconnected(int userId, @NonNull String packageName) {
+        if (userId != UserHandle.USER_SYSTEM) {
+            Slog.w(LOG_TAG,
+                    "Unexpected onProviderServiceDisconnected for non-system user " + userId);
+            return;
         }
 
-        private void reRegisterListeners(@NonNull List<AllowlistRequest> requests,
-                boolean isTestRequests) {
-            dispatchAllowlistServiceEvent(isTestRequests, service -> {
-                if (service == null) {
-                    Slog.w(LOG_TAG, "AllowlistProviderService connection is null after binderDied");
-                    return;
-                }
-                // Link to death on the new binder object.
-                try {
-                    service.asBinder().linkToDeath(mProviderDeathRecipient, 0);
-                } catch (RemoteException e) {
-                    Slog.e(LOG_TAG, "Failed to link to death for IAllowlistProviderService");
-                    return;
-                }
-
-                for (AllowlistRequest request : requests) {
-                    try {
-                        service.addRequestForAllowlistChange(request,
-                                mOnProviderAllowlistsChangedListener);
-                    } catch (RemoteException e) {
-                        Slog.w(LOG_TAG, "Failed to re-register an AllowlistRequest");
-                    }
-                }
-
-                synchronized (mLock) {
-                    for (AllowlistRequest request : requests) {
-                        dispatchAllowlistChangedLocked(request);
-                    }
-                }
-            });
+        synchronized (mLock) {
+            mConnectedProviders.remove(packageName);
         }
-    };
-
-    private void reRegisterListeners() {
-        // TODO(b/530305604): Implement re-registration of listeners on service connection.
     }
 
     public AllowlistService(@NonNull Context context) {
         super(context);
+        mBinderService = new BinderService();
+        mInternalService = new InternalService();
     }
 
     /**
@@ -284,10 +345,7 @@ public final class AllowlistService extends SystemService {
      */
     private void addOnAllowlistChangedListener(@NonNull AllowlistRequest request,
             @NonNull IOnAllowlistChangedListener listener) {
-        boolean isFirstListener;
-
         synchronized (mLock) {
-            isFirstListener = mListenerRecords.isEmpty();
             ListenerRecord record = mListenerRecords.get(listener.asBinder());
             if (record == null) {
                 record = new ListenerRecord(listener);
@@ -306,23 +364,8 @@ public final class AllowlistService extends SystemService {
                         return;
                     }
 
-                    try {
-                        service.addRequestForAllowlistChange(request,
-                                mOnProviderAllowlistsChangedListener);
-                    } catch (RemoteException e) {
-                        Slog.w(LOG_TAG, "Exception when adding allowlist listener");
-                        return;
-                    }
-                    // If this is the first listener, when receiving the IBinder, call
-                    // linkToDeath so when the binder dies we can re-register listeners.
-                    if (isFirstListener) {
-                        try {
-                            service.asBinder().linkToDeath(mProviderDeathRecipient, 0);
-                        } catch (RemoteException e) {
-                            Slog.e(LOG_TAG,
-                                    "Failed to link to death for IAllowlistProviderService");
-                        }
-                    }
+                    registerRequestToProviderService(
+                            service, request, /* dispatchOnSuccess= */ false);
                 });
     }
 
@@ -365,7 +408,7 @@ public final class AllowlistService extends SystemService {
                         try {
                             service.removeRequestForAllowlistChange(request);
                         } catch (RemoteException e) {
-                            Slog.w(LOG_TAG, "Exception when removing allowlist listener");
+                            Slog.e(LOG_TAG, "Exception when removing allowlist listener", e);
                         }
                     });
         }
@@ -376,8 +419,8 @@ public final class AllowlistService extends SystemService {
         if (!Flags.enableAppFunctionPermissionV2()) {
             return;
         }
-        publishBinderService(Context.ALLOWLIST_SERVICE, new BinderService());
-        LocalServices.addService(AllowlistManagerInternal.class, new InternalService());
+        publishBinderService(Context.ALLOWLIST_SERVICE, mBinderService);
+        publishLocalService(AllowlistManagerInternal.class, mInternalService);
     }
 
     @NonNull
@@ -748,6 +791,7 @@ public final class AllowlistService extends SystemService {
         synchronized (mLock) {
             ipw.printf("mAppBindingService: %s\n", mAppBindingService);
             ipw.printf("mTestProviderPackageName: %s\n", mTestProviderPackageName);
+            ipw.printf("mConnectedProviders: %s\n", mConnectedProviders);
             // TODO(b/461828838): dump the map contents instead
             ipw.printf("mListenerRecords: %d entries\n", mListenerRecords.size());
             ipw.printf("mRequestListeners: %d entries\n", mRequestListeners.size());
@@ -845,14 +889,24 @@ public final class AllowlistService extends SystemService {
         }
 
         @Override
-        public void reRegisterListeners() {
-            AllowlistService.this.reRegisterListeners();
+        public void onProviderServiceConnected(int userId, @NonNull String packageName) {
+            AllowlistService.this.onProviderServiceConnected(userId, packageName);
+        }
+
+        @Override
+        public void onProviderServiceDisconnected(int userId, @NonNull String packageName) {
+            AllowlistService.this.onProviderServiceDisconnected(userId, packageName);
         }
     }
 
     @VisibleForTesting
     public IAllowlistService getBinderService() {
-        return new BinderService();
+        return mBinderService;
+    }
+
+    @VisibleForTesting
+    public AllowlistManagerInternal getInternalService() {
+        return mInternalService;
     }
 
     @VisibleForTesting

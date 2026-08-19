@@ -277,10 +277,6 @@ public class RemoteCallbackList<E extends IInterface> {
 
         void maybeSubscribeToFrozenCallback() throws RemoteException {
             if (mFrozenCalleePolicy != FROZEN_CALLEE_POLICY_UNSET) {
-                // Clear the calling identity so that the system's own identity (e.g.
-                // system_server) is checked for permissions rather than the calling app's
-                // identity when registering a callback from a binder transaction.
-                final long identity = Binder.clearCallingIdentity();
                 try {
                     mBinder.addFrozenStateChangeCallback(mExecutor, this);
                 } catch (UnsupportedOperationException e) {
@@ -288,25 +284,17 @@ public class RemoteCallbackList<E extends IInterface> {
                     // silently fall back to FROZEN_CALLEE_POLICY_UNSET. This is done by simply
                     // ignoring the error and moving on. mCurrentState would always be
                     // STATE_UNFROZEN and all callbacks are invoked immediately.
-                } finally {
-                    Binder.restoreCallingIdentity(identity);
                 }
             }
         }
 
         void maybeUnsubscribeFromFrozenCallback() {
             if (mFrozenCalleePolicy != FROZEN_CALLEE_POLICY_UNSET) {
-                // Clear the calling identity so that the system's own identity (e.g.
-                // system_server) is checked for permissions rather than the calling app's
-                // identity when unregistering a callback from a binder transaction.
-                final long identity = Binder.clearCallingIdentity();
                 try {
                     mBinder.removeFrozenStateChangeCallback(this);
                 } catch (UnsupportedOperationException | IllegalArgumentException e) {
                     // The kernel does not support frozen notifications, or it was not registered.
                     // Ignore the error and move on.
-                } finally {
-                    Binder.restoreCallingIdentity(identity);
                 }
             }
         }
@@ -338,10 +326,7 @@ public class RemoteCallbackList<E extends IInterface> {
          * <p><strong>Note:</strong> If the kernel does not support frozen notifications, the list
          * will silently fall back to {@link #FROZEN_CALLEE_POLICY_UNSET} behavior (i.e., callbacks
          * are invoked immediately regardless of the frozen state of the target process). However,
-         * {@link #getFrozenCalleePolicy()} will still return the policy specified here.
-         *
-         * If the caller does not have the permission to subscribe to frozen state changes,
-         * {@link #register} will throw a {@link SecurityException}.</p>
+         * {@link #getFrozenCalleePolicy()} will still return the policy specified here.</p>
          *
          * @param frozenCalleePolicy When the callback recipient's process is frozen, this parameter
          * specifies when/whether callbacks are invoked. It's important to choose a strategy that's

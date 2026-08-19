@@ -450,8 +450,6 @@ public interface IBinder {
      *
      * @throws UnsupportedOperationException if the kernel binder driver does not support
      * this feature.
-     * @throws SecurityException if the caller does not have permission to register a callback
-     * (e.g., due to app sandbox restrictions).
      */
     default void addFrozenStateChangeCallback(
             @NonNull @CallbackExecutor Executor executor,

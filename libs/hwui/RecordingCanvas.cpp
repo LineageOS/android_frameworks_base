@@ -750,7 +750,7 @@ struct DrawVectorDrawable final : Op {
     }
 
     void draw(SkCanvas* canvas, const SkMatrix&) const {
-        mRoot->draw(canvas, mBounds, paint);
+        mRoot->draw(canvas, mBounds, paint.toSkPaint());
     }
 
     sp<VectorDrawableRoot> mRoot;
@@ -874,11 +874,20 @@ template <class T>
 constexpr bool has_bounds = std::experimental::is_detected_v<has_bounds_helper, T>;
 
 template <class T>
+static const SkPaint* get_sk_paint(const T* op) {
+    if constexpr (std::is_same_v<std::remove_cv_t<decltype(op->paint)>, Paint>) {
+        return &op->paint.toSkPaint();
+    } else {
+        return &op->paint;
+    }
+}
+
+template <class T>
 constexpr color_area_fn colorAreaForOp() {
     if constexpr (has_palette<T> && has_bounds<T>) {
         return [](const void* opRaw, ColorArea* accumulator) {
             const T* op = reinterpret_cast<const T*>(opRaw);
-            const SkPaint* paint = &op->paint;
+            const SkPaint* paint = get_sk_paint(op);
             if (!paint) return;
 
             auto rect = op->getConservativeBounds();
@@ -889,7 +898,7 @@ constexpr color_area_fn colorAreaForOp() {
     } else if constexpr (has_paint<T> && has_bounds<T>) {
         return [](const void* opRaw, ColorArea* accumulator) {
             const T* op = reinterpret_cast<const T*>(opRaw);
-            const SkPaint* paint = &op->paint;
+            const SkPaint* paint = get_sk_paint(op);
             if (!paint) return;
 
             auto rect = op->getConservativeBounds();
@@ -1209,6 +1218,15 @@ void DisplayListData::reset() {
 }
 
 template <class T>
+static SkPaint* get_mut_sk_paint(const T* op) {
+    if constexpr (std::is_same_v<std::remove_cv_t<decltype(op->paint)>, Paint>) {
+        return const_cast<SkPaint*>(&op->paint.toSkPaint());
+    } else {
+        return const_cast<SkPaint*>(&op->paint);
+    }
+}
+
+template <class T>
 constexpr color_transform_fn colorTransformForOp() {
     if
         constexpr(has_paint<T> && has_palette<T>) {
@@ -1217,16 +1235,16 @@ constexpr color_transform_fn colorTransformForOp() {
             // TODO: We should be const. Or not. Or just use a different map
             // Unclear, but this is the quick fix
             const T* op = reinterpret_cast<const T*>(opRaw);
-            const SkPaint* paint = &op->paint;
-            transformPaint(transform, const_cast<SkPaint*>(paint), op->palette);
+            SkPaint* paint = get_mut_sk_paint(op);
+            transformPaint(transform, paint, op->palette);
         };
     } else if constexpr (has_paint<T>) {
         return [](const void* opRaw, ColorTransform transform) {
             // TODO: We should be const. Or not. Or just use a different map
             // Unclear, but this is the quick fix
             const T* op = reinterpret_cast<const T*>(opRaw);
-            const SkPaint* paint = &op->paint;
-            transformPaint(transform, const_cast<SkPaint*>(paint));
+            SkPaint* paint = get_mut_sk_paint(op);
+            transformPaint(transform, paint);
         };
     } else {
         return nullptr;

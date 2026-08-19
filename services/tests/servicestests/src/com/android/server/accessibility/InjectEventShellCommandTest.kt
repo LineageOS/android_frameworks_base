@@ -19,10 +19,13 @@ package com.android.server.accessibility
 import android.Manifest
 import android.content.Context
 import android.os.Binder
+import android.os.ParcelFileDescriptor
 import android.os.ResultReceiver
+import android.os.ShellCallback
 import android.os.ShellCommand
 import android.view.MotionEvent
 import com.google.common.truth.Truth.assertThat
+import java.io.File
 import java.io.FileDescriptor
 import org.junit.After
 import org.junit.Before
@@ -170,6 +173,88 @@ class InjectEventShellCommandTest {
         )
         assertThat(result).isEqualTo(0)
         verify(service, times(3)).injectInputEventToInputFilter(any())
+    }
+
+    @Test
+    fun testBatch_withFileOption_executesCommandsFromFile() {
+        val tempFile = File.createTempFile("test_gesture", ".txt")
+        try {
+            tempFile.writeText(
+                """
+                down 100 100 0 100 200
+                move 100 110 0 150 250
+                up 100 120 0
+                """.trimIndent()
+            )
+            val result = testShellCommand.exec("batch", "-f", tempFile.absolutePath)
+            assertThat(result).isEqualTo(0)
+            verify(service, times(3)).injectInputEventToInputFilter(any())
+            val actions = capturedEvents.map { it.actionMasked }
+            assertThat(actions).containsExactly(
+                MotionEvent.ACTION_DOWN,
+                MotionEvent.ACTION_MOVE,
+                MotionEvent.ACTION_UP
+            ).inOrder()
+        } finally {
+            tempFile.delete()
+        }
+    }
+
+    @Test
+    fun testBatch_withMissingFilePath_returnsError() {
+        val result = testShellCommand.exec("batch", "-f")
+        assertThat(result).isEqualTo(-1)
+    }
+
+    @Test
+    fun testBatch_withNonExistentFile_returnsError() {
+        val result = testShellCommand.exec("batch", "-f", "/non/existent/path/gesture.txt")
+        assertThat(result).isEqualTo(-1)
+    }
+
+    @Test
+    fun testBatch_withFileOptionAndInlineCommands_returnsError() {
+        val result = testShellCommand.exec(
+            "batch", "-f", "/path/to/gesture.txt", "down", "100", "100", "0", "100", "200"
+        )
+        assertThat(result).isEqualTo(-1)
+    }
+
+    @Test
+    fun testBatch_withLongFileOptionAndComments_executesCommandsAndSkipsComments() {
+        val tempFile = File.createTempFile("test_gesture_comments", ".txt")
+        try {
+            tempFile.writeText(
+                """
+                # Swipe gesture script
+                down 100 100 0 100 200
+                // Move down: step 2; ignore colons and semicolons
+                move 100 110 0 100 300
+                # Lift finger
+                up 100 120 0
+                """.trimIndent()
+            )
+            val result = testShellCommand.exec("batch", "--file", tempFile.absolutePath)
+            assertThat(result).isEqualTo(0)
+            verify(service, times(3)).injectInputEventToInputFilter(any())
+        } finally {
+            tempFile.delete()
+        }
+    }
+
+    @Test
+    fun testBatch_withAbortedCommand_cancelsActivePointers() {
+        val result = testShellCommand.exec(
+            "batch",
+            "down 100 100 0 100 200 : invalidcmd 123"
+        )
+        assertThat(result).isEqualTo(-1)
+        val actions = capturedEvents.map { it.actionMasked }
+        assertThat(actions).containsExactly(
+            MotionEvent.ACTION_DOWN,
+            MotionEvent.ACTION_CANCEL
+        ).inOrder()
+        assertThat(InjectEventShellCommand.getActivePointerIds()).isEmpty()
     }
 
     @Test
@@ -326,6 +411,21 @@ class InjectEventShellCommandTest {
             command.onHelp(outPrintWriter)
         }
 
+        private val shellCallback = object : ShellCallback() {
+            override fun onOpenFile(
+                path: String?,
+                seLinuxContext: String?,
+                mode: String?
+            ): ParcelFileDescriptor? {
+                if (path == null) return null
+                return try {
+                    ParcelFileDescriptor.open(File(path), ParcelFileDescriptor.MODE_READ_ONLY)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
+
         fun exec(vararg args: String): Int {
             return initForMockExec(arrayOf("inject-event", *args))
         }
@@ -337,7 +437,7 @@ class InjectEventShellCommandTest {
                 FileDescriptor.out,
                 FileDescriptor.err,
                 args,
-                null,
+                shellCallback,
                 ResultReceiver(null)
             )
         }

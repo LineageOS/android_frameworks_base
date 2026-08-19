@@ -42,25 +42,27 @@ public class TaskSubscriptionManagerTest extends TaskContinuityTest {
 
     @Before
     public void setUp() {
-        mTaskSubscriptionManager = new TaskSubscriptionManager(mMockTaskContinuityMessenger);
+        mTaskSubscriptionManager =
+                new TaskSubscriptionManager(mMockSystemDataTransportMessenger);
     }
 
     @Test
     public void onAssociationsChanged_addsNewSubscriptions() {
         AssociationInfo association = createAssociationInfo(USER_ID, 1);
-        when(mMockTaskContinuityMessenger.getAssociationInfo(1)).thenReturn(association);
+        when(mMockSystemDataTransportMessenger.getAssociationInfo(1)).thenReturn(association);
 
         mTaskSubscriptionManager.onAssociationsChanged(List.of(1));
 
         assertThat(mTaskSubscriptionManager.getSubscription(1))
                 .isEqualTo(SubscriptionType.HANDOFF_ELIGIBLE_ONLY);
-        verify(mMockTaskContinuityMessenger).sendMessage(eq(1), any(TaskContinuityMessage.class));
+        verify(mMockSystemDataTransportMessenger)
+                .sendMessage(eq(1), any(TaskContinuityMessage.class));
     }
 
     @Test
     public void onAssociationsChanged_removesInactiveSubscriptions() {
         AssociationInfo association = createAssociationInfo(USER_ID, 1);
-        when(mMockTaskContinuityMessenger.getAssociationInfo(1)).thenReturn(association);
+        when(mMockSystemDataTransportMessenger.getAssociationInfo(1)).thenReturn(association);
         mTaskSubscriptionManager.onAssociationsChanged(List.of(1));
         assertThat(mTaskSubscriptionManager.getSubscription(1))
                 .isEqualTo(SubscriptionType.HANDOFF_ELIGIBLE_ONLY);
@@ -78,25 +80,27 @@ public class TaskSubscriptionManagerTest extends TaskContinuityTest {
     @Test
     public void sendSubscriptionToAll() {
         AssociationInfo association = createAssociationInfo(USER_ID, 1);
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(association));
 
         mTaskSubscriptionManager.sendSubscriptionToAll();
 
         assertThat(mTaskSubscriptionManager.getSubscription(1))
                 .isEqualTo(SubscriptionType.HANDOFF_ELIGIBLE_ONLY);
-        verify(mMockTaskContinuityMessenger).sendMessage(eq(1), any(TaskContinuityMessage.class));
+        verify(mMockSystemDataTransportMessenger)
+                .sendMessage(eq(1), any(TaskContinuityMessage.class));
     }
 
     @Test
     public void disableSubscriptionToAll() {
         AssociationInfo association = createAssociationInfo(USER_ID, 1);
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
                 .thenReturn(List.of(association));
 
         mTaskSubscriptionManager.disableSubscriptionToAll();
 
         assertThat(mTaskSubscriptionManager.getSubscription(1)).isEqualTo(SubscriptionType.NONE);
-        verify(mMockTaskContinuityMessenger).sendMessage(eq(1), any(TaskContinuityMessage.class));
+        verify(mMockSystemDataTransportMessenger)
+                .sendMessage(eq(1), any(TaskContinuityMessage.class));
     }
 }

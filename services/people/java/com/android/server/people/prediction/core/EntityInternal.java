@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -21,45 +21,45 @@ import android.annotation.Nullable;
 import android.app.people.Entity;
 import android.app.people.EntityId;
 import android.app.people.Feature;
-import android.util.Log;
 import android.util.SparseArray;
+
+import com.android.server.people.prediction.utils.ImmutableSparseArray;
+import com.android.server.people.prediction.utils.Logcat;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 
-/**
- * Represents an internal version of {@link android.app.people.Entity} to associate additional data
- * for processing.
- */
+/** Represents an internal version of {@link Entity} to associate additional data for processing. */
 public final class EntityInternal {
-    private static final String TAG = "EntityInternal";
-    private static final double TYPE_MISMATCH_LOG_SAMPLING_RATE = 0.01;
+    private static final Logcat LOG = new Logcat(EntityInternal.class);
 
-    // The core entity builder that is used to build the {@link android.app.people.Entity}.
+    private static final ImmutableSparseArray<Feature> EMPTY_FEATURES =
+            new ImmutableSparseArray<>(new SparseArray<>());
+
+    // The core entity builder that is used to build the {@link Entity}.
     @NonNull private final Entity.Builder mCore;
     // The map of features that are associated with the entity.
-    @NonNull private final SparseArray<Feature> mFeatures;
+    @NonNull private final ImmutableSparseArray<Feature> mFeatures;
 
     private EntityInternal(@NonNull Entity.Builder core, @NonNull SparseArray<Feature> features) {
         mCore = core;
-        mFeatures = features;
+        mFeatures = features.size() == 0 ? EMPTY_FEATURES : new ImmutableSparseArray<>(features);
     }
 
-    /**
-     * Gets the core entity builder that is used to build the {@link android.app.people.Entity}.
-     */
+    /** Gets the core entity builder that is used to build the {@link Entity}. */
     @NonNull
     public Entity.Builder getCore() {
         return mCore;
     }
 
     /**
-     * Gets the SparseArray of features that are associated with the entity. This map contains the
-     * feature key and the corresponding {@link Feature} instance.
+     * Gets all features that are associated with the entity, mapping from int feature key to the
+     * corresponding {@link Feature} instance.
      */
     @NonNull
-    public SparseArray<Feature> getFeatures() {
+    public ImmutableSparseArray<Feature> getFeatures() {
         return mFeatures;
     }
 
@@ -80,29 +80,26 @@ public final class EntityInternal {
             return true;
         }
         if (o != null && o instanceof EntityInternal other) {
-            return Objects.equals(mCore.getId(), other.mCore.getId())
-                    && mFeatures.contentEquals(other.mFeatures);
+            return Objects.equals(mCore.getId(), other.mCore.getId());
         }
         return false;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mCore.getId(), mFeatures.contentHashCode());
+        return mCore.getId().hashCode();
     }
 
     /** Builds instances of {@link EntityInternal}. */
     public static final class Builder {
-        @NonNull private Entity.Builder mCore;
-        @NonNull private final SparseArray<Feature> mFeatures = new SparseArray<>();
+        @NonNull private final Entity.Builder mCore;
+        @NonNull private final SparseArray<FeatureCollector> mFeatures = new SparseArray<>();
 
         public Builder(@NonNull EntityId id) {
             mCore = new Entity.Builder(id);
         }
 
-        /**
-         * Gets the core entity builder that is used to build the {@link android.app.people.Entity}.
-         */
+        /** Gets the core entity builder that is used to build the {@link Entity}. */
         @NonNull
         public Entity.Builder getCore() {
             return mCore;
@@ -114,58 +111,69 @@ public final class EntityInternal {
          * concatenated. Type mismatches are logged, and the existing feature is kept.
          */
         public Builder addOrMergeFeature(int key, @NonNull Feature feature) {
-            Feature existingFeature = mFeatures.get(key);
-            if (existingFeature == null) {
-                mFeatures.put(key, feature);
-                return this;
-            }
-
-            if (existingFeature.getKind() != feature.getKind()) {
-                if (ThreadLocalRandom.current().nextDouble() < TYPE_MISMATCH_LOG_SAMPLING_RATE) {
-                    Log.e(
-                            TAG,
-                            "Type mismatch for feature "
-                                    + key
-                                    + ". Existing kind: "
-                                    + existingFeature.getKind()
-                                    + ", New kind: "
-                                    + feature.getKind());
-                }
-                return this; // Keep existing feature on type mismatch.
-            }
-
-            mFeatures.put(key, mergeFeature(existingFeature.getKind(), existingFeature, feature));
+            mFeatures.compute(
+                    key,
+                    (__, existingFeatures) -> {
+                        if (existingFeatures == null) {
+                            List<Feature> features = new ArrayList<>();
+                            features.add(feature);
+                            return new FeatureCollector(feature.getKind(), features);
+                        }
+                        if (feature.getKind() != existingFeatures.kind()) {
+                            LOG.atError()
+                                    .sampled()
+                                    .log(
+                                            "Feature %d has kind %d but existing kind is %d",
+                                            key, feature.getKind(), existingFeatures.kind());
+                            return existingFeatures;
+                        }
+                        existingFeatures.features.add(feature);
+                        return existingFeatures;
+                    });
             return this;
         }
 
-        @NonNull
-        private static Feature mergeFeature(
-                @Feature.Kind int kind,
-                @NonNull Feature existingFeature,
-                @NonNull Feature feature) {
+        @Nullable
+        private static Feature mergeFeatures(
+                @Feature.Kind int kind, @NonNull List<Feature> features) {
+            if (features.isEmpty()) {
+                return null;
+            }
+            if (features.size() == 1) {
+                return features.getFirst();
+            }
             return switch (kind) {
-                case Feature.KIND_BOOLEAN -> Feature.booleanFeature(
-                        mergeLists(existingFeature.getBooleanValues(), feature.getBooleanValues()));
-                case Feature.KIND_LONG -> Feature.longFeature(
-                        mergeLists(existingFeature.getLongValues(), feature.getLongValues()));
-                case Feature.KIND_DOUBLE -> Feature.doubleFeature(
-                        mergeLists(existingFeature.getDoubleValues(), feature.getDoubleValues()));
-                case Feature.KIND_STRING -> Feature.stringFeature(
-                        mergeLists(existingFeature.getStringValues(), feature.getStringValues()));
-                case Feature.KIND_BYTES -> Feature.bytesFeature(
-                        mergeLists(existingFeature.getBytesValues(), feature.getBytesValues()));
+                case Feature.KIND_BOOLEAN ->
+                        Feature.booleanFeature(mergeLists(features, Feature::getBooleanValues));
+                case Feature.KIND_LONG ->
+                        Feature.longFeature(mergeLists(features, Feature::getLongValues));
+                case Feature.KIND_DOUBLE ->
+                        Feature.doubleFeature(mergeLists(features, Feature::getDoubleValues));
+                case Feature.KIND_STRING ->
+                        Feature.stringFeature(mergeLists(features, Feature::getStringValues));
+                case Feature.KIND_BYTES ->
+                        Feature.bytesFeature(mergeLists(features, Feature::getBytesValues));
                 default -> {
-                    Log.e(TAG, "Unknown feature kind: " + kind);
-                    yield existingFeature;
+                    LOG.atError().sampled().log("Unknown feature kind: %d", kind);
+                    yield null;
                 }
             };
         }
 
         @NonNull
-        private static <T> List<T> mergeLists(@NonNull List<T> list1, @NonNull List<T> list2) {
-            List<T> merged = new ArrayList<>(list1.size() + list2.size());
-            merged.addAll(list1);
-            merged.addAll(list2);
+        private static <T> List<T> mergeLists(
+                @NonNull List<Feature> features, @NonNull Function<Feature, List<T>> getValues) {
+            List<List<T>> valuesList = new ArrayList<>(features.size());
+            int totalSize = 0;
+            for (Feature feature : features) {
+                List<T> values = getValues.apply(feature);
+                valuesList.add(values);
+                totalSize += values.size();
+            }
+            List<T> merged = new ArrayList<>(totalSize);
+            for (List<T> values : valuesList) {
+                merged.addAll(values);
+            }
             return merged;
         }
 
@@ -178,7 +186,18 @@ public final class EntityInternal {
          */
         @NonNull
         public EntityInternal build() {
-            return new EntityInternal(mCore, mFeatures);
+            SparseArray<Feature> mergedFeatures = new SparseArray<>(mFeatures.size());
+            for (int i = 0; i < mFeatures.size(); i++) {
+                FeatureCollector collector = mFeatures.valueAt(i);
+                Feature mergedFeature = mergeFeatures(collector.kind, collector.features);
+                if (mergedFeature != null) {
+                    mergedFeatures.append(mFeatures.keyAt(i), mergedFeature);
+                }
+            }
+            return new EntityInternal(mCore, mergedFeatures);
         }
     }
+
+    private static record FeatureCollector(
+            @Feature.Kind int kind, @NonNull List<Feature> features) {}
 }

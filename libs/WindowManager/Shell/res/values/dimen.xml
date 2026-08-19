@@ -46,6 +46,14 @@
     <!-- The corner radius for PiP window. -->
     <dimen name="pip_corner_radius">16dp</dimen>
 
+    <!-- Picture-in-Picture overlay action custom dimensions -->
+    <dimen name="pip_overlay_action_size">48dp</dimen>
+    <dimen name="pip_overlay_action_padding_horiz">12dp</dimen>
+    <dimen name="pip_overlay_action_corner_radius">16dp</dimen>
+    <dimen name="pip_overlay_compact_width_threshold">284dp</dimen>
+    <dimen name="pip_overlay_action_visual_size">32dp</dimen>
+    <dimen name="pip_overlay_action_text_padding">8dp</dimen>
+
     <!-- The bottom margin of the PIP drag to dismiss info text shown when moving a PIP. -->
     <dimen name="pip_dismiss_text_bottom_margin">24dp</dimen>
 

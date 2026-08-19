@@ -27,7 +27,7 @@ import com.android.server.pm.permission.PermissionMigrationHelper
 
 /** This class migrate legacy permissions to unified permission subsystem */
 class PermissionMigration {
-    internal fun migrateSystemState(state: MutableAccessState) {
+    internal fun migratePermissionSystemState(state: MutableAccessState) {
         val legacyPermissionsManager =
             LocalServices.getService(PermissionMigrationHelper::class.java)!!
         if (!legacyPermissionsManager.hasLegacyPermission()) {
@@ -35,11 +35,11 @@ class PermissionMigration {
         }
 
         migratePermissions(
-            state.mutateSystemState().mutatePermissions(),
+            state.mutatePermissionSystemState().mutatePermissions(),
             legacyPermissionsManager.legacyPermissions,
         )
         migratePermissions(
-            state.mutateSystemState().mutatePermissionTrees(),
+            state.mutatePermissionSystemState().mutatePermissionTrees(),
             legacyPermissionsManager.legacyPermissionTrees,
             true,
         )
@@ -65,7 +65,7 @@ class PermissionMigration {
         }
     }
 
-    internal fun migrateUserState(state: MutableAccessState, userId: Int) {
+    internal fun migratePermissionUserState(state: MutableAccessState, userId: Int) {
         val permissionMigrationHelper =
             LocalServices.getService(PermissionMigrationHelper::class.java)!!
         if (!permissionMigrationHelper.hasLegacyPermissionState(userId)) {
@@ -76,7 +76,7 @@ class PermissionMigration {
             permissionMigrationHelper.getLegacyPermissionStates(userId)
         val version = PackageVersionMigration.getVersion(userId)
 
-        val userState = state.mutateUserState(userId)!!
+        val userState = state.mutatePermissionUserState(userId)!!
         val appIdPermissionFlags = userState.mutateAppIdPermissionFlags()
         legacyAppIdPermissionStates.forEach { (appId, legacyPermissionStates) ->
             val packageNames = state.externalState.appIdPackageNames[appId]
@@ -89,7 +89,7 @@ class PermissionMigration {
             appIdPermissionFlags[appId] = permissionFlags
             legacyPermissionStates.forEach forEachPermission@{
                 (permissionName, legacyPermissionState) ->
-                val permission = state.systemState.permissions[permissionName]
+                val permission = state.permissionSystemState.permissions[permissionName]
                 if (permission == null) {
                     Slog.w(
                         LOG_TAG,

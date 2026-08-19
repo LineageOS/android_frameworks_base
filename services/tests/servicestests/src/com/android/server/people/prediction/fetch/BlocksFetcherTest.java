@@ -35,19 +35,14 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.UserHandle;
 import android.provider.BlockedNumberContract.BlockedNumbers;
-import android.provider.BlockedNumberContract;
 import android.test.mock.MockContentProvider;
 import android.test.mock.MockContentResolver;
 import android.test.mock.MockContext;
+import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
-
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.mockito.MockitoAnnotations;
 
 import java.time.Instant;
 import java.util.Collections;
@@ -56,8 +51,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-
-import androidx.test.runner.AndroidJUnit4;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.MockitoAnnotations;
 
 @RunWith(AndroidJUnit4.class)
 public class BlocksFetcherTest {
@@ -185,7 +182,7 @@ public class BlocksFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
         assertEquals(2, entities.size());
 
@@ -214,7 +211,7 @@ public class BlocksFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
         assertEquals(1, entities.size());
 
@@ -241,7 +238,7 @@ public class BlocksFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -250,7 +247,7 @@ public class BlocksFetcherTest {
                 mBlocksFetcher.fetchSpecific(mRequestContext, Collections.emptySet());
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -260,7 +257,7 @@ public class BlocksFetcherTest {
         EntityStore.Builder builder = mBlocksFetcher.fetchAll(mRequestContext);
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -273,6 +270,6 @@ public class BlocksFetcherTest {
         EntityStore.Builder builder = mBlocksFetcher.fetchSpecific(mRequestContext, targets);
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 }

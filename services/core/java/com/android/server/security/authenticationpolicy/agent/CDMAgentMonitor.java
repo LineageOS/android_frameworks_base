@@ -392,7 +392,6 @@ public class CDMAgentMonitor {
 
     private boolean isCrossDeviceAgent(AssociationInfo association) {
         return (association != null)
-                && association.isRemoteAiAgentSupported()
                 && association.isTrusted()
                 && ArrayUtils.contains(association.getTrustTypes(),
                         CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION);

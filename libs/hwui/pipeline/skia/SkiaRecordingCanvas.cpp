@@ -216,7 +216,7 @@ void SkiaRecordingCanvas::drawVectorDrawable(VectorDrawableRoot* tree) {
 // Recording Canvas draw operations: Bitmaps
 // ----------------------------------------------------------------------------
 
-void SkiaRecordingCanvas::FilterForImage(SkPaint& paint) {
+void SkiaRecordingCanvas::FilterForImage(Paint& paint) {
     // kClear blend mode is drawn as kDstOut on HW for compatibility with Android O and
     // older.
     if (sApiLevel <= 27 && paint.asBlendMode() == SkBlendMode::kClear) {
@@ -268,7 +268,8 @@ void SkiaRecordingCanvas::drawBitmap(Bitmap& bitmap, float left, float top, cons
     applyLooper(
             paint,
             [&](const Paint& p) {
-                mRecorder.drawImage(DrawImagePayload(payload), left, top, p.sampling(), &p);
+                mRecorder.drawImage(DrawImagePayload(payload), left, top, p.sampling(),
+                                    &p.toSkPaint());
             },
             FilterForImage);
 
@@ -284,7 +285,7 @@ void SkiaRecordingCanvas::drawBitmap(Bitmap& bitmap, const SkMatrix& matrix, con
     applyLooper(
             paint,
             [&](const Paint& p) {
-                mRecorder.drawImage(DrawImagePayload(payload), 0, 0, p.sampling(), &p);
+                mRecorder.drawImage(DrawImagePayload(payload), 0, 0, p.sampling(), &p.toSkPaint());
             },
             FilterForImage);
 
@@ -303,7 +304,7 @@ void SkiaRecordingCanvas::drawBitmap(Bitmap& bitmap, float srcLeft, float srcTop
             paint,
             [&](const Paint& p) {
                 mRecorder.drawImageRect(DrawImagePayload(payload), srcRect, dstRect, p.sampling(),
-                                        &p, SkCanvas::kFast_SrcRectConstraint);
+                                        &p.toSkPaint(), SkCanvas::kFast_SrcRectConstraint);
             },
             FilterForImage);
 
@@ -342,8 +343,9 @@ void SkiaRecordingCanvas::drawNinePatch(Bitmap& bitmap, const Res_png_9patch& ch
 
     applyLooper(
             paint,
-            [&](const SkPaint& p) {
-                mRecorder.drawImageLattice(DrawImagePayload(payload), lattice, dst, filter, &p);
+            [&](const Paint& p) {
+                mRecorder.drawImageLattice(DrawImagePayload(payload), lattice, dst, filter,
+                                           &p.toSkPaint());
             },
             FilterForImage);
 
@@ -359,7 +361,7 @@ std::chrono::milliseconds SkiaRecordingCanvas::drawAnimatedImage(
 
 void SkiaRecordingCanvas::drawMesh(const Mesh& mesh, sk_sp<SkBlender> blender, const Paint& paint) {
     mDisplayList->mMeshBufferData.push_back(mesh.refBufferData());
-    mRecorder.drawMesh(mesh, blender, paint);
+    mRecorder.drawMesh(mesh, blender, paint.toSkPaint());
 }
 
 }  // namespace skiapipeline

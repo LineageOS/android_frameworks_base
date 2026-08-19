@@ -210,13 +210,7 @@ internal constructor(
                 val savedScreenshot =
                     ScreenshotSavedResult(result.uri, screenshot.userHandle, result.timestamp)
                 actionsController.setCompletedScreenshot(requestId, savedScreenshot)
-                if (enableScreenshotListener()) {
-                    screenshotListenerManager.onScreenshotSaved(
-                        result.uri,
-                        screenshot.userHandle,
-                        packageName
-                    )
-                }
+                notifyScreenshotListener(result.uri, screenshot.userHandle, packageName)
             }
         }
 
@@ -483,6 +477,7 @@ internal constructor(
                     Toast.makeText(context, R.string.screenshot_saved_title, Toast.LENGTH_SHORT)
                         .show()
                 }
+                notifyScreenshotListener(result.uri, screenshot.userHandle, packageName)
             }
         }
     }
@@ -615,6 +610,14 @@ internal constructor(
             display.getRealMetrics(displayMetrics)
             return Rect(0, 0, displayMetrics.widthPixels, displayMetrics.heightPixels)
         }
+
+    private fun notifyScreenshotListener(uri: Uri, userHandle: UserHandle, packageName: String) {
+        if (!enableScreenshotListener()) {
+            return
+        }
+
+        screenshotListenerManager.onScreenshotSaved(uri, userHandle, packageName)
+    }
 
     /** Injectable factory to create screenshot controller instances for a specific display. */
     @AssistedFactory

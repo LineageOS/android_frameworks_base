@@ -22,6 +22,7 @@ import android.app.people.EntityId;
 import android.app.people.flags.Flags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.ArraySet;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -55,7 +56,8 @@ public final class EntityClusterTest {
         AnnotatedEntityId member4 = new AnnotatedEntityId(phoneId, Provenance.INFERRED);
 
         EntityCluster cluster =
-                new EntityCluster(source, Set.of(member1, member2, member3, member4));
+                new EntityCluster(
+                        source, new ArraySet<>(Set.of(member1, member2, member3, member4)));
 
         assertThat(cluster.source).isEqualTo(source);
         assertThat(cluster.membersByType.size()).isEqualTo(3);
@@ -71,9 +73,9 @@ public final class EntityClusterTest {
         EntityId source3 = EntityId.contactId(3L);
         AnnotatedEntityId member1 = new AnnotatedEntityId(EntityId.name("name"), Provenance.NATIVE);
 
-        EntityCluster cluster1 = new EntityCluster(source1, Collections.emptySet());
-        EntityCluster cluster2 = new EntityCluster(source2, Set.of(member1));
-        EntityCluster cluster3 = new EntityCluster(source3, Collections.emptySet());
+        EntityCluster cluster1 = new EntityCluster(source1, new ArraySet<>());
+        EntityCluster cluster2 = new EntityCluster(source2, new ArraySet<>(Set.of(member1)));
+        EntityCluster cluster3 = new EntityCluster(source3, new ArraySet<>());
 
         assertThat(cluster1).isEqualTo(cluster2);
         assertThat(cluster1).isNotEqualTo(cluster3);

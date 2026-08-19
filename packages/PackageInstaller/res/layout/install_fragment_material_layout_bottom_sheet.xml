@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  Copyright (C) 2025 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+  -->
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="32dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="12dp"
+        android:background="?android:attr/colorForeground"
+        android:alpha="0.2" />
+
+    <TextView
+        android:id="@+id/install_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="16dp"
+        android:gravity="center"
+        android:textAlignment="center"
+        android:textColor="?attr/colorOnSurface"
+        style="?attr/textAppearanceInstallerTitle" />
+
+    <ScrollView
+        android:id="@+id/custom_view_panel"
+        android:layout_height="0dp"
+        android:layout_width="match_parent"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:scrollbarDefaultDelayBeforeFade="2000"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="@dimen/alert_dialog_inner_padding">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="top">
+
+            <!-- Card: Unified App, Features, and Store Information Card Container -->
+            <LinearLayout
+                android:id="@+id/single_card_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bottom_sheet_card_background"
+                android:clipToOutline="true">
+
+                <!-- Part 1: App Information -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingBottom="16dp"
+                    android:paddingTop="4dp">
+                    <include layout="@layout/app_snippet_layout" />
+                    <include layout="@layout/app_snippet_layout_with_dev_name" />
+                </LinearLayout>
+
+
+                <!-- Divider 1 -->
+                <View
+                    android:id="@+id/divider_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="?attr/colorSurfaceContainerLow"
+                    android:visibility="gone" />
+
+                <!-- Part 2: Registered App Store Info List -->
+                <LinearLayout
+                    android:id="@+id/registered_app_store_features_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:visibility="gone">
+
+                    <!-- Item 1: Registered -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="0dp">
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_storefront"
+                            android:tint="?attr/colorOnSurfaceVariant" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:text="@string/registered_app_store_registered"
+                            style="?attr/textAppearanceInstallerCustomMessage" />
+                    </LinearLayout>
+
+                    <!-- Item 2: Install & Manage -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="20dp">
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_apps"
+                            android:tint="?attr/colorOnSurfaceVariant" />
+                        <TextView
+                            android:id="@+id/registered_app_store_perm_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:text="@string/registered_app_store_perm_install_manage"
+                            style="?attr/textAppearanceInstallerCustomMessage" />
+                    </LinearLayout>
+
+                    <!-- Item 3: Reviews & Updates -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="20dp">
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:src="@drawable/ic_info_outline"
+                            android:tint="?attr/colorOnSurfaceVariant" />
+                        <TextView
+                            android:id="@+id/registered_app_store_reviews_text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:text="@string/registered_app_store_reviews_managed"
+                            style="?attr/textAppearanceInstallerCustomMessage" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Divider 2 -->
+                <View
+                    android:id="@+id/divider_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="?attr/colorSurfaceContainerLow"
+                    android:visibility="gone" />
+
+                <!-- Part 3: Links section inside main card -->
+                <LinearLayout
+                    android:id="@+id/store_information_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/learn_more_link"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        style="?attr/textAppearanceInstallerCustomMessage" />
+
+                    <TextView
+                        android:id="@+id/see_store_terms_link"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/see_store_terms_policies_support"
+                        style="?attr/textAppearanceInstallerCustomMessage" />
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/indeterminate_progress_bar"
+                android:indeterminate="true"
+                android:layout_marginTop="@dimen/dialog_inter_element_margin"
+                android:paddingVertical="@dimen/indeterminate_progress_bar_padding"
+                android:visibility="gone"
+                style="@style/PackageInstaller.ProgressBarStyle.Linear"/>
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/progress_bar"
+                android:layout_marginTop="@dimen/progress_bar_margin_top"
+                android:max="100"
+                android:paddingVertical="4dp"
+                android:visibility="gone"
+                style="@style/PackageInstaller.ProgressBarStyle.Linear"/>
+
+            <TextView
+                style="?attr/textAppearanceInstallerCustomMessage"
+                android:id="@+id/custom_message"
+                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_marginTop="@dimen/dialog_inter_element_margin"
+                android:visibility="gone" />
+
+
+
+            <LinearLayout
+                android:id="@+id/more_details_clickable_layout"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/button_min_height"
+                android:paddingTop="@dimen/alert_dialog_inner_padding"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:text="@string/more_details"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:selectable="false"
+                    android:gravity="center_vertical"
+                    style="?attr/textAppearanceInstallerCustomMessage"/>
+
+                <ImageView
+                    android:src="@drawable/ic_keyboard_arrow_down"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:gravity="center_vertical"
+                    android:selectable="false" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/more_details_expanded_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/alert_dialog_inner_padding"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/more_details_expanded_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start"
+                    android:text="@string/more_details_expanded_install_summary"
+                    style="?attr/textAppearanceInstallerCustomMessage"/>
+
+                <TextView
+                    android:id="@+id/install_without_verifying_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:minHeight="@dimen/button_min_height"
+                    android:paddingTop="8dp"
+                    android:gravity="start|center_vertical"
+                    android:text="@string/install_without_verifying"
+                    android:textColor="@color/primaryColor"
+                    style="?attr/textAppearanceInstallerCustomMessage"/>
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/button_panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="16dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/button_positive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/button_install" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/button_negative"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/button_cancel" />
+
+    </LinearLayout>
+
+</LinearLayout>

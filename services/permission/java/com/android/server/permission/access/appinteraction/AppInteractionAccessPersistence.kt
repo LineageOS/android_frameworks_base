@@ -23,9 +23,9 @@ import android.util.Slog
 import com.android.modules.utils.BinaryXmlPullParser
 import com.android.modules.utils.BinaryXmlSerializer
 import com.android.server.permission.access.AccessState
-import com.android.server.permission.access.AppIdAppInteractionAccessFlags
+import com.android.server.permission.access.AppInteractionAppIdAccessFlags
 import com.android.server.permission.access.MutableAccessState
-import com.android.server.permission.access.MutableAppIdAppInteractionAccessFlags
+import com.android.server.permission.access.MutableAppInteractionAppIdAccessFlags
 import com.android.server.permission.access.WriteMode
 import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.util.attributeInt
@@ -37,20 +37,17 @@ import com.android.server.permission.access.util.tagName
 class AppInteractionAccessPersistence {
     fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
         when (tagName) {
-            TAG_APP_ID_APP_INTERACTION_ACCESSES -> parseAppIdAppInteractionAccesses(state, userId)
+            TAG_APP_ID_ACCESSES -> parseAppIdAccesses(state, userId)
             else -> {}
         }
     }
 
-    private fun BinaryXmlPullParser.parseAppIdAppInteractionAccesses(
-        state: MutableAccessState,
-        userId: Int,
-    ) {
-        val userState = state.mutateUserState(userId, WriteMode.NONE)!!
-        val appIdAppInteractionAccessFlags = userState.mutateAppIdAppInteractionAccessFlags()
+    private fun BinaryXmlPullParser.parseAppIdAccesses(state: MutableAccessState, userId: Int) {
+        val userState = state.mutateAppInteractionUserState(userId, WriteMode.NONE)!!
+        val appIdAccessFlags = userState.mutateAppIdAccessFlags()
         forEachTag {
             when (tagName) {
-                TAG_APP_ID -> parseAppId(appIdAppInteractionAccessFlags)
+                TAG_APP_ID -> parseAppId(appIdAccessFlags)
                 else ->
                     Slog.w(
                         LOG_TAG,
@@ -58,18 +55,18 @@ class AppInteractionAccessPersistence {
                     )
             }
         }
-        appIdAppInteractionAccessFlags.forEachReversedIndexed { appIdIndex, appId, _ ->
+        appIdAccessFlags.forEachReversedIndexed { appIdIndex, appId, _ ->
             if (appId !in state.externalState.appIdPackageNames) {
                 Slog.w(
                     LOG_TAG,
                     "Dropping unknown app ID $appId when parsing app interaction access state",
                 )
-                appIdAppInteractionAccessFlags.removeAt(appIdIndex)
+                appIdAccessFlags.removeAt(appIdIndex)
                 userState.requestWriteMode(WriteMode.ASYNCHRONOUS)
                 return@forEachReversedIndexed
             }
             // check for invalid UIDs in the app's flags
-            val appInteractionAccessFlags = appIdAppInteractionAccessFlags.mutateAt(appIdIndex)
+            val appInteractionAccessFlags = appIdAccessFlags.mutateAt(appIdIndex)
             appInteractionAccessFlags.forEachReversedIndexed { targetUidIndex, targetUid, _ ->
                 if (
                     UserHandle.getUserId(targetUid) !in state.externalState.userIds ||
@@ -85,21 +82,21 @@ class AppInteractionAccessPersistence {
                 }
             }
             if (appInteractionAccessFlags.isEmpty()) {
-                appIdAppInteractionAccessFlags.removeAt(appIdIndex)
+                appIdAccessFlags.removeAt(appIdIndex)
                 userState.requestWriteMode(WriteMode.ASYNCHRONOUS)
             }
         }
     }
 
     private fun BinaryXmlPullParser.parseAppId(
-        appIdAppInteractionAccessFlags: MutableAppIdAppInteractionAccessFlags
+        appIdAccessFlags: MutableAppInteractionAppIdAccessFlags
     ) {
         val appId = getAttributeIntOrThrow(ATTR_ID)
         val appInteractionAccessFlags = MutableIntIntMap()
-        appIdAppInteractionAccessFlags.put(appId, appInteractionAccessFlags)
+        appIdAccessFlags.put(appId, appInteractionAccessFlags)
         forEachTag {
             when (tagName) {
-                TAG_APP_INTERACTION_ACCESS -> parseAppInteractionAccess(appInteractionAccessFlags)
+                TAG_ACCESS -> parseAccess(appInteractionAccessFlags)
                 else ->
                     Slog.w(
                         LOG_TAG,
@@ -109,25 +106,21 @@ class AppInteractionAccessPersistence {
         }
     }
 
-    private fun BinaryXmlPullParser.parseAppInteractionAccess(
-        appInteractionAccessFlags: MutableIntIntMap
-    ) {
+    private fun BinaryXmlPullParser.parseAccess(appInteractionAccessFlags: MutableIntIntMap) {
         val targetUid = getAttributeIntOrThrow(ATTR_TARGET_UID)
         val flags = getAttributeIntOrThrow(ATTR_FLAGS)
         appInteractionAccessFlags[targetUid] = flags
     }
 
     fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
-        serializeAppIdAppInteractionAccesses(
-            state.userStates[userId]!!.appIdAppInteractionAccessFlags
-        )
+        serializeAppIdAccesses(state.appInteractionUserStates[userId]!!.appIdAccessFlags)
     }
 
-    private fun BinaryXmlSerializer.serializeAppIdAppInteractionAccesses(
-        appIdAppInteractionAccessFlags: AppIdAppInteractionAccessFlags
+    private fun BinaryXmlSerializer.serializeAppIdAccesses(
+        appIdAccessFlags: AppInteractionAppIdAccessFlags
     ) {
-        tag(TAG_APP_ID_APP_INTERACTION_ACCESSES) {
-            appIdAppInteractionAccessFlags.forEachIndexed { _, appId, appInteractionAccessFlags ->
+        tag(TAG_APP_ID_ACCESSES) {
+            appIdAccessFlags.forEachIndexed { _, appId, appInteractionAccessFlags ->
                 serializeAppId(appId, appInteractionAccessFlags)
             }
         }
@@ -136,14 +129,12 @@ class AppInteractionAccessPersistence {
     private fun BinaryXmlSerializer.serializeAppId(appId: Int, accessFlags: IntIntMap) {
         tag(TAG_APP_ID) {
             attributeInt(ATTR_ID, appId)
-            accessFlags.forEachIndexed { _, targetUid, flags ->
-                serializeAppIdAppInteractionAccess(targetUid, flags)
-            }
+            accessFlags.forEachIndexed { _, targetUid, flags -> serializeAccess(targetUid, flags) }
         }
     }
 
-    private fun BinaryXmlSerializer.serializeAppIdAppInteractionAccess(targetUid: Int, flags: Int) {
-        tag(TAG_APP_INTERACTION_ACCESS) {
+    private fun BinaryXmlSerializer.serializeAccess(targetUid: Int, flags: Int) {
+        tag(TAG_ACCESS) {
             attributeInt(ATTR_TARGET_UID, targetUid)
             attributeInt(ATTR_FLAGS, flags)
         }
@@ -152,9 +143,9 @@ class AppInteractionAccessPersistence {
     companion object {
         private val LOG_TAG = AppInteractionAccessPersistence::class.java.simpleName
 
+        private const val TAG_ACCESS = "access"
+        private const val TAG_APP_ID_ACCESSES = "app-id-accesses"
         private const val TAG_APP_ID = "app-id"
-        private const val TAG_APP_ID_APP_INTERACTION_ACCESSES = "app-id-app-interaction-accesses"
-        private const val TAG_APP_INTERACTION_ACCESS = "app-interaction-access"
 
         private const val ATTR_ID = "id"
         private const val ATTR_FLAGS = "flags"

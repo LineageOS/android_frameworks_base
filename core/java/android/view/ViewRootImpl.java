@@ -265,6 +265,7 @@ import android.view.autofill.AutofillManager;
 import android.view.contentcapture.ContentCaptureManager;
 import android.view.contentcapture.ContentCaptureNodeProperties;
 import android.view.contentcapture.ContentCaptureSession;
+import android.view.gesture.GestureIntent;
 import android.view.input.InputEventCompatHandler;
 import android.view.inputmethod.ImeTracker;
 import android.view.inputmethod.InputMethodManager;
@@ -12983,6 +12984,18 @@ public final class ViewRootImpl implements ViewParent,
      */
     public boolean dispatchUnhandledKeyEvent(KeyEvent event) {
         return mUnhandledKeyManager.dispatch(mView, event);
+    }
+
+    /**
+     * Dispatches a gesture intent event down through the window's view hierarchy.
+     * @param event The gesture intent event.
+     * @return {@code true} if the event was handled/consumed by a view in the hierarchy.
+     */
+    public boolean dispatchGestureIntentEvent(@NonNull GestureIntent event) {
+        if (mView != null) {
+            return mView.dispatchGestureIntentEvent(event);
+        }
+        return false;
     }
 
     class TakenSurfaceHolder extends BaseSurfaceHolder {

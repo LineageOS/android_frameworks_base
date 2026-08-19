@@ -6335,7 +6335,7 @@ class DesktopTasksController(
                     removingLastTaskId = if (isLastTask) taskInfo.taskId else null,
                     shouldEndUpAtHome =
                         // If the last task is moved from the display, it should go to home.
-                        destinationDisplayId != taskInfo.displayId,
+                        destinationDisplayId != sourceDisplayId,
                     exitReason = exitReason,
                     // Keep desk behind the fullscreen task to maintain Back target.
                     skipReorder =

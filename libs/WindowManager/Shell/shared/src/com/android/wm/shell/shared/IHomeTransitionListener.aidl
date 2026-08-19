@@ -30,9 +30,10 @@ oneway interface IHomeTransitionListener {
      * Called when a transition changes the visibility of the home activity on the default display.
      * @param behindDesktop Whether home is visible, but behind desktop windows. It will false if
      *                      home is not visible, even if device is in desktop mode.
+     * @param skipHomeRevealAnimation Whether Launcher should skip running home reveal animation.
      */
     void onHomeVisibilityChanged(in boolean isVisible, in boolean keyguardGoingAwayOrWaking,
-                                 in boolean behindDesktop);
+                                 in boolean behindDesktop, in boolean skipHomeRevealAnimation);
 
     /**
      * Called when the insets at display-level change.

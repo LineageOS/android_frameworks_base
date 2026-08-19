@@ -21,6 +21,7 @@ import android.os.RemoteException
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.policy.IKeyguardStateCallback
 import com.android.systemui.CoreStartable
+import com.android.systemui.Flags.keyguardStateCallbackStartableRefactor
 import com.android.systemui.bouncer.domain.interactor.SimBouncerInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -41,6 +42,7 @@ import kotlinx.coroutines.withContext
  * This borrows heavily from [KeyguardStateCallbackStartable], which requires Flexiglass. This class
  * can be removed after Flexiglass launches.
  */
+@Deprecated("No longer used when FLAG_KEYGUARD_STATE_CALLBACK_STARTABLE_REFACTOR is enabled")
 @SysUISingleton
 class KeyguardStateCallbackInteractor
 @Inject
@@ -57,7 +59,7 @@ constructor(
     private val callbacks = mutableListOf<IKeyguardStateCallback>()
 
     override fun start() {
-        if (!SceneContainerFlag.isEnabled) {
+        if (!SceneContainerFlag.isEnabled || keyguardStateCallbackStartableRefactor()) {
             return
         }
 

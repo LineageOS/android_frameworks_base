@@ -413,7 +413,6 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
-
 flag {
     name: "async_process_start_observer"
     namespace: "backstage_power"
@@ -424,3 +423,9 @@ flag {
     }
 }
 
+flag {
+    name: "align_process_freeze_execution"
+    namespace: "backstage_power"
+    description: "Gate aligning process freeze debounce and temporary unfreeze capability evaluation in ProcessStateController."
+    bug: "404848037"
+}

@@ -414,6 +414,8 @@ public class TrustTokenManagerService extends SystemService {
                             return new TrustTokenVerificationResult.Builder()
                                     .setResultCode(SUCCESS)
                                     .setAttestationLevel(policyToAttestationLevel(policy))
+                                    .setCallingPackageName(parsedToken.getCallingPackageName())
+                                    .setIsCallingPackageSystem(parsedToken.isCallingPackageSystem())
                                     .build();
                         } else {
                             logger.setOutcome(

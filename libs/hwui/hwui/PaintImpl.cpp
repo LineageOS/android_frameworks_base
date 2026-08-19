@@ -20,7 +20,7 @@
 namespace android {
 
 Paint::Paint()
-        : SkPaint()
+        : mSkPaint()
         , mLetterSpacing(0)
         , mWordSpacing(0)
         , mFontFeatureSettings()
@@ -33,7 +33,7 @@ Paint::Paint()
 }
 
 Paint::Paint(const Paint& paint)
-        : SkPaint(paint)
+        : mSkPaint(paint.mSkPaint)
         , mFont(paint.mFont)
         , mLooper(paint.mLooper)
         , mLetterSpacing(paint.mLetterSpacing)
@@ -55,7 +55,7 @@ Paint::Paint(const Paint& paint)
 Paint::~Paint() {}
 
 Paint& Paint::operator=(const Paint& other) {
-    SkPaint::operator=(other);
+    mSkPaint = other.mSkPaint;
     mFont = other.mFont;
     mLooper = other.mLooper;
     mLetterSpacing = other.mLetterSpacing;
@@ -77,7 +77,7 @@ Paint& Paint::operator=(const Paint& other) {
 }
 
 bool operator==(const Paint& a, const Paint& b) {
-    return static_cast<const SkPaint&>(a) == static_cast<const SkPaint&>(b) && a.mFont == b.mFont &&
+    return a.mSkPaint == b.mSkPaint && a.mFont == b.mFont &&
            a.mLooper == b.mLooper && a.mLetterSpacing == b.mLetterSpacing &&
            a.mWordSpacing == b.mWordSpacing && a.mFontFeatureSettings == b.mFontFeatureSettings &&
            a.mFontVariationOverride == b.mFontVariationOverride &&
@@ -90,7 +90,7 @@ bool operator==(const Paint& a, const Paint& b) {
 }
 
 void Paint::reset() {
-    SkPaint::reset();
+    mSkPaint.reset();
 
     mFont = SkFont();
     mFont.setEdging(SkFont::Edging::kAlias);
@@ -112,7 +112,7 @@ void Paint::setAntiAlias(bool aa) {
     // Java does not support/understand subpixel(lcd) antialiasing
     SkASSERT(mFont.getEdging() != SkFont::Edging::kSubpixelAntiAlias);
     // JavaPaint antialiasing affects both the SkPaint and SkFont settings.
-    SkPaint::setAntiAlias(aa);
+    mSkPaint.setAntiAlias(aa);
     mFont.setEdging(aa ? SkFont::Edging::kAntiAlias : SkFont::Edging::kAlias);
 }
 
@@ -190,7 +190,7 @@ void Paint::SetSkPaintJavaFlags(SkPaint* paint, uint32_t flags) {
 }
 
 uint32_t Paint::getJavaFlags() const {
-    uint32_t flags = paintToLegacyFlags(*this) | fontToLegacyFlags(mFont);
+    uint32_t flags = paintToLegacyFlags(mSkPaint) | fontToLegacyFlags(mFont);
     flags |= -(int)mStrikeThru   & sStrikeThruFlag;
     flags |= -(int)mUnderline    & sUnderlineFlag;
     flags |= -(int)mDevKern      & sDevKernFlag;
@@ -206,7 +206,7 @@ uint32_t Paint::getJavaFlags() const {
 }
 
 void Paint::setJavaFlags(uint32_t flags) {
-    applyLegacyFlagsToPaint(flags, this);
+    applyLegacyFlagsToPaint(flags, &mSkPaint);
     applyLegacyFlagsToFont(flags, &mFont);
     mStrikeThru   = (flags & sStrikeThruFlag) != 0;
     mUnderline    = (flags & sUnderlineFlag) != 0;

@@ -433,6 +433,23 @@ public class ModeRequestManagerTest {
     }
 
     @Test
+    public void testGetRollbackData_NullDisplay_UsesNullMode() {
+        int displayId = 1;
+        SparseArray<LogicalDisplay> displays = new SparseArray<>();
+        mManager.onUserPreferredModesRequestedLocked(
+                new ModeRequestManager.UserPreferredModeRequest[]{
+                        new ModeRequestManager.UserPreferredModeRequest(displayId, null, true)},
+                displays);
+        mManager.updateStatus(displayId, RequestStatus.WAITING_FOR_DEVICE_INFO);
+        mManager.updateStatus(displayId, RequestStatus.DEVICE_INFO_CREATED);
+
+        ModeRequestManager.UserPreferredModeRequest[] rollback = mManager.getRollbackData();
+        assertThat(rollback.length).isEqualTo(1);
+        assertThat(rollback[0].mDisplayId).isEqualTo(displayId);
+        assertThat(rollback[0].mMode).isNull();
+    }
+
+    @Test
     public void testTimeoutTriggered() {
         int displayId = 1;
 

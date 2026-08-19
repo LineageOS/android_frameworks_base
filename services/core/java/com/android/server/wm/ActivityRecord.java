@@ -7199,18 +7199,19 @@ final class ActivityRecord extends WindowToken {
     }
 
     void setTaskDescription(TaskDescription _taskDescription) {
-        Bitmap icon;
-        if (_taskDescription.getIconFilename() == null &&
-                (icon = _taskDescription.getIcon()) != null) {
+        final Bitmap icon = _taskDescription.getIcon();
+        if (icon != null) {
             final String iconFilename = createImageFilename(createTime, task.mTaskId);
             final File iconFile = new File(TaskPersister.getUserImagesDir(task.mUserId),
                     iconFilename);
             final String iconFilePath = iconFile.getAbsolutePath();
             mAtmService.getRecentTasks().saveImage(icon, iconFilePath);
             _taskDescription.setIconFilename(iconFilePath);
+        } else {
+            _taskDescription.setIconFilename(null);
         }
         taskDescription = _taskDescription;
-        getTask().updateTaskDescription();
+        task.updateTaskDescription();
     }
 
     void setLocusId(LocusId locusId) {

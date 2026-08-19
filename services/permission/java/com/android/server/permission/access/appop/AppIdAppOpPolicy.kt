@@ -43,11 +43,11 @@ class AppIdAppOpPolicy : BaseAppOpPolicy(AppIdAppOpPersistence()) {
     }
 
     override fun MutateStateScope.onAppIdRemoved(appId: Int) {
-        newState.userStates.forEachIndexed { userStateIndex, _, userState ->
+        newState.permissionUserStates.forEachIndexed { userStateIndex, _, userState ->
             val appIdIndex = userState.appIdAppOpModes.indexOfKey(appId)
             if (appIdIndex >= 0) {
                 newState
-                    .mutateUserStateAt(userStateIndex)
+                    .mutatePermissionUserStateAt(userStateIndex)
                     .mutateAppIdAppOpModes()
                     .removeAt(appIdIndex)
                 // Skip notifying the change listeners since the app ID no longer exists.
@@ -56,10 +56,10 @@ class AppIdAppOpPolicy : BaseAppOpPolicy(AppIdAppOpPersistence()) {
     }
 
     fun GetStateScope.getAppOpModes(appId: Int, userId: Int): IndexedMap<String, Int>? =
-        state.userStates[userId]?.appIdAppOpModes?.get(appId)
+        state.permissionUserStates[userId]?.appIdAppOpModes?.get(appId)
 
     fun GetStateScope.getUidsWithOpMode(op: String, mode: Int, userId: Int): List<Int> {
-        val userState = state.userStates[userId] ?: return emptyList()
+        val userState = state.permissionUserStates[userId] ?: return emptyList()
         val uids = mutableListOf<Int>()
         userState.appIdAppOpModes.forEachIndexed { _, appId, modes ->
             if (modes[op] == mode) {
@@ -70,21 +70,24 @@ class AppIdAppOpPolicy : BaseAppOpPolicy(AppIdAppOpPersistence()) {
     }
 
     fun MutateStateScope.removeAppOpModes(appId: Int, userId: Int): Boolean {
-        val userStateIndex = newState.userStates.indexOfKey(userId)
+        val userStateIndex = newState.permissionUserStates.indexOfKey(userId)
         if (userStateIndex < 0) {
             return false
         }
         val appIdIndex =
-            newState.userStates.valueAt(userStateIndex).appIdAppOpModes.indexOfKey(appId)
+            newState.permissionUserStates.valueAt(userStateIndex).appIdAppOpModes.indexOfKey(appId)
         if (appIdIndex < 0) {
             return false
         }
-        newState.mutateUserStateAt(userStateIndex).mutateAppIdAppOpModes().removeAt(appIdIndex)
+        newState
+            .mutatePermissionUserStateAt(userStateIndex)
+            .mutateAppIdAppOpModes()
+            .removeAt(appIdIndex)
         return true
     }
 
     fun GetStateScope.getAppOpMode(appId: Int, userId: Int, appOpName: String): Int =
-        state.userStates[userId]
+        state.permissionUserStates[userId]
             ?.appIdAppOpModes
             ?.get(appId)
             .getWithDefault(appOpName, AppOpsManager.opToDefaultMode(appOpName))
@@ -95,19 +98,19 @@ class AppIdAppOpPolicy : BaseAppOpPolicy(AppIdAppOpPersistence()) {
         appOpName: String,
         mode: Int,
     ): Boolean {
-        if (userId !in newState.userStates) {
+        if (userId !in newState.permissionUserStates) {
             Slog.e(LOG_TAG, "Unable to set app op mode for missing user $userId")
             return false
         }
         val defaultMode = AppOpsManager.opToDefaultMode(appOpName)
         val oldMode =
-            newState.userStates[userId]!!
+            newState.permissionUserStates[userId]!!
                 .appIdAppOpModes[appId]
                 .getWithDefault(appOpName, defaultMode)
         if (oldMode == mode) {
             return false
         }
-        val appIdAppOpModes = newState.mutateUserState(userId)!!.mutateAppIdAppOpModes()
+        val appIdAppOpModes = newState.mutatePermissionUserState(userId)!!.mutateAppIdAppOpModes()
         val appOpModes = appIdAppOpModes.mutateOrPut(appId) { MutableIndexedMap() }
         appOpModes.putWithDefault(appOpName, mode, defaultMode)
         if (appOpModes.isEmpty()) {
@@ -131,11 +134,11 @@ class AppIdAppOpPolicy : BaseAppOpPolicy(AppIdAppOpPersistence()) {
         }
     }
 
-    override fun migrateUserState(state: MutableAccessState, userId: Int) {
+    override fun migratePermissionUserState(state: MutableAccessState, userId: Int) {
         with(migration) { migrateUserState(state, userId) }
     }
 
-    override fun MutateStateScope.upgradePackageState(
+    override fun MutateStateScope.upgradePermissionPackageState(
         packageState: PackageState,
         userId: Int,
         version: Int,

@@ -37,6 +37,7 @@ import android.view.InsetsState;
 import android.view.MotionEvent;
 import android.view.SurfaceControl;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewRootImpl;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
@@ -374,6 +375,13 @@ public class PhonePipMenuController implements PipMenuController,
     @Override
     public void updateMenuBounds(Rect destinationBounds) {
         if (mPipMenuView == null || destinationBounds == null) return;
+        // Avoid unnecessary updateViewLayout call if bounds stays the same.
+        ViewGroup.LayoutParams lp = mPipMenuView.getLayoutParams();
+        if (lp != null
+                && lp.width == destinationBounds.width()
+                && lp.height == destinationBounds.height()) {
+            return;
+        }
         mSystemWindows.updateViewLayout(mPipMenuView,
                 getPipMenuLayoutParams(mContext, MENU_WINDOW_TITLE, destinationBounds.width(),
                         destinationBounds.height()));
@@ -623,14 +631,14 @@ public class PhonePipMenuController implements PipMenuController,
             mPipOverlayMenuView.setOverlayActions(overlayActions, primaryOverlayAction);
         }
         if (mPipMenuView != null) {
-            mPipMenuView.onOverlayActionsChanged(mPipOverlayMenuView != null
-                    && mPipOverlayMenuView.hasOverlayActions());
-            if (mPipOverlayMenuView != null && mPipOverlayMenuView.hasOverlayActions()) {
+            final boolean hasOverlayActions = hasOverlayActions();
+            mPipMenuView.onOverlayActionsChanged(hasOverlayActions);
+            if (hasOverlayActions) {
                 updateMenuBounds(mPipBoundsState.getBounds());
             }
             View settingsButton = mPipMenuView.findViewById(R.id.settings);
             if (settingsButton != null) {
-                if (mPipOverlayMenuView != null && mPipOverlayMenuView.hasOverlayActions()) {
+                if (hasOverlayActions) {
                     settingsButton.setVisibility(View.GONE);
                 } else {
                     settingsButton.setVisibility(View.VISIBLE);
@@ -642,10 +650,17 @@ public class PhonePipMenuController implements PipMenuController,
     /**
      * @return whether the overlay actions are present and active.
      */
-    public boolean hasOverlayActions() {
+    boolean hasOverlayActions() {
         return android.app.Flags.enablePipOverlayActions()
                 && mPipOverlayMenuView != null
                 && mPipOverlayMenuView.hasOverlayActions();
+    }
+
+    /** Hides the overlay menu instantly. */
+    void hideOverlayMenu() {
+        if (hasOverlayActions() && mPipOverlayMenuView != null) {
+            mPipOverlayMenuView.setVisibility(View.GONE);
+        }
     }
 
     void onPipExpand() {
@@ -688,7 +703,7 @@ public class PhonePipMenuController implements PipMenuController,
      * Returns whether the set of actions are valid.
      */
     private static boolean isValidActions(List<?> actions) {
-        return actions != null && actions.size() > 0;
+        return actions != null && !actions.isEmpty();
     }
 
     /**
@@ -772,34 +787,57 @@ public class PhonePipMenuController implements PipMenuController,
             case PipTransitionState.ENTERED_PIP:
                 attach(mPipTransitionState.getPinnedTaskLeash());
                 break;
+            case PipTransitionState.EXITING_PIP:
+                if (hasOverlayActions()) {
+                    mPipOverlayMenuView.setVisibility(View.GONE);
+                }
+                break;
             case PipTransitionState.EXITED_PIP:
                 detach();
                 break;
             case PipTransitionState.CHANGED_PIP_BOUNDS:
                 hideMenu();
-                if (android.app.Flags.enablePipOverlayActions() && mPipOverlayMenuView != null
-                        && mPipOverlayMenuView.hasOverlayActions()) {
+                if (hasOverlayActions()) {
                     updateMenuBounds(mPipBoundsState.getBounds());
-                    mPipOverlayMenuView.setAlpha(0f);
-                    mPipOverlayMenuView.setVisibility(View.VISIBLE);
-                    mPipOverlayMenuView.animate().alpha(1f).setDuration(250).start();
+                    if (mPipOverlayMenuView != null
+                            && mPipOverlayMenuView.getVisibility() != View.VISIBLE) {
+                        mPipOverlayMenuView.setAlpha(0f);
+                        mPipOverlayMenuView.setVisibility(View.VISIBLE);
+                        mPipOverlayMenuView.animate().alpha(1f).setDuration(250).start();
+                    }
                 }
                 break;
             case PipTransitionState.CHANGING_PIP_BOUNDS:
                 hideMenu();
-                if (android.app.Flags.enablePipOverlayActions() && mPipOverlayMenuView != null
-                        && mPipOverlayMenuView.hasOverlayActions()) {
+                if (mPipOverlayMenuView != null
+                        && hasOverlayActions()
+                        && isResizeTransition(extra)) {
                     mPipOverlayMenuView.setVisibility(View.GONE);
                 }
                 break;
             case PipTransitionState.SCHEDULED_BOUNDS_CHANGE:
                 hideMenu();
-                if (android.app.Flags.enablePipOverlayActions() && mPipOverlayMenuView != null
-                        && mPipOverlayMenuView.hasOverlayActions()) {
+                if (mPipOverlayMenuView != null
+                        && hasOverlayActions()
+                        && isResizeTransition(extra)) {
                     mPipOverlayMenuView.setVisibility(View.GONE);
                 }
                 break;
         }
+    }
+
+    private boolean isResizeTransition(@Nullable Bundle extra) {
+        if (extra == null) {
+            return false;
+        }
+        Rect destinationBounds = extra.getParcelable(
+                PipTransition.PIP_DESTINATION_BOUNDS, Rect.class);
+        if (destinationBounds == null) {
+            return false;
+        }
+        Rect currentBounds = mPipBoundsState.getBounds();
+        return destinationBounds.width() != currentBounds.width()
+                || destinationBounds.height() != currentBounds.height();
     }
 
     void dump(PrintWriter pw, String prefix) {

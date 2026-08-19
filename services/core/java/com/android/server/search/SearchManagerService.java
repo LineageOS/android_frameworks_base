@@ -80,6 +80,8 @@ import java.util.Objects;
 public class SearchManagerService extends ISearchManager.Stub {
     private static final String TAG = "SearchManagerService";
 
+    private static final String SETTING_SELECTED_SEARCH_ENGINE = "selected_search_engine";
+
     private final MyPackageMonitor mMyPackageMonitor;
 
     public static class Lifecycle extends SystemService {
@@ -630,9 +632,57 @@ public class SearchManagerService extends ISearchManager.Stub {
 
     private void onBootCompleted() {
         if (Flags.searchEngineRoleEnabled()) {
+            migrateSearchEngineRoleIfNeeded();
             removeUnqualifiedSearchEngineRoleHolder();
             registerAllowlistListenerForSearchEngineRole();
         }
+    }
+
+    private void migrateSearchEngineRoleIfNeeded() {
+        PackageManager packageManager = mContext.getPackageManager();
+        if (!packageManager.isDeviceUpgrading()) {
+            return;
+        }
+
+        UserManager userManager = mContext.getSystemService(UserManager.class);
+        List<UserHandle> users = userManager.getUserHandles(true);
+
+        for (int i = 0; i < users.size(); i++) {
+            UserHandle user = users.get(i);
+            int userId = user.getIdentifier();
+            migrateSearchEngineRoleForUser(userId);
+        }
+    }
+
+    private void migrateSearchEngineRoleForUser(int userId) {
+        boolean alreadyMigrated = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                Settings.Secure.SEARCH_ENGINE_ROLE_MIGRATED, 0, userId) != 0;
+        if (alreadyMigrated) {
+            return;
+        }
+
+        String selectedSearchEngine = Settings.Secure.getStringForUser(
+                mContext.getContentResolver(), SETTING_SELECTED_SEARCH_ENGINE, userId);
+        if (!TextUtils.isEmpty(selectedSearchEngine)) {
+            Slog.i(TAG, "Migrating selected_search_engine " + selectedSearchEngine
+                    + " to Search Engine role for user " + userId);
+            // Set USER_SETUP_SEARCH_ENGINE to selectedSearchEngine so we can bypass allowlist
+            // restriction and SearchEngineRoleBehavior can use it as the default role holder.
+            String searchEngine = getUserSetupSearchEngineRoleHolder(userId);
+            if (!Objects.equals(searchEngine, selectedSearchEngine)) {
+                Slog.i(TAG, "Settings.Secure.USER_SETUP_SEARCH_ENGINE is set to "
+                        + selectedSearchEngine);
+                Settings.Secure.putStringForUser(mContext.getContentResolver(),
+                        Settings.Secure.USER_SETUP_SEARCH_ENGINE, selectedSearchEngine, userId);
+            }
+
+            // If selected_search_engine is set in Settings, unconditionally enable the search
+            // engine role.
+            setSearchEngineRoleAvailable(true, userId);
+        }
+
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.SEARCH_ENGINE_ROLE_MIGRATED, 1, userId);
     }
 
     private void registerAllowlistListenerForSearchEngineRole() {

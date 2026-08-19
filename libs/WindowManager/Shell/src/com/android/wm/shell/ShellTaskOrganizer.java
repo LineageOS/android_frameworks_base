@@ -116,6 +116,9 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     })
     public @interface TaskListenerType {}
 
+    // Use an arbitrarily large z-order since the home task overlay can have multiple children.
+    private static final int OVERVIEW_OVERLAY_Z_ORDER = 1000;
+
     /**
      * Specifically for notifying the container hierarchy when root tasks are created.
      */
@@ -836,7 +839,18 @@ public class ShellTaskOrganizer extends TaskOrganizer {
      */
     @Nullable
     public SurfaceControl getOverviewOverlayContainer(int displayId) {
-        return getOrCreateOverviewOverlayContainer(displayId);
+        return getOrCreateOverviewOverlayContainer(displayId, /* reparentAtCreation= */ true);
+    }
+
+    @VisibleForTesting
+    void updateOverviewOverlayContainerLayer(
+            SurfaceControl.Transaction t,
+            SurfaceControl overviewOverlay,
+            SurfaceControl homeTaskOverlay,
+            int displayId) {
+        ProtoLog.v(WM_SHELL_TASK_ORG, "Adding overview overlay to home task on displayId=%d",
+                displayId);
+        t.setRelativeLayer(overviewOverlay, homeTaskOverlay, OVERVIEW_OVERLAY_Z_ORDER);
     }
 
     /**
@@ -903,7 +917,7 @@ public class ShellTaskOrganizer extends TaskOrganizer {
      */
     @Nullable
     @VisibleForTesting
-    SurfaceControl getOrCreateOverviewOverlayContainer(int displayId) {
+    SurfaceControl getOrCreateOverviewOverlayContainer(int displayId, boolean reparentAtCreation) {
         if (!isOverviewOverlayEnabled(displayId)) {
             return null;
         }
@@ -918,7 +932,17 @@ public class ShellTaskOrganizer extends TaskOrganizer {
                     .setCallsite("ShellTaskOrganizer.mOverviewOverlayLeashes");
 
             mRootTaskDisplayAreaOrganizer.attachToDisplayArea(displayId, builder);
-            mOverviewOverlayLeashes.put(displayId, builder.build());
+            SurfaceControl overviewOverlay = builder.build();
+            if (reparentAtCreation && reparentOverviewOverlayOnHomeTaskOverlay()) {
+                SurfaceControl homeTaskOverlay = mHomeTaskOverlayLeashes.get(displayId);
+                if (homeTaskOverlay != null) {
+                    final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+                    updateOverviewOverlayContainerLayer(t, overviewOverlay, homeTaskOverlay,
+                            displayId);
+                    t.apply();
+                }
+            }
+            mOverviewOverlayLeashes.put(displayId, overviewOverlay);
         }
         return mOverviewOverlayLeashes.get(displayId);
     }
@@ -1042,18 +1066,14 @@ public class ShellTaskOrganizer extends TaskOrganizer {
                     t.reparent(homeTaskOverlay, info.getLeash());
 
                     if (isOverviewOverlayEnabled(displayId)) {
-                        SurfaceControl overviewOverlay =
-                                getOrCreateOverviewOverlayContainer(displayId);
+                        SurfaceControl overviewOverlay = getOrCreateOverviewOverlayContainer(
+                                displayId, /* reparentAtCreation= */ false);
                         if (overviewOverlay == null) {
                             ProtoLog.v(WM_SHELL_TASK_ORG,
                                     "Couldn't create overview overlay for displayId=%d", displayId);
                         } else {
-                            ProtoLog.v(WM_SHELL_TASK_ORG,
-                                    "Adding overview overlay to home task on displayId=%d",
+                            updateOverviewOverlayContainerLayer(t, overviewOverlay, homeTaskOverlay,
                                     displayId);
-                            // Use an arbitrarily large z-order since the home task can have
-                            // multiple children
-                            t.setRelativeLayer(overviewOverlay, homeTaskOverlay, 1000);
                         }
                     }
                     t.apply();
@@ -1062,7 +1082,8 @@ public class ShellTaskOrganizer extends TaskOrganizer {
         } else {
             if (isOverviewOverlayEnabled(displayId)
                     && info.getTaskInfo().getActivityType() == ACTIVITY_TYPE_HOME) {
-                SurfaceControl overviewOverlay = getOrCreateOverviewOverlayContainer(displayId);
+                SurfaceControl overviewOverlay = getOrCreateOverviewOverlayContainer(displayId,
+                        /* reparentAtCreation= */ false);
                 if (overviewOverlay == null) {
                     ProtoLog.v(WM_SHELL_TASK_ORG,
                             "Couldn't create overview overlay for displayId=%d", displayId);

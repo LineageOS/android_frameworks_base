@@ -155,6 +155,7 @@ import com.android.wm.shell.common.LaunchAdjacentController;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.common.SyncTransactionQueue;
 import com.android.wm.shell.common.TouchInterceptLayer;
+import com.android.wm.shell.common.split.DividerViewInteractivityHelper;
 import com.android.wm.shell.common.split.OffscreenTouchZone;
 import com.android.wm.shell.common.split.SplitDecorManager;
 import com.android.wm.shell.common.split.SplitLayout;
@@ -714,13 +715,25 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      */
     boolean requestEnterSplitSelect(RunningTaskInfo taskInfo,
             int splitPosition, Rect taskBounds, boolean startRecents,
-            @Nullable WindowContainerTransaction withRecentsWct) {
+            @Nullable WindowContainerTransaction withRecentsWct,
+            boolean skipHomeRevealAnimation) {
         Boolean requestHandled = false;
         for (SplitScreen.SplitSelectListener listener : mSelectListeners) {
             requestHandled |= listener.onRequestEnterSplitSelect(taskInfo, splitPosition,
-                    taskBounds, startRecents, withRecentsWct);
+                    taskBounds, startRecents, withRecentsWct, skipHomeRevealAnimation);
         }
         return requestHandled;
+    }
+
+    /**
+     * See {@link #requestEnterSplitSelect(RunningTaskInfo, int, Rect, boolean,
+     * WindowContainerTransaction, boolean)}
+     */
+    boolean requestEnterSplitSelect(RunningTaskInfo taskInfo,
+            int splitPosition, Rect taskBounds, boolean startRecents,
+            @Nullable WindowContainerTransaction withRecentsWct) {
+        return requestEnterSplitSelect(taskInfo, splitPosition, taskBounds, startRecents,
+                withRecentsWct, false /* skipHomeRevealAnimation */);
     }
 
     void startShortcut(String packageName, String shortcutId, @SplitPosition int position,
@@ -2777,14 +2790,26 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             decorManagers.add(sideDecor);
         }
         sendOnBoundsChangeFinished(true /* changed */);
-        mSplitLayout.setDividerInteractive(false, false, "onSplitResizeStart");
+        mSplitLayout.setDividerInteractive(
+                false,
+                false,
+                DividerViewInteractivityHelper.REASON_SPLIT_LAYOUT_RESIZE,
+                "onSplitResizeStart");
         mSplitTransitions.startResizeTransition(wct, this, (aborted, finishT) -> {
-            mSplitLayout.setDividerInteractive(true, false, "onSplitResizeConsumed");
+            mSplitLayout.setDividerInteractive(
+                    true,
+                    false,
+                    DividerViewInteractivityHelper.REASON_SPLIT_LAYOUT_RESIZE,
+                    "onSplitResizeConsumed");
             for (SplitDecorManager decor : decorManagers) {
                 decor.releaseDecor(finishT);
             }
         }, (finishWct, t) -> {
-            mSplitLayout.setDividerInteractive(true, false, "onSplitResizeFinish");
+            mSplitLayout.setDividerInteractive(
+                    true,
+                    false,
+                    DividerViewInteractivityHelper.REASON_SPLIT_LAYOUT_RESIZE,
+                    "onSplitResizeFinish");
             mSplitLayout.populateTouchZones();
         });
 

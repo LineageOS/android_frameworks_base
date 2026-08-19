@@ -36,7 +36,7 @@ public class InboundHandoffRequestHandlerFactoryTest extends TaskContinuityTest 
 
     @Before
     public void setUp() {
-        mFactory = new InboundHandoffRequestHandlerFactory(mMockTaskContinuityMessenger);
+        mFactory = new InboundHandoffRequestHandlerFactory(mMockSystemDataTransportMessenger);
     }
 
     @Test

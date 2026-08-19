@@ -265,10 +265,12 @@ android_ravenwood_test {
 
 java_library {
     name: "servicestests-core-utils",
+    platform_apis: true,
     srcs: [
         "src/com/android/server/am/DeviceConfigSession.java",
         "src/com/android/server/pm/PackageSettingBuilder.java",
         "src/com/android/server/pm/parsing/TestPackageParser2.kt",
+        "src/com/android/server/utils/ShellCommandInvocation.java",
     ],
     static_libs: [
         "compatibility-device-util-axt",

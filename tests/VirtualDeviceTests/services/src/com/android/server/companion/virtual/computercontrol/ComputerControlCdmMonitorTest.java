@@ -36,6 +36,7 @@ import android.companion.DevicePresenceEvent;
 import android.companion.ICompanionDeviceManager;
 import android.companion.IOnAssociationsChangedListener;
 import android.companion.IOnDevicePresenceEventListener;
+import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportsChangedListener;
 import android.content.Context;
 import android.os.Handler;
@@ -144,7 +145,44 @@ public class ComputerControlCdmMonitorTest {
         captor.getValue().onAssociationsChanged(List.of(association));
         flushCurrentMessages();
 
-        // Should NOT call setOnDevicePresenceEventListener, but instead remove any existing ones
+        verify(mMockService, never()).setOnDevicePresenceEventListener(
+                any(), any(), any(), anyInt());
+        verify(mMockService, atLeastOnce()).removeOnDevicePresenceEventListener(eq(SERVICE_NAME),
+                eq(USER_ID));
+    }
+
+    @Test
+    public void associationsChanged_ignoresUntrustedAssociations() throws RemoteException {
+        ArgumentCaptor<IOnAssociationsChangedListener> captor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(captor.capture(), eq(USER_ID));
+
+        AssociationInfo association = createAssociation(1, false /* trusted */,
+                new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION});
+
+        captor.getValue().onAssociationsChanged(List.of(association));
+        flushCurrentMessages();
+
+        verify(mMockService, never()).setOnDevicePresenceEventListener(
+                any(), any(), any(), anyInt());
+        verify(mMockService, atLeastOnce()).removeOnDevicePresenceEventListener(eq(SERVICE_NAME),
+                eq(USER_ID));
+    }
+
+    @Test
+    public void associationsChanged_ignoresAssociationsWithoutScreenAutomationTrust()
+            throws RemoteException {
+        ArgumentCaptor<IOnAssociationsChangedListener> captor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(captor.capture(), eq(USER_ID));
+
+        AssociationInfo association = createAssociation(1, true /* trusted */, new int[0]);
+
+        captor.getValue().onAssociationsChanged(List.of(association));
+        flushCurrentMessages();
+
+        verify(mMockService, never()).setOnDevicePresenceEventListener(
+                any(), any(), any(), anyInt());
         verify(mMockService, atLeastOnce()).removeOnDevicePresenceEventListener(eq(SERVICE_NAME),
                 eq(USER_ID));
     }
@@ -165,6 +203,44 @@ public class ComputerControlCdmMonitorTest {
         // Verify that only the agent's ID is passed to the presence listener
         verify(mMockService).setOnDevicePresenceEventListener(
                 aryEq(new int[]{1}), eq(SERVICE_NAME), any(), eq(USER_ID));
+    }
+
+    @Test
+    public void onMessageReceived_fromAgent_triggersListener() throws Exception {
+        ArgumentCaptor<IOnMessageReceivedListener> captor =
+                ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
+        verify(mMockService).addOnMessageReceivedListener(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD),
+                captor.capture());
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
+
+        byte[] payload = new byte[]{1, 2, 3};
+        captor.getValue().onMessageReceived(associationId, payload);
+        flushCurrentMessages();
+
+        verify(mMockListener).onMessageReceived(associationId, payload);
+    }
+
+    @Test
+    public void onMessageReceived_fromNonAgent_isIgnored() throws Exception {
+        ArgumentCaptor<IOnMessageReceivedListener> captor =
+                ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
+        verify(mMockService).addOnMessageReceivedListener(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD),
+                captor.capture());
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, false);
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
+
+        byte[] payload = new byte[]{1, 2, 3};
+        captor.getValue().onMessageReceived(associationId, payload);
+        flushCurrentMessages();
+
+        verify(mMockListener, never()).onMessageReceived(anyInt(), any());
     }
 
     @Test
@@ -346,6 +422,36 @@ public class ComputerControlCdmMonitorTest {
     }
 
     @Test
+    public void sendPayload_transportNotReady_nonAgentTransportConnected_doesNotFlush()
+            throws Exception {
+        final int associationId = 123;
+        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
+        final AssociationInfo association = createAssociation(associationId, false);
+
+        when(mMockService.getAssociationByDeviceId(eq(USER_ID), eq(deviceId)))
+                .thenReturn(association);
+        when(mMockService.isSystemDataTransportAttached(associationId))
+                .thenReturn(false);
+
+        // Capture transport listener
+        ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
+                ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
+        verify(mMockService).addOnTransportsChangedListener(transportCaptor.capture());
+        final IOnTransportsChangedListener transportsListener = transportCaptor.getValue();
+
+        final byte[] payload = new byte[]{1, 2, 3};
+        mMonitor.sendPayload(deviceId, payload);
+        flushCurrentMessages();
+
+        // Simulate transport connected for a non-agent
+        transportsListener.onTransportsChanged(List.of(association));
+        flushCurrentMessages();
+
+        // Verify message is NOT flushed
+        verify(mMockService, never()).sendMessage(anyInt(), any(), any());
+    }
+
+    @Test
     public void sendPayload_transportNotReady_queuesAndFlushes_maxSizeEvictsOldest()
             throws Exception {
         final int associationId = 123;
@@ -432,9 +538,16 @@ public class ComputerControlCdmMonitorTest {
     }
 
     private static AssociationInfo createAssociation(int id, boolean isAgent) {
+        return createAssociation(id, isAgent, isAgent
+                ? new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION}
+                : new int[0]);
+    }
+
+    private static AssociationInfo createAssociation(int id, boolean trusted, int[] trustTypes) {
         return new AssociationInfo.Builder(id, USER_ID, "pkg")
                 .setDisplayName("Device")
-                .setRemoteAiAgentSupported(isAgent)
+                .setTrusted(trusted)
+                .setTrustTypes(trustTypes)
                 .build();
     }
 }

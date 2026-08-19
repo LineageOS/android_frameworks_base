@@ -142,6 +142,8 @@ constructor(
     private lateinit var connectedWifiTitleTextView: TextView
     private lateinit var connectedWifiSummaryTextView: TextView
     private lateinit var wifiSettingsIcon: ImageView
+    private var wifiForgetLayout: LinearLayout? = null
+    private var wifiForgetButton: View? = null
     private lateinit var wifiRecyclerView: RecyclerView
     private lateinit var seeAllLayout: LinearLayout
     private lateinit var signalIcon: ImageView
@@ -356,6 +358,8 @@ constructor(
         connectedWifiTitleTextView = contentView.requireViewById(R.id.wifi_connected_title)
         connectedWifiSummaryTextView = contentView.requireViewById(R.id.wifi_connected_summary)
         wifiSettingsIcon = contentView.requireViewById(R.id.wifi_settings_icon)
+        wifiForgetLayout = contentView.findViewById(R.id.wifi_forget_layout)
+        wifiForgetButton = contentView.findViewById(R.id.wifi_forget_button)
         wifiToggle = contentView.requireViewById(R.id.wifi_toggle)
         wifiRecyclerView =
             contentView.requireViewById<RecyclerView>(R.id.wifi_list_layout).apply {
@@ -1001,9 +1005,10 @@ constructor(
     private fun updateConnectedWifi(internetContent: InternetContent) {
         val hideAllWifiForHsu =
             internetContent.isHeadlessSystemUser && !Flags.qsWifiCommercialNetworking()
+        val entry = connectedWifiEntry
         if (
             !internetContent.isWifiEnabled ||
-                connectedWifiEntry == null ||
+                entry == null ||
                 internetContent.isDeviceLocked ||
                 hideAllWifiForHsu
         ) {
@@ -1012,13 +1017,23 @@ constructor(
             return
         }
         connectedWifiListLayout.visibility = View.VISIBLE
-        connectedWifiTitleTextView.text = connectedWifiEntry!!.title
+        connectedWifiTitleTextView.text = entry.title
         if (internetDetailsContentController.isHsuCommercial()) {
             wifiSettingsIcon.visibility = View.GONE
         }
-        connectedWifiSummaryTextView.text = connectedWifiEntry!!.getSummary(false)
+
+        if (
+            wifiForgetLayout != null && internetDetailsContentController.canHsuForgetNetwork(entry)
+        ) {
+            wifiForgetLayout?.visibility = View.VISIBLE
+            wifiForgetButton?.setOnClickListener { internetDetailsContentController.forget(entry) }
+        } else {
+            wifiForgetLayout?.visibility = View.GONE
+            wifiForgetButton?.setOnClickListener(null)
+        }
+        connectedWifiSummaryTextView.text = entry.getSummary(false)
         connectedWifiIcon.setImageDrawable(
-            internetDetailsContentController.getInternetWifiDrawable(connectedWifiEntry!!)
+            internetDetailsContentController.getInternetWifiDrawable(entry)
         )
         if (isFlagEnabledAndInDialog) {
             wifiSettingsIcon.setColorFilter(
@@ -1027,9 +1042,8 @@ constructor(
         }
 
         val canShareWifi =
-            internetDetailsContentController.getConfiguratorQrCodeGeneratorIntentOrNull(
-                connectedWifiEntry
-            ) != null
+            internetDetailsContentController.getConfiguratorQrCodeGeneratorIntentOrNull(entry) !=
+                null
         shareWifiButton.visibility = if (canShareWifi) View.VISIBLE else View.GONE
 
         secondaryMobileNetworkLayout?.visibility = View.GONE
@@ -1199,6 +1213,9 @@ constructor(
         connectedMobileLayout = null
         secondaryMobileNetworkLayout = null
         turnMobileOnLayout = null
+        wifiForgetButton?.setOnClickListener(null)
+        wifiForgetLayout = null
+        wifiForgetButton = null
         doneButton = null
         mobileToggleDivider = null
         internetDialogTitle = null

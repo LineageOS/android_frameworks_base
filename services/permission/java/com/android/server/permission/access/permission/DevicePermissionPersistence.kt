@@ -50,9 +50,9 @@ class DevicePermissionPersistence {
 
     private fun BinaryXmlPullParser.parseAppIdDevicePermissions(
         state: MutableAccessState,
-        userId: Int
+        userId: Int,
     ) {
-        val userState = state.mutateUserState(userId, WriteMode.NONE)!!
+        val userState = state.mutatePermissionUserState(userId, WriteMode.NONE)!!
         val appIdDevicePermissionFlags = userState.mutateAppIdDevicePermissionFlags()
         forEachTag {
             when (tagName) {
@@ -109,7 +109,8 @@ class DevicePermissionPersistence {
     }
 
     fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
-        val appIdDevicePermissionFlags = state.userStates[userId]!!.appIdDevicePermissionFlags
+        val appIdDevicePermissionFlags =
+            state.permissionUserStates[userId]!!.appIdDevicePermissionFlags
         tag(TAG_APP_ID_DEVICE_PERMISSIONS) {
             appIdDevicePermissionFlags.forEachIndexed { _, appId, devicePermissionFlags ->
                 serializeAppId(appId, devicePermissionFlags)
@@ -119,7 +120,7 @@ class DevicePermissionPersistence {
 
     private fun BinaryXmlSerializer.serializeAppId(
         appId: Int,
-        devicePermissionFlags: DevicePermissionFlags
+        devicePermissionFlags: DevicePermissionFlags,
     ) {
         tag(TAG_APP_ID) {
             attributeInt(ATTR_ID, appId)
@@ -131,7 +132,7 @@ class DevicePermissionPersistence {
 
     private fun BinaryXmlSerializer.serializeDevice(
         deviceId: String,
-        permissionFlags: IndexedMap<String, Int>
+        permissionFlags: IndexedMap<String, Int>,
     ) {
         tag(TAG_DEVICE) {
             attributeInterned(ATTR_ID, deviceId)

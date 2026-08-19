@@ -23,12 +23,15 @@ import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.Policy
 
 abstract class BaseAppOpPolicy(private val persistence: BaseAppOpPersistence) : Policy() {
-    override fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
+    override fun BinaryXmlPullParser.parsePermissionUserState(
+        state: MutableAccessState,
+        userId: Int,
+    ) {
         // call the persistence's member extension function
-        with(persistence) { this@parseUserState.parseUserState(state, userId) }
+        with(persistence) { this@parsePermissionUserState.parseUserState(state, userId) }
     }
 
-    override fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
-        with(persistence) { this@serializeUserState.serializeUserState(state, userId) }
+    override fun BinaryXmlSerializer.serializePermissionUserState(state: AccessState, userId: Int) {
+        with(persistence) { this@serializePermissionUserState.serializeUserState(state, userId) }
     }
 }

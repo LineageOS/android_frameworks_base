@@ -1234,7 +1234,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
         }
 
         public boolean showDuringKeyguard() {
-            return true;
+            return mResources.getBoolean(
+                    com.android.systemui.res.R.bool
+                            .config_showGlobalActionsDialogBugReportButtonOnKeyguard);
         }
 
         @Override

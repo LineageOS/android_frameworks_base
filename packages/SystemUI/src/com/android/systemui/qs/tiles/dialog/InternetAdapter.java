@@ -241,6 +241,7 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
             if (background != null) {
                 viewHolder.mWifiListLayout.setBackground(
                         background.getConstantState().newDrawable().mutate());
+                viewHolder.mWifiListLayout.setClipToOutline(true);
             }
         }
     }
@@ -325,6 +326,8 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
         final TextView mWifiSummaryText;
         final ImageView mFirstWifiEndIcon;
         final ImageView mSecondWifiEndIcon;
+        final LinearLayout mWifiForgetLayout;
+        final View mWifiForgetButton;
         final TextView mWifiTroubleshootingEntry;
         final Context mContext;
         final InternetDetailsContentController mInternetDetailsContentController;
@@ -350,6 +353,8 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
             mFirstWifiEndIcon = view.requireViewById(R.id.first_wifi_end_icon);
             mSecondWifiEndIcon =
                     view.requireViewById(R.id.second_wifi_end_icon);
+            mWifiForgetLayout = view.requireViewById(R.id.wifi_forget_layout);
+            mWifiForgetButton = view.requireViewById(R.id.wifi_forget_button);
             mWifiTroubleshootingEntry = view.requireViewById(R.id.wifi_troubleshooting_entry);
         }
 
@@ -370,6 +375,15 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
             setWifiNetworkLayout(wifiEntry.getTitle(),
                     Html.fromHtml(wifiEntry.getSummary(false), Html.FROM_HTML_MODE_LEGACY));
             updateEndIcons(wifiEntry, hasMultipleFullUsers);
+
+            if (mInternetDetailsContentController.canHsuForgetNetwork(wifiEntry)) {
+                mWifiForgetLayout.setVisibility(View.VISIBLE);
+                mWifiForgetButton.setOnClickListener(
+                        v -> mInternetDetailsContentController.forget(wifiEntry));
+            } else {
+                mWifiForgetLayout.setVisibility(View.GONE);
+                mWifiForgetButton.setOnClickListener(null);
+            }
 
             mWifiListLayout.setEnabled(shouldEnabled(wifiEntry));
 

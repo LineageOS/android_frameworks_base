@@ -32640,6 +32640,34 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return isSubscribedForGestureIntentAction(action);
     }
 
+    /**
+     * Dispatches a gesture intent event to this view or its children.
+     * @param event The gesture intent event.
+     * @return {@code true} if the event was handled/consumed.
+     */
+    @Hide
+    @FlaggedApi(android.view.flags.Flags.FLAG_ABSTRACT_GESTURE_ACTION_VIEW_API)
+    public boolean dispatchGestureIntentEvent(@NonNull GestureIntent event) {
+        Objects.requireNonNull(event);
+        int action = event.getAction();
+        if (action >= 1 && action <= GestureIntent.ACTION_MAX
+                && (mSubscribedGestureIntentActions & (1 << action)) != 0) {
+            return onGestureIntentEvent(event);
+        }
+        return false;
+    }
+
+    /**
+     * Called when a gesture intent subscribed to by this view is dispatched.
+     * @param event The gesture intent event.
+     * @return {@code true} if the view consumed the event, {@code false} otherwise.
+     */
+    @Hide
+    @FlaggedApi(android.view.flags.Flags.FLAG_ABSTRACT_GESTURE_ACTION_VIEW_API)
+    public boolean onGestureIntentEvent(@NonNull GestureIntent event) {
+        return false;
+    }
+
     private void notifyParentOfGestureIntentSubscriptionChange(int oldActions, int newActions) {
         if (!(mParent instanceof ViewGroup)) {
             return;

@@ -19,15 +19,14 @@ package android.security.trusttoken;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/**
- * Result of a trust token verification.
- */
+/** Result of a trust token verification. */
 @Hide
 public final class TrustTokenVerificationResult implements Parcelable {
     /** Verification was successful. */
@@ -74,26 +73,31 @@ public final class TrustTokenVerificationResult implements Parcelable {
     /** @hide */
     @IntDef(
             prefix = {"ATTESTATION_LEVEL_"},
-            value = {
-                ATTESTATION_LEVEL_NOT_SET,
-                ATTESTATION_LEVEL_WEAK,
-                ATTESTATION_LEVEL_STRONG
-            })
+            value = {ATTESTATION_LEVEL_NOT_SET, ATTESTATION_LEVEL_WEAK, ATTESTATION_LEVEL_STRONG})
     @Retention(RetentionPolicy.SOURCE)
     public @interface AttestationLevel {}
 
     private final int mResultCode;
     private final int mAttestationLevel;
+    private final @Nullable String mCallingPackageName;
+    private final boolean mIsCallingPackageSystem;
 
     private TrustTokenVerificationResult(
-            @ResultCode int resultCode, @AttestationLevel int attestationLevel) {
+            @ResultCode int resultCode,
+            @AttestationLevel int attestationLevel,
+            @Nullable String callingPackageName,
+            boolean isCallingPackageSystem) {
         mResultCode = resultCode;
         mAttestationLevel = attestationLevel;
+        mCallingPackageName = callingPackageName;
+        mIsCallingPackageSystem = isCallingPackageSystem;
     }
 
     private TrustTokenVerificationResult(Parcel in) {
         mResultCode = in.readInt();
         mAttestationLevel = in.readInt();
+        mCallingPackageName = in.readString8();
+        mIsCallingPackageSystem = in.readBoolean();
     }
 
     @ResultCode
@@ -106,6 +110,15 @@ public final class TrustTokenVerificationResult implements Parcelable {
         return mAttestationLevel;
     }
 
+    @Nullable
+    public String getCallingPackageName() {
+        return mCallingPackageName;
+    }
+
+    public boolean isCallingPackageSystem() {
+        return mIsCallingPackageSystem;
+    }
+
     @Override
     public int describeContents() {
         return 0;
@@ -115,6 +128,8 @@ public final class TrustTokenVerificationResult implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mResultCode);
         dest.writeInt(mAttestationLevel);
+        dest.writeString8(mCallingPackageName);
+        dest.writeBoolean(mIsCallingPackageSystem);
     }
 
     public static final @NonNull Parcelable.Creator<TrustTokenVerificationResult> CREATOR =
@@ -134,6 +149,8 @@ public final class TrustTokenVerificationResult implements Parcelable {
     public static final class Builder {
         private int mResultCode = FAILURE_UNKNOWN;
         private int mAttestationLevel = ATTESTATION_LEVEL_NOT_SET;
+        private @Nullable String mCallingPackageName;
+        private boolean mIsCallingPackageSystem = false;
 
         /** Creates a new {@link Builder}. */
         public Builder() {}
@@ -163,13 +180,38 @@ public final class TrustTokenVerificationResult implements Parcelable {
         }
 
         /**
+         * Sets the calling package name.
+         *
+         * @param callingPackageName The calling package name to set.
+         * @return This {@link Builder} instance.
+         */
+        @NonNull
+        public Builder setCallingPackageName(@Nullable String callingPackageName) {
+            mCallingPackageName = callingPackageName;
+            return this;
+        }
+
+        /**
+         * Sets whether the calling package is the system.
+         *
+         * @param isCallingPackageSystem True if the calling package is the system.
+         * @return This {@link Builder} instance.
+         */
+        @NonNull
+        public Builder setIsCallingPackageSystem(boolean isCallingPackageSystem) {
+            mIsCallingPackageSystem = isCallingPackageSystem;
+            return this;
+        }
+
+        /**
          * Builds and returns the {@link TrustTokenVerificationResult}.
          *
          * @return A new {@link TrustTokenVerificationResult} instance.
          */
         @NonNull
         public TrustTokenVerificationResult build() {
-            return new TrustTokenVerificationResult(mResultCode, mAttestationLevel);
+            return new TrustTokenVerificationResult(
+                    mResultCode, mAttestationLevel, mCallingPackageName, mIsCallingPackageSystem);
         }
     }
 }

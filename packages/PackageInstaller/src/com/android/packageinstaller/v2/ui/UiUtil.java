@@ -59,8 +59,11 @@ public class UiUtil {
                 return R.layout.install_fragment_layout;
             }
         } else {
-            // TODO(b/452944332): Implement the non-material version of the RAS UI
-            return R.layout.install_fragment_layout_bottom_sheet;
+            if (PackageUtil.isMaterialDesignEnabled(context)) {
+                return R.layout.install_fragment_material_layout_bottom_sheet;
+            } else {
+                return R.layout.install_fragment_layout_bottom_sheet;
+            }
         }
     }
 

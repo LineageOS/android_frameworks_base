@@ -20,10 +20,15 @@ import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
+import android.window.TopActivityCompatInfo
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.compatui.letterbox.config.LetterboxDependenciesHelper
 import com.android.wm.shell.compatui.letterbox.state.LetterboxTaskInfoRepository
@@ -324,6 +329,100 @@ class TaskInfoLetterboxLifecycleEventFactoryTest : ShellTestCase() {
                 validateCreateLifecycleEvent { event ->
                     assertNotNull(event)
                     assertTrue(event.mainWindowHasRoundedCorners)
+                }
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `activityLeash and activityToken and activityOffset are set from topActivityCompatInfo when flag enabled`() {
+        runTestScenario { r ->
+            testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
+                val inputToken = mock<WindowContainerToken>()
+                val inputLeash = mock<SurfaceControl>()
+                val testActivityLeash = mock<SurfaceControl>()
+                val testActivityToken = mock<WindowContainerToken> {
+                    on { asBinder() } doReturn mock<IBinder>()
+                }
+                val testBounds = Rect(100, 200, 300, 400)
+                inputChange {
+                    runningTaskInfo { ti ->
+                        ti.taskId = 10
+                        ti.token = inputToken
+                        ti.appCompatTaskInfo.setIsLeafTask(true)
+                    }
+                    leash { inputLeash }
+                    endAbsBounds = Rect(50, 100, 500, 600)
+                    topActivityCompatInfo {
+                        TopActivityCompatInfo(testActivityLeash, testActivityToken, testBounds)
+                    }
+                }
+                validateCreateLifecycleEvent { event ->
+                    assertNotNull(event)
+                    assertEquals(testActivityLeash, event.activityLeash)
+                    assertEquals(testActivityToken.asBinder(), event.activityToken)
+                    assertEquals(Point(50, 100), event.activityOffset)
+                }
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `activityOffset fallback to endRelOffset when topActivityCompatInfo bounds is null and flag enabled`() {
+        runTestScenario { r ->
+            testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
+                val inputToken = mock<WindowContainerToken>()
+                val inputLeash = mock<SurfaceControl>()
+                inputChange {
+                    runningTaskInfo { ti ->
+                        ti.taskId = 10
+                        ti.token = inputToken
+                        ti.appCompatTaskInfo.setIsLeafTask(true)
+                    }
+                    leash { inputLeash }
+                    endAbsBounds = Rect(50, 100, 500, 600)
+                    endRelOffset = Point(15, 25)
+                    topActivityCompatInfo {
+                        TopActivityCompatInfo(null, null, null)
+                    }
+                }
+                validateCreateLifecycleEvent { event ->
+                    assertNotNull(event)
+                    assertEquals(Point(15, 25), event.activityOffset)
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `activityLeash and activityToken are null when flag disabled`() {
+        runTestScenario { r ->
+            testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
+                val inputToken = mock<WindowContainerToken>()
+                val inputLeash = mock<SurfaceControl>()
+                val testActivityLeash = mock<SurfaceControl>()
+                val testActivityToken = mock<WindowContainerToken> {
+                    on { asBinder() } doReturn mock<IBinder>()
+                }
+                inputChange {
+                    runningTaskInfo { ti ->
+                        ti.taskId = 10
+                        ti.token = inputToken
+                        ti.appCompatTaskInfo.setIsLeafTask(true)
+                    }
+                    leash { inputLeash }
+                    topActivityCompatInfo {
+                        TopActivityCompatInfo(testActivityLeash, testActivityToken, Rect(100, 200, 300, 400))
+                    }
+                }
+                validateCreateLifecycleEvent { event ->
+                    assertNotNull(event)
+                    assertNull(event.activityLeash)
+                    assertNull(event.activityToken)
+                    assertEquals(Point(0, 0), event.activityOffset)
                 }
             }
         }

@@ -358,8 +358,8 @@ private fun ContentScope.QuickSettingsScene(
                 viewModel = notificationsPlaceholderViewModel,
                 jankMonitor = jankMonitor,
                 shouldFillMaxHeight = true,
-                stackTopPadding = paddingTop,
-                stackBottomPadding = { paddingBottom },
+                stackTopPadding = { paddingTop.roundToPx() },
+                stackBottomPadding = { paddingBottom.roundToPx() },
                 isActivated = false,
                 modifier =
                     Modifier.semantics { hideFromAccessibility() }

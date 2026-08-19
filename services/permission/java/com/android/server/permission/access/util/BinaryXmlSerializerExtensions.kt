@@ -96,7 +96,7 @@ inline fun BinaryXmlSerializer.attributeInt(name: String, value: Int) {
 inline fun BinaryXmlSerializer.attributeIntWithDefault(
     name: String,
     value: Int,
-    defaultValue: Int
+    defaultValue: Int,
 ) {
     if (value != defaultValue) {
         attributeInt(null, name, value)
@@ -116,7 +116,7 @@ inline fun BinaryXmlSerializer.attributeIntHex(name: String, value: Int) {
 inline fun BinaryXmlSerializer.attributeIntHexWithDefault(
     name: String,
     value: Int,
-    defaultValue: Int
+    defaultValue: Int,
 ) {
     if (value != defaultValue) {
         attributeIntHex(null, name, value)
@@ -136,7 +136,7 @@ inline fun BinaryXmlSerializer.attributeLong(name: String, value: Long) {
 inline fun BinaryXmlSerializer.attributeLongWithDefault(
     name: String,
     value: Long,
-    defaultValue: Long
+    defaultValue: Long,
 ) {
     if (value != defaultValue) {
         attributeLong(null, name, value)
@@ -156,7 +156,7 @@ inline fun BinaryXmlSerializer.attributeLongHex(name: String, value: Long) {
 inline fun BinaryXmlSerializer.attributeLongHexWithDefault(
     name: String,
     value: Long,
-    defaultValue: Long
+    defaultValue: Long,
 ) {
     if (value != defaultValue) {
         attributeLongHex(null, name, value)
@@ -176,7 +176,7 @@ inline fun BinaryXmlSerializer.attributeFloat(name: String, value: Float) {
 inline fun BinaryXmlSerializer.attributeFloatWithDefault(
     name: String,
     value: Float,
-    defaultValue: Float
+    defaultValue: Float,
 ) {
     if (value != defaultValue) {
         attributeFloat(null, name, value)
@@ -196,7 +196,7 @@ inline fun BinaryXmlSerializer.attributeDouble(name: String, value: Double) {
 inline fun BinaryXmlSerializer.attributeDoubleWithDefault(
     name: String,
     value: Double,
-    defaultValue: Double
+    defaultValue: Double,
 ) {
     if (value != defaultValue) {
         attributeDouble(null, name, value)
@@ -216,7 +216,7 @@ inline fun BinaryXmlSerializer.attributeBoolean(name: String, value: Boolean) {
 inline fun BinaryXmlSerializer.attributeBooleanWithDefault(
     name: String,
     value: Boolean,
-    defaultValue: Boolean
+    defaultValue: Boolean,
 ) {
     if (value != defaultValue) {
         attributeBoolean(null, name, value)

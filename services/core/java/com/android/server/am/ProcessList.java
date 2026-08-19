@@ -1796,8 +1796,10 @@ public final class ProcessList extends ProcessListInternal
             app.setBindMountPending(false);
             mService.mHandler.removeMessages(PROC_START_TIMEOUT_MSG, app);
             checkSlow(startUptime, "startProcess: done removing from pids map");
-            app.setPid(0);
-            app.setStartSeq(0);
+            synchronized (mProcLock) {
+                app.setPid(0);
+                app.setStartSeq(0);
+            }
         }
         // Clear any residual death recipient link as the ProcessRecord could be reused.
         app.unlinkDeathRecipient();
@@ -2139,7 +2141,9 @@ public final class ProcessList extends ProcessListInternal
             app.setLogChangeChecksToStatsD(mPlatformCompat.isLogChangeChecksToStatsd());
         }
         final long startSeq = ++mProcStartSeqCounter;
-        app.setStartSeq(startSeq);
+        synchronized (mProcLock) {
+            app.setStartSeq(startSeq);
+        }
         app.setStartParams(uid, hostingRecord, seInfo, startUptime, startElapsedTime);
         app.setUsingWrapper(invokeWith != null
                 || Zygote.getWrapProperty(app.processName) != null);

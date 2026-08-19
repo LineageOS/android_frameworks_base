@@ -21,10 +21,14 @@ import static android.view.gesture.GestureIntent.ACTION_PRIMARY;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertThrows;
+
+import android.annotation.NonNull;
 import android.content.Context;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.flags.Flags;
+import android.view.gesture.GestureIntent;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -115,5 +119,276 @@ public class GestureEventDispatchTest {
         }
         @Override
         protected void onLayout(boolean changed, int l, int t, int r, int b) {}
+    }
+
+    private static GestureIntent createEvent(int action) {
+        return new GestureIntent(action, 0);
+    }
+
+    @Test
+    public void testDispatchToFocusedLeafConsumes() {
+        TestViewGroup parent = new TestViewGroup(mContext);
+        TestView child = new TestView(mContext);
+        parent.addView(child);
+
+        parent.requestChildFocus(child, child);
+        child.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+        parent.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+
+        child.mConsume = true;
+
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isTrue();
+        assertThat(child.mOnGestureIntentEventCalls).isEqualTo(1);
+        assertThat(parent.mOnGestureIntentEventCalls).isEqualTo(0);
+    }
+
+    @Test
+    public void testDispatchParentIntercepts() {
+        TestViewGroup parent = new TestViewGroup(mContext);
+        TestView child = new TestView(mContext);
+        parent.addView(child);
+
+        parent.requestChildFocus(child, child);
+        child.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+        parent.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+
+        parent.mIntercept = true;
+        parent.mConsume = true;
+
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isTrue();
+        assertThat(parent.mOnInterceptGestureIntentEventCalls).isEqualTo(1);
+        assertThat(parent.mOnGestureIntentEventCalls).isEqualTo(1);
+        assertThat(child.mOnGestureIntentEventCalls).isEqualTo(0);
+    }
+
+    @Test
+    public void testDispatchParentInterceptsWithoutSubscription() {
+        TestViewGroup parent = new TestViewGroup(mContext);
+        TestView child = new TestView(mContext);
+        parent.addView(child);
+
+        parent.requestChildFocus(child, child);
+        child.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+
+        parent.mIntercept = true;
+        parent.mConsume = true;
+
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isTrue();
+        assertThat(parent.mOnInterceptGestureIntentEventCalls).isEqualTo(1);
+        assertThat(parent.mOnGestureIntentEventCalls).isEqualTo(1);
+        assertThat(child.mOnGestureIntentEventCalls).isEqualTo(0);
+    }
+
+    @Test
+    public void testDispatchNullEventThrowsException() {
+        View view = new View(mContext);
+        assertThrows(NullPointerException.class, () -> view.dispatchGestureIntentEvent(null));
+    }
+
+    @Test
+    public void testDispatchUnsubscribedViewReturnsFalse() {
+        View view = new View(mContext);
+        assertThat(view.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY))).isFalse();
+    }
+
+    @Test
+    public void testDispatchInvalidActionReturnsFalse() {
+        TestView view = new TestView(mContext);
+        view.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+
+        assertThat(view.dispatchGestureIntentEvent(new GestureIntent(0, 0))).isFalse();
+        assertThat(view.dispatchGestureIntentEvent(
+                new GestureIntent(GestureIntent.ACTION_MAX + 1, 0))).isFalse();
+        assertThat(view.mOnGestureIntentEventCalls).isEqualTo(0);
+    }
+
+    @Test
+    public void testDispatchSingleViewConsumes() {
+        TestView view = new TestView(mContext);
+        view.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+        view.mConsume = true;
+
+        assertThat(view.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY))).isTrue();
+        assertThat(view.mOnGestureIntentEventCalls).isEqualTo(1);
+    }
+
+    @Test
+    public void testDefaultOnGestureIntentEventReturnsFalse() {
+        View view = new View(mContext);
+        assertThat(view.onGestureIntentEvent(createEvent(ACTION_PRIMARY))).isFalse();
+    }
+
+    @Test
+    public void testDispatchNullEventToViewGroupThrowsException() {
+        TestViewGroup parent = new TestViewGroup(mContext);
+        assertThrows(NullPointerException.class, () -> parent.dispatchGestureIntentEvent(null));
+    }
+
+    @Test
+    public void testDefaultOnInterceptReturnsFalse() {
+        TestFrameLayout parent = new TestFrameLayout(mContext);
+        assertThat(parent.onInterceptGestureIntentEvent(createEvent(ACTION_PRIMARY))).isFalse();
+    }
+
+    @Test
+    public void testDispatchNoFocusedChildParentConsumes() {
+        TestViewGroup parent = new TestViewGroup(mContext);
+        parent.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+        parent.mConsume = true;
+
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isTrue();
+        assertThat(parent.mOnGestureIntentEventCalls).isEqualTo(1);
+    }
+
+    @Test
+    public void testDispatchNoFocusedChildUnsubscribedReturnsFalse() {
+        TestViewGroup parent = new TestViewGroup(mContext);
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+        assertThat(handled).isFalse();
+        assertThat(parent.mOnGestureIntentEventCalls).isEqualTo(0);
+    }
+
+    @Test
+    public void testDispatchFocusedChildUnsubscribedReturnsFalse() {
+        TestViewGroup parent = new TestViewGroup(mContext);
+        TestView child = new TestView(mContext);
+        parent.addView(child);
+        parent.requestChildFocus(child, child);
+
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isFalse();
+        assertThat(child.mOnGestureIntentEventCalls).isEqualTo(0);
+        assertThat(parent.mOnGestureIntentEventCalls).isEqualTo(0);
+    }
+
+    @Test
+    public void testDispatchToFocusedLeafBubblesUp() {
+        TestViewGroup parent = new TestViewGroup(mContext);
+        TestView child = new TestView(mContext);
+        parent.addView(child);
+
+        parent.requestChildFocus(child, child);
+        child.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+        parent.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+
+        child.mConsume = false;
+        parent.mConsume = true;
+
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isTrue();
+        assertThat(child.mOnGestureIntentEventCalls).isEqualTo(1);
+        assertThat(parent.mOnGestureIntentEventCalls).isEqualTo(1);
+    }
+
+    @Test
+    public void testUnfocusedPathDispatch() {
+        ViewGroup parent = new TestFrameLayout(mContext);
+        TestView child1 = new TestView(mContext); // Focused, not subscribed
+        TestView child2 = new TestView(mContext); // Unfocused, subscribed
+        child2.mConsume = true;
+
+        parent.addView(child1);
+        parent.addView(child2);
+
+        // Request focus on child1 (using parent helper for test environment)
+        parent.requestChildFocus(child1, child1);
+        assertThat(parent.getFocusedChild()).isEqualTo(child1);
+
+        // Subscribe child2
+        child2.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+
+        // Dispatch to parent
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isTrue();
+        assertThat(child2.mOnGestureIntentEventCalls).isEqualTo(1);
+        assertThat(child1.mOnGestureIntentEventCalls).isEqualTo(0);
+    }
+
+    @Test
+    public void testUnfocusedPathDispatch_multipleSiblings_lifoOrder() {
+        ViewGroup parent = new TestFrameLayout(mContext);
+        TestView child1 = new TestView(mContext); // Focused, not subscribed
+        TestView child2 = new TestView(mContext); // Unfocused, subscribed, added first
+        TestView child3 = new TestView(mContext); // Unfocused, subscribed, added second
+
+        child2.mConsume = true;
+        child3.mConsume = true;
+
+        parent.addView(child1);
+        parent.addView(child2);
+        parent.addView(child3);
+
+        // Request focus on child1
+        parent.requestChildFocus(child1, child1);
+
+        // Subscribe both
+        child2.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+        child3.setSubscribedGestureIntentActions(new int[]{ACTION_PRIMARY});
+
+        // Dispatch to parent
+        boolean handled = parent.dispatchGestureIntentEvent(createEvent(ACTION_PRIMARY));
+
+        assertThat(handled).isTrue();
+        // LIFO: child3 (added last) should handle it and consume it
+        assertThat(child3.mOnGestureIntentEventCalls).isEqualTo(1);
+        // child2 should not receive it because child3 consumed it
+        assertThat(child2.mOnGestureIntentEventCalls).isEqualTo(0);
+    }
+
+    public static class TestView extends View {
+        public boolean mConsume = true;
+        public int mOnGestureIntentEventCalls = 0;
+        public GestureIntent mLastGestureIntent = null;
+        public int mLastGestureAction = -1;
+
+        TestView(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean onGestureIntentEvent(@NonNull GestureIntent event) {
+            mOnGestureIntentEventCalls++;
+            mLastGestureIntent = event;
+            mLastGestureAction = event.getAction();
+            return mConsume;
+        }
+    }
+
+    public static class TestViewGroup extends TestFrameLayout {
+        public boolean mIntercept = false;
+        public boolean mConsume = true;
+        public int mOnInterceptGestureIntentEventCalls = 0;
+        public int mOnGestureIntentEventCalls = 0;
+        public GestureIntent mLastGestureIntent = null;
+        public int mLastGestureAction = -1;
+
+        TestViewGroup(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean onInterceptGestureIntentEvent(@NonNull GestureIntent event) {
+            mOnInterceptGestureIntentEventCalls++;
+            return mIntercept;
+        }
+
+        @Override
+        public boolean onGestureIntentEvent(@NonNull GestureIntent event) {
+            mOnGestureIntentEventCalls++;
+            mLastGestureIntent = event;
+            mLastGestureAction = event.getAction();
+            return mConsume;
+        }
     }
 }

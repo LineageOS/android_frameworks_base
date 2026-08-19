@@ -19,7 +19,6 @@ package android.os;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.platform.test.annotations.RequiresFlagsEnabled;
@@ -165,7 +164,7 @@ public class RemoteCallbackListTest {
             return true;
         }
 
-        void triggerFrozenStateChange(int state) {
+        private void triggerFrozenStateChange(int state) {
             final IBinder.FrozenStateChangeCallback callback = mCallback;
             final Executor executor = mExecutor;
             if (callback != null) {
@@ -427,40 +426,6 @@ public class RemoteCallbackListTest {
 
         assertThat(callbackLatch.await(5, TimeUnit.SECONDS)).isTrue();
         assertThat(receivedCookies).containsExactly(cookie);
-    }
-
-    private static class SecurityExceptionBinder extends TestBinder {
-        @Override
-        public void addFrozenStateChangeCallback(Executor executor,
-                IBinder.FrozenStateChangeCallback callback) {
-            throw new SecurityException("Mock Permission Denied");
-        }
-
-        @Override
-        public boolean removeFrozenStateChangeCallback(IBinder.FrozenStateChangeCallback callback) {
-            throw new SecurityException("Mock Permission Denied");
-        }
-    }
-
-    private static class SecurityExceptionInterface extends TestInterface {
-        private final SecurityExceptionBinder mBinder = new SecurityExceptionBinder();
-        @Override
-        public IBinder asBinder() {
-            return mBinder;
-        }
-    }
-
-    @Test
-    public void testFrozenCallback_SecurityExceptionThrown() throws Exception {
-        RemoteCallbackList<TestInterface> list = new RemoteCallbackList.Builder<TestInterface>(
-                RemoteCallbackList.FROZEN_CALLEE_POLICY_DROP)
-                .setExecutor(Runnable::run)
-                .build();
-
-        SecurityExceptionInterface client = new SecurityExceptionInterface();
-        SecurityException exception = assertThrows(SecurityException.class,
-                () -> list.register(client));
-        assertThat(exception).isNotNull();
     }
 }
 

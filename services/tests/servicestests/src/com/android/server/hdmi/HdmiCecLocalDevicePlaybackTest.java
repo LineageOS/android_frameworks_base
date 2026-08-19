@@ -2586,7 +2586,7 @@ public class HdmiCecLocalDevicePlaybackTest {
     }
 
     @Test
-    public void onActiveSourceLostToTv_requestActiveSourceNotAnswered_assertActiveSource() {
+    public void onActiveSourceLostToTv_requestActiveSourceNotAnswered_dontAssertActiveSource() {
         mHdmiCecLocalDevicePlayback.mService.getHdmiCecConfig().setStringValue(
                 HdmiControlManager.CEC_SETTING_NAME_POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST,
                 HdmiControlManager.POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST_STANDBY_NOW);
@@ -2621,14 +2621,11 @@ public class HdmiCecLocalDevicePlaybackTest {
         mTestLooper.moveTimeForward(TIMEOUT_MS);
         mTestLooper.dispatchAll();
 
-        // Pop-up is not shown, playback device asserts active source since TV doesn't answer the
-        // request.
+        // Pop-up is not shown, and playback device does NOT assert active source when TV doesn't
+        // answer the request.
         assertThat(mHdmiCecLocalDevicePlayback.isActiveSourceLostPopupLaunched()).isFalse();
-        assertThat(mNativeWrapper.getResultMessages().contains(activeSourceFromPlayback)).isTrue();
-        assertThat(mHdmiCecLocalDevicePlayback.getActiveSource().logicalAddress)
-                .isEqualTo(mPlaybackLogicalAddress);
-        assertThat(mHdmiCecLocalDevicePlayback.getActiveSource().physicalAddress)
-                .isEqualTo(mPlaybackPhysicalAddress);
+        assertThat(mNativeWrapper.getResultMessages().contains(activeSourceFromPlayback)).isFalse();
+        assertThat(mHdmiCecLocalDevicePlayback.getActiveSource().logicalAddress).isEqualTo(ADDR_TV);
     }
 
     @Test

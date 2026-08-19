@@ -14,7 +14,11 @@
      limitations under the License.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="com.android.dataleakprevention.tests">
+
+    <permission android:name="com.android.dataleakprevention.permission.MANAGE_DATA_LEAK_PREVENTION"
+        tools:node="remove" />
 
     <uses-permission android:name="com.android.dataleakprevention.permission.MANAGE_DATA_LEAK_PREVENTION" />
 
@@ -24,6 +28,6 @@
 
     <instrumentation
         android:name="androidx.test.runner.AndroidJUnitRunner"
-        android:targetPackage="com.android.dataleakprevention"
+        android:targetPackage="com.android.dataleakprevention.tests"
         android:label="Tests for DataLeakPrevention" />
 </manifest>

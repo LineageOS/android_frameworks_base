@@ -92,6 +92,16 @@ public class DefaultAudioPolicyFacade implements AudioPolicyFacade {
     }
 
     @Override
+    public android.os.ParcelFileDescriptor getRoutingCacheFileDescriptor() {
+        IAudioPolicyService ap = mServiceHolder.waitForService();
+        try {
+            return ap.getRoutingCache();
+        } catch (RemoteException e) {
+            mServiceHolder.attemptClear(ap.asBinder());
+            return null;
+        }
+    }
+
     public boolean isServiceAvailable() {
         return mServiceHolder.checkService() != null;
     }

@@ -61,8 +61,7 @@ fun <K, V> IndexedMap<K, V>?.getWithDefault(key: K, defaultValue: V): V {
     return if (index >= 0) valueAt(index) else defaultValue
 }
 
-@Suppress("NOTHING_TO_INLINE")
-inline fun <K, V> IndexedMap<K, V>.isNotEmpty(): Boolean = !isEmpty()
+@Suppress("NOTHING_TO_INLINE") inline fun <K, V> IndexedMap<K, V>.isNotEmpty(): Boolean = !isEmpty()
 
 inline val <K, V> IndexedMap<K, V>.lastIndex: Int
     get() = size - 1
@@ -86,7 +85,7 @@ inline fun <K, V, R, C : MutableCollection<R>> IndexedMap<K, V>.mapIndexedTo(
 
 inline fun <K, V, R, C : MutableCollection<R>> IndexedMap<K, V>.mapNotNullIndexedTo(
     destination: C,
-    transform: (Int, K, V) -> R?
+    transform: (Int, K, V) -> R?,
 ): C {
     forEachIndexed { index, key, value -> transform(index, key, value)?.let { destination += it } }
     return destination

@@ -1,3 +1,4 @@
+//
 // Copyright (C) 2026 The Android Open Source Project
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,19 +17,35 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-android_app {
-    name: "DataLeakPreventionApp",
+// Statically compiles DataLeakPrevention's sources and resources
+android_library {
+    name: "DataLeakPreventionLib",
     srcs: [
         "src/**/*.kt",
     ],
     resource_dirs: ["res"],
     platform_apis: true,
+    static_libs: [
+        "com.google.android.material_material",
+        "android.app.dataleakprevention.flags-aconfig-java",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.material3_material3",
+        "androidx.compose.ui_ui",
+        "androidx.activity_activity-compose",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material_material-icons-core",
+        "androidx.compose.material_material-icons-extended",
+    ],
+}
+
+// Tiny packaging wrapper for the production APK target
+android_app {
+    name: "DataLeakPreventionApp",
+    platform_apis: true,
     certificate: "platform",
     privileged: true,
     static_libs: [
-        "android.app.dataleakprevention.flags-aconfig-java",
-    ],
-    flags_packages: [
-        "android.app.dataleakprevention.flags-aconfig",
+        "DataLeakPreventionLib",
     ],
 }

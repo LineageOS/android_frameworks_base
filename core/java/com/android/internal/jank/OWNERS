@@ -1,7 +1,6 @@
 include /services/core/java/com/android/server/wm/OWNERS
 
 # Jank people
-ahanwu@google.com
 marcinoc@google.com
 pmuetschard@google.com
 nicomazz@google.com

@@ -40,8 +40,6 @@ import com.android.server.people.prediction.linkage.EntityEdgeContract.ShortcutE
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -144,11 +142,13 @@ import java.util.function.Function;
      * @param contacts The contacts to insert.
      */
     /* package */ static void insertContacts(
-            @NonNull SQLiteDatabase db, @NonNull LongSparseArray<Set<EntityField>> contacts) {
+            @NonNull SQLiteDatabase db, @NonNull LongSparseArray<ArraySet<EntityField>> contacts) {
         for (int i = 0; i < contacts.size(); i++) {
             long contactId = contacts.keyAt(i);
-            for (EntityField field : contacts.valueAt(i)) {
-                ContentValues values = new ContentValues();
+            ArraySet<EntityField> fields = contacts.valueAt(i);
+            for (int j = 0; j < fields.size(); j++) {
+                EntityField field = fields.valueAt(j);
+                ContentValues values = new ContentValues(/* size= */ 3);
                 values.put(ContactEdge.CONTACT_ID, contactId);
                 values.put(ContactEdge.FIELD_TYPE, field.type());
                 values.put(ContactEdge.FIELD_ID, field.id());
@@ -164,18 +164,21 @@ import java.util.function.Function;
      * @param shortcuts The shortcuts to insert.
      */
     /* package */ static void insertShortcuts(
-            @NonNull SQLiteDatabase db, @NonNull Map<String, Map<String, Set<String>>> shortcuts) {
-        LongSparseArray<Map<String, Set<String>>> appPkgIdToShortcuts =
+            @NonNull SQLiteDatabase db,
+            @NonNull ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts) {
+        LongSparseArray<ArrayMap<String, ArraySet<String>>> appPkgIdToShortcuts =
                 rekeyByAppPackageId(db, shortcuts, /* insertIfAbsent= */ true);
         for (int i = 0; i < appPkgIdToShortcuts.size(); i++) {
             long appPkgId = appPkgIdToShortcuts.keyAt(i);
-            for (Map.Entry<String, Set<String>> entry : appPkgIdToShortcuts.valueAt(i).entrySet()) {
-                String shortcutId = entry.getKey();
-                for (String fieldId : entry.getValue()) {
-                    ContentValues values = new ContentValues();
+            ArrayMap<String, ArraySet<String>> shortcutIdToFields = appPkgIdToShortcuts.valueAt(i);
+            for (int j = 0; j < shortcutIdToFields.size(); j++) {
+                String shortcutId = shortcutIdToFields.keyAt(j);
+                ArraySet<String> fields = shortcutIdToFields.valueAt(j);
+                for (int k = 0; k < fields.size(); k++) {
+                    ContentValues values = new ContentValues(/* size= */ 3);
                     values.put(ShortcutEdge.APP_PACKAGE_ID, appPkgId);
                     values.put(ShortcutEdge.SHORTCUT_ID, shortcutId);
-                    values.put(ShortcutEdge.FIELD_ID, fieldId);
+                    values.put(ShortcutEdge.FIELD_ID, fields.valueAt(k));
                     db.insert(ShortcutEdge.TABLE_NAME, /* nullColumnHack= */ null, values);
                 }
             }
@@ -189,45 +192,19 @@ import java.util.function.Function;
      * @param contactIds The contact IDs of the contacts to delete.
      */
     /* package */ static void deleteByContactIds(
-            @NonNull SQLiteDatabase db, @NonNull Set<Long> contactIds) {
-        if (contactIds.isEmpty()) {
+            @NonNull SQLiteDatabase db, @NonNull ArraySet<Long> contactIds) {
+        int numContactIds = contactIds.size();
+        if (numContactIds <= 0) {
             return;
         }
-        String[] selectionArgs = new String[contactIds.size()];
-        int index = 0;
-        for (long contactId : contactIds) {
-            selectionArgs[index++] = String.valueOf(contactId);
+        String[] selectionArgs = new String[numContactIds];
+        for (int i = 0; i < numContactIds; i++) {
+            selectionArgs[i] = String.valueOf(contactIds.valueAt(i));
         }
-        db.delete(ContactEdge.TABLE_NAME, ContactEdge.CONTACT_ID + isIn(contactIds), selectionArgs);
-    }
-
-    /**
-     * Finds the given shortcuts by their app packages and shortcut IDs and deletes them from the
-     * shortcut edge table.
-     *
-     * @param db The database to delete from.
-     * @param shortcutIds The app packages and shortcut IDs of the shortcuts to delete.
-     */
-    /* package */ static void deleteByShortcutIds(
-            @NonNull SQLiteDatabase db, @NonNull Map<String, Set<String>> shortcutIds) {
-        LongSparseArray<Set<String>> appPkgIdToShortcutIds =
-                rekeyByAppPackageId(db, shortcutIds, /* insertIfAbsent= */ false);
-
-        List<String> selections =
-                new ArrayList<>(/* initialCapacity= */ appPkgIdToShortcutIds.size());
-        List<String> selectionArgs = new ArrayList<>();
-        for (int i = 0; i < appPkgIdToShortcutIds.size(); i++) {
-            Set<String> ids = appPkgIdToShortcutIds.valueAt(i);
-            selections.add(isShortcutIdIn(ShortcutEdge.APP_PACKAGE_ID, ids));
-            selectionArgs.add(String.valueOf(appPkgIdToShortcutIds.keyAt(i)));
-            selectionArgs.addAll(ids);
-        }
-        if (!selectionArgs.isEmpty()) {
-            db.delete(
-                    ShortcutEdge.TABLE_NAME,
-                    TextUtils.join(" OR ", selections),
-                    selectionArgs.toArray(new String[0]));
-        }
+        db.delete(
+                ContactEdge.TABLE_NAME,
+                ContactEdge.CONTACT_ID + isIn(numContactIds),
+                selectionArgs);
     }
 
     /**
@@ -238,9 +215,11 @@ import java.util.function.Function;
      * @param appPackages The app packages to delete.
      */
     /* package */ static void deleteByAppPackages(
-            @NonNull SQLiteDatabase db, @NonNull Set<String> appPackages) {
+            @NonNull SQLiteDatabase db, @NonNull ArraySet<String> appPackages) {
         ArraySet<Long> appPkgIds = new ArraySet<>();
-        try (Cursor cursor = getAppPackageIds(db, APP_PACKAGE_ID_PROJECTION, appPackages)) {
+        try (Cursor cursor =
+                getAppPackageIds(
+                        db, APP_PACKAGE_ID_PROJECTION, appPackages.toArray(new String[0]))) {
             int idIdx = cursor.getColumnIndexOrThrow(AppPackage._ID);
             while (cursor.moveToNext()) {
                 Long appPkgId = cursor.isNull(idIdx) ? null : cursor.getLong(idIdx);
@@ -249,11 +228,15 @@ import java.util.function.Function;
                 }
             }
         }
-        if (appPkgIds.isEmpty()) {
+        int numAppPkgIds = appPkgIds.size();
+        if (numAppPkgIds <= 0) {
             return;
         }
-        String isInAppPkgIds = isIn(appPkgIds);
-        String[] selectionArgs = appPkgIds.stream().map(String::valueOf).toArray(String[]::new);
+        String isInAppPkgIds = isIn(numAppPkgIds);
+        String[] selectionArgs = new String[numAppPkgIds];
+        for (int i = 0; i < numAppPkgIds; i++) {
+            selectionArgs[i] = String.valueOf(appPkgIds.valueAt(i));
+        }
         db.delete(
                 ShortcutEdge.TABLE_NAME,
                 ShortcutEdge.APP_PACKAGE_ID + isInAppPkgIds,
@@ -271,24 +254,27 @@ import java.util.function.Function;
      * @param fieldIds The field IDs to query by.
      * @return The contact-centric coupled edges.
      */
-    /* package */ static Set<CoupledEdge> getContactCentricEdges(
+    /* package */ static ArraySet<CoupledEdge> getContactCentricEdges(
             @NonNull SQLiteDatabase db,
-            @NonNull Set<Long> contactIds,
-            @NonNull Set<String> fieldIds) {
+            @NonNull ArraySet<Long> contactIds,
+            @NonNull ArraySet<String> fieldIds) {
         List<String> selections = new ArrayList<>(/* initialCapacity= */ 2);
-        if (!contactIds.isEmpty()) {
-            selections.add(ContactEdge.CONTACT_ID + isIn(contactIds));
+        int numContactIds = contactIds.size();
+        if (numContactIds > 0) {
+            selections.add(ContactEdge.CONTACT_ID + isIn(numContactIds));
         }
-        if (!fieldIds.isEmpty()) {
-            selections.add(qualify(ContactEdge.TABLE_NAME, ContactEdge.FIELD_ID) + isIn(fieldIds));
+        int numFieldIds = fieldIds.size();
+        if (numFieldIds > 0) {
+            selections.add(
+                    qualify(ContactEdge.TABLE_NAME, ContactEdge.FIELD_ID) + isIn(numFieldIds));
         }
-        String[] selectionArgs = new String[contactIds.size() + fieldIds.size()];
+        String[] selectionArgs = new String[numContactIds + numFieldIds];
         int index = 0;
-        for (long contactId : contactIds) {
-            selectionArgs[index++] = String.valueOf(contactId);
+        for (int i = 0; i < numContactIds; i++) {
+            selectionArgs[index++] = String.valueOf(contactIds.valueAt(i));
         }
-        for (String fieldId : fieldIds) {
-            selectionArgs[index++] = fieldId;
+        for (int i = 0; i < numFieldIds; i++) {
+            selectionArgs[index++] = fieldIds.valueAt(i);
         }
 
         String query = CoupledEdge.CONTACT_TO_SHORTCUT_TABLE;
@@ -308,41 +294,54 @@ import java.util.function.Function;
      * @param fieldIds The field IDs to query by.
      * @return The shortcut-centric coupled edges.
      */
-    /* package */ static Set<CoupledEdge> getShortcutCentricEdges(
+    /* package */ static ArraySet<CoupledEdge> getShortcutCentricEdges(
             @NonNull SQLiteDatabase db,
-            @NonNull Map<String, Set<String>> shortcutIds,
-            @NonNull Set<String> fieldIds) {
-        List<String> selections = new ArrayList<>();
-        List<String> selectionArgs = new ArrayList<>();
-        for (Map.Entry<String, Set<String>> entry : shortcutIds.entrySet()) {
-            Set<String> ids = entry.getValue();
-            selections.add(isShortcutIdIn(AppPackage.NAME, ids));
-            selectionArgs.add(entry.getKey());
-            selectionArgs.addAll(ids);
+            @NonNull ArrayMap<String, ArraySet<String>> shortcutIds,
+            @NonNull ArraySet<String> fieldIds) {
+        int numFieldIds = fieldIds.size();
+        List<String> selections = new ArrayList<>(shortcutIds.size() + (numFieldIds > 0 ? 1 : 0));
+        int argSize = numFieldIds;
+        for (int i = 0; i < shortcutIds.size(); i++) {
+            argSize += shortcutIds.valueAt(i).size() + 1;
         }
-        if (!fieldIds.isEmpty()) {
+        String[] selectionArgs = new String[argSize];
+        int argIndex = 0;
+        for (int i = 0; i < shortcutIds.size(); i++) {
+            ArraySet<String> ids = shortcutIds.valueAt(i);
+            selections.add(isShortcutIdIn(AppPackage.NAME, ids.size()));
+            selectionArgs[argIndex++] = shortcutIds.keyAt(i);
+            for (int j = 0; j < ids.size(); j++) {
+                selectionArgs[argIndex++] = ids.valueAt(j);
+            }
+        }
+        if (numFieldIds > 0) {
             selections.add(
-                    qualify(ShortcutEdge.TABLE_NAME, ShortcutEdge.FIELD_ID) + isIn(fieldIds));
-            selectionArgs.addAll(fieldIds);
+                    qualify(ShortcutEdge.TABLE_NAME, ShortcutEdge.FIELD_ID) + isIn(numFieldIds));
+            for (int i = 0; i < numFieldIds; i++) {
+                selectionArgs[argIndex++] = fieldIds.valueAt(i);
+            }
         }
 
         StringBuilder query = new StringBuilder(CoupledEdge.SHORTCUT_TO_CONTACT_TABLE);
         if (!selections.isEmpty()) {
             query.append(" WHERE ").append(TextUtils.join(" OR ", selections));
         }
-        return queryCoupledEdges(db, query.toString(), selectionArgs.toArray(new String[0]));
+        return queryCoupledEdges(db, query.toString(), selectionArgs);
     }
 
-    /* package */ static Set<CoupledEdge> getShortcutAppEdges(
-            @NonNull SQLiteDatabase db, @NonNull Set<String> appPackages) {
+    /* package */ static ArraySet<CoupledEdge> getShortcutAppEdges(
+            @NonNull SQLiteDatabase db, @NonNull ArraySet<String> appPackages) {
         String query =
-                CoupledEdge.SHORTCUT_TO_APP_TABLE + " WHERE " + AppPackage.NAME + isIn(appPackages);
+                CoupledEdge.SHORTCUT_TO_APP_TABLE
+                        + " WHERE "
+                        + AppPackage.NAME
+                        + isIn(appPackages.size());
         return queryCoupledEdges(db, query, appPackages.toArray(new String[0]));
     }
 
-    private static Set<CoupledEdge> queryCoupledEdges(
+    private static ArraySet<CoupledEdge> queryCoupledEdges(
             @NonNull SQLiteDatabase db, @NonNull String query, @NonNull String[] selectionArgs) {
-        Set<CoupledEdge> edges = new ArraySet<>();
+        ArraySet<CoupledEdge> edges = new ArraySet<>();
         try (Cursor cursor = db.rawQuery(query, selectionArgs.length > 0 ? selectionArgs : null)) {
             int contactIdIdx = cursor.getColumnIndexOrThrow(ContactEdge.CONTACT_ID);
             int fieldTypeIdx = cursor.getColumnIndexOrThrow(ContactEdge.FIELD_TYPE);
@@ -364,11 +363,15 @@ import java.util.function.Function;
 
     private static <T> LongSparseArray<T> rekeyByAppPackageId(
             @NonNull SQLiteDatabase db,
-            @NonNull Map<String, T> appPackageToValue,
+            @NonNull ArrayMap<String, T> appPackageToValue,
             boolean insertIfAbsent) {
-        Map<String, Long> existingAppPkgToId = new ArrayMap<>();
-        try (Cursor cursor =
-                getAppPackageIds(db, APP_PACKAGE_PROJECTION, appPackageToValue.keySet())) {
+        int numAppPackages = appPackageToValue.size();
+        String[] appPkgArgs = new String[numAppPackages];
+        for (int i = 0; i < numAppPackages; i++) {
+            appPkgArgs[i] = appPackageToValue.keyAt(i);
+        }
+        ArrayMap<String, Long> existingAppPkgToId = new ArrayMap<>();
+        try (Cursor cursor = getAppPackageIds(db, APP_PACKAGE_PROJECTION, appPkgArgs)) {
             int nameIdx = cursor.getColumnIndexOrThrow(AppPackage.NAME);
             int idIdx = cursor.getColumnIndexOrThrow(AppPackage._ID);
             while (cursor.moveToNext()) {
@@ -380,18 +383,16 @@ import java.util.function.Function;
             }
         }
         LongSparseArray<T> appPkgIdToValue = new LongSparseArray<>();
-        for (Map.Entry<String, T> entry : appPackageToValue.entrySet()) {
-            String appPkgName = entry.getKey();
+        for (int i = 0; i < numAppPackages; i++) {
+            String appPkgName = appPackageToValue.keyAt(i);
             Long appPkgId = existingAppPkgToId.get(appPkgName);
-            if (appPkgId == null) {
-                ContentValues values = new ContentValues();
+            if (appPkgId == null && insertIfAbsent) {
+                ContentValues values = new ContentValues(/* size= */ 1);
                 values.put(AppPackage.NAME, appPkgName);
-                if (insertIfAbsent) {
-                    appPkgId = db.insert(AppPackage.TABLE_NAME, /* nullColumnHack= */ null, values);
-                }
+                appPkgId = db.insert(AppPackage.TABLE_NAME, /* nullColumnHack= */ null, values);
             }
             if (appPkgId != null && appPkgId >= 0) {
-                appPkgIdToValue.put(appPkgId, entry.getValue());
+                appPkgIdToValue.put(appPkgId, appPackageToValue.valueAt(i));
             }
         }
         return appPkgIdToValue;
@@ -400,27 +401,26 @@ import java.util.function.Function;
     private static Cursor getAppPackageIds(
             @NonNull SQLiteDatabase db,
             @NonNull String[] projection,
-            @NonNull Set<String> appPackages) {
-        String selection = AppPackage.NAME + isIn(appPackages);
-        String[] selectionArgs = appPackages.toArray(new String[0]);
+            @NonNull String[] appPackages) {
+        String selection = AppPackage.NAME + isIn(appPackages.length);
         return db.query(
                 AppPackage.TABLE_NAME,
                 projection,
                 selection,
-                selectionArgs,
+                appPackages,
                 /* groupBy= */ null,
                 /* having= */ null,
                 /* orderBy= */ null);
     }
 
-    private static String isShortcutIdIn(
-            @NonNull String appPackageColumn, @NonNull Set<String> shortcutIds) {
+    private static String isShortcutIdIn(@NonNull String appPackageColumn, int numShortcutIds) {
         return TextUtils.formatSimple(
-                "(%s = ? AND %s)", appPackageColumn, ShortcutEdge.SHORTCUT_ID + isIn(shortcutIds));
+                "(%s = ? AND %s)",
+                appPackageColumn, ShortcutEdge.SHORTCUT_ID + isIn(numShortcutIds));
     }
 
-    private static String isIn(@NonNull Set<?> collection) {
+    private static String isIn(int collectionSize) {
         return TextUtils.formatSimple(
-                " IN (%s)", TextUtils.join(",", Collections.nCopies(collection.size(), "?")));
+                " IN (%s)", TextUtils.join(",", Collections.nCopies(collectionSize, "?")));
     }
 }

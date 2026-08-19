@@ -52,8 +52,18 @@ public interface AllowlistManagerInternal {
     void unregisterTestProviderChangeListener(@NonNull TestProviderChangeListener listener);
 
     /**
-     * Called when the allowlist provider service is connected or re-connected, to re-register
-     * any listeners that may have been lost.
+     * Called when the allowlist provider service is connected or re-connected.
+     *
+     * @param userId The user ID of the connected service.
+     * @param packageName The package name of the connected service.
      */
-    void reRegisterListeners();
+    void onProviderServiceConnected(int userId, @NonNull String packageName);
+
+    /**
+     * Called when the allowlist provider service is disconnected.
+     *
+     * @param userId The user ID of the disconnected service.
+     * @param packageName The package name of the disconnected service.
+     */
+    void onProviderServiceDisconnected(int userId, @NonNull String packageName);
 }

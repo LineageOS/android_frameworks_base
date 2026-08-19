@@ -19,7 +19,6 @@ package com.android.server.wm;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
-import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.content.pm.ActivityInfo.PERSIST_ACROSS_REBOOTS;
 import static android.content.res.Configuration.ASSETS_SEQ_UNDEFINED;
@@ -49,10 +48,10 @@ import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_ST
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VISIBLE;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_WINDOW_VISIBLE;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER;
-import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM;
-import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_RELEASE;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.POSTFIX_CONFIGURATION;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.POSTFIX_RELEASE;
@@ -147,15 +146,15 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
 
     /**
      * The max number of processes which can be top scheduling group if there are non-top visible
-     * freeform activities run in the process.
+     * activities in free-resize tasks run in the process.
      */
-    private static final int MAX_NUM_PERCEPTIBLE_FREEFORM =
+    private static final int MAX_NUM_PERCEPTIBLE_FREE_RESIZE =
             SystemProperties.getInt("persist.wm.max_num_perceptible_freeform", 1);
     /**
-     * If the visible area percentage of a resumed freeform task is greater than or equal to this
-     * ratio, its process will have a higher priority.
+     * If the visible area percentage of a resumed free-resize task is greater than or
+     * equal to this ratio, its process will have a higher priority.
      */
-    private static final int PERCEPTIBLE_FREEFORM_VISIBLE_RATIO = 90;
+    private static final int PERCEPTIBLE_FREE_RESIZE_VISIBLE_RATIO = 90;
 
     @VisibleForTesting
     static final int MAX_RAPID_ACTIVITY_LAUNCH_COUNT = 200;
@@ -1316,6 +1315,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         return mPerceptibleTaskStoppedTimeMillis;
     }
 
+    // TODO(b/410687864): Check if we can rely on multi-window check instead of canResizeFreely
     void computeProcessActivityState() {
         // Since there could be more than one activities in a process record, we don't need to
         // compute the OomAdj with each of them, just need to find out the activity with the
@@ -1323,7 +1323,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         ActivityRecord.State bestInvisibleState = DESTROYED;
         boolean allStoppingFinishing = true;
         boolean visible = false;
-        boolean hasResumedFreeform = false;
+        boolean hasResumedFreeResizedTask = false;
         int minTaskLayer = Integer.MAX_VALUE;
         int stateFlags = 0;
         int nonOccludedRatio = 0;
@@ -1354,10 +1354,10 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                     if (windowingMode == WINDOWING_MODE_MULTI_WINDOW
                             && task.hasAdjacentTask()) {
                         stateFlags |= ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN;
-                    } else if (windowingMode == WINDOWING_MODE_FREEFORM) {
-                        hasResumedFreeform = true;
+                    } else if (task.canResizeFreely()) {
+                        hasResumedFreeResizedTask = true;
                         nonOccludedRatio =
-                                Math.max(task.mNonOccludedFreeformAreaRatio, nonOccludedRatio);
+                                Math.max(task.mFreeResizeVisibleAreaRatio, nonOccludedRatio);
                     }
                 }
                 if (minTaskLayer > 0) {
@@ -1409,14 +1409,14 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
             }
         }
 
-        if (hasResumedFreeform
+        if (hasResumedFreeResizedTask
                 // Exclude task layer 1 because it is already the top most.
                 && minTaskLayer > 1) {
             if (nonOccludedRatio == 0) {
-                stateFlags |= ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM;
-            } else if (minTaskLayer <= 1 + MAX_NUM_PERCEPTIBLE_FREEFORM
-                    || nonOccludedRatio >= PERCEPTIBLE_FREEFORM_VISIBLE_RATIO) {
-                stateFlags |= ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM;
+                stateFlags |= ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE;
+            } else if (minTaskLayer <= 1 + MAX_NUM_PERCEPTIBLE_FREE_RESIZE
+                    || nonOccludedRatio >= PERCEPTIBLE_FREE_RESIZE_VISIBLE_RATIO) {
+                stateFlags |= ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE;
             } else {
                 stateFlags |= ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE;
             }
@@ -2530,7 +2530,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                     if ((stateFlags & ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN) != 0) {
                         pw.print("RS|");
                     }
-                    if ((stateFlags & ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0) {
+                    if ((stateFlags & ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0) {
                         pw.print("PF|");
                     }
                 }

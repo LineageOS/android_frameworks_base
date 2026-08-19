@@ -42,6 +42,7 @@ import static com.android.server.wm.ActivityRecord.State.PAUSED;
 import static com.android.server.wm.ActivityRecord.State.PAUSING;
 import static com.android.server.wm.ActivityRecord.State.RESUMED;
 import static com.android.server.wm.ActivityRecord.State.STOPPING;
+import static com.android.window.flags.Flags.FLAG_DEPRECATE_ACTIVITY_EMBEDDING_PERMISSION;
 import static com.android.window.flags.Flags.FLAG_ENABLE_RECENTS_WITH_ALWAYS_ON_TOP_TASKS_BUGFIX;
 import static com.android.window.flags.Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM;
 import static com.android.window.flags.Flags.FLAG_SHELL_CONTROLLED_LAUNCH_PARAMS;
@@ -97,7 +98,9 @@ import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Rect;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
@@ -1963,15 +1966,14 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         // Ensure that we do not hold MANAGE_ACTIVITY_TASKS
         doThrow(new SecurityException()).when(mAtm).enforceActivityTaskPermission(any());
 
-        final String filePath = "abc/def";
-        // Create an activity with a task description at the test icon filepath
         final ActivityRecord activity = new ActivityBuilder(mAtm)
                 .setUid(android.os.Process.myUid())
                 .setCreateTask(true)
                 .build();
-        final TaskDescription td = new TaskDescription.Builder().build();
-        td.setIconFilename(filePath);
+        final Icon icon = Icon.createWithBitmap(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888));
+        final TaskDescription td = new TaskDescription.Builder().setIcon(icon).build();
         activity.setTaskDescription(td);
+        final String filePath = activity.taskDescription.getIconFilename();
 
         // Verify this calls and does not throw a security exception
         try {
@@ -1988,7 +1990,7 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         // Ensure that we do not hold MANAGE_ACTIVITY_TASKS
         doThrow(new SecurityException()).when(mAtm).enforceActivityTaskPermission(any());
 
-        final String filePath = "abc/def";
+        final String filePath = "/data/system_ce/0/recent_images/0_activity_icon_test.png";
 
         // Verify this throws a security exception due to no matching activity
         assertThrows(SecurityException.class,
@@ -2000,15 +2002,15 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         // Ensure that we do not hold MANAGE_ACTIVITY_TASKS
         doThrow(new SecurityException()).when(mAtm).enforceActivityTaskPermission(any());
 
-        final String filePath = "abc/def";
         // Create an activity with a task description at the test icon filepath
         final ActivityRecord activity = new ActivityBuilder(mAtm)
                 .setCreateTask(true)
                 .setUid(101010)
                 .build();
-        final TaskDescription td = new TaskDescription.Builder().build();
-        td.setIconFilename(filePath);
+        final Icon icon = Icon.createWithBitmap(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888));
+        final TaskDescription td = new TaskDescription.Builder().setIcon(icon).build();
         activity.setTaskDescription(td);
+        final String filePath = activity.taskDescription.getIconFilename();
 
         // Verify this throws a security exception due to no matching UID
         assertThrows(SecurityException.class,
@@ -2717,6 +2719,7 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(FLAG_DEPRECATE_ACTIVITY_EMBEDDING_PERMISSION)
     public void testMoveTaskToFront_demotesToUntrustedDisplay_throwsSecurityException() {
         // Create a virtual display (untrusted) owned by the calling UID
         final DisplayContent virtualDisplay = new TestDisplayContent.Builder(mAtm, 1000, 1000)

@@ -61,7 +61,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -76,7 +75,6 @@ public class ApkLiteParseUtilsTest {
     @Rule
     public TemporaryFolder mTemporaryFolder = new TemporaryFolder();
 
-    private static final String PUSH_FILE_DIR = "/data/local/tmp/tests/coretests/pm/";
     private static final String TEST_APP_USING_SDK1_AND_SDK2 = "HelloWorldUsingSdk1And2.apk";
     private static final String TEST_APP_USING_SDK1_AND_SDK1 = "HelloWorldUsingSdk1AndSdk1.apk";
     private static final String TEST_APP_USING_SDK_MALFORMED_VERSION =
@@ -520,20 +518,7 @@ public class ApkLiteParseUtilsTest {
     }
 
     private File copyApkToTmpDir(String apkFileName) throws Exception {
-        if (RavenwoodRule.isOnRavenwood()) {
-            return extractApkFromJavaResource(apkFileName);
-        }
         File outFile = new File(mTmpDir, apkFileName);
-        String apkFilePath = PUSH_FILE_DIR + apkFileName;
-        File apkFile = new File(apkFilePath);
-        assertThat(apkFile.exists()).isTrue();
-        try (InputStream is = new FileInputStream(apkFile)) {
-            FileUtils.copyToFileOrThrow(is, outFile);
-        }
-        return outFile;
-    }
-
-    private File extractApkFromJavaResource(String apkFileName) throws Exception {
         InputStream is = getClass().getClassLoader().getResourceAsStream(apkFileName);
         if (is == null) {
             is = getClass().getResourceAsStream("/" + apkFileName);
@@ -541,28 +526,27 @@ public class ApkLiteParseUtilsTest {
         if (is == null) {
             throw new FileNotFoundException("Failed to find Java resource for " + apkFileName);
         }
-        File tempFile = File.createTempFile("ravenwood_apk_", "_" + apkFileName);
-        tempFile.deleteOnExit();
-        try (InputStream in = is;
-                FileOutputStream out = new FileOutputStream(tempFile)) {
-            byte[] buffer = new byte[8192];
-            int bytesRead;
-            while ((bytesRead = in.read(buffer)) != -1) {
-                out.write(buffer, 0, bytesRead);
-            }
+        try (InputStream in = is) {
+            FileUtils.copyToFileOrThrow(in, outFile);
         }
-        return tempFile;
-    }
-
-    static String createApkPath(String baseName) {
-        return PUSH_FILE_DIR + baseName;
+        return outFile;
     }
 
     /* Install for all the users */
-    private void installPackage(String baseName) throws IOException {
-        File file = new File(createApkPath(baseName));
-        assertThat(executeShellCommand("pm install -t -g " + file.getPath()))
-                .isEqualTo("Success\n");
+    private void installPackage(String baseName) throws Exception {
+        File file = copyApkToTmpDir(baseName);
+        ParcelFileDescriptor[] fds = getUiAutomation().executeShellCommandRw(
+                "pm install -t -g -S " + file.length());
+        try (ParcelFileDescriptor outPfd = fds[0];
+                ParcelFileDescriptor inPfd = fds[1];
+                InputStream is = new FileInputStream(file);
+                OutputStream os = new ParcelFileDescriptor.AutoCloseOutputStream(inPfd);
+                InputStream stdoutIs = new ParcelFileDescriptor.AutoCloseInputStream(outPfd)) {
+            FileUtils.copy(is, os);
+            os.flush();
+            os.close();
+            assertThat(readFullStream(stdoutIs)).isEqualTo("Success\n");
+        }
     }
 
     private static String uninstallPackageSilently(String packageName) throws IOException {

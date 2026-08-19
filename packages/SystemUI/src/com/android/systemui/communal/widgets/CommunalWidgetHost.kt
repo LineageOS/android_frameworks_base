@@ -226,8 +226,6 @@ constructor(
             onUpdateProviderInfo(appWidgetId, providerInfo)
         }
 
-        override fun onViewDataChanged(viewId: Int) {}
-
         override fun updateAppWidget(remoteViews: RemoteViews?) {}
     }
 }

@@ -435,6 +435,16 @@ public class ServiceStateUpdateTest {
         }
 
         @Override
+        public long getFreezerDebounceTimeout() {
+            return 0;
+        }
+
+        @Override
+        public long getEarliestFreezableTime() {
+            return 0;
+        }
+
+        @Override
         public long getLastRss() {
             return 0;
         }

@@ -21,6 +21,7 @@ import android.content.Context
 import android.graphics.Point
 import android.graphics.PointF
 import android.graphics.Rect
+import android.os.Binder
 import android.os.Handler
 import android.os.Trace
 import android.view.Display
@@ -313,7 +314,7 @@ class FullscreenHeaderController(
         decorWindowContext: Context,
         startT: SurfaceControl.Transaction,
         finishT: SurfaceControl.Transaction,
-        wct: WindowContainerTransaction,
+        insetsOwner: Binder,
     ): CaptionRelayoutResult =
         traceSection(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
@@ -344,13 +345,13 @@ class FullscreenHeaderController(
             isRequestingImmersive.value = params.runningTaskInfo.requestingImmersive
             val captionLayout =
                 super.relayout(
-                    params,
-                    parentContainer,
-                    display,
-                    decorWindowContext,
-                    startT,
-                    finishT,
-                    wct,
+                    params = params,
+                    parentContainer = parentContainer,
+                    display = display,
+                    decorWindowContext = decorWindowContext,
+                    startT = startT,
+                    finishT = finishT,
+                    insetsOwner = insetsOwner,
                 )
 
             handleMenu?.relayout(

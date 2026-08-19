@@ -18,6 +18,7 @@ package android.window
 
 import android.content.ComponentName
 import android.graphics.Rect
+import android.os.Binder
 import android.os.test.recreateFromParcel
 import android.platform.test.annotations.Presubmit
 import android.view.SurfaceControl
@@ -27,6 +28,7 @@ import androidx.test.filters.SmallTest
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
 /**
@@ -39,17 +41,21 @@ import org.mockito.kotlin.mock
 @Presubmit
 @RunWith(AndroidJUnit4::class)
 class TransitionInfoTest {
-    private val token = WindowContainerToken(mock<IWindowContainerToken>())
+    private val mockBinder = Binder()
+    private val token = WindowContainerToken(mock<IWindowContainerToken> {
+        on { asBinder() } doReturn mockBinder
+    })
     private val change = TransitionInfo.Change(token, SurfaceControl() /* leash */)
     private val activityTransitionInfo = ActivityTransitionInfo(component, TASK_ID)
     private val appCompatTransitionInfo = AppCompatTransitionInfo(letterboxBounds, false)
     private val activityTransitionInfoWithAppCompat =
         ActivityTransitionInfo(component, TASK_ID, appCompatTransitionInfo)
-    private val topCompatActivityLeash = SurfaceControl()
+    private val topActivityCompatInfo =
+        TopActivityCompatInfo(SurfaceControl(), token, Rect(10, 20, 30, 40))
 
     @Test
-    fun parcelable_recreatemWithoutTopCompatActivityLeashSucceeds() {
-        change.setTopCompatActivityLeash(null)
+    fun parcelable_recreateWithoutTopActivityCompatInfoSucceeds() {
+        change.topActivityCompatInfo = null
         val transitionInfo = TransitionInfo(TRANSIT_OPEN, 0 /* flags */)
         transitionInfo.addChange(change)
 
@@ -57,12 +63,12 @@ class TransitionInfoTest {
 
         assertThat(createdFromParcel.changes).hasSize(1)
         val chg = createdFromParcel.changes[0]
-        assertThat(chg.topCompatActivityLeash).isNull()
+        assertThat(chg.topActivityCompatInfo).isNull()
     }
 
     @Test
-    fun parcelable_recreatemWithTopCompatActivityLeashSucceeds() {
-        change.setTopCompatActivityLeash(topCompatActivityLeash)
+    fun parcelable_recreateWithTopActivityCompatInfoSucceeds() {
+        change.topActivityCompatInfo = topActivityCompatInfo
         val transitionInfo = TransitionInfo(TRANSIT_OPEN, 0 /* flags */)
         transitionInfo.addChange(change)
 
@@ -70,12 +76,16 @@ class TransitionInfoTest {
 
         assertThat(createdFromParcel.changes).hasSize(1)
         val chg = createdFromParcel.changes[0]
-        assertThat(chg.topCompatActivityLeash).isNotNull()
+        val unparceledTopActivityCompatInfo = chg.topActivityCompatInfo
+        assertThat(unparceledTopActivityCompatInfo).isNotNull()
+        assertThat(unparceledTopActivityCompatInfo?.leash).isNotNull()
+        assertThat(unparceledTopActivityCompatInfo?.token).isEqualTo(token)
+        assertThat(unparceledTopActivityCompatInfo?.bounds).isEqualTo(topActivityCompatInfo.bounds)
     }
 
     @Test
-    fun localRemoteCopy_copiesTopCompatActivityLeash() {
-        change.setTopCompatActivityLeash(topCompatActivityLeash)
+    fun localRemoteCopy_copiesTopActivityCompatInfo() {
+        change.topActivityCompatInfo = topActivityCompatInfo
         val transitionInfo = TransitionInfo(TRANSIT_OPEN, 0 /* flags */)
         transitionInfo.addChange(change)
 
@@ -83,7 +93,8 @@ class TransitionInfoTest {
 
         assertThat(copiedTransitionInfo.changes).hasSize(1)
         val chg = copiedTransitionInfo.changes[0]
-        assertThat(chg.topCompatActivityLeash).isNotNull()
+        assertThat(chg.topActivityCompatInfo).isEqualTo(topActivityCompatInfo)
+        assertThat(chg.topActivityCompatInfo).isNotSameInstanceAs(topActivityCompatInfo)
     }
 
     @Test

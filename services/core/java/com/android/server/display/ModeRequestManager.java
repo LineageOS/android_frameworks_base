@@ -506,7 +506,10 @@ public class ModeRequestManager {
                 * Math.ceil(mode.getRefreshRate()));
     }
 
-    private Display.Mode findMode(@NonNull DisplayInfo info) {
+    private Display.Mode findMode(@Nullable DisplayInfo info) {
+        if (info == null) {
+            return null;
+        }
         int modeId = info.userPreferredModeId;
         if (modeId == INVALID_MODE_ID) {
             return null;

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -69,6 +70,7 @@ fun TriggerScreen(
     onBack: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val showMenu = expanded && availableTriggers.isNotEmpty()
 
     Column(modifier = Modifier.fillMaxSize().background(colorResource(R.color.app_background))) {
         Row(
@@ -123,7 +125,10 @@ fun TriggerScreen(
                     modifier = Modifier.padding(bottom = AppDimensions.Spacing()),
                 )
 
-                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                ExposedDropdownMenuBox(
+                    expanded = showMenu,
+                    onExpandedChange = { expanded = it && availableTriggers.isNotEmpty() },
+                ) {
                     TextField(
                         value = selectedTrigger?.label ?: stringResource(R.string.placeholder),
                         onValueChange = {},
@@ -132,11 +137,11 @@ fun TriggerScreen(
                             Modifier.fillMaxWidth()
                                 .menuAnchor(
                                     type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
-                                    enabled = true,
+                                    enabled = availableTriggers.isNotEmpty(),
                                 )
                                 .inputField(),
                         trailingIcon = {
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = showMenu)
                         },
                         colors =
                             TextFieldDefaults.colors(
@@ -150,9 +155,11 @@ fun TriggerScreen(
                     )
 
                     ExposedDropdownMenu(
-                        expanded = expanded,
+                        expanded = showMenu,
                         onDismissRequest = { expanded = false },
-                        modifier = Modifier.background(colorResource(R.color.card_border)),
+                        modifier =
+                            Modifier.heightIn(max = dimensionResource(R.dimen.dropdown_max_height))
+                                .background(colorResource(R.color.card_border)),
                     ) {
                         availableTriggers.forEach { triggerOption ->
                             DropdownMenuItem(

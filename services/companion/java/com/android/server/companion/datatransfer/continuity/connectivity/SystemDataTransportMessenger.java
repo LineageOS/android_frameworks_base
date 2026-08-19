@@ -41,16 +41,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 /**
  * Facilitates communication between devices, including sending and receiving messages between
- * devices. Internally, it uses the {@link CompanionDeviceManagerServiceInternal} to send and receive messages.
+ * devices. Internally, it uses the {@link CompanionDeviceManagerServiceInternal} to send and
+ * receive messages.
  */
-public class TaskContinuityMessenger {
+public class SystemDataTransportMessenger {
 
-    private static final String TAG = TaskContinuityMessenger.class.getSimpleName();
+    private static final String TAG = SystemDataTransportMessenger.class.getSimpleName();
 
     private final int mUserId;
     private final @CompanionDeviceManager.DataSyncTypes int mFlags;
@@ -71,7 +70,9 @@ public class TaskContinuityMessenger {
                 @Override
                 public void onMessageReceived(int associationId, byte[] data) {
                     mExecutor.execute(
-                            () -> TaskContinuityMessenger.this.onMessageReceived(associationId, data));
+                            () ->
+                                    SystemDataTransportMessenger.this.onMessageReceived(
+                                            associationId, data));
                 }
             };
 
@@ -80,7 +81,9 @@ public class TaskContinuityMessenger {
                 @Override
                 public void onTransportsChanged(List<AssociationInfo> associations) {
                     mExecutor.execute(
-                            () -> TaskContinuityMessenger.this.checkIfTransportsChanged(associations));
+                            () ->
+                                    SystemDataTransportMessenger.this.checkIfTransportsChanged(
+                                            associations));
                 }
             };
 
@@ -90,7 +93,9 @@ public class TaskContinuityMessenger {
                 @RequiresNoPermission
                 public void onAssociationsChanged(List<AssociationInfo> associations) {
                     mExecutor.execute(
-                            () -> TaskContinuityMessenger.this.checkIfTransportsChanged(associations));
+                            () ->
+                                    SystemDataTransportMessenger.this.checkIfTransportsChanged(
+                                            associations));
                 }
             };
 
@@ -100,13 +105,14 @@ public class TaskContinuityMessenger {
         void onMessageReceived(int associationId, @NonNull TaskContinuityMessage message);
     }
 
-    public TaskContinuityMessenger(
+    public SystemDataTransportMessenger(
             int userId,
             @CompanionDeviceManager.DataSyncTypes int flags,
             @NonNull Executor executor) {
         mUserId = userId;
         mFlags = flags;
-        mCompanionDeviceManagerInternal = LocalServices.getService(CompanionDeviceManagerServiceInternal.class);
+        mCompanionDeviceManagerInternal =
+                LocalServices.getService(CompanionDeviceManagerServiceInternal.class);
         mExecutor = Objects.requireNonNull(executor);
     }
 
@@ -269,8 +275,13 @@ public class TaskContinuityMessenger {
 
     private void onMessageReceived(int associationId, byte[] data) {
         if (getAssociationInfo(associationId) == null) {
-            Slog.v(TAG, "Received message for association " + associationId
-                    + " which does not belong to user " + mUserId + ", ignoring.");
+            Slog.v(
+                    TAG,
+                    "Received message for association "
+                            + associationId
+                            + " which does not belong to user "
+                            + mUserId
+                            + ", ignoring.");
             return;
         }
         Slog.v(TAG, "Received message from association id: " + associationId);

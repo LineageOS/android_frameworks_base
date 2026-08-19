@@ -23,13 +23,13 @@ import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
 import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_REVOKED
 import android.app.AppInteractionManager.ACCESS_FLAG_PREGRANTED
-import android.app.AppInteractionManager.ACCESS_FLAG_USER_REVOKED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_USER_REVOKED
 import android.os.UserHandle
 import android.util.ArrayMap
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
-import com.android.server.permission.access.MutableUserState
+import com.android.server.permission.access.MutableAppInteractionUserState
 import com.android.server.permission.access.MutateStateScope
 import com.android.server.permission.access.appinteraction.AppInteractionAccessPolicy
 import com.android.server.permission.access.appinteraction.AppInteractionAccessPolicy.OnAppInteractionAccessFlagsChangedListener
@@ -81,11 +81,12 @@ class AppInteractionAccessPolicyTest {
         whenever(this.getUserStateOrDefault(Mockito.intThat { !installedUsers.contains(it) }))
             .thenReturn(uninstalledState)
 
-        val androidPackage = if (hasAndroidPackage) {
-            Mockito.mock(AndroidPackage::class.java)
-        } else {
-            null
-        }
+        val androidPackage =
+            if (hasAndroidPackage) {
+                Mockito.mock(AndroidPackage::class.java)
+            } else {
+                null
+            }
         whenever(this.androidPackage).thenReturn(androidPackage)
     }
 
@@ -102,7 +103,9 @@ class AppInteractionAccessPolicyTest {
 
     private fun createUserState(userId: Int) {
         oldState.mutateExternalState().mutateUserIds().add(userId)
-        oldState.mutateUserStatesNoWrite().put(userId, MutableUserState())
+        oldState
+            .mutateAppInteractionUserStatesNoWrite()
+            .put(userId, MutableAppInteractionUserState())
     }
 
     private fun getAppInteractionFlags(
@@ -111,8 +114,8 @@ class AppInteractionAccessPolicyTest {
         targetUid: Int,
         state: MutableAccessState = newState,
     ): Int =
-        state.userStates[userId]
-            ?.appIdAppInteractionAccessFlags
+        state.appInteractionUserStates[userId]
+            ?.appIdAccessFlags
             ?.get(interactorAppId)
             .getWithDefault(targetUid, 0)
 
@@ -124,8 +127,8 @@ class AppInteractionAccessPolicyTest {
         state: MutableAccessState = oldState,
     ) =
         state
-            .mutateUserState(userId)!!
-            .mutateAppIdAppInteractionAccessFlags()
+            .mutateAppInteractionUserState(userId)!!
+            .mutateAppIdAccessFlags()
             .mutateOrPut(interactorAppId) { MutableIntIntMap() }
             .put(targetUid, flags)
 
@@ -371,11 +374,12 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testUpdateAccessFlags_interactorNotInstalledForUser() {
-        val interactor = mockPackageState(
-            INTERACTOR_APP_ID,
-            INTERACTOR_PKG_NAME,
-            installedUsers = listOf(USER_ID_1)
-        )
+        val interactor =
+            mockPackageState(
+                INTERACTOR_APP_ID,
+                INTERACTOR_PKG_NAME,
+                installedUsers = listOf(USER_ID_1),
+            )
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
         addPackageState(target)
@@ -422,11 +426,8 @@ class AppInteractionAccessPolicyTest {
     @Test
     fun testUpdateAccessFlags_targetNotInstalledForUser() {
         val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
-        val target = mockPackageState(
-            TARGET_APP_ID,
-            TARGET_PKG_NAME,
-            installedUsers = listOf(USER_ID_1)
-        )
+        val target =
+            mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, installedUsers = listOf(USER_ID_1))
         addPackageState(interactor)
         addPackageState(target)
         mutateState {
@@ -449,7 +450,7 @@ class AppInteractionAccessPolicyTest {
 
     @Test
     fun testUpdateAccessFlags_invalidUser() {
-        oldState.mutateUserStatesNoWrite().remove(USER_ID_1)
+        oldState.mutateAppInteractionUserStatesNoWrite().remove(USER_ID_1)
         val interactor = mockPackageState(INTERACTOR_APP_ID, INTERACTOR_PKG_NAME)
         val target = mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME)
         addPackageState(interactor)
@@ -507,11 +508,7 @@ class AppInteractionAccessPolicyTest {
                 installedUsers = listOf(USER_ID_1),
             )
         val target =
-            mockPackageState(
-                TARGET_APP_ID,
-                TARGET_PKG_NAME,
-                installedUsers = listOf(USER_ID_1),
-            )
+            mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, installedUsers = listOf(USER_ID_1))
         addPackageState(interactor)
         addPackageState(target)
         setAccessFlags(
@@ -653,16 +650,16 @@ class AppInteractionAccessPolicyTest {
         )
         assertWithMessage("expected to find in old")
             .that(
-                oldState.userStates[USER_ID_1]!!
-                    .appIdAppInteractionAccessFlags
+                oldState.appInteractionUserStates[USER_ID_1]!!
+                    .appIdAccessFlags
                     .contains(INTERACTOR_APP_ID)
             )
             .isTrue()
         mutateState {
             assertWithMessage("expected to find in new")
                 .that(
-                    newState.userStates[USER_ID_1]!!
-                        .appIdAppInteractionAccessFlags
+                    newState.appInteractionUserStates[USER_ID_1]!!
+                        .appIdAccessFlags
                         .contains(INTERACTOR_APP_ID)
                 )
                 .isTrue()
@@ -707,11 +704,7 @@ class AppInteractionAccessPolicyTest {
         setAccessFlags(INTERACTOR_APP_ID, USER_ID_0, targetUid, ACCESS_FLAG_USER_GRANTED)
         // remove the target package from user 0
         addPackageState(
-            mockPackageState(
-                TARGET_APP_ID,
-                TARGET_PKG_NAME,
-                installedUsers = listOf(USER_ID_1),
-            )
+            mockPackageState(TARGET_APP_ID, TARGET_PKG_NAME, installedUsers = listOf(USER_ID_1))
         )
         mutateState {
             with(appInteractionPolicy) {
@@ -752,8 +745,8 @@ class AppInteractionAccessPolicyTest {
         setAccessFlags(OTHER_INTERACTOR_APP_ID, USER_ID_0, TARGET_APP_ID, ACCESS_FLAG_USER_GRANTED)
         assertWithMessage("expected to find in old")
             .that(
-                oldState.userStates[USER_ID_1]!!
-                    .appIdAppInteractionAccessFlags
+                oldState.appInteractionUserStates[USER_ID_1]!!
+                    .appIdAccessFlags
                     .contains(INTERACTOR_APP_ID)
             )
             .isTrue()
@@ -761,8 +754,8 @@ class AppInteractionAccessPolicyTest {
             removePackageState(interactor, newState)
             assertWithMessage("expected to find in new")
                 .that(
-                    newState.userStates[USER_ID_1]!!
-                        .appIdAppInteractionAccessFlags
+                    newState.appInteractionUserStates[USER_ID_1]!!
+                        .appIdAccessFlags
                         .contains(INTERACTOR_APP_ID)
                 )
                 .isTrue()

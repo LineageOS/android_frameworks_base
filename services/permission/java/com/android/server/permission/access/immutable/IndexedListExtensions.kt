@@ -34,8 +34,7 @@ inline fun <T> IndexedList<T>.anyIndexed(predicate: (Int, T) -> Boolean): Boolea
     return false
 }
 
-@Suppress("NOTHING_TO_INLINE")
-inline fun <T> IndexedList<T>.first(): T = this[0]
+@Suppress("NOTHING_TO_INLINE") inline fun <T> IndexedList<T>.first(): T = this[0]
 
 inline fun <T> IndexedList<T>.forEachIndexed(action: (Int, T) -> Unit) {
     for (index in 0 until size) {
@@ -49,8 +48,7 @@ inline fun <T> IndexedList<T>.forEachReversedIndexed(action: (Int, T) -> Unit) {
     }
 }
 
-@Suppress("NOTHING_TO_INLINE")
-inline fun <T> IndexedList<T>.isNotEmpty(): Boolean = !isEmpty()
+@Suppress("NOTHING_TO_INLINE") inline fun <T> IndexedList<T>.isNotEmpty(): Boolean = !isEmpty()
 
 inline val <T> IndexedList<T>.lastIndex: Int
     get() = size - 1
@@ -73,7 +71,7 @@ operator fun <T> IndexedList<T>.plus(element: T): MutableIndexedList<T> =
 // Using Int instead of <R> to avoid autoboxing, since we only have the use case for Int.
 inline fun <T> IndexedList<T>.reduceIndexed(
     initialValue: Int,
-    accumulator: (Int, Int, T) -> Int
+    accumulator: (Int, Int, T) -> Int,
 ): Int {
     var value = initialValue
     forEachIndexed { index, element -> value = accumulator(value, index, element) }

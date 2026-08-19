@@ -144,6 +144,22 @@ public class PolicyDefinitionTest {
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_POLICY_ENGINE_V2, Flags.FLAG_ALL_POLICIES_IN_ENGINE_V2})
+    public void testComputePropagationRules_nonCoexistablePolicy_returnsEmpty() {
+        PolicyDefinition<Boolean> policy =
+                PolicyDefinition.<Boolean>builder()
+                        .setKey(new NoArgsPolicyKey("test_key"))
+                        .setSerializer(new BooleanPolicySerializer())
+                        .setResolutionMechanism(PolicyDefinition.TRUE_MORE_RESTRICTIVE)
+                        .setEnforcerCallback(PolicyEnforcerCallbacks::noOp)
+                        .addFlag(PolicyDefinition.POLICY_FLAG_LOCAL_ONLY_POLICY)
+                        .addFlag(PolicyDefinition.POLICY_FLAG_NON_COEXISTABLE_POLICY)
+                        .build();
+
+        assertThat(policy.getPropagationRules()).isEmpty();
+    }
+
+    @Test
     @DisableFlags({Flags.FLAG_POLICY_ENGINE_V2, Flags.FLAG_ALL_POLICIES_IN_ENGINE_V2})
     public void testComputePropagationRules_flagPolicyEngineV2Disabled_returnsNull() {
         PolicyDefinition<Boolean> policy =

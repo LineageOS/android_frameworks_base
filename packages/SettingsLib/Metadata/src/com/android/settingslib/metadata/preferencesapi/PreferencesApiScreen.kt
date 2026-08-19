@@ -46,6 +46,7 @@ import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarg
 import com.android.settingslib.metadata.preferencesapi.multiusers.PreferenceTarget.USER
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
+import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
 import com.android.settingslib.metadata.preferencesapi.types.ApiType
@@ -55,6 +56,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.runBlocking
+import com.android.settingslib.metadata.preferencesapi.preconditions.PreferencePrecondition
 
 /** Interface for preference screens that provide parameters in a non-static method. */
 interface ProvidesParametersNonStatically {
@@ -786,12 +788,40 @@ private constructor(
     infix fun String.or(other: Permissions): Permissions = Permissions.anyOf(this) or other
 
     protected fun precondition(
+        description: String,
+        preferencePrecondition: PreferencePrecondition
+    ) {
+        setPreconditions(PreconditionConfig(description) {
+            if (preferencePrecondition.evaluate(this) == true) {
+                Allowed
+            } else {
+                Custom(description, preferencePrecondition.getStability(this))
+            }
+        })
+    }
+
+    protected fun precondition(
+        @StringRes description: Int,
+        preferencePrecondition: PreferencePrecondition
+    ) {
+        setPreconditions(PreconditionConfig(description) {
+            if (preferencePrecondition.evaluate(this) == true) {
+                Allowed
+            } else {
+                Custom(description, preferencePrecondition.getStability(this))
+            }
+        })
+    }
+
+    @Deprecated("Use precondition with PreferencePrecondition instead")
+    protected fun precondition(
         @StringRes description: Int,
         lambda: suspend ApiOperationContext.() -> ApiPreconditions,
     ) {
         setPreconditions(PreconditionConfig(description, lambda))
     }
 
+    @Deprecated("Use precondition with PreferencePrecondition instead")
     protected fun precondition(
         description: String,
         lambda: suspend ApiOperationContext.() -> ApiPreconditions,

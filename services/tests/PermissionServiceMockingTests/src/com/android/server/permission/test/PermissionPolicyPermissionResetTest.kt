@@ -25,8 +25,8 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * A parameterized test for testing resetting runtime permissions for onPackageUninstalled()
- * and resetRuntimePermissions() in PermissionPolicy
+ * A parameterized test for testing resetting runtime permissions for onPackageUninstalled() and
+ * resetRuntimePermissions() in PermissionPolicy
  */
 @RunWith(Parameterized::class)
 class PermissionPolicyPermissionResetTest : BasePermissionPolicyTest() {
@@ -63,26 +63,32 @@ class PermissionPolicyPermissionResetTest : BasePermissionPolicyTest() {
     private fun testResetRuntimePermissions(
         oldFlags: Int,
         expectedNewFlags: Int,
-        isAndroidPackageMissing: Boolean = false
+        isAndroidPackageMissing: Boolean = false,
     ) {
-        val parsedPermission = mockParsedPermission(
-            PERMISSION_NAME_0,
-            PACKAGE_NAME_0,
-            protectionLevel = PermissionInfo.PROTECTION_DANGEROUS,
-        )
-        val permissionOwnerPackageState = mockPackageState(
-            APP_ID_0,
-            mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(parsedPermission))
-        )
-        val requestingPackageState = if (isAndroidPackageMissing) {
-            mockPackageState(APP_ID_1, PACKAGE_NAME_1)
-        } else {
-            mockPackageState(
-                APP_ID_1,
-                mockAndroidPackage(PACKAGE_NAME_1, requestedPermissions = setOf(PERMISSION_NAME_0)),
-                true
+        val parsedPermission =
+            mockParsedPermission(
+                PERMISSION_NAME_0,
+                PACKAGE_NAME_0,
+                protectionLevel = PermissionInfo.PROTECTION_DANGEROUS,
             )
-        }
+        val permissionOwnerPackageState =
+            mockPackageState(
+                APP_ID_0,
+                mockAndroidPackage(PACKAGE_NAME_0, permissions = listOf(parsedPermission)),
+            )
+        val requestingPackageState =
+            if (isAndroidPackageMissing) {
+                mockPackageState(APP_ID_1, PACKAGE_NAME_1)
+            } else {
+                mockPackageState(
+                    APP_ID_1,
+                    mockAndroidPackage(
+                        PACKAGE_NAME_1,
+                        requestedPermissions = setOf(PERMISSION_NAME_0),
+                    ),
+                    true,
+                )
+            }
         setPermissionFlags(APP_ID_1, USER_ID_0, PERMISSION_NAME_0, oldFlags)
         addPackageState(permissionOwnerPackageState)
         addPackageState(requestingPackageState)
@@ -92,10 +98,10 @@ class PermissionPolicyPermissionResetTest : BasePermissionPolicyTest() {
 
         val actualFlags = getPermissionFlags(APP_ID_1, USER_ID_0, PERMISSION_NAME_0)
         assertWithMessage(
-            "After resetting runtime permissions, permission flags did not match" +
-                " expected values: expectedNewFlags is $expectedNewFlags," +
-                " actualFlags is $actualFlags, while the oldFlags is $oldFlags"
-        )
+                "After resetting runtime permissions, permission flags did not match" +
+                    " expected values: expectedNewFlags is $expectedNewFlags," +
+                    " actualFlags is $actualFlags, while the oldFlags is $oldFlags"
+            )
             .that(actualFlags)
             .isEqualTo(expectedNewFlags)
     }
@@ -103,7 +109,7 @@ class PermissionPolicyPermissionResetTest : BasePermissionPolicyTest() {
     private fun MutateStateScope.testAction(
         packageName: String = PACKAGE_NAME_1,
         appId: Int = APP_ID_1,
-        userId: Int = USER_ID_0
+        userId: Int = USER_ID_0,
     ) {
         with(permissionPolicy) {
             when (action) {
@@ -114,7 +120,10 @@ class PermissionPolicyPermissionResetTest : BasePermissionPolicyTest() {
         }
     }
 
-    enum class Action { ON_PACKAGE_UNINSTALLED, RESET_RUNTIME_PERMISSIONS }
+    enum class Action {
+        ON_PACKAGE_UNINSTALLED,
+        RESET_RUNTIME_PERMISSIONS,
+    }
 
     companion object {
         @Parameterized.Parameters(name = "{0}")

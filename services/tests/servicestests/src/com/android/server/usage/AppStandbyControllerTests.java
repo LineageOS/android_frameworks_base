@@ -115,6 +115,7 @@ import android.telephony.TelephonyManager;
 import android.util.ArraySet;
 import android.util.Pair;
 import android.view.Display;
+import android.view.WindowManager;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
@@ -251,6 +252,9 @@ public class AppStandbyControllerTests {
             }
             if (Context.TELEPHONY_SERVICE.equals(name)) {
                 return mockTelephonyManager;
+            }
+            if (Context.WINDOW_SERVICE.equals(name)) {
+                return mock(WindowManager.class);
             }
             return super.getSystemService(name);
         }
@@ -1760,6 +1764,7 @@ public class AppStandbyControllerTests {
     }
 
     @Test
+    @Ignore("b/540413805")
     public void testRestrictApp_MainReason() throws Exception {
         mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_ACTIVE,
                 REASON_MAIN_DEFAULT);

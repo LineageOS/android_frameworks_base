@@ -81,6 +81,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PACK
 import static com.android.media.audio.Flags.absoluteVolumeRampOnStreamSwitch;
 import static com.android.media.audio.Flags.alarmMinVolumeZero;
 import static com.android.media.audio.Flags.ashaRingerVibrateFix;
+import static com.android.media.audio.Flags.audioServiceRoutingCacheSharedMemory;
 import static com.android.media.audio.Flags.audioStreamBtScoCleanup;
 import static com.android.media.audio.Flags.bleHearingAidDeviceImpl;
 import static com.android.media.audio.Flags.cameraShutterSound;
@@ -333,6 +334,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -1938,6 +1940,10 @@ public class AudioService extends IAudioService.Stub
                     0);
         }
 
+        // init routing cache before the stream states and volume group states are created such that
+        // new volumes can be written in the shared memory
+        initRoutingCache();
+
         createStreamStates();
 
         // must be called after createStreamStates() as it uses MUSIC volume as default if no
@@ -2161,8 +2167,28 @@ public class AudioService extends IAudioService.Stub
         mSystemReady = true;
     }
 
+    private void initRoutingCache() {
+        if (audioServiceRoutingCacheSharedMemory()) {
+            mAudioSystem.clearSharedMemRoutingCache();
+            try {
+                // AudioRoutingCache (via SharedMemory) takes ownership of the ParcelFileDescriptor
+                android.os.ParcelFileDescriptor pfd =
+                        mAudioPolicy.getRoutingCacheFileDescriptor();
+                if (pfd != null) {
+                    mAudioSystem.setRoutingCache(pfd);
+                    Slog.i(TAG, "AudioRoutingCache initialized successfully");
+                } else {
+                    Slog.e(TAG, "Failed to get AudioRoutingCache ParcelFileDescriptor");
+                }
+            } catch (Exception e) {
+                Slog.e(TAG, "Error initializing AudioRoutingCache", e);
+            }
+        }
+    }
+
     public void onSystemReady() {
         mSystemReady = true;
+
         setupPermissionListener();
         scheduleLoadSoundEffects();
         mDeviceBroker.onSystemReady();
@@ -2396,6 +2422,9 @@ public class AudioService extends IAudioService.Stub
                 ? AudioSystem.FORCE_SYSTEM_ENFORCED : AudioSystem.FORCE_NONE;
 
         mDeviceBroker.setForceUse_Async(AudioSystem.FOR_SYSTEM, forSys, "onAudioServerDied");
+
+        // Re-initialize routing cache
+        initRoutingCache();
 
         // Restore stream volumes
         onReinitVolumes("after audioserver restart");
@@ -5897,7 +5926,6 @@ public class AudioService extends IAudioService.Stub
                                  List<AudioRecordingConfiguration> recordConfigs) {
         synchronized (mDeviceBroker.mSetModeLock) {
             boolean updateAudioMode = false;
-            int existingMsgPolicy = SENDMSG_QUEUE;
             int delay = CHECK_MODE_FOR_UID_PERIOD_MS;
             for (SetModeDeathHandler h : mSetModeDeathHandlers) {
                 boolean wasActive = h.isActive();
@@ -5927,13 +5955,12 @@ public class AudioService extends IAudioService.Stub
                 if (wasActive != h.isActive()) {
                     updateAudioMode = true;
                     if (h.isActive() && h == getAudioModeOwnerHandler()) {
-                        existingMsgPolicy = SENDMSG_REPLACE;
                         delay = 0;
                     }
                 }
             }
             if (updateAudioMode) {
-                postUpdateAudioMode(existingMsgPolicy, AudioSystem.MODE_CURRENT,
+                postUpdateAudioMode(AudioSystem.MODE_CURRENT,
                         android.os.Process.myPid(), mContext.getPackageName(),
                         false /*signal*/, delay, false /* force */);
             }
@@ -5942,15 +5969,21 @@ public class AudioService extends IAudioService.Stub
 
     static class UpdateAudioModeInfo {
         UpdateAudioModeInfo(int mode, int pid, String packageName, boolean force) {
+            this(mode, pid, packageName, force, null);
+        }
+        UpdateAudioModeInfo(int mode, int pid, String packageName, boolean force,
+                CompletableFuture<Void> modeFuture) {
             mMode = mode;
             mPid = pid;
             mPackageName = packageName;
             mForce = force;
+            mModeFuture = modeFuture;
         }
         private final int mMode;
         private final int mPid;
         private final String mPackageName;
         private final boolean mForce;
+        private final CompletableFuture<Void> mModeFuture;
 
         int getMode() {
             return mMode;
@@ -5964,16 +5997,34 @@ public class AudioService extends IAudioService.Stub
         boolean getForce() {
             return mForce;
         }
+        CompletableFuture<Void> getModeFuture() {
+            return mModeFuture;
+        }
     }
 
-    void postUpdateAudioMode(int msgPolicy, int mode, int pid, String packageName,
+    /**
+     * Posts an audio mode update to {@link #mAudioHandler}. All mode updates are strictly queued
+     * in FIFO order ({@link #SENDMSG_QUEUE}) to guarantee execution order and prevent dropping
+     * pending {@link CompletableFuture} instances across coalesced requests.
+     */
+    void postUpdateAudioMode(int mode, int pid, String packageName,
             boolean signal, int delay, boolean force) {
+        postUpdateAudioModeWithFuture(mode, pid, packageName, signal, delay, force, null);
+    }
+
+    /**
+     * Posts an audio mode update with a completion future to {@link #mAudioHandler}.
+     */
+    void postUpdateAudioModeWithFuture(int mode, int pid, String packageName,
+            boolean signal, int delay, boolean force,
+            @Nullable CompletableFuture<Void> modeFuture) {
         synchronized (mAudioModeResetLock) {
             if (signal) {
                 mAudioModeResetCount++;
             }
             sendMsg(mAudioHandler, signal ? MSG_UPDATE_AUDIO_MODE_SIGNAL : MSG_UPDATE_AUDIO_MODE,
-                    msgPolicy, 0, 0, new UpdateAudioModeInfo(mode, pid, packageName, force), delay);
+                    SENDMSG_QUEUE, 0, 0,
+                    new UpdateAudioModeInfo(mode, pid, packageName, force, modeFuture), delay);
         }
     }
 
@@ -6020,6 +6071,8 @@ public class AudioService extends IAudioService.Stub
         pw.println("\tandroid.media.audio.scoManagedByAudio:"
                 + scoManagedByAudio());
         pw.println("\tcom.android.media.audio.absVolumeStreamAlwaysMax - reverted");
+        pw.println("\tcom.android.media.audio.audioServiceRoutingCacheSharedMemory:"
+                + audioServiceRoutingCacheSharedMemory());
         pw.println("\tcom.android.media.audio.audioStreamBtScoCleanup:"
                 + audioStreamBtScoCleanup());
         pw.println("\tcom.android.media.audio.equalScoHaVcIndexRange:"
@@ -7661,7 +7714,7 @@ public class AudioService extends IAudioService.Stub
                 } else {
                     SetModeDeathHandler h = mSetModeDeathHandlers.get(index);
                     mSetModeDeathHandlers.remove(index);
-                    postUpdateAudioMode(SENDMSG_QUEUE, AudioSystem.MODE_CURRENT,
+                    postUpdateAudioMode(AudioSystem.MODE_CURRENT,
                             android.os.Process.myPid(), mContext.getPackageName(),
                             false /*signal*/, 0, false /* force */);
                 }
@@ -7810,9 +7863,13 @@ public class AudioService extends IAudioService.Stub
         return 0;
     }
 
-    public void setModeForSession(int mode, IBinder cb, AttributionSource attributionSource) {
+    public CompletableFuture<Void> setModeForSession(
+            int mode, IBinder cb, AttributionSource attributionSource) {
+        CompletableFuture<Void> modeFuture = new CompletableFuture<>();
         setModeInt(mode, cb, attributionSource.getPackageName(),
-                attributionSource.getPid(), attributionSource.getUid(), true /* isForSession */);
+                attributionSource.getPid(), attributionSource.getUid(),
+                true /* isForSession */, modeFuture);
+        return modeFuture;
     }
 
     /** @see AudioManager#setMode(int) */
@@ -7826,6 +7883,11 @@ public class AudioService extends IAudioService.Stub
 
     private void setModeInt(int mode, IBinder cb, String callingPackage, int pid, int uid,
             boolean isForSession) {
+        setModeInt(mode, cb, callingPackage, pid, uid, isForSession, null);
+    }
+
+    private void setModeInt(int mode, IBinder cb, String callingPackage, int pid, int uid,
+            boolean isForSession, @Nullable CompletableFuture<Void> modeFuture) {
         if (DEBUG_MODE) {
             Slog.v(TAG, "setMode(mode=" + mode + ", pid=" + pid
                     + ", uid=" + uid + ", caller=" + callingPackage + ")");
@@ -7833,6 +7895,9 @@ public class AudioService extends IAudioService.Stub
 
         if (!isForSession && !checkAudioSettingsPermission("setMode()")) {
             Slog.w(TAG, "Missing permission for setMode()");
+            if (modeFuture != null) {
+                modeFuture.complete(null);
+            }
             return;
         }
 
@@ -7843,16 +7908,25 @@ public class AudioService extends IAudioService.Stub
                         "Missing Permission MANAGE_ASSISTANT_AUDIO for "
                                 + "MODE_ASSISTANT_CONVERSATION: setMode() from pid="
                                 + pid + ", uid=" + uid);
+                if (modeFuture != null) {
+                    modeFuture.complete(null);
+                }
                 return;
             }
         }
 
         if (cb == null) {
             Slog.e(TAG, "setMode() called with null binder");
+            if (modeFuture != null) {
+                modeFuture.complete(null);
+            }
             return;
         }
         if (mode < AudioSystem.MODE_CURRENT || mode >= AudioSystem.NUM_MODES) {
             Slog.w(TAG, "setMode() invalid mode: " + mode);
+            if (modeFuture != null) {
+                modeFuture.complete(null);
+            }
             return;
         }
 
@@ -7863,6 +7937,9 @@ public class AudioService extends IAudioService.Stub
         if (mode == AudioSystem.MODE_CALL_SCREENING && !mIsCallScreeningModeSupported) {
             Slog.w(TAG, "setMode(MODE_CALL_SCREENING) not permitted "
                     + "when call screening is not supported");
+            if (modeFuture != null) {
+                modeFuture.complete(null);
+            }
             return;
         }
 
@@ -7876,6 +7953,9 @@ public class AudioService extends IAudioService.Stub
             Slog.w(TAG, "MODIFY_PHONE_STATE Permission Denial: setMode("
                     + AudioSystem.modeToString(mode) + ") from pid=" + pid
                     + ", uid=" + uid);
+            if (modeFuture != null) {
+                modeFuture.complete(null);
+            }
             return;
         }
 
@@ -7922,6 +8002,9 @@ public class AudioService extends IAudioService.Stub
                     } catch (RemoteException e) {
                         // Client has died!
                         Slog.w(TAG, "setMode() could not link to " + cb + " binder death");
+                        if (modeFuture != null) {
+                            modeFuture.complete(null);
+                        }
                         return;
                     }
                     mSetModeDeathHandlers.add(currentModeHandler);
@@ -7946,9 +8029,9 @@ public class AudioService extends IAudioService.Stub
                     }
                 }
             }
-            postUpdateAudioMode(SENDMSG_REPLACE, mode, pid, callingPackage,
+            postUpdateAudioModeWithFuture(mode, pid, callingPackage,
                     hasModifyPhoneStatePermission && mode == AudioSystem.MODE_NORMAL, 0,
-                    previousModeOwnerUid != getModeOwnerUid() /* force */);
+                    previousModeOwnerUid != getModeOwnerUid() /* force */, modeFuture);
         }
     }
 
@@ -12451,8 +12534,14 @@ public class AudioService extends IAudioService.Stub
                 case MSG_UPDATE_AUDIO_MODE_SIGNAL:
                     synchronized (mDeviceBroker.mSetModeLock) {
                         UpdateAudioModeInfo info = (UpdateAudioModeInfo) msg.obj;
-                        onUpdateAudioMode(info.getMode(), info.getPid(), info.getPackageName(),
-                                info.getForce(), msg.what == MSG_UPDATE_AUDIO_MODE_SIGNAL);
+                        try {
+                            onUpdateAudioMode(info.getMode(), info.getPid(), info.getPackageName(),
+                                    info.getForce(), msg.what == MSG_UPDATE_AUDIO_MODE_SIGNAL);
+                        } finally {
+                            if (info.getModeFuture() != null) {
+                                info.getModeFuture().complete(null);
+                            }
+                        }
                     }
                     break;
 

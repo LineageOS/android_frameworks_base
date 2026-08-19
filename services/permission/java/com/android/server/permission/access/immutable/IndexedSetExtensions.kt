@@ -40,8 +40,7 @@ inline fun <T> IndexedSet<T>.anyIndexed(predicate: (Int, T) -> Boolean): Boolean
     return false
 }
 
-@Suppress("NOTHING_TO_INLINE")
-inline fun <T> IndexedSet<T>.first(): T = elementAt(0)
+@Suppress("NOTHING_TO_INLINE") inline fun <T> IndexedSet<T>.first(): T = elementAt(0)
 
 inline fun <T> IndexedSet<T>.forEachIndexed(action: (Int, T) -> Unit) {
     for (index in 0 until size) {
@@ -55,8 +54,7 @@ inline fun <T> IndexedSet<T>.forEachReversedIndexed(action: (Int, T) -> Unit) {
     }
 }
 
-@Suppress("NOTHING_TO_INLINE")
-inline fun <T> IndexedSet<T>.isNotEmpty(): Boolean = !isEmpty()
+@Suppress("NOTHING_TO_INLINE") inline fun <T> IndexedSet<T>.isNotEmpty(): Boolean = !isEmpty()
 
 inline val <T> IndexedSet<T>.lastIndex: Int
     get() = size - 1

@@ -103,10 +103,10 @@ import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PA
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VISIBLE;
-import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM;
-import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -705,11 +705,11 @@ public class MockingOomAdjusterTests {
         assertThatProcess(app).hasCpuTimeCapability();
 
         setActivityStateFlags(app, ACTIVITY_STATE_FLAG_IS_VISIBLE
-                | ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM);
+                | ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE);
         updateOomAdj(app);
         assertProcStates(app, PROCESS_STATE_TOP, VISIBLE_APP_ADJ, SCHED_GROUP_TOP_APP);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
-        assertEquals("perceptible-freeform-activity", app.getAdjType());
+        assertEquals("perceptible-free-resize-activity", app.getAdjType());
         assertThatProcess(app).hasCpuTimeCapability();
 
         setActivityStateFlags(app, ACTIVITY_STATE_FLAG_IS_VISIBLE
@@ -722,11 +722,11 @@ public class MockingOomAdjusterTests {
         assertThatProcess(app).hasCpuTimeCapability();
 
         setActivityStateFlags(app, ACTIVITY_STATE_FLAG_IS_VISIBLE
-                | ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM);
+                | ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE);
         updateOomAdj(app);
         assertProcStates(app, PROCESS_STATE_TOP, VISIBLE_APP_ADJ, SCHED_GROUP_BACKGROUND);
         assertThatProcess(app).hasImplicitCpuTimeCapability();
-        assertEquals("occluded-freeform-activity", app.getAdjType());
+        assertEquals("occluded-free-resize-activity", app.getAdjType());
         assertThatProcess(app).hasCpuTimeCapability();
     }
 
@@ -5114,11 +5114,17 @@ public class MockingOomAdjusterTests {
 
         TestCachedAppOptimizer(ActivityManagerService ams) {
             super(ams, null, new TestProcessDependencies());
+            mFreezerDebounceTimeout = 0;
         }
 
         @Override
         public boolean useFreezer() {
             return true;
+        }
+
+        @Override
+        public long getFreezerDebounceTimeout() {
+            return mFreezerDebounceTimeout;
         }
 
         @Override

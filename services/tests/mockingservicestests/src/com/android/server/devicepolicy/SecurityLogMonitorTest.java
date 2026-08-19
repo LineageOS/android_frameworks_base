@@ -23,6 +23,7 @@ import static org.mockito.Mockito.*;
 import android.app.admin.DeviceAdminReceiver;
 import android.app.admin.SecurityLog;
 import android.app.admin.SecurityLog.SecurityEvent;
+import android.app.admin.flags.Flags;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -117,7 +118,10 @@ public class SecurityLogMonitorTest {
     }
 
     @Test
-    @EnableFlags(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testLifecycle_enableDisableResetsId() throws Exception {
         // 1. Enable logging for User 10
         mMonitor.setLoggingParams(
@@ -194,7 +198,10 @@ public class SecurityLogMonitorTest {
     }
 
     @Test
-    @EnableFlags(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testLogging_sequentialIdsAndRedaction() throws Exception {
         // Generate real SecurityEvent objects using EventLog
         SecurityEvent event10 =
@@ -271,7 +278,10 @@ public class SecurityLogMonitorTest {
     }
 
     @Test
-    @EnableFlags(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testLogging_deviceWideOnly() throws Exception {
         // Generate real SecurityEvent objects using EventLog
         SecurityEvent event0 =
@@ -340,7 +350,10 @@ public class SecurityLogMonitorTest {
     }
 
     @Test
-    @EnableFlags(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testLogging_userAll() throws Exception {
         // Generate real SecurityEvent objects using EventLog
         SecurityEvent event0 =
@@ -427,7 +440,10 @@ public class SecurityLogMonitorTest {
     }
 
     @Test
-    @EnableFlags(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testLogging_multipleUsers() throws Exception {
         // 1. Generate real SecurityEvent objects
         SecurityEvent event10 =
@@ -569,7 +585,10 @@ public class SecurityLogMonitorTest {
     }
 
     @Test
-    @EnableFlags(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testLogging_rateLimiting_immediate() throws Exception {
         // 1. Enable logging for User 10
         mMonitor.setLoggingParams(
@@ -602,7 +621,10 @@ public class SecurityLogMonitorTest {
     }
 
     @Test
-    @EnableFlags(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testLogging_pauseResume() throws Exception {
         mMonitor.setLoggingParams(
                 10,
@@ -646,7 +668,10 @@ public class SecurityLogMonitorTest {
     }
 
     @Test
-    @EnableFlags(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testLogging_notificationLevel() throws Exception {
         SecurityEvent event = createEvent(() -> {
             EventLog.writeEvent(SecurityLog.TAG_ADB_SHELL_CMD, "command");
@@ -682,7 +707,10 @@ public class SecurityLogMonitorTest {
     }
 
     @Test
-    @EnableFlags(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testLogging_bufferTruncation() throws Exception {
         SecurityEvent event = createEvent(() -> {
             EventLog.writeEvent(SecurityLog.TAG_ADB_SHELL_CMD, "command");
@@ -711,7 +739,10 @@ public class SecurityLogMonitorTest {
     }
 
     @Test
-    @EnableFlags(android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
     public void testLogging_criticalLevel() throws Exception {
         SecurityEvent event = createEvent(() -> {
             EventLog.writeEvent(SecurityLog.TAG_ADB_SHELL_CMD, "command");

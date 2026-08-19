@@ -59,16 +59,16 @@ import java.util.concurrent.Executor;
 @Presubmit
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
-public class TaskContinuityMessengerTest {
+public class SystemDataTransportMessengerTest {
 
     private static final int USER_ID = 1;
 
     @Mock private CompanionDeviceManagerServiceInternal mMockCompanionDeviceManagerServiceInternal;
-    @Mock private TaskContinuityMessenger.Listener mMockListener;
+    @Mock private SystemDataTransportMessenger.Listener mMockListener;
 
     private final Executor mExecutor = Runnable::run;
 
-    private TaskContinuityMessenger mTaskContinuityMessenger;
+    private SystemDataTransportMessenger mSystemDataTransportMessenger;
 
     private static final TaskContinuityMessage TEST_MESSAGE =
             new TaskContinuityMessage.Builder().build();
@@ -76,12 +76,12 @@ public class TaskContinuityMessengerTest {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        LocalServices.addService(CompanionDeviceManagerServiceInternal.class, mMockCompanionDeviceManagerServiceInternal);
-        mTaskContinuityMessenger =
-                new TaskContinuityMessenger(
-                        USER_ID,
-                        CompanionDeviceManager.FLAG_TASK_CONTINUITY,
-                        mExecutor);
+        LocalServices.addService(
+                CompanionDeviceManagerServiceInternal.class,
+                mMockCompanionDeviceManagerServiceInternal);
+        mSystemDataTransportMessenger =
+                new SystemDataTransportMessenger(
+                        USER_ID, CompanionDeviceManager.FLAG_TASK_CONTINUITY, mExecutor);
     }
 
     @After
@@ -94,14 +94,15 @@ public class TaskContinuityMessengerTest {
         // Start listening, verifying a message listener is added.
         ArgumentCaptor<IOnMessageReceivedListener> listenerCaptor =
                 ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
-        mTaskContinuityMessenger.addListener(mMockListener);
+        mSystemDataTransportMessenger.addListener(mMockListener);
         verify(mMockCompanionDeviceManagerServiceInternal, times(1))
                 .addOnMessageReceivedListener(
                         eq(MESSAGE_ONEWAY_TASK_CONTINUITY), listenerCaptor.capture());
         IOnMessageReceivedListener listener = listenerCaptor.getValue();
         assertThat(listener).isNotNull();
 
-        verify(mMockCompanionDeviceManagerServiceInternal, times(1)).addOnTransportsChangedListener(any());
+        verify(mMockCompanionDeviceManagerServiceInternal, times(1))
+                .addOnTransportsChangedListener(any());
         verify(mMockCompanionDeviceManagerServiceInternal, times(1))
                 .addOnAssociationsChangedListener(any(), eq(USER_ID));
 
@@ -116,7 +117,7 @@ public class TaskContinuityMessengerTest {
                 .onMessageReceived(eq(expectedAssociationId), eq(TEST_MESSAGE));
 
         // Stop listening, verifying the message listener is removed.
-        mTaskContinuityMessenger.removeListener(mMockListener);
+        mSystemDataTransportMessenger.removeListener(mMockListener);
         verify(mMockCompanionDeviceManagerServiceInternal, times(1))
                 .removeOnMessageReceivedListener(eq(MESSAGE_ONEWAY_TASK_CONTINUITY), any());
         verify(mMockCompanionDeviceManagerServiceInternal, times(1))
@@ -130,16 +131,16 @@ public class TaskContinuityMessengerTest {
         // Start listening, verifying a message listener is added.
         ArgumentCaptor<IOnMessageReceivedListener> listenerCaptor =
                 ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
-        mTaskContinuityMessenger.addListener(mMockListener);
-        TaskContinuityMessenger.Listener mockListener2 =
-                Mockito.mock(TaskContinuityMessenger.Listener.class);
-        mTaskContinuityMessenger.addListener(mockListener2);
+        mSystemDataTransportMessenger.addListener(mMockListener);
+        SystemDataTransportMessenger.Listener mockListener2 =
+                Mockito.mock(SystemDataTransportMessenger.Listener.class);
+        mSystemDataTransportMessenger.addListener(mockListener2);
         verify(mMockCompanionDeviceManagerServiceInternal, times(1))
                 .addOnMessageReceivedListener(
                         eq(MESSAGE_ONEWAY_TASK_CONTINUITY), listenerCaptor.capture());
         IOnMessageReceivedListener listener = listenerCaptor.getValue();
         assertThat(listener).isNotNull();
-        mTaskContinuityMessenger.removeListener(mMockListener);
+        mSystemDataTransportMessenger.removeListener(mMockListener);
         verify(mMockCompanionDeviceManagerServiceInternal, never())
                 .removeOnMessageReceivedListener(eq(MESSAGE_ONEWAY_TASK_CONTINUITY), any());
         verify(mMockCompanionDeviceManagerServiceInternal, never())
@@ -147,7 +148,7 @@ public class TaskContinuityMessengerTest {
         verify(mMockCompanionDeviceManagerServiceInternal, never())
                 .removeOnAssociationsChangedListener(any(), eq(USER_ID));
 
-        mTaskContinuityMessenger.removeListener(mockListener2);
+        mSystemDataTransportMessenger.removeListener(mockListener2);
         verify(mMockCompanionDeviceManagerServiceInternal, times(1))
                 .removeOnMessageReceivedListener(eq(MESSAGE_ONEWAY_TASK_CONTINUITY), any());
         verify(mMockCompanionDeviceManagerServiceInternal, times(1))
@@ -161,7 +162,7 @@ public class TaskContinuityMessengerTest {
         // Start listening
         ArgumentCaptor<IOnMessageReceivedListener> listenerCaptor =
                 ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
-        mTaskContinuityMessenger.addListener(mMockListener);
+        mSystemDataTransportMessenger.addListener(mMockListener);
         verify(mMockCompanionDeviceManagerServiceInternal, times(1))
                 .addOnMessageReceivedListener(
                         eq(MESSAGE_ONEWAY_TASK_CONTINUITY), listenerCaptor.capture());
@@ -185,58 +186,63 @@ public class TaskContinuityMessengerTest {
     public void testSendMessage_associationSupportsTaskContinuity_sendsMessageToAssociation()
             throws RemoteException, IOException {
         int associationId = 1;
-        mTaskContinuityMessenger.addListener(mMockListener);
+        mSystemDataTransportMessenger.addListener(mMockListener);
         notifyAssociationsChanged(
                 createAssociationInfo(
                         associationId, CompanionDeviceManager.FLAG_TASK_CONTINUITY, true));
-        TaskContinuityMessenger.SendMessageResult result =
-                mTaskContinuityMessenger.sendMessage(associationId, TEST_MESSAGE);
+        SystemDataTransportMessenger.SendMessageResult result =
+                mSystemDataTransportMessenger.sendMessage(associationId, TEST_MESSAGE);
         verify(mMockCompanionDeviceManagerServiceInternal, times(1))
                 .sendMessage(
                         eq(MESSAGE_ONEWAY_TASK_CONTINUITY),
                         eq(Proto.toBytes(TEST_MESSAGE)),
                         aryEq(new int[] {associationId}));
-        assertThat(result).isEqualTo(TaskContinuityMessenger.SendMessageResult.SUCCESS);
+        assertThat(result).isEqualTo(SystemDataTransportMessenger.SendMessageResult.SUCCESS);
     }
 
     @Test
     public void testSendMessage_associationDoesNotSupportTaskContinuity_sendsMessageToAssociation()
             throws RemoteException, IOException {
         int associationId = 1;
-        mTaskContinuityMessenger.addListener(mMockListener);
+        mSystemDataTransportMessenger.addListener(mMockListener);
         notifyAssociationsChanged(createAssociationInfo(associationId, 0, false));
-        TaskContinuityMessenger.SendMessageResult result =
-                mTaskContinuityMessenger.sendMessage(associationId, TEST_MESSAGE);
+        SystemDataTransportMessenger.SendMessageResult result =
+                mSystemDataTransportMessenger.sendMessage(associationId, TEST_MESSAGE);
         verify(mMockCompanionDeviceManagerServiceInternal, never())
                 .sendMessage(
                         eq(MESSAGE_ONEWAY_TASK_CONTINUITY),
                         eq(Proto.toBytes(TEST_MESSAGE)),
                         aryEq(new int[] {associationId}));
         assertThat(result)
-                .isEqualTo(TaskContinuityMessenger.SendMessageResult.FAILURE_ASSOCIATION_NOT_FOUND);
+                .isEqualTo(
+                        SystemDataTransportMessenger.SendMessageResult
+                                .FAILURE_ASSOCIATION_NOT_FOUND);
     }
 
     @Test
     public void testSendMessage_associationNotFound_returnsFailure()
             throws RemoteException, IOException {
         int associationId = 1;
-        TaskContinuityMessenger.SendMessageResult result =
-                mTaskContinuityMessenger.sendMessage(associationId, TEST_MESSAGE);
+        SystemDataTransportMessenger.SendMessageResult result =
+                mSystemDataTransportMessenger.sendMessage(associationId, TEST_MESSAGE);
         verify(mMockCompanionDeviceManagerServiceInternal, never())
                 .sendMessage(
                         eq(MESSAGE_ONEWAY_TASK_CONTINUITY),
                         eq(Proto.toBytes(TEST_MESSAGE)),
                         aryEq(new int[] {associationId}));
         assertThat(result)
-                .isEqualTo(TaskContinuityMessenger.SendMessageResult.FAILURE_ASSOCIATION_NOT_FOUND);
+                .isEqualTo(
+                        SystemDataTransportMessenger.SendMessageResult
+                                .FAILURE_ASSOCIATION_NOT_FOUND);
     }
 
     @Test
-    public void testTransportsChangedListener_associationConnectedAndDisconnected_notifiesObserver() throws Exception {
+    public void testTransportsChangedListener_associationConnectedAndDisconnected_notifiesObserver()
+            throws Exception {
         // Connect an association, verifying it notifies listeners.
         AssociationInfo associationInfo =
                 createAssociationInfo(1, CompanionDeviceManager.FLAG_TASK_CONTINUITY, true);
-        mTaskContinuityMessenger.addListener(mMockListener);
+        mSystemDataTransportMessenger.addListener(mMockListener);
         Mockito.clearInvocations(mMockListener);
         notifyAssociationsChanged(associationInfo);
         verify(mMockListener, times(1)).onAssociationsChanged(eq(List.of(associationInfo)));
@@ -252,7 +258,7 @@ public class TaskContinuityMessengerTest {
         // Connect an association, verifying it notifies listeners.
         AssociationInfo associationInfo =
                 createAssociationInfo(1, CompanionDeviceManager.FLAG_TASK_CONTINUITY, true);
-        mTaskContinuityMessenger.addListener(mMockListener);
+        mSystemDataTransportMessenger.addListener(mMockListener);
         Mockito.clearInvocations(mMockListener);
         notifyAssociationsChangedViaAssociationsChangedListener(associationInfo);
         verify(mMockListener, times(1)).onAssociationsChanged(eq(List.of(associationInfo)));
@@ -271,7 +277,7 @@ public class TaskContinuityMessengerTest {
                 .thenReturn(List.of(associationInfo));
 
         // Add the listener. The messenger will check for transports and notify the listener.
-        mTaskContinuityMessenger.addListener(mMockListener);
+        mSystemDataTransportMessenger.addListener(mMockListener);
         verify(mMockListener, times(1)).onAssociationsChanged(eq(List.of(associationInfo)));
 
         // Remove FLAG_TASK_CONTINUITY from the association.
@@ -283,7 +289,7 @@ public class TaskContinuityMessengerTest {
 
     @Test
     public void testGetConnectedAssociations() throws RemoteException {
-        mTaskContinuityMessenger.addListener(mMockListener);
+        mSystemDataTransportMessenger.addListener(mMockListener);
 
         // Connect two associations.
         AssociationInfo associationInfo1 =
@@ -293,25 +299,25 @@ public class TaskContinuityMessengerTest {
         notifyAssociationsChanged(associationInfo1, associationInfo2);
 
         // Verify that getConnectedAssociations returns the correct set.
-        assertThat(mTaskContinuityMessenger.getConnectedAssociations())
+        assertThat(mSystemDataTransportMessenger.getConnectedAssociations())
                 .containsExactly(associationInfo1, associationInfo2);
 
         // Verify that getConnectedAssociationById returns the correct association.
-        AssociationInfo result = mTaskContinuityMessenger.getAssociationInfo(1);
+        AssociationInfo result = mSystemDataTransportMessenger.getAssociationInfo(1);
         assertThat(result).isEqualTo(associationInfo1);
 
         // Disconnect one association.
         notifyAssociationsChanged(associationInfo2);
 
         // Verify that getConnectedAssociations returns the updated set.
-        assertThat(mTaskContinuityMessenger.getConnectedAssociations())
+        assertThat(mSystemDataTransportMessenger.getConnectedAssociations())
                 .containsExactly(associationInfo2);
     }
 
     @Test
     public void testGetConnectedAssociations_excludesAssociationsIfFromOtherUsers()
             throws RemoteException {
-        mTaskContinuityMessenger.addListener(mMockListener);
+        mSystemDataTransportMessenger.addListener(mMockListener);
 
         AssociationInfo availableAssociation =
                 createAssociationInfo(1, CompanionDeviceManager.FLAG_TASK_CONTINUITY, true);
@@ -321,13 +327,14 @@ public class TaskContinuityMessengerTest {
         notifyAssociationsChanged(availableAssociation, unavailableAssociation);
 
         // Verify that getConnectedAssociations returns the correct set.
-        assertThat(mTaskContinuityMessenger.getConnectedAssociations())
+        assertThat(mSystemDataTransportMessenger.getConnectedAssociations())
                 .containsExactly(availableAssociation);
     }
 
     @Test
-    public void testGetConnectedAssociations_excludesAssociationsWithoutTaskContinuityFlag() throws Exception {
-        mTaskContinuityMessenger.addListener(mMockListener);
+    public void testGetConnectedAssociations_excludesAssociationsWithoutTaskContinuityFlag()
+            throws Exception {
+        mSystemDataTransportMessenger.addListener(mMockListener);
 
         AssociationInfo availableAssociation =
                 createAssociationInfo(1, CompanionDeviceManager.FLAG_TASK_CONTINUITY, true);
@@ -336,7 +343,7 @@ public class TaskContinuityMessengerTest {
         notifyAssociationsChanged(availableAssociation, noFlagAssociation);
 
         // Verify that getConnectedAssociations excludes the association without the flag.
-        assertThat(mTaskContinuityMessenger.getConnectedAssociations())
+        assertThat(mSystemDataTransportMessenger.getConnectedAssociations())
                 .containsExactly(availableAssociation);
     }
 
@@ -352,7 +359,8 @@ public class TaskContinuityMessengerTest {
                 .build();
     }
 
-    private void notifyAssociationsChanged(AssociationInfo... associationInfos) throws RemoteException {
+    private void notifyAssociationsChanged(AssociationInfo... associationInfos)
+            throws RemoteException {
         // Setup the return value for the messenger to pick up
         when(mMockCompanionDeviceManagerServiceInternal.getAllAssociationsWithTransports())
                 .thenReturn(List.of(associationInfos));

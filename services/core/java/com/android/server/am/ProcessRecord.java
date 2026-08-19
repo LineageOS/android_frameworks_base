@@ -190,7 +190,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     /**
      * Seq no. Indicating the latest process start associated with this process record.
      */
-    @GuardedBy("mService")
+    @CompositeRWLock({"mService", "mProcLock"})
     private long mStartSeq;
 
     /**
@@ -903,12 +903,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         return mThread != null && !isPendingFinishAttach();
     }
 
-    @GuardedBy("mService")
+    @GuardedBy(anyOf = {"mService", "mProcLock"})
     long getStartSeq() {
         return mStartSeq;
     }
 
-    @GuardedBy("mService")
+    @GuardedBy({"mService", "mProcLock"})
     void setStartSeq(long startSeq) {
         mStartSeq = startSeq;
     }
@@ -1276,6 +1276,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     /** Returns whether this process has been scheduled for freezing. */
     public boolean isPendingFreeze() {
         return mOptRecord.isPendingFreeze();
+    }
+
+    @Override
+    @GuardedBy(anyOf = {"mService.mProcLock", "mProcLock"})
+    public long getEarliestFreezableTime() {
+        return mOptRecord.getEarliestFreezableTime();
     }
 
     @Override
@@ -1671,6 +1677,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         // Release the lock before calling the notifier, in case that calls back into AM.
         if (t != null) t.onProcessPausedCancelled();
         mServices.onProcessFrozenCancelled();
+    }
+
+    @Override
+    public long getFreezerDebounceTimeout() {
+        return mService.getCachedAppOptimizer().getFreezerDebounceTimeout();
     }
 
     /**

@@ -28,6 +28,9 @@ import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGI
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_MANUAL;
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_TELEPHONY;
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_UNKNOWN;
+import static com.android.server.timezonedetector.TimeZoneNotificationUtils.calculateHomeTimeZoneDifference;
+import static com.android.server.timezonedetector.TimeZoneNotificationUtils.formatInZone;
+import static com.android.server.timezonedetector.TimeZoneNotificationUtils.HomeTimeZoneDifference;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.IntDef;
@@ -616,13 +619,28 @@ public final class NotifyingTimeZoneChangeListener implements TimeZoneChangeList
         String newTime = formatInZone(timeFormat, newTimeZone, unixEpochTimeMillis);
         String newOffset = formatInZone(offsetFormat, newTimeZone, unixEpochTimeMillis);
 
-        return mRes.getString(R.string.time_zone_change_notification_body, newTime, newOffset);
-    }
+        HomeTimeZoneDifference htzDiff =
+                calculateHomeTimeZoneDifference(mContext, newTimeZone, unixEpochTimeMillis);
+        if (htzDiff != null) {
+            if (htzDiff.isAhead()) {
+                return mRes.getString(
+                        R.string.time_zone_change_notification_body_htz_ahead,
+                        newTime,
+                        newOffset,
+                        htzDiff.getFormattedDuration());
+            } else if (htzDiff.isBehind()) {
+                return mRes.getString(
+                        R.string.time_zone_change_notification_body_htz_behind,
+                        newTime,
+                        newOffset,
+                        htzDiff.getFormattedDuration());
+            } else {
+                return mRes.getString(
+                        R.string.time_zone_change_notification_body_htz_same, newTime, newOffset);
+            }
+        }
 
-    private static String formatInZone(
-            DateFormat timeFormat, TimeZone timeZone, long unixEpochTimeMillis) {
-        timeFormat.setTimeZone(timeZone);
-        return timeFormat.format(unixEpochTimeMillis);
+        return mRes.getString(R.string.time_zone_change_notification_body, newTime, newOffset);
     }
 
     @Override

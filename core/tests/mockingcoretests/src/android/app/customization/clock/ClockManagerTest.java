@@ -28,6 +28,8 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.never;
 
 import android.app.customization.clock.ClockManager.OnClockChangedListener;
 import android.content.ComponentName;
@@ -61,6 +63,7 @@ import java.util.Map;
 public class ClockManagerTest {
 
     private static final int USER_ID = 10;
+    private static final int OTHER_USER_ID = 11;
 
     @Mock private Context mContext;
     @Mock private IClockManagerService mMockService;
@@ -193,8 +196,7 @@ public class ClockManagerTest {
         clearGlobals();
         ClockManager manager = mClockManagerConstructor.newInstance(null, mContext);
 
-        RuntimeException ex =
-                assertThrows(RuntimeException.class, manager::getClockDescription);
+        RuntimeException ex = assertThrows(RuntimeException.class, manager::getClockDescription);
 
         assertTrue(ex.getCause() instanceof DeadSystemException);
     }
@@ -390,6 +392,99 @@ public class ClockManagerTest {
 
         assertEquals(1, listener1.callCount);
         assertEquals(1, listener2.callCount);
+    }
+
+    @Test
+    public void testGetClockInstanceAsUser_usesProvidedUserId() throws Exception {
+        when(mMockService.getClockInstance(OTHER_USER_ID)).thenReturn(mClockInstance);
+
+        ClockInstance result = mClockManager.getClockInstanceAsUser(OTHER_USER_ID);
+
+        assertEquals(mClockInstance, result);
+        verify(mMockService).getClockInstance(OTHER_USER_ID);
+        verify(mMockService, never()).getClockInstance(USER_ID); // Ensure default isn't used
+    }
+
+    @Test
+    public void testGetClockDescriptionAsUser_usesProvidedUserId() throws Exception {
+        when(mMockService.getClockDescription(OTHER_USER_ID)).thenReturn(mClockDescription);
+
+        ClockDescription result = mClockManager.getClockDescriptionAsUser(OTHER_USER_ID);
+
+        assertEquals(mClockDescription, result);
+        verify(mMockService).getClockDescription(OTHER_USER_ID);
+        verify(mMockService, never()).getClockDescription(USER_ID);
+    }
+
+    @Test
+    public void testSetClockAsUser_usesProvidedUserId() throws Exception {
+        when(mMockService.setClockWithAssets(
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(OTHER_USER_ID)))
+                .thenReturn(null);
+
+        mClockManager.setClockAsUser(mClockDescription, new HashMap<>(), mCallback, OTHER_USER_ID);
+
+        verify(mMockService)
+                .setClockWithAssets(
+                        eq(mClockDescription), any(Bundle.class), eq(mCallback), eq(OTHER_USER_ID));
+        verify(mMockService, never()).setClockWithAssets(any(), any(), any(), eq(USER_ID));
+    }
+
+    @Test
+    public void testAddOnClockChangedListenerAsUser_registersForEachUserIndependently()
+            throws Exception {
+        TestClockChangedListener listenerUser10 = new TestClockChangedListener();
+        TestClockChangedListener listenerUser11 = new TestClockChangedListener();
+
+        mClockManager.addOnClockChangedListenerAsUser(listenerUser10, USER_ID);
+        mClockManager.addOnClockChangedListenerAsUser(listenerUser11, OTHER_USER_ID);
+
+        verify(mMockService, times(1)).registerClockChangedListener(any(), eq(USER_ID));
+        verify(mMockService, times(1)).registerClockChangedListener(any(), eq(OTHER_USER_ID));
+    }
+
+    @Test
+    public void testRemoveOnClockChangedListenerAsUser_unregistersTargetUserOnly()
+            throws Exception {
+        TestClockChangedListener listenerUser10 = new TestClockChangedListener();
+        TestClockChangedListener listenerUser11 = new TestClockChangedListener();
+
+        mClockManager.addOnClockChangedListenerAsUser(listenerUser10, USER_ID);
+        mClockManager.addOnClockChangedListenerAsUser(listenerUser11, OTHER_USER_ID);
+
+        // Remove listener for User 10 only
+        mClockManager.removeOnClockChangedListenerAsUser(listenerUser10, USER_ID);
+
+        // Ensure User 10 was unregistered and User 11 was not.
+        verify(mMockService, times(1)).unregisterClockChangedListener(any(), eq(USER_ID));
+        verify(mMockService, never()).unregisterClockChangedListener(any(), eq(OTHER_USER_ID));
+    }
+
+    @Test
+    public void testAddOnClockChangedListener_duplicateListenerIgnored() throws Exception {
+        TestClockChangedListener listener = new TestClockChangedListener();
+
+        // Add the exact same listener twice
+        mClockManager.addOnClockChangedListener(listener);
+        mClockManager.addOnClockChangedListener(listener);
+
+        // Service should only be called once to register
+        verify(mMockService, times(1)).registerClockChangedListener(any(), eq(USER_ID));
+        // If duplicates were improperly added, removing it once would leave 1 in the list
+        // and skip the unregister IPC. We want to ensure it unregisters properly.
+        mClockManager.removeOnClockChangedListener(listener);
+        verify(mMockService, times(1)).unregisterClockChangedListener(any(), eq(USER_ID));
+    }
+
+    @Test
+    public void testRemoveOnClockChangedListener_notAdded_doesNothing() throws Exception {
+        TestClockChangedListener listener = new TestClockChangedListener();
+
+        // Attempt to remove a listener that was never added
+        mClockManager.removeOnClockChangedListener(listener);
+
+        // It should silently ignore the request and NOT make an IPC call
+        verify(mMockService, never()).unregisterClockChangedListener(any(), anyInt());
     }
 
     private void clearGlobals() throws Exception {

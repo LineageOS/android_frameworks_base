@@ -27,5 +27,7 @@ public interface AudioPolicyFacade {
     public INativePermissionController getPermissionController();
     public void registerOnStartTask(Runnable r);
     public void setHardeningOverride(byte hardeningOverride);
+    /** Gets the routing cache. */
+    android.os.ParcelFileDescriptor getRoutingCacheFileDescriptor();
     public boolean isServiceAvailable();
 }

@@ -155,7 +155,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -173,7 +173,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ false, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -194,7 +194,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         verify(mListener, never())
                 .onHomeVisibilityChanged(
                         /* isVisible= */ anyBoolean(), /* keyguardGoingAway= */ anyBoolean(),
-                        /* behindDesktop= */ anyBoolean());
+                        /* behindDesktop= */ anyBoolean(),
+                        /* skipHomeRevealAnimation= */ anyBoolean());
 
     }
 
@@ -214,7 +215,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         verify(mListener, times(0))
                 .onHomeVisibilityChanged(
                         /* isVisible= */ anyBoolean(), /* keyguardGoingAway= */ anyBoolean(),
-                        /* behindDesktop= */ anyBoolean());
+                        /* behindDesktop= */ anyBoolean(),
+                        /* skipHomeRevealAnimation= */ anyBoolean());
     }
 
     @Test
@@ -233,7 +235,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         verify(mListener, times(0))
                 .onHomeVisibilityChanged(
                         /* isVisible= */ anyBoolean(), /* keyguardGoingAway= */ anyBoolean(),
-                        /* behindDesktop= */ anyBoolean());
+                        /* behindDesktop= */ anyBoolean(),
+                        /* skipHomeRevealAnimation= */ anyBoolean());
     }
 
     @Test
@@ -256,7 +259,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
 
         TransitionInfo openDesktop =
                 new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -271,7 +274,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(mShowHomeBehindDesktopWindows ? 1 : 0))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ true);
+                        /* behindDesktop= */ true, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -293,7 +296,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(mShowHomeBehindDesktopWindows ? 1 : 0))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ true);
+                        /* behindDesktop= */ true, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -317,7 +320,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ mShowHomeBehindDesktopWindows);
+                        /* behindDesktop= */ mShowHomeBehindDesktopWindows,
+                        /* skipHomeRevealAnimation= */ false);
 
         TransitionInfo hideHome =
                 new TransitionInfoBuilder(TRANSIT_TO_BACK)
@@ -331,7 +335,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ false, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
 
         TransitionInfo hideDesktop =
                 new TransitionInfoBuilder(TRANSIT_EXIT_DESKTOP_MODE_HANDLE_MENU_BUTTON)
@@ -346,7 +350,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, never())
                 .onHomeVisibilityChanged(/* isVisible= */ false, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ true);
+                        /* behindDesktop= */ true, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -370,7 +374,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ mShowHomeBehindDesktopWindows);
+                        /* behindDesktop= */ mShowHomeBehindDesktopWindows,
+                        /* skipHomeRevealAnimation= */ false);
 
         TransitionInfo hideDesktop =
                 new TransitionInfoBuilder(TRANSIT_EXIT_DESKTOP_MODE_HANDLE_MENU_BUTTON)
@@ -386,7 +391,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         if (mShowHomeBehindDesktopWindows) {
             verify(mListener, times(1))
                     .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                            /* behindDesktop= */ false);
+                            /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
         }
     }
 
@@ -409,7 +414,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ false, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
 
         TransitionInfo showHomeAndDesktop =
                 new TransitionInfoBuilder(TRANSIT_ENTER_DESKTOP_FROM_APP_HANDLE_MENU_BUTTON)
@@ -425,7 +430,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ mShowHomeBehindDesktopWindows);
+                        /* behindDesktop= */ mShowHomeBehindDesktopWindows,
+                        /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -454,7 +460,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener2, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ mShowHomeBehindDesktopWindows);
+                        /* behindDesktop= */ mShowHomeBehindDesktopWindows,
+                        /* skipHomeRevealAnimation= */ false);
 
         deskTaskInfo.userId = TEST_USER;
         TransitionInfo minimizeDesktopWindows =
@@ -471,7 +478,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         if (mShowHomeBehindDesktopWindows) {
             verify(mListener2, times(1))
                     .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                            /* behindDesktop= */ false);
+                            /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
         }
     }
 
@@ -492,7 +499,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         verify(mListener, times(0))
                 .onHomeVisibilityChanged(
                         /* isVisible= */ anyBoolean(), /* keyguardGoingAway= */ anyBoolean(),
-                        /* behindDesktop= */ anyBoolean());
+                        /* behindDesktop= */ anyBoolean(),
+                        /* skipHomeRevealAnimation= */ anyBoolean());
     }
 
     @Test
@@ -526,7 +534,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         verify(mListener, times(0))
                 .onHomeVisibilityChanged(
                         /* isVisible= */ anyBoolean(), /* keyguardGoingAway= */ anyBoolean(),
-                        /* behindDesktop= */ anyBoolean());
+                        /* behindDesktop= */ anyBoolean(),
+                        /* skipHomeRevealAnimation= */ anyBoolean());
     }
 
     @Test
@@ -548,7 +557,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener)
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                /* behindDesktop= */ false);
+                /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ true);
     }
 
 
@@ -582,7 +591,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener)
                 .onHomeVisibilityChanged(/* isVisible= */ false, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -604,7 +613,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener)
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ true);
     }
 
     @Test
@@ -641,7 +650,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener)
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ mShowHomeBehindDesktopWindows);
+                        /* behindDesktop= */ mShowHomeBehindDesktopWindows,
+                        /* skipHomeRevealAnimation= */ true);
     }
 
 
@@ -664,7 +674,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         verify(mListener, never())
                 .onHomeVisibilityChanged(
                         /* isVisible= */ anyBoolean(), /* keyguardGoingAway= */ anyBoolean(),
-                        /* behindDesktop= */ anyBoolean());
+                        /* behindDesktop= */ anyBoolean(),
+                        /* skipHomeRevealAnimation= */ anyBoolean());
 
         TransitionInfo convertToBubbleTransition =
                 new TransitionInfoBuilder(TRANSIT_CONVERT_TO_BUBBLE)
@@ -678,7 +689,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         // Notifies home visibility change that was pending from the start of drag
         verify(mListener)
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -702,7 +713,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         verify(mListener, never())
                 .onHomeVisibilityChanged(
                         /* isVisible= */ anyBoolean(), /* keyguardGoingAway= */ anyBoolean(),
-                        /* behindDesktop= */ anyBoolean());
+                        /* behindDesktop= */ anyBoolean(),
+                        /* skipHomeRevealAnimation= */ anyBoolean());
 
         TransitionInfo convertToBubbleTransition =
                 new TransitionInfoBuilder(TRANSIT_CONVERT_TO_BUBBLE)
@@ -718,7 +730,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         // Notifies home visibility change due to home moving to back in the second transition
         verify(mListener)
                 .onHomeVisibilityChanged(/* isVisible= */ false, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -736,7 +748,8 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         verify(mListener, times(0))
                 .onHomeVisibilityChanged(
                         /* isVisible= */ anyBoolean(), /* keyguardGoingAway= */ anyBoolean(),
-                        /* behindDesktop= */ anyBoolean());
+                        /* behindDesktop= */ anyBoolean(),
+                        /* skipHomeRevealAnimation= */ anyBoolean());
 
         info = new TransitionInfoBuilder(TRANSIT_TO_BACK)
                 .addChange(TRANSIT_CHANGE, FLAG_BACK_GESTURE_ANIMATED, taskInfo)
@@ -747,7 +760,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
                 mock(SurfaceControl.Transaction.class));
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -769,7 +782,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         mHomeTransitionObserver.setHomeTransitionListener(mTransition, mListener2, TEST_USER_2);
         verify(mListener2, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -802,11 +815,12 @@ public class HomeTransitionObserverTest extends ShellTestCase {
         verify(mListener, never()) // Not invoked yet (not set).
                 .onHomeVisibilityChanged(
                         /* isVisible= */ eq(false), /* keyguardGoingAway= */ anyBoolean(),
-                        /* behindDesktop= */ anyBoolean());
+                        /* behindDesktop= */ anyBoolean(),
+                        /* skipHomeRevealAnimation= */ anyBoolean());
         mHomeTransitionObserver.setHomeTransitionListener(mTransition, mListener, TEST_USER);
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ false, /* keyguardGoingAway= */ false,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -824,7 +838,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1))
                 .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ true,
-                        /* behindDesktop= */ false);
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -842,7 +856,7 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1)).onHomeVisibilityChanged(
                 /* isVisible= */ true, /* keyguardGoingAwayOrWaking= */ true,
-                /* behindDesktop= */ false);
+                /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
     }
 
     @Test
@@ -860,7 +874,37 @@ public class HomeTransitionObserverTest extends ShellTestCase {
 
         verify(mListener, times(1)).onHomeVisibilityChanged(
                 /* isVisible= */ false, /* keyguardGoingAwayOrWaking= */ true,
-                /* behindDesktop= */ false);
+                /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
+    }
+
+    @Test
+    public void nonStartDragTransitionFinished_doesNotTriggerDragFinishCallback()
+            throws RemoteException {
+        ActivityManager.RunningTaskInfo taskInfo = createTaskInfo(1, ACTIVITY_TYPE_HOME);
+        TransitionInfo info =
+                new TransitionInfoBuilder(TRANSIT_OPEN)
+                        .addChange(TRANSIT_OPEN, 0 /* flags */, taskInfo)
+                        .build();
+
+        IBinder transition = mock(IBinder.class);
+        mHomeTransitionObserver.onTransitionReady(
+                transition,
+                info,
+                mock(SurfaceControl.Transaction.class),
+                mock(SurfaceControl.Transaction.class));
+
+        // Initial callback from onTransitionReady with skipHomeRevealAnimation = false
+        verify(mListener, times(1))
+                .onHomeVisibilityChanged(/* isVisible= */ true, /* keyguardGoingAway= */ false,
+                        /* behindDesktop= */ false, /* skipHomeRevealAnimation= */ false);
+
+        mHomeTransitionObserver.onTransitionFinished(transition, /* aborted= */ false);
+
+        // onTransitionFinished should not trigger an extra callback since it's not a start drag
+        verify(mListener, times(1))
+                .onHomeVisibilityChanged(/* isVisible= */ anyBoolean(),
+                        /* keyguardGoingAway= */ anyBoolean(), /* behindDesktop= */ anyBoolean(),
+                        /* skipHomeRevealAnimation= */ anyBoolean());
     }
 
 

@@ -50,6 +50,7 @@ import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_OTHER;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED_LEGACY;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_FREEZE_DEBOUNCE;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_OTHER;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_TRANSMITTED;
@@ -61,6 +62,8 @@ import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRAN
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager.ProcessCapability;
@@ -75,6 +78,8 @@ import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.server.am.Flags;
+import com.android.server.am.psc.ProcessGraph.GlobalArgs;
+import com.android.server.am.psc.ProcessGraph.GraphEdge;
 import com.android.server.am.psc.ProcessGraph.GraphNode;
 import com.android.server.am.psc.ProcessGraph.ProcessEdge;
 import com.android.server.am.psc.ProcessGraph.ProcessNode;
@@ -107,11 +112,18 @@ public class CapabilityControllerTest {
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule(NULL_DEFAULT);
 
     private CapabilityController mCapabilityController;
+    private GlobalArgs mGlobalArgs;
 
     @Before
     public void setUp() {
-        mCapabilityController = new CapabilityController(/*serviceLock=*/ new Object(),
-                /*procLock=*/ new Object());
+        mGlobalArgs = createGlobalArgsForTest();
+        mCapabilityController = new CapabilityController(mGlobalArgs,
+                /*serviceLock=*/ new Object(), /*procLock=*/ new Object());
+    }
+
+    private GlobalArgs createGlobalArgsForTest() {
+        OomAdjuster.GlobalState globalState = mock(OomAdjuster.GlobalState.class);
+        return new GlobalArgs(globalState, new OomAdjuster.Constants());
     }
 
     @Test
@@ -119,7 +131,7 @@ public class CapabilityControllerTest {
         TestProcessNode node = new TestProcessNode.Builder().build();
         ProcessEdge edge = new ProcessEdge(node);
 
-        assertEquals(PROCESS_CAPABILITY_NONE, edge.evaluateCapabilityFilter());
+        assertEquals(PROCESS_CAPABILITY_NONE, edge.evaluateCapabilityFilter(mGlobalArgs));
         assertEquals(CPU_TIME_REASON_NONE, edge.getCpuTimeReasons());
     }
 
@@ -134,7 +146,7 @@ public class CapabilityControllerTest {
                 .build();
         ProcessEdge edge = new ProcessEdge(node);
 
-        assertEquals(PROCESS_CAPABILITY_NONE, edge.evaluateCapabilityFilter());
+        assertEquals(PROCESS_CAPABILITY_NONE, edge.evaluateCapabilityFilter(mGlobalArgs));
     }
 
     @Test
@@ -145,20 +157,21 @@ public class CapabilityControllerTest {
                 .build();
         ProcessEdge edge = new ProcessEdge(node);
 
-        assertEquals(PROCESS_CAPABILITY_ALL, edge.evaluateCapabilityFilter());
+        assertEquals(PROCESS_CAPABILITY_ALL, edge.evaluateCapabilityFilter(mGlobalArgs));
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
     }
 
     @Test
-    public void testEvaluateMaxAdjPolicy_MaxAdjForegroundProcStateImpf_RevokesBfsl() {
+    public void testEvaluateMaxAdjPolicy_MaxAdjForegroundProcStateImpf_RevokesBfslAndAudio() {
         TestProcessNode node = new TestProcessNode.Builder()
                 .withMaxAdj(FOREGROUND_APP_ADJ)
                 .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
                 .build();
         ProcessEdge edge = new ProcessEdge(node);
 
-        assertEquals(PROCESS_CAPABILITY_ALL & ~PROCESS_CAPABILITY_BFSL,
-                edge.evaluateCapabilityFilter());
+        assertEquals(PROCESS_CAPABILITY_ALL & ~PROCESS_CAPABILITY_BFSL
+                        & ~PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL,
+                edge.evaluateCapabilityFilter(mGlobalArgs));
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
     }
 
@@ -171,7 +184,21 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_BFSL);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(PROCESS_CAPABILITY_BFSL);
+    }
+
+    @Test
+    public void testEvaluateForegroundServicePolicy_RegularFgsProcStateImpf_DoesNotGrantBfsl() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withHasForegroundServices(true)
+                .withHasNonShortForegroundServices(true)
+                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasNotSet(PROCESS_CAPABILITY_BFSL);
     }
 
     @Test
@@ -182,7 +209,8 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(PROCESS_CAPABILITY_BFSL);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasNotSet(PROCESS_CAPABILITY_BFSL);
     }
 
     @Test
@@ -196,7 +224,7 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasSet(
                 PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL);
     }
 
@@ -211,7 +239,7 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasNotSet(
                 PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL);
     }
 
@@ -226,7 +254,7 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasSet(
                 PROCESS_CAPABILITY_FOREGROUND_LOCATION);
     }
 
@@ -242,7 +270,7 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasSet(
                 PROCESS_CAPABILITY_FOREGROUND_CAMERA | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
     }
 
@@ -273,7 +301,7 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasSet(
                 PROCESS_CAPABILITY_FOREGROUND_LOCATION
                         | PROCESS_CAPABILITY_FOREGROUND_CAMERA
                         | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE
@@ -288,7 +316,8 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_BFSL);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(PROCESS_CAPABILITY_BFSL);
     }
 
     @Test
@@ -299,7 +328,8 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(PROCESS_CAPABILITY_BFSL);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasNotSet(PROCESS_CAPABILITY_BFSL);
     }
 
     @Test
@@ -318,7 +348,7 @@ public class CapabilityControllerTest {
             final ProcessEdge edge = new ProcessEdge(node);
 
             assertEquals(PROCESS_CAPABILITY_ALL,
-                    edge.evaluateCapabilityFilter());
+                    edge.evaluateCapabilityFilter(mGlobalArgs));
             assertEquals(CPU_TIME_REASON_OTHER, edge.getCpuTimeReasons());
         }
     }
@@ -337,10 +367,23 @@ public class CapabilityControllerTest {
                     state).build();
             final ProcessEdge edge = new ProcessEdge(node);
 
-            FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+            FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasSet(
                     PROCESS_CAPABILITY_CPU_TIME);
             assertEquals(CPU_TIME_REASON_OTHER, edge.getCpuTimeReasons());
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALIGN_PROCESS_FREEZE_EXECUTION)
+    public void testEvaluateCpuTimePolicy_isFreezeDebouncing_GrantsCpuTime() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsFreezeDebouncing(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasSet(
+                PROCESS_CAPABILITY_CPU_TIME);
+        assertEquals(CPU_TIME_REASON_FREEZE_DEBOUNCE, edge.getCpuTimeReasons());
     }
 
     @Test
@@ -357,7 +400,7 @@ public class CapabilityControllerTest {
                     state).build();
             final ProcessEdge edge = new ProcessEdge(node);
 
-            FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(
+            FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasNotSet(
                     PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
         }
     }
@@ -369,7 +412,8 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_BFSL);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(PROCESS_CAPABILITY_BFSL);
     }
 
     @Test
@@ -380,7 +424,7 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter())
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
                 .hasSet(PROCESS_CAPABILITY_INSTRUMENTATION_DEFAULTS);
     }
 
@@ -392,7 +436,7 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter())
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
                 .hasSet(PROCESS_CAPABILITY_INSTRUMENTATION_DEFAULTS);
     }
 
@@ -416,7 +460,8 @@ public class CapabilityControllerTest {
                     .build();
             final ProcessEdge edge = new ProcessEdge(node);
 
-            FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(networkCapabilities);
+            FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                    .hasSet(networkCapabilities);
         }
 
         // Network capabilities should not be granted for other states.
@@ -425,7 +470,8 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(networkCapabilities);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasNotSet(networkCapabilities);
     }
 
     @Test
@@ -433,7 +479,8 @@ public class CapabilityControllerTest {
         final TestProcessNode node = new TestProcessNode.Builder().withCurAllowListed(true).build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_CPU_TIME);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(PROCESS_CAPABILITY_CPU_TIME);
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_ALLOW_LIST);
     }
 
@@ -444,7 +491,8 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_CPU_TIME);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(PROCESS_CAPABILITY_CPU_TIME);
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
     }
 
@@ -455,7 +503,8 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_CPU_TIME);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(PROCESS_CAPABILITY_CPU_TIME);
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
     }
 
@@ -466,7 +515,8 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_CPU_TIME);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(PROCESS_CAPABILITY_CPU_TIME);
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
     }
 
@@ -477,7 +527,8 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_CPU_TIME);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(PROCESS_CAPABILITY_CPU_TIME);
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
     }
 
@@ -488,7 +539,8 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(PROCESS_CAPABILITY_CPU_TIME);
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(PROCESS_CAPABILITY_CPU_TIME);
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
     }
 
@@ -504,7 +556,7 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasNotSet(
                 PROCESS_CAPABILITY_CPU_TIME);
         assertEquals(CPU_TIME_REASON_NONE, edge.getCpuTimeReasons());
     }
@@ -516,7 +568,7 @@ public class CapabilityControllerTest {
                 .build();
         final ProcessEdge edge = new ProcessEdge(node);
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasSet(
                 PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
     }
 
@@ -528,7 +580,7 @@ public class CapabilityControllerTest {
                 .build();
         final TestProviderBindingEdge edge = new TestProviderBindingEdge(source, target);
         assertEquals(PROCESS_CAPABILITY_BFSL | ALL_CPU_TIME_CAPABILITIES,
-                edge.evaluateCapabilityFilter());
+                edge.evaluateCapabilityFilter(mGlobalArgs));
     }
 
     @Test
@@ -539,7 +591,7 @@ public class CapabilityControllerTest {
                 .build();
         final TestProviderBindingEdge edge = new TestProviderBindingEdge(source, target);
         // BFSL is not granted.
-        assertEquals(ALL_CPU_TIME_CAPABILITIES, edge.evaluateCapabilityFilter());
+        assertEquals(ALL_CPU_TIME_CAPABILITIES, edge.evaluateCapabilityFilter(mGlobalArgs));
     }
 
     @Test
@@ -551,7 +603,7 @@ public class CapabilityControllerTest {
                 .withTarget(target)
                 .build();
         assertEquals(PROCESS_CAPABILITY_BFSL | PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL,
-                edge.evaluateCapabilityFilter());
+                edge.evaluateCapabilityFilter(mGlobalArgs));
     }
 
     @Test
@@ -562,7 +614,7 @@ public class CapabilityControllerTest {
         final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
                 .withTarget(target)
                 .build();
-        assertEquals(PROCESS_CAPABILITY_NONE, edge.evaluateCapabilityFilter());
+        assertEquals(PROCESS_CAPABILITY_NONE, edge.evaluateCapabilityFilter(mGlobalArgs));
     }
 
     @Test
@@ -582,8 +634,8 @@ public class CapabilityControllerTest {
                 .build();
         final TestServiceBindingEdge defaultEdge = new TestServiceBindingEdge.Builder().build();
 
-        assertThat(edge.evaluateCapabilityFilter())
-                .isEqualTo(defaultEdge.evaluateCapabilityFilter());
+        assertThat(edge.evaluateCapabilityFilter(mGlobalArgs))
+                .isEqualTo(defaultEdge.evaluateCapabilityFilter(mGlobalArgs));
     }
 
     @Test
@@ -591,17 +643,19 @@ public class CapabilityControllerTest {
         final TestServiceBindingEdge edge1 = new TestServiceBindingEdge.Builder()
                 .withCpuTimeTransmissionType(CPU_TIME_TRANSMISSION_NORMAL)
                 .build();
-        FlagAssert.assertThat(edge1.evaluateCapabilityFilter()).hasSet(ALL_CPU_TIME_CAPABILITIES);
+        FlagAssert.assertThat(edge1.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(ALL_CPU_TIME_CAPABILITIES);
 
         final TestServiceBindingEdge edge2 = new TestServiceBindingEdge.Builder()
                 .withCpuTimeTransmissionType(CPU_TIME_TRANSMISSION_LEGACY)
                 .build();
-        FlagAssert.assertThat(edge2.evaluateCapabilityFilter()).hasSet(ALL_CPU_TIME_CAPABILITIES);
+        FlagAssert.assertThat(edge2.evaluateCapabilityFilter(mGlobalArgs))
+                .hasSet(ALL_CPU_TIME_CAPABILITIES);
 
         final TestServiceBindingEdge edge3 = new TestServiceBindingEdge.Builder()
                 .withCpuTimeTransmissionType(CPU_TIME_TRANSMISSION_NONE)
                 .build();
-        FlagAssert.assertThat(edge3.evaluateCapabilityFilter()).hasNotSet(
+        FlagAssert.assertThat(edge3.evaluateCapabilityFilter(mGlobalArgs)).hasNotSet(
                 ALL_CPU_TIME_CAPABILITIES);
     }
 
@@ -611,9 +665,23 @@ public class CapabilityControllerTest {
                 .withFlags(Context.BIND_INCLUDE_CAPABILITIES)
                 .build();
 
-        assertThat(edge.evaluateCapabilityFilter()).isEqualTo(PROCESS_CAPABILITY_ALL);
+        assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).isEqualTo(PROCESS_CAPABILITY_ALL);
     }
 
+    @Test
+    public void testEvaluateBindIncludeCapabilitiesPolicy_ImpfTarget_RevokesBfslAndAudio() {
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withFlags(Context.BIND_INCLUDE_CAPABILITIES)
+                .withTarget(target)
+                .build();
+
+        assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).isEqualTo(
+                PROCESS_CAPABILITY_ALL & ~PROCESS_CAPABILITY_BFSL
+                        & ~PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL);
+    }
 
     @Test
     public void testEvaluateNetworkPolicy_HasPowerNetworkFlag_GrantsPowerNetwork() {
@@ -623,7 +691,7 @@ public class CapabilityControllerTest {
                 .withFlags(Context.BIND_BYPASS_POWER_NETWORK_RESTRICTIONS)
                 .build();
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasSet(
                 PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK);
     }
 
@@ -634,7 +702,7 @@ public class CapabilityControllerTest {
                 .withSource(source)
                 .build();
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasNotSet(
                 PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK);
     }
 
@@ -648,7 +716,7 @@ public class CapabilityControllerTest {
                 .withFlags(Context.BIND_BYPASS_USER_NETWORK_RESTRICTIONS)
                 .build();
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasSet(
                 PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK);
     }
 
@@ -664,7 +732,7 @@ public class CapabilityControllerTest {
                 .withFlags(Context.BIND_BYPASS_USER_NETWORK_RESTRICTIONS)
                 .build();
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasNotSet(
                 PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK);
     }
 
@@ -677,7 +745,7 @@ public class CapabilityControllerTest {
                 .withSource(source)
                 .build();
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasNotSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasNotSet(
                 PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK);
     }
 
@@ -693,7 +761,7 @@ public class CapabilityControllerTest {
                         | Context.BIND_BYPASS_USER_NETWORK_RESTRICTIONS)
                 .build();
 
-        FlagAssert.assertThat(edge.evaluateCapabilityFilter()).hasSet(
+        FlagAssert.assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).hasSet(
                 PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK
                         | PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK);
     }

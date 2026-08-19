@@ -22,6 +22,7 @@ import androidx.annotation.VisibleForTesting
 import android.util.Log
 import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
@@ -235,6 +236,22 @@ object PreferenceScreenRegistry {
     private val isEagerInitDone = AtomicBoolean(false)
     private val mutex = Mutex()
 
+    var isEagerInitEnabled: Boolean = true
+
+    /** Registers a [PreferenceScreenMetadata] to the registry and maps its preferences. */
+    fun registerScreen(screen: PreferenceScreenMetadata) {
+        val singleFactory =
+            FixedArrayMap<String, PreferenceScreenMetadataFactory>(1) { initializer ->
+                initializer.put(screen.key, PreferenceScreenMetadataFactory { screen })
+            }
+        apiPreferenceScreenFactories = apiPreferenceScreenFactories.merge(singleFactory)
+        if (screen is PreferencesApiScreen) {
+            screen.preferences.forEach { pref ->
+                registerPreferenceToScreenMapping(pref.key, screen.key)
+            }
+        }
+    }
+
     /** Registers a mapping between preference key and screen key. */
     @JvmStatic
     fun registerPreferenceToScreenMapping(preferenceKey: String, screenKey: String) {
@@ -259,6 +276,12 @@ object PreferenceScreenRegistry {
      */
     suspend fun getScreenKeyForPreference(context: Context, preferenceKey: String): String? {
         preferenceToScreenMap[preferenceKey]?.let { return it }
+
+        if (!isEagerInitEnabled) {
+            throw IllegalStateException(
+                "In tests using ApiTester, eager initialization of screens is disabled. Please provide the screen as an additionalScreen to ApiTester."
+            )
+        }
 
         // Synchronize the eager initialization process to prevent race conditions.
         mutex.withLock {
@@ -289,6 +312,7 @@ object PreferenceScreenRegistry {
     fun clearForTesting() {
         preferenceToScreenMap.clear()
         isEagerInitDone.set(false)
+        isEagerInitEnabled = true
     }
 }
 

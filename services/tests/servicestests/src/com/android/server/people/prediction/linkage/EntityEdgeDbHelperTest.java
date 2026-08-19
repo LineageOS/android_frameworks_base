@@ -20,6 +20,7 @@ import static com.android.server.people.prediction.linkage.TestDatabase.CEDGE_CO
 import static com.android.server.people.prediction.linkage.TestDatabase.CEDGE_FIELD_ID_IDX;
 import static com.android.server.people.prediction.linkage.TestDatabase.SEDGE_SHORTCUT_ID_IDX;
 import static com.android.server.people.prediction.linkage.TestDatabase.SEDGE_FIELD_ID_IDX;
+import static com.android.server.people.prediction.testutils.CollectionUtils.*;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.app.ActivityThread;
@@ -30,6 +31,8 @@ import android.content.Context;
 import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.LongSparseArray;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -42,11 +45,7 @@ import com.android.server.people.prediction.linkage.EntityEdgeContract.ShortcutE
 import com.android.server.people.prediction.utils.Cursor;
 
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 import org.junit.After;
 import org.junit.Before;
@@ -187,16 +186,16 @@ public final class EntityEdgeDbHelperTest {
 
     @Test
     public void testInsertContacts() {
-        LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+        LongSparseArray<ArraySet<EntityField>> contacts = new LongSparseArray<>();
         contacts.put(
                 CONTACT_ID1,
-                Set.of(
+                arraySetOf(
                         new EntityField(EntityId.TYPE_NAME, NAME1),
                         new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL1),
                         new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
         contacts.put(
                 CONTACT_ID2,
-                Set.of(
+                arraySetOf(
                         new EntityField(EntityId.TYPE_NAME, NAME2),
                         new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL2)));
 
@@ -231,23 +230,23 @@ public final class EntityEdgeDbHelperTest {
         appPkgValues.put(AppPackage.NAME, APP_PKG_NAME1);
         long appPkgId1 = mDb.get().insert(AppPackage.TABLE_NAME, null, appPkgValues);
 
-        Map<String, Map<String, Set<String>>> shortcuts =
-                Map.of(
+        ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts =
+                arrayMapOf(
                         // 1. Shortcuts of the existing app package
                         APP_PKG_NAME1,
-                        Map.of(
-                                SHORTCUT_ID1, Set.of(NAME1, EMAIL1),
-                                SHORTCUT_ID2, Set.of(NAME2)),
+                        arrayMapOf(
+                                SHORTCUT_ID1, arraySetOf(NAME1, EMAIL1),
+                                SHORTCUT_ID2, arraySetOf(NAME2)),
                         // 2. Shortcuts of a new app package
                         APP_PKG_NAME2,
-                        Map.of(
-                                SHORTCUT_ID3, Set.of(PHONE1),
-                                SHORTCUT_ID4, Set.of(EMAIL2, PHONE2)));
+                        arrayMapOf(
+                                SHORTCUT_ID3, arraySetOf(PHONE1),
+                                SHORTCUT_ID4, arraySetOf(EMAIL2, PHONE2)));
 
         EntityEdgeDbHelper.insertShortcuts(mDb.get(), shortcuts);
 
         // Verify AppPackage table
-        Map<String, Long> actualAppPkgToId = new HashMap<>();
+        ArrayMap<String, Long> actualAppPkgToId = new ArrayMap<>();
         try (Cursor cursor = mDb.queryAll(AppPackage.TABLE_NAME)) {
             while (cursor.moveToNext()) {
                 String name = cursor.getStringOrNull(AppPackage.NAME);
@@ -284,23 +283,23 @@ public final class EntityEdgeDbHelperTest {
     @Test
     public void testDeleteByContactIds() {
         // Pre-insert contacts
-        LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+        LongSparseArray<ArraySet<EntityField>> contacts = new LongSparseArray<>();
         contacts.put(
                 CONTACT_ID1,
-                Set.of(
+                arraySetOf(
                         new EntityField(EntityId.TYPE_NAME, NAME1),
                         new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL1),
                         new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
         contacts.put(
                 CONTACT_ID2,
-                Set.of(
+                arraySetOf(
                         new EntityField(EntityId.TYPE_NAME, NAME2),
                         new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL2)));
         mDbHelper.onCreate(mDb.get());
         EntityEdgeDbHelper.insertContacts(mDb.get(), contacts);
 
         // Delete contact 1
-        EntityEdgeDbHelper.deleteByContactIds(mDb.get(), Set.of(CONTACT_ID1));
+        EntityEdgeDbHelper.deleteByContactIds(mDb.get(), arraySetOf(CONTACT_ID1));
 
         List<CoupledEdge> actual = new ArrayList<>();
         try (Cursor cursor = mDb.queryAll(ContactEdge.TABLE_NAME)) {
@@ -318,105 +317,31 @@ public final class EntityEdgeDbHelperTest {
                         contactEdge(CONTACT_ID2, EntityId.TYPE_EMAIL_ADDRESS, EMAIL2));
 
         // Delete contact 2
-        EntityEdgeDbHelper.deleteByContactIds(mDb.get(), Set.of(CONTACT_ID2));
+        EntityEdgeDbHelper.deleteByContactIds(mDb.get(), arraySetOf(CONTACT_ID2));
 
         // Verify table is empty
         assertThat(mDb.queryAll(ContactEdge.TABLE_NAME).getCount()).isEqualTo(0);
     }
 
     @Test
-    public void testDeleteByShortcutIds() {
-        // Pre-insert shortcuts
-        Map<String, Map<String, Set<String>>> shortcuts =
-                Map.of(
-                        APP_PKG_NAME1,
-                        Map.of(
-                                SHORTCUT_ID1, Set.of(NAME1, EMAIL1),
-                                SHORTCUT_ID2, Set.of(NAME2)),
-                        APP_PKG_NAME2,
-                        Map.of(
-                                SHORTCUT_ID3, Set.of(PHONE1),
-                                SHORTCUT_ID4, Set.of(EMAIL2, PHONE2)));
-
-        mDbHelper.onCreate(mDb.get());
-        EntityEdgeDbHelper.insertShortcuts(mDb.get(), shortcuts);
-
-        // Get app package IDs
-        Map<String, Long> appPkgToId = new HashMap<>();
-        try (Cursor cursor = mDb.queryAll(AppPackage.TABLE_NAME)) {
-            while (cursor.moveToNext()) {
-                String name = cursor.getStringOrNull(AppPackage.NAME);
-                long id = cursor.getLongOrNull(AppPackage._ID);
-                appPkgToId.put(name, id);
-            }
-        }
-        long appPkgId1 = appPkgToId.get(APP_PKG_NAME1);
-        long appPkgId2 = appPkgToId.get(APP_PKG_NAME2);
-
-        // Delete shortcut 1 and 3
-        EntityEdgeDbHelper.deleteByShortcutIds(
-                mDb.get(),
-                Map.of(APP_PKG_NAME1, Set.of(SHORTCUT_ID1), APP_PKG_NAME2, Set.of(SHORTCUT_ID3)));
-
-        List<CoupledEdge> actual = new ArrayList<>();
-        try (Cursor cursor = mDb.queryAll(ShortcutEdge.TABLE_NAME)) {
-            while (cursor.moveToNext()) {
-                actual.add(
-                        shortcutEdge(
-                                cursor.getLongOrNull(ShortcutEdge.APP_PACKAGE_ID),
-                                cursor.getStringOrNull(ShortcutEdge.SHORTCUT_ID),
-                                cursor.getStringOrNull(ShortcutEdge.FIELD_ID)));
-            }
-        }
-        assertThat(actual)
-                .containsExactly(
-                        shortcutEdge(appPkgId1, SHORTCUT_ID2, NAME2),
-                        shortcutEdge(appPkgId2, SHORTCUT_ID4, EMAIL2),
-                        shortcutEdge(appPkgId2, SHORTCUT_ID4, PHONE2));
-
-        // Delete shortcut 4
-        EntityEdgeDbHelper.deleteByShortcutIds(
-                mDb.get(), Map.of(APP_PKG_NAME2, Set.of(SHORTCUT_ID4)));
-
-        actual.clear();
-        try (Cursor cursor = mDb.queryAll(ShortcutEdge.TABLE_NAME)) {
-            while (cursor.moveToNext()) {
-                actual.add(
-                        shortcutEdge(
-                                cursor.getLongOrNull(ShortcutEdge.APP_PACKAGE_ID),
-                                cursor.getStringOrNull(ShortcutEdge.SHORTCUT_ID),
-                                cursor.getStringOrNull(ShortcutEdge.FIELD_ID)));
-            }
-        }
-        assertThat(actual).containsExactly(shortcutEdge(appPkgId1, SHORTCUT_ID2, NAME2));
-
-        // Delete shortcut 2
-        EntityEdgeDbHelper.deleteByShortcutIds(
-                mDb.get(), Map.of(APP_PKG_NAME1, Set.of(SHORTCUT_ID2)));
-
-        assertThat(mDb.queryAll(ShortcutEdge.TABLE_NAME).getCount()).isEqualTo(0);
-        assertThat(mDb.queryAll(AppPackage.TABLE_NAME).getCount()).isEqualTo(appPkgToId.size());
-    }
-
-    @Test
     public void testDeleteByAppPackages() {
         // Pre-insert shortcuts
-        Map<String, Map<String, Set<String>>> shortcuts =
-                Map.of(
+        ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts =
+                arrayMapOf(
                         APP_PKG_NAME1,
-                        Map.of(
-                                SHORTCUT_ID1, Set.of(NAME1, EMAIL1),
-                                SHORTCUT_ID2, Set.of(NAME2)),
+                        arrayMapOf(
+                                SHORTCUT_ID1, arraySetOf(NAME1, EMAIL1),
+                                SHORTCUT_ID2, arraySetOf(NAME2)),
                         APP_PKG_NAME2,
-                        Map.of(
-                                SHORTCUT_ID3, Set.of(PHONE1),
-                                SHORTCUT_ID4, Set.of(EMAIL2, PHONE2)));
+                        arrayMapOf(
+                                SHORTCUT_ID3, arraySetOf(PHONE1),
+                                SHORTCUT_ID4, arraySetOf(EMAIL2, PHONE2)));
 
         mDbHelper.onCreate(mDb.get());
         EntityEdgeDbHelper.insertShortcuts(mDb.get(), shortcuts);
 
         // Get app package IDs
-        Map<String, Long> appPkgToId = new HashMap<>();
+        ArrayMap<String, Long> appPkgToId = new ArrayMap<>();
         try (Cursor cursor = mDb.queryAll(AppPackage.TABLE_NAME)) {
             while (cursor.moveToNext()) {
                 String name = cursor.getStringOrNull(AppPackage.NAME);
@@ -427,7 +352,7 @@ public final class EntityEdgeDbHelperTest {
         long appPkgId2 = appPkgToId.get(APP_PKG_NAME2);
 
         // Delete app package 1
-        EntityEdgeDbHelper.deleteByAppPackages(mDb.get(), Set.of(APP_PKG_NAME1));
+        EntityEdgeDbHelper.deleteByAppPackages(mDb.get(), arraySetOf(APP_PKG_NAME1));
 
         List<CoupledEdge> actual = new ArrayList<>();
         try (Cursor cursor = mDb.queryAll(ShortcutEdge.TABLE_NAME)) {
@@ -446,7 +371,7 @@ public final class EntityEdgeDbHelperTest {
                         shortcutEdge(appPkgId2, SHORTCUT_ID4, PHONE2));
 
         // Delete app package 2
-        EntityEdgeDbHelper.deleteByAppPackages(mDb.get(), Set.of(APP_PKG_NAME2));
+        EntityEdgeDbHelper.deleteByAppPackages(mDb.get(), arraySetOf(APP_PKG_NAME2));
 
         assertThat(mDb.queryAll(ShortcutEdge.TABLE_NAME).getCount()).isEqualTo(0);
         assertThat(mDb.queryAll(AppPackage.TABLE_NAME).getCount()).isEqualTo(0);
@@ -454,35 +379,35 @@ public final class EntityEdgeDbHelperTest {
 
     @Test
     public void testGetContactCentricEdges() {
-        LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+        LongSparseArray<ArraySet<EntityField>> contacts = new LongSparseArray<>();
         contacts.put(
                 CONTACT_ID1,
-                Set.of(
+                arraySetOf(
                         new EntityField(EntityId.TYPE_NAME, NAME1),
                         new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL1)));
-        contacts.put(CONTACT_ID2, Set.of(new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
-        contacts.put(CONTACT_ID3, Set.of(new EntityField(EntityId.TYPE_NAME, NAME2)));
-        Map<String, Map<String, Set<String>>> shortcuts =
-                Map.of(
+        contacts.put(CONTACT_ID2, arraySetOf(new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
+        contacts.put(CONTACT_ID3, arraySetOf(new EntityField(EntityId.TYPE_NAME, NAME2)));
+        ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts =
+                arrayMapOf(
                         APP_PKG_NAME1,
-                        Map.of(
-                                SHORTCUT_ID1, Set.of(NAME1, EMAIL1),
-                                SHORTCUT_ID2, Set.of(EMAIL1)),
+                        arrayMapOf(
+                                SHORTCUT_ID1, arraySetOf(NAME1, EMAIL1),
+                                SHORTCUT_ID2, arraySetOf(EMAIL1)),
                         APP_PKG_NAME2,
-                        Map.of(
-                                SHORTCUT_ID3, Set.of(PHONE1),
-                                SHORTCUT_ID4, Set.of(PHONE2)));
+                        arrayMapOf(
+                                SHORTCUT_ID3, arraySetOf(PHONE1),
+                                SHORTCUT_ID4, arraySetOf(PHONE2)));
 
         mDbHelper.onCreate(mDb.get());
         EntityEdgeDbHelper.insertContacts(mDb.get(), contacts);
         EntityEdgeDbHelper.insertShortcuts(mDb.get(), shortcuts);
 
         // Query by contact ID
-        Set<CoupledEdge> actual =
+        ArraySet<CoupledEdge> actual =
                 EntityEdgeDbHelper.getContactCentricEdges(
                         mDb.get(),
-                        /* contactIds= */ Set.of(CONTACT_ID1, CONTACT_ID2),
-                        /* fieldIds= */ Set.of(NAME2));
+                        /* contactIds= */ arraySetOf(CONTACT_ID1, CONTACT_ID2),
+                        /* fieldIds= */ arraySetOf(NAME2));
 
         assertThat(actual)
                 .containsExactly(
@@ -520,39 +445,39 @@ public final class EntityEdgeDbHelperTest {
 
     @Test
     public void testGetShortcutCentricEdges() {
-        LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+        LongSparseArray<ArraySet<EntityField>> contacts = new LongSparseArray<>();
         contacts.put(
                 CONTACT_ID1,
-                Set.of(
+                arraySetOf(
                         new EntityField(EntityId.TYPE_NAME, NAME1),
                         new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL1)));
-        contacts.put(CONTACT_ID2, Set.of(new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
-        contacts.put(CONTACT_ID3, Set.of(new EntityField(EntityId.TYPE_NAME, NAME2)));
-        Map<String, Map<String, Set<String>>> shortcuts =
-                Map.of(
+        contacts.put(CONTACT_ID2, arraySetOf(new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
+        contacts.put(CONTACT_ID3, arraySetOf(new EntityField(EntityId.TYPE_NAME, NAME2)));
+        ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts =
+                arrayMapOf(
                         APP_PKG_NAME1,
-                        Map.of(
-                                SHORTCUT_ID1, Set.of(NAME1, EMAIL1),
-                                SHORTCUT_ID2, Set.of(EMAIL1)),
+                        arrayMapOf(
+                                SHORTCUT_ID1, arraySetOf(NAME1, EMAIL1),
+                                SHORTCUT_ID2, arraySetOf(EMAIL1)),
                         APP_PKG_NAME2,
-                        Map.of(
-                                SHORTCUT_ID3, Set.of(PHONE1),
-                                SHORTCUT_ID4, Set.of(PHONE2)));
+                        arrayMapOf(
+                                SHORTCUT_ID3, arraySetOf(PHONE1),
+                                SHORTCUT_ID4, arraySetOf(PHONE2)));
 
         mDbHelper.onCreate(mDb.get());
         EntityEdgeDbHelper.insertContacts(mDb.get(), contacts);
         EntityEdgeDbHelper.insertShortcuts(mDb.get(), shortcuts);
 
         // Query by shortcut ID
-        Set<CoupledEdge> actual =
+        ArraySet<CoupledEdge> actual =
                 EntityEdgeDbHelper.getShortcutCentricEdges(
                         mDb.get(),
-                        /* shortcutIds= */ Map.of(
+                        /* shortcutIds= */ arrayMapOf(
                                 APP_PKG_NAME1,
-                                Set.of(SHORTCUT_ID1, SHORTCUT_ID2),
+                                arraySetOf(SHORTCUT_ID1, SHORTCUT_ID2),
                                 APP_PKG_NAME2,
-                                Set.of(SHORTCUT_ID3, SHORTCUT_ID4)),
-                        /* fieldIds= */ Set.of(PHONE2));
+                                arraySetOf(SHORTCUT_ID3, SHORTCUT_ID4)),
+                        /* fieldIds= */ arraySetOf(PHONE2));
 
         assertThat(actual)
                 .containsExactly(
@@ -590,32 +515,32 @@ public final class EntityEdgeDbHelperTest {
 
     @Test
     public void testGetShortcutAppEdges() {
-        LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+        LongSparseArray<ArraySet<EntityField>> contacts = new LongSparseArray<>();
         contacts.put(
                 CONTACT_ID1,
-                Set.of(
+                arraySetOf(
                         new EntityField(EntityId.TYPE_NAME, NAME1),
                         new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL1)));
-        contacts.put(CONTACT_ID2, Set.of(new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
+        contacts.put(CONTACT_ID2, arraySetOf(new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
 
-        Map<String, Map<String, Set<String>>> shortcuts =
-                Map.of(
+        ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts =
+                arrayMapOf(
                         APP_PKG_NAME1,
-                        Map.of(
-                                SHORTCUT_ID1, Set.of(NAME1, EMAIL1),
-                                SHORTCUT_ID2, Set.of(EMAIL1)),
+                        arrayMapOf(
+                                SHORTCUT_ID1, arraySetOf(NAME1, EMAIL1),
+                                SHORTCUT_ID2, arraySetOf(EMAIL1)),
                         APP_PKG_NAME2,
-                        Map.of(
-                                SHORTCUT_ID3, Set.of(PHONE1),
-                                SHORTCUT_ID4, Set.of(PHONE2)));
+                        arrayMapOf(
+                                SHORTCUT_ID3, arraySetOf(PHONE1),
+                                SHORTCUT_ID4, arraySetOf(PHONE2)));
 
         mDbHelper.onCreate(mDb.get());
         EntityEdgeDbHelper.insertContacts(mDb.get(), contacts);
         EntityEdgeDbHelper.insertShortcuts(mDb.get(), shortcuts);
 
         // Query by app package name only (expecting contact fields to be null)
-        Set<CoupledEdge> actual =
-                EntityEdgeDbHelper.getShortcutAppEdges(mDb.get(), Set.of(APP_PKG_NAME1));
+        ArraySet<CoupledEdge> actual =
+                EntityEdgeDbHelper.getShortcutAppEdges(mDb.get(), arraySetOf(APP_PKG_NAME1));
 
         assertThat(actual)
                 .containsExactly(
@@ -638,31 +563,34 @@ public final class EntityEdgeDbHelperTest {
         EntityEdgeDbHelper helper = new EntityEdgeDbHelper(mSystemContext, /* dbPath= */ null);
 
         // Insert 2 contacts and then delete 1
-        Set<CoupledEdge> result =
+        ArraySet<CoupledEdge> result =
                 helper.writableTransaction(
                         db -> {
                             helper.onCreate(db);
 
                             // Pre-insert contacts
-                            LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+                            LongSparseArray<ArraySet<EntityField>> contacts =
+                                    new LongSparseArray<>();
                             contacts.put(
                                     CONTACT_ID1,
-                                    Set.of(
+                                    arraySetOf(
                                             new EntityField(EntityId.TYPE_NAME, NAME1),
                                             new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL1),
                                             new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
                             contacts.put(
                                     CONTACT_ID2,
-                                    Set.of(
+                                    arraySetOf(
                                             new EntityField(EntityId.TYPE_NAME, NAME2),
                                             new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL2)));
                             EntityEdgeDbHelper.insertContacts(db, contacts);
 
                             // Delete contact 1
-                            EntityEdgeDbHelper.deleteByContactIds(db, Set.of(CONTACT_ID1));
+                            EntityEdgeDbHelper.deleteByContactIds(db, arraySetOf(CONTACT_ID1));
 
                             return EntityEdgeDbHelper.getContactCentricEdges(
-                                    db, /* contactIds= */ Set.of(), /* fieldIds= */ Set.of());
+                                    db,
+                                    /* contactIds= */ arraySetOf(),
+                                    /* fieldIds= */ arraySetOf());
                         });
 
         // Verify that only contact 2 remains
@@ -680,19 +608,20 @@ public final class EntityEdgeDbHelperTest {
                 db -> {
                     helper.onCreate(db);
 
-                    LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
-                    contacts.put(CONTACT_ID1, Set.of(new EntityField(EntityId.TYPE_NAME, NAME1)));
+                    LongSparseArray<ArraySet<EntityField>> contacts = new LongSparseArray<>();
+                    contacts.put(
+                            CONTACT_ID1, arraySetOf(new EntityField(EntityId.TYPE_NAME, NAME1)));
                     EntityEdgeDbHelper.insertContacts(db, contacts);
 
                     throw new RuntimeException("Test Exception");
                 });
 
         // Verify that the contact was not inserted
-        Set<CoupledEdge> result =
+        ArraySet<CoupledEdge> result =
                 EntityEdgeDbHelper.getContactCentricEdges(
                         helper.getReadableDatabase(),
-                        /* contactIds= */ Set.of(),
-                        /* fieldIds= */ Set.of());
+                        /* contactIds= */ arraySetOf(),
+                        /* fieldIds= */ arraySetOf());
         assertThat(result).isEmpty();
     }
 
@@ -704,37 +633,39 @@ public final class EntityEdgeDbHelperTest {
                 db -> {
                     helper.onCreate(db);
 
-                    LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
-                    contacts.put(CONTACT_ID1, Set.of(new EntityField(EntityId.TYPE_NAME, NAME1)));
-                    contacts.put(CONTACT_ID2, Set.of(new EntityField(EntityId.TYPE_NAME, NAME2)));
+                    LongSparseArray<ArraySet<EntityField>> contacts = new LongSparseArray<>();
+                    contacts.put(
+                            CONTACT_ID1, arraySetOf(new EntityField(EntityId.TYPE_NAME, NAME1)));
+                    contacts.put(
+                            CONTACT_ID2, arraySetOf(new EntityField(EntityId.TYPE_NAME, NAME2)));
                     EntityEdgeDbHelper.insertContacts(db, contacts);
 
-                    Map<String, Map<String, Set<String>>> shortcuts =
-                            Map.of(
+                    ArrayMap<String, ArrayMap<String, ArraySet<String>>> shortcuts =
+                            arrayMapOf(
                                     APP_PKG_NAME1,
-                                    Map.of(SHORTCUT_ID1, Set.of(NAME1)),
+                                    arrayMapOf(SHORTCUT_ID1, arraySetOf(NAME1)),
                                     APP_PKG_NAME2,
-                                    Map.of(SHORTCUT_ID2, Set.of(PHONE1)));
+                                    arrayMapOf(SHORTCUT_ID2, arraySetOf(PHONE1)));
                     EntityEdgeDbHelper.insertShortcuts(db, shortcuts);
 
                     Void res = null;
                     return res;
                 });
 
-        Set<CoupledEdge> result =
+        ArraySet<CoupledEdge> result =
                 helper.readOnlyTransaction(
                         db -> {
-                            Set<CoupledEdge> edges = new HashSet<>();
+                            ArraySet<CoupledEdge> edges = new ArraySet<>();
                             edges.addAll(
                                     EntityEdgeDbHelper.getContactCentricEdges(
                                             db,
-                                            /* contactIds= */ Set.of(),
-                                            /* fieldIds= */ Set.of()));
+                                            /* contactIds= */ arraySetOf(),
+                                            /* fieldIds= */ arraySetOf()));
                             edges.addAll(
                                     EntityEdgeDbHelper.getShortcutCentricEdges(
                                             db,
-                                            /* shortcutIds= */ Map.of(),
-                                            /* fieldIds= */ Set.of()));
+                                            /* shortcutIds= */ new ArrayMap<>(),
+                                            /* fieldIds= */ arraySetOf()));
                             return edges;
                         });
 

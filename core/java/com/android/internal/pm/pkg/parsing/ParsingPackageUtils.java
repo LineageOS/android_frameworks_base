@@ -1247,12 +1247,8 @@ public class ParsingPackageUtils {
             case TAG_QUERIES:
                 return parseQueries(input, pkg, res, parser);
             case TAG_ALLOW_COMPONENT_ACCESS:
-                if (android.app.privatecompute.flags.Flags.enableAllowComponentAccess()) {
-                    return ParsedAllowComponentAccessPolicyUtils.parseAllowComponentAccessPolicy(
-                            input, pkg, res, parser);
-                }
-                XmlUtils.skipCurrentTag(parser);
-                return input.success(pkg);
+                return ParsedAllowComponentAccessPolicyUtils.parseAllowComponentAccessPolicy(
+                        input, pkg, res, parser);
             default:
                 return ParsingUtils.unknownTag("<manifest>", pkg, parser, input);
         }

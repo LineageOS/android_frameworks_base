@@ -42,6 +42,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.wm.shell.R;
+import com.android.wm.shell.common.split.DividerViewInteractivityHelper.DividerInteractivityStateRequestReason;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 
 /**
@@ -172,7 +173,10 @@ public final class SplitWindowManager extends WindowlessWindowManager {
         mViewHost.setView(mDividerView, lp);
         mDividerView.setup(splitLayout, this, mViewHost, insetsState, desktopState);
         if (isRestoring) {
-            mDividerView.setInteractive(mLastDividerInteractive, mLastDividerHandleHidden,
+            mDividerView.setInteractive(
+                    mLastDividerInteractive,
+                    mLastDividerHandleHidden,
+                    DividerViewInteractivityHelper.REASON_FORCE_INITIALIZE,
                     "restore_setup");
         }
     }
@@ -223,15 +227,22 @@ public final class SplitWindowManager extends WindowlessWindowManager {
     }
 
     /**
-     * Set divider should interactive to user or not.
+     * Sets whether the divider should be interactive to user.
      *
-     * @param interactive divider interactive.
-     * @param hideHandle divider handle hidden or not, only work when interactive is false.
-     * @param from caller from where.
+     * @param interactive should the divider be interactive.
+     * @param hideHandle should the divider handle be hidden or not, only works when {@code
+     *   interactive} is false.
+     * @param reason reason associated with the request defined in {@link
+     *   DividerViewInteractivityHelper}.
+     * @param from caller ID, used only for debugging.
      */
-    void setInteractive(boolean interactive, boolean hideHandle, String from) {
+    void setInteractive(
+            boolean interactive,
+            boolean hideHandle,
+            @DividerInteractivityStateRequestReason int reason,
+            String from) {
         if (mDividerView == null) return;
-        mDividerView.setInteractive(interactive, hideHandle, from);
+        mDividerView.setInteractive(interactive, hideHandle, reason, from);
     }
 
     DividerView getDividerView() {

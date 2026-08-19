@@ -26,9 +26,6 @@
         android:layout_width="wrap_content"
         android:layout_height="@dimen/pip_action_size"
         android:layout_gravity="top|start"
-        android:layout_margin="@dimen/pip_corner_radius"
-        android:background="@drawable/pip_primary_action_bg"
-        android:backgroundTint="?android:attr/colorAccent"
         android:textColor="?android:attr/textColorPrimaryInverse"
         android:textSize="12sp"
         android:paddingHorizontal="12dp"
@@ -36,20 +33,13 @@
         android:ellipsize="end"
         android:visibility="gone" />
 
-    <Button
-        android:id="@+id/non_primary_overlay_action"
-        android:layout_width="wrap_content"
-        android:layout_height="56dp"
-        android:minWidth="56dp"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="@dimen/pip_corner_radius"
-        android:background="@drawable/pip_primary_action_bg"
-        android:backgroundTint="?android:attr/colorAccent"
-        android:textColor="?android:attr/textColorPrimaryInverse"
-        android:textSize="12sp"
-        android:paddingHorizontal="16dp"
-        android:singleLine="true"
-        android:ellipsize="end"
+    <LinearLayout
+        android:id="@+id/secondary_overlay_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:gravity="end"
+        android:orientation="horizontal"
         android:visibility="gone" />
 
 </com.android.wm.shell.pip2.phone.PipOverlayMenuView>

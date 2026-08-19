@@ -30,7 +30,7 @@ import android.os.Binder;
 import android.util.Slog;
 
 import com.android.server.LocalServices;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffActivityDataMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
@@ -51,7 +51,7 @@ public class InboundHandoffRequestHandler extends IHandoffTaskDataReceiver.Stub 
 
     private final int mAssociationId;
     private final int mTaskId;
-    private final TaskContinuityMessenger mTaskContinuityMessenger;
+    private final SystemDataTransportMessenger mSystemDataTransportMessenger;
     private final Consumer<InboundHandoffRequestHandler> mOnFinished;
 
     private boolean mIsFinished = false;
@@ -59,11 +59,11 @@ public class InboundHandoffRequestHandler extends IHandoffTaskDataReceiver.Stub 
     public InboundHandoffRequestHandler(
             int associationId,
             int taskId,
-            @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull SystemDataTransportMessenger systemDataTransportMessenger,
             @NonNull Consumer<InboundHandoffRequestHandler> onFinished) {
         mAssociationId = associationId;
         mTaskId = taskId;
-        mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
+        mSystemDataTransportMessenger = Objects.requireNonNull(systemDataTransportMessenger);
         mOnFinished = Objects.requireNonNull(onFinished);
     }
 
@@ -138,7 +138,7 @@ public class InboundHandoffRequestHandler extends IHandoffTaskDataReceiver.Stub 
         }
 
         Slog.i(TAG, "Sending result message to association " + mAssociationId);
-        mTaskContinuityMessenger.sendMessage(
+        mSystemDataTransportMessenger.sendMessage(
                 mAssociationId,
                 new TaskContinuityMessage.Builder().setData(handoffRequestResultMessage).build());
         mOnFinished.accept(this);

@@ -22,6 +22,7 @@ import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
+import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
 import android.app.BroadcastOptions;
 import android.app.PendingIntent;
@@ -126,6 +127,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -409,19 +411,6 @@ public class PersonalContextManagerService extends SystemService {
     private boolean areOperatingModePropertyFlagsPresentForUser(int userId,
             @OperatingModeProvider.OperatingPropertyFlag int propertyFlags) {
         return getOperatingModeProvider(userId).hasProperties(propertyFlags);
-    }
-
-    private void checkPackageAccess(
-            UserState userState,
-            int userId,
-            String packageName,
-            @AccessController.Access int accessFlags) {
-        if (!userState.accessController.isPackageAllowed(
-                packageName,
-                getOperatingModeProvider(userId).filterAccessFlags(accessFlags))) {
-            throw new SecurityException(
-                    "Package " + packageName + " not allowed to perform operation");
-        }
     }
 
     @Override
@@ -831,13 +820,6 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        checkPackageAccess(
-                userState,
-                userId,
-                originatingPackageName,
-                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
-
         final Set<ContextHint> publishedAttributionHints = new HashSet<>();
         if (attributionHints != null) {
             for (ContextHint hint : attributionHints) {
@@ -908,13 +890,6 @@ public class PersonalContextManagerService extends SystemService {
             Slog.w(TAG, "Cannot start refiner workflow, no component manager for user " + userId);
             return;
         }
-
-        checkPackageAccess(
-                userState,
-                userId,
-                originatingPackageName,
-                AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST
-                        | AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
 
         startPublishedInsightWorkflow(userId, componentId, insights);
     }
@@ -1020,13 +995,6 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        checkPackageAccess(
-                userState,
-                userId,
-                originatingPackageName,
-                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
-
         try {
             final Set<PublishedContextHint> signedAttributionHints = new HashSet<>();
             if (attributionHints != null) {
@@ -1087,15 +1055,6 @@ public class PersonalContextManagerService extends SystemService {
             Slog.e(TAG, "No user state when registering insight surface client");
             return;
         }
-
-        checkPackageAccess(
-                userState,
-                userId,
-                originatingPackageName,
-                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
-                        | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
-                        | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION);
 
         userState.embeddedInsightRenderer().registerInsightSurfaceClient(clientInfo);
         if (userState.surfaceEmbeddedInsightRenderer() != null) {
@@ -1300,6 +1259,12 @@ public class PersonalContextManagerService extends SystemService {
         }
     }
 
+    /**
+     * Checks to make sure the caller has the appropriate permissions, allowlists, and other
+     * conditions as specified by the accessFlags param. Note that this method throws an
+     * exception when the conditions are not satisfied, so care must be taken to not throw
+     * within the actual service.
+     */
     private void enforceAccess(
             ServiceInvocation invocation,
             @AccessController.Access int accessFlags) {
@@ -1320,15 +1285,25 @@ public class PersonalContextManagerService extends SystemService {
             ServiceInvocation invocation,
             UserState userState,
             @AccessController.Access int accessFlags) {
+        final String packageName = invocation.getPackageName();
         final OperatingModeProvider operatingModeProvider =
                 getOperatingModeProvider(invocation.getUserId());
+        final boolean isTestInstrumented =
+                isPackageTestInstrumented(invocation.getUserId(), packageName);
         final @AccessController.Access int filteredFlags =
-                operatingModeProvider.filterAccessFlags(accessFlags);
+                operatingModeProvider.filterAccessFlags(accessFlags, isTestInstrumented);
 
+        // Ensures that the current identity has the permissions expected.
         userState.accessController.enforcePermissions(
                 invocation.getCallingUid(), invocation.getCallingPid(), filteredFlags);
-        checkPackageAccess(
-                userState, invocation.getUserId(), invocation.getPackageName(), filteredFlags);
+
+        // Remove permissions from consideration as they were considered already above.
+        if (!userState.accessController.isPackageAllowed(
+                packageName,
+                filteredFlags & ~AccessController.ACCESS_ALL_PERMISSIONS)) {
+            throw new SecurityException(
+                    "Package " + packageName + " not allowed to perform operation");
+        }
     }
 
     private void reportEvent(
@@ -1389,13 +1364,29 @@ public class PersonalContextManagerService extends SystemService {
         }
     }
 
+    private boolean isPackageTestInstrumented(int userId, @Nullable String packageName) {
+        if (packageName == null) {
+            return false;
+        }
+        final ActivityManagerInternal ami = getLocalService(ActivityManagerInternal.class);
+        if (ami == null || mPackageManager == null) {
+            return false;
+        }
+        final int uid = mPackageManager.getPackageUid(packageName, 0, userId);
+        // A negative UID indicates the package was not found for the given user.
+        if (uid < 0) {
+            return false;
+        }
+        final int sourceUid = ami.getInstrumentationSourceUid(uid);
+        return sourceUid == Process.SHELL_UID || sourceUid == Process.ROOT_UID;
+    }
+
     private OperatingModeProvider getOperatingModeProvider(int userId) {
         if (!mOperatingModeProviders.contains(userId)) {
             final OperatingModeProvider provider = new OperatingModeProvider();
             provider.setMode(mCurrentOperatingMode);
             mOperatingModeProviders.put(userId, provider);
         }
-
         return mOperatingModeProviders.get(userId);
     }
 
@@ -1907,11 +1898,13 @@ public class PersonalContextManagerService extends SystemService {
                                     .filter(Objects::nonNull)
                                     .map(android.service.personalcontext.RenderToken::toService)
                                     .toList();
+            final int accessFlags = AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
+                    | AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST;
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         invocation,
                         /* permissionCheck= */ null,
-                        AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
+                        accessFlags,
                         (callingUid, service) -> {
                             if (Flags.surfaceBasedWorkflows()) {
                                 service.startHintProcessingWorkflow(
@@ -1941,9 +1934,7 @@ public class PersonalContextManagerService extends SystemService {
                             }
                         });
             } else {
-                getService().enforceAccess(
-                        invocation,
-                        AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
+                getService().enforceAccess(invocation, accessFlags);
 
                 verifyMetadata(invocation);
 
@@ -1990,10 +1981,12 @@ public class PersonalContextManagerService extends SystemService {
                 AutofillId autofillId,
                 IBinder activityToken,
                 int taskId) {
+            final int accessFlags = AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
+                    | AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST;
             executeServiceImplementation(
                     invocation,
                     /* permissionCheck= */ null,
-                    AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
+                    accessFlags,
                     (callingUid, service) -> {
                         final UserState userState = service.getUserStateSynchronized(
                                 invocation.getUserId());
@@ -2028,11 +2021,13 @@ public class PersonalContextManagerService extends SystemService {
                 ServiceInvocation invocation,
                 List<ContextInsightWrapper> insights,
                 ParcelUuid componentId) {
+            final int accessFlags = AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION
+                    | AccessController.ACCESS_PUBLISH_INSIGHTS_ALLOWLIST;
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         invocation,
                         /* permissionCheck= */ null,
-                        AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION,
+                        accessFlags,
                         (callingUid, service) -> service.startInsightWorkflow(
                                 invocation.getPackageName(),
                                 invocation.getUserId(),
@@ -2040,9 +2035,7 @@ public class PersonalContextManagerService extends SystemService {
                                 ContextInsightWrapper.unwrapInto(
                                         insights, new HashSet<>())));
             } else {
-                getService().enforceAccess(
-                        invocation,
-                        AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION);
+                getService().enforceAccess(invocation, accessFlags);
 
                 verifyMetadata(invocation);
 
@@ -2095,11 +2088,15 @@ public class PersonalContextManagerService extends SystemService {
         public void registerInsightSurfaceClient(
                 ServiceInvocation invocation,
                 InsightSurfaceClientInfo clientInfo) {
+            final int accessFlags = AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
+                    | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION
+                    | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST
+                    | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION;
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         invocation,
                         /* permissionCheck= */ null,
-                        AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION,
+                        accessFlags,
                         (callingUid, service) -> service.registerInsightSurfaceClient(
                                 invocation.getPackageName(),
                                 invocation.getUserId(),
@@ -2107,7 +2104,7 @@ public class PersonalContextManagerService extends SystemService {
             } else {
                 getService().enforceAccess(
                         invocation,
-                        AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION);
+                        accessFlags);
 
                 verifyMetadata(invocation);
 
@@ -2150,12 +2147,13 @@ public class PersonalContextManagerService extends SystemService {
                 ServiceInvocation invocation,
                 List<android.app.personalcontext.hint.ContextHintWrapper> hints,
                 InsightSurfaceClientInfo clientInfo) {
+            final int accessFlags = AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
+                    | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION;
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         invocation,
                         /* permissionCheck= */ null,
-                        AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                                | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
+                        accessFlags,
                         (callingUid, service) ->
                                 service.publishInsightSurfaceHints(
                                         invocation.getUserId(),
@@ -2166,11 +2164,7 @@ public class PersonalContextManagerService extends SystemService {
                                                 new HashSet<>()),
                                         clientInfo));
             } else {
-                getService()
-                        .enforceAccess(
-                                invocation,
-                                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
-                                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
+                getService().enforceAccess(invocation, accessFlags);
 
                 verifyMetadata(invocation);
 
@@ -2577,24 +2571,42 @@ public class PersonalContextManagerService extends SystemService {
 
     @VisibleForTesting
     class LocalService extends PersonalContextManagerInternal {
+        private void runOnExecutor(@NonNull Runnable runnable) {
+            if (Flags.serviceExecutor() && !ExecutorUtils.isOnExecutorThread()) {
+                mExecutor.execute(() -> {
+                    try {
+                        runnable.run();
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Error executing LocalService operation on executor", e);
+                    }
+                });
+            } else {
+                try {
+                    runnable.run();
+                } catch (Exception e) {
+                    Slog.e(TAG, "Error executing LocalService operation", e);
+                }
+            }
+        }
+
+        private <T> T runBlockingOnExecutorWithResult(@NonNull Callable<T> callable) {
+            try {
+                if (Flags.serviceExecutor() && !ExecutorUtils.isOnExecutorThread()) {
+                    return mExecutor.submit(callable).get();
+                } else {
+                    return callable.call();
+                }
+            } catch (Exception e) {
+                Slog.e(TAG, "Error executing LocalService operation on executor", e);
+                return null;
+            }
+        }
+
         @Override
         public boolean isPersonalContextServiceEnabledForPackage(
                 String packageName, @UserIdInt int userId) {
-            if (Flags.localServiceExecutor()) {
-                try {
-                    return mExecutor
-                            .submit(
-                                    () ->
-                                            isPersonalContextModeEnabled(
-                                                    packageName, Process.myUid(), userId))
-                            .get();
-                } catch (InterruptedException | ExecutionException e) {
-                    Slog.e(TAG, "Exception while executing isPersonalContextModeEnabled");
-                    return false;
-                }
-            } else {
-                return isPersonalContextModeEnabled(packageName, Process.myUid(), userId);
-            }
+            return Boolean.TRUE.equals(runBlockingOnExecutorWithResult(
+                    () -> isPersonalContextModeEnabled(packageName, Process.myUid(), userId)));
         }
 
         private void handleNotificationEvent(@NonNull NotificationEvent event) {
@@ -2647,11 +2659,7 @@ public class PersonalContextManagerService extends SystemService {
 
         @Override
         public void onNotificationEvent(@NonNull NotificationEvent event) {
-            if (Flags.localServiceExecutor()) {
-                mExecutor.execute(() -> handleNotificationEvent(event));
-            } else {
-                handleNotificationEvent(event);
-            }
+            runOnExecutor(() -> handleNotificationEvent(event));
         }
 
         private void handleTextClassifyRequest(
@@ -2696,11 +2704,7 @@ public class PersonalContextManagerService extends SystemService {
         @Override
         public void onTextClassifyRequest(
                 int userId, String sessionId, @NonNull TextClassification.Request request) {
-            if (Flags.localServiceExecutor()) {
-                mExecutor.execute(() -> handleTextClassifyRequest(userId, sessionId, request));
-            } else {
-                handleTextClassifyRequest(userId, sessionId, request);
-            }
+            runOnExecutor(() -> handleTextClassifyRequest(userId, sessionId, request));
         }
 
         private void handleTriggeringHint(@NonNull Set<ContextHint> hints,
@@ -2730,12 +2734,7 @@ public class PersonalContextManagerService extends SystemService {
                 @NonNull Set<ContextHint> hints,
                 @Nullable Set<RenderToken> renderTokens,
                 int userId) {
-            if (Flags.localServiceExecutor()) {
-                mExecutor.execute(
-                        () -> handleTriggeringHint(hints, renderTokens, userId));
-            } else {
-                handleTriggeringHint(hints, renderTokens, userId);
-            }
+            runOnExecutor(() -> handleTriggeringHint(hints, renderTokens, userId));
         }
 
         public void handleAugmentedAutofillHint(
@@ -2777,11 +2776,7 @@ public class PersonalContextManagerService extends SystemService {
                 @NonNull AutofillInlineRequestHint hint,
                 @NonNull InlineAutofillData data,
                 int userId) {
-            if (Flags.serviceExecutor()) {
-                mExecutor.execute(() -> handleAugmentedAutofillHint(hint, data, userId));
-            } else {
-                handleAugmentedAutofillHint(hint, data, userId);
-            }
+            runOnExecutor(() -> handleAugmentedAutofillHint(hint, data, userId));
         }
 
         private void handleTriggerPromptDisambiguation(
@@ -2848,13 +2843,8 @@ public class PersonalContextManagerService extends SystemService {
                 @NonNull PromptInsight promptInsight,
                 @Nullable Consumer<ContextInsight> onInsightSelected,
                 int userId) {
-            if (Flags.localServiceExecutor()) {
-                mExecutor.execute(
-                        () -> handleTriggerPromptDisambiguation(
-                                promptInsight, onInsightSelected, userId));
-            } else {
-                handleTriggerPromptDisambiguation(promptInsight, onInsightSelected, userId);
-            }
+            runOnExecutor(() -> handleTriggerPromptDisambiguation(
+                    promptInsight, onInsightSelected, userId));
         }
     }
 }

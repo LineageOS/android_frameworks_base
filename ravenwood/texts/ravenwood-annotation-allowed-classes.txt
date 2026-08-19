@@ -1011,6 +1011,8 @@ com.android.modules.utils.ravenwood.RavenwoodHelper
 com.android.server.FgThread
 com.android.server.LocalServices
 com.android.server.ServiceThread
+com.android.server.SystemConfig
+com.android.server.SystemConfig_ravenwood
 com.android.server.SystemServerInitThreadPool
 com.android.server.SystemService
 com.android.server.SystemServiceManager
@@ -1033,6 +1035,7 @@ com.android.server.am.psc.ServiceBindingEdge
 com.android.server.am.psc.ServiceRecordInternal
 com.android.server.am.psc.ServiceStateUpdate
 com.android.server.am.psc.SyncBatchSession
+com.android.server.pm.permission.PermissionAllowlist
 com.android.server.pm.pkg.AndroidPackage
 com.android.server.pm.pkg.AndroidPackageSplit
 com.android.server.power.PowerManagerBatchProxy

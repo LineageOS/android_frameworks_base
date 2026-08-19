@@ -30,8 +30,7 @@ import java.util.Map;
 
 /** Private cache to de-duplicate {@link EntityId} instances during cluster construction. */
 /* package */ final class EntityIdCache {
-
-    private static final String TAG = "EntityIdCache";
+    private static final String TAG = EntityIdCache.class.getSimpleName();
 
     private final int mUserId;
 
@@ -52,12 +51,8 @@ import java.util.Map;
     }
 
     /* package */ EntityId getContactId(long contactId) {
-        EntityId cached = mContactIds.get(contactId);
-        if (cached == null) {
-            cached = EntityId.contactId(contactId);
-            mContactIds.put(contactId, cached);
-        }
-        return cached;
+        return mContactIds.compute(
+                contactId, (id, cached) -> cached != null ? cached : EntityId.contactId(id));
     }
 
     /* package */ EntityId getShortcutId(@NonNull String appPackage, @NonNull String shortcutId) {
@@ -81,12 +76,11 @@ import java.util.Map;
                 });
     }
 
-    @Nullable /* package */ EntityId getFieldId(int type, @NonNull String value) {
-        Map<String, EntityId> typeFields = mFieldIds.get(type);
-        if (typeFields == null) {
-            typeFields = new ArrayMap<>();
-            mFieldIds.put(type, typeFields);
-        }
+    @Nullable /* package */
+    EntityId getFieldId(int type, @NonNull String value) {
+        Map<String, EntityId> typeFields =
+                mFieldIds.compute(
+                        type, (__, existing) -> existing != null ? existing : new ArrayMap<>());
         return typeFields.computeIfAbsent(
                 value,
                 val ->

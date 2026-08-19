@@ -205,6 +205,9 @@ public abstract class ProcessRecordInternal {
     /** Returns the next scheduled time for PSS collection for this process. */
     public abstract long getNextPssTime();
 
+    /** Returns the earliest uptime timestamp at which this process can be frozen. */
+    public abstract long getEarliestFreezableTime();
+
     /** Registers a hosting component type for this process. */
     public abstract void addHostingComponentType(@HostingComponentType int type);
 
@@ -570,6 +573,13 @@ public abstract class ProcessRecordInternal {
     @CompositeRWLock({"mServiceLock", "mProcLock"})
     private boolean mRepForegroundActivities;
 
+    /**
+     * Timestamp when the freeze debounce grace period expires and the process is allowed to freeze.
+     * The value is 0 when the process has an intrinsic CPU requirement, or before any freeze
+     * deadline has been set (e.g., in a fresh or recycled state).
+     */
+    @CompositeRWLock({"mServiceLock", "mProcLock"})
+    private long mFrozenStartTimeMillis;
     /**
      * Has UI been shown in this process since it was started?
      */
@@ -1233,6 +1243,31 @@ public abstract class ProcessRecordInternal {
         return mRepForegroundActivities;
     }
 
+    @GuardedBy({"mServiceLock", "mProcLock"})
+    void setFrozenStartTimeMillis(long frozenStartTimeMillis) {
+        mFrozenStartTimeMillis = frozenStartTimeMillis;
+    }
+
+    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
+    public long getFrozenStartTimeMillis() {
+        return mFrozenStartTimeMillis;
+    }
+
+    /**
+     * Returns whether this process is in its freeze debounce window.
+     * This returns false if the {@link Flags#alignProcessFreezeExecution} flag is not enabled.
+     */
+    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
+    public boolean isFreezeDebouncing(long nowMs) {
+        if (!Flags.alignProcessFreezeExecution()) {
+            return false;
+        }
+        return mFrozenStartTimeMillis != 0 && nowMs < mFrozenStartTimeMillis;
+    }
+
+    /** Returns the freezer debounce timeout duration in milliseconds. */
+    public abstract long getFreezerDebounceTimeout();
+
     @GuardedBy("mServiceLock")
     void setHasShownUi(boolean hasShownUi) {
         mHasShownUi = hasShownUi;
@@ -1583,6 +1618,7 @@ public abstract class ProcessRecordInternal {
         mActivityStateFlags = ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER;
         mPerceptibleTaskStoppedTimeMillis = Long.MIN_VALUE;
         mHasRecentTask = false;
+        mFrozenStartTimeMillis = 0;
     }
 
     @GuardedBy("mServiceLock")

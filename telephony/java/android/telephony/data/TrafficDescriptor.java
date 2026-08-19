@@ -360,11 +360,7 @@ public final class TrafficDescriptor implements Parcelable {
             osAppId = new OsAppId(osAppIdBytes);
         }
         mOsAppId = osAppId;
-        if (Flags.enableTrafficDescriptorConnectionCapability()) {
-            mConnectionCapability = in.readInt();
-        } else {
-            mConnectionCapability = CONNECTION_CAPABILITY_UNKNOWN;
-        }
+        mConnectionCapability = in.readInt();
 
         enforceAllowedIds();
     }
@@ -394,11 +390,7 @@ public final class TrafficDescriptor implements Parcelable {
             osAppId = new OsAppId(osAppIdRawBytes);
         }
         mOsAppId = osAppId;
-        if (Flags.enableTrafficDescriptorConnectionCapability()) {
-            mConnectionCapability = connectionCapability;
-        } else {
-            mConnectionCapability = CONNECTION_CAPABILITY_UNKNOWN;
-        }
+        mConnectionCapability = connectionCapability;
 
         enforceAllowedIds();
     }
@@ -470,9 +462,7 @@ public final class TrafficDescriptor implements Parcelable {
         StringBuilder sb = new StringBuilder();
         sb.append("TrafficDescriptor={mDnn=").append(mDnn);
         sb.append(", mOsAppId=").append(mOsAppId);
-        if (Flags.enableTrafficDescriptorConnectionCapability()) {
-            sb.append(", mConnectionCapability=").append(mConnectionCapability);
-        }
+        sb.append(", mConnectionCapability=").append(mConnectionCapability);
         sb.append("}");
         return sb.toString();
     }
@@ -481,9 +471,7 @@ public final class TrafficDescriptor implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString(mDnn);
         dest.writeByteArray(mOsAppId != null ? mOsAppId.getBytes() : null);
-        if (Flags.enableTrafficDescriptorConnectionCapability()) {
-            dest.writeInt(mConnectionCapability);
-        }
+        dest.writeInt(mConnectionCapability);
     }
 
     public static final @NonNull Parcelable.Creator<TrafficDescriptor> CREATOR =
@@ -504,22 +492,14 @@ public final class TrafficDescriptor implements Parcelable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         TrafficDescriptor that = (TrafficDescriptor) o;
-        if (Flags.enableTrafficDescriptorConnectionCapability()) {
-            return Objects.equals(mDnn, that.mDnn)
-                    && Objects.equals(mOsAppId, that.mOsAppId)
-                    && mConnectionCapability == that.mConnectionCapability;
-        } else {
-            return Objects.equals(mDnn, that.mDnn) && Objects.equals(mOsAppId, that.mOsAppId);
-        }
+        return Objects.equals(mDnn, that.mDnn)
+                && Objects.equals(mOsAppId, that.mOsAppId)
+                && mConnectionCapability == that.mConnectionCapability;
     }
 
     @Override
     public int hashCode() {
-        if (Flags.enableTrafficDescriptorConnectionCapability()) {
-            return Objects.hash(mDnn, mOsAppId, mConnectionCapability);
-        } else {
-            return Objects.hash(mDnn, mOsAppId);
-        }
+        return Objects.hash(mDnn, mOsAppId, mConnectionCapability);
     }
 
     /**
@@ -593,19 +573,13 @@ public final class TrafficDescriptor implements Parcelable {
          */
         @NonNull
         public TrafficDescriptor build() {
-            if (Flags.enableTrafficDescriptorConnectionCapability()) {
-                if (this.mDnn == null
-                        && this.mOsAppId == null
-                        && this.mConnectionCapability == CONNECTION_CAPABILITY_UNKNOWN) {
-                    throw new IllegalArgumentException(
-                            "DNN, OS App ID are null and Connection Capability is not set");
-                }
-                return new TrafficDescriptor(this.mDnn, this.mOsAppId, this.mConnectionCapability);
+            if (this.mDnn == null
+                    && this.mOsAppId == null
+                    && this.mConnectionCapability == CONNECTION_CAPABILITY_UNKNOWN) {
+                throw new IllegalArgumentException(
+                        "DNN, OS App ID are null and Connection Capability is not set");
             }
-            if (this.mDnn == null && this.mOsAppId == null) {
-                throw new IllegalArgumentException("DNN and OS App ID are null");
-            }
-            return new TrafficDescriptor(this.mDnn, this.mOsAppId);
+            return new TrafficDescriptor(this.mDnn, this.mOsAppId, this.mConnectionCapability);
         }
     }
 }

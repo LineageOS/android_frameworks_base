@@ -24,6 +24,7 @@ import android.view.Surface
 import android.view.SurfaceControl
 import android.view.WindowManager
 import android.window.ActivityTransitionInfo
+import android.window.TopActivityCompatInfo
 import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import org.mockito.kotlin.doReturn
@@ -69,6 +70,11 @@ private constructor(
 
     fun setActivityTransitionInfo(activityTransitionInfo: ActivityTransitionInfo?): ChangeBuilder {
         change.activityTransitionInfo = activityTransitionInfo
+        return this
+    }
+
+    fun setTopActivityCompatInfo(topActivityCompatInfo: TopActivityCompatInfo?): ChangeBuilder {
+        change.topActivityCompatInfo = topActivityCompatInfo
         return this
     }
 

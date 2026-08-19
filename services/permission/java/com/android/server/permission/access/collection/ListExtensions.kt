@@ -36,7 +36,9 @@ inline fun <T> List<T>.anyIndexed(predicate: (Int, T) -> Boolean): Boolean {
 
 inline fun <T, R : Any> List<T>.firstNotNullOfOrNullIndexed(transform: (Int, T) -> R?): R? {
     forEachIndexed { index, element ->
-        transform(index, element)?.let { return it }
+        transform(index, element)?.let {
+            return it
+        }
     }
     return null
 }

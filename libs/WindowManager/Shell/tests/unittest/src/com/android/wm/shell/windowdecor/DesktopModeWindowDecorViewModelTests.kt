@@ -87,6 +87,7 @@ import java.util.ArrayList
 import junit.framework.Assert.assertFalse
 import junit.framework.Assert.assertTrue
 import junit.framework.Assert.fail
+import kotlin.test.assertIs
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Before
 import org.junit.Test
@@ -1796,6 +1797,66 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         } else {
             fail("touchListener was not a DesktopModeTouchEventListener as expected.")
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_NO_DROP_CURSOR_ON_FULLSCREEN_CAPTION_DRAG)
+    fun testFullscreenCaptionHeaderDrag_setsNoDropCursorIcon_andResetsOnUp() {
+        val gestureInterceptorCaptor = argumentCaptor<WindowDecorLinearLayout.GestureInterceptor>()
+        val decor =
+            createOpenTaskDecoration(
+                windowingMode = WINDOWING_MODE_FULLSCREEN,
+                gestureInterceptor = gestureInterceptorCaptor,
+            )
+        whenever(decor.isFullscreenHeader).thenReturn(true)
+
+        val touchListener = gestureInterceptorCaptor.firstValue
+        assertIs<DesktopModeTouchEventListener>(touchListener)
+        val mockInputToken = mock<IBinder>()
+        val mockViewRootImpl = mock<ViewRootImpl> { on { inputToken } doReturn mockInputToken }
+        val fullscreenHeaderView =
+            mock<WindowDecorLinearLayout> { on { getViewRootImpl() } doReturn mockViewRootImpl }
+
+        touchListener.handleMotionEvent(
+            fullscreenHeaderView,
+            MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 0f, 0f, 0).apply {
+                displayId = DEFAULT_DISPLAY
+            },
+        )
+
+        touchListener.handleMotionEvent(
+            fullscreenHeaderView,
+            MotionEvent.obtain(0L, 1L, MotionEvent.ACTION_MOVE, 10f, 10f, 0).apply {
+                displayId = DEFAULT_DISPLAY
+            },
+        )
+
+        // Verify pointer icon set to TYPE_NO_DROP
+        verify(mockInputManager)
+            .setPointerIcon(
+                argThat { icon -> icon.type == PointerIcon.TYPE_NO_DROP },
+                eq(DEFAULT_DISPLAY),
+                any(),
+                eq(0),
+                eq(mockInputToken),
+            )
+
+        touchListener.handleMotionEvent(
+            fullscreenHeaderView,
+            MotionEvent.obtain(0L, 2L, MotionEvent.ACTION_UP, 10f, 10f, 0).apply {
+                displayId = DEFAULT_DISPLAY
+            },
+        )
+
+        // Verify pointer icon reset to TYPE_ARROW
+        verify(mockInputManager)
+            .setPointerIcon(
+                argThat { icon -> icon.type == PointerIcon.TYPE_ARROW },
+                eq(DEFAULT_DISPLAY),
+                any(),
+                eq(0),
+                eq(mockInputToken),
+            )
     }
 
     @Test

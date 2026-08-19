@@ -16,13 +16,20 @@
 
 package com.android.systemui.integration.compose
 
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useStandardTestDispatcher
@@ -33,7 +40,7 @@ import org.junit.Rule
 import org.junit.rules.RuleChain
 
 open class IntegrationTestBase : SysuiTestCase() {
-    val kosmos = testKosmos().useStandardTestDispatcher()
+    val kosmos = setUpKosmos(testKosmos().useStandardTestDispatcher())
     val composeTestRule =
         createAndroidComposeRule<ComponentActivity>(
             effectContext = kosmos.testScope.coroutineContext
@@ -44,6 +51,10 @@ open class IntegrationTestBase : SysuiTestCase() {
     @get:Rule
     val chain: RuleChain =
         RuleChain.outerRule(wakeUpRule).around(composeTestRule).around(screenshotRule)
+
+    protected open fun setUpKosmos(kosmos: Kosmos): Kosmos {
+        return kosmos
+    }
 
     /** Runs current coroutines on the test scheduler and waits for compose to be idle. */
     protected fun runCurrentAndIdle() {
@@ -85,5 +96,23 @@ open class IntegrationTestBase : SysuiTestCase() {
             .map { nodes[it] }
             .first { runCatching { it.assertIsDisplayed() }.isSuccess }
             .assertIsDisplayed()
+    }
+
+    /**
+     * Sets the Compose content wrapped in a display-associated [Context].
+     *
+     * In Robolectric host tests, the test [androidx.activity.ComponentActivity]'s [LocalContext] is
+     * not attached to a display by default. When composables (such as `ScreenDecorProvider`) call
+     * `rememberScreenCornerRadius`, `Context.getDisplay()` throws [UnsupportedOperationException]
+     * unless explicitly associated with a display via [Context.createDisplayContext].
+     */
+    protected fun setContentWithDisplay(content: @Composable () -> Unit) {
+        val displayManager =
+            composeTestRule.activity.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val display = displayManager.getDisplay(Display.DEFAULT_DISPLAY)
+        val displayContext = composeTestRule.activity.createDisplayContext(display)
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalContext provides displayContext) { content() }
+        }
     }
 }

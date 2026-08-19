@@ -193,11 +193,11 @@ public final class EntityIdMapper {
             for (int i = 0; i < cluster.membersByType.size(); i++) {
                 int memberType = cluster.membersByType.keyAt(i);
                 for (AnnotatedEntityId member : cluster.membersByType.valueAt(i)) {
-                    Set<EntityId> visited = mVisitedHoppers.get(clusterType);
-                    if (visited == null) {
-                        visited = new ArraySet<>();
-                        mVisitedHoppers.put(clusterType, visited);
-                    }
+                    Set<EntityId> visited =
+                            mVisitedHoppers.compute(
+                                    clusterType,
+                                    (__, existing) ->
+                                            existing != null ? existing : new ArraySet<>());
                     if (!visited.add(member.id())) {
                         continue;
                     }
@@ -319,11 +319,10 @@ public final class EntityIdMapper {
                 if (commonContactMethods != null && commonContactMethods.isEmpty()) {
                     continue;
                 }
-                Set<EntityId> methods = cluster.contactMethods;
                 if (commonContactMethods == null) {
-                    commonContactMethods = new ArraySet<>(methods);
+                    commonContactMethods = new ArraySet<>(cluster.contactMethods);
                 } else {
-                    commonContactMethods.retainAll(methods);
+                    commonContactMethods.retainAll(cluster.contactMethods);
                 }
             }
             if (contactClusterCount == clusters.size()) {

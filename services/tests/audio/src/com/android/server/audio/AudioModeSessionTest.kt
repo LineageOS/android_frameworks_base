@@ -84,6 +84,8 @@ class AudioModeSessionTest {
     private val mAudioService: AudioService = mock {
         on { requestAudioFocusForModeSession(any(), any(), any(), anyInt(), any()) } doReturn
             AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        on { setModeForSession(anyInt(), any(), any()) } doReturn
+            CompletableFuture.completedFuture(null)
     }
     private val mCallbackBinder: IBinder = mock()
     private val mCallback: IAudioModeSessionCallback = mock {
@@ -1237,5 +1239,64 @@ class AudioModeSessionTest {
         session.onAudioServerConnected()
 
         verifySetCommDevice(mEarpiece)
+    }
+
+    @Test
+    fun modeNormal_scoFiltered_defaultsToSpeakerOrEarpiece() {
+        doReturn(false).whenever(mDeviceBroker).isRouteEligibleForMode(eq(mScoHeadset), eq(MODE_NORMAL))
+        val request = createDefaultRequest().apply { mode = MODE_NORMAL }
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset), request = request)
+
+        assertThat(session.availableRoutes).containsExactly(mSpeaker)
+
+        verifySetCommDevice(mSpeaker)
+
+        clearInvocations(mDeviceBroker, mCallback)
+        session.onAvailableRoutesChanged(listOf(mSpeaker, mScoHeadset))
+        verify(mDeviceBroker, never()).setCommunicationDeviceForSession(any())
+        assertThat(session.availableRoutes).containsExactly(mSpeaker)
+    }
+
+    @Test
+    fun modeTransition_commToNormal_filtersScoAndPreemptsExplicitScoRoute() {
+        doReturn(false).whenever(mDeviceBroker).isRouteEligibleForMode(eq(mScoHeadset), eq(MODE_NORMAL))
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+
+        val reqId = session.setRequestedRoute(mScoHeadset)
+        session.onRequestFulfilled(reqId, true, mScoHeadset)
+        clearInvocations(mCallback, mDeviceBroker)
+
+        session.setMode(MODE_NORMAL)
+
+        verify(mCallback).onExternalRequestedRouteChanged(eq(null), anyInt())
+        assertThat(session.availableRoutes).containsExactly(mSpeaker)
+        val normalReqId = verifySetCommDevice(mSpeaker)
+        session.onRequestFulfilled(normalReqId, true, mSpeaker)
+        clearInvocations(mCallback, mDeviceBroker)
+
+        session.setMode(MODE_IN_COMMUNICATION)
+        assertThat(session.availableRoutes).containsExactly(mSpeaker, mScoHeadset)
+
+        val commReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(commReqId, true, mScoHeadset)
+    }
+
+    @Test
+    fun modeTransition_defaultRouting_commToNormal_updatesFromScoToSpeaker() {
+        doReturn(false).whenever(mDeviceBroker).isRouteEligibleForMode(eq(mScoHeadset), eq(MODE_NORMAL))
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+
+        val defaultCommReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(defaultCommReqId, true, mScoHeadset)
+        clearInvocations(mCallback, mDeviceBroker)
+
+        session.setMode(MODE_NORMAL)
+        val defaultNormalReqId = verifySetCommDevice(mSpeaker)
+        session.onRequestFulfilled(defaultNormalReqId, true, mSpeaker)
+        clearInvocations(mCallback, mDeviceBroker)
+
+        session.setMode(MODE_IN_COMMUNICATION)
+        val restoreCommReqId = verifySetCommDevice(mScoHeadset)
+        session.onRequestFulfilled(restoreCommReqId, true, mScoHeadset)
     }
 }

@@ -432,12 +432,16 @@ sealed class DragToDesktopTransitionHandler(
             // Split-select won't start a transition, so apply |wct| here.
             transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
         }
+
+        // Skip home reveal animation. Because Home visibility is deferred during dragging,
+        // Home is already visible upon drop, making an additional scale animation redundant.
         return splitScreenController.requestEnterSplitSelect(
             taskInfo,
             splitPosition,
             taskBounds,
             startRecents,
             /* withRecentsWct= */ if (delegateWctToRecents) wct else null,
+            /* skipHomeRevealAnimation= */ true,
         )
     }
 

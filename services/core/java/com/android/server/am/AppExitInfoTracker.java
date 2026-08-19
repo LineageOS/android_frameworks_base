@@ -1204,14 +1204,9 @@ public final class AppExitInfoTracker {
             info = new ApplicationExitInfo();
         }
 
-        final long startSeq;
-        synchronized (app.mService) {
-            startSeq = app.getStartSeq();
-        }
-
         synchronized (mService.mProcLock) {
             info.setPid(app.getPid());
-            info.setStartSeq(startSeq);
+            info.setStartSeq(app.getStartSeq());
             info.setRealUid(app.uid);
             info.setPackageUid(app.info.uid);
             info.setDefiningUid(getDefiningUidOrFallback(app));

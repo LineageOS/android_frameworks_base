@@ -33,6 +33,7 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.sizeIn
@@ -43,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -91,11 +93,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.Easings
 import com.android.compose.grid.VerticalGrid
 import com.android.compose.modifiers.thenIf
+import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.server.accessibility.Flags.enableMagnificationSkipTripleTapOnKeyguard
 import com.android.systemui.Flags.composeFocusRingsOnLockScreen
 import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.shared.constants.PinBouncerConstants
-import com.android.systemui.bouncer.ui.BouncerColors.pinActionBg
 import com.android.systemui.bouncer.ui.BouncerColors.pinDigitBg
 import com.android.systemui.bouncer.ui.viewmodel.ActionButtonAppearance
 import com.android.systemui.bouncer.ui.viewmodel.PinBouncerButton
@@ -141,6 +143,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
     val context = LocalContext.current
     val accessibilityManager = remember(context) { AccessibilityManager.getInstance(context) }
 
+    val actionButtonBg = PinBouncerColors.actionButtonBg
     VerticalGrid(
         columns = columns,
         verticalSpacing = verticalSpacing,
@@ -236,7 +239,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             appearance = viewModel.backspaceButtonAppearance,
             scaling = buttonScaleAnimatables[9]::value,
             elementId = "delete_button",
-            backgroundColor = Color(context.pinActionBg()),
+            backgroundColor = actionButtonBg,
             modifier =
                 if (focusAnythingOnBouncer2())
                     Modifier.onFocusChanged {
@@ -282,7 +285,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             appearance = viewModel.confirmButtonAppearance,
             scaling = buttonScaleAnimatables[11]::value,
             elementId = "key_enter",
-            backgroundColor = Color(context.pinActionBg()),
+            backgroundColor = actionButtonBg,
             modifier =
                 if (focusAnythingOnBouncer2())
                     Modifier.onFocusChanged {
@@ -354,7 +357,7 @@ fun ActionButton(
     appearance: ActionButtonAppearance,
     scaling: () -> Float,
     backgroundColor: Color,
-    foregroundColor: Color = colorResource(PinBouncerConstants.Color.action),
+    foregroundColor: Color = MaterialTheme.colorScheme.onSurface,
     modifier: Modifier = Modifier,
 ) {
     val isHidden = appearance == ActionButtonAppearance.Hidden
@@ -883,3 +886,15 @@ private val pinButtonReleasedEasing = Easings.Standard
 
 /** This is `•`, the bullet character. */
 val PinInputBullet = "\u2022"
+
+object PinBouncerColors {
+    val actionButtonBg: Color
+        @Composable
+        @ReadOnlyComposable
+        get() =
+            if (isSystemInDarkTheme()) {
+                LocalAndroidColorScheme.current.surfaceEffect3
+            } else {
+                LocalAndroidColorScheme.current.surfaceEffect0
+            }
+}

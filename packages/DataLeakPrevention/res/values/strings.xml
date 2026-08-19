@@ -16,4 +16,8 @@
 <resources>
     <!-- Title of the Data Leak Prevention application. [CHAR LIMIT=35] -->
     <string name="app_name">Data Leak Prevention</string>
+    <!-- Header text of the section showing an administrator's message [CHAR LIMIT=50] -->
+    <string name="admin_message_header">Message from your admin</string>
+    <!-- Label of the dismiss button [CHAR LIMIT=20] -->
+    <string name="got_it">Got it</string>
 </resources>

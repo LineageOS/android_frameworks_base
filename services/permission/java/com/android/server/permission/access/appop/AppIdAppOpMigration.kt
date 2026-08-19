@@ -36,7 +36,7 @@ class AppIdAppOpMigration {
         val legacyAppIdAppOpModes = legacyAppOpsManager.getLegacyAppIdAppOpModes(userId)
         val version = PackageVersionMigration.getVersion(userId)
 
-        val userState = state.mutateUserState(userId)!!
+        val userState = state.mutatePermissionUserState(userId)!!
         val appIdAppOpModes = userState.mutateAppIdAppOpModes()
         legacyAppIdAppOpModes.forEach { (appId, legacyAppOpModes) ->
             val packageNames = state.externalState.appIdPackageNames[appId]

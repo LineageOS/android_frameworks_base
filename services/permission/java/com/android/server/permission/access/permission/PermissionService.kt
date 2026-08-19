@@ -306,22 +306,18 @@ class PermissionService(private val service: AccessCheckingService) :
                 return null
             }
 
-            val permissions =
-                service.getState {
-                    if (permissionGroupName != null) {
-                        val permissionGroup =
-                            with(policy) { getPermissionGroups()[permissionGroupName] }
-                                ?: return null
+            val permissions = service.getState {
+                if (permissionGroupName != null) {
+                    val permissionGroup =
+                        with(policy) { getPermissionGroups()[permissionGroupName] } ?: return null
 
-                        if (
-                            !snapshot.isPackageVisibleToUid(permissionGroup.packageName, callingUid)
-                        ) {
-                            return null
-                        }
+                    if (!snapshot.isPackageVisibleToUid(permissionGroup.packageName, callingUid)) {
+                        return null
                     }
-
-                    with(policy) { getPermissions() }
                 }
+
+                with(policy) { getPermissions() }
+            }
 
             return permissions.mapNotNullIndexedTo(ArrayList()) { _, _, permission ->
                 if (
@@ -517,10 +513,9 @@ class PermissionService(private val service: AccessCheckingService) :
             return Context.PERMISSION_REQUEST_STATE_UNREQUESTABLE
         }
 
-        val permissionFlags =
-            service.getState {
-                getPermissionFlagsWithPolicy(appId, userId, permissionName, persistentDeviceId)
-            }
+        val permissionFlags = service.getState {
+            getPermissionFlagsWithPolicy(appId, userId, permissionName, persistentDeviceId)
+        }
         val isUnreqestable = permissionFlags.hasAnyBit(UNREQUESTABLE_MASK)
         // Special case for READ_MEDIA_IMAGES due to photo picker
         if (
@@ -533,15 +528,14 @@ class PermissionService(private val service: AccessCheckingService) :
                     pid,
                     uid,
                 ) == PackageManager.PERMISSION_GRANTED
-            val userSelectedPermissionFlags =
-                service.getState {
-                    getPermissionFlagsWithPolicy(
-                        appId,
-                        userId,
-                        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
-                        persistentDeviceId,
-                    )
-                }
+            val userSelectedPermissionFlags = service.getState {
+                getPermissionFlagsWithPolicy(
+                    appId,
+                    userId,
+                    Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+                    persistentDeviceId,
+                )
+            }
             if (
                 isUserSelectedGranted &&
                     userSelectedPermissionFlags.hasBits(PermissionFlags.USER_FIXED)
@@ -628,10 +622,9 @@ class PermissionService(private val service: AccessCheckingService) :
 
         if (packageState != null) {
             val isPccUid = Process.isPrivateComputeCoreUid(uid)
-            val isPermissionGranted =
-                service.getState {
-                    isPermissionGranted(packageState, userId, permissionName, deviceId, isPccUid)
-                }
+            val isPermissionGranted = service.getState {
+                isPermissionGranted(packageState, userId, permissionName, deviceId, isPccUid)
+            }
             return if (isPermissionGranted) {
                 PackageManager.PERMISSION_GRANTED
             } else {
@@ -669,8 +662,9 @@ class PermissionService(private val service: AccessCheckingService) :
                 it.getPackageState(packageName)
             } ?: return PackageManager.PERMISSION_DENIED
 
-        val isPermissionGranted =
-            service.getState { isPermissionGranted(packageState, userId, permissionName, deviceId) }
+        val isPermissionGranted = service.getState {
+            isPermissionGranted(packageState, userId, permissionName, deviceId)
+        }
         return if (isPermissionGranted) {
             PackageManager.PERMISSION_GRANTED
         } else {
@@ -2267,7 +2261,7 @@ class PermissionService(private val service: AccessCheckingService) :
         val appIds = MutableIndexedSet<Int>()
 
         val packageStates = packageManagerLocal.withUnfilteredSnapshot().use { it.packageStates }
-        state.userStates.forEachIndexed { _, _, userState ->
+        state.permissionUserStates.forEachIndexed { _, _, userState ->
             userState.appIdPermissionFlags.forEachIndexed { _, appId, _ -> appIds.add(appId) }
             userState.appIdAppOpModes.forEachIndexed { _, appId, _ -> appIds.add(appId) }
             userState.packageVersions.forEachIndexed packageVersions@{ _, packageName, _ ->
@@ -2300,7 +2294,7 @@ class PermissionService(private val service: AccessCheckingService) :
     private fun IndentingPrintWriter.dumpSystemState(state: AccessState) {
         println("Permissions:")
         withIndent {
-            state.systemState.permissions.forEachIndexed { _, _, permission ->
+            state.permissionSystemState.permissions.forEachIndexed { _, _, permission ->
                 val protectionLevel = PermissionInfo.protectionToString(permission.protectionLevel)
                 println(
                     "${permission.name}: " +
@@ -2316,14 +2310,14 @@ class PermissionService(private val service: AccessCheckingService) :
 
         println("Permission groups:")
         withIndent {
-            state.systemState.permissionGroups.forEachIndexed { _, _, permissionGroup ->
+            state.permissionSystemState.permissionGroups.forEachIndexed { _, _, permissionGroup ->
                 println("${permissionGroup.name}: " + "packageName=${permissionGroup.packageName}")
             }
         }
 
         println("Permission trees:")
         withIndent {
-            state.systemState.permissionTrees.forEachIndexed { _, _, permissionTree ->
+            state.permissionSystemState.permissionTrees.forEachIndexed { _, _, permissionTree ->
                 println(
                     "${permissionTree.name}: " +
                         "packageName=${permissionTree.packageName}, " +
@@ -2340,7 +2334,7 @@ class PermissionService(private val service: AccessCheckingService) :
     ) {
         println("App ID: $appId")
         withIndent {
-            state.userStates.forEachIndexed { _, userId, userState ->
+            state.permissionUserStates.forEachIndexed { _, userId, userState ->
                 println("User: $userId")
                 withIndent {
                     println("Permissions:")
@@ -2485,12 +2479,13 @@ class PermissionService(private val service: AccessCheckingService) :
 
     override fun writeLegacyPermissionStateTEMP() {}
 
-    override fun getDefaultPermissionGrantFingerprint(userId: Int): String? =
-        service.getState { state.userStates[userId]!!.defaultPermissionGrantFingerprint }
+    override fun getDefaultPermissionGrantFingerprint(userId: Int): String? = service.getState {
+        state.permissionUserStates[userId]!!.pregrantFingerprint
+    }
 
     override fun setDefaultPermissionGrantFingerprint(fingerprint: String, userId: Int) {
         service.mutateState {
-            newState.mutateUserState(userId)!!.setDefaultPermissionGrantFingerprint(fingerprint)
+            newState.mutatePermissionUserState(userId)!!.setPregrantFingerprint(fingerprint)
         }
     }
 
@@ -2663,14 +2658,13 @@ class PermissionService(private val service: AccessCheckingService) :
         bpfMap.setUidsPermissionBits(uidsPermissionBits)
     }
 
-    private fun getBpfMapUidsPermissionBits(permissionNames: List<String>) =
-        service.getState {
-            SparseIntArray().apply {
-                state.userStates.forEachIndexed { _, userId, _ ->
-                    getBpfMapUidsPermissionBitsForUser(userId, permissionNames, true, this)
-                }
+    private fun getBpfMapUidsPermissionBits(permissionNames: List<String>) = service.getState {
+        SparseIntArray().apply {
+            state.permissionUserStates.forEachIndexed { _, userId, _ ->
+                getBpfMapUidsPermissionBitsForUser(userId, permissionNames, true, this)
             }
         }
+    }
 
     private fun getBpfMapNonAppUidsPermissionBitsForUser(
         userId: Int,
@@ -2685,30 +2679,29 @@ class PermissionService(private val service: AccessCheckingService) :
         permissionNames: List<String>,
         includeAppUids: Boolean,
         uidsPermissionBits: SparseIntArray,
-    ): SparseIntArray =
-        service.getState {
-            val appIds = MutableIntSet()
-            if (includeAppUids) {
-                state.userStates[userId]!!.appIdPermissionFlags.forEachIndexed { _, appId, _ ->
-                    appIds += appId
-                }
+    ): SparseIntArray = service.getState {
+        val appIds = MutableIntSet()
+        if (includeAppUids) {
+            state.permissionUserStates[userId]!!.appIdPermissionFlags.forEachIndexed { _, appId, _
+                ->
+                appIds += appId
             }
-            systemConfig.systemPermissions.forEachIndexed { _, appId, _ -> appIds += appId }
-            appIds.forEachIndexed { _, appId ->
-                val permissionBits = getBpfMapPermissionBits(appId, userId, permissionNames)
-                if (permissionBits != 0) {
-                    val uid = UserHandle.getUid(userId, appId)
-                    uidsPermissionBits[uid] = permissionBits
-                }
-            }
-            val allGrantedPermissionsBits = getAllGrantedPermissionsBits(permissionNames)
-            uidsPermissionBits[UserHandle.getUid(userId, Process.ROOT_UID)] =
-                allGrantedPermissionsBits
-            uidsPermissionBits[UserHandle.getUid(userId, Process.SYSTEM_UID)] =
-                allGrantedPermissionsBits
-
-            uidsPermissionBits
         }
+        systemConfig.systemPermissions.forEachIndexed { _, appId, _ -> appIds += appId }
+        appIds.forEachIndexed { _, appId ->
+            val permissionBits = getBpfMapPermissionBits(appId, userId, permissionNames)
+            if (permissionBits != 0) {
+                val uid = UserHandle.getUid(userId, appId)
+                uidsPermissionBits[uid] = permissionBits
+            }
+        }
+        val allGrantedPermissionsBits = getAllGrantedPermissionsBits(permissionNames)
+        uidsPermissionBits[UserHandle.getUid(userId, Process.ROOT_UID)] = allGrantedPermissionsBits
+        uidsPermissionBits[UserHandle.getUid(userId, Process.SYSTEM_UID)] =
+            allGrantedPermissionsBits
+
+        uidsPermissionBits
+    }
 
     // LINT.IfChange(getBpfMapPermissionBits)
     private fun GetStateScope.getBpfMapPermissionBits(
@@ -2759,7 +2752,7 @@ class PermissionService(private val service: AccessCheckingService) :
         permissionName: String,
     ): Boolean {
         if (isInstantApp) {
-            val permission = state.systemState.permissions[permissionName] ?: return false
+            val permission = state.permissionSystemState.permissions[permissionName] ?: return false
             if (!permission.isInstant) {
                 return false
             }
@@ -3021,16 +3014,15 @@ class PermissionService(private val service: AccessCheckingService) :
 
             permissionChangedBpfMapUids.forEachIndexed { _, bpfMap, uids ->
                 val permissionNames = bpfMapPermissionNames[bpfMap]!!
-                val uidsPermissionBits =
-                    service.getState {
-                        SparseIntArray(uids.size).apply {
-                            uids.forEachIndexed { _, uid ->
-                                val appId = UserHandle.getAppId(uid)
-                                val userId = UserHandle.getUserId(uid)
-                                this[uid] = getBpfMapPermissionBits(appId, userId, permissionNames)
-                            }
+                val uidsPermissionBits = service.getState {
+                    SparseIntArray(uids.size).apply {
+                        uids.forEachIndexed { _, uid ->
+                            val appId = UserHandle.getAppId(uid)
+                            val userId = UserHandle.getUserId(uid)
+                            this[uid] = getBpfMapPermissionBits(appId, userId, permissionNames)
                         }
                     }
+                }
                 bpfMap.setUidsPermissionBits(uidsPermissionBits)
             }
             permissionChangedBpfMapUids.clear()

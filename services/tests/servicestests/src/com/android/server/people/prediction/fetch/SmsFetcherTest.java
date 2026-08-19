@@ -140,15 +140,18 @@ public class SmsFetcherTest {
         private static final String COLUMN_MSG_BOX = "msg_box";
         private static final long INITIAL_THREAD_ID = 1000L;
         private static final long THREAD_ID_OFFSET_SMS = 10000L;
-        private static final String[] PROJECTION_CONVERSATIONS = new String[] {
-            COLUMN_ID, COLUMN_RECIPIENT_IDS, COLUMN_DATE
-        };
-        private static final String[] PROJECTION_CANONICAL_ADDRESSES = new String[] {
-            COLUMN_ID, COLUMN_ADDRESS
-        };
-        private static final String[] PROJECTION_COMPLETE_CONVERSATIONS = new String[] {
-            COLUMN_THREAD_ID, COLUMN_DATE, COLUMN_TRANSPORT_TYPE, COLUMN_TYPE, COLUMN_MSG_BOX
-        };
+        private static final String[] PROJECTION_CONVERSATIONS =
+                new String[] {COLUMN_ID, COLUMN_RECIPIENT_IDS, COLUMN_DATE};
+        private static final String[] PROJECTION_CANONICAL_ADDRESSES =
+                new String[] {COLUMN_ID, COLUMN_ADDRESS};
+        private static final String[] PROJECTION_COMPLETE_CONVERSATIONS =
+                new String[] {
+                    COLUMN_THREAD_ID,
+                    COLUMN_DATE,
+                    COLUMN_TRANSPORT_TYPE,
+                    COLUMN_TYPE,
+                    COLUMN_MSG_BOX
+                };
         private static final String[] EMPTY_PROJECTION = new String[] {};
         private static final String CLAUSE_THREAD_ID_IN = COLUMN_THREAD_ID + " IN";
 
@@ -207,18 +210,24 @@ public class SmsFetcherTest {
                     msg.transportType = TRANSPORT_TYPE_SMS;
                     msg.address = addressIdx != -1 ? smsCursor.getString(addressIdx) : null;
                     msg.date = dateIdx != -1 ? smsCursor.getLong(dateIdx) : 0L;
-                    msg.type = typeIdx != -1 ? smsCursor.getInt(typeIdx)
-                            : Telephony.Sms.MESSAGE_TYPE_SENT;
+                    msg.type =
+                            typeIdx != -1
+                                    ? smsCursor.getInt(typeIdx)
+                                    : Telephony.Sms.MESSAGE_TYPE_SENT;
 
                     if (msg.address != null) {
-                        long recId = mAddressToRecipientIdMap.computeIfAbsent(msg.address, k -> {
-                            long id = mAddressToRecipientIdMap.size() + 1;
-                            mRecipientIdToAddressMap.put(id, k);
-                            return id;
-                        });
+                        long recId =
+                                mAddressToRecipientIdMap.computeIfAbsent(
+                                        msg.address,
+                                        k -> {
+                                            long id = 1L + mAddressToRecipientIdMap.size();
+                                            mRecipientIdToAddressMap.put(id, k);
+                                            return id;
+                                        });
                         msg.threadId = THREAD_ID_OFFSET_SMS + recId;
-                        mThreadToRecipientIdsMap.computeIfAbsent(
-                                msg.threadId, k -> new ArraySet<>()).add(recId);
+                        mThreadToRecipientIdsMap
+                                .computeIfAbsent(msg.threadId, k -> new ArraySet<>())
+                                .add(recId);
                     }
                     mMessages.add(msg);
                 }
@@ -240,10 +249,12 @@ public class SmsFetcherTest {
                     msg.transportType = TRANSPORT_TYPE_MMS;
                     msg.id = idIdx != -1 ? mmsCursor.getLong(idIdx) : 0L;
                     msg.date = dateIdx != -1 ? mmsCursor.getLong(dateIdx) : 0L;
-                    msg.msgBox = msgBoxIdx != -1 ? mmsCursor.getInt(msgBoxIdx)
-                            : Telephony.Mms.MESSAGE_BOX_SENT;
-                    msg.threadId = threadIdIdx != -1 ? mmsCursor.getLong(threadIdIdx)
-                            : nextThreadId++;
+                    msg.msgBox =
+                            msgBoxIdx != -1
+                                    ? mmsCursor.getInt(msgBoxIdx)
+                                    : Telephony.Mms.MESSAGE_BOX_SENT;
+                    msg.threadId =
+                            threadIdIdx != -1 ? mmsCursor.getLong(threadIdIdx) : nextThreadId++;
 
                     Uri addrUri = Telephony.Mms.Addr.getAddrUriForMessage(String.valueOf(msg.id));
                     Cursor addrCursor = getCursorForUri(addrUri);
@@ -254,19 +265,24 @@ public class SmsFetcherTest {
                         int addrTypeIdx = addrCursor.getColumnIndex(Telephony.Mms.Addr.TYPE);
                         while (addrCursor.moveToNext()) {
                             TempAddr addr = new TempAddr();
-                            addr.address = addrAddressIdx != -1
-                                    ? addrCursor.getString(addrAddressIdx) : null;
+                            addr.address =
+                                    addrAddressIdx != -1
+                                            ? addrCursor.getString(addrAddressIdx)
+                                            : null;
                             addr.type = addrTypeIdx != -1 ? addrCursor.getInt(addrTypeIdx) : 0;
                             if (addr.address != null) {
                                 msg.addrs.add(addr);
-                                long recId = mAddressToRecipientIdMap.computeIfAbsent(
-                                        addr.address, k -> {
-                                    long id = mAddressToRecipientIdMap.size() + 1;
-                                    mRecipientIdToAddressMap.put(id, k);
-                                    return id;
-                                });
-                                mThreadToRecipientIdsMap.computeIfAbsent(
-                                        msg.threadId, k -> new ArraySet<>()).add(recId);
+                                long recId =
+                                        mAddressToRecipientIdMap.computeIfAbsent(
+                                                addr.address,
+                                                k -> {
+                                                    long id = 1L + mAddressToRecipientIdMap.size();
+                                                    mRecipientIdToAddressMap.put(id, k);
+                                                    return id;
+                                                });
+                                mThreadToRecipientIdsMap
+                                        .computeIfAbsent(msg.threadId, k -> new ArraySet<>())
+                                        .add(recId);
                             }
                         }
                         addrCursor.moveToPosition(addrPos);
@@ -294,8 +310,9 @@ public class SmsFetcherTest {
             if (AUTHORITY_MMS_SMS.equals(auth) && path != null) {
                 switch (path) {
                     case PATH_CONVERSATIONS -> {
-                        MatrixCursor cursor = new MatrixCursor(projection != null
-                                ? projection : PROJECTION_CONVERSATIONS);
+                        MatrixCursor cursor =
+                                new MatrixCursor(
+                                        projection != null ? projection : PROJECTION_CONVERSATIONS);
                         for (Map.Entry<Long, Set<Long>> entry :
                                 mThreadToRecipientIdsMap.entrySet()) {
                             long threadId = entry.getKey();
@@ -304,8 +321,10 @@ public class SmsFetcherTest {
                             long latestDate = 0;
                             for (TempMessage msg : mMessages) {
                                 if (msg.threadId == threadId) {
-                                    long msgDateMs = TRANSPORT_TYPE_SMS.equals(msg.transportType)
-                                            ? msg.date : msg.date * 1000L;
+                                    long msgDateMs =
+                                            TRANSPORT_TYPE_SMS.equals(msg.transportType)
+                                                    ? msg.date
+                                                    : msg.date * 1000L;
                                     if (msgDateMs > latestDate) {
                                         latestDate = msgDateMs;
                                     }
@@ -336,8 +355,11 @@ public class SmsFetcherTest {
                         return cursor;
                     }
                     case PATH_CANONICAL_ADDRESSES -> {
-                        MatrixCursor cursor = new MatrixCursor(projection != null
-                                ? projection : PROJECTION_CANONICAL_ADDRESSES);
+                        MatrixCursor cursor =
+                                new MatrixCursor(
+                                        projection != null
+                                                ? projection
+                                                : PROJECTION_CANONICAL_ADDRESSES);
                         Set<Long> filterIds = null;
                         if (selection != null && selection.contains("IN")) {
                             filterIds = new ArraySet<>();
@@ -373,8 +395,11 @@ public class SmsFetcherTest {
                         return cursor;
                     }
                     case PATH_COMPLETE_CONVERSATIONS -> {
-                        MatrixCursor cursor = new MatrixCursor(projection != null
-                                ? projection : PROJECTION_COMPLETE_CONVERSATIONS);
+                        MatrixCursor cursor =
+                                new MatrixCursor(
+                                        projection != null
+                                                ? projection
+                                                : PROJECTION_COMPLETE_CONVERSATIONS);
                         Set<Long> filterThreadIds = null;
                         if (selection != null && selection.contains(CLAUSE_THREAD_ID_IN)) {
                             filterThreadIds = new ArraySet<>();
@@ -503,7 +528,7 @@ public class SmsFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
 
         EntityId expectedId = EntityId.phoneNumber("1234567890");
@@ -550,7 +575,7 @@ public class SmsFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
 
         EntityId expectedId = EntityId.phoneNumber("0987654321");
@@ -591,7 +616,7 @@ public class SmsFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
 
         EntityInternal entity =
@@ -624,9 +649,9 @@ public class SmsFetcherTest {
         mTestSmsProvider.setCursor(mmsUri, mmsCursor);
 
         Uri addrUri = Telephony.Mms.Addr.getAddrUriForMessage("1");
-        MatrixCursor addrCursor = new MatrixCursor(new String[] {
-            Telephony.Mms.Addr.ADDRESS, Telephony.Mms.Addr.TYPE
-        });
+        MatrixCursor addrCursor =
+                new MatrixCursor(
+                        new String[] {Telephony.Mms.Addr.ADDRESS, Telephony.Mms.Addr.TYPE});
         addrCursor.addRow(new Object[] {"0987654321", PduHeaders.TO});
         mTestSmsProvider.setCursor(addrUri, addrCursor);
 
@@ -637,7 +662,7 @@ public class SmsFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
 
         EntityInternal entity =
@@ -672,7 +697,7 @@ public class SmsFetcherTest {
             assertNotNull(builder);
 
             EntityStore store = builder.build();
-            List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+            List<EntityInternal> entities = store.getEntities();
             assertFalse(entities.isEmpty());
 
             EntityId expectedId = EntityId.phoneNumber("+12025550111");
@@ -700,7 +725,7 @@ public class SmsFetcherTest {
             assertNotNull(builder);
 
             EntityStore store = builder.build();
-            List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+            List<EntityInternal> entities = store.getEntities();
             assertFalse(entities.isEmpty());
 
             EntityInternal entity = entities.get(0);
@@ -725,7 +750,7 @@ public class SmsFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertTrue(entities.isEmpty()); // Should be empty because feature was not requested
     }
 
@@ -735,7 +760,7 @@ public class SmsFetcherTest {
                 mSmsFetcher.fetchSpecific(mRequestContext, Collections.emptySet());
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -745,7 +770,7 @@ public class SmsFetcherTest {
         EntityStore.Builder builder = mSmsFetcher.fetchAll(mRequestContext);
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -758,7 +783,7 @@ public class SmsFetcherTest {
         EntityStore.Builder builder = mSmsFetcher.fetchSpecific(mRequestContext, targets);
         assertNotNull(builder);
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 
     @Test
@@ -786,7 +811,7 @@ public class SmsFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertEquals(2, entities.size());
     }
 
@@ -817,7 +842,7 @@ public class SmsFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertEquals(3, entities.size());
 
         Set<EntityId> entityIds =
@@ -859,7 +884,7 @@ public class SmsFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertEquals(2, entities.size());
 
         Set<EntityId> entityIds =
@@ -906,7 +931,7 @@ public class SmsFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        List<EntityInternal> entities = store.getEntities();
         assertFalse(entities.isEmpty());
         assertEquals(EntityId.phoneNumber("9998887777"), entities.get(0).getCore().build().getId());
     }
@@ -929,6 +954,6 @@ public class SmsFetcherTest {
         assertNotNull(builder);
 
         EntityStore store = builder.build();
-        assertEquals(0, store.getEntitiesStream().count());
+        assertTrue(store.getEntities().isEmpty());
     }
 }

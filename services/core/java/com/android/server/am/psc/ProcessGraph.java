@@ -192,8 +192,8 @@ final class ProcessGraph {
         }
 
         /** Updates the cached capability filter by evaluating the edge's properties. */
-        void updateCachedCapabilityFilter() {
-            mCachedCapabilityFilter = evaluateCapabilityFilter();
+        void updateCachedCapabilityFilter(@NonNull GlobalArgs globalArgs) {
+            mCachedCapabilityFilter = evaluateCapabilityFilter(globalArgs);
         }
 
         /** Gets CPU time reasons output by this edge. */
@@ -217,7 +217,7 @@ final class ProcessGraph {
          *
          * @return a bitmask where each bit indicates whether the edge propagates a capability.
          */
-        abstract @ProcessCapability int evaluateCapabilityFilter();
+        abstract @ProcessCapability int evaluateCapabilityFilter(@NonNull GlobalArgs globalArgs);
 
         @ProcessState int getProcState() {
             return mProcState;
@@ -791,6 +791,10 @@ final class ProcessGraph {
             return mProc.getHasForegroundActivities();
         }
 
+        boolean isFreezeDebouncing(long nowMs) {
+            return mProc.isFreezeDebouncing(nowMs);
+        }
+
         boolean hasExecutingServices() {
             return mProc.getServices().hasExecutingServices();
         }
@@ -874,6 +878,7 @@ final class ProcessGraph {
          * The cached reasons for granting {@link ActivityManager#PROCESS_CAPABILITY_CPU_TIME}
          * through this edge.
          */
+        @GuardedBy("mNode.mProcLock")
         private @CpuTimeReasons int mCpuTimeReasons = CPU_TIME_REASON_NONE;
 
         ProcessEdge(@NonNull ProcessNode node) {
@@ -881,14 +886,17 @@ final class ProcessGraph {
         }
 
         @Override
+        @GuardedBy("mNode.mProcLock")
         @CpuTimeReasons int getCpuTimeReasons() {
             return mCpuTimeReasons;
         }
 
+        @GuardedBy("mNode.mProcLock")
         void addCpuTimeReasons(@CpuTimeReasons int reasons) {
             mCpuTimeReasons |= reasons;
         }
 
+        @GuardedBy("mNode.mProcLock")
         void clearCpuTimeReasons() {
             mCpuTimeReasons = CPU_TIME_REASON_NONE;
         }
@@ -911,8 +919,8 @@ final class ProcessGraph {
         }
 
         @Override
-        @ProcessCapability int evaluateCapabilityFilter() {
-            return CapabilityController.evaluateFilter(this);
+        @ProcessCapability int evaluateCapabilityFilter(@NonNull GlobalArgs globalArgs) {
+            return CapabilityController.evaluateFilter(this, globalArgs);
         }
 
         @Override
@@ -1045,7 +1053,7 @@ final class ProcessGraph {
         }
 
         @Override
-        @ProcessCapability int evaluateCapabilityFilter() {
+        @ProcessCapability int evaluateCapabilityFilter(@NonNull GlobalArgs globalArgs) {
             return CapabilityController.evaluateFilter(this);
         }
 
@@ -1093,7 +1101,7 @@ final class ProcessGraph {
         }
 
         @Override
-        @ProcessCapability int evaluateCapabilityFilter() {
+        @ProcessCapability int evaluateCapabilityFilter(@NonNull GlobalArgs globalArgs) {
             return CapabilityController.evaluateFilter(this);
         }
 

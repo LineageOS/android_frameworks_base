@@ -7,6 +7,17 @@ package {
     default_applicable_licenses: ["frameworks_base_license"],
 }
 
+// Sources that are Ravenwood redirection targets
+// They should only be included in Ravenwood and excluded on device.
+filegroup {
+    name: "services.core-ravenwood-extra-sources",
+    srcs: [
+        "java/**/*_ravenwood.java",
+    ],
+    path: "java",
+    visibility: ["//frameworks/base/ravenwood"],
+}
+
 filegroup {
     name: "services.core-sources-am-wm",
     srcs: [
@@ -15,6 +26,7 @@ filegroup {
     ],
     exclude_srcs: [
         ":services.core.psc-sources",
+        ":services.core-ravenwood-extra-sources",
     ],
     path: "java",
     visibility: ["//frameworks/base/services"],
@@ -25,6 +37,9 @@ filegroup {
     name: "services.core-sources-wm",
     srcs: [
         "java/com/android/server/wm/**/*.java",
+    ],
+    exclude_srcs: [
+        ":services.core-ravenwood-extra-sources",
     ],
     path: "java",
     visibility: ["//frameworks/base/services"],
@@ -67,6 +82,7 @@ filegroup {
 filegroup {
     name: "services.core.psc-sources",
     srcs: ["java/com/android/server/am/psc/**/*.java"],
+    exclude_srcs: [":services.core-ravenwood-extra-sources"],
     path: "java", // for droidstubs to see the correct package structure.
     visibility: [
         "//frameworks/base/services:__subpackages__",
@@ -80,6 +96,7 @@ filegroup {
         ":services.core.protolog-inputs",
         ":services.core.psc-sources",
         ":services.core-changelogging-sources-extra",
+        ":services.core-ravenwood-extra-sources",
     ],
     path: "java",
     visibility: [

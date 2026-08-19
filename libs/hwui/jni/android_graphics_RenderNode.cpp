@@ -98,7 +98,8 @@ static jboolean android_view_RenderNode_setLayerType(CRITICAL_JNI_PARAMS_COMMA j
 
 static jboolean android_view_RenderNode_setLayerPaint(CRITICAL_JNI_PARAMS_COMMA jlong renderNodePtr, jlong paintPtr) {
     Paint* paint = reinterpret_cast<Paint*>(paintPtr);
-    return SET_AND_DIRTY(mutateLayerProperties().setFromPaint, paint, RenderNode::GENERIC);
+    return SET_AND_DIRTY(mutateLayerProperties().setFromPaint,
+                         paint ? &paint->toSkPaint() : nullptr, RenderNode::GENERIC);
 }
 
 static jboolean android_view_RenderNode_setStaticMatrix(CRITICAL_JNI_PARAMS_COMMA jlong renderNodePtr, jlong matrixPtr) {

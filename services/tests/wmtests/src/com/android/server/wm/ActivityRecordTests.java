@@ -51,7 +51,6 @@ import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSET;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 import static android.content.pm.ActivityInfo.SIZE_CONFIG_MASK;
 import static android.content.pm.ActivityInfo.SKIP_ACTIVITY_RECREATION_ON_CONFIG_CHANGE;
-
 import static android.content.pm.ApplicationInfo.CATEGORY_GAME;
 import static android.content.pm.ApplicationInfo.CATEGORY_SOCIAL;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
@@ -119,8 +118,10 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.never;
 
+import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.AppOpsManager;
 import android.app.HandoffActivityData;
@@ -139,7 +140,9 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
 import android.graphics.Rect;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
@@ -4296,4 +4299,40 @@ public class ActivityRecordTests extends WindowTestsBase {
 
         assertThat(activity.mCallerState.hasCaller(callerToken)).isFalse();
     }
+
+    @Test
+    public void testSetTaskDescription_withoutBitmap_stripsWireIconFilename() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final ActivityManager.TaskDescription td = new ActivityManager.TaskDescription();
+        td.setIconFilename("/data/system_ce/0/recent_images/0_activity_icon_victim.png");
+
+        activity.setTaskDescription(td);
+
+        assertNull(activity.taskDescription.getIconFilename());
+    }
+
+    @Test
+    public void
+            testSetTaskDescription_withBitmap_overwritesWireIconFilenameWithServerAssignedPath() {
+        final RecentTasks recentTasks = mAtm.getRecentTasks();
+        spyOn(recentTasks);
+        doNothing().when(recentTasks).saveImage(any(), any());
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final String victimFilePath = "/data/system_ce/0/recent_images/0_activity_icon_victim.png";
+        final Bitmap iconBitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        final Icon icon = Icon.createWithBitmap(iconBitmap);
+        final ActivityManager.TaskDescription td = new ActivityManager.TaskDescription();
+        td.setIconFilename(victimFilePath);
+        td.setIcon(icon);
+
+        activity.setTaskDescription(td);
+
+        final String serverAssignedPath = activity.taskDescription.getIconFilename();
+        assertNotNull(serverAssignedPath);
+        assertFalse(serverAssignedPath.equals(victimFilePath));
+        assertTrue(serverAssignedPath.contains(String.valueOf(activity.getTask().mTaskId)));
+        assertTrue(serverAssignedPath.contains(ActivityRecord.ACTIVITY_ICON_SUFFIX));
+    }
 }
+

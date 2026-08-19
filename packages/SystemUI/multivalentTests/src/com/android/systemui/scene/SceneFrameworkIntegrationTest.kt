@@ -41,6 +41,7 @@ import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.domain.interactor.lockAfterDelayInteractor
+import com.android.systemui.keyguard.domain.startable.keyguardSoundStartable
 import com.android.systemui.keyguard.ui.viewmodel.lockscreenUserActionsViewModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
@@ -123,6 +124,7 @@ class SceneFrameworkIntegrationTest : SysuiTestCase() {
         }
 
         sceneContainerStartable.start()
+        keyguardSoundStartable.start()
 
         lockscreenUserActionsViewModel.activateIn(testScope)
         shadeSceneContentViewModel.activateIn(testScope)

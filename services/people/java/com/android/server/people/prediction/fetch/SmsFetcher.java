@@ -53,38 +53,28 @@ import java.util.stream.Collectors;
 
 /** Fetcher implementation that retrieves SMS/MMS data using ContentResolver and CursorUtils. */
 public final class SmsFetcher implements Fetcher {
-    private static final String TAG = "SmsFetcher";
-    private static final Duration MESSAGE_RETRIEVAL_WINDOW = Duration.ofDays(30);
+    private static final String TAG = SmsFetcher.class.getSimpleName();
 
     private static final String TRANSPORT_TYPE_SMS = "sms";
     private static final String TRANSPORT_TYPE_MMS = "mms";
-
     private static final String COLUMN_NORMALIZED_DATE = "normalized_date";
     private static final String MESSAGE_SORT_ORDER = COLUMN_NORMALIZED_DATE + " DESC";
 
+    private static final String[] THREADS_PROJECTION =
+            new String[] {Threads._ID, Threads.RECIPIENT_IDS};
+    private static final String[] CANONICAL_ADDRESSES_PROJECTION =
+            new String[] {CanonicalAddressesColumns._ID, CanonicalAddressesColumns.ADDRESS};
+    private static final String[] COMPLETE_CONVERSATIONS_PROJECTION =
+            new String[] {
+                Mms.THREAD_ID, Mms.DATE, MmsSms.TYPE_DISCRIMINATOR_COLUMN, Sms.TYPE, Mms.MESSAGE_BOX
+            };
+
     private static final Uri CANONICAL_ADDRESSES_URI =
             Uri.withAppendedPath(MmsSms.CONTENT_URI, "canonical-addresses");
-
     private static final Uri COMPLETE_CONVERSATIONS_URI =
             Uri.withAppendedPath(MmsSms.CONTENT_URI, "complete-conversations");
 
-    private static final String[] THREADS_PROJECTION = new String[] {
-        Threads._ID,
-        Threads.RECIPIENT_IDS
-    };
-
-    private static final String[] CANONICAL_ADDRESSES_PROJECTION = new String[] {
-        CanonicalAddressesColumns._ID,
-        CanonicalAddressesColumns.ADDRESS
-    };
-
-    private static final String[] COMPLETE_CONVERSATIONS_PROJECTION = new String[] {
-        Mms.THREAD_ID,
-        Mms.DATE,
-        MmsSms.TYPE_DISCRIMINATOR_COLUMN,
-        Sms.TYPE,
-        Mms.MESSAGE_BOX
-    };
+    private static final Duration MESSAGE_RETRIEVAL_WINDOW = Duration.ofDays(30);
 
     private SmsFetcher() {}
 
@@ -229,17 +219,25 @@ public final class SmsFetcher implements Fetcher {
         @NonNull
         private LongSparseArray<ArraySet<Long>> getActiveThreads() {
             LongSparseArray<ArraySet<Long>> threadToRecipientIdsMap = new LongSparseArray<>();
-            Uri uri = MmsSms.CONTENT_CONVERSATIONS_URI.buildUpon()
-                    .appendQueryParameter("simple", "true")
-                    .build();
+            Uri uri =
+                    MmsSms.CONTENT_CONVERSATIONS_URI
+                            .buildUpon()
+                            .appendQueryParameter("simple", "true")
+                            .build();
             String selection = Threads.DATE + " >= ? AND " + Threads.DATE + " < ?";
-            String[] selectionArgs = new String[] {
-                String.valueOf(mStartTime.toEpochMilli()),
-                String.valueOf(mEndTime.toEpochMilli())
-            };
+            String[] selectionArgs =
+                    new String[] {
+                        String.valueOf(mStartTime.toEpochMilli()),
+                        String.valueOf(mEndTime.toEpochMilli())
+                    };
 
-            try (Cursor cursor = mRequestContext.queryAsCallingUser(
-                    uri, THREADS_PROJECTION, selection, selectionArgs, /* sortOrder= */ null)) {
+            try (Cursor cursor =
+                    mRequestContext.queryAsCallingUser(
+                            uri,
+                            THREADS_PROJECTION,
+                            selection,
+                            selectionArgs,
+                            /* sortOrder= */ null)) {
                 if (cursor == null) {
                     return threadToRecipientIdsMap;
                 }
@@ -260,7 +258,7 @@ public final class SmsFetcher implements Fetcher {
                         try {
                             recipientIds.add(Long.parseLong(idStr));
                         } catch (NumberFormatException e) {
-                            Log.e(TAG, "Failed to parse recipient ID: " + idStr, e);
+                            Log.e(TAG, "Failed to parse recipient ID.", e);
                             validThread = false;
                             break;
                         }
@@ -309,8 +307,7 @@ public final class SmsFetcher implements Fetcher {
                         if (TextUtils.isEmpty(address)) {
                             continue;
                         }
-                        String normalized =
-                                mNormalizer.normalizePhoneNumberOrUseRaw(address);
+                        String normalized = mNormalizer.normalizePhoneNumberOrUseRaw(address);
                         recipientIdToPhoneMap.put(id, EntityId.phoneNumber(normalized));
                     }
                 } catch (Exception e) {
@@ -328,23 +325,48 @@ public final class SmsFetcher implements Fetcher {
             }
 
             for (LongArray batch : CursorUtils.partition(threadIds)) {
-                String dateClause = COLUMN_NORMALIZED_DATE + " >= " + mStartTime.toEpochMilli()
-                        + " AND " + COLUMN_NORMALIZED_DATE + " < " + mEndTime.toEpochMilli();
-                String smsClause = MmsSms.TYPE_DISCRIMINATOR_COLUMN + " = '" + TRANSPORT_TYPE_SMS
-                        + "' AND " + Sms.TYPE + " = " + Sms.MESSAGE_TYPE_SENT;
-                String mmsClause = MmsSms.TYPE_DISCRIMINATOR_COLUMN + " = '" + TRANSPORT_TYPE_MMS
-                        + "' AND " + Mms.MESSAGE_BOX + " = " + Mms.MESSAGE_BOX_SENT;
+                String dateClause =
+                        COLUMN_NORMALIZED_DATE
+                                + " >= "
+                                + mStartTime.toEpochMilli()
+                                + " AND "
+                                + COLUMN_NORMALIZED_DATE
+                                + " < "
+                                + mEndTime.toEpochMilli();
+                String smsClause =
+                        MmsSms.TYPE_DISCRIMINATOR_COLUMN
+                                + " = '"
+                                + TRANSPORT_TYPE_SMS
+                                + "' AND "
+                                + Sms.TYPE
+                                + " = "
+                                + Sms.MESSAGE_TYPE_SENT;
+                String mmsClause =
+                        MmsSms.TYPE_DISCRIMINATOR_COLUMN
+                                + " = '"
+                                + TRANSPORT_TYPE_MMS
+                                + "' AND "
+                                + Mms.MESSAGE_BOX
+                                + " = "
+                                + Mms.MESSAGE_BOX_SENT;
                 String threadClause = buildInClause(Mms.THREAD_ID, batch);
 
-                String selection = dateClause + " AND (" + smsClause + " OR " + mmsClause
-                        + ") AND " + threadClause;
+                String selection =
+                        dateClause
+                                + " AND ("
+                                + smsClause
+                                + " OR "
+                                + mmsClause
+                                + ") AND "
+                                + threadClause;
 
-                try (Cursor cursor = mRequestContext.queryAsCallingUser(
-                        COMPLETE_CONVERSATIONS_URI,
-                        COMPLETE_CONVERSATIONS_PROJECTION,
-                        selection,
-                        /* selectionArgs= */ null,
-                        MESSAGE_SORT_ORDER)) {
+                try (Cursor cursor =
+                        mRequestContext.queryAsCallingUser(
+                                COMPLETE_CONVERSATIONS_URI,
+                                COMPLETE_CONVERSATIONS_PROJECTION,
+                                selection,
+                                /* selectionArgs= */ null,
+                                MESSAGE_SORT_ORDER)) {
                     if (cursor != null) {
                         processMergedCursor(cursor, threadToPhoneEntitiesMap);
                     }
@@ -359,8 +381,7 @@ public final class SmsFetcher implements Fetcher {
                 @NonNull LongSparseArray<ArraySet<EntityId>> threadToPhoneEntitiesMap) {
             int threadIdIdx = cursor.getColumnIndexOrThrow(Mms.THREAD_ID);
             int dateIdx = cursor.getColumnIndexOrThrow(Mms.DATE);
-            int transportTypeIdx = cursor.getColumnIndexOrThrow(
-                    MmsSms.TYPE_DISCRIMINATOR_COLUMN);
+            int transportTypeIdx = cursor.getColumnIndexOrThrow(MmsSms.TYPE_DISCRIMINATOR_COLUMN);
             int smsTypeIdx = cursor.getColumnIndexOrThrow(Sms.TYPE);
             int mmsBoxIdx = cursor.getColumnIndexOrThrow(Mms.MESSAGE_BOX);
 
@@ -395,8 +416,8 @@ public final class SmsFetcher implements Fetcher {
                 ArraySet<EntityId> recipientEntities = threadToPhoneEntitiesMap.get(threadId);
                 if (recipientEntities != null) {
                     for (int i = 0; i < recipientEntities.size(); i++) {
-                        mTimestampsMap.computeIfAbsent(
-                                recipientEntities.valueAt(i), k -> new LongArray())
+                        mTimestampsMap
+                                .computeIfAbsent(recipientEntities.valueAt(i), k -> new LongArray())
                                 .add(date);
                     }
                 }
@@ -404,9 +425,7 @@ public final class SmsFetcher implements Fetcher {
         }
 
         @NonNull
-        private static String buildInClause(
-                @NonNull String column,
-                @NonNull LongArray ids) {
+        private static String buildInClause(@NonNull String column, @NonNull LongArray ids) {
             StringBuilder sb = new StringBuilder();
             sb.append(column).append(" IN (");
             for (int i = 0; i < ids.size(); i++) {

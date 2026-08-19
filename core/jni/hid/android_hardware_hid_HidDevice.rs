@@ -374,7 +374,7 @@ unsafe fn read_packet_inner<'local>(
     }
     let payload_array = JByteArray::cast_local(env, payload_obj)?;
     let payload_len = env.get_array_length(&payload_array)?;
-    if (payload_len as i32) < payload_size {
+    if payload_len < payload_size {
         env.throw_new(
             jni::jni_str!("java/lang/IllegalArgumentException"),
             jni::jni_str!("payload array must be large enough to hold payloadSize"),

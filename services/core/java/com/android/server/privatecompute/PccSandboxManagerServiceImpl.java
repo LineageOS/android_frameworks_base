@@ -185,13 +185,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         int userId =
                                 intent.getIntExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_NULL);
                         if (userId != UserHandle.USER_NULL) {
-                            mExecutorService.execute(
-                                    () -> {
-                                        if (!Flags.enablePccAuditabilityUpdates()) {
-                                            clearAuditFlatFilesForUser(userId);
-                                        }
-                                        mContentProtectionHandler.onUserUnlocked(userId);
-                                    });
+                            onUserUnlocked(userId);
                         }
                     }
                 }
@@ -239,12 +233,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 new ContentProtectionHandler(mContext, mExecutorService, this);
         mAuditLogCleanupListener = () -> mExecutorService.execute(this::runAuditLogCleanupTask);
 
-        // Data retention: Delete audit log files when the user is first unlocked, after boot.
-        mContext.registerReceiverForAllUsers(
-                mUserUnlockedReceiver,
-                new IntentFilter(Intent.ACTION_USER_UNLOCKED),
-                /* broadcastPermission= */ null,
-                mInjector.getHandler(mInjector.getBackgroundLooper()));
+        if (!Flags.enablePccAuditabilityUpdates()) {
+            mContext.registerReceiverForAllUsers(
+                    mUserUnlockedReceiver,
+                    new IntentFilter(Intent.ACTION_USER_UNLOCKED),
+                    /* broadcastPermission= */ null,
+                    mInjector.getHandler(mInjector.getBackgroundLooper()));
+        }
         if (Flags.enablePccAuditabilityUpdates()) {
             mContext.registerReceiverForAllUsers(
                     mUserRemovedReceiver,
@@ -339,7 +334,7 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
     }
 
-    void onUserStopped(int userId) {
+    void onUserStopped(@UserIdInt int userId) {
         mExecutorService.execute(
                 () -> {
                     synchronized (mAuditModeLock) {
@@ -2027,5 +2022,15 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         } else {
             Log.w(TAG, "Failed to schedule cleanup job.");
         }
+    }
+
+    void onUserUnlocked(@UserIdInt int userId) {
+        mExecutorService.execute(
+                () -> {
+                    if (!Flags.enablePccAuditabilityUpdates()) {
+                        clearAuditFlatFilesForUser(userId);
+                    }
+                    mContentProtectionHandler.onUserUnlocked(userId);
+                });
     }
 }

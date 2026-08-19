@@ -1328,6 +1328,9 @@
     <!-- Whether to show a scrollbar in the dual shade Quick Settings edit mode. -->
     <bool name="config_enableScrollbarInDualShadeQSEditMode">false</bool>
 
+    <!-- Whether to show the bug report button in power menu on keyguard. -->
+    <bool name="config_showGlobalActionsDialogBugReportButtonOnKeyguard">true</bool>
+
     <!-- Certificate digests for trusted apps that will be allowed to obtain the knownSigner
          permission for CUSTOMIZE_SYSTEM_UI. This allows access to the keyguard preview. -->
     <string-array name="config_customize_sysui_known_signers" translatable="false" />

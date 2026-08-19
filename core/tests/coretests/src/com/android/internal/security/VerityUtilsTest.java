@@ -35,6 +35,7 @@ import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
+import org.bouncycastle.cert.X509CRLHolder;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
 import org.bouncycastle.cms.CMSException;
@@ -166,15 +167,21 @@ public class VerityUtilsTest {
                 verifySignature(pkcs7Signature, SAMPLE_DIGEST, mCertificateDerEncoded));
     }
 
-    @Ignore("No easy way to construct test data")
     @Test
     public void testRejectSignatureWithCRL() throws Exception {
         CMSSignedDataGenerator generator =
                 newFsveritySignedDataGenerator(mContentSigner, mCertificateHolder);
 
-        // The current bouncycastle version does not have an easy way to generate a CRL.
-        // TODO: enable the test once this is doable, e.g. with X509v2CRLBuilder.
-        // generator.addCRL(new X509CRLHolder(CertificateList.getInstance(new DERSequence(...))));
+        generator.addCRL(new X509CRLHolder(HexFormat.of().parseHex(
+                "3082012530818f300d06092a864886f70d01010505003060310b3009060355040613025553311330"
+                + "110603550408130a43616c69666f726e6961311230100603550407130953616e204d6174656f31"
+                + "173015060355040a130e4578616d706c6520436f20496e63310f300d060355040b13064e65744f"
+                + "7073170d3234303132383131333531305a170d3234303133313039333531305a300d06092a8648"
+                + "86f70d0101050500038181004696da59c8ccbb266d62f6a40e2dcb7e3829abbbe2f9e3b0c89be0"
+                + "c209bddcb44d6057653590099c783c79aafd1b417c7b65b6d210decadeee2099933eadbe9cbc58"
+                + "f35a5270b4ad5b8fe12c69c15674887bfacae8200d5ea06e93b7d1247461d5744861b43299ce2a"
+                + "4671590476ac52d7fdf9d4dd8a2e14a090a4b1393a840f")));
+
         byte[] pkcs7Signature =
                 generatePkcs7SignatureInternal(
                         generator, FORMATTED_SAMPLE_DIGEST, /* encapsulate */ false);

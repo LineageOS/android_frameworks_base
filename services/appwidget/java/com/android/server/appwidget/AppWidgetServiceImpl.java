@@ -28,7 +28,6 @@ import static android.content.Context.KEYGUARD_SERVICE;
 import static android.content.Intent.EXTRA_USER_ID;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
-import static android.content.res.Resources.ID_NULL;
 import static android.provider.DeviceConfig.NAMESPACE_SYSTEMUI;
 
 import static com.android.server.appwidget.AppWidgetXmlUtil.deserializeWidgetSizesStr;
@@ -85,9 +84,6 @@ import android.content.pm.ShortcutServiceInternal;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
 import android.content.pm.UserPackage;
-import android.content.res.Resources;
-import android.content.res.TypedArray;
-import android.content.res.XmlResourceParser;
 import android.database.ContentObserver;
 import android.graphics.Point;
 import android.graphics.drawable.Icon;
@@ -98,6 +94,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.HandlerExecutor;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.Parcel;
@@ -107,7 +104,6 @@ import android.os.RemoteException;
 import android.os.StrictMode;
 import android.os.SystemClock;
 import android.os.Trace;
-import android.os.TransactionTooLargeException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.DeviceConfig;
@@ -119,7 +115,6 @@ import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.AtomicFile;
-import android.util.AttributeSet;
 import android.util.IntArray;
 import android.util.Log;
 import android.util.LongSparseArray;
@@ -131,7 +126,6 @@ import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
 import android.util.SparseLongArray;
 import android.util.StatsEvent;
-import android.util.TypedValue;
 import android.util.Xml;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
@@ -184,6 +178,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -1421,7 +1416,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         proto.write(
                 WidgetProto.IS_CROSS_PROFILE,
                 widget.host.getUserId() != widget.provider.getUserId());
-        proto.write(WidgetProto.IS_HOST_STOPPED, widget.host.callbacks == null);
+        proto.write(WidgetProto.IS_HOST_STOPPED, widget.host.getCallbacks() == null);
         proto.write(WidgetProto.HOST_PACKAGE, widget.host.id.packageName);
         proto.write(
                 WidgetProto.PROVIDER_PACKAGE, widget.provider.id.componentName.getPackageName());
@@ -1502,7 +1497,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             // sure the caller can only access hosts it owns.
             HostId id = new HostId(Binder.getCallingUid(), hostId, callingPackage);
             Host host = lookupOrAddHostLocked(id);
-            host.callbacks = callbacks;
+            host.setCallbacks(callbacks);
 
             long updateSequenceNo = UPDATE_COUNTER.incrementAndGet();
             int N = appWidgetIds.length;
@@ -1553,7 +1548,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             Host host = lookupHostLocked(id);
 
             if (host != null) {
-                host.callbacks = null;
+                host.setCallbacks(null);
                 pruneHostLocked(host);
                 mAppOpsManagerInternal.updateAppWidgetVisibility(
                         host.getWidgetUidsIfBound(), false);
@@ -2611,7 +2606,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                             ? AppWidgetManager.META_DATA_APPWIDGET_PROVIDER
                             : metadataKey;
             AppWidgetProviderInfo info =
-                    parseAppWidgetProviderInfo(
+                    AppWidgetManifestParser.parseAppWidgetProviderInfo(
                             mContext,
                             providerId,
                             provider.getPartialInfoLocked().providerInfo,
@@ -2994,7 +2989,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         mHosts.remove(host);
 
         // it's gone or going away, abruptly drop the callback connection
-        host.callbacks = null;
+        host.setCallbacks(null);
     }
 
     private void deleteAppWidgetLocked(Widget widget) {
@@ -3156,7 +3151,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         if (widget == null
                 || widget.provider == null
                 || widget.provider.zombie
-                || widget.host.callbacks == null
+                || widget.host.getCallbacks() == null
                 || widget.host.zombie) {
             return;
         }
@@ -3179,19 +3174,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             Slog.d(TAG, "Trying to notify widget update deferred for id: " + appWidgetId);
             callbacks.updateAppWidgetDeferred(appWidgetId);
             host.lastWidgetUpdateSequenceNo = requestId;
-        } catch (TransactionTooLargeException e) {
-            Slog.e(
-                    TAG,
-                    "Transaction too large notifying widget update deferred for id: "
-                            + appWidgetId
-                            + ", host: "
-                            + host.id,
-                    e);
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3210,19 +3194,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                             + appWidgetId);
             callbacks.updateAppWidget(appWidgetId, views);
             host.lastWidgetUpdateSequenceNo = requestId;
-        } catch (TransactionTooLargeException e) {
-            Slog.e(
-                    TAG,
-                    "Transaction too large notifying widget update for id: "
-                            + appWidgetId
-                            + ", host: "
-                            + host.id,
-                    e);
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3236,7 +3209,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         if (widget == null
                 || widget.provider == null
                 || widget.provider.zombie
-                || widget.host.callbacks == null
+                || widget.host.getCallbacks() == null
                 || widget.host.zombie) {
             return;
         }
@@ -3258,19 +3231,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             Slog.d(TAG, "Trying to notify provider update");
             callbacks.providerChanged(appWidgetId, info);
             host.lastWidgetUpdateSequenceNo = requestId;
-        } catch (TransactionTooLargeException e) {
-            Slog.e(
-                    TAG,
-                    "Transaction too large notifying provider changed for id: "
-                            + appWidgetId
-                            + ", host: "
-                            + host.id,
-                    e);
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3292,7 +3254,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         if (widget == null
                 || widget.provider == null
                 || widget.provider.zombie
-                || widget.host.callbacks == null
+                || widget.host.getCallbacks() == null
                 || widget.host.zombie) {
             return;
         }
@@ -3311,10 +3273,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             callbacks.appWidgetRemoved(appWidgetId);
             host.lastWidgetUpdateSequenceNo = requestId;
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3324,7 +3283,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         final int N = mHosts.size();
         for (int i = N - 1; i >= 0; i--) {
             Host host = mHosts.get(i);
-            if (host.zombie || host.callbacks == null) {
+            if (host.zombie || host.getCallbacks() == null) {
                 continue;
             }
             for (final int profileId : profileIds) {
@@ -3342,10 +3301,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             Slog.d(TAG, "Trying to notify widget providers changed");
             callbacks.providersChanged();
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3354,7 +3310,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         if (widget == null
                 || widget.provider == null
                 || widget.provider.zombie
-                || widget.host.callbacks == null
+                || widget.host.getCallbacks() == null
                 || widget.host.zombie) {
             return;
         }
@@ -3376,10 +3332,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             callbacks.appWidgetOptionsChanged(appWidgetId, options);
             host.lastWidgetUpdateSequenceNo = requestId;
         } catch (RemoteException re) {
-            synchronized (mLock) {
-                Slog.e(TAG, "Widget host dead: " + host.id, re);
-                host.callbacks = null;
-            }
+            Slog.w(TAG, "Widget host update failed: " + host.id, re);
         }
     }
 
@@ -3456,7 +3409,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
     }
 
     private void pruneHostLocked(Host host) {
-        if (host.widgets.size() == 0 && host.callbacks == null) {
+        if (host.widgets.size() == 0 && host.getCallbacks() == null) {
             if (DEBUG) {
                 Slog.i(TAG, "Pruning host " + host.id);
             }
@@ -3777,7 +3730,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         pw.print("] hostId=");
         pw.println(host.id);
         pw.print("    callbacks=");
-        pw.println(host.callbacks);
+        pw.println(host.getCallbacks());
         pw.print("    widgets.size=");
         pw.print(host.widgets.size());
         pw.print(" zombie=");
@@ -3807,7 +3760,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         }
         if (widget.host != null) {
             pw.print("    host.callbacks=");
-            pw.println(widget.host.callbacks);
+            pw.println(widget.host.getCallbacks());
         }
         if (widget.views != null) {
             pw.print("    views=");
@@ -4021,167 +3974,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         return null;
     }
 
-    private static AppWidgetProviderInfo parseAppWidgetProviderInfo(
-            Context context, ProviderId providerId, ActivityInfo activityInfo, String metadataKey) {
-        final PackageManager pm = context.getPackageManager();
-        try (XmlResourceParser parser = activityInfo.loadXmlMetaData(pm, metadataKey)) {
-            if (parser == null) {
-                Slog.w(
-                        TAG,
-                        "No "
-                                + metadataKey
-                                + " meta-data for AppWidget provider '"
-                                + providerId
-                                + '\'');
-                return null;
-            }
-
-            AttributeSet attrs = Xml.asAttributeSet(parser);
-
-            int type;
-            while ((type = parser.next()) != XmlPullParser.END_DOCUMENT
-                    && type != XmlPullParser.START_TAG) {
-                // drain whitespace, comments, etc.
-            }
-
-            String nodeName = parser.getName();
-            if (!"appwidget-provider".equals(nodeName)) {
-                Slog.w(
-                        TAG,
-                        "Meta-data does not start with appwidget-provider tag for"
-                                + " AppWidget provider "
-                                + providerId.componentName
-                                + " for user "
-                                + providerId.uid);
-                return null;
-            }
-
-            AppWidgetProviderInfo info = new AppWidgetProviderInfo();
-            info.provider = providerId.componentName;
-            info.providerInfo = activityInfo;
-            if (DEBUG) {
-                Objects.requireNonNull(activityInfo);
-            }
-
-            final Resources resources;
-            final long identity = Binder.clearCallingIdentity();
-            try {
-                final int userId = UserHandle.getUserId(providerId.uid);
-                final ApplicationInfo app =
-                        pm.getApplicationInfoAsUser(activityInfo.packageName, 0, userId);
-                resources = pm.getResourcesForApplication(app);
-            } finally {
-                Binder.restoreCallingIdentity(identity);
-            }
-
-            TypedArray sa =
-                    resources.obtainAttributes(
-                            attrs, com.android.internal.R.styleable.AppWidgetProviderInfo);
-
-            // These dimensions has to be resolved in the application's context.
-            // We simply send back the raw complex data, which will be
-            // converted to dp in {@link AppWidgetManager#getAppWidgetInfo}.
-            TypedValue value =
-                    sa.peekValue(com.android.internal.R.styleable.AppWidgetProviderInfo_minWidth);
-            info.minWidth = value != null ? value.data : 0;
-            value = sa.peekValue(com.android.internal.R.styleable.AppWidgetProviderInfo_minHeight);
-            info.minHeight = value != null ? value.data : 0;
-
-            value =
-                    sa.peekValue(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_minResizeWidth);
-            info.minResizeWidth = value != null ? value.data : info.minWidth;
-            value =
-                    sa.peekValue(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_minResizeHeight);
-            info.minResizeHeight = value != null ? value.data : info.minHeight;
-
-            value =
-                    sa.peekValue(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_maxResizeWidth);
-            info.maxResizeWidth = value != null ? value.data : 0;
-            value =
-                    sa.peekValue(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_maxResizeHeight);
-            info.maxResizeHeight = value != null ? value.data : 0;
-
-            info.targetCellWidth =
-                    sa.getInt(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_targetCellWidth,
-                            0);
-            info.targetCellHeight =
-                    sa.getInt(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_targetCellHeight,
-                            0);
-
-            info.updatePeriodMillis =
-                    sa.getInt(
-                            com.android.internal.R.styleable
-                                    .AppWidgetProviderInfo_updatePeriodMillis,
-                            0);
-            info.initialLayout =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_initialLayout,
-                            ID_NULL);
-            info.initialKeyguardLayout =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable
-                                    .AppWidgetProviderInfo_initialKeyguardLayout,
-                            ID_NULL);
-
-            String className =
-                    sa.getString(com.android.internal.R.styleable.AppWidgetProviderInfo_configure);
-            if (className != null) {
-                info.configure =
-                        new ComponentName(providerId.componentName.getPackageName(), className);
-            }
-            info.label = activityInfo.loadLabel(pm).toString();
-            info.icon = activityInfo.getIconResource();
-            info.previewImage =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_previewImage,
-                            ID_NULL);
-            info.previewLayout =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_previewLayout,
-                            ID_NULL);
-            info.autoAdvanceViewId =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable
-                                    .AppWidgetProviderInfo_autoAdvanceViewId,
-                            View.NO_ID);
-            info.resizeMode =
-                    sa.getInt(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_resizeMode,
-                            AppWidgetProviderInfo.RESIZE_NONE);
-            info.widgetCategory =
-                    sa.getInt(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_widgetCategory,
-                            AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN);
-            info.widgetFeatures =
-                    sa.getInt(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_widgetFeatures,
-                            0);
-            info.descriptionRes =
-                    sa.getResourceId(
-                            com.android.internal.R.styleable.AppWidgetProviderInfo_description,
-                            ID_NULL);
-            sa.recycle();
-            return info;
-        } catch (IOException | PackageManager.NameNotFoundException | XmlPullParserException e) {
-            // Ok to catch Exception here, because anything going wrong because
-            // of what a client process passes to us should not be fatal for the
-            // system process.
-            Slog.w(
-                    TAG,
-                    "XML parsing failed for AppWidget provider "
-                            + providerId.componentName
-                            + " for user "
-                            + providerId.uid,
-                    e);
-            return null;
-        }
-    }
 
     /**
      * This does not use the usual onUserUnlocked() listener mechanism because it is invoked at a
@@ -5913,7 +5705,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 int what, Host host, int widgetId, long requestId, Object data) {
             SomeArgs args = SomeArgs.obtain();
             args.arg1 = host;
-            args.arg2 = host.callbacks;
             args.arg3 = data;
             args.argl1 = requestId;
             args.argi1 = widgetId;
@@ -5929,11 +5720,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             int appWidgetId = args.argi1;
             args.recycle();
 
-            IAppWidgetHost callbacks;
-            synchronized (mLock) {
-                // Use latest callbacks in the referenced host object.
-                callbacks = host.callbacks;
-            }
+            IAppWidgetHost callbacks = host.getCallbacks();
             if (callbacks == null) {
                 return;
             }
@@ -6254,11 +6041,12 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                     AppWidgetProviderInfo newInfo = null;
                     if (!TextUtils.isEmpty(infoTag)) {
                         newInfo =
-                                parseAppWidgetProviderInfo(context, id, info.providerInfo, infoTag);
+                                AppWidgetManifestParser.parseAppWidgetProviderInfo(
+                                        context, id, info.providerInfo, infoTag);
                     }
                     if (newInfo == null) {
                         newInfo =
-                                parseAppWidgetProviderInfo(
+                                AppWidgetManifestParser.parseAppWidgetProviderInfo(
                                         context,
                                         id,
                                         info.providerInfo,
@@ -6420,10 +6208,10 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         }
     }
 
-    static final class Host {
+    static final class Host implements IBinder.DeathRecipient {
         HostId id;
         ArrayList<Widget> widgets = new ArrayList<>();
-        IAppWidgetHost callbacks;
+        private IAppWidgetHost mCallbacks;
         boolean zombie; // if we're in safe mode, don't prune this just because nobody references it
 
         private static final boolean DEBUG = false;
@@ -6518,6 +6306,53 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
         @Override
         public String toString() {
             return "Host{" + id + (zombie ? " Z" : "") + '}';
+        }
+
+        public synchronized IAppWidgetHost getCallbacks() {
+            return mCallbacks;
+        }
+
+        public synchronized void setCallbacks(IAppWidgetHost newCallbacks) {
+            if (mCallbacks != null) {
+                IBinder binder = mCallbacks.asBinder();
+                if (binder != null) {
+                    try {
+                        binder.unlinkToDeath(this, /* flags= */ 0);
+                    } catch (NoSuchElementException ignored) {
+                        // Binder is already dead or was unlinked.
+                    }
+                }
+            }
+            if (newCallbacks != null) {
+                IBinder binder = newCallbacks.asBinder();
+                if (binder != null) {
+                    try {
+                        binder.linkToDeath(this, /* flags= */ 0);
+                        mCallbacks = newCallbacks;
+                    } catch (RemoteException e) {
+                        // Binder is already dead, keep callbacks null
+                        mCallbacks = null;
+                    }
+                } else {
+                    mCallbacks = newCallbacks;
+                }
+            } else {
+                mCallbacks = null;
+            }
+        }
+
+        @Override
+        public synchronized void binderDied() {
+            Slog.i(TAG, "Widget host process died (fallback): " + id);
+            mCallbacks = null;
+        }
+
+        @Override
+        public synchronized void binderDied(@NonNull IBinder who) {
+            if (mCallbacks != null && mCallbacks.asBinder() == who) {
+                Slog.i(TAG, "Widget host process died: " + id);
+                mCallbacks = null;
+            }
         }
     }
 

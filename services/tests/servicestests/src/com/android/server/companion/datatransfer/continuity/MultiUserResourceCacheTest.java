@@ -18,9 +18,11 @@ package com.android.server.companion.datatransfer.continuity;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import android.testing.AndroidTestingRunner;
 import android.platform.test.annotations.Presubmit;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import android.testing.AndroidTestingRunner;
+
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -33,7 +35,7 @@ import java.util.Map;
 @RunWith(AndroidTestingRunner.class)
 public class MultiUserResourceCacheTest {
 
-    @Mock private TaskContinuityMessenger mMockTaskContinuityMessenger;
+    @Mock private SystemDataTransportMessenger mMockSystemDataTransportMessenger;
 
     private class FakeMultiUserResourceCache extends MultiUserResourceCache<FakeFeatureController> {
 
@@ -42,7 +44,7 @@ public class MultiUserResourceCacheTest {
         @Override
         protected FakeFeatureController createResourceForUser(int userId) {
             mCreateFeatureControllerForUserCallCount++;
-            return new FakeFeatureController(userId, mMockTaskContinuityMessenger);
+            return new FakeFeatureController(userId, mMockSystemDataTransportMessenger);
         }
     }
 

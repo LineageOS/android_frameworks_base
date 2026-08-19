@@ -1788,6 +1788,38 @@ public class InternetDetailsContentController implements AccessPointController.A
                 && isHeadlessSystemUser();
     }
 
+    /**
+     * Forgets the specified Wi-Fi network entry.
+     *
+     * @param wifiEntry the {@link WifiEntry} to forget
+     */
+    public void forget(@Nullable WifiEntry wifiEntry) {
+        if (wifiEntry != null && wifiEntry.canForget()) {
+            mWorkerHandler.post(() -> {
+                wifiEntry.forget(null /* callback */);
+            });
+        }
+    }
+
+    /**
+     * Returns whether the current user is HSU and can forget the specified
+     * Wi-Fi network.
+     *
+     * @param wifiEntry the {@link WifiEntry} to check
+     * @return true if the current user is HSU and the specified wifi entry
+     * is owned by HSU and unmanaged.
+     */
+    public boolean canHsuForgetNetwork(@Nullable WifiEntry wifiEntry) {
+        if (wifiEntry == null
+                || !isHsuCommercial()
+                || !wifiEntry.canForget()
+                || wifiEntry.isManaged()) {
+            return false;
+        }
+        WifiConfiguration config = wifiEntry.getWifiConfiguration();
+        return config != null && config.getCreatorUserId() == UserHandle.USER_SYSTEM;
+    }
+
     /** @return  true if the current user is a guest. */
     @VisibleForTesting
     boolean isGuestUser() {

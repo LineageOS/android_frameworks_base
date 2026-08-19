@@ -3120,9 +3120,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.moveToFullscreen(task.taskId, transitionSource = UNKNOWN)
 
         val wct = getLatestExitDesktopWct()
-        // Verify that cleanup (e.g. resetting the launcher) is performed on the source display
-        // where the task originated from.
-        wct.assertPendingIntent(launchHomeIntent(SECOND_DISPLAY))
         wct.assertPendingIntentActivityOptionsLaunchDisplayId(SECOND_DISPLAY)
     }
 
@@ -3137,9 +3134,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.moveToFullscreen(task.taskId, transitionSource = UNKNOWN)
 
         val wct = getLatestExitDesktopWct()
-        // Verify that cleanup (e.g. resetting the launcher) is performed on the source display
-        // where the task originated from.
-        wct.assertPendingIntent(launchHomeIntent(SECOND_DISPLAY))
         wct.assertPendingIntentActivityOptionsLaunchDisplayId(SECOND_DISPLAY)
     }
 
@@ -3158,9 +3152,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 type = TRANSIT_TO_FRONT,
                 handlerClass = DesktopMixedTransitionHandler::class.java,
             )
-        // Verify that cleanup (e.g. resetting the launcher) is performed on the source display
-        // where the task originated from.
-        wct.assertPendingIntent(launchHomeIntent(SECOND_DISPLAY))
         wct.assertPendingIntentActivityOptionsLaunchDisplayId(SECOND_DISPLAY)
 
         val captor = argumentCaptor<PendingMixedTransition>()
@@ -3184,9 +3175,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 type = TRANSIT_TO_FRONT,
                 handlerClass = DesktopMixedTransitionHandler::class.java,
             )
-        // Verify that cleanup (e.g. resetting the launcher) is performed on the source display
-        // where the task originated from.
-        wct.assertPendingIntent(launchHomeIntent(SECOND_DISPLAY))
         wct.assertPendingIntentActivityOptionsLaunchDisplayId(SECOND_DISPLAY)
 
         val captor = argumentCaptor<PendingMixedTransition>()

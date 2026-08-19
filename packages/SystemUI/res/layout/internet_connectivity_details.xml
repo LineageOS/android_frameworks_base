@@ -291,7 +291,8 @@
                     android:layout_height="wrap_content"
                     android:minHeight="@dimen/internet_dialog_wifi_network_height"
                     android:paddingStart="20dp"
-                    android:paddingEnd="24dp"
+                    android:paddingEnd="0dp"
+                    android:clipToOutline="true"
                     android:background="@drawable/settingslib_entry_bg_on"
                     android:visibility="gone">
 
@@ -332,10 +333,11 @@
                     </LinearLayout>
 
                     <FrameLayout
-                        android:layout_width="24dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="match_parent"
                         android:clickable="false"
                         android:layout_gravity="end|center_vertical"
+                        android:paddingEnd="24dp"
                         android:gravity="center">
 
                         <ImageView
@@ -347,6 +349,45 @@
                             android:layout_height="wrap_content"
                             android:tint="@color/materialColorOnPrimary" />
                     </FrameLayout>
+
+                    <LinearLayout
+                        android:id="@+id/wifi_forget_layout"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="end|center_vertical"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:visibility="gone">
+
+                        <View
+                            android:id="@+id/wifi_forget_divider"
+                            android:layout_width="@dimen/internet_dialog_wifi_forget_divider_width"
+                            android:layout_height="@dimen/internet_dialog_wifi_forget_divider_height"
+                            android:background="@color/materialColorOnPrimary" />
+
+                        <FrameLayout
+                            android:id="@+id/wifi_forget_button"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:paddingStart="@dimen/internet_dialog_wifi_forget_button_padding_start"
+                            android:paddingEnd="@dimen/internet_dialog_wifi_forget_button_padding_end"
+                            android:gravity="center"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="?android:attr/selectableItemBackground">
+
+                            <ImageView
+                                android:id="@+id/wifi_forget_icon"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_delete_24dp"
+                                android:contentDescription="@string/accessibility_forget_wifi"
+                                android:tint="@color/materialColorOnPrimary"
+                                android:clickable="false"
+                                android:focusable="false" />
+                        </FrameLayout>
+                    </LinearLayout>
                 </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView

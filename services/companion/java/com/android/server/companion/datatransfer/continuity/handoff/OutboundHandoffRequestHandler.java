@@ -32,7 +32,7 @@ import android.os.RemoteException;
 import android.util.Slog;
 
 import com.android.internal.util.FrameworkStatsLog;
-import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
+import com.android.server.companion.datatransfer.continuity.connectivity.SystemDataTransportMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffActivityDataMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
@@ -55,7 +55,7 @@ public class OutboundHandoffRequestHandler {
 
     private static final String TAG = OutboundHandoffRequestHandler.class.getSimpleName();
 
-    private final TaskContinuityMessenger mTaskContinuityMessenger;
+    private final SystemDataTransportMessenger mSystemDataTransportMessenger;
     private final RemoteTaskListenerHolder mRemoteTaskListenerHolder;
     private final HandoffActivityStarter mHandoffActivityStarter;
     private final AtomicReference<RemoteCallbackList<IHandoffRequestCallback>> mCallbacksRef =
@@ -64,11 +64,11 @@ public class OutboundHandoffRequestHandler {
     private record Cookie(int associationId, int taskId) {}
 
     public OutboundHandoffRequestHandler(
-            @NonNull TaskContinuityMessenger taskContinuityMessenger,
+            @NonNull SystemDataTransportMessenger systemDataTransportMessenger,
             @NonNull RemoteTaskListenerHolder remoteTaskListenerHolder,
             @NonNull HandoffActivityStarter handoffActivityStarter) {
 
-        mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
+        mSystemDataTransportMessenger = Objects.requireNonNull(systemDataTransportMessenger);
         mRemoteTaskListenerHolder = Objects.requireNonNull(remoteTaskListenerHolder);
         mHandoffActivityStarter = Objects.requireNonNull(handoffActivityStarter);
     }
@@ -98,8 +98,8 @@ public class OutboundHandoffRequestHandler {
             return;
         }
 
-        TaskContinuityMessenger.SendMessageResult result =
-                mTaskContinuityMessenger.sendMessage(
+        SystemDataTransportMessenger.SendMessageResult result =
+                mSystemDataTransportMessenger.sendMessage(
                         associationId,
                         new TaskContinuityMessage.Builder()
                                 .setData(
@@ -109,21 +109,22 @@ public class OutboundHandoffRequestHandler {
                                 .build());
 
         switch (result) {
-            case TaskContinuityMessenger.SendMessageResult.SUCCESS:
+            case SystemDataTransportMessenger.SendMessageResult.SUCCESS:
                 Slog.i(TAG, "Successfully sent handoff request message.");
                 break;
-            case TaskContinuityMessenger.SendMessageResult.FAILURE_MESSAGE_SERIALIZATION_FAILED:
+            case SystemDataTransportMessenger.SendMessageResult
+                    .FAILURE_MESSAGE_SERIALIZATION_FAILED:
                 Slog.e(TAG, "Failed to serialize handoff request message.");
                 finishHandoffRequest(
                         Predicate.isEqual(cookie),
                         HANDOFF_REQUEST_RESULT_FAILURE_OTHER_INTERNAL_ERROR);
                 break;
-            case TaskContinuityMessenger.SendMessageResult.FAILURE_ASSOCIATION_NOT_FOUND:
+            case SystemDataTransportMessenger.SendMessageResult.FAILURE_ASSOCIATION_NOT_FOUND:
                 Slog.w(TAG, "Association " + associationId + " is not connected.");
                 finishHandoffRequest(
                         Predicate.isEqual(cookie), HANDOFF_REQUEST_RESULT_FAILURE_DEVICE_NOT_FOUND);
                 break;
-            case TaskContinuityMessenger.SendMessageResult.FAILURE_INTERNAL_ERROR:
+            case SystemDataTransportMessenger.SendMessageResult.FAILURE_INTERNAL_ERROR:
                 Slog.e(TAG, "Failed to send handoff request message - internal error.");
                 finishHandoffRequest(
                         Predicate.isEqual(cookie),

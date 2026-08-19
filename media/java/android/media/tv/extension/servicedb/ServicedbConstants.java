@@ -110,6 +110,7 @@ public final class ServicedbConstants {
             KEY_SERVICE_TYPE,
             KEY_SERVICE_DISPLAY_NAME,
             KEY_SERVICE_DISPLAY_NUMBER,
+            KEY_SERVICE_BROWSABLE,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ServiceInfoKeys {}
@@ -118,6 +119,7 @@ public final class ServicedbConstants {
     public static final String KEY_SERVICE_TYPE = Channels.COLUMN_SERVICE_TYPE;
     public static final String KEY_SERVICE_DISPLAY_NAME = Channels.COLUMN_DISPLAY_NAME;
     public static final String KEY_SERVICE_DISPLAY_NUMBER = Channels.COLUMN_DISPLAY_NUMBER;
+    public static final String KEY_SERVICE_BROWSABLE = Channels.COLUMN_BROWSABLE;
 
     /************************************* Service List Info **************************************/
     @StringDef({
