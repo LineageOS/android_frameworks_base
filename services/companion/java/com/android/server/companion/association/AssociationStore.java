@@ -208,7 +208,7 @@ public class AssociationStore {
      */
     public int getNextId() {
         synchronized (mLock) {
-            return getMaxId() + 1;
+            return ++mMaxId;
         }
     }
 
