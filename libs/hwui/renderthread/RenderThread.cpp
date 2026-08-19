@@ -96,35 +96,6 @@ void RenderThread::frameCallback(int64_t vsyncId, int64_t frameDeadline, int64_t
                 return defaultRunAt;
             }
 
-            // mFrameCallbacks is the list of CanvasContexts for which there's an active
-            // RT animation. anyFramePending records whether any of their associated VRIs
-            // intends to produce a frame. anyFrameFromOlderVsync indicates whether any of
-            // them is still producing an older frame.
-            bool anyFramePending = false;
-            bool anyFrameFromOlderVsync = false;
-            for (const auto& callback : mFrameCallbacks) {
-                int64_t pendingVsyncId = callback->getPendingVsyncId();
-                if (pendingVsyncId != CanvasContext::VSYNC_ID_NONE) {
-                    anyFramePending = true;
-                    if (pendingVsyncId > 0 && pendingVsyncId < vsyncId) {
-                        anyFrameFromOlderVsync = true;
-                        break;
-                    }
-                }
-            }
-
-            // If the UI thread isn't producing a frame at all, run callbacks immediately.
-            if (!anyFramePending) {
-                return frameTimeTimePoint;
-            }
-
-            // The UI thread is still busy producing the previous frame. It's highly unlikely
-            // we will get to this one. Run callbacks immediately.
-            if (anyFrameFromOlderVsync) {
-                return frameTimeTimePoint;
-            }
-
-            // We now know a frame is very likely to be produced, so give it enough time.
             const auto callbacksDuration = estimateCallbacksExpectedDuration();
             const auto calculatedRunAt =
                     frameTimeTimePoint + (timeUntilDeadline - callbacksDuration);
