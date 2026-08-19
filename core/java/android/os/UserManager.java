@@ -3592,32 +3592,6 @@ public class UserManager {
     }
 
     /**
-     * Checks if it's possible to add a private profile to the context user.
-     *
-     * Takes into account any possible considerations, including whether the user type is supported,
-     * maximum user limits, and UserRestrictions (and so is inconsistent with similar APIs in this
-     * class.)
-     *
-     * @return whether the context user can add a private profile.
-     * @deprecated evaluate canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, userId) > 0 instead
-     */
-    // TODO(b/394178333): Switch to canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, userId) > 0
-    @Deprecated
-    @TestApi
-    @RequiresPermission(anyOf = {
-            Manifest.permission.MANAGE_USERS,
-            Manifest.permission.CREATE_USERS,
-            Manifest.permission.QUERY_USERS})
-    @UserHandleAware
-    public boolean canAddPrivateProfile() {
-        if (android.multiuser.Flags.blockPrivateSpaceCreation()) {
-            return canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mUserId)
-                    && !hasUserRestriction(UserManager.DISALLOW_ADD_PRIVATE_PROFILE);
-        }
-        return true;
-    }
-
-    /**
      * Returns whether the context user has at least one restricted profile associated with it.
      * @return whether the user has a restricted profile associated with it
      */
