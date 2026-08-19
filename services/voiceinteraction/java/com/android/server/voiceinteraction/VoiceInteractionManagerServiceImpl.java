@@ -211,28 +211,26 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
 
                 @Override
                 public void onBindingDied(ComponentName name) {
-                    Slog.d(TAG, "onBindingDied to " + name);
-                    String packageName = name.getPackageName();
-                    ParceledListSlice<ApplicationExitInfo> plistSlice = null;
+                    List<ApplicationExitInfo> exitInfos = null;
                     try {
-                        plistSlice = mAm.getHistoricalProcessExitReasons(packageName, 0, 1, mUser);
-                    } catch (RemoteException e) {
-                        // do nothing. The local binder so it can not throw it.
+                        ParceledListSlice<ApplicationExitInfo> slice =
+                                mAm.getHistoricalProcessExitReasons(
+                                        mComponent.getPackageName(), 0,
+                                        /* maxHistoricalExitReasons */ 3, mUser);
+                        if (slice != null) {
+                            exitInfos = slice.getList();
+                        }
+                    } catch (Exception ignored) {
+                        // do nothing, local binder or permission denial.
                     }
-                    if (plistSlice == null) {
-                        return;
+                    if (exitInfos == null || exitInfos.isEmpty()) {
+                        Slog.w(TAG, "onBindingDied to " + mComponent + " for user " + mUser
+                                + ": no exit info");
+                    } else {
+                        Slog.w(TAG, "onBindingDied to " + mComponent + " for user " + mUser
+                                + ": last " + exitInfos.size() + " exit reasons=" + exitInfos);
                     }
-                    List<ApplicationExitInfo> list = plistSlice.getList();
-                    if (list.isEmpty()) {
-                        return;
-                    }
-                    // TODO(b/229956310): Refactor the logic of PackageMonitor and onBindingDied
-                    ApplicationExitInfo info = list.get(0);
-                    if (info.getReason() == ApplicationExitInfo.REASON_USER_REQUESTED
-                            && info.getSubReason() == ApplicationExitInfo.SUBREASON_STOP_APP) {
-                        // only handle user stopped the application from the task manager
-                        mServiceStub.handleUserStop(packageName, mUser);
-                    }
+                    mServiceStub.handleBindingDied(VoiceInteractionManagerServiceImpl.this);
                 }
             };
 
