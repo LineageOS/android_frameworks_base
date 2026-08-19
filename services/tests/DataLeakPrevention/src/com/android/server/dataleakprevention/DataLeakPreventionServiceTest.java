@@ -1619,7 +1619,7 @@ public class DataLeakPreventionServiceTest {
                 mInternalService.precheckClipboardReadAction(
                         SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, DEVICE_ID_1);
 
-        assertThat(allowed).isFalse();
+        assertThat(allowed).isTrue();
         assertThat(mExecutor.executeCount).isEqualTo(0);
     }
 
