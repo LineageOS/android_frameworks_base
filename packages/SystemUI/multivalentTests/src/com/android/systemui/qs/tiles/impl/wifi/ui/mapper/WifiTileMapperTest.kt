@@ -72,6 +72,26 @@ class WifiTileMapperTest : SysuiTestCase() {
     }
 
     @Test
+    fun map_inactiveRestricted_isInactive() {
+        val model =
+            WifiTileModel.Inactive(
+                icon = WifiTileIconModel(R.drawable.vd_wifi),
+                secondaryLabel = null,
+                isRestricted = true,
+            )
+
+        val outputState = underTest.map(config, model)
+
+        val expectedState =
+            createWifiTileState(
+                QSTileState.ActivationState.INACTIVE,
+                Icon.Loaded(context.getDrawable(R.drawable.vd_wifi)!!, null, R.drawable.vd_wifi),
+                secondaryLabel = null,
+            )
+        QSTileStateSubject.assertThat(outputState).isEqualTo(expectedState)
+    }
+
+    @Test
     fun map_active_isActive() {
         val iconRes = WifiIcons.WIFI_FULL_ICONS[4]
         val model =

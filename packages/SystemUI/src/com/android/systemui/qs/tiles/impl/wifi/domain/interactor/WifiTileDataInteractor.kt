@@ -24,6 +24,7 @@ import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
 import com.android.systemui.qs.tiles.impl.wifi.domain.model.WifiTileModel
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.statusbar.connectivity.WifiIcons
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.AirplaneModeRepository
 import com.android.systemui.statusbar.pipeline.shared.ui.model.WifiToggleState
 import com.android.systemui.statusbar.pipeline.wifi.domain.interactor.WifiInteractor
@@ -72,16 +73,19 @@ constructor(
             wifiInteractor.isEnabled,
             wifiInteractor.wifiNetwork,
             notConnectedDescriptionFlow,
-        ) { toggleState, isEnabled, wifiNetwork, notConnectedDescription ->
+            wifiInteractor.isWifiRestricted,
+        ) { toggleState, isEnabled, wifiNetwork, notConnectedDescription, isRestricted ->
             if (toggleState == WifiToggleState.Pausing) {
                 return@combine WifiTileModel.Inactive(
                     icon = WifiTileIconModel(R.drawable.vd_wifi),
                     secondaryLabel = notConnectedDescription,
+                    isRestricted = isRestricted,
                 )
             } else if (toggleState == WifiToggleState.Scanning) {
                 return@combine WifiTileModel.Active(
-                    icon = WifiTileIconModel(R.drawable.ic_wifi_connecting),
-                    secondaryLabel = context.getString(R.string.quick_settings_scanning_for_wifi),
+                    icon = WifiTileIconModel(WifiIcons.WIFI_FULL_ICONS[4]),
+                    secondaryLabel = null,
+                    isRestricted = isRestricted,
                 )
             }
 
@@ -89,22 +93,32 @@ constructor(
                 return@combine WifiTileModel.Inactive(
                     icon = WifiTileIconModel(R.drawable.ic_wifi_off),
                     secondaryLabel = null,
+                    isRestricted = isRestricted,
                 )
             }
 
             val wifiIcon = WifiIcon.fromModel(wifiNetwork, context, showHotspotInfo = true)
             if (wifiNetwork is WifiNetworkModel.Active && wifiIcon is WifiIcon.Visible) {
-                val secondary = removeDoubleQuotes(wifiNetwork.ssid)
-                WifiTileModel.Active(
-                    icon = WifiTileIconModel(wifiIcon.icon.resId),
-                    secondaryLabel = secondary,
-                )
-            } else {
-                WifiTileModel.Inactive(
-                    icon = WifiTileIconModel(R.drawable.vd_wifi),
-                    secondaryLabel = notConnectedDescription,
+                return@combine WifiTileModel.Active(
+                    icon = WifiTileIconModel(WifiIcons.WIFI_FULL_ICONS[4]),
+                    secondaryLabel = removeDoubleQuotes(wifiNetwork.ssid),
+                    isRestricted = isRestricted,
                 )
             }
+
+            if (isRestricted) {
+                return@combine WifiTileModel.Inactive(
+                    icon = WifiTileIconModel(R.drawable.vd_wifi),
+                    secondaryLabel = null,
+                    isRestricted = true,
+                )
+            }
+
+            WifiTileModel.Active(
+                icon = WifiTileIconModel(WifiIcons.WIFI_FULL_ICONS[4]),
+                secondaryLabel = null,
+                isRestricted = false,
+            )
         }
 
     override fun availability(user: UserHandle): Flow<Boolean> = flowOf(isAvailable())

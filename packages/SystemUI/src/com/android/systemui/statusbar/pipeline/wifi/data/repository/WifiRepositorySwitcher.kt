@@ -109,6 +109,11 @@ constructor(
             .flatMapLatest { it.isWifiDefault }
             .stateIn(scope, SharingStarted.WhileSubscribed(), realImpl.isWifiDefault.value)
 
+    override val isWifiRestricted: StateFlow<Boolean> =
+        activeRepo
+            .flatMapLatest { it.isWifiRestricted }
+            .stateIn(scope, SharingStarted.WhileSubscribed(), realImpl.isWifiRestricted.value)
+
     override val wifiNetwork: StateFlow<WifiNetworkModel> =
         activeRepo
             .flatMapLatest { it.wifiNetwork }
