@@ -45,7 +45,7 @@ public final class AllowlistDeviceConfigIntegratorTest {
 
     @Rule
     public final ExtendedMockitoRule extendedMockito = new ExtendedMockitoRule.Builder(this)
-            .addStaticMockFixtures(() -> new TestableDeviceConfig().doNotLowerCaseKeyNames())
+            .addStaticMockFixtures(TestableDeviceConfig::new)
             .build();
 
     private final Executor mExecutor = Runnable::run;
