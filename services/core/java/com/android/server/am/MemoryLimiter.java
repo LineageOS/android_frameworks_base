@@ -204,9 +204,14 @@ class MemoryLimiter implements AutoCloseable {
             new Configuration(GB * 4, GB * 2, GB * 2, GB * 2);
 
     /**
-     * The location of the required configuration file.
+     * The location of the vendor configuration file.
      */
-    static final String CONFIG_PATH = "/vendor/etc/memory-limiter-config.xml";
+    static final String VENDOR_CONFIG_PATH = "/vendor/etc/memory-limiter-config.xml";
+
+    /**
+     * The location of the system default configuration file.
+     */
+    static final String SYSTEM_CONFIG_PATH = "/system/etc/memory-limiter-config.xml";
 
     /**
      * Every target (process or group) managed by the MemoryLimiter is assigned to a bucket; the
@@ -757,7 +762,10 @@ class MemoryLimiter implements AutoCloseable {
         // The configuration file.
         @NonNull
         String configFile() {
-            return CONFIG_PATH;
+            if (Files.exists(Paths.get(VENDOR_CONFIG_PATH))) {
+                return VENDOR_CONFIG_PATH;
+            }
+            return SYSTEM_CONFIG_PATH;
         }
 
         // Return the total memory in the system.
@@ -2031,7 +2039,8 @@ class MemoryLimiter implements AutoCloseable {
 
     /**
      * Find a Configuration constructed from the best matching configuration LimitSet.  The best
-     * match is the one with the largest "minimumRequiredMemTotal" value that is still below
+     * match is the one with the largest "minimumRequiredMemTotal" value that is still below or
+     * equal to memTotal, and whose "maximumAllowedMemTotal" (if specified) is greater than
      * memTotal.  This returns null if there is no matching LimitSet.  This throws a
      * NumberFormatException if any required attribute is not present or is invalid.
      */
@@ -2044,6 +2053,12 @@ class MemoryLimiter implements AutoCloseable {
             long minMemTotal = cfg.getMinimumRequiredMemTotal().longValue() * MB;
             if (minMemTotal > memTotal || minMemTotal < minRequiredMem) {
                 continue;
+            }
+            if (cfg.getMaximumAllowedMemTotal() != null) {
+                long maxMemTotal = cfg.getMaximumAllowedMemTotal().longValue() * MB;
+                if (memTotal >= maxMemTotal) {
+                    continue;
+                }
             }
             minRequiredMem = minMemTotal;
             result = new Configuration(
@@ -2106,6 +2121,24 @@ class MemoryLimiter implements AutoCloseable {
         MemInfoReader memInfo = new MemInfoReader();
         memInfo.readMemInfo();
         return memInfo.getTotalSize();
+    }
+
+    /**
+     * Return the configuration that is suitable for the specified available memory.
+     */
+    @VisibleForTesting
+    @Nullable
+    static Configuration getConfiguration(long memTotal) {
+        return getConfiguration(new Injector(null, null).configFile(), memTotal);
+    }
+
+    /**
+     * Return the configuration that is suitable for the memory in the current system.
+     */
+    @VisibleForTesting
+    @Nullable
+    static Configuration getConfiguration() {
+        return getConfiguration(memTotal());
     }
 
     /**

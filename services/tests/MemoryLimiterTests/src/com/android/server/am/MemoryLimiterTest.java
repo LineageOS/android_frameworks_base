@@ -1268,7 +1268,17 @@ public class MemoryLimiterTest {
         testConfig(cfg, 6 * GB, 3 * GB);
         cfg = MemoryLimiter.getConfiguration(dataFile("config-default.xml"), 14 * GB);
         testConfig(cfg, 8 * GB, 4 * GB);
+        cfg = MemoryLimiter.getConfiguration(dataFile("config-default.xml"), 18432 * MB - 1);
+        testConfig(cfg, 8 * GB, 4 * GB);
+        cfg = MemoryLimiter.getConfiguration(dataFile("config-default.xml"), 14336 * MB - 1);
+        testConfig(cfg, 6 * GB, 3 * GB);
+        cfg = MemoryLimiter.getConfiguration(dataFile("config-default.xml"), 10240 * MB - 1);
+        assertThat(cfg).isNull();
         cfg = MemoryLimiter.getConfiguration(dataFile("config-default.xml"), 8 * GB);
+        assertThat(cfg).isNull();
+        cfg = MemoryLimiter.getConfiguration(dataFile("config-default.xml"), 18432 * MB);
+        assertThat(cfg).isNull();
+        cfg = MemoryLimiter.getConfiguration(dataFile("config-default.xml"), 20 * GB);
         assertThat(cfg).isNull();
 
         // Parse an invalid XML file.  There must be an error.
@@ -1278,6 +1288,13 @@ public class MemoryLimiterTest {
         } catch (IllegalArgumentException e) {
             // Success.
         }
+
+        // Test public/VisibleForTesting overloads and configFile resolution.
+        String configFile = new MemoryLimiter.Injector(null, null).configFile();
+        assertThat(configFile).isNotEmpty();
+        MemoryLimiter.isMemoryLimiterSupported();
+        MemoryLimiter.getConfiguration();
+        MemoryLimiter.getConfiguration(10 * GB);
     }
 
     /**

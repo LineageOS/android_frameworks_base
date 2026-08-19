@@ -9,11 +9,13 @@ package com.android.server.am.memorylimiter.config {
 
   public class LimitSet {
     ctor public LimitSet();
+    method public java.math.BigInteger getMaximumAllowedMemTotal();
     method public java.math.BigInteger getMemNotVisible();
     method public java.math.BigInteger getMemVisible();
     method public java.math.BigInteger getMinimumRequiredMemTotal();
     method public java.math.BigInteger getSwapNotVisible();
     method public java.math.BigInteger getSwapVisible();
+    method public void setMaximumAllowedMemTotal(java.math.BigInteger);
     method public void setMemNotVisible(java.math.BigInteger);
     method public void setMemVisible(java.math.BigInteger);
     method public void setMinimumRequiredMemTotal(java.math.BigInteger);
