@@ -38,6 +38,7 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.SystemClock;
+import android.platform.test.annotations.EnableFlags;
 import android.provider.DeviceConfig;
 import android.view.Gravity;
 import android.view.InputDevice;
@@ -52,6 +53,7 @@ import androidx.test.annotation.UiThreadTest;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
@@ -233,6 +235,30 @@ public class DividerViewTest extends ShellTestCase {
         mDividerView.setup(mSplitLayout, mock(SplitWindowManager.class),
                 mock(SurfaceControlViewHost.class), new InsetsState(), mDesktopState);
         assertEquals(Gravity.CENTER, lp.gravity);
+    }
+
+    /** Regression test for bug 544611320. */
+    @Test
+    @UiThreadTest
+    @EnableFlags(Flags.FLAG_FIX_SPLIT_SCREEN_DIVIDER_VISIBILITY_STATE_COMPUTATION)
+    public void testSetInteractive_multipleReasons_requiresAllToEnable() {
+        mDividerView.setInteractive(
+                false, false, DividerViewInteractivityHelper.REASON_IME_SHOWING, "test");
+        mDividerView.setInteractive(
+                false, false, DividerViewInteractivityHelper.REASON_SPLIT_LAYOUT_RESIZE, "test");
+        assertFalse(mDividerView.isInteractive());
+
+        mDividerView.setInteractive(
+                true, false, DividerViewInteractivityHelper.REASON_IME_SHOWING, "test");
+        assertFalse(
+                "Divider should remain disabled due to SPLIT_LAYOUT_RESIZE",
+                mDividerView.isInteractive());
+
+        mDividerView.setInteractive(
+                true, false, DividerViewInteractivityHelper.REASON_SPLIT_LAYOUT_RESIZE, "test");
+        assertTrue(
+                "Divider should become interactive after all reasons are cleared",
+                mDividerView.isInteractive());
     }
 
     private static MotionEvent getMotionEvent(long eventTime, int action, float x, float y) {
