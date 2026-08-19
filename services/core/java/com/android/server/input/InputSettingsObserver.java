@@ -312,7 +312,7 @@ class InputSettingsObserver extends ContentObserver {
 
     private void updateMaximumObscuringOpacityForTouch() {
         final float opacity = InputSettings.getMaximumObscuringOpacityForTouch(mContext);
-        if (opacity < 0 || opacity > 1) {
+        if (Float.isNaN(opacity) || opacity < 0 || opacity > 1) {
             Log.e(TAG, "Invalid maximum obscuring opacity " + opacity
                     + ", it should be >= 0 and <= 1, rejecting update.");
             return;
