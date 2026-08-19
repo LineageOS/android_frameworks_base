@@ -567,6 +567,35 @@ class WindowDecoration2Tests : ShellTestCase() {
             }
         }
 
+    @Test
+    fun relayout_invisibleTask_calculatesLastValidDragAreaBeforeReleasingViews() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask().apply { isVisible = true }
+            TestWindowDecoration(taskInfo).use {
+                it.relayout(
+                    taskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    hasGlobalFocus = true,
+                    displayExclusionRegion = Region.obtain(),
+                )
+                val controller = it.captionController as TestCaptionController
+                val expectedDragArea = Rect(0, 0, 100, 100)
+                controller.validDragArea = expectedDragArea
+
+                val invisibleTaskInfo = createFreeformTask().apply { isVisible = false }
+                it.relayout(
+                    taskInfo = invisibleTaskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    hasGlobalFocus = true,
+                    displayExclusionRegion = Region.obtain(),
+                )
+
+                assertThat(controller.closed).isTrue()
+                assertThat(it.captionController).isNull()
+                assertThat(it.getValidDragArea()).isEqualTo(expectedDragArea)
+            }
+        }
+
     private inner class TestWindowDecoration(taskInfo: RunningTaskInfo) :
         WindowDecoration2<WindowDecorLinearLayout>(
             taskInfo,

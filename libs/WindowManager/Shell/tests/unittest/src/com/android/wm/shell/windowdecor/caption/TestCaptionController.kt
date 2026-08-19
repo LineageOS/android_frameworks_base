@@ -17,6 +17,7 @@
 package com.android.wm.shell.windowdecor.caption
 
 import android.app.ActivityManager
+import android.graphics.Rect
 import android.view.SurfaceControl
 import android.view.View
 import android.window.WindowContainerTransaction
@@ -61,6 +62,11 @@ class TestCaptionController(
     var updateViewHolderParamAnimatingTaskResizeOrReposition: Boolean = false
     var onAnimatingTaskRepositioningOrResizeCalled = false
     var shouldExcludeCaptionFromTaskSnapshotValue = true
+    var validDragArea: Rect? = null
+
+    override fun calculateValidDragArea(displayId: Int): Rect? {
+        return validDragArea
+    }
 
     override fun shouldExcludeCaptionFromTaskSnapshot(): Boolean {
         return shouldExcludeCaptionFromTaskSnapshotValue
