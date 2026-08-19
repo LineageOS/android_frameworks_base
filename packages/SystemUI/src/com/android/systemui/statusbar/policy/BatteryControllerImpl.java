@@ -103,6 +103,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     private boolean mCharged;
     protected boolean mPowerSave;
     private boolean mAodPowerSave;
+    private boolean mForceNightModePowerSave;
     private boolean mWirelessCharging;
     private boolean mIsBatteryDefender = false;
     private boolean mIsIncompatibleCharging = false;
@@ -202,6 +203,10 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
         ipw.println(mIsIncompatibleCharging);
         ipw.print("mPowerSave=");
         ipw.println(mPowerSave);
+        ipw.print("mAodPowerSave=");
+        ipw.println(mAodPowerSave);
+        ipw.print("mForceNightModePowerSave=");
+        ipw.println(mForceNightModePowerSave);
         ipw.print("mStateUnknown=");
         ipw.println(mStateUnknown);
         ipw.println("Callbacks:------------------");
@@ -379,6 +384,11 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     }
 
     @Override
+    public boolean isForceNightModePowerSave() {
+        return mForceNightModePowerSave;
+    }
+
+    @Override
     public boolean isWirelessCharging() {
         return mWirelessCharging;
     }
@@ -504,12 +514,24 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     }
 
     private void setPowerSave(boolean powerSave) {
-        if (powerSave == mPowerSave) return;
-        mPowerSave = powerSave;
+        // Power saving setting for policies (i.e. AOD and force night mode) might be different
+        // from PowerManager power saving mode.
+        PowerSaveState aodState = mPowerManager.getPowerSaveState(PowerManager.ServiceType.AOD);
+        boolean aodPowerSave = aodState.batterySaverEnabled;
 
-        // AOD power saving setting might be different from PowerManager power saving mode.
-        PowerSaveState state = mPowerManager.getPowerSaveState(PowerManager.ServiceType.AOD);
-        mAodPowerSave = state.batterySaverEnabled;
+        PowerSaveState nightModeState =
+                mPowerManager.getPowerSaveState(PowerManager.ServiceType.NIGHT_MODE);
+        boolean forceNightModePowerSave = nightModeState.batterySaverEnabled;
+
+        if (powerSave == mPowerSave
+                && aodPowerSave == mAodPowerSave
+                && forceNightModePowerSave == mForceNightModePowerSave) {
+            return;
+        }
+
+        mPowerSave = powerSave;
+        mAodPowerSave = aodPowerSave;
+        mForceNightModePowerSave = forceNightModePowerSave;
 
         firePowerSaveChanged();
     }
