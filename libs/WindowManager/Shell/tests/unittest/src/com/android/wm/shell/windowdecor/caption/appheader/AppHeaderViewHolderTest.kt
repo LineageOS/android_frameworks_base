@@ -358,6 +358,25 @@ class AppHeaderViewHolderTest : ShellTestCase() {
         verify(mockWindowDecorationActions).onToSplitScreen(task.taskId)
     }
 
+    @Test
+    fun testSetAppName_setsTextViewAndA11yContentDescriptions() {
+        // Setup initial task binding
+        bindData()
+
+        val appName = "Test App Name"
+        appHeaderViewHolder.setAppName(appName)
+
+        // Verifies the app title text and TalkBack accessibility content descriptions are set
+        // properly
+        verify(mockAppTextView).text = appName
+        verify(mockOpenMenuButton).contentDescription =
+            mContext.getString(R.string.desktop_mode_header_chip_text, appName)
+        verify(mockCloseWindowButton).contentDescription =
+            mContext.getString(R.string.close_button_text, appName)
+        verify(mockMinimizeWindowButton).contentDescription =
+            mContext.getString(R.string.minimize_button_text, appName)
+    }
+
     private fun bindData(
         taskInfo: ActivityManager.RunningTaskInfo = task,
         isTaskMaximized: Boolean = false,

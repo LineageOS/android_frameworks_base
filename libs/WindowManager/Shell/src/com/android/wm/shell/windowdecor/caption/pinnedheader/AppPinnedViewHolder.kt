@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.windowdecor.caption.pinnedheader
 
+import android.annotation.SuppressLint
 import android.app.ActivityManager.RunningTaskInfo
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -45,6 +46,7 @@ import com.android.wm.shell.windowdecor.extension.throttleFirstClicks
  * ViewHolder for the Pinned Controller, used for exclusive floating windows. Handles mostly theming
  * and listener plumbing.
  */
+@SuppressLint("ClickableViewAccessibility")
 class AppPinnedViewHolder(
     override val rootView: View,
     private val windowDecorationActions: WindowDecorationActions,
@@ -70,13 +72,12 @@ class AppPinnedViewHolder(
     init {
         if (Flags.useGestureInterceptorForPinnedWindows()) {
             captionView.setGestureInterceptor(gestureInterceptor)
-            val onTouch =
-                View.OnTouchListener { _, event ->
-                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                        windowDecorationActions.onCaptionViewReceivedInteraction(taskInfo)
-                    }
-                    return@OnTouchListener false
+            val onTouch = View.OnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                    windowDecorationActions.onCaptionViewReceivedInteraction(taskInfo)
                 }
+                return@OnTouchListener false
+            }
             settingsButton.setOnTouchListener(onTouch)
             closeButton.setOnTouchListener(onTouch)
         } else {
@@ -159,7 +160,7 @@ class AppPinnedViewHolder(
         }
     }
 
-    fun setAppName(name: CharSequence) {
+    override fun setAppName(name: CharSequence) {
         closeButton.contentDescription =
             rootView.context.getString(R.string.close_button_text, name)
     }
