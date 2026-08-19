@@ -874,7 +874,7 @@ public class ClipData implements Parcelable {
         mItems = new ArrayList<>();
         mItems.add(item);
         mClipDescription.setIsStyledText(isStyledText());
-        mClipDescription.setContainsContentUri(containsContentUri());
+        mClipDescription.setHasContentUri(hasContentUri());
     }
 
     /**
@@ -892,7 +892,7 @@ public class ClipData implements Parcelable {
         mItems = new ArrayList<>();
         mItems.add(item);
         mClipDescription.setIsStyledText(isStyledText());
-        mClipDescription.setContainsContentUri(containsContentUri());
+        mClipDescription.setHasContentUri(hasContentUri());
     }
 
     /**
@@ -1100,7 +1100,7 @@ public class ClipData implements Parcelable {
         if (mItems.size() == 1) {
             mClipDescription.setIsStyledText(isStyledText());
         }
-        mClipDescription.setContainsContentUri(containsContentUri());
+        mClipDescription.setHasContentUri(hasContentUri());
     }
 
     /**
@@ -1258,7 +1258,7 @@ public class ClipData implements Parcelable {
         return false;
     }
 
-    private boolean containsContentUri() {
+    private boolean hasContentUri() {
         for (int i = 0; i < mItems.size(); ++i) {
             final Uri uri = mItems.get(i).getUri();
             if (uri != null && SCHEME_CONTENT.equals(uri.getScheme())) {
