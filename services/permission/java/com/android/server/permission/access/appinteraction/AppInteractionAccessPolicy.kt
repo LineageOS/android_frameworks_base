@@ -18,17 +18,14 @@
 
 package com.android.server.permission.access.appinteraction
 
+import android.app.AppInteractionManager.ACCESS_FLAG_COMPAT_GRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_ALL
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
 import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
 import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_GRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_PREGRANTED
-import android.app.AppInteractionManager.ACCESS_FLAG_UNREQUESTABLE
 import android.app.AppInteractionManager.ACCESS_FLAG_UPGRADE_GRANTED
 import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
-import android.app.AppInteractionManagerInternal.ACCESS_ALLOWED
-import android.app.AppInteractionManagerInternal.ACCESS_DENIED
-import android.app.AppInteractionManagerInternal.ACCESS_REQUESTABLE
 import android.os.UserHandle
 import android.util.Slog
 import com.android.modules.utils.BinaryXmlPullParser
@@ -50,24 +47,6 @@ class AppInteractionAccessPolicy : Policy() {
     private val persistence = AppInteractionAccessPersistence()
 
     @Volatile var listener: OnAppInteractionAccessFlagsChangedListener? = null
-
-    fun GetStateScope.checkAccess(interactorAppId: Int, targetAppId: Int, userId: Int): Int {
-        if (
-            !hasInstalledPackage(interactorAppId, userId) ||
-                !hasInstalledPackage(targetAppId, userId)
-        ) {
-            return ACCESS_DENIED
-        }
-
-        val flags = getAccessFlags(interactorAppId, userId, targetAppId, userId)
-        return if (isAccessGranted(flags)) {
-            ACCESS_ALLOWED
-        } else if (flags.hasBits(ACCESS_FLAG_UNREQUESTABLE)) {
-            ACCESS_DENIED
-        } else {
-            ACCESS_REQUESTABLE
-        }
-    }
 
     fun GetStateScope.getAccessFlags(
         interactorAppId: Int,
@@ -327,7 +306,9 @@ class AppInteractionAccessPolicy : Policy() {
             if (flags.hasAnyBit(ACCESS_FLAG_MASK_USER)) {
                 return flags.hasBits(ACCESS_FLAG_USER_GRANTED)
             }
-            return flags.hasAnyBit(ACCESS_FLAG_PREGRANTED or ACCESS_FLAG_UPGRADE_GRANTED)
+            return flags.hasAnyBit(
+                ACCESS_FLAG_COMPAT_GRANTED or ACCESS_FLAG_PREGRANTED or ACCESS_FLAG_UPGRADE_GRANTED
+            )
         }
     }
 }
