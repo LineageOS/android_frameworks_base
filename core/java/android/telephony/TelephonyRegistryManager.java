@@ -141,9 +141,29 @@ public class TelephonyRegistryManager {
         }
     }
 
-    private static boolean isValidRegistry(@Nullable ITelephonyRegistry registry) {
-        return registry != null
+    /**
+     * Checks whether the {@link ITelephonyRegistry} service is valid and alive.
+     *
+     * <p>Under the {@link Flags#FLAG_FIX_REGISTRY_SERVICE_NULL_CRASH} feature flag, this helper
+     * verifies if the provided {@code registry} reference is non-null and associated with a
+     * live binder. If invalid and a {@code tag} is provided, an error is logged.
+     *
+     * @param registry The {@link ITelephonyRegistry} instance to validate.
+     * @param tag Optional calling method name used for error logging if invalid.
+     * @return {@code true} if valid; {@code false} otherwise.
+     */
+    private static boolean isValidRegistry(
+            @Nullable ITelephonyRegistry registry, @Nullable String tag) {
+        boolean isValid = registry != null
                 && (registry.asBinder() == null || registry.asBinder().isBinderAlive());
+        if (Flags.fixRegistryServiceNullCrash() && !isValid && tag != null) {
+            Log.e(TAG, tag + ": registry is null or invalid");
+        }
+        return isValid;
+    }
+
+    private static boolean isValidRegistry(@Nullable ITelephonyRegistry registry) {
+        return isValidRegistry(registry, null);
     }
 
     private static ITelephonyRegistry getRegistry() {
@@ -209,21 +229,24 @@ public class TelephonyRegistryManager {
                 }
             }
         };
-        mSubscriptionChangedListenerMap.put(listener, callback);
 
         ITelephonyRegistry registry = getRegistry();
-        if (Flags.fixRegistryServiceNullCrash()) {
-            if (registry == null) {
-                Log.e(TAG, "addOnSubscriptionsChangedListener: sRegistry is null");
-                mSubscriptionChangedListenerMap.remove(listener);
-                executor.execute(() -> listener.onAddListenerFailed());
-                return;
-            }
+        if (Flags.fixRegistryServiceNullCrash()
+                && !isValidRegistry(registry, "addOnSubscriptionsChangedListener")) {
+            executor.execute(() -> listener.onAddListenerFailed());
+            return;
+        }
+
+        if (!Flags.fixRegistryServiceNullCrash()) {
+            mSubscriptionChangedListenerMap.put(listener, callback);
         }
 
         try {
             registry.addOnSubscriptionsChangedListener(mContext.getOpPackageName(),
                     mContext.getAttributionTag(), callback);
+            if (Flags.fixRegistryServiceNullCrash()) {
+                mSubscriptionChangedListenerMap.put(listener, callback);
+            }
         } catch (RemoteException ex) {
             // system server crash
             throw ex.rethrowFromSystemServer();
@@ -240,22 +263,25 @@ public class TelephonyRegistryManager {
     @Hide
     public void removeOnSubscriptionsChangedListener(
             @NonNull SubscriptionManager.OnSubscriptionsChangedListener listener) {
-        if (mSubscriptionChangedListenerMap.get(listener) == null) {
+        IOnSubscriptionsChangedListener callback =
+                Flags.fixRegistryServiceNullCrash()
+                        ? mSubscriptionChangedListenerMap.remove(listener)
+                        : mSubscriptionChangedListenerMap.get(listener);
+        if (callback == null) {
             return;
         }
 
         ITelephonyRegistry registry = getRegistry();
-        if (Flags.fixRegistryServiceNullCrash()) {
-            if (registry == null) {
-                Log.e(TAG, "removeOnSubscriptionsChangedListener: sRegistry is null");
-                return;
-            }
+        if (Flags.fixRegistryServiceNullCrash()
+                && !isValidRegistry(registry, "removeOnSubscriptionsChangedListener")) {
+            return;
         }
 
         try {
-            registry.removeOnSubscriptionsChangedListener(mContext.getOpPackageName(),
-                    mSubscriptionChangedListenerMap.get(listener));
-            mSubscriptionChangedListenerMap.remove(listener);
+            registry.removeOnSubscriptionsChangedListener(mContext.getOpPackageName(), callback);
+            if (!Flags.fixRegistryServiceNullCrash()) {
+                mSubscriptionChangedListenerMap.remove(listener);
+            }
         } catch (RemoteException ex) {
             // system server crash
             throw ex.rethrowFromSystemServer();
@@ -296,20 +322,24 @@ public class TelephonyRegistryManager {
                 }
             }
         };
-        mOpportunisticSubscriptionChangedListenerMap.put(listener, callback);
 
         ITelephonyRegistry registry = getRegistry();
-        if (Flags.fixRegistryServiceNullCrash()) {
-            if (registry == null) {
-                Log.e(TAG, "addOnOpportunisticSubscriptionsChangedListener: sRegistry is null");
-                mOpportunisticSubscriptionChangedListenerMap.remove(listener);
-                return;
-            }
+        if (Flags.fixRegistryServiceNullCrash()
+                && !isValidRegistry(
+                        registry, "addOnOpportunisticSubscriptionsChangedListener")) {
+            return;
+        }
+
+        if (!Flags.fixRegistryServiceNullCrash()) {
+            mOpportunisticSubscriptionChangedListenerMap.put(listener, callback);
         }
 
         try {
             registry.addOnOpportunisticSubscriptionsChangedListener(mContext.getOpPackageName(),
                     mContext.getAttributionTag(), callback);
+            if (Flags.fixRegistryServiceNullCrash()) {
+                mOpportunisticSubscriptionChangedListenerMap.put(listener, callback);
+            }
         } catch (RemoteException ex) {
             // system server crash
             throw ex.rethrowFromSystemServer();
@@ -327,22 +357,26 @@ public class TelephonyRegistryManager {
     @Hide
     public void removeOnOpportunisticSubscriptionsChangedListener(
             @NonNull SubscriptionManager.OnOpportunisticSubscriptionsChangedListener listener) {
-        if (mOpportunisticSubscriptionChangedListenerMap.get(listener) == null) {
+        IOnSubscriptionsChangedListener callback =
+                Flags.fixRegistryServiceNullCrash()
+                        ? mOpportunisticSubscriptionChangedListenerMap.remove(listener)
+                        : mOpportunisticSubscriptionChangedListenerMap.get(listener);
+        if (callback == null) {
             return;
         }
 
         ITelephonyRegistry registry = getRegistry();
-        if (Flags.fixRegistryServiceNullCrash()) {
-            if (registry == null) {
-                Log.e(TAG, "removeOnOpportunisticSubscriptionsChangedListener: sRegistry is null");
-                return;
-            }
+        if (Flags.fixRegistryServiceNullCrash()
+                && !isValidRegistry(
+                        registry, "removeOnOpportunisticSubscriptionsChangedListener")) {
+            return;
         }
 
         try {
-            registry.removeOnSubscriptionsChangedListener(mContext.getOpPackageName(),
-                    mOpportunisticSubscriptionChangedListenerMap.get(listener));
-            mOpportunisticSubscriptionChangedListenerMap.remove(listener);
+            registry.removeOnSubscriptionsChangedListener(mContext.getOpPackageName(), callback);
+            if (!Flags.fixRegistryServiceNullCrash()) {
+                mOpportunisticSubscriptionChangedListenerMap.remove(listener);
+            }
         } catch (RemoteException ex) {
             // system server crash
             throw ex.rethrowFromSystemServer();
@@ -388,11 +422,9 @@ public class TelephonyRegistryManager {
             }
 
             ITelephonyRegistry registry = getRegistry();
-            if (Flags.fixRegistryServiceNullCrash()) {
-                if (registry == null) {
-                    Log.e(TAG, "listenFromListener: sRegistry is null");
-                    return;
-                }
+            if (Flags.fixRegistryServiceNullCrash()
+                    && !isValidRegistry(registry, "listenFromListener")) {
+                return;
             }
 
             registry.listenWithEventList(renounceFineLocationAccess, renounceCoarseLocationAccess,
@@ -416,8 +448,13 @@ public class TelephonyRegistryManager {
             @NonNull String pkg, @NonNull String featureId,
             @NonNull TelephonyCallback telephonyCallback, @NonNull int[] events,
             boolean notifyNow) {
+        ITelephonyRegistry registry = getRegistry();
+        if (Flags.fixRegistryServiceNullCrash()
+                && !isValidRegistry(registry, "listenFromCallback")) {
+            return;
+        }
         try {
-            sRegistry.listenWithEventList(renounceFineLocationAccess, renounceCoarseLocationAccess,
+            registry.listenWithEventList(renounceFineLocationAccess, renounceCoarseLocationAccess,
                     subId, pkg, featureId, telephonyCallback.callback, events, notifyNow);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
@@ -1837,8 +1874,15 @@ public class TelephonyRegistryManager {
             }
             SatelliteStateChangeListenerWrapper wrapper =
                     new SatelliteStateChangeListenerWrapper(executor, listener);
+
+            ITelephonyRegistry registry = getRegistry();
+            if (Flags.fixRegistryServiceNullCrash()
+                    && !isValidRegistry(registry, "addSatelliteStateChangeListener")) {
+                return;
+            }
+
             try {
-                sRegistry.addSatelliteStateChangeListener(
+                registry.addSatelliteStateChangeListener(
                         wrapper,
                         mContext.getOpPackageName(),
                         mContext.getAttributionTag());
@@ -1856,20 +1900,33 @@ public class TelephonyRegistryManager {
      * @param listener The listener previously registered with addSatelliteStateChangeListener.
      */
     @Hide
-    public void removeSatelliteStateChangeListener(@NonNull SatelliteStateChangeListener listener) {
+    public void removeSatelliteStateChangeListener(
+            @NonNull SatelliteStateChangeListener listener) {
         if (listener == null) {
             throw new IllegalArgumentException("listener must be non-null");
         }
 
         synchronized (sSatelliteStateChangeListeners) {
             WeakReference<SatelliteStateChangeListenerWrapper> ref =
-                    sSatelliteStateChangeListeners.get(listener);
+                    Flags.fixRegistryServiceNullCrash()
+                            ? sSatelliteStateChangeListeners.remove(listener)
+                            : sSatelliteStateChangeListeners.get(listener);
             if (ref == null) return;
             SatelliteStateChangeListenerWrapper wrapper = ref.get();
             if (wrapper == null) return;
+
+            ITelephonyRegistry registry = getRegistry();
+            if (Flags.fixRegistryServiceNullCrash()
+                    && !isValidRegistry(registry, "removeSatelliteStateChangeListener")) {
+                return;
+            }
+
             try {
-                sRegistry.removeSatelliteStateChangeListener(wrapper, mContext.getOpPackageName());
-                sSatelliteStateChangeListeners.remove(listener);
+                registry.removeSatelliteStateChangeListener(
+                        wrapper, mContext.getOpPackageName());
+                if (!Flags.fixRegistryServiceNullCrash()) {
+                    sSatelliteStateChangeListeners.remove(listener);
+                }
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
@@ -1936,9 +1993,8 @@ public class TelephonyRegistryManager {
                             executeSafely(
                                     mExecutor,
                                     mCallback::get,
-                                    cpc ->
-                                            cpc.onCarrierPrivilegesChanged(
-                                                    privilegedPkgNamesSet, privilegedUidsSet)));
+                                    cpc -> cpc.onCarrierPrivilegesChanged(
+                                            privilegedPkgNamesSet, privilegedUidsSet)));
         }
 
         @Override
@@ -1984,13 +2040,26 @@ public class TelephonyRegistryManager {
             }
             CarrierPrivilegesCallbackWrapper wrapper =
                     new CarrierPrivilegesCallbackWrapper(callback, executor);
-            sCarrierPrivilegeCallbacks.put(callback, new WeakReference<>(wrapper));
+
+            ITelephonyRegistry registry = getRegistry();
+            if (Flags.fixRegistryServiceNullCrash()
+                    && !isValidRegistry(registry, "addCarrierPrivilegesCallback")) {
+                return;
+            }
+
+            if (!Flags.fixRegistryServiceNullCrash()) {
+                sCarrierPrivilegeCallbacks.put(callback, new WeakReference<>(wrapper));
+            }
+
             try {
-                sRegistry.addCarrierPrivilegesCallback(
+                registry.addCarrierPrivilegesCallback(
                         logicalSlotIndex,
                         wrapper,
                         mContext.getOpPackageName(),
                         mContext.getAttributionTag());
+                if (Flags.fixRegistryServiceNullCrash()) {
+                    sCarrierPrivilegeCallbacks.put(callback, new WeakReference<>(wrapper));
+                }
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
@@ -2009,12 +2078,24 @@ public class TelephonyRegistryManager {
         }
         synchronized (sCarrierPrivilegeCallbacks) {
             WeakReference<CarrierPrivilegesCallbackWrapper> ref =
-                    sCarrierPrivilegeCallbacks.remove(callback);
+                    Flags.fixRegistryServiceNullCrash()
+                            ? sCarrierPrivilegeCallbacks.remove(callback)
+                            : sCarrierPrivilegeCallbacks.get(callback);
             if (ref == null) return;
             CarrierPrivilegesCallbackWrapper wrapper = ref.get();
             if (wrapper == null) return;
+
+            ITelephonyRegistry registry = getRegistry();
+            if (Flags.fixRegistryServiceNullCrash()
+                    && !isValidRegistry(registry, "removeCarrierPrivilegesCallback")) {
+                return;
+            }
+
             try {
-                sRegistry.removeCarrierPrivilegesCallback(wrapper, mContext.getOpPackageName());
+                registry.removeCarrierPrivilegesCallback(wrapper, mContext.getOpPackageName());
+                if (!Flags.fixRegistryServiceNullCrash()) {
+                    sCarrierPrivilegeCallbacks.remove(callback);
+                }
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
@@ -2097,10 +2178,22 @@ public class TelephonyRegistryManager {
             }
         };
 
-        try {
-            sRegistry.addCarrierConfigChangeListener(callback,
-                    mContext.getOpPackageName(), mContext.getAttributionTag());
+        ITelephonyRegistry registry = getRegistry();
+        if (Flags.fixRegistryServiceNullCrash()
+                && !isValidRegistry(registry, "addCarrierConfigChangedListener")) {
+            return;
+        }
+
+        if (!Flags.fixRegistryServiceNullCrash()) {
             mCarrierConfigChangeListenerMap.put(listener, callback);
+        }
+
+        try {
+            registry.addCarrierConfigChangeListener(callback,
+                    mContext.getOpPackageName(), mContext.getAttributionTag());
+            if (Flags.fixRegistryServiceNullCrash()) {
+                mCarrierConfigChangeListenerMap.put(listener, callback);
+            }
         } catch (RemoteException re) {
             // system server crashes
             throw re.rethrowFromSystemServer();
@@ -2116,17 +2209,28 @@ public class TelephonyRegistryManager {
     public void removeCarrierConfigChangedListener(
             @NonNull CarrierConfigManager.CarrierConfigChangeListener listener) {
         Objects.requireNonNull(listener, "Listener should be non-null.");
-        if (mCarrierConfigChangeListenerMap.get(listener) == null) {
+        ICarrierConfigChangeListener callback =
+                Flags.fixRegistryServiceNullCrash()
+                        ? mCarrierConfigChangeListenerMap.remove(listener)
+                        : mCarrierConfigChangeListenerMap.get(listener);
+        if (callback == null) {
             Log.e(TAG, "removeCarrierConfigChangedListener: listener was not present");
             return;
         }
 
+        ITelephonyRegistry registry = getRegistry();
+        if (Flags.fixRegistryServiceNullCrash()
+                && !isValidRegistry(registry, "removeCarrierConfigChangedListener")) {
+            return;
+        }
+
         try {
-            sRegistry.removeCarrierConfigChangeListener(
-                    mCarrierConfigChangeListenerMap.get(listener), mContext.getOpPackageName());
-            mCarrierConfigChangeListenerMap.remove(listener);
+            registry.removeCarrierConfigChangeListener(callback, mContext.getOpPackageName());
+            if (!Flags.fixRegistryServiceNullCrash()) {
+                mCarrierConfigChangeListenerMap.remove(listener);
+            }
         } catch (RemoteException re) {
-            // System sever crashes
+            // system server crashes
             throw re.rethrowFromSystemServer();
         }
     }
