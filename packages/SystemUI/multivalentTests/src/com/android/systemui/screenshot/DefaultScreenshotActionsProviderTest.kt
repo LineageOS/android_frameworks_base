@@ -25,6 +25,7 @@ import android.os.Process
 import android.os.UserHandle
 import android.provider.DocumentsContract
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.internal.logging.InstanceId
 import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.data.repository.display
@@ -65,8 +66,10 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
     private val actionExecutor = mock<ActionExecutor>()
     private val actionsCallback = mock<ScreenshotActionsController.ActionsCallback>()
     private val viewProxy = mock<ScreenshotShelfViewProxy>()
+    private val sessionId = InstanceId.fakeInstanceId(19)
 
-    private val request = ScreenshotData.forTesting(userHandle = UserHandle.OWNER)
+    private val request =
+        ScreenshotData.forTesting(userHandle = UserHandle.OWNER, sessionId = sessionId)
     private val validResult =
         ScreenshotSavedResult(Uri.parse("test://uri"), Process.myUserHandle(), 0)
 
@@ -102,6 +105,37 @@ class DefaultScreenshotActionsProviderTest : SysuiTestCase() {
             actionButtonCaptor.allValues.forEach { it.onClick.invoke() }
 
             verifyNoMoreInteractions(actionExecutor)
+        }
+    }
+
+    @Test
+    fun actionLog_includesSessionId() {
+        kosmos.runTest {
+            actionsProvider = createActionsProvider()
+
+            actionsProvider.setCompletedScreenshot(validResult)
+
+            val actionButtonCaptor = argumentCaptor<ActionButton>()
+            verify(actionsCallback, times(2)).provideActionButton(actionButtonCaptor.capture())
+            actionButtonCaptor.firstValue.onClick.invoke()
+
+            assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(sessionId)
+        }
+    }
+
+    @Test
+    fun previewActionLog_includesSessionId() {
+        kosmos.runTest {
+            actionsProvider = createActionsProvider()
+
+            val previewActionCaptor = argumentCaptor<PreviewAction>()
+            verify(actionsCallback).providePreviewAction(previewActionCaptor.capture())
+            actionsProvider.setCompletedScreenshot(validResult)
+            previewActionCaptor.firstValue.onClick.invoke()
+
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(ScreenshotEvent.SCREENSHOT_PREVIEW_TAPPED.id)
+            assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(sessionId)
         }
     }
 

@@ -26,6 +26,7 @@ import android.os.UserManager
 import android.view.WindowManager.ScreenshotSource.SCREENSHOT_KEY_OTHER
 import android.view.WindowManager.TAKE_SCREENSHOT_FULLSCREEN
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.internal.logging.InstanceId
 import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.util.ScreenshotRequest
 import com.android.systemui.SysuiTestCase
@@ -68,8 +69,9 @@ class TakeScreenshotServiceTest : SysuiTestCase() {
         }
 
     private val notificationsController = mock<ScreenshotNotificationsController>()
-    private val notificationsControllerFactory =
-        ScreenshotNotificationsController.Factory { notificationsController }
+    private val notificationsControllerFactory = ScreenshotNotificationsController.Factory {
+        notificationsController
+    }
 
     private val executor = FakeScreenshotExecutor()
     private val callback = FakeRequestCallback()
@@ -98,13 +100,14 @@ class TakeScreenshotServiceTest : SysuiTestCase() {
             ScreenshotRequest.Builder(TAKE_SCREENSHOT_FULLSCREEN, SCREENSHOT_KEY_OTHER)
                 .setTopComponent(topComponent)
                 .build()
+        val instanceId = InstanceId.fakeInstanceId(17)
 
-        service.handleRequest(request, { /* onSaved */}, callback)
+        service.handleRequest(request, { /* onSaved */ }, callback)
         assertWithMessage("request received by executor").that(executor.requestReceived).isNotNull()
 
         assertWithMessage("request received by executor")
-            .that(ScreenshotData.fromRequest(executor.requestReceived!!))
-            .isEqualTo(ScreenshotData.fromRequest(request))
+            .that(ScreenshotData.fromRequest(executor.requestReceived!!, sessionId = instanceId))
+            .isEqualTo(ScreenshotData.fromRequest(request, sessionId = instanceId))
     }
 
     @Test
@@ -117,7 +120,7 @@ class TakeScreenshotServiceTest : SysuiTestCase() {
                 .setTopComponent(topComponent)
                 .build()
 
-        service.handleRequest(request, { /* onSaved */}, callback)
+        service.handleRequest(request, { /* onSaved */ }, callback)
 
         verify(notificationsController, times(1)).notifyScreenshotError(anyInt())
 
@@ -151,7 +154,7 @@ class TakeScreenshotServiceTest : SysuiTestCase() {
         whenever(
                 devicePolicyManager.getScreenCaptureDisabled(
                     /* admin= */ isNull(),
-                    eq(UserHandle.USER_ALL)
+                    eq(UserHandle.USER_ALL),
                 )
             )
             .doReturn(true)
@@ -161,7 +164,7 @@ class TakeScreenshotServiceTest : SysuiTestCase() {
                 .setTopComponent(topComponent)
                 .build()
 
-        service.handleRequest(request, { /* onSaved */}, callback)
+        service.handleRequest(request, { /* onSaved */ }, callback)
         assertThat(callback.errorReported).isTrue()
         assertWithMessage("Expected two UiEvents").that(eventLogger.numLogs()).isEqualTo(2)
 
@@ -169,23 +172,23 @@ class TakeScreenshotServiceTest : SysuiTestCase() {
         assertEquals(
             "Expected SCREENSHOT_REQUESTED_* UiEvent",
             SCREENSHOT_REQUESTED_KEY_OTHER.id,
-            requestEvent.eventId
+            requestEvent.eventId,
         )
         assertEquals(
             "Expected supplied package name",
             topComponent.packageName,
-            requestEvent.packageName
+            requestEvent.packageName,
         )
         val failureEvent = eventLogger.get(1)
         assertEquals(
             "Expected SCREENSHOT_CAPTURE_FAILED UiEvent",
             SCREENSHOT_CAPTURE_FAILED.id,
-            failureEvent.eventId
+            failureEvent.eventId,
         )
         assertEquals(
             "Expected supplied package name",
             topComponent.packageName,
-            failureEvent.packageName
+            failureEvent.packageName,
         )
     }
 
@@ -194,11 +197,11 @@ class TakeScreenshotServiceTest : SysuiTestCase() {
             TakeScreenshotService(
                 userManager,
                 devicePolicyManager,
-                eventLogger,
+                ScreenshotLogger(eventLogger),
                 notificationsControllerFactory,
                 mContext,
                 Runnable::run,
-                executor
+                executor,
             )
 
         service.attach(
@@ -207,7 +210,7 @@ class TakeScreenshotServiceTest : SysuiTestCase() {
             /* className = */ null,
             /* token = */ null,
             mock<Application>(),
-            /* activityManager = */ null
+            /* activityManager = */ null,
         )
         return service
     }
@@ -216,6 +219,7 @@ class TakeScreenshotServiceTest : SysuiTestCase() {
 internal class FakeRequestCallback : RequestCallback {
     var errorReported = false
     var finished = false
+
     override fun reportError() {
         errorReported = true
     }
@@ -229,7 +233,9 @@ internal class FakeScreenshotExecutor : TakeScreenshotExecutor {
     var requestReceived: ScreenshotRequest? = null
     var windowsPresent = true
     var destroyed = false
+
     override fun onCloseSystemDialogsReceived() {}
+
     override suspend fun executeScreenshots(
         screenshotRequest: ScreenshotRequest,
         onSaved: (Uri?) -> Unit,

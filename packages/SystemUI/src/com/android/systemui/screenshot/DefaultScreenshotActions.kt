@@ -23,7 +23,6 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
 import androidx.appcompat.content.res.AppCompatResources
-import com.android.internal.logging.UiEventLogger
 import com.android.systemui.display.data.repository.DisplayRepository
 import com.android.systemui.log.DebugLogger.debugLog
 import com.android.systemui.res.R
@@ -48,7 +47,7 @@ class DefaultScreenshotActions
 constructor(
     private val context: Context,
     private val packageManager: PackageManager,
-    private val uiEventLogger: UiEventLogger,
+    private val screenshotLogger: ScreenshotLogger,
     private val actionIntentCreator: ActionIntentCreator,
     private val confirmDeletionDialogsFactory: ConfirmDeletionDialogsFactory,
     private val postRecordSnackbarDialogs: PostRecordSnackbarDialogs,
@@ -81,7 +80,7 @@ constructor(
     fun previewAction() =
         PreviewAction(previewDescription) {
             debugLog(LogConfig.DEBUG_ACTIONS) { "Preview tapped" }
-            uiEventLogger.log(SCREENSHOT_PREVIEW_TAPPED, 0, request.packageNameString)
+            screenshotLogger.log(SCREENSHOT_PREVIEW_TAPPED, request)
             defer { result ->
                 actionExecutor.startSharedTransition(
                     actionIntentCreator.createEdit(result.uri),
@@ -93,14 +92,14 @@ constructor(
     fun copyButton() =
         ActionButton(copyAppearance) {
             debugLog(LogConfig.DEBUG_ACTIONS) { "Copy tapped" }
-            uiEventLogger.log(SCREENSHOT_COPY_TAPPED, 0, request.packageNameString)
+            screenshotLogger.log(SCREENSHOT_COPY_TAPPED, request)
             defer { result -> actionExecutor.copyScreenshotToClipboard(result.uri) }
         }
 
     fun deleteButton(applicationScope: CoroutineScope) =
         ActionButton(deleteAppearance) {
             debugLog(LogConfig.DEBUG_ACTIONS) { "Delete tapped" }
-            uiEventLogger.log(ScreenshotEvent.SCREENSHOT_DELETE_TAPPED)
+            screenshotLogger.log(ScreenshotEvent.SCREENSHOT_DELETE_TAPPED, request)
             defer { result ->
                 actionExecutor.viewProxy.requestDismissal(null)
                 launchPostScreenshotDeleteFlow(applicationScope, uri = result.uri)
@@ -110,7 +109,7 @@ constructor(
     fun editButton() =
         ActionButton(editAppearance) {
             debugLog(LogConfig.DEBUG_ACTIONS) { "Edit tapped" }
-            uiEventLogger.log(SCREENSHOT_EDIT_TAPPED, 0, request.packageNameString)
+            screenshotLogger.log(SCREENSHOT_EDIT_TAPPED, request)
             defer { result ->
                 actionExecutor.startSharedTransition(
                     actionIntentCreator.createEdit(result.uri),
@@ -122,7 +121,7 @@ constructor(
     fun openButton() =
         ActionButton(openAppearance) {
             debugLog(LogConfig.DEBUG_ACTIONS) { "Open tapped" }
-            uiEventLogger.log(SCREENSHOT_OPEN_TAPPED, 0, request.packageNameString)
+            screenshotLogger.log(SCREENSHOT_OPEN_TAPPED, request)
             defer { result ->
                 val intent = actionIntentCreator.createOpenInFiles(result.uri)
                 if (intent != null) {
@@ -136,7 +135,7 @@ constructor(
     fun shareButton() =
         ActionButton(shareAppearance) {
             debugLog(LogConfig.DEBUG_ACTIONS) { "Share tapped" }
-            uiEventLogger.log(SCREENSHOT_SHARE_TAPPED, 0, request.packageNameString)
+            screenshotLogger.log(SCREENSHOT_SHARE_TAPPED, request)
             defer { result ->
                 val uri = webUri
                 val shareIntent =

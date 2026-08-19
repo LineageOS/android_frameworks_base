@@ -34,7 +34,7 @@ val Kosmos.defaultScreenshotActionsFactory by Kosmos.Fixture {
             return DefaultScreenshotActions(
                 context = applicationContext,
                 packageManager = packageManager,
-                uiEventLogger = uiEventLogger,
+                screenshotLogger = ScreenshotLogger(uiEventLogger),
                 actionIntentCreator = actionIntentCreator,
                 confirmDeletionDialogsFactory = confirmDeletionDialogsFactory,
                 postRecordSnackbarDialogs = postRecordSnackbarDialogs,

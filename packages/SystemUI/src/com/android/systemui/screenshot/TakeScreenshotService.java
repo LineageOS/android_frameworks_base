@@ -48,7 +48,7 @@ import android.util.Log;
 import android.view.Display;
 import android.widget.Toast;
 
-import com.android.internal.logging.UiEventLogger;
+import com.android.internal.logging.InstanceId;
 import com.android.internal.util.ScreenshotRequest;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.res.R;
@@ -63,7 +63,7 @@ public class TakeScreenshotService extends Service {
 
     private final UserManager mUserManager;
     private final DevicePolicyManager mDevicePolicyManager;
-    private final UiEventLogger mUiEventLogger;
+    private final ScreenshotLogger mScreenshotLogger;
     private final ScreenshotNotificationsController mNotificationsController;
     private final Handler mHandler;
     private final Context mContext;
@@ -100,7 +100,7 @@ public class TakeScreenshotService extends Service {
     public TakeScreenshotService(
             UserManager userManager,
             DevicePolicyManager devicePolicyManager,
-            UiEventLogger uiEventLogger,
+            ScreenshotLogger uiEventLogger,
             ScreenshotNotificationsController.Factory notificationsControllerFactory,
             Context context,
             @Background Executor bgExecutor,
@@ -111,7 +111,7 @@ public class TakeScreenshotService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), this::handleMessage);
         mUserManager = userManager;
         mDevicePolicyManager = devicePolicyManager;
-        mUiEventLogger = uiEventLogger;
+        mScreenshotLogger = uiEventLogger;
         mNotificationsController = notificationsControllerFactory.create(Display.DEFAULT_DISPLAY);
         mContext = context;
         mBgExecutor = bgExecutor;
@@ -224,9 +224,10 @@ public class TakeScreenshotService extends Service {
     private void logFailedRequest(ScreenshotRequest request) {
         ComponentName topComponent = request.getTopComponent();
         String packageName = topComponent == null ? "" : topComponent.getPackageName();
-        mUiEventLogger.log(
-                ScreenshotEvent.getScreenshotSource(request.getSource()), 0, packageName);
-        mUiEventLogger.log(SCREENSHOT_CAPTURE_FAILED, 0, packageName);
+        InstanceId sessionId = mScreenshotLogger.getNewInstanceId();
+        mScreenshotLogger.log(
+                ScreenshotEvent.getScreenshotSource(request.getSource()), packageName, sessionId);
+        mScreenshotLogger.log(SCREENSHOT_CAPTURE_FAILED,  packageName, sessionId);
     }
 
     private static void sendComplete(Messenger target) {
