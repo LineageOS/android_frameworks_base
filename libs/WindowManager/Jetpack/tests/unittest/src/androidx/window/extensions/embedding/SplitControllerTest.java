@@ -68,6 +68,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -304,7 +305,7 @@ public class SplitControllerTest {
 
         verify(mSplitController, never()).dismissPlaceholderIfNecessary(any(), any());
 
-        // Verify if tf is not in the top splitContainer,
+        // Verify non-top splitContainer is still updated when splitAttributes is null.
         final SplitContainer splitContainer = mock(SplitContainer.class);
         doReturn(tf).when(splitContainer).getPrimaryContainer();
         doReturn(tf).when(splitContainer).getSecondaryContainer();
@@ -319,12 +320,16 @@ public class SplitControllerTest {
         final SplitContainer splitContainer2 = mock(SplitContainer.class);
         taskContainer.addSplitContainer(splitContainer2);
 
+        doReturn(false).when(mSplitController)
+                .dismissPlaceholderIfNecessary(mTransaction, splitContainer);
+
         mSplitController.updateContainer(mTransaction, tf);
 
-        verify(mSplitController, never()).dismissPlaceholderIfNecessary(any(), any());
+        verify(mSplitPresenter).updateSplitContainer(splitContainer, mTransaction);
+        clearInvocations(mSplitController, mSplitPresenter);
 
-        // Verify if one or both containers in the top SplitContainer are finished,
-        // dismissPlaceholder() won't be called.
+        // Verify if one or both containers in the SplitContainer are finished,
+        // dismissPlaceholder() and updateSplitContainer() won't be called.
         final ArrayList<SplitContainer> splitContainersToRemove = new ArrayList<>();
         splitContainersToRemove.add(splitContainer2);
         taskContainer.removeSplitContainers(splitContainersToRemove);
@@ -333,6 +338,7 @@ public class SplitControllerTest {
         mSplitController.updateContainer(mTransaction, tf);
 
         verify(mSplitController, never()).dismissPlaceholderIfNecessary(any(), any());
+        verify(mSplitPresenter, never()).updateSplitContainer(any(), any());
 
         // Verify if placeholder should be dismissed, updateSplitContainer() won't be called.
         doReturn(false).when(tf).isFinished();
@@ -343,7 +349,7 @@ public class SplitControllerTest {
 
         verify(mSplitPresenter, never()).updateSplitContainer(any(), any());
 
-        // Verify if the top active split is updated if both of its containers are not finished.
+        // Verify if the active split is updated if both of its containers are not finished.
         doReturn(false).when(mSplitController)
                 .dismissPlaceholderIfNecessary(mTransaction, splitContainer);
 
@@ -1642,6 +1648,87 @@ public class SplitControllerTest {
 
         verify(splitContainer).updateDefaultSplitAttributes(eq(SPLIT_ATTRIBUTES));
         verify(testRecord).apply(eq(false));
+    }
+
+    @Test
+    public void testUpdateSplitContainerIfNeeded_nonTopSplit() {
+        final Activity a2 = createMockActivity();
+        final Activity a3 = createMockActivity();
+        final TaskFragmentContainer tf1 = createTfContainer(mSplitController, mActivity);
+        final TaskFragmentContainer tf2 = createTfContainer(mSplitController, a2);
+        final TaskFragmentContainer tf3 = createTfContainer(mSplitController, a3);
+
+        final TaskContainer taskContainer = mSplitController.getTaskContainer(TASK_ID);
+        final SplitContainer splitContainer1 = mock(SplitContainer.class);
+        doReturn(tf1).when(splitContainer1).getPrimaryContainer();
+        doReturn(tf2).when(splitContainer1).getSecondaryContainer();
+        doReturn(taskContainer).when(splitContainer1).getTaskContainer();
+        final SplitRule splitRule = createSplitRule(mActivity, mActivity);
+        doReturn(splitRule).when(splitContainer1).getSplitRule();
+        doReturn(splitRule.getDefaultSplitAttributes())
+                .when(splitContainer1).getDefaultSplitAttributes();
+        doReturn(SPLIT_ATTRIBUTES).when(splitContainer1).getCurrentSplitAttributes();
+
+        final SplitContainer splitContainer2 = mock(SplitContainer.class);
+        doReturn(tf1).when(splitContainer2).getPrimaryContainer();
+        doReturn(tf3).when(splitContainer2).getSecondaryContainer();
+        doReturn(taskContainer).when(splitContainer2).getTaskContainer();
+        doReturn(splitRule).when(splitContainer2).getSplitRule();
+        doReturn(splitRule.getDefaultSplitAttributes())
+                .when(splitContainer2).getDefaultSplitAttributes();
+        doReturn(SPLIT_ATTRIBUTES).when(splitContainer2).getCurrentSplitAttributes();
+
+        taskContainer.addSplitContainer(splitContainer1);
+        taskContainer.addSplitContainer(splitContainer2);
+
+        doReturn(false).when(mSplitController)
+                .dismissPlaceholderIfNecessary(any(), any());
+
+        // When splitAttributes is not null, non-top split should be skipped.
+        assertFalse(mSplitController.updateSplitContainerIfNeeded(
+                splitContainer1, mTransaction, SPLIT_ATTRIBUTES));
+        verify(mSplitPresenter, never()).updateSplitContainer(eq(splitContainer1), any());
+
+        // When splitAttributes is not null, topmost split should still be updated.
+        assertTrue(mSplitController.updateSplitContainerIfNeeded(
+                splitContainer2, mTransaction, SPLIT_ATTRIBUTES));
+        verify(mSplitPresenter).updateSplitContainer(eq(splitContainer2), eq(mTransaction));
+        clearInvocations(mSplitPresenter);
+
+        // When splitAttributes is null, non-top split should be updated.
+        assertTrue(mSplitController.updateSplitContainerIfNeeded(
+                splitContainer1, mTransaction, null /* splitAttributes */));
+        verify(mSplitPresenter).updateSplitContainer(eq(splitContainer1), eq(mTransaction));
+        clearInvocations(mSplitPresenter);
+
+        // When splitAttributes is null, topmost split should also be updated.
+        assertTrue(mSplitController.updateSplitContainerIfNeeded(
+                splitContainer2, mTransaction, null /* splitAttributes */));
+        verify(mSplitPresenter).updateSplitContainer(eq(splitContainer2), eq(mTransaction));
+    }
+
+    @Test
+    public void testUpdateContainersInTask_bottomToTopOrder() {
+        final Activity a1 = createMockActivity();
+        final Activity a2 = createMockActivity();
+        final Activity a3 = createMockActivity();
+
+        final TaskFragmentContainer tf1 = createTfContainer(mSplitController, a1);
+        final TaskFragmentContainer tf2 = createTfContainer(mSplitController, a2);
+        final TaskFragmentContainer tf3 = createTfContainer(mSplitController, a3);
+        tf1.setInfo(mTransaction, createMockTaskFragmentInfo(tf1, a1));
+        tf2.setInfo(mTransaction, createMockTaskFragmentInfo(tf2, a2));
+        tf3.setInfo(mTransaction, createMockTaskFragmentInfo(tf3, a3));
+
+        final List<TaskFragmentContainer> updatedOrder = new ArrayList<>();
+        doAnswer(invocation -> {
+            updatedOrder.add(invocation.getArgument(1));
+            return null;
+        }).when(mSplitController).updateContainer(any(), any());
+
+        mSplitController.updateContainersInTaskIfVisible(mTransaction, TASK_ID);
+
+        assertEquals(List.of(tf1, tf2, tf3), updatedOrder);
     }
 
     @Test
