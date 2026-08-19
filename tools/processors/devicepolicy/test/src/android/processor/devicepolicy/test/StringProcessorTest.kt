@@ -214,7 +214,7 @@ class StringProcessorTest {
                                 resolutionMechanism = @StringResolutionMechanism(
                                     custom = true
                                 ),
-                                pureWhitespaceAllowed = true
+                                validation = @StringValidation(pureWhitespaceAllowed = true)
                         )
                         public static final PolicyIdentifier<String> POLICY_KEY =
                             new PolicyIdentifier<>("POLICY_KEY");
@@ -237,7 +237,7 @@ class StringProcessorTest {
                                     affectedResource = RESOURCE_DEVICE_WIDE,
                                     $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                             ),
-                            unprintableCharactersAllowed = true,
+                            validation = @StringValidation(unprintableCharactersAllowed = true),
                             resolutionMechanism = @StringResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY_WITH_UNPRINTABLE_CHARACTERS_ALLOWED =
@@ -288,7 +288,7 @@ class StringProcessorTest {
                                     affectedResource = RESOURCE_DEVICE_WIDE,
                                     $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                             ),
-                            maxLength = 10,
+                            validation = @StringValidation(maxLength = 10),
                             resolutionMechanism = @StringResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<String> STRING_POLICY_WITH_MAX_LENGTH =
@@ -339,7 +339,7 @@ class StringProcessorTest {
                                     affectedResource = RESOURCE_DEVICE_WIDE,
                                     $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                             ),
-                            pureWhitespaceAllowed = true,
+                            validation = @StringValidation(pureWhitespaceAllowed = true),
                             resolutionMechanism = @StringResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<String> SIMPLE_STRING_POLICY_WITH_PURE_WHITESPACE_ALLOWED =
