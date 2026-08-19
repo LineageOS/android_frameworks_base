@@ -408,8 +408,7 @@ public class PipBoundsAlgorithm implements PipDisplayLayoutState.DisplayIdListen
         movementBoundsOut.right = Math.max(insetBounds.left, insetBounds.right
                 - stackBounds.width());
         movementBoundsOut.bottom = Math.max(insetBounds.top, insetBounds.bottom
-                - stackBounds.height());
-        movementBoundsOut.bottom -= bottomOffset;
+                - stackBounds.height() - bottomOffset);
     }
 
     /**

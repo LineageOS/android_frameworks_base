@@ -650,6 +650,43 @@ public class PipBoundsAlgorithmTest extends ShellTestCase {
     }
 
     @Test
+    public void getMovementBounds_largeBottomOffset_movementBoundsBottomNeverLessThanTop() {
+        // Prepare stack and inset bounds with an excessive bottom offset exceeding vertical space.
+        final Rect stackBounds = new Rect(0, 0, 300, 200);
+        final Rect insetBounds = new Rect(0, 100, 1000, 800);
+        final Rect movementBoundsOut = new Rect();
+        final int excessiveBottomOffset = 1500;
+
+        mPipBoundsAlgorithm.getMovementBounds(stackBounds, insetBounds, movementBoundsOut,
+                excessiveBottomOffset);
+
+        // Verify movement bounds bottom never drops below top and is clamped to inset bounds top.
+        assertTrue("movementBounds bottom must not be smaller than top",
+                movementBoundsOut.bottom >= movementBoundsOut.top);
+        assertEquals("movementBounds bottom should be clamped to insetBounds top",
+                insetBounds.top, movementBoundsOut.bottom);
+    }
+
+    @Test
+    public void applySnapFraction_largeBottomOffset_boundsNeverOverlapInset() {
+        // Prepare stack and inset bounds with an excessive bottom offset exceeding vertical space.
+        final Rect stackBounds = new Rect(0, 0, 300, 200);
+        final Rect insetBounds = new Rect(0, 100, 1000, 800);
+        final Rect movementBoundsOut = new Rect();
+        final int excessiveBottomOffset = 1500;
+
+        mPipBoundsAlgorithm.getMovementBounds(stackBounds, insetBounds, movementBoundsOut,
+                excessiveBottomOffset);
+        mPipBoundsAlgorithm.getSnapAlgorithm().applySnapFraction(
+                stackBounds, movementBoundsOut, 2.0f);
+
+        // Verify applied snap fraction position does not place top of PiP above safe inset bounds
+        // top.
+        assertTrue("stackBounds top must not be less than insetBounds top",
+                stackBounds.top >= insetBounds.top);
+    }
+
+    @Test
     public void snapToMovementBoundsEdge_freeFloatingPip_notOffscreen_boundsUnchanged() {
         when(mPipDesktopState.isFreeFloatingPipEnabled()).thenReturn(true);
         final Rect bounds = new Rect(400, 200, 600, 480);
