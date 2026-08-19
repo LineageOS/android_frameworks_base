@@ -21,6 +21,7 @@ import android.content.res.Resources
 import android.util.LayoutDirection
 import androidx.constraintlayout.helper.widget.Layer
 import com.android.keyguard.ClockEventController
+import com.android.systemui.Flags
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.SysUISingleton
@@ -226,7 +227,7 @@ constructor(
                 initialValue = false,
             )
 
-    val shouldDateWeatherBeBelowSmallClock: StateFlow<Boolean> =
+    val shouldDateWeatherBeBelowSmallClockLegacy: StateFlow<Boolean> =
         combine(
                 hasCustomWeatherDataDisplay,
                 shadeModeInteractor.isFullWidthShadeFlow,
@@ -283,6 +284,60 @@ constructor(
                 fallBelow
             }
             .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = true)
+
+    val shouldDateWeatherBeBelowSmallClockUpdated: StateFlow<Boolean> =
+        combine(
+                hasCustomWeatherDataDisplay,
+                shadeModeInteractor.isFullWidthShadeFlow,
+                configurationInteractor.configurationValues,
+                zenModeInteractor.hasNextAlarm,
+                clockEventController.smallClockMaxSize,
+            ) {
+                hasCustomWeatherData,
+                isFullWidthShade,
+                configValues,
+                hasNextAlarm,
+                smallClockMaxSize ->
+                val isRtlLayout = configValues.layoutDirection == LayoutDirection.RTL
+
+                if (hasCustomWeatherData || isRtlLayout || hasNextAlarm) {
+                    return@combine true
+                }
+
+                val density = resources.displayMetrics.density
+                val screenWidthPx = configValues.screenWidthDp * density
+                val adjustedScreenWidthPx =
+                    if (isFullWidthShade) screenWidthPx else screenWidthPx / 2
+                val clockPaddingPx =
+                    resources.getDimensionPixelSize(clocksR.dimen.status_view_margin_horizontal)
+                val smartspacePaddingPx =
+                    resources.getDimensionPixelSize(SysuiR.dimen.smartspace_padding_horizontal)
+                val smartspaceWidthPx =
+                    resources.getDimensionPixelSize(clocksR.dimen.enhanced_smartspace_width)
+                val scaledSmartspaceWidthPx = smartspaceWidthPx * configValues.fontScale
+                val reservedWidthPx = clockPaddingPx + smartspacePaddingPx + scaledSmartspaceWidthPx
+                val fallBelow = (adjustedScreenWidthPx - smallClockMaxSize.x) < reservedWidthPx
+
+                smallClockLogBuffer.log(
+                    TAG,
+                    LogLevel.INFO,
+                    {
+                        int1 = adjustedScreenWidthPx.toInt()
+                        int2 = smallClockMaxSize.x.toInt()
+                        double1 = configValues.fontScale.toDouble()
+                        bool1 = fallBelow
+                    },
+                    {
+                        "fallBelowClock:$bool1, adjustedWidth:$int1, clockWidth:$int2, fontScale:$double1"
+                    },
+                )
+                fallBelow
+            }
+            .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = true)
+
+    val shouldDateWeatherBeBelowSmallClock: StateFlow<Boolean> =
+        if (Flags.clockStackUpdate()) shouldDateWeatherBeBelowSmallClockUpdated
+        else shouldDateWeatherBeBelowSmallClockLegacy
 
     private fun isFontAndDisplaySizeBreaking(
         currentClock: ClockController?,
