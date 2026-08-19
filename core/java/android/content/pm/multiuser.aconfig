@@ -456,6 +456,16 @@ flag {
 }
 
 flag {
+    name: "fix_hsu_own_package_not_found_crash"
+    namespace: "multiuser"
+    description: "Fix Settings crash when createContextAsUser is called on a user where Settings is not installed, e.g. user 0 on HSU devices."
+    bug: "548545620"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
      name: "empty_hsu_activities_allowlist_doesnt_disable_it"
      namespace: "package_manager_service"
      description: "Keep the allowlist enabled even when the permanent (but not temporary) list is empty."
