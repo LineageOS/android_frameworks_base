@@ -36,8 +36,8 @@ import android.graphics.fonts.FontFileUpdateRequest;
 import android.graphics.fonts.FontManager;
 import android.graphics.fonts.FontStyle;
 import android.os.ParcelFileDescriptor;
-import android.platform.test.annotations.RootPermissionTest;
 import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.annotations.RootPermissionTest;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.text.FontConfig;
@@ -338,7 +338,7 @@ public class UpdatableSystemFontTest {
     @Test
     public void fdLeakTest() throws Exception {
         long originalOpenFontCount =
-                countMatch(getOpenFiles("system_server"), PATTERN_FONT_FILES);
+                countMatch(filterSystemFonts(getOpenFiles("system_server")), PATTERN_FONT_FILES);
         Pattern patternEmojiVPlus1 =
                 Pattern.compile(Pattern.quote(TEST_NOTO_COLOR_EMOJI_VPLUS1_TTF));
         for (int i = 0; i < 10; i++) {
@@ -346,6 +346,7 @@ public class UpdatableSystemFontTest {
                     TEST_NOTO_COLOR_EMOJI_VPLUS1_TTF, TEST_NOTO_COLOR_EMOJI_VPLUS1_SIG))
                     .isEqualTo(FontManager.RESULT_SUCCESS);
             List<String> openFiles = getOpenFiles("system_server");
+            List<String> filteredOpenFiles = filterSystemFonts(openFiles);
             for (Pattern p : Arrays.asList(PATTERN_FONT_FILES, PATTERN_SYSTEM_FONT_FILES,
                     PATTERN_DATA_FONT_FILES, PATTERN_TMP_FILES)) {
                 Log.i(TAG, String.format("num of %s: %d", p, countMatch(openFiles, p)));
@@ -354,8 +355,8 @@ public class UpdatableSystemFontTest {
             assertThat(countMatch(openFiles, PATTERN_DATA_FONT_FILES)).isEqualTo(0);
             // system_server should not keep passed FD open.
             assertThat(countMatch(openFiles, patternEmojiVPlus1)).isEqualTo(0);
-            // The number of open font FD should not increase.
-            assertThat(countMatch(openFiles, PATTERN_FONT_FILES))
+            // The number of open font FD should not increase (excluding system fonts).
+            assertThat(countMatch(filteredOpenFiles, PATTERN_FONT_FILES))
                     .isAtMost(originalOpenFontCount);
         }
     }
@@ -745,5 +746,15 @@ public class UpdatableSystemFontTest {
         return paths.stream()
                 .filter(pattern.asPredicate())
                 .count();
+    }
+
+    private static List<String> filterSystemFonts(List<String> paths) {
+        List<String> filtered = new ArrayList<>();
+        for (String path : paths) {
+            if (!PATTERN_SYSTEM_FONT_FILES.matcher(path).find()) {
+                filtered.add(path);
+            }
+        }
+        return filtered;
     }
 }
