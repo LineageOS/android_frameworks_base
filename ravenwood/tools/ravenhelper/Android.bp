@@ -12,6 +12,7 @@ java_binary_host {
     main_class: "com.android.platform.test.ravenwood.ravenhelper.RavenHelperMain",
     srcs: ["src/**/*.kt"],
     static_libs: [
+        "gson",
         "guava",
         "hoststubgen-lib",
         "metalava-gradle-plugin-deps", // Get lint/PSI related classes from here.
