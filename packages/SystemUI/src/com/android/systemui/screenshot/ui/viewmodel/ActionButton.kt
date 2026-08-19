@@ -18,6 +18,8 @@ package com.android.systemui.screenshot.ui.viewmodel
 
 import android.graphics.drawable.Drawable
 
+data class ActionButton(val appearance: ActionButtonAppearance, val onClick: () -> Unit)
+
 /** Data describing how an action should be shown to the user. */
 data class ActionButtonAppearance
 @JvmOverloads
