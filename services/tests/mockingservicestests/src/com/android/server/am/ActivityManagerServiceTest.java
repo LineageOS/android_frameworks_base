@@ -502,7 +502,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testValidateAssociation_SystemUid_BypassesCheck() {
         // Setup a Target that blocks everyone
         setupAllowComponentAccessPolicy(TEST_TARGET_PKG, TEST_USER_ID, List.of());
@@ -516,7 +515,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testValidateAssociation_SameUid_BypassesCheck() {
         // Setup a Target that blocks everyone
         setupAllowComponentAccessPolicy(TEST_TARGET_PKG, TEST_USER_ID, List.of());
@@ -654,9 +652,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS
-    })
     public void testValidateAssociationAllowed_pcc_samePackageDifferentUid_logsSelfAssociation() {
         int mockDecision = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
                 PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX,
@@ -691,7 +686,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testValidateAssociation_ComponentAccess_NoPolicy_Allowed() {
         setupAllowComponentAccessPolicy(TEST_CALLER_PKG, TEST_USER_ID, /* allowedPackages= */ null);
         setupAllowComponentAccessPolicy(TEST_TARGET_PKG, TEST_USER_ID, /* allowedPackages= */ null);
@@ -708,7 +702,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testValidateAssociation_ComponentAccess_EgressBlock_Denied() {
         List<SignedPackage> callerRules = List.of(createSignedPackage(
                 "com.trusted.service", /* cert= */ null));
@@ -727,7 +720,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testValidateAssociation_ComponentAccess_IngressBlock_Denied() {
         setupAllowComponentAccessPolicy(TEST_CALLER_PKG, TEST_USER_ID, /* allowedPackages= */ null);
 
@@ -747,7 +739,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testValidateAssociation_ComponentAccess_MutualAllow_Allowed() {
         setupAllowComponentAccessPolicy(
                 TEST_CALLER_PKG,
@@ -771,7 +762,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testValidateAssociation_ComponentAccess_CertMismatch_Denied() {
         List<SignedPackage> rules = List.of(createSignedPackage(TEST_CALLER_PKG, "CERT_OFFICIAL"));
         setupAllowComponentAccessPolicy(TEST_TARGET_PKG, TEST_USER_ID, rules);
@@ -786,26 +776,6 @@ public class ActivityManagerServiceTest {
                         ActivityManagerService.ASSOCIATION_TYPE_SERVICE, /* debugTag= */ null);
 
         assertFalse("Certificate mismatch should block access", result);
-    }
-
-    @Test
-    @RequiresFlagsDisabled(
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
-    public void testValidateAssociation_ComponentAccess_FlagDisabled_IgnoresPolicy() {
-        List<SignedPackage> targetRules =
-                List.of(createSignedPackage("com.some.other.app", /* cert= */ null));
-        setupAllowComponentAccessPolicy(TEST_TARGET_PKG, TEST_USER_ID, targetRules);
-        setupAllowComponentAccessPolicy(TEST_CALLER_PKG, TEST_USER_ID, /* allowedPackages= */null);
-
-        setupPackageSigning(TEST_CALLER_PKG, CERT_A);
-        setupPackageSigning(TEST_TARGET_PKG, CERT_B);
-
-        boolean result =
-                mAms.validateAssociationAllowedLocked(
-                        TEST_CALLER_PKG, TEST_CALLER_UID, TEST_TARGET_PKG, TEST_TARGET_UID,
-                        ActivityManagerService.ASSOCIATION_TYPE_SERVICE, /* debugTag= */ null);
-
-        assertTrue("When flag is disabled, manifest policies must be ignored", result);
     }
 
     @Test
@@ -1037,9 +1007,6 @@ public class ActivityManagerServiceTest {
     // --- PCC Component Access Tests ------
     // ------------------------------------------------------------------------
     @Test
-    @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS
-    })
     public void testValidateAssociation_ComponentAccess_PccUidNoTag_Denied() {
         setupAllowComponentAccessPolicy(TEST_TARGET_PKG, TEST_USER_ID, List.of());
         setupPackageSigning(TEST_TARGET_PKG, CERT_B);
@@ -1059,9 +1026,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS
-    })
     public void testValidateAssociation_ComponentAccess_PccUid_AllowedByManifest() {
         // Manifest explicitly allows PCC package
         List<SignedPackage> targetRules =
@@ -1094,9 +1058,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS
-    })
     public void testValidateAssociation_componentAccess_pccUidNoTag_logsNotPermittedPerAllowComponentAccess() {
         setupAllowComponentAccessPolicy(TEST_TARGET_PKG, TEST_USER_ID, List.of());
         setupPackageSigning(TEST_TARGET_PKG, CERT_B);
@@ -1123,7 +1084,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testValidateAssociation_ComponentAccess_NonPreInstalledApp_NoDigest_Rejected() {
         // Set up a policy for the caller that allows the target, but with NO certificate digest
         List<SignedPackage> callerRules = List.of(
@@ -1141,7 +1101,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS)
     public void testValidateAssociation_ComponentAccess_PreinstalledApp_NoDigest_Allowed() {
         // Set up a policy for the caller that allows a SYSTEM package without a digest
         List<SignedPackage> callerRules = List.of(

@@ -1,12 +1,6 @@
 package: "android.app.privatecompute.flags"
 container: "system"
 
-flag {
-    name: "enable_allow_component_access"
-    namespace: "private_compute"
-    description: "Enables the <allow-component-access> manifest tag, which allows an application to define a specific set of other components it is permitted to associate with."
-    bug: "454054660"
-}
 
 flag {
     name: "enable_pcc_wearable_sensing_service"
