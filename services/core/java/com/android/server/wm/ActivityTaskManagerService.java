@@ -3157,7 +3157,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             }
             if (structure != null) {
                 // Pre-fill the task/activity component for all assist data receivers
-                structure.setTaskId(pae.activity.getTask().mTaskId);
+                structure.setTaskId(pae.taskId);
                 structure.setActivityComponent(pae.activity.mActivityComponent);
                 structure.setHomeActivity(pae.isHome);
             }
@@ -3183,8 +3183,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             if ((sendReceiver = pae.receiver) != null) {
                 // Caller wants result sent back to them.
                 sendBundle = new Bundle();
-                sendBundle.putInt(ActivityTaskManagerInternal.ASSIST_TASK_ID,
-                        pae.activity.getTask().mTaskId);
+                sendBundle.putInt(ActivityTaskManagerInternal.ASSIST_TASK_ID, pae.taskId);
                 sendBundle.putBinder(ActivityTaskManagerInternal.ASSIST_ACTIVITY_ID,
                         pae.activity.assistToken);
                 sendBundle.putBundle(ASSIST_KEY_DATA, pae.extras);
@@ -3933,6 +3932,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
             pae = new PendingAssistExtras(activity, extras, intent, hint, receiver, receiverExtras,
                     userHandle);
             pae.isHome = activity.isActivityTypeHome();
+            pae.taskId = activity.getTask() != null ? activity.getTask().mTaskId : INVALID_TASK_ID;
 
             // Increment the sessionId if necessary
             if (newSessionId) {
@@ -4121,6 +4121,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
     public class PendingAssistExtras extends Binder implements Runnable {
         public final ActivityRecord activity;
+        public int taskId = INVALID_TASK_ID;
         public boolean isHome;
         public final Bundle extras;
         public final Intent intent;
