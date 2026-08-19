@@ -35,24 +35,28 @@ import com.android.systemui.statusbar.ui.systemBarUtilsState
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 
-val Kosmos.notificationsShadeOverlayContentViewModel:
-    NotificationsShadeOverlayContentViewModel by Fixture {
-    NotificationsShadeOverlayContentViewModel(
-        mainDispatcher = testDispatcher,
-        shadeHeaderViewModelFactory = shadeHeaderViewModelFactory,
-        notificationsPlaceholderViewModelFactory = notificationsPlaceholderViewModelFactory,
-        resources = mainResources,
-        systemBarUtilsState = systemBarUtilsState,
-        sceneInteractor = sceneInteractor,
-        shadeInteractor = shadeInteractor,
-        shadeModeInteractor = shadeModeInteractor,
-        mediaCarouselInteractor = mediaCarouselInteractor,
-        clockInteractor = clockInteractor,
-        blurConfig = blurConfig,
-        windowRootViewBlurInteractor = windowRootViewBlurInteractor,
-        desktopInteractor = desktopInteractor,
-        mediaViewModelFactory = mediaViewModelFactory,
-        shadeStatusBarComponentsInteractor = shadeStatusBarComponentsInteractor,
-        selectedUserInteractor = selectedUserInteractor,
-    )
+val Kosmos.notificationsShadeOverlayContentViewModelFactory:
+    NotificationsShadeOverlayContentViewModel.Factory by Fixture {
+    object : NotificationsShadeOverlayContentViewModel.Factory {
+        override fun create(): NotificationsShadeOverlayContentViewModel {
+            return NotificationsShadeOverlayContentViewModel(
+                mainDispatcher = testDispatcher,
+                shadeHeaderViewModelFactory = shadeHeaderViewModelFactory,
+                notificationsPlaceholderViewModelFactory = notificationsPlaceholderViewModelFactory,
+                resources = mainResources,
+                systemBarUtilsState = systemBarUtilsState,
+                sceneInteractor = sceneInteractor,
+                shadeInteractor = shadeInteractor,
+                shadeModeInteractor = shadeModeInteractor,
+                mediaCarouselInteractor = mediaCarouselInteractor,
+                clockInteractor = clockInteractor,
+                blurConfig = blurConfig,
+                windowRootViewBlurInteractor = windowRootViewBlurInteractor,
+                desktopInteractor = desktopInteractor,
+                mediaViewModelFactory = mediaViewModelFactory,
+                shadeStatusBarComponentsInteractor = shadeStatusBarComponentsInteractor,
+                selectedUserInteractor = selectedUserInteractor,
+            )
+        }
+    }
 }

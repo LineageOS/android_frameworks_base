@@ -36,8 +36,8 @@ import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.scene.fakeOverlaysByKeys
 import com.android.systemui.scene.initialSceneKey
+import com.android.systemui.scene.overlayByKey
 import com.android.systemui.scene.sceneContainerViewModelFactory
 import com.android.systemui.scene.sceneTransitionsBuilder
 import com.android.systemui.scene.scenesByKey
@@ -64,7 +64,7 @@ var Kosmos.sceneContainerSetup by Kosmos.Fixture {
     SceneContainerSetup(
         sceneContainerViewModelFactory.create {},
         scenesByKey,
-        fakeOverlaysByKeys,
+        overlayByKey,
         initialSceneKey,
         sceneTransitionsBuilder,
         sceneDataSourceDelegator,

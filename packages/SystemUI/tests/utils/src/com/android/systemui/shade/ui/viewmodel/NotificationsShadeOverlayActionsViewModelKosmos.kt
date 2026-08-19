@@ -20,7 +20,10 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlayActionsViewModel
 
-val Kosmos.notificationsShadeOverlayActionsViewModel:
-    NotificationsShadeOverlayActionsViewModel by Fixture {
-    NotificationsShadeOverlayActionsViewModel()
+val Kosmos.notificationsShadeOverlayActionsViewModelFactory by Fixture {
+    object : NotificationsShadeOverlayActionsViewModel.Factory {
+        override fun create(): NotificationsShadeOverlayActionsViewModel {
+            return NotificationsShadeOverlayActionsViewModel()
+        }
+    }
 }
