@@ -31,6 +31,7 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags
 import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.Flags.showLanguageCodeOnBouncer
+import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.bouncer.ui.helper.BouncerHapticPlayer
@@ -57,6 +58,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -74,6 +76,7 @@ constructor(
     private val inputMethodInteractor: InputMethodInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val bouncerLogger: BouncerLogger,
+    private val accessibilityInteractor: AccessibilityInteractor,
     @Assisted isInputEnabled: () -> Boolean,
     @Assisted private val onIntentionalUserInput: () -> Unit,
     @Assisted bouncerHapticPlayer: BouncerHapticPlayer,
@@ -225,24 +228,39 @@ constructor(
             }
             launch {
                 // Hide the password 5s after the password has been revealed or the text in the
-                // password input field has changed.
-                val textChangeEvents = snapshotFlow { textFieldState.text }.map { Unit }
-                val revealEvents = _isPasswordRevealed.filter { it == true }.map { Unit }
-                val hidePasswordTrigger =
-                    merge(textChangeEvents, revealEvents).debounce(HIDE_PASSWORD_DELAY)
-
-                hidePasswordTrigger.collect { _isPasswordRevealed.value = false }
+                // password input field has changed, unless accessibility is enabled.
+                accessibilityInteractor.isEnabledFiltered
+                    .flatMapLatest { a11yEnabled ->
+                        if (a11yEnabled) {
+                            emptyFlow()
+                        } else {
+                            val textChangeEvents = snapshotFlow { textFieldState.text }.map { Unit }
+                            val revealEvents =
+                                _isPasswordRevealed.filter { it == true }.map { Unit }
+                            merge(textChangeEvents, revealEvents).debounce(HIDE_PASSWORD_DELAY)
+                        }
+                    }
+                    .collect { _isPasswordRevealed.value = false }
             }
 
             // It is possible to reveal the password through a button. Make sure to clear it
-            // after inactivity.
+            // after inactivity, unless accessibility is enabled.
             launch {
-                val textChangeEvents = snapshotFlow { textFieldState.text }.map { Unit }
-                textChangeEvents.debounce(CLEAR_PASSWORD_IF_REVEALABLE_DELAY).collect {
-                    if (isMoreIndicatorsAndButtonsEnabled) {
-                        textFieldState.clearText()
+                accessibilityInteractor.isEnabledFiltered
+                    .flatMapLatest { a11yEnabled ->
+                        if (a11yEnabled) {
+                            emptyFlow()
+                        } else {
+                            snapshotFlow { textFieldState.text }
+                                .map { Unit }
+                                .debounce(CLEAR_PASSWORD_IF_REVEALABLE_DELAY)
+                        }
                     }
-                }
+                    .collect {
+                        if (isMoreIndicatorsAndButtonsEnabled) {
+                            textFieldState.clearText()
+                        }
+                    }
             }
             awaitCancellation()
         }
