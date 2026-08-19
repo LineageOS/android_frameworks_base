@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,7 +66,6 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
@@ -348,16 +346,14 @@ private fun ContentScope.SingleShade(
     val paddingTop =
         shadeDimensions?.contentPaddingTop
             ?: dimensionResource(id = R.dimen.notification_side_paddings_single)
+    val paddingTopPx: Density.() -> Int = { paddingTop.roundToPx() }
     val systemBarsWindowInsets = WindowInsets.systemBars
-    val paddingBottom: () -> Dp =
+    val paddingBottomPx: Density.() -> Int =
         if (shadeDimensions != null) {
-            { shadeDimensions.contentPaddingBottom }
+            { shadeDimensions.contentPaddingBottom.roundToPx() }
         } else {
-            { with(density) { systemBarsWindowInsets.getBottom(this).toDp() } }
+            { systemBarsWindowInsets.getBottom(this) }
         }
-    val stackVerticalPaddingsPx = {
-        with(density) { (paddingTop + paddingBottom()).toPx() }.roundToInt()
-    }
 
     val targetScrimCornerRadius = dimensionResource(R.dimen.notification_scrim_corner_radius)
     val animatedScrimCornerRadius by
@@ -682,8 +678,8 @@ private fun ContentScope.SingleShade(
                     jankMonitor = jankMonitor,
                     shouldContentFillMaxSize = true,
                     shouldScrimBackgroundFillMaxHeight = true,
-                    stackTopPadding = paddingTop,
-                    stackBottomPadding = paddingBottom,
+                    stackTopPadding = paddingTopPx,
+                    stackBottomPadding = paddingBottomPx,
                     contentScrollState = scrollState,
                     scrollingContentOverscrollEffect = scrollingContentOverscrollEffect,
                     shortContentOverscrollEffect = shortContentOverscrollEffect,
@@ -693,7 +689,11 @@ private fun ContentScope.SingleShade(
                     scrollableContent = {
                         Box(
                             Modifier.onSizeChanged { size ->
-                                onContentHeightChanged(size.height + stackVerticalPaddingsPx())
+                                with(density) {
+                                    onContentHeightChanged(
+                                        size.height + paddingTopPx() + paddingBottomPx()
+                                    )
+                                }
                             }
                         ) {
                             StackPlaceholder(
@@ -745,7 +745,7 @@ private fun ContentScope.SingleShade(
         Spacer(
             modifier =
                 Modifier.align(Alignment.BottomCenter)
-                    .height { paddingBottom().roundToPx() }
+                    .height(paddingBottomPx)
                     // Intercepts touches, prevents the scrollable container behind from scrolling.
                     .clickable(interactionSource = null, indication = null) { /* do nothing */ }
                     .semantics { hideFromAccessibility() }
@@ -753,7 +753,6 @@ private fun ContentScope.SingleShade(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MediaAndQqsLayout(
     tiles: @Composable () -> Unit,
@@ -998,10 +997,13 @@ private fun ContentScope.SplitShade(
                     stackScrollView = notificationStackScrollView,
                     viewModel = notificationsPlaceholderViewModel,
                     jankMonitor = jankMonitor,
-                    stackTopPadding =
-                        notifsDimensions?.contentPaddingTop ?: notificationStackPadding,
+                    stackTopPadding = {
+                        (notifsDimensions?.contentPaddingTop ?: notificationStackPadding)
+                            .roundToPx()
+                    },
                     stackBottomPadding = {
-                        notifsDimensions?.contentPaddingBottom ?: notificationStackPadding
+                        (notifsDimensions?.contentPaddingBottom ?: notificationStackPadding)
+                            .roundToPx()
                     },
                     shouldFillMaxHeight = true,
                     useVerticalOverscrollEffect = false,
