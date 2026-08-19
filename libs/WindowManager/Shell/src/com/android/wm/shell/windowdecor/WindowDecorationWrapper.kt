@@ -405,14 +405,6 @@ private constructor(
             else -> error("Expected Non-null window decoration")
         }
 
-    /** Adds inset for caption if one exists. */
-    fun addCaptionInset(wct: WindowContainerTransaction) =
-        when {
-            defaultWindowDecor != null -> requireDefaultWindowDecor().addCaptionInset(wct)
-            desktopWindowDecor != null -> requireDesktopWindowDecor().addCaptionInset(wct)
-            else -> error("Expected Non-null default or desktop window decoration")
-        }
-
     /** Dispose of the view used to forward inputs in status bar region. */
     fun disposeStatusBarInputLayer() =
         when {

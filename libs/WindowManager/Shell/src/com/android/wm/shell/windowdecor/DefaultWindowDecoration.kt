@@ -1159,11 +1159,6 @@ constructor(
     fun checkTouchEventInCustomizableRegion(e: MotionEvent): Boolean =
         captionController?.checkTouchEventInCustomizableRegion(e) ?: false
 
-    /** Adds inset for caption if one exists. */
-    fun addCaptionInset(wct: WindowContainerTransaction) {
-        captionController?.addCaptionInset(wct)
-    }
-
     /**
      * Request direct a11y focus on the maximize button. This is used after a maximize/restore to
      * ensure that focus always goes back to the button.
