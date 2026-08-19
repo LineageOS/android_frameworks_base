@@ -22,7 +22,9 @@ java_library {
     defaults: ["sysui_api"],
     libs: [
         // go/keep-sorted start
+        "BiometricsSharedLib",
         "SystemUICustomizationLib",
+        "SystemUILogLib",
         "androidx.annotation_annotation",
         "kotlinx_coroutines",
         // go/keep-sorted end
@@ -34,13 +36,25 @@ java_library {
     defaults: ["sysui_main"],
     static_libs: [
         // go/keep-sorted start
+        "BiometricsSharedLib",
+        "PlatformAnimationLib",
         "SystemUI-core", // b/505504480: Remove reliance on core.
+        "SystemUI-statsd",
         "SystemUICustomizationLib",
+        "SystemUILogLib",
+        "SystemUIPluginLib",
         "SystemUISharedLib",
+        "androidx-constraintlayout_constraintlayout",
         "androidx.annotation_annotation",
         "androidx.annotation_annotation-experimental",
         "com.android.systemui.auth.biometrics.fingerprint.udfps_api",
+        "com.android.systemui.dump_api",
+        "com.android.systemui.user.domain_api",
+        "com.android.systemui.util.concurrency_api",
+        "com.android.systemui.util.time_api",
+        "com_android_systemui_flags_lib",
         "kotlinx_coroutines",
+        "msdl",
         // go/keep-sorted end
     ],
 }
@@ -50,6 +64,7 @@ java_library {
     defaults: ["sysui_dagger"],
     static_libs: [
         // go/keep-sorted start
+        "SystemUILogLib",
         "SystemUISharedLib",
         "com.android.systemui.auth.biometrics.fingerprint.udfps_api",
         "com.android.systemui.auth.biometrics.fingerprint.udfps_main",
@@ -63,10 +78,24 @@ java_library {
     static_libs: [
         // go/keep-sorted start
         "BiometricsSharedLib",
+        "PlatformAnimationLib",
         "SystemUI-core",
+        "SystemUI-res",
+        "SystemUILogLib",
+        "SystemUIPluginLib",
+        "androidx-constraintlayout_constraintlayout",
         "com.android.systemui.auth.biometrics.fingerprint.udfps_api",
         "com.android.systemui.auth.biometrics.fingerprint.udfps_main",
+        "com.android.systemui.dump_api",
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.user.domain_api",
+        "com.android.systemui.util.concurrency_api",
+        "com.android.systemui.util.time_api",
+        "com_android_systemui_flags_lib",
+        "dagger2",
+        "jsr330",
         "kotlinx_coroutines",
+        "msdl",
         // go/keep-sorted end
     ],
 }

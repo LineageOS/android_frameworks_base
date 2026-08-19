@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.biometrics;
+package com.android.systemui.auth.biometrics.fingerprint.udfps;
 
 import android.annotation.Nullable;
 
