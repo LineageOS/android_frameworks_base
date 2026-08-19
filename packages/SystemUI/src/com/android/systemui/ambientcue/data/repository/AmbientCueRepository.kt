@@ -176,6 +176,7 @@ constructor(
         conflatedCallbackFlow {
                 if (smartSpaceManager == null) {
                     Log.i(TAG, "Cannot connect to SmartSpaceManager, it's null.")
+                    awaitClose {}
                     return@conflatedCallbackFlow
                 }
 
