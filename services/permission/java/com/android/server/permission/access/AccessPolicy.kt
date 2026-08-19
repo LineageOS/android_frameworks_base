@@ -612,7 +612,11 @@ private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>)
         private val LOG_TAG = AccessPolicy::class.java.simpleName
 
         internal val PERMISSION_VERSION_LATEST =
-            if (Flags.locationButtonEnabled() && Flags.accessLocalNetworkPermissionEnabled()) {
+            if (Flags.skipRuntimePermissionAppOpSync()) {
+                21
+            } else if (
+                Flags.locationButtonEnabled() && Flags.accessLocalNetworkPermissionEnabled()
+            ) {
                 // accessLocalNetworkPermissionEnabled flag is already in nextfood.
                 20
             } else if (Flags.accessLocalNetworkPermissionEnabled()) {
