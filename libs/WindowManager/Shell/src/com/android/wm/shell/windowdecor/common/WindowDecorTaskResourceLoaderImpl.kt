@@ -121,9 +121,40 @@ class WindowDecorTaskResourceLoaderImpl(
                 override fun onUserChanged(newUserId: Int, userContext: Context) {
                     // No need to hold on to resources for tasks of another profile.
                     taskToResourceCache.clear()
+                    localeListOnCache.clear()
                 }
             }
         )
+    }
+
+    override suspend fun getAppName(taskInfo: RunningTaskInfo): CharSequence =
+        withContext(mainImmediateDispatcher) {
+            suspendCoroutine { cont ->
+                getAppName(taskInfo) { name -> cont.resumeWith(Result.success(name)) }
+            }
+        }
+
+    override fun getAppName(taskInfo: RunningTaskInfo, callback: (CharSequence) -> Unit) {
+        assertMainThread()
+        checkWindowDecorExists(taskInfo)
+        val cachedResources = taskToResourceCache[taskInfo.taskId]
+        val localeListActiveOnCacheTime = localeListOnCache[taskInfo.taskId]
+        val isLocaleUnchanged = taskInfo.configuration.locales == localeListActiveOnCacheTime
+        if (isLocaleUnchanged && cachedResources != null) {
+            callback(cachedResources.appName)
+            return
+        }
+
+        mainScope.launch {
+            val resources = loadAppResources(taskInfo, loadBitmaps = false)
+            if (resources.shouldCacheResult) {
+                val existing = taskToResourceCache[taskInfo.taskId]
+                taskToResourceCache[taskInfo.taskId] =
+                    existing?.copy(appName = resources.appName) ?: resources
+                localeListOnCache[taskInfo.taskId] = taskInfo.configuration.locales
+            }
+            callback(resources.appName)
+        }
     }
 
     override suspend fun getNameAndHeaderIcon(
@@ -146,8 +177,8 @@ class WindowDecorTaskResourceLoaderImpl(
         val cachedResources = taskToResourceCache[taskInfo.taskId]
         val localeListActiveOnCacheTime = localeListOnCache[taskInfo.taskId]
         if (
-            cachedResources != null &&
-                taskInfo.getConfiguration().getLocales() == localeListActiveOnCacheTime &&
+            cachedResources?.appIcon != null &&
+                taskInfo.configuration.locales == localeListActiveOnCacheTime &&
                 cachedResources.densityDpi == taskInfo.configuration.densityDpi
         ) {
             callback(cachedResources.appName, cachedResources.appIcon)
@@ -160,7 +191,7 @@ class WindowDecorTaskResourceLoaderImpl(
                 taskToResourceCache[taskInfo.taskId] = resources
             }
             localeListOnCache[taskInfo.taskId] = taskInfo.getConfiguration().getLocales()
-            callback(resources.appName, resources.appIcon)
+            callback(resources.appName, resources.appIcon!!)
         }
     }
 
@@ -169,7 +200,7 @@ class WindowDecorTaskResourceLoaderImpl(
             checkWindowDecorExists(taskInfo)
             val cachedResources = taskToResourceCache[taskInfo.taskId]
             if (
-                cachedResources != null &&
+                cachedResources?.veilIcon != null &&
                     taskInfo.configuration.densityDpi == cachedResources.densityDpi
             ) {
                 return@withContext cachedResources.veilIcon
@@ -179,7 +210,7 @@ class WindowDecorTaskResourceLoaderImpl(
                 taskToResourceCache[taskInfo.taskId] = resources
             }
             localeListOnCache[taskInfo.taskId] = taskInfo.getConfiguration().getLocales()
-            return@withContext resources.veilIcon
+            return@withContext resources.veilIcon!!
         }
 
     override fun onWindowDecorCreated(taskInfo: RunningTaskInfo) {
@@ -218,7 +249,10 @@ class WindowDecorTaskResourceLoaderImpl(
         return Pair(td?.label, tdIcon)
     }
 
-    private suspend fun loadAppResources(taskInfo: RunningTaskInfo): AppResources =
+    private suspend fun loadAppResources(
+        taskInfo: RunningTaskInfo,
+        loadBitmaps: Boolean = true,
+    ): AppResources =
         withContext(bgDispatcher) {
             Trace.beginSection("$TAG#loadAppResources")
             val userProfileContext = userProfilesContexts.getOrCreate(taskInfo.userId)
@@ -239,6 +273,15 @@ class WindowDecorTaskResourceLoaderImpl(
                         ?: if (Flags.useBaseIntentLabelForAppHeaderTitle())
                             activityInfo.loadLabel(pm)
                         else pm.getApplicationLabel(activityInfo.applicationInfo)
+                if (!loadBitmaps) {
+                    return@withContext AppResources(
+                        appName = appName,
+                        appIcon = null,
+                        veilIcon = null,
+                        densityDpi = densityDpi,
+                        shouldCacheResult = true,
+                    )
+                }
                 val appIconDrawable =
                     if (tdIcon != null) {
                         BitmapDrawable(taskContext.resources, tdIcon)
@@ -291,8 +334,8 @@ class WindowDecorTaskResourceLoaderImpl(
 
     data class AppResources(
         val appName: CharSequence,
-        val appIcon: Bitmap,
-        val veilIcon: Bitmap,
+        val appIcon: Bitmap? = null,
+        val veilIcon: Bitmap? = null,
         val densityDpi: Int,
         val shouldCacheResult: Boolean,
     )
@@ -301,6 +344,7 @@ class WindowDecorTaskResourceLoaderImpl(
         val innerPrefix = "$prefix  "
         pw.println("${prefix}$TAG")
         pw.println(innerPrefix + "appResourceCache=$taskToResourceCache")
+        pw.println(innerPrefix + "localeListOnCache=$localeListOnCache")
         pw.println(innerPrefix + "existingTasks=$existingTasks")
     }
 
