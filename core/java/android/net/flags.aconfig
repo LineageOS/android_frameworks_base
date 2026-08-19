@@ -125,3 +125,10 @@ flag {
   }
 }
 
+flag {
+  name: "get_oem_paid_network_preference_permission"
+  namespace: "android_core_networking"
+  description: "Flag for GET_OEM_PAID_NETWORK_PREFERENCE permission"
+  bug: "420509351"
+}
+
