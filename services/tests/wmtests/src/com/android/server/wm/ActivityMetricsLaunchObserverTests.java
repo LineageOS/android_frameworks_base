@@ -473,6 +473,21 @@ public class ActivityMetricsLaunchObserverTests extends WindowTestsBase {
     }
 
     @Test
+    public void testLaunchActivityWhileAlreadyLaunching() {
+        onActivityLaunched(mTopActivity);
+        // Second launch for the same activity (e.g. from recents) with a new LaunchingState.
+        final ActivityMetricsLogger.LaunchingState secondState =
+                mActivityMetricsLogger.notifyActivityLaunching(mTopActivity.intent);
+        mActivityMetricsLogger.notifyActivityLaunched(secondState, START_TASK_TO_FRONT,
+                false /* newActivityCreated */, mTopActivity, null /* options */);
+        // The second launch is aborted without cancelling the ongoing launch of mTopActivity.
+        verifyAsync(mLaunchObserver).onIntentFailed(eq(secondState.mStartUptimeNs));
+        verify(mLaunchObserver, never()).onActivityLaunchCancelled(eqLastStartedId(mTopActivity));
+        // The first transition completes normally when mTopActivity is drawn.
+        transitToDrawnAndVerifyOnLaunchFinished(mTopActivity);
+    }
+
+    @Test
     public void testDoNotCountInvisibleActivityToBeDrawn() {
         onActivityLaunchedTrampoline();
         mTrampolineActivity.setVisibility(false);
