@@ -6057,6 +6057,38 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    public void testIncludeDefaultDisplayInTopology_onUserSwitching() {
+        Settings.Secure.putInt(mContext.getContentResolver(), MIRROR_BUILT_IN_DISPLAY, 0);
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY, 0, 123);
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                INCLUDE_DEFAULT_DISPLAY_IN_TOPOLOGY, 1, 456);
+
+        DisplayTopology mockTopology = mock(DisplayTopology.class);
+        doReturn(true).when(mockTopology).hasMultipleDisplays();
+        doReturn(mockTopology).when(mMockDisplayTopologyCoordinator).getTopology();
+
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        setFieldValue(mDisplayManager, "mDisplayTopologyCoordinator",
+                mMockDisplayTopologyCoordinator);
+        mDisplayManager.systemReady(/* safeMode= */ false);
+
+        createFakeDisplayDevice(mDisplayManager, new float[]{60f}, Display.TYPE_INTERNAL);
+        DisplayInfo defaultDisplayInfo = mDisplayManager.getLogicalDisplayMapper().getDisplayLocked(
+                Display.DEFAULT_DISPLAY).getDisplayInfoLocked();
+        clearInvocations(mMockDisplayTopologyCoordinator);
+
+        SystemService.TargetUser user1 = new SystemService.TargetUser(
+                new UserInfo(123, "user123", /* flags= */ 0));
+        SystemService.TargetUser user2 = new SystemService.TargetUser(
+                new UserInfo(456, "user456", /* flags= */ 0));
+
+        mDisplayManager.onUserSwitching(user1, user2);
+
+        verify(mMockDisplayTopologyCoordinator).onDisplayAdded(defaultDisplayInfo);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_RELOAD_TOPOLOGIES_CURRENT_THREAD)
     public void testReloadTopologies_onUserSwitching_singleDisplay() {
         DisplayTopologyCoordinator coordinator = mock(DisplayTopologyCoordinator.class);
