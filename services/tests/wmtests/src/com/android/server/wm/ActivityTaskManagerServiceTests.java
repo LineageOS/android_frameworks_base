@@ -42,6 +42,7 @@ import static com.android.server.wm.ActivityRecord.State.PAUSED;
 import static com.android.server.wm.ActivityRecord.State.PAUSING;
 import static com.android.server.wm.ActivityRecord.State.RESUMED;
 import static com.android.server.wm.ActivityRecord.State.STOPPING;
+import static com.android.window.flags.Flags.FLAG_DEPRECATE_ACTIVITY_EMBEDDING_PERMISSION;
 import static com.android.window.flags.Flags.FLAG_ENABLE_RECENTS_WITH_ALWAYS_ON_TOP_TASKS_BUGFIX;
 import static com.android.window.flags.Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM;
 import static com.android.window.flags.Flags.FLAG_SHELL_CONTROLLED_LAUNCH_PARAMS;
@@ -2718,6 +2719,7 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(FLAG_DEPRECATE_ACTIVITY_EMBEDDING_PERMISSION)
     public void testMoveTaskToFront_demotesToUntrustedDisplay_throwsSecurityException() {
         // Create a virtual display (untrusted) owned by the calling UID
         final DisplayContent virtualDisplay = new TestDisplayContent.Builder(mAtm, 1000, 1000)

@@ -295,6 +295,14 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
+    name: "deprecate_activity_embedding_permission"
+    is_exported: true
+    description: "Guard deprecation and disallowing activity embedding on untrusted displays via ACTIVITY_EMBEDDING permission"
+    bug: "206052127"
+}
+
+flag {
+    namespace: "windowing_sdk"
     name: "consolidate_size_config_changes"
     description: "Feature flag to consolidate size-related config changes to avoid activity relaunch."
     bug: "527717849"

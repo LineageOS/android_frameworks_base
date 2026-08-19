@@ -164,6 +164,11 @@ class DisplayLaunchPermissionChecker {
                         + "virtual display for not-embedded activity.");
                 return false;
             }
+            if (com.android.window.flags.Flags.deprecateActivityEmbeddingPermission()) {
+                ProtoLog.d(WM_DEBUG_TASKS, "Launch on display check: disallow activity "
+                        + "embedding on untrusted display (permission deprecated).");
+                return false;
+            }
             // Check if the caller is allowed to embed activities from other apps.
             if (mService.checkPermission(ACTIVITY_EMBEDDING, callingPid, callingUid)
                     == PERMISSION_DENIED && !uidPresentOnDisplay) {

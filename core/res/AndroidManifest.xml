@@ -5026,7 +5026,10 @@
         android:protectionLevel="signature|recents"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
-    <!-- @SystemApi @hide Allows an application to embed other activities -->
+    <!-- @SystemApi @hide Allows an application to embed other activities.
+         @deprecated This permission is deprecated and will be removed in a future release.
+         Use Jetpack ActivityEmbedding or trusted virtual display APIs instead.
+         @FlaggedApi(com.android.window.flags.Flags.FLAG_DEPRECATE_ACTIVITY_EMBEDDING_PERMISSION) -->
     <permission android:name="android.permission.ACTIVITY_EMBEDDING"
                 android:protectionLevel="signature|privileged"
                 android:permissionFlags="allowedInPrivateComputeCore" />
