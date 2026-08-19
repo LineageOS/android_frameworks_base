@@ -18,10 +18,18 @@ package com.android.server.personalcontext.embedded;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.IInsightSurfaceClient;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
@@ -31,6 +39,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -41,8 +50,9 @@ import java.util.UUID;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ClientRegistryTest {
-    @Mock
-    private IInsightSurfaceClient mClient;
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    @Mock private IInsightSurfaceClient mClient;
 
     private ClientRegistry mClientRegistry;
 
@@ -59,6 +69,26 @@ public class ClientRegistryTest {
         mClientRegistry.addClient(client, renderToken);
         assertThat(mClientRegistry.getClients().size()).isEqualTo(1);
         assertThat(mClientRegistry.getClients().get(0)).isEqualTo(client);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testAddClient_whenSurfaceBasedWorkflowsDisabled_callsOnRegistered()
+            throws Exception {
+        final RenderToken renderToken = new RenderToken(UUID.randomUUID(), null);
+        final InsightSurfaceClientInfo client = createClient();
+        mClientRegistry.addClient(client, renderToken);
+        verify(mClient).onRegistered();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
+    public void testAddClient_whenSurfaceBasedWorkflowsEnabled_doesNotCallOnRegistered()
+            throws RemoteException {
+        final RenderToken renderToken = new RenderToken(UUID.randomUUID(), null);
+        final InsightSurfaceClientInfo client = createClient();
+        mClientRegistry.addClient(client, renderToken);
+        verify(mClient, never()).onRegistered();
     }
 
     @Test
