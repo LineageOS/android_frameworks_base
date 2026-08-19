@@ -116,6 +116,7 @@ import android.window.RemoteTransition;
 import android.window.SystemPerformanceHinter;
 import android.window.TaskFragmentAnimationParams;
 import android.window.TaskFragmentOrganizer;
+import android.window.TopActivityCompatInfo;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo.DisplayChange;
 import android.window.WindowContainerTransaction;
@@ -283,7 +284,7 @@ public class TransitionTests extends WindowTestsBase {
         assertEquals(closing.mActivityComponent, closingChange.getActivityComponent());
         assertEquals(closingActivityTransitionInfo, closingChange.getActivityTransitionInfo());
         assertNull(closingChange.getActivityTransitionInfo().getAppCompatTransitionInfo());
-        assertNull(openingChange.getTopCompatActivityLeash());
+        assertNull(openingChange.getTopActivityCompatInfo());
     }
 
     @Test
@@ -316,7 +317,47 @@ public class TransitionTests extends WindowTestsBase {
         final List<TransitionInfo.Change> transitionChanges = info.getChanges();
         final TransitionInfo.Change openingChange = transitionChanges.get(0);
         assertEquals(TRANSIT_TO_FRONT, openingChange.getMode());
-        assertNotNull(openingChange.getTopCompatActivityLeash());
+        assertNotNull(openingChange.getTopActivityCompatInfo());
+        assertEquals(opening.mSurfaceControl,
+                openingChange.getTopActivityCompatInfo().getLeash());
+        assertEquals(opening.getOrCreateRemoteToken().toWindowContainerToken(),
+                openingChange.getTopActivityCompatInfo().getToken());
+        assertEquals(opening.getBounds(),
+                openingChange.getTopActivityCompatInfo().getBounds());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    public void testCreateInfo_Task_topActivityCompatInfo_flagDisabled() {
+        final Task theTask = createTask(mDisplayContent);
+        theTask.getConfiguration().windowConfiguration.setBounds(new Rect(0, 0, 1000, 1000));
+        final ActivityRecord activity = createActivityRecord(theTask);
+        activity.getRequestedOverrideConfiguration().windowConfiguration.setBounds(
+                new Rect(10, 20, 200, 300));
+        activity.onRequestedOverrideConfigurationChanged(
+                activity.getRequestedOverrideConfiguration());
+        final WindowState appWindow = newWindowBuilder("appWindow",
+                TYPE_BASE_APPLICATION).setWindowToken(activity).build();
+        activity.mAppCompatController.getLetterboxPolicy().start(appWindow);
+
+        final ArrayMap<WindowContainer, Transition.ChangeInfo> changes = new ArrayMap<>();
+        changes.put(theTask, new Transition.ChangeInfo(theTask, false /* vis */, true /* exChg */));
+        changes.put(activity,
+                new Transition.ChangeInfo(activity, false /* vis */, true /* exChg */));
+        fillChangeMap(changes, theTask);
+        theTask.setVisibleRequested(true);
+        activity.setVisibleRequested(true);
+
+        final ArraySet<WindowContainer> participants =
+                new ArraySet<>(new WindowContainer[]{theTask});
+        final ArrayList<Transition.ChangeInfo> targets =
+                Transition.calculateTargets(participants, changes);
+        final TransitionInfo info =
+                Transition.calculateTransitionInfo(TRANSIT_OPEN, 0 /* flags */, targets, mMockT);
+
+        assertEquals(1, info.getChanges().size());
+        final TransitionInfo.Change change = info.getChanges().get(0);
+        assertNull(change.getTopActivityCompatInfo());
     }
 
     @Test
