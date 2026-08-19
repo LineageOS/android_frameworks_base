@@ -121,6 +121,8 @@ class PolicyIdentifierCompiler() {
                 import android.processor.devicepolicy.ComplexTypePolicyDefinition;
                 import android.processor.devicepolicy.ComplexTypeResolutionMechanism;
                 import android.processor.devicepolicy.ComplexTypePolicyValue;
+                import android.processor.devicepolicy.StringField;
+                import android.processor.devicepolicy.StringValidation;
                 import android.processor.devicepolicy.PolicyDefinition;
                 import android.processor.devicepolicy.StringPolicyDefinition;
                 import android.processor.devicepolicy.StringResolutionMechanism;

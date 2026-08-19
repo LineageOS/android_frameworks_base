@@ -17,6 +17,7 @@
 package android.processor.devicepolicy
 
 import android.processor.devicepolicy.protos.ComplexType
+import android.processor.devicepolicy.protos.ComplexType.Field as FieldProto
 import android.processor.devicepolicy.protos.PolicyMetadata
 import javax.annotation.processing.ProcessingEnvironment
 import javax.annotation.processing.RoundEnvironment
@@ -42,10 +43,26 @@ fun processComplexTypes(
         }
 
         val protoName = classTypeMirrorToName(processingEnv, typeElement.asType())
-        val builder = ComplexType.newBuilder().setName(protoName)
 
-        // TODO(b/500963120): Verify that the class structure is of approved style. The class should
-        //  have only fields that are annotated and have a builder for constructing.
+        val fieldsMetadata =
+            validateContentsAndExtractFields(typeElement, processingEnv, protoName.className)
+                ?: return@mapNotNull null
+
+        val documentation =
+            processingEnv.elementUtils.getDocComment(element)?.trimIndent()?.trim() ?: ""
+        if (documentation.isEmpty()) {
+            printError(
+                processingEnv,
+                element,
+                "Missing JavaDoc for complex policy type ${element.simpleName}.",
+            )
+            return@mapNotNull null
+        }
+
+        val builder = ComplexType.newBuilder()
+        builder.name = protoName
+        builder.addAllFields(fieldsMetadata)
+        builder.documentation = documentation
         builder.build()
     }
 
@@ -80,4 +97,56 @@ private fun validateNoUnusedComplexTypes(
             }
         printError(processingEnv, element, message)
     }
+}
+
+private fun validateContentsAndExtractFields(
+    typeElement: TypeElement,
+    processingEnv: ProcessingEnvironment,
+    protoClassName: String,
+): List<FieldProto>? {
+    val fieldsMetadata = mutableListOf<FieldProto>()
+
+    val allElementsValid =
+        typeElement.enclosedElements
+            .map { element ->
+                when (element.kind) {
+                    ElementKind.FIELD -> {
+                        processField(element, processingEnv)?.also(fieldsMetadata::add) != null
+                    }
+                    ElementKind.CONSTRUCTOR,
+                    ElementKind.METHOD,
+                    ElementKind.CLASS,
+                    ElementKind.INTERFACE,
+                    ElementKind.ENUM -> true
+                    else -> {
+                        printError(
+                            processingEnv,
+                            element,
+                            "Unexpected element ${element.simpleName} of kind ${element.kind} in complex policy type $protoClassName.",
+                        )
+                        false
+                    }
+                }
+            }
+            .all { it }
+
+    if (!allElementsValid) {
+        printError(
+            processingEnv,
+            typeElement,
+            "Invalid contents found in complex policy type $protoClassName.",
+        )
+        return null
+    }
+
+    if (fieldsMetadata.isEmpty()) {
+        printError(
+            processingEnv,
+            typeElement,
+            "Could not extract any fields from the complex type $protoClassName.",
+        )
+        return null
+    }
+
+    return fieldsMetadata
 }
