@@ -25,8 +25,6 @@ import android.graphics.RegionIterator
 import android.os.Binder
 import android.os.Handler
 import android.os.Trace
-import com.android.internal.jank.Cuj
-import com.android.internal.jank.InteractionJankMonitor
 import android.view.Display
 import android.view.MotionEvent
 import android.view.SurfaceControl
@@ -35,6 +33,8 @@ import android.view.WindowManager
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
@@ -82,21 +82,18 @@ abstract class CaptionController<T>(
 
     private var captionViewHost: WindowDecorViewHost? = null
     private var windowDecorationViewHolder: WindowDecorationViewHolder<*>? = null
-    protected lateinit var captionLayoutResult: CaptionRelayoutResult
+    protected var captionLayoutResult: CaptionRelayoutResult? = null
     private lateinit var decorWindowContext: Context
     protected lateinit var display: Display
 
-    /**
-     * Creates an [InteractionJankMonitor.Configuration.Builder] for Jank tracking.
-     */
+    /** Creates an [InteractionJankMonitor.Configuration.Builder] for Jank tracking. */
     fun createJankConfigBuilder(
         @Cuj.CujType cujType: Int,
         timeoutMs: Long,
         handler: Handler,
     ): InteractionJankMonitor.Configuration.Builder? {
         val view = windowDecorationViewHolder?.rootView ?: return null
-        return InteractionJankMonitor.Configuration.Builder
-            .withView(cujType, view)
+        return InteractionJankMonitor.Configuration.Builder.withView(cujType, view)
             .setTimeout(timeoutMs)
     }
 
@@ -143,7 +140,6 @@ abstract class CaptionController<T>(
      * the view holder again (e.g. when TaskInfo is ready, or updated).
      */
     protected abstract fun updateViewHolder(
-        captionLayoutResult: CaptionRelayoutResult? = null,
         useFocusedStyle: Boolean = false,
         animatingTaskResizeOrReposition: Boolean = false,
     )
@@ -182,9 +178,7 @@ abstract class CaptionController<T>(
     /** Sets the application display name used for accessibility descriptions. */
     fun setCaptionAppName(appName: CharSequence) {
         captionWindowTitle = "Caption of $appName"
-        if (!this::captionLayoutResult.isInitialized) {
-            return
-        }
+        val captionLayoutResult = captionLayoutResult ?: return
         val lp = captionLayoutResult.layoutParams ?: return
         val viewHost = captionViewHost ?: return
         val viewHolder = windowDecorationViewHolder ?: return
@@ -317,7 +311,7 @@ abstract class CaptionController<T>(
                 viewHost.setWindowMatrix(matrix)
             }
 
-            captionLayoutResult =
+            val newResult =
                 CaptionRelayoutResult(
                     captionHeight = captionHeight,
                     captionWidth = captionWidth,
@@ -330,10 +324,13 @@ abstract class CaptionController<T>(
                     layoutParams = layoutParams,
                     touchableRegion = touchableRegion,
                 )
+            captionLayoutResult = newResult
+
             if (creatingNewViewHolder) {
-                updateViewHolder()
+                updateViewHolder(useFocusedStyle = params.hasGlobalFocus)
             }
-            return captionLayoutResult
+
+            return newResult
         }
 
     protected open fun getCaptionTopPadding(): Int = 0
@@ -477,7 +474,7 @@ abstract class CaptionController<T>(
      */
     protected fun isVisibleInRecentLayout() =
         if (Flags.enableDelegateShouldShowCaptionToController()) {
-            captionLayoutResult.isCaptionVisible
+            captionLayoutResult?.isCaptionVisible ?: false
         } else {
             isCaptionVisible
         }
@@ -537,15 +534,17 @@ abstract class CaptionController<T>(
 
     /** Checks whether the touch event falls inside the customizable caption region. */
     fun checkTouchEventInCustomizableRegion(ev: MotionEvent): Boolean {
-        if (!this::captionLayoutResult.isInitialized) {
-            ProtoLog.e(
-                WM_SHELL_WINDOW_DECORATION,
-                "%s: Unexpected call: checkTouchEventInCustomizableRegion " +
-                    "called before initialization",
-                TAG,
-            )
-            return false
-        }
+        val captionLayoutResult =
+            captionLayoutResult
+                ?: run {
+                    ProtoLog.e(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "%s: Unexpected call: checkTouchEventInCustomizableRegion " +
+                            "called before initialization",
+                        TAG,
+                    )
+                    return false
+                }
         return captionLayoutResult.customizableCaptionRegion.contains(
             ev.rawX.toInt(),
             ev.rawY.toInt(),

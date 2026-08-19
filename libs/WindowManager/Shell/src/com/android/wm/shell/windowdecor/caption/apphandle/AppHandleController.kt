@@ -225,7 +225,7 @@ class AppHandleController(
                 openByDefaultDialog?.relayout(taskInfo)
             }
 
-            updateViewHolder(captionLayoutResult = captionLayout)
+            updateViewHolder()
 
             if (
                 !params.hasGlobalFocus ||
@@ -244,7 +244,7 @@ class AppHandleController(
     }
 
     private fun notifyCaptionStateChanged() {
-        if (!this::captionLayoutResult.isInitialized) return
+        val captionLayoutResult = captionLayoutResult ?: return
         if (!isVisibleInRecentLayout()) {
             notifyNoCaption()
             return
@@ -360,23 +360,24 @@ class AppHandleController(
 
     /** Update the view holder for app handle. */
     override fun updateViewHolder(
-        captionLayoutResult: CaptionRelayoutResult?,
         useFocusedStyle: Boolean,
         animatingTaskResizeOrReposition: Boolean,
     ) =
         traceSection("AppHandleController#updateViewHolder") {
-            if (captionLayoutResult != null) {
-                viewHolder.bindData(
-                    HandleData(
-                        taskInfo,
-                        getHandlePosition(captionLayoutResult),
-                        captionLayoutResult.captionWidth,
-                        captionLayoutResult.captionHeight,
-                        showInputLayer,
-                        isVisibleInRecentLayout(),
-                    )
+            val captionLayoutResult =
+                requireNotNull(captionLayoutResult) {
+                    "Attempted to update view holder when captionLayoutResult is null"
+                }
+            viewHolder.bindData(
+                HandleData(
+                    taskInfo,
+                    getHandlePosition(captionLayoutResult),
+                    captionLayoutResult.captionWidth,
+                    captionLayoutResult.captionHeight,
+                    showInputLayer,
+                    isVisibleInRecentLayout(),
                 )
-            }
+            )
         }
 
     private fun createOpenByDefaultDialog() {
@@ -468,6 +469,10 @@ class AppHandleController(
         appToWebData: HandleMenu.AppToWebData?,
         minimumInstancesFound: Boolean,
     ) {
+        val captionLayoutResult =
+            requireNotNull(captionLayoutResult) {
+                "Attempted to create handle menu when captionLayoutResult is null"
+            }
         val supportsMultiInstance =
             multiInstanceHelper.supportsMultiInstanceSplit(taskInfo.baseActivity, taskInfo.userId)
         val supportDesktopWindowing: Boolean =
@@ -544,14 +549,16 @@ class AppHandleController(
 
     /** Checks if a [MotionEvent] occurs in caption. */
     fun checkTouchEventInCaption(ev: MotionEvent): Boolean {
-        if (!this::captionLayoutResult.isInitialized) {
-            ProtoLog.e(
-                WM_SHELL_WINDOW_DECORATION,
-                "%s: Unexpected call: checkTouchEventInCaption called before initialization",
-                TAG,
-            )
-            return false
-        }
+        val captionLayoutResult =
+            captionLayoutResult
+                ?: run {
+                    ProtoLog.e(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "%s: Unexpected call: checkTouchEventInCaption called before initialization",
+                        TAG,
+                    )
+                    return false
+                }
         val inputPoint = offsetCaptionLocation(ev)
         return inputPoint.x >= captionLayoutResult.captionX &&
             inputPoint.x <= captionLayoutResult.captionX + captionLayoutResult.captionWidth &&
@@ -604,6 +611,10 @@ class AppHandleController(
 
     /** Creates and shows the manage windows menu. */
     override fun createManageWindowsMenu(snapshotList: ArrayList<Pair<Int, TaskSnapshot>>) {
+        val captionLayoutResult =
+            requireNotNull(captionLayoutResult) {
+                "Attempted to create manage windows menu when captionLayoutResult is null"
+            }
         manageWindowsMenu =
             DesktopHandleManageWindowsMenu(
                 callerTaskInfo = taskInfo,

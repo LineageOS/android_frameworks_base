@@ -25,7 +25,6 @@ import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.View
 import android.view.ViewGroup
-import android.window.WindowContainerTransaction
 import com.android.testing.wm.util.StubTransaction
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -359,14 +358,14 @@ class CaptionControllerTest : ShellTestCase() {
                 isInsetSource = true,
             )
         val result1 =
-                target.relayout(
-                    params = paramsVisible,
-                    parentContainer = mock<SurfaceControl>(),
-                    display = mock<Display>(),
-                    decorWindowContext = context,
-                    startT = stubStartTransaction,
-                    finishT = stubFinishTransaction,
-                )
+            target.relayout(
+                params = paramsVisible,
+                parentContainer = mock<SurfaceControl>(),
+                display = mock<Display>(),
+                decorWindowContext = context,
+                startT = stubStartTransaction,
+                finishT = stubFinishTransaction,
+            )
         runCurrent()
 
         // Verify insets were added in Pass 1
@@ -383,19 +382,19 @@ class CaptionControllerTest : ShellTestCase() {
                 isInsetSource = true,
             )
         val result2 =
-                target.relayout(
-                    params = paramsHidden,
-                    parentContainer = mock<SurfaceControl>(),
-                    display = mock<Display>(),
-                    decorWindowContext = context,
-                    startT = stubStartTransaction,
-                    finishT = stubFinishTransaction,
-                )
+            target.relayout(
+                params = paramsHidden,
+                parentContainer = mock<SurfaceControl>(),
+                display = mock<Display>(),
+                decorWindowContext = context,
+                startT = stubStartTransaction,
+                finishT = stubFinishTransaction,
+            )
         runCurrent()
 
-            // Verify insets are null in Pass 2
-            assertThat(result2.captionInsets).isNull()
-        }
+        // Verify insets are null in Pass 2
+        assertThat(result2.captionInsets).isNull()
+    }
 
     @Test
     fun relayout_captionInvisible_setsEmptyTouchableRegion() = testScope.runTest {
