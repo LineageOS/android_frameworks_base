@@ -31,11 +31,14 @@ import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGI
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_TELEPHONY;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.app.KeyguardManager;
+import android.app.Notification;
 import android.app.UiAutomation;
 import android.app.timezonedetector.NitzSignal;
 import android.app.timezonedetector.TelephonySignal;
@@ -51,6 +54,8 @@ import android.os.Process;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
+import android.timezone.flags.Flags;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -96,6 +101,8 @@ public class NotifyingTimeZoneChangeListenerTest {
 
     private static final String INTERACT_ACROSS_USERS_FULL_PERMISSION =
             "android.permission.INTERACT_ACROSS_USERS_FULL";
+    private static final String WRITE_SECURE_SETTINGS_PERMISSION =
+            "android.permission.WRITE_SECURE_SETTINGS";
 
     private static final int PRIMARY_LOCATION_TIME_ZONE_PROVIDER_UID = 12345;
 
@@ -152,7 +159,8 @@ public class NotifyingTimeZoneChangeListenerTest {
         mContext = InstrumentationRegistry.getInstrumentation().getContext();
 
         mUiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
-        mUiAutomation.adoptShellPermissionIdentity(INTERACT_ACROSS_USERS_FULL_PERMISSION);
+        mUiAutomation.adoptShellPermissionIdentity(
+                INTERACT_ACROSS_USERS_FULL_PERMISSION, WRITE_SECURE_SETTINGS_PERMISSION);
 
         mNotificationManager = new FakeNotificationManager(mContext, InstantSource.system());
         mApplicationInfo = new ApplicationInfo();
@@ -191,6 +199,12 @@ public class NotifyingTimeZoneChangeListenerTest {
 
     @After
     public void tearDown() throws Exception {
+        try {
+            Settings.Global.putString(
+                    mContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, null);
+        } finally {
+            mUiAutomation.dropShellPermissionIdentity();
+        }
         mHandlerThread.quit();
         mHandlerThread.join();
     }
@@ -819,5 +833,60 @@ public class NotifyingTimeZoneChangeListenerTest {
                 .setNotificationsEnabledSetting(config.getNotificationsEnabledBehavior())
                 .setNotificationsSupported(config.areNotificationsSupported())
                 .setManualChangeTrackingSupported(config.isManualChangeTrackingSupported());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_ENABLE_HOME_TIME_ZONE_API})
+    public void testNotificationContent_homeTimeZoneDifference() {
+        enableLocationTimeZoneDetection();
+        enableNotificationsWithManualChangeTracking();
+        Settings.Global.putString(
+                mContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, "Europe/Paris");
+
+        TimeZoneChangeEvent event =
+                new TimeZoneChangeEvent(
+                        /* elapsedRealtimeMillis= */ 0,
+                        /* unixEpochTimeMillis= */ 1735689600000L,
+                        /* origin= */ ORIGIN_LOCATION,
+                        /* userId= */ mUid,
+                        /* oldZoneId= */ "Europe/Paris",
+                        /* newZoneId= */ "Europe/London",
+                        /* oldConfidence= */ TIME_ZONE_CONFIDENCE_HIGH,
+                        /* newConfidence= */ TIME_ZONE_CONFIDENCE_HIGH,
+                        /* cause= */ "NO_REASON");
+        mTimeZoneChangeTracker.process(event);
+
+        assertEquals(1, mNotificationManager.getNotifications().size());
+        Notification notification = mNotificationManager.getNotifications().get(0);
+        String body = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString();
+        assertTrue(body.contains("1 hour"));
+        assertTrue(body.contains("behind"));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_ENABLE_HOME_TIME_ZONE_API})
+    public void testNotificationContent_homeTimeZoneDifference_same() {
+        enableLocationTimeZoneDetection();
+        enableNotificationsWithManualChangeTracking();
+        Settings.Global.putString(
+                mContext.getContentResolver(), Settings.Global.HOME_TIME_ZONE_ID, "Europe/Paris");
+
+        TimeZoneChangeEvent event =
+                new TimeZoneChangeEvent(
+                        /* elapsedRealtimeMillis= */ 0,
+                        /* unixEpochTimeMillis= */ 1735689600000L,
+                        /* origin= */ ORIGIN_LOCATION,
+                        /* userId= */ mUid,
+                        /* oldZoneId= */ "Europe/London",
+                        /* newZoneId= */ "Europe/Paris",
+                        /* oldConfidence= */ TIME_ZONE_CONFIDENCE_HIGH,
+                        /* newConfidence= */ TIME_ZONE_CONFIDENCE_HIGH,
+                        /* cause= */ "NO_REASON");
+        mTimeZoneChangeTracker.process(event);
+
+        assertEquals(1, mNotificationManager.getNotifications().size());
+        Notification notification = mNotificationManager.getNotifications().get(0);
+        String body = notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString();
+        assertTrue(body.contains("same time as your home time zone"));
     }
 }

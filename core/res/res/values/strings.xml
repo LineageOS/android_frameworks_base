@@ -4120,14 +4120,31 @@
     <string name="time_zone_change_notification_title">Your time zone changed</string>
     <!-- Body for time zone change notifications -->
     <string name="time_zone_change_notification_body">You\'re now in <xliff:g id="time_zone_display_name">%1$s</xliff:g> (<xliff:g id="time_zone_offset">%2$s</xliff:g>)</string>
+    <!-- Body for time zone change notifications with home time zone ahead -->
+    <string name="time_zone_change_notification_body_htz_ahead">You\'re now in <xliff:g id="time_zone_display_name">%1$s</xliff:g> (<xliff:g id="time_zone_offset">%2$s</xliff:g>), which is <xliff:g id="home_time_zone_difference" example="3 hours">%3$s</xliff:g> ahead of your home time zone.</string>
+    <!-- Body for time zone change notifications with home time zone behind -->
+    <string name="time_zone_change_notification_body_htz_behind">You\'re now in <xliff:g id="time_zone_display_name">%1$s</xliff:g> (<xliff:g id="time_zone_offset">%2$s</xliff:g>), which is <xliff:g id="home_time_zone_difference" example="3 hours">%3$s</xliff:g> behind your home time zone.</string>
+    <!-- Body for time zone change notifications with home time zone same -->
+    <string name="time_zone_change_notification_body_htz_same">You\'re now in <xliff:g id="time_zone_display_name">%1$s</xliff:g> (<xliff:g id="time_zone_offset">%2$s</xliff:g>), which is the same time as your home time zone.</string>
 
      <!-- Title for the notification shown when the daylight saving time changes. [CHAR LIMIT=50] -->
     <string name="time_zone_offset_change_notification_title">Clock change</string>
     <!-- Body for the notification shown when the daylight saving time changes and clocks move forward. [CHAR LIMIT=100] -->
     <string name="time_zone_offset_change_notification_body_forward">Clocks moved forward <xliff:g id="time_zone_offset_duration" example="1h">%1$s</xliff:g>. You\'re now in <xliff:g id="time_zone_display_name">%2$s</xliff:g> (<xliff:g id="time_zone_offset">%3$s</xliff:g>).</string>
+    <!-- Body for the notification shown when the daylight saving time changes and clocks move forward with home time zone ahead. [CHAR LIMIT=100] -->
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead">Clocks moved forward <xliff:g id="time_zone_offset_duration" example="1h">%1$s</xliff:g>. You\'re now in <xliff:g id="time_zone_display_name">%2$s</xliff:g> (<xliff:g id="time_zone_offset">%3$s</xliff:g>), which is <xliff:g id="home_time_zone_difference" example="3 hours">%4$s</xliff:g> ahead of your home time zone.</string>
+    <!-- Body for the notification shown when the daylight saving time changes and clocks move forward with home time zone behind. [CHAR LIMIT=100] -->
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind">Clocks moved forward <xliff:g id="time_zone_offset_duration" example="1h">%1$s</xliff:g>. You\'re now in <xliff:g id="time_zone_display_name">%2$s</xliff:g> (<xliff:g id="time_zone_offset">%3$s</xliff:g>), which is <xliff:g id="home_time_zone_difference" example="3 hours">%4$s</xliff:g> behind your home time zone.</string>
+    <!-- Body for the notification shown when the daylight saving time changes and clocks move forward with home time zone same. [CHAR LIMIT=100] -->
+    <string name="time_zone_offset_change_notification_body_forward_htz_same">Clocks moved forward <xliff:g id="time_zone_offset_duration" example="1h">%1$s</xliff:g>. You\'re now in <xliff:g id="time_zone_display_name">%2$s</xliff:g> (<xliff:g id="time_zone_offset">%3$s</xliff:g>), which is the same time as your home time zone.</string>
     <!-- Body for the notification shown when the daylight saving time changes and clocks move backward. [CHAR LIMIT=100] -->
     <string name="time_zone_offset_change_notification_body_backward">Clocks moved backward <xliff:g id="time_zone_offset_duration" example="1h">%1$s</xliff:g>. You\'re now in <xliff:g id="time_zone_display_name">%2$s</xliff:g> (<xliff:g id="time_zone_offset">%3$s</xliff:g>).</string>
-
+    <!-- Body for the notification shown when the daylight saving time changes and clocks move backward with home time zone ahead. [CHAR LIMIT=100] -->
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead">Clocks moved backward <xliff:g id="time_zone_offset_duration" example="1h">%1$s</xliff:g>. You\'re now in <xliff:g id="time_zone_display_name">%2$s</xliff:g> (<xliff:g id="time_zone_offset">%3$s</xliff:g>), which is <xliff:g id="home_time_zone_difference" example="3 hours">%4$s</xliff:g> ahead of your home time zone.</string>
+    <!-- Body for the notification shown when the daylight saving time changes and clocks move backward with home time zone behind. [CHAR LIMIT=100] -->
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind">Clocks moved backward <xliff:g id="time_zone_offset_duration" example="1h">%1$s</xliff:g>. You\'re now in <xliff:g id="time_zone_display_name">%2$s</xliff:g> (<xliff:g id="time_zone_offset">%3$s</xliff:g>), which is <xliff:g id="home_time_zone_difference" example="3 hours">%4$s</xliff:g> behind your home time zone.</string>
+    <!-- Body for the notification shown when the daylight saving time changes and clocks move backward with home time zone same. [CHAR LIMIT=100] -->
+    <string name="time_zone_offset_change_notification_body_backward_htz_same">Clocks moved backward <xliff:g id="time_zone_offset_duration" example="1h">%1$s</xliff:g>. You\'re now in <xliff:g id="time_zone_display_name">%2$s</xliff:g> (<xliff:g id="time_zone_offset">%3$s</xliff:g>), which is the same time as your home time zone.</string>
 
     <!-- Date/Time picker dialogs strings -->
 

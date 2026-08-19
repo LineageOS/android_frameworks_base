@@ -35,10 +35,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Resources;
 import android.icu.text.DateFormat;
-import android.icu.text.MeasureFormat;
 import android.icu.text.SimpleDateFormat;
-import android.icu.util.Measure;
-import android.icu.util.MeasureUnit;
 import android.icu.util.TimeZone;
 import android.os.SystemClock;
 import android.os.UserHandle;
@@ -213,43 +210,90 @@ public class NotifyingTimeZoneOffsetChangeListener implements TimeZoneOffsetChan
     private CharSequence getNotificationBody(
             int oldOffsetSeconds, int newOffsetSeconds, long unixEpochTimeMillis) {
         Duration absDuration = Duration.ofSeconds(Math.abs(newOffsetSeconds - oldOffsetSeconds));
-        long hours = absDuration.toHours();
-        long minutes = absDuration.toMinutes() % 60;
-
-        MeasureFormat mf =
-                MeasureFormat.getInstance(
-                        mContext.getResources().getConfiguration().getLocales().get(0),
-                        MeasureFormat.FormatWidth.WIDE);
-
-        final Measure[] measures;
-        if (hours > 0 && minutes > 0) {
-            measures =
-                    new Measure[] {
-                        new Measure(hours, MeasureUnit.HOUR),
-                        new Measure(minutes, MeasureUnit.MINUTE)
-                    };
-        } else if (hours > 0) {
-            measures = new Measure[] {new Measure(hours, MeasureUnit.HOUR)};
-        } else {
-            measures = new Measure[] {new Measure(minutes, MeasureUnit.MINUTE)};
-        }
-        String duration = mf.formatMeasures(measures);
-        int resId;
-
-        if (newOffsetSeconds - oldOffsetSeconds > 0) {
-            resId = R.string.time_zone_offset_change_notification_body_forward;
-        } else {
-            resId = R.string.time_zone_offset_change_notification_body_backward;
-        }
+        String duration = TimeZoneNotificationUtils.formatDuration(mContext, absDuration);
 
         // Show the time zone display name post change
         TimeZone tz = TimeZone.getDefault();
         DateFormat timeFormat = SimpleDateFormat.getInstanceForSkeleton("zzzz");
         DateFormat offsetFormat = SimpleDateFormat.getInstanceForSkeleton("ZZZZ");
-        String newTime = formatInZone(timeFormat, tz, unixEpochTimeMillis);
-        String newOffset = formatInZone(offsetFormat, tz, unixEpochTimeMillis);
+        String newTime =
+                TimeZoneNotificationUtils.formatInZone(timeFormat, tz, unixEpochTimeMillis);
+        String newOffset =
+                TimeZoneNotificationUtils.formatInZone(offsetFormat, tz, unixEpochTimeMillis);
 
-        return mRes.getString(resId, duration, newTime, newOffset);
+        boolean isForward = newOffsetSeconds - oldOffsetSeconds > 0;
+
+        TimeZoneNotificationUtils.HomeTimeZoneDifference htzDiff =
+                TimeZoneNotificationUtils.calculateHomeTimeZoneDifference(
+                        mContext, tz, unixEpochTimeMillis);
+        if (htzDiff != null) {
+            String htzDurationStr = htzDiff.getFormattedDuration();
+            if (isForward) {
+                if (htzDiff.isAhead()) {
+                    return mRes.getString(
+                            R.string
+                                    .time_zone_offset_change_notification_body_forward_htz_ahead,
+                            duration,
+                            newTime,
+                            newOffset,
+                            htzDurationStr);
+                } else if (htzDiff.isBehind()) {
+                    return mRes.getString(
+                            R.string
+                                    .time_zone_offset_change_notification_body_forward_htz_behind,
+                            duration,
+                            newTime,
+                            newOffset,
+                            htzDurationStr);
+                } else {
+                    return mRes.getString(
+                            R.string
+                                    .time_zone_offset_change_notification_body_forward_htz_same,
+                            duration,
+                            newTime,
+                            newOffset);
+                }
+            } else {
+                if (htzDiff.isAhead()) {
+                    return mRes.getString(
+                            R.string
+                                    .time_zone_offset_change_notification_body_backward_htz_ahead,
+                            duration,
+                            newTime,
+                            newOffset,
+                            htzDurationStr);
+                } else if (htzDiff.isBehind()) {
+                    return mRes.getString(
+                            R.string
+                                    .time_zone_offset_change_notification_body_backward_htz_behind,
+                            duration,
+                            newTime,
+                            newOffset,
+                            htzDurationStr);
+                } else {
+                    return mRes.getString(
+                            R.string
+                                    .time_zone_offset_change_notification_body_backward_htz_same,
+                            duration,
+                            newTime,
+                            newOffset);
+                }
+            }
+        }
+
+        if (isForward) {
+            return mRes.getString(
+                    R.string.time_zone_offset_change_notification_body_forward,
+                    duration,
+                    newTime,
+                    newOffset);
+        } else {
+            return mRes.getString(
+                    R.string.time_zone_offset_change_notification_body_backward,
+                    duration,
+                    newTime,
+                    newOffset);
+        }
     }
 
     @Override
@@ -266,12 +310,6 @@ public class NotifyingTimeZoneOffsetChangeListener implements TimeZoneOffsetChan
     private void clearNotificationForUser(@UserIdInt int userId) {
         mNotificationManager.cancelAsUser(
                 NOTIFICATION_TAG, TIME_ZONE_OFFSET_CHANGE_NOTIFICATION_ID, UserHandle.of(userId));
-    }
-
-    private static String formatInZone(
-            DateFormat timeFormat, TimeZone timeZone, long unixEpochTimeMillis) {
-        timeFormat.setTimeZone(timeZone);
-        return timeFormat.format(unixEpochTimeMillis);
     }
 
     private boolean areNotificationsEnabled() {
