@@ -44,7 +44,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -87,13 +89,6 @@ fun ContentScope.ShortWhisperScene(
                 // TODO: b/514310130: Use `alignWithCutout` modifier so the whisper is
                 // center-aligned with the cutout.
                 .fillMaxHeight()
-                .semantics {
-                    if (!TextUtils.isEmpty(viewModel.contentDescription)) {
-                        contentDescription = viewModel.contentDescription?.toString() ?: ""
-                    } else if (isEmptyText) {
-                        contentDescription = defaultContentDescription
-                    }
-                }
     ) {
         Box(
             modifier =
@@ -101,6 +96,18 @@ fun ContentScope.ShortWhisperScene(
                     .align(Alignment.Center)
                     .clip(shape = MaterialTheme.shapes.extraLarge)
                     .testTag(ShortWhisperContent)
+                    .semantics {
+                        if (!TextUtils.isEmpty(viewModel.contentDescription)) {
+                            contentDescription = viewModel.contentDescription?.toString() ?: ""
+                        } else if (isEmptyText) {
+                            contentDescription = defaultContentDescription
+                        }
+                        this[SemanticsActions.Dismiss] =
+                            AccessibilityAction(label = null) {
+                                viewModel.dismiss()
+                                true
+                            }
+                    }
                     .thenIf(viewModel.hasClickAction) {
                         Modifier.combinedClickable(
                             role = Role.Button,

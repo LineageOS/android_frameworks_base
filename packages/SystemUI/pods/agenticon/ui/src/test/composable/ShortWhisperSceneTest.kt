@@ -31,6 +31,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -270,6 +271,89 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         val count =
             calculateMaxTrailingIcons(availableWidth = 42.dp, leadingIconCount = 0, hasText = false)
         assertThat(count).isEqualTo(2)
+    }
+
+    @Test
+    fun whisperDismissable() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
+        fakeShortWhisperSceneInteractor.clickAction = null
+        fakeShortWhisperSceneInteractor.attributionCallback = null
+
+        composeTestRule.setContent {
+            Box(Modifier.size(400.dp, 100.dp)) {
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                    )
+                    .Content(
+                        viewModel = kosmos.agentIconViewModel,
+                        iconColor = Color.Black,
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        }
+
+        composeTestRule.waitForIdle()
+
+        val dismissNode =
+            composeTestRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+        dismissNode.assertExists()
+
+        dismissNode.performSemanticsAction(SemanticsActions.Dismiss)
+
+        composeTestRule.waitForIdle()
+
+        assertThat(fakeShortWhisperSceneInteractor.mainContent).isNull()
+    }
+
+    @Test
+    fun whisperClickableAndDismissable() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
+        val clickCallback = TestableCallback()
+        fakeShortWhisperSceneInteractor.clickAction = EventClickAction.Callback(clickCallback)
+        fakeShortWhisperSceneInteractor.attributionCallback = null
+
+        composeTestRule.setContent {
+            Box(Modifier.size(400.dp, 100.dp)) {
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                    )
+                    .Content(
+                        viewModel = kosmos.agentIconViewModel,
+                        iconColor = Color.Black,
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        }
+
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(ShortWhisperContent).run {
+            assertExists()
+            assertHasClickAction()
+            assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+
+            performClick()
+            assertThat(clickCallback.called).isTrue()
+
+            performSemanticsAction(SemanticsActions.Dismiss)
+            assertThat(fakeShortWhisperSceneInteractor.mainContent).isNull()
+        }
     }
 
     private class TestableCallback : () -> Unit {

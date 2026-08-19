@@ -130,4 +130,8 @@ constructor(
     ): Drawable? {
         return icon.loadDrawable(context, imageLoader, uiBackgroundCoroutineContext, dimensions)
     }
+
+    override fun dismiss() {
+        interactor.dismiss()
+    }
 }

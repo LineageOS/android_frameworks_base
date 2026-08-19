@@ -30,6 +30,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
@@ -295,6 +296,15 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
 
         verify(activityStarter, never())
             .postStartActivityDismissingKeyguard(eq(clickIntent), eq<Intent?>(null))
+    }
+
+    @Test
+    fun dismiss_callsInteractorDismiss() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
+
+        underTest.dismiss()
+
+        assertThat(fakeShortWhisperSceneInteractor.mainContent).isNull()
     }
 
     private fun createSolidBitmap(color: Int): Bitmap {
