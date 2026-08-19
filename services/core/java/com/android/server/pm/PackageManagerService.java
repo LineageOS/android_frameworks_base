@@ -1095,22 +1095,23 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         }
     }
 
-    private static boolean shouldInvalidateNativePermissionCache(int invalidationReason) {
-        // Exclude disk persistence/serialization events (WRITE_* / SCHEDULE_WRITE_*) as well as
-        // package visibility/overlay changes that do not affect runtime permission grant states,
-        // avoiding unnecessary cache invalidation in native permission checks.
-        switch (invalidationReason) {
-            case PackageMetrics.INVALIDATION_REASON_APP_FILTER_CHANGE:
-            case PackageMetrics.INVALIDATION_REASON_GRANT_IMPLICIT_ACCESS:
-            case PackageMetrics.INVALIDATION_REASON_SCHEDULE_WRITE_SETTINGS:
-            case PackageMetrics.INVALIDATION_REASON_SCHEDULE_WRITE_PACKAGE_LIST:
-            case PackageMetrics.INVALIDATION_REASON_SCHEDULE_WRITE_PACKAGE_RESTRICTIONS:
-            case PackageMetrics.INVALIDATION_REASON_WRITE_SETTINGS:
-            case PackageMetrics.INVALIDATION_REASON_WRITE_PACKAGE_RESTRICTIONS:
-            case PackageMetrics.INVALIDATION_REASON_ENABLE_OVERLAY_PACKAGES:
-                return false;
-            default:
-                return true;
+    /**
+     * Invalidate the native permission invalidation cache.
+     * <p>
+     * Native processes use native PermissionCache primarily to check permissions that are
+     * determined at install time (such as signature permissions and static roles permissions).
+     * These permissions remain constant throughout an application's lifecycle and only change
+     * when a package is installed, updated, or replaced.
+     */
+    @Hide
+    public static void invalidatePermissionInvalidationCacheNative() {
+        if (sPermissionInvalidationCacheByteBuffer != null) {
+            try {
+                int version = sPermissionInvalidationCacheByteBuffer.getInt(0) + 1;
+                sPermissionInvalidationCacheByteBuffer.putInt(0, version);
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to increment PermissionInvalidationCacheNative", e);
+            }
         }
     }
 
@@ -1120,15 +1121,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     @Hide
     public static void invalidatePackageInfoCache(int invalidationReason) {
         PackageManager.invalidatePackageInfoCache();
-        if (sPermissionInvalidationCacheByteBuffer != null
-                && shouldInvalidateNativePermissionCache(invalidationReason)) {
-            try {
-                int version = sPermissionInvalidationCacheByteBuffer.getInt(0) + 1;
-                sPermissionInvalidationCacheByteBuffer.putInt(0, version);
-            } catch (Exception e) {
-                Slog.e(TAG, "Failed to increment PermissionInvalidationCacheNative", e);
-            }
-        }
         onChanged();
         PackageMetrics.reportCacheInvalidationEvent(
                 PackageMetrics.CACHE_TYPE_APPLICATION_AND_PACKAGE_INFO, invalidationReason);
