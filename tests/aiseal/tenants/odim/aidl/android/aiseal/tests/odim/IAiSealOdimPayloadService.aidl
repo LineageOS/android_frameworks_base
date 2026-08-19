@@ -24,5 +24,6 @@ interface IAiSealOdimPayloadService {
     const long PORT = 5142;
 
     String joinStringsWithSpace(String a, String b);
+    void testMemory(String key, long size, long pattern);
     oneway void exit(int status);
 }

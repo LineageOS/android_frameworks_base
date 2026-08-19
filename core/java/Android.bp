@@ -338,6 +338,12 @@ aidl_interface {
         rust: {
             enabled: true,
         },
+        cpp: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
     },
 }
 

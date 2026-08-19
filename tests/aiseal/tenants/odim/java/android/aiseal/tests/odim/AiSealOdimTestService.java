@@ -17,17 +17,31 @@
 package android.aiseal.tests.odim;
 
 import android.aiseal.AiSealManager;
+import android.aiseal.DonateMemoryBufferRequest;
+import android.aiseal.DonatedMemoryBuffer;
 import android.app.Service;
 import android.content.Intent;
+import android.hardware.HardwareBuffer;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import android.text.format.DateUtils;
 import android.util.Log;
 import androidx.annotation.GuardedBy;
+import java.nio.ByteBuffer;
+import java.nio.LongBuffer;
 
 public class AiSealOdimTestService extends Service {
+    static {
+        System.loadLibrary("test_aiseal_odim_jni");
+    }
+
+    private static native boolean writeHardwareBuffer(HardwareBuffer buffer, ByteBuffer data);
+
+    private static native ParcelFileDescriptor extractHardwareBufferFd(HardwareBuffer buffer);
+
     private static final String TAG = AiSealOdimTestService.class.getSimpleName();
     private final AiSealOdimTestServiceImpl mService = new AiSealOdimTestServiceImpl();
 
@@ -143,6 +157,53 @@ public class AiSealOdimTestService extends Service {
             } catch (Exception e) {
                 Log.e(TAG, "Failed to stop guest service", e);
                 throw new IllegalStateException("Failed to stop guest service", e);
+            }
+        }
+
+        @Override
+        public void donateAndTestMemory() {
+            Log.d(TAG, "donateAndTestMemory()");
+            try {
+                int sharedMemorySize = 4096;
+                HardwareBuffer buffer =
+                        HardwareBuffer.create(
+                                /* width= */ sharedMemorySize,
+                                /* height= */ 1,
+                                /* format= */ HardwareBuffer.BLOB,
+                                /* layers= */ 1,
+                                /* usage= */ HardwareBuffer.USAGE_CPU_WRITE_RARELY
+                                        | HardwareBuffer.USAGE_CPU_WRITE_OFTEN
+                                        | HardwareBuffer.USAGE_CPU_READ_OFTEN
+                                        | HardwareBuffer.USAGE_GPU_DATA_BUFFER);
+                long testDataPattern = 0x0021_6B4F_206C_6C41L;
+                ByteBuffer bytes = ByteBuffer.allocateDirect(sharedMemorySize);
+                LongBuffer longs = bytes.asLongBuffer();
+                while (longs.hasRemaining()) {
+                    longs.put(testDataPattern);
+                }
+                writeHardwareBuffer(buffer, bytes);
+                try (ParcelFileDescriptor pfd = extractHardwareBufferFd(buffer)) {
+                    if (pfd == null) {
+                        throw new IllegalStateException(
+                                "Failed to extract ParcelFileDescriptor from HardwareBuffer");
+                    }
+                    AiSealManager mAiSeal =
+                            getApplicationContext().getSystemService(AiSealManager.class);
+                    DonateMemoryBufferRequest request =
+                            new DonateMemoryBufferRequest.Builder("test_key")
+                                    .setBufferFileDescriptor(pfd)
+                                    .build();
+                    DonatedMemoryBuffer donatedMemory = mAiSeal.donateMemoryBuffer(request);
+                    String key = donatedMemory.getKey();
+                    Log.d(TAG, "Memory donated, key: " + key);
+                    var guest = waitForGuestService();
+                    guest.testMemory(key, sharedMemorySize, testDataPattern);
+                    mAiSeal.relinquishMemoryBuffer(donatedMemory);
+                }
+                // TODO: test that memory is not accessible anymore from guest
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to donate and test memory", e);
+                throw new IllegalStateException("Failed to donate and test memory", e);
             }
         }
     }

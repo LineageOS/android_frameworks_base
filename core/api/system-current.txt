@@ -690,7 +690,24 @@ package android.aiseal {
 
   @FlaggedApi("android.aiseal.aiseal_host_apis") public final class AiSealManager {
     method @FlaggedApi("android.aiseal.aiseal_host_apis") @NonNull @RequiresPermission("android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE") @WorkerThread public android.os.IBinder connectService(@NonNull String) throws android.aiseal.AiSealException;
+    method @FlaggedApi("android.aiseal.aiseal_memory_sharing_api") @NonNull @RequiresPermission("android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE") @WorkerThread public android.aiseal.DonatedMemoryBuffer donateMemoryBuffer(@NonNull android.aiseal.DonateMemoryBufferRequest) throws android.aiseal.AiSealException;
     method @FlaggedApi("android.aiseal.aiseal_memory_sharing_api") @RequiresPermission("android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE") @WorkerThread public boolean isMemoryDonationSupported();
+    method @FlaggedApi("android.aiseal.aiseal_memory_sharing_api") @RequiresPermission("android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE") @WorkerThread public void relinquishMemoryBuffer(@NonNull android.aiseal.DonatedMemoryBuffer) throws android.aiseal.AiSealException;
+  }
+
+  @FlaggedApi("android.aiseal.aiseal_memory_sharing_api") public final class DonateMemoryBufferRequest {
+    method @Nullable public android.os.ParcelFileDescriptor getBufferFileDescriptor();
+    method @NonNull public String getKey();
+  }
+
+  @FlaggedApi("android.aiseal.aiseal_memory_sharing_api") public static final class DonateMemoryBufferRequest.Builder {
+    ctor public DonateMemoryBufferRequest.Builder(@NonNull String);
+    method @NonNull public android.aiseal.DonateMemoryBufferRequest build();
+    method @NonNull public android.aiseal.DonateMemoryBufferRequest.Builder setBufferFileDescriptor(@NonNull android.os.ParcelFileDescriptor);
+  }
+
+  @FlaggedApi("android.aiseal.aiseal_memory_sharing_api") public final class DonatedMemoryBuffer {
+    method @FlaggedApi("android.aiseal.aiseal_memory_sharing_api") @NonNull public String getKey();
   }
 
 }

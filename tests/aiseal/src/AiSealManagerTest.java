@@ -94,7 +94,8 @@ public class AiSealManagerTest {
     public void testAiSealManager_donateMemory() throws Exception {
         assumeTrue("Memory sharing API is not available", Flags.aisealMemorySharingApi());
         assumeTrue("Memory donation is not supported", mAiSeal.isMemoryDonationSupported());
-        // TODO: use IAiSealOdimTestService to donate memory to the VM
+        IAiSealOdimTestService service = getOdimTestService();
+        service.donateAndTestMemory();
     }
 
     private class OdimTestServiceConnection extends AbstractFuture<IAiSealOdimTestService>
