@@ -40,6 +40,7 @@ public class OperatingModeProvider {
     public static final int OPERATING_PROPERTY_FLAG_BUILT_IN_COMPONENTS = 1 << 3;
     public static final int OPERATING_PROPERTY_FLAG_ENFORCE_PCC = 1 << 4;
     public static final int OPERATING_PROPERTY_FLAG_ENFORCE_BIND_PERMISSIONS = 1 << 5;
+    public static final int OPERATING_PROPERTY_BYPASS_ALLOWLIST_FOR_TEST_INSTRUMENTED = 1 << 6;
 
     @IntDef(flag = true, value = {
             OPERATING_PROPERTY_FLAG_UNKNOWN,
@@ -49,25 +50,43 @@ public class OperatingModeProvider {
             OPERATING_PROPERTY_FLAG_BUILT_IN_COMPONENTS,
             OPERATING_PROPERTY_FLAG_ENFORCE_PCC,
             OPERATING_PROPERTY_FLAG_ENFORCE_BIND_PERMISSIONS,
+            OPERATING_PROPERTY_BYPASS_ALLOWLIST_FOR_TEST_INSTRUMENTED,
     })
     @Target(ElementType.TYPE_USE)
     @Retention(RetentionPolicy.SOURCE)
     public @interface OperatingPropertyFlag {
     }
 
+    private @PersonalContextManager.OperatingMode int mCurrentMode;
+
+    public OperatingModeProvider() {
+        mCurrentMode = PersonalContextManager.OPERATING_MODE_DEFAULT;
+    }
+
     /**
      * Filters flags based on the operating mode.
      */
     public @AccessController.Access int filterAccessFlags(@AccessController.Access int flags) {
-        if (!hasProperties(OperatingModeProvider.OPERATING_PROPERTY_FLAG_ENFORCE_ALLOW_LIST)) {
+        return filterAccessFlags(flags, /* isTestInstrumented= */ false);
+    }
+
+    /**
+     * Filters flags based on the operating mode and whether the target package is test
+     * instrumented.
+     */
+    public @AccessController.Access int filterAccessFlags(
+            @AccessController.Access int flags, boolean isTestInstrumented) {
+        if (!hasProperties(OPERATING_PROPERTY_FLAG_ENFORCE_ALLOW_LIST)
+                || (hasProperties(OPERATING_PROPERTY_BYPASS_ALLOWLIST_FOR_TEST_INSTRUMENTED)
+                        && isTestInstrumented)) {
             flags &= ~AccessController.ACCESS_ALL_ALLOWLISTS;
         }
 
-        if (!hasProperties(OperatingModeProvider.OPERATING_PROPERTY_FLAG_ENFORCE_PERMISSIONS)) {
+        if (!hasProperties(OPERATING_PROPERTY_FLAG_ENFORCE_PERMISSIONS)) {
             flags &= ~AccessController.ACCESS_ALL_PERMISSIONS;
         }
 
-        if (!hasProperties(OperatingModeProvider.OPERATING_PROPERTY_FLAG_ENFORCE_PCC)) {
+        if (!hasProperties(OPERATING_PROPERTY_FLAG_ENFORCE_PCC)) {
             flags &= ~AccessController.ACCESS_PCC_OR_AUTO_COMPANION_ROLE;
             flags &= ~AccessController.ACCESS_PCC_OR_TRUSTED_PACKAGE;
         }
@@ -78,6 +97,7 @@ public class OperatingModeProvider {
 
         return flags;
     }
+
     private static @OperatingPropertyFlag int getFlagsEnabledForMode(
             @PersonalContextManager.OperatingMode int mode) {
         final @AccessController.Access int testAccessFlags =
@@ -92,7 +112,8 @@ public class OperatingModeProvider {
                         .enforcePersonalContextPccAccessControl()
                         ? OPERATING_PROPERTY_FLAG_ENFORCE_PCC : 0)
                         | OPERATING_PROPERTY_FLAG_BUILT_IN_COMPONENTS
-                        | OPERATING_PROPERTY_FLAG_ENFORCE_BIND_PERMISSIONS;
+                        | OPERATING_PROPERTY_FLAG_ENFORCE_BIND_PERMISSIONS
+                        | OPERATING_PROPERTY_BYPASS_ALLOWLIST_FOR_TEST_INSTRUMENTED;
 
         return switch (mode) {
             case PersonalContextManager.OPERATING_MODE_TEST ->
@@ -102,24 +123,6 @@ public class OperatingModeProvider {
             default ->
                     defaultAccessFlags;
         };
-    }
-
-    private @PersonalContextManager.OperatingMode int mCurrentMode;
-
-    /**
-     * Default constructor.
-     */
-    public OperatingModeProvider() {
-        this(PersonalContextManager.OPERATING_MODE_DEFAULT);
-    }
-
-    /**
-     * Constructor allowing initial mode specification.
-     * @param mode The {@link PersonalContextManager.OperatingMode} that the provider should start
-     *             with.
-     */
-    public OperatingModeProvider(@PersonalContextManager.OperatingMode int mode) {
-        mCurrentMode = mode;
     }
 
     /**
