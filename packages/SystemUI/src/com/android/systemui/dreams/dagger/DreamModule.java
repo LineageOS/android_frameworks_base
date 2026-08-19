@@ -35,6 +35,8 @@ import com.android.systemui.ambient.touch.scrim.dagger.ScrimModule;
 import com.android.systemui.complication.dagger.RegisteredComplicationsModule;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.dreams.DreamOverlayLifecycleOwner;
+import com.android.systemui.dreams.DreamOverlayLifecycleOwnerImpl;
 import com.android.systemui.dreams.DreamOverlayNotificationCountProvider;
 import com.android.systemui.dreams.DreamOverlayServiceLegacy;
 import com.android.systemui.dreams.DreamStartable;
@@ -299,6 +301,9 @@ public interface DreamModule {
     CoreStartable bindDreamStartable(DreamStartable impl);
 
     /** */
+    @Binds
+    DreamOverlayLifecycleOwner bindDreamOverlayLifecycleOwner(DreamOverlayLifecycleOwnerImpl impl);
+
     @Binds
     DreamRepository bindDreamRepository(DreamRepositoryImpl impl);
 }

@@ -37,8 +37,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.WindowManagerImpl
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.testing.TestLifecycleOwner
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.logging.UiEventLogger
@@ -135,7 +134,13 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
     private val mMainExecutor = FakeExecutor(mFakeSystemClock)
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
-    private val mLifecycleOwner = mock<DreamOverlayLifecycleOwner>()
+    private val mLifecycleOwner =
+        FakeDreamOverlayLifecycleOwner(
+            TestLifecycleOwner(
+                initialState = Lifecycle.State.INITIALIZED,
+                coroutineDispatcher = kosmos.testDispatcher,
+            )
+        )
     private val mDreamOverlayCallback = mock<IDreamOverlayCallback>()
     private val mWindowManager = mock<WindowManagerImpl>()
     private val mComplicationComponentFactory = mock<ComplicationComponent.Factory>()
@@ -176,7 +181,6 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
     private val mTouchHandlersCaptor = argumentCaptor<Set<TouchHandler>>()
 
     private val mWindowParams = WindowManager.LayoutParams()
-    private val lifecycleRegistry = FakeLifecycleRegistry(mLifecycleOwner)
     private val bouncerRepository = kosmos.fakeKeyguardBouncerRepository
     private val communalRepository = kosmos.fakeCommunalSceneRepository
 
@@ -225,7 +229,6 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         val complicationComponent = mock<ComplicationComponent>()
         whenever(complicationComponent.getComplicationHostViewController())
             .thenReturn(mComplicationHostViewController)
-        whenever(mLifecycleOwner.registry).thenReturn(lifecycleRegistry)
 
         mCommunalInteractor = Mockito.spy(kosmos.communalInteractor)
 
@@ -639,7 +642,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
 
         // Verify state correctly set.
         verify(mKeyguardUpdateMonitor).removeCallback(any())
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.DESTROYED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.DESTROYED)
         verify(mStateController).isOverlayActive = false
         verify(mStateController).isLowLightActive = false
         verify(mStateController).setEntryAnimationsFinished(false)
@@ -683,7 +686,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
 
         // Verify state still correctly set.
         verify(mKeyguardUpdateMonitor).removeCallback(any())
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.DESTROYED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.DESTROYED)
         verify(mStateController).isOverlayActive = false
         verify(mStateController).isLowLightActive = false
     }
@@ -982,7 +985,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
     @Test
     fun testLifecycle_createdAfterConstruction() {
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.CREATED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.CREATED)
     }
 
     @Test
@@ -998,7 +1001,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.mLifecycles)
+        assertThat(mLifecycleOwner.lifecycles)
             .containsExactly(
                 Lifecycle.State.CREATED,
                 Lifecycle.State.STARTED,
@@ -1029,7 +1032,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.STARTED)
     }
 
     @Test
@@ -1047,7 +1050,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         mMainExecutor.runAllReady()
         mService.onDestroy()
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.mLifecycles)
+        assertThat(mLifecycleOwner.lifecycles)
             .containsExactly(
                 Lifecycle.State.CREATED,
                 Lifecycle.State.STARTED,
@@ -1070,7 +1073,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
         val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
         verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
 
@@ -1079,14 +1082,14 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes from resumed back to started when the notification shade shows.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.STARTED)
 
         // Notification shade closes.
         callbackCaptor.lastValue.onShadeExpandedChanged(false)
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes back to RESUMED.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
     }
 
     @DisableFlags(FLAG_SCENE_CONTAINER)
@@ -1103,21 +1106,21 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
 
         // Bouncer shows.
         bouncerRepository.setPrimaryShow(true)
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes from resumed back to started when the bouncer shows.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.STARTED)
 
         // Bouncer closes.
         bouncerRepository.setPrimaryShow(false)
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes back to RESUMED.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
     }
 
     @EnableFlags(FLAG_SCENE_CONTAINER)
@@ -1134,7 +1137,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
 
         // Bouncer shows.
         kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "test")
@@ -1142,7 +1145,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes from resumed back to started when the bouncer shows.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.STARTED)
 
         // Bouncer closes.
         kosmos.sceneInteractor.changeScene(Scenes.Dream, "test")
@@ -1150,7 +1153,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes back to RESUMED.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
     }
 
     @DisableFlags(FLAG_SCENE_CONTAINER)
@@ -1245,7 +1248,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
         val transitionState: MutableStateFlow<ObservableTransitionState> =
             MutableStateFlow(ObservableTransitionState.Idle(CommunalScenes.Blank))
         communalRepository.setTransitionState(transitionState)
@@ -1255,14 +1258,14 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes from resumed back to started when communal shows.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.STARTED)
 
         // Communal closes.
         transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Blank)
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes back to RESUMED.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
     }
 
     // Verifies the dream's lifecycle
@@ -1280,7 +1283,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
         val transitionState: MutableStateFlow<ObservableTransitionState> =
             MutableStateFlow(ObservableTransitionState.Idle(CommunalScenes.Blank))
         communalRepository.setTransitionState(transitionState)
@@ -1290,14 +1293,14 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes from resumed back to started when the communal shows.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.STARTED)
 
         // Communal closes.
         transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Blank)
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes back to RESUMED.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
     }
 
     @Test
@@ -1314,21 +1317,21 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
 
         // Alternate bouncer shows.
         bouncerRepository.setAlternateVisible(true)
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes from resumed back to started when the alternate bouncer shows.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.STARTED)
 
         // Alternate bouncer closes.
         bouncerRepository.setAlternateVisible(false)
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes back to RESUMED.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
     }
 
     @Test
@@ -1519,21 +1522,21 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
 
         // Biometric prompt shows.
         promptRepository.setIsShowing(true)
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes from resumed back to started when the biometric prompt shows.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.STARTED)
 
         // Biometric prompt closes.
         promptRepository.setIsShowing(false)
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes back to RESUMED.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
     }
 
     @Test
@@ -1587,7 +1590,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
             false, /*shouldShowComplication*/
         )
         mMainExecutor.runAllReady()
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
         assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
 
         // Occlude the dream by showing biometric prompt.
@@ -1595,7 +1598,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes to STARTED and gesture blocking stops.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.STARTED)
         assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
 
         // Unocclude the dream.
@@ -1603,7 +1606,7 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         mMainExecutor.runAllReady()
 
         // Lifecycle state goes back to RESUMED and gesture blocking starts again.
-        assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+        assertThat(mLifecycleOwner.currentState).isEqualTo(Lifecycle.State.RESUMED)
         assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
     }
 
@@ -1910,21 +1913,6 @@ class DreamOverlayServiceLegacyTest(flags: FlagsParameterization?) : SysuiTestCa
         // requestExit() should not be called because the dream has
         // already ended.
         verify(mDreamOverlayCallback, never()).onExitRequested()
-    }
-
-    internal class FakeLifecycleRegistry(provider: LifecycleOwner) : LifecycleRegistry(provider) {
-        val mLifecycles: MutableList<State> = ArrayList()
-
-        override var currentState: State
-            get() =
-                if (mLifecycles.isEmpty()) {
-                    State.INITIALIZED
-                } else {
-                    mLifecycles[mLifecycles.size - 1]
-                }
-            set(state) {
-                mLifecycles.add(state)
-            }
     }
 
     @Test
