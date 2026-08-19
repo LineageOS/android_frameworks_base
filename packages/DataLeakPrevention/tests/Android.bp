@@ -1,3 +1,4 @@
+//
 // Copyright (C) 2026 The Android Open Source Project
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -26,17 +27,18 @@ android_test {
         "androidx.test.core",
         "truth",
         "flag-junit",
+        "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.ui_ui-test-manifest",
+        "androidx.compose.runtime_runtime",
+        "platform-screenshot-diff-core",
+        "ScreenshotComposeUtilsLib",
+        "DataLeakPreventionLib",
     ],
     libs: [
         "android.test.runner.stubs",
         "android.test.base.stubs",
         "android.test.mock.stubs",
     ],
-    instrumentation_for: "DataLeakPreventionApp",
     platform_apis: true,
-    certificate: "platform",
     test_suites: ["device-tests"],
-    flags_packages: [
-        "android.app.dataleakprevention.flags-aconfig",
-    ],
 }
