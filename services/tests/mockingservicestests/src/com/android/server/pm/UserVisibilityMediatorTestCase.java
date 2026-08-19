@@ -48,7 +48,8 @@ import android.util.IntArray;
 import android.util.Log;
 
 import com.android.server.DumpableDumperRule;
-import com.android.server.ExpectableTestCase;
+
+import com.google.common.truth.Expect;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -73,7 +74,10 @@ import java.util.Collection;
  * profile user started on bg, etc...).
  */
 @RunWith(Parameterized.class)
-abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
+abstract class UserVisibilityMediatorTestCase {
+
+    @Rule
+    public final Expect expect = Expect.create();
 
     private static final String TAG = UserVisibilityMediatorTestCase.class.getSimpleName();
 
@@ -169,7 +173,7 @@ abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
         mHandler = Handler.getMain();
         Thread thread = mHandler.getLooper().getThread();
         Log.i(TAG, "setFixtures(): using thread " + thread + " (from handler " + mHandler + ")");
-        mListenerFactory = new AsyncUserVisibilityListener.Factory(mExpect, thread);
+        mListenerFactory = new AsyncUserVisibilityListener.Factory(expect, thread);
         mMediator = new UserVisibilityMediator(mBackgroundUsersOnDisplaysEnabled,
                 mBackgroundUserOnDefaultDisplayAllowed, mHandler);
         mDumpableDumperRule.addDumpable(mMediator);
@@ -479,16 +483,16 @@ abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
 
     @Test
     public final void testIsUserVisible_invalidUsers() throws Exception {
-        expectWithMessage("isUserVisible(%s)", USER_NULL)
+        expect.withMessage("isUserVisible(%s)", USER_NULL)
                 .that(mMediator.isUserVisible(USER_NULL))
                 .isFalse();
-        expectWithMessage("isUserVisible(%s)", USER_NULL)
+        expect.withMessage("isUserVisible(%s)", USER_ALL)
                 .that(mMediator.isUserVisible(USER_ALL))
                 .isFalse();
-        expectWithMessage("isUserVisible(%s)", USER_NULL)
+        expect.withMessage("isUserVisible(%s)", USER_CURRENT)
                 .that(mMediator.isUserVisible(USER_CURRENT))
                 .isFalse();
-        expectWithMessage("isUserVisible(%s)", USER_NULL)
+        expect.withMessage("isUserVisible(%s)", USER_CURRENT_OR_SELF)
                 .that(mMediator.isUserVisible(USER_CURRENT_OR_SELF))
                 .isFalse();
     }
@@ -655,7 +659,7 @@ abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
      * hence won't be visible on that display).
      */
     protected void assertUserCannotBeAssignedExtraDisplay(@UserIdInt int userId, int displayId) {
-        expectWithMessage("assignUserToExtraDisplay(%s, %s)", userId, displayId)
+        expect.withMessage("assignUserToExtraDisplay(%s, %s)", userId, displayId)
                 .that(mMediator.assignUserToExtraDisplay(userId, displayId))
                 .isFalse();
         expectUserIsNotVisibleOnDisplay(userId, displayId);
@@ -672,18 +676,18 @@ abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
     }
 
     protected void expectUserIsVisible(@UserIdInt int userId) {
-        expectWithMessage("isUserVisible(%s)", userId)
+        expect.withMessage("isUserVisible(%s)", userId)
                 .that(mMediator.isUserVisible(userId))
                 .isTrue();
     }
 
     protected void expectVisibleUsers(@UserIdInt Integer... userIds) {
         IntArray visibleUsers = mMediator.getVisibleUsers();
-        expectWithMessage("getVisibleUsers()").that(visibleUsers).isNotNull();
+        expect.withMessage("getVisibleUsers()").that(visibleUsers).isNotNull();
         if (visibleUsers == null) {
             return;
         }
-        expectWithMessage("getVisibleUsers()").that(visibleUsers.toArray()).asList()
+        expect.withMessage("getVisibleUsers()").that(visibleUsers.toArray()).asList()
                 .containsExactlyElementsIn(Arrays.asList(userIds));
     }
 
@@ -695,7 +699,7 @@ abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
         }
         String suffix = TextUtils.isEmpty(when) ? "" : " on " + when;
         ImmutableIntArray visibleUsers = mMediator.getVisibleUsers(displayId);
-        expectWithMessage("getVisibleUsers(%s)%s", displayId, suffix)
+        expect.withMessage("getVisibleUsers(%s)%s", displayId, suffix)
                 .that(visibleUsers)
                 .isNotNull();
         return visibleUsers;
@@ -707,12 +711,12 @@ abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
         if (visibleUsers == null) {
             return;
         }
-        expectWithMessage("getVisibleUsers(%s)", displayId).that(visibleUsers.toArray()).asList()
+        expect.withMessage("getVisibleUsers(%s)", displayId).that(visibleUsers.toArray()).asList()
                 .containsExactlyElementsIn(Arrays.asList(userIds));
     }
 
     protected void expectUserIsVisibleOnDisplay(@UserIdInt int userId, int displayId) {
-        expectWithMessage("isUserVisible(%s, %s)", userId, displayId)
+        expect.withMessage("isUserVisible(%s, %s)", userId, displayId)
                 .that(mMediator.isUserVisible(userId, displayId))
                 .isTrue();
         expectUserVisibleOnVisibleUsersForDisplay(/* when= */ "", userId, displayId);
@@ -726,13 +730,13 @@ abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
             return;
         }
         String suffix = TextUtils.isEmpty(when) ? "" : " on " + when;
-        expectWithMessage("getVisibleUsers(%s) contains %s%s", displayId, userId, suffix)
+        expect.withMessage("getVisibleUsers(%s) contains %s%s", displayId, userId, suffix)
                 .that(visibleUsersOnDisplay.toArray())
                 .asList().contains(userId);
     }
 
     protected void expectUserIsNotVisibleOnDisplay(@UserIdInt int userId, int displayId) {
-        expectWithMessage("isUserVisible(%s, %s)", userId, displayId)
+        expect.withMessage("isUserVisible(%s, %s)", userId, displayId)
                 .that(mMediator.isUserVisible(userId, displayId))
                 .isFalse();
         expectUserNotVisibleOnVisibleUsersForDisplay(/* when= */ "", userId, displayId);
@@ -741,7 +745,7 @@ abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
     protected void expectUserIsNotVisibleOnDisplay(String when, @UserIdInt int userId,
             int displayId) {
         String suffix = TextUtils.isEmpty(when) ? "" : " on " + when;
-        expectWithMessage("isUserVisible(%s, %s)%s", userId, displayId, suffix)
+        expect.withMessage("isUserVisible(%s, %s)%s", userId, displayId, suffix)
                 .that(mMediator.isUserVisible(userId, displayId))
                 .isFalse();
         expectUserNotVisibleOnVisibleUsersForDisplay(when, userId, displayId);
@@ -755,13 +759,13 @@ abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
             return;
         }
         String suffix = TextUtils.isEmpty(when) ? "" : " on " + when;
-        expectWithMessage("getVisibleUsers(%s) contains %s%s", displayId, userId, suffix)
+        expect.withMessage("getVisibleUsers(%s) contains %s%s", displayId, userId, suffix)
                 .that(visibleUsersOnDisplay.toArray())
                 .asList().doesNotContain(userId);
     }
 
     protected void expectUserIsNotVisibleAtAll(@UserIdInt int userId) {
-        expectWithMessage("isUserVisible(%s)", userId)
+        expect.withMessage("isUserVisible(%s)", userId)
                 .that(mMediator.isUserVisible(userId))
                 .isFalse();
         expectUserIsNotVisibleOnDisplay(userId, DEFAULT_DISPLAY);
@@ -777,45 +781,45 @@ abstract class UserVisibilityMediatorTestCase extends ExpectableTestCase {
     }
 
     protected void expectDisplayAssignedToUser(@UserIdInt int userId, int displayId) {
-        expectWithMessage("getMainDisplayAssignedToUser(%s)", userId)
+        expect.withMessage("getMainDisplayAssignedToUser(%s)", userId)
                 .that(mMediator.getMainDisplayAssignedToUser(userId)).isEqualTo(displayId);
     }
 
     protected void expectNoDisplayAssignedToUser(@UserIdInt int userId) {
-        expectWithMessage("getMainDisplayAssignedToUser(%s)", userId)
+        expect.withMessage("getMainDisplayAssignedToUser(%s)", userId)
                 .that(mMediator.getMainDisplayAssignedToUser(userId)).isEqualTo(INVALID_DISPLAY);
     }
 
     protected void expectDisplaysAssignedToUserContainsDisplayId(
             @UserIdInt int userId, int displayId) {
-        expectWithMessage("getDisplaysAssignedToUser(%s)", userId)
+        expect.withMessage("getDisplaysAssignedToUser(%s)", userId)
                 .that(mMediator.getDisplaysAssignedToUser(userId)).asList().contains(displayId);
     }
 
     protected void expectDisplaysAssignedToUserDoesNotContainDisplayId(
             @UserIdInt int userId, int displayId) {
-        expectWithMessage("getDisplaysAssignedToUser(%s)", userId)
+        expect.withMessage("getDisplaysAssignedToUser(%s)", userId)
                 .that(mMediator.getDisplaysAssignedToUser(userId)).asList()
                 .doesNotContain(displayId);
     }
 
     protected void expectDisplaysAssignedToUserIsEmpty(@UserIdInt int userId) {
-        expectWithMessage("getDisplaysAssignedToUser(%s)", userId)
+        expect.withMessage("getDisplaysAssignedToUser(%s)", userId)
                 .that(mMediator.getDisplaysAssignedToUser(userId)).isNull();
     }
 
     protected void expectUserCannotBeUnassignedFromDisplay(@UserIdInt int userId, int displayId) {
-        expectWithMessage("unassignUserFromExtraDisplay(%s, %s)", userId, displayId)
+        expect.withMessage("unassignUserFromExtraDisplay(%s, %s)", userId, displayId)
                 .that(mMediator.unassignUserFromExtraDisplay(userId, displayId)).isFalse();
     }
 
     protected void expectUserAssignedToDisplay(int displayId, @UserIdInt int userId) {
-        expectWithMessage("getUserAssignedToDisplay(%s)", displayId)
+        expect.withMessage("getUserAssignedToDisplay(%s)", displayId)
                 .that(mMediator.getUserAssignedToDisplay(displayId)).isEqualTo(userId);
     }
 
     protected void expectInitialCurrentUserAssignedToDisplay(int displayId) {
-        expectWithMessage("getUserAssignedToDisplay(%s)", displayId)
+        expect.withMessage("getUserAssignedToDisplay(%s)", displayId)
                 .that(mMediator.getUserAssignedToDisplay(displayId))
                 .isEqualTo(INITIAL_CURRENT_USER_ID);
     }
