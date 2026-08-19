@@ -24,6 +24,7 @@ import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AWARE;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
 import static android.os.storage.VolumeInfo.STATE_MOUNTED;
 import static android.os.storage.VolumeInfo.STATE_UNMOUNTED;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -32,9 +33,9 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import android.content.ComponentName;
@@ -665,5 +666,87 @@ public class ApplicationPackageManagerTest extends TestCase {
         Drawable result = appPkgMgr.loadUnbadgedItemIcon(itemInfo, appInfo);
 
         assertThat(result).isEqualTo(expectedDrawable);
+    }
+
+    @Test
+    public void testGetDrawableInternal_isIconFalse_doesNotPopulateIconCache() throws Exception {
+        final MockedApplicationPackageManager appPkgMgr = new MockedApplicationPackageManager();
+        final ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = "com.example.cachetest1";
+        final Resources resources = mock(Resources.class);
+        final Drawable uncappedDrawable = createMockDrawable();
+        final Drawable cappedDrawable = createMockDrawable();
+
+        appPkgMgr.setResourcesForApplication(appInfo, resources);
+        when(resources.getDrawable(eq(126), any())).thenReturn(uncappedDrawable);
+        when(resources.getDrawableForDensityCapped(eq(126), anyInt(), any()))
+                .thenReturn(cappedDrawable);
+
+        // 1. Fetch with isIcon = false (e.g. getDrawable)
+        Drawable uncappedResult = appPkgMgr.getDrawableInternal(
+                "com.example.cachetest1", 126, appInfo, /* isIcon= */ false);
+        assertThat(uncappedResult).isEqualTo(uncappedDrawable);
+
+        // 2. Fetch with isIcon = true (e.g. loadIcon)
+        Drawable cappedResult = appPkgMgr.getDrawableInternal(
+                "com.example.cachetest1", 126, appInfo, /* isIcon= */ true);
+        // The second call must return the capped drawable and not the uncapped cached one
+        assertThat(cappedResult).isEqualTo(cappedDrawable);
+        verify(resources).getDrawableForDensityCapped(126, 0, null);
+    }
+
+    @Test
+    public void testGetDrawableInternal_isIconTrue_doesNotReturnCappedIconForNonIconCall()
+            throws Exception {
+        final MockedApplicationPackageManager appPkgMgr = new MockedApplicationPackageManager();
+        final ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = "com.example.cachetest2";
+        final Resources resources = mock(Resources.class);
+        final Drawable cappedDrawable = createMockDrawable();
+        final Drawable uncappedDrawable = createMockDrawable();
+
+        appPkgMgr.setResourcesForApplication(appInfo, resources);
+        when(resources.getDrawableForDensityCapped(eq(127), anyInt(), any()))
+                .thenReturn(cappedDrawable);
+        when(resources.getDrawable(eq(127), any())).thenReturn(uncappedDrawable);
+
+        // 1. Fetch with isIcon = true (e.g. loadIcon)
+        Drawable cappedResult = appPkgMgr.getDrawableInternal(
+                "com.example.cachetest2", 127, appInfo, /* isIcon= */ true);
+        assertThat(cappedResult).isEqualTo(cappedDrawable);
+
+        // 2. Fetch with isIcon = false (e.g. getDrawable)
+        Drawable uncappedResult = appPkgMgr.getDrawableInternal(
+                "com.example.cachetest2", 127, appInfo, /* isIcon= */ false);
+        // The second call must return the uncapped drawable and not the capped cached one
+        assertThat(uncappedResult).isEqualTo(uncappedDrawable);
+        verify(resources).getDrawable(127, null);
+    }
+
+    @Test
+    public void testGetDrawableInternal_isIconTrue_cachesIconForSubsequentIconCalls()
+            throws Exception {
+        final MockedApplicationPackageManager appPkgMgr = new MockedApplicationPackageManager();
+        final ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = "com.example.cachetest3";
+        final Resources resources = mock(Resources.class);
+        final Drawable cappedDrawable = createMockDrawable();
+
+        appPkgMgr.setResourcesForApplication(appInfo, resources);
+        when(resources.getDrawableForDensityCapped(eq(128), anyInt(), any()))
+                .thenReturn(cappedDrawable);
+
+        // 1. First fetch with isIcon = true
+        Drawable result1 = appPkgMgr.getDrawableInternal(
+                "com.example.cachetest3", 128, appInfo, /* isIcon= */ true);
+        assertThat(result1).isEqualTo(cappedDrawable);
+
+        // 2. Second fetch with isIcon = true should be served from cache
+        Drawable result2 = appPkgMgr.getDrawableInternal(
+                "com.example.cachetest3", 128, appInfo, /* isIcon= */ true);
+        assertThat(result2).isEqualTo(cappedDrawable);
+
+        // Verify getDrawableForDensityCapped was only called once
+        verify(resources, Mockito.times(1)).getDrawableForDensityCapped(128, 0, null);
     }
 }
