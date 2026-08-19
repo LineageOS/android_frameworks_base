@@ -129,10 +129,10 @@ import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_ST
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VISIBLE;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER;
-import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM;
-import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN;
 import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -1675,17 +1675,18 @@ public abstract class OomAdjuster {
                 // priority for this non-top split.
                 mSchedGroup = SCHED_GROUP_TOP_APP;
                 mAdjType = "resumed-split-screen-activity";
-            } else if ((flags & ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM) != 0) {
-                // The recently used non-top visible freeform app.
+            } else if ((flags & ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREE_RESIZE) != 0) {
+                // The recently used non-top visible free-resize task.
                 mSchedGroup = SCHED_GROUP_TOP_APP;
-                mAdjType = "perceptible-freeform-activity";
+                mAdjType = "perceptible-free-resize-activity";
             } else if ((flags & ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE) != 0) {
-                // Currently the only case is from freeform apps which are not close to top.
+                // Currently the only case is from free-resize tasks which are not
+                // close to top.
                 mSchedGroup = SCHED_GROUP_FOREGROUND_WINDOW;
                 mAdjType = "vis-multi-window-activity";
-            } else if ((flags & ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM) != 0) {
+            } else if ((flags & ACTIVITY_STATE_FLAG_VISUALLY_OCCLUDED_FREE_RESIZE) != 0) {
                 mSchedGroup = SCHED_GROUP_BACKGROUND;
-                mAdjType = "occluded-freeform-activity";
+                mAdjType = "occluded-free-resize-activity";
             }
             mForegroundActivities = true;
             mHasVisibleActivities = true;

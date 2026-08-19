@@ -3023,6 +3023,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
     }
 
+    // TODO(b/410687864): Check if we can rely on multi-window check instead of canResizeFreely
     /** Generate oom-score-adjustment rank for all tasks in the system based on z-order. */
     void rankTaskLayers() {
         if (mTaskLayersChanged) {
@@ -3033,19 +3034,20 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         // Only rank for leaf tasks because the score of activity is based on immediate parent.
         forAllLeafTasks(task -> {
             final int oldRank = task.mLayerRank;
-            final int oldRatio = task.mNonOccludedFreeformAreaRatio;
-            task.mNonOccludedFreeformAreaRatio = 0;
+            final int oldRatio = task.mFreeResizeVisibleAreaRatio;
+            task.mFreeResizeVisibleAreaRatio = 0;
             // Exclude tasks on untrusted displays from visible layer ranking.
             if (task.isVisibleRequested() && task.mDisplayContent.isTrusted()) {
                 task.mLayerRank = ++mTmpTaskLayerRank;
-                if (task.inFreeformWindowingMode()) {
-                    computeNonOccludedFreeformAreaRatio(task);
+                // Free-resize tasks should compute non-occluded ratio to decide overlay.
+                if (task.canResizeFreely()) {
+                    computeNonOccludedFreeResizeTaskRatio(task);
                 }
             } else {
                 task.mLayerRank = Task.LAYER_RANK_INVISIBLE;
             }
             if (task.mLayerRank != oldRank
-                    || task.mNonOccludedFreeformAreaRatio != oldRatio) {
+                    || task.mFreeResizeVisibleAreaRatio != oldRatio) {
                 task.forAllActivities(activity -> {
                     if (activity.hasProcess()) {
                         mTaskSupervisor.onProcessActivityStateChanged(activity.app,
@@ -3073,8 +3075,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
     }
 
-    /** This method is called for visible freeform task from top to bottom. */
-    private void computeNonOccludedFreeformAreaRatio(@NonNull Task task) {
+    /** This method is called for visible free-resize tasks from top to bottom. */
+    private void computeNonOccludedFreeResizeTaskRatio(@NonNull Task task) {
         if (mTmpOccludingRegion == null) {
             mTmpOccludingRegion = new Region();
             mTmpTaskRegion = new Region();
@@ -3085,7 +3087,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         mTmpTaskRegion.op(task.mDisplayContent.getBounds(), Region.Op.INTERSECT);
         // Exclude the area covered by the above tasks.
         mTmpTaskRegion.op(mTmpOccludingRegion, Region.Op.DIFFERENCE);
-        task.mNonOccludedFreeformAreaRatio = 100 * RegionUtils.getAreaSize(mTmpTaskRegion)
+        task.mFreeResizeVisibleAreaRatio = 100 * RegionUtils.getAreaSize(mTmpTaskRegion)
                         / (taskBounds.width() * taskBounds.height());
         // Accumulate the occluding region for other visible tasks behind.
         mTmpOccludingRegion.op(taskBounds, Region.Op.UNION);
