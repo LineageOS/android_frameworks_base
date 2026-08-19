@@ -39,8 +39,11 @@ import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.category.Category
+import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
-import com.android.settingslib.metadata.preferencesapi.types.AnyString
+import com.android.settingslib.metadata.preferencesapi.preconditions.DisabledByDeviceConfiguration
+import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
+import com.android.settingslib.metadata.preferencesapi.types.*
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -83,6 +86,10 @@ class CatalystV2ProviderTest {
 
     private lateinit var service: CatalystV2Provider
     private lateinit var originalFactories: FixedArrayMap<String, PreferenceScreenMetadataFactory>
+
+    private var prefStringVal: String = ""
+    private var prefIntVal: Int = 0
+    private var prefBoolVal: Boolean = false
 
     @Before
     fun setUp() {
@@ -148,6 +155,191 @@ class CatalystV2ProviderTest {
 
         PreferenceScreenRegistry.apiPreferenceScreenFactories =
             FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
+    }
+
+    private fun setupFakeScreensForSetPreferences() {
+        prefStringVal = ""
+        prefIntVal = 0
+        prefBoolVal = false
+
+        val screenKey = "test_screen"
+        val screenFactory = PreferenceScreenMetadataFactory { _ ->
+            object : PreferencesApiScreen(
+                key = screenKey,
+                topLevelSettingsCategory = Category.SYSTEM,
+                spaRoutePrefix = "test_route",
+                purpose = 1,
+            ) {
+                init {
+                    preference(
+                        key = "pref_with_set_string",
+                        purpose = 1,
+                        type = AnyString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                        tags("tag1")
+                        get { execute { prefStringVal } }
+                        set { execute { value -> prefStringVal = value } }
+                    }
+                    preference(
+                        key = "pref_without_set",
+                        purpose = 1,
+                        type = AnyString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                        tags("tag2")
+                        get { execute { "val1" } }
+                    }
+                    preference(
+                        key = "pref_precond_failing",
+                        purpose = 1,
+                        type = AnyString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                        precondition("Disabled") {
+                            DisabledByDeviceConfiguration("Preference disabled due to missing device")
+                        }
+                        get { execute { "val2" } }
+                        set { execute { } }
+                    }
+                    preference(
+                        key = "pref_value_precond_failing",
+                        purpose = 1,
+                        type = AnyString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                        get { execute { "val3" } }
+                        set {
+                            valuePrecondition("Value should be formatted") { value ->
+                                if (value == "invalid_val") {
+                                    Custom("Wrong formatted value", Stability.UNSTABLE)
+                                } else {
+                                    Allowed
+                                }
+                            }
+                            execute { }
+                        }
+                    }
+                    preference(
+                        key = "pref_sensitivity_deep_link_only",
+                        purpose = 1,
+                        type = AnyString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.DEEP_LINK_ONLY)
+                        get { execute { "val4" } }
+                        set { execute { } }
+                    }
+                    preference(
+                        key = "pref_sensitivity_requires_confirmation",
+                        purpose = 1,
+                        type = AnyString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.REQUIRES_CONFIRMATION)
+                        get { execute { "val5" } }
+                        set { execute { } }
+                    }
+                    preference(
+                        key = "pref_sensitivity_do_not_expose",
+                        purpose = 1,
+                        type = AnyString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.DO_NOT_EXPOSE)
+                        get { execute { "val6" } }
+                        set { execute { } }
+                    }
+                    preference(
+                        key = "pref_permission_denied",
+                        purpose = 1,
+                        type = AnyString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                        get { execute { "val7" } }
+                        set {
+                            permissions("com.nonexistent.permission")
+                            execute { }
+                        }
+                    }
+                    preference(
+                        key = "pref_with_set_int",
+                        purpose = 1,
+                        type = AnyInt,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                        get { execute { prefIntVal } }
+                        set { execute { value -> prefIntVal = value } }
+                    }
+                    preference(
+                        key = "pref_with_set_bool",
+                        purpose = 1,
+                        type = AnyBoolean,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                        get { execute { prefBoolVal } }
+                        set { execute { value -> prefBoolVal = value } }
+                    }
+                    preference(
+                        key = "pref_throwing",
+                        purpose = 1,
+                        type = AnyString,
+                        introducedVersion = IntroducedVersion.API_BAKLAVA,
+                    ) {
+                        sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                        get { execute { "val8" } }
+                        set {
+                            execute {
+                                throw RuntimeException("Validation error")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
+            initializer.put(screenKey, screenFactory)
+        }
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping(
+            "pref_with_set_string",
+            screenKey
+        )
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping("pref_without_set", screenKey)
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping(
+            "pref_precond_failing",
+            screenKey
+        )
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping(
+            "pref_value_precond_failing",
+            screenKey
+        )
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping(
+            "pref_sensitivity_deep_link_only",
+            screenKey
+        )
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping(
+            "pref_sensitivity_requires_confirmation",
+            screenKey
+        )
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping(
+            "pref_sensitivity_do_not_expose",
+            screenKey
+        )
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping(
+            "pref_permission_denied",
+            screenKey
+        )
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping("pref_with_set_int", screenKey)
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping("pref_with_set_bool", screenKey)
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping("pref_throwing", screenKey)
     }
 
     private fun setupFakeScreenWithManyPreferences(count: Int) {
@@ -1173,7 +1365,7 @@ class CatalystV2ProviderTest {
     }
 
     @Test
-    fun setPreferences_writablePreference_updatesValue() {
+    fun setPreferences_writablePreference_updatesValue() = runBlocking {
         var writtenValue: String? = null
         val screenKey = "test_screen"
         val screenFactory = PreferenceScreenMetadataFactory { _ ->
@@ -1200,13 +1392,14 @@ class CatalystV2ProviderTest {
         }
         PreferenceScreenRegistry.apiPreferenceScreenFactories =
             FixedArrayMap(1) { initializer -> initializer.put(screenKey, screenFactory) }
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping("pref_writable", screenKey)
 
         val request =
             SetPreferencesRequest(
                 requests =
                     listOf(
                         SetPreferenceRequest(
-                            preferenceKey = "$screenKey/pref_writable",
+                            preferenceKey = "pref_writable",
                             value = BasicValue.ofString("new_val"),
                         )
                     )
@@ -1223,7 +1416,7 @@ class CatalystV2ProviderTest {
             LocalCatalystV2Provider(
                 context = application,
                 readPermissionChecker = { _, _, _, _ -> false },
-                setPreferencesPermissionChecker = setPreferencesPermissionChecker,
+                writePermissionChecker = setPreferencesPermissionChecker,
             )
 
         assertThrows(SecurityException::class.java) {
@@ -1243,7 +1436,7 @@ class CatalystV2ProviderTest {
             LocalCatalystV2Provider(
                 context = application,
                 readPermissionChecker = { _, _, _, _ -> false },
-                setPreferencesPermissionChecker = setPreferencesPermissionChecker,
+                writePermissionChecker = setPreferencesPermissionChecker,
             )
 
         assertThrows(SecurityException::class.java) {
@@ -1263,7 +1456,7 @@ class CatalystV2ProviderTest {
             LocalCatalystV2Provider(
                 context = application,
                 readPermissionChecker = { _, _, _, _ -> false },
-                setPreferencesPermissionChecker = setPreferencesPermissionChecker,
+                writePermissionChecker = setPreferencesPermissionChecker,
             )
 
         assertThrows(SecurityException::class.java) {
@@ -1278,31 +1471,6 @@ class CatalystV2ProviderTest {
     }
 
     @Test
-    fun setPreferences_writePermissionDenied_throwsSecurityException() {
-        val deniedProvider =
-            LocalCatalystV2Provider(
-                context = application,
-                readPermissionChecker = readPermissionChecker,
-                setPreferencesPermissionChecker = { _, _, _, _ -> false },
-            )
-
-        val request =
-            SetPreferencesRequest(
-                requests =
-                    listOf(
-                        SetPreferenceRequest(
-                            preferenceKey = "test_screen/pref_writable",
-                            value = BasicValue.ofString("new_val"),
-                        )
-                    )
-            )
-
-        assertThrows(SecurityException::class.java) {
-            deniedProvider.setPreferences(request, 0, 0)
-        }
-    }
-
-    @Test
     fun checkPermission_nullApplicationContext_throwsSecurityException() {
         val contextWithoutApp =
             object : ContextWrapper(context) {
@@ -1312,7 +1480,7 @@ class CatalystV2ProviderTest {
             LocalCatalystV2Provider(
                 context = contextWithoutApp,
                 readPermissionChecker = readPermissionChecker,
-                setPreferencesPermissionChecker = setPreferencesPermissionChecker,
+                writePermissionChecker = setPreferencesPermissionChecker,
             )
 
         assertThrows(SecurityException::class.java) {
@@ -1326,12 +1494,486 @@ class CatalystV2ProviderTest {
         }
 
         assertThrows(SecurityException::class.java) {
-            providerWithNullApp.setPreferences(
-                SetPreferencesRequest(emptyList()),
-                0,
-                0,
+            runBlocking {
+                providerWithNullApp.getPreferences(
+                    GetPreferencesRequest(),
+                    0,
+                    0,
+                )
+            }
+        }
+
+        assertThrows(SecurityException::class.java) {
+            runBlocking {
+                providerWithNullApp.getTypeSpecs(
+                    GetTypeSpecsRequest(),
+                    0,
+                    0,
+                )
+            }
+        }
+
+        val setReq = SetPreferenceRequest("pref_writable", null, BasicValue.ofString("val"))
+        val setResponse =
+            runBlocking {
+                providerWithNullApp.setPreferences(
+                    SetPreferencesRequest(listOf(setReq)),
+                    0,
+                    0,
+                )
+            }
+        assertThat(setResponse.results).hasSize(1)
+        assertThat(setResponse.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_PERMISSION_DENIED)
+    }
+
+    @Test
+    fun setPreferences_validRequest_returnsSuccess() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val setReq =
+            SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("new_val"))
+        val request = SetPreferencesRequest(listOf(setReq))
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(1)
+        assertThat(response.results[0].preferenceKey).isEqualTo("pref_with_set_string")
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_SUCCESS)
+    }
+
+    @Test
+    fun setPreferences_flagDisabled_returnsEmptyList() = runBlocking {
+        setFlagsRule.disableFlags(Flags.FLAG_SETTINGS_CATALYST_INFRA_UPDATE_26Q4)
+        setupFakeScreensForSetPreferences()
+        val setReq =
+            SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("new_val"))
+        val request = SetPreferencesRequest(listOf(setReq))
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).isEmpty()
+    }
+
+    @Test
+    fun setPreferences_emptyRequests_returnsEmptyResult() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val request = SetPreferencesRequest(emptyList())
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).isEmpty()
+    }
+
+    @Test
+    fun setPreferences_abortOnFailure_stopsOnFirstFailure() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val invalidReq = SetPreferenceRequest("invalid_key", null, BasicValue.ofString("val"))
+        val validReq =
+            SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("new_val"))
+        val request = SetPreferencesRequest(
+            listOf(invalidReq, validReq),
+            SetStrategy.ABORT_ON_FAILURE
+        )
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(1)
+        assertThat(response.results[0].preferenceKey).isEqualTo("invalid_key")
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_UNKNOWN)
+    }
+
+    @Test
+    fun setPreferences_abortOnFailure_successThenFailure_aborts() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val validReq =
+            SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("first_val"))
+        val invalidReq =
+            SetPreferenceRequest("invalid_key", null, BasicValue.ofString("second_val"))
+        val unreachableReq = SetPreferenceRequest("pref_with_set_int", null, BasicValue.ofInt(12))
+        val request = SetPreferencesRequest(
+            listOf(validReq, invalidReq, unreachableReq),
+            SetStrategy.ABORT_ON_FAILURE
+        )
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(2)
+        assertThat(response.results[0].preferenceKey).isEqualTo("pref_with_set_string")
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_SUCCESS)
+        assertThat(response.results[1].preferenceKey).isEqualTo("invalid_key")
+        assertThat(response.results[1].status).isEqualTo(SetResult.STATUS_FAILURE_UNKNOWN)
+        assertThat(prefStringVal).isEqualTo("first_val")
+        assertThat(prefIntVal).isEqualTo(0)
+    }
+
+    @Test
+    fun setPreferences_abortOnFailure_allSuccess_processesAll() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val req1 = SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("val1"))
+        val req2 = SetPreferenceRequest("pref_with_set_int", null, BasicValue.ofInt(23))
+        val request = SetPreferencesRequest(listOf(req1, req2), SetStrategy.ABORT_ON_FAILURE)
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(2)
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_SUCCESS)
+        assertThat(response.results[1].status).isEqualTo(SetResult.STATUS_SUCCESS)
+        assertThat(prefStringVal).isEqualTo("val1")
+        assertThat(prefIntVal).isEqualTo(23)
+    }
+
+    @Test
+    fun setPreferences_continueOnFailure_processesAllRequests() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val invalidReq = SetPreferenceRequest("invalid_key", null, BasicValue.ofString("val"))
+        val validReq =
+            SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("new_val"))
+        val request = SetPreferencesRequest(
+            listOf(invalidReq, validReq),
+            SetStrategy.CONTINUE_ON_FAILURE
+        )
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(2)
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_UNKNOWN)
+        assertThat(response.results[1].status).isEqualTo(SetResult.STATUS_SUCCESS)
+    }
+
+    @Test
+    fun setPreferences_batchMultipleScreens_indexesAndSetsPreferencesCorrectly() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val req1 =
+            SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("test_val"))
+        val req2 = SetPreferenceRequest("pref_with_set_int", null, BasicValue.ofInt(96))
+        val req3 = SetPreferenceRequest("non_existent_key", null, BasicValue.ofString("val"))
+        val req4 = SetPreferenceRequest("pref_with_set_bool", null, BasicValue.ofBoolean(false))
+
+        val request = SetPreferencesRequest(
+            listOf(req1, req2, req3, req4),
+            SetStrategy.CONTINUE_ON_FAILURE
+        )
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(4)
+        assertThat(response.results[0].preferenceKey).isEqualTo("pref_with_set_string")
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_SUCCESS)
+        assertThat(prefStringVal).isEqualTo("test_val")
+        assertThat(response.results[1].preferenceKey).isEqualTo("pref_with_set_int")
+        assertThat(response.results[1].status).isEqualTo(SetResult.STATUS_SUCCESS)
+        assertThat(response.results[2].preferenceKey).isEqualTo("non_existent_key")
+        assertThat(prefIntVal).isEqualTo(96)
+        assertThat(response.results[2].status).isEqualTo(SetResult.STATUS_FAILURE_UNKNOWN)
+        assertThat(response.results[3].preferenceKey).isEqualTo("pref_with_set_bool")
+        assertThat(response.results[3].status).isEqualTo(SetResult.STATUS_SUCCESS)
+        assertThat(prefBoolVal).isEqualTo(false)
+    }
+
+    @Test
+    fun setPreferences_permissionCheckerDenies_returnsPermissionDenied() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val denyingChecker = object : ApiPermissionChecker<SetPreferencesRequest> {
+            override fun hasPermission(
+                application: Application,
+                callingPid: Int,
+                callingUid: Int,
+                request: SetPreferencesRequest
+            ) = false
+        }
+        val customService = LocalCatalystV2Provider(
+            application,
+            readPermissionChecker,
+            denyingChecker
+        )
+        val setReq = SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("val"))
+        val request = SetPreferencesRequest(listOf(setReq))
+
+        val response = customService.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(1)
+        assertThat(response.results[0].preferenceKey).isEqualTo("pref_with_set_string")
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_PERMISSION_DENIED)
+    }
+
+    @Test
+    fun setPreferences_writePermissionChecker_throwsPermissionDeniedException_multipleRequests() =
+        runBlocking {
+            val denyingChecker = object : ApiPermissionChecker<SetPreferencesRequest> {
+                override fun hasPermission(
+                    application: Application,
+                    callingPid: Int,
+                    callingUid: Int,
+                    request: SetPreferencesRequest
+                ) =
+                    throw LocalCatalystV2Provider.PermissionDeniedException("Custom permission error")
+            }
+            val customService = LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                denyingChecker
+            )
+            val req1 = SetPreferenceRequest("pref_1", null, BasicValue.ofString("val1"))
+            val req2 = SetPreferenceRequest("pref_2", null, BasicValue.ofString("val2"))
+            val request = SetPreferencesRequest(listOf(req1, req2))
+
+            val response = customService.setPreferences(request, 0, 0)
+
+            assertThat(response.results).hasSize(2)
+            assertThat(response.results[0].preferenceKey).isEqualTo("pref_1")
+            assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_PERMISSION_DENIED)
+            assertThat(response.results[0].failureReason).isEqualTo("Custom permission error")
+            assertThat(response.results[1].preferenceKey).isEqualTo("pref_2")
+            assertThat(response.results[1].status).isEqualTo(SetResult.STATUS_FAILURE_PERMISSION_DENIED)
+            assertThat(response.results[1].failureReason).isEqualTo("Custom permission error")
+        }
+
+    @Test
+    fun setPreferences_writePermissionChecker_throwsPermissionDeniedException_singleRequest() =
+        runBlocking {
+            val denyingChecker = object : ApiPermissionChecker<SetPreferencesRequest> {
+                override fun hasPermission(
+                    application: Application,
+                    callingPid: Int,
+                    callingUid: Int,
+                    request: SetPreferencesRequest
+                ) =
+                    throw LocalCatalystV2Provider.PermissionDeniedException("Custom permission denied error")
+            }
+            val customService = LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                denyingChecker
+            )
+            val setReq =
+                SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("val"))
+            val request = SetPreferencesRequest(listOf(setReq))
+
+            val response = customService.setPreferences(request, 0, 0)
+
+            assertThat(response.results).hasSize(1)
+            assertThat(response.results[0].preferenceKey).isEqualTo("pref_with_set_string")
+            assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_PERMISSION_DENIED)
+            assertThat(response.results[0].failureReason).isEqualTo("Custom permission denied error")
+        }
+
+    @Test
+    fun setPreferences_writePermissionChecker_throwsGenericException_multipleRequests() =
+        runBlocking {
+            val throwingChecker = object : ApiPermissionChecker<SetPreferencesRequest> {
+                override fun hasPermission(
+                    application: Application,
+                    callingPid: Int,
+                    callingUid: Int,
+                    request: SetPreferencesRequest
+                ) = throw RuntimeException("Permission checker internal error")
+            }
+            val customService = LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                throwingChecker
+            )
+            val req1 = SetPreferenceRequest("pref_1", null, BasicValue.ofString("val1"))
+            val req2 = SetPreferenceRequest("pref_2", null, BasicValue.ofString("val2"))
+            val request = SetPreferencesRequest(listOf(req1, req2))
+
+            val response = customService.setPreferences(request, 0, 0)
+
+            assertThat(response.results).hasSize(2)
+            assertThat(response.results[0].preferenceKey).isEqualTo("pref_1")
+            assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_INTERNAL_ERROR)
+            assertThat(response.results[0].failureReason).isEqualTo("Permission checker internal error")
+            assertThat(response.results[1].preferenceKey).isEqualTo("pref_2")
+            assertThat(response.results[1].status).isEqualTo(SetResult.STATUS_FAILURE_INTERNAL_ERROR)
+            assertThat(response.results[1].failureReason).isEqualTo("Permission checker internal error")
+        }
+
+    @Test
+    fun setPreferences_writePermissionChecker_throwsGenericException_singleRequest() =
+        runBlocking {
+            val throwingChecker = object : ApiPermissionChecker<SetPreferencesRequest> {
+                override fun hasPermission(
+                    application: Application,
+                    callingPid: Int,
+                    callingUid: Int,
+                    request: SetPreferencesRequest
+                ) = throw RuntimeException("Permission checker internal error")
+            }
+            val customService = LocalCatalystV2Provider(
+                application,
+                readPermissionChecker,
+                throwingChecker
+            )
+            val setReq =
+                SetPreferenceRequest("pref_with_set_string", null, BasicValue.ofString("val"))
+            val request = SetPreferencesRequest(listOf(setReq))
+
+            val response = customService.setPreferences(request, 0, 0)
+
+            assertThat(response.results).hasSize(1)
+            assertThat(response.results[0].preferenceKey).isEqualTo("pref_with_set_string")
+            assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_INTERNAL_ERROR)
+            assertThat(response.results[0].failureReason).isEqualTo("Permission checker internal error")
+        }
+
+    @Test
+    fun setPreferences_writeNotSupported_returnsPermissionDenied() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val setReq = SetPreferenceRequest("pref_without_set", null, BasicValue.ofString("val"))
+        val request = SetPreferencesRequest(listOf(setReq))
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(1)
+        assertThat(response.results[0].preferenceKey).isEqualTo("pref_without_set")
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_PERMISSION_DENIED)
+        assertThat(response.results[0].failureReason).isEqualTo("Set is not supported for preference pref_without_set")
+    }
+
+    @Test
+    fun setPreferences_writePermissionsDenied_returnsPermissionDenied() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val setReq =
+            SetPreferenceRequest("pref_permission_denied", null, BasicValue.ofString("val"))
+        val request = SetPreferencesRequest(listOf(setReq))
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(1)
+        assertThat(response.results[0].preferenceKey).isEqualTo("pref_permission_denied")
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_PERMISSION_DENIED)
+        assertThat(response.results[0].failureReason).isEqualTo(
+            "Set unavailable for preference pref_permission_denied due to required permissions"
+        )
+    }
+
+    @Test
+    fun setPreferences_writePermitDeniedDueToDeepLinkOnlySensitivity_returnsPermissionDenied() =
+        runBlocking {
+            setupFakeScreensForSetPreferences()
+            val setReq =
+                SetPreferenceRequest(
+                    "pref_sensitivity_deep_link_only",
+                    null,
+                    BasicValue.ofString("val")
+                )
+            val request = SetPreferencesRequest(listOf(setReq))
+
+            val response = service.setPreferences(request, 0, 0)
+
+            assertThat(response.results).hasSize(1)
+            assertThat(response.results[0].preferenceKey).isEqualTo("pref_sensitivity_deep_link_only")
+            assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_PERMISSION_DENIED)
+            assertThat(response.results[0].failureReason).isEqualTo(
+                "Set unavailable for preference pref_sensitivity_deep_link_only due to sensitivity level restrictions"
             )
         }
+
+    @Test
+    fun setPreferences_writePermitDeniedDueToRequiresConfirmationSensitivity_returnsPermissionDenied() =
+        runBlocking {
+            setupFakeScreensForSetPreferences()
+            val setReq =
+                SetPreferenceRequest(
+                    "pref_sensitivity_requires_confirmation",
+                    null,
+                    BasicValue.ofString("val")
+                )
+            val request = SetPreferencesRequest(listOf(setReq))
+
+            val response = service.setPreferences(request, 0, 0)
+
+            assertThat(response.results).hasSize(1)
+            assertThat(response.results[0].preferenceKey).isEqualTo("pref_sensitivity_requires_confirmation")
+            assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_PERMISSION_DENIED)
+            assertThat(response.results[0].failureReason).isEqualTo(
+                "Set unavailable for preference pref_sensitivity_requires_confirmation due to sensitivity level restrictions"
+            )
+        }
+
+    @Test
+    fun setPreferences_writePermitDeniedDueToDoNotExposeSensitivity_returnsPermissionDenied() =
+        runBlocking {
+            setupFakeScreensForSetPreferences()
+            val setReq =
+                SetPreferenceRequest(
+                    "pref_sensitivity_do_not_expose",
+                    null,
+                    BasicValue.ofString("val")
+                )
+            val request = SetPreferencesRequest(listOf(setReq))
+
+            val response = service.setPreferences(request, 0, 0)
+
+            assertThat(response.results).hasSize(1)
+            assertThat(response.results[0].preferenceKey).isEqualTo("pref_sensitivity_do_not_expose")
+            assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_PERMISSION_DENIED)
+            assertThat(response.results[0].failureReason).isEqualTo(
+                "Set unavailable for preference pref_sensitivity_do_not_expose due to sensitivity level restrictions"
+            )
+        }
+
+    @Test
+    fun setPreferences_preferenceWithFailingPrecondition_returnsPreconditionNotMet() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val setReq = SetPreferenceRequest("pref_precond_failing", null, BasicValue.ofString("val"))
+        val request = SetPreferencesRequest(listOf(setReq))
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(1)
+        assertThat(response.results[0].preferenceKey).isEqualTo("pref_precond_failing")
+        assertThat(response.results[0].status).isEqualTo(
+            SetResult.STATUS_FAILURE_PRECONDITION_NOT_MET
+        )
+        assertThat(response.results[0].failureReason).contains("Preference disabled due to missing device")
+    }
+
+    @Test
+    fun setPreferences_preferenceWithFailingValuePrecondition_returnsPreconditionNotMet() =
+        runBlocking {
+            setupFakeScreensForSetPreferences()
+            val setReq =
+                SetPreferenceRequest(
+                    "pref_value_precond_failing",
+                    null,
+                    BasicValue.ofString("invalid_val")
+                )
+            val request = SetPreferencesRequest(listOf(setReq))
+
+            val response = service.setPreferences(request, 0, 0)
+
+            assertThat(response.results).hasSize(1)
+            assertThat(response.results[0].preferenceKey).isEqualTo("pref_value_precond_failing")
+            assertThat(response.results[0].status).isEqualTo(
+                SetResult.STATUS_FAILURE_PRECONDITION_NOT_MET
+            )
+            assertThat(response.results[0].failureReason).contains("Wrong formatted value")
+        }
+
+    @Test
+    fun setPreferences_unsupportedBasicValue_returnsPreconditionNotMet() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val customReq = SetPreferenceRequest("pref_with_set_int", null, BasicValue.ofUnknown())
+        val request = SetPreferencesRequest(listOf(customReq))
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(1)
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_PRECONDITION_NOT_MET)
+        assertThat(response.results[0].failureReason).isEqualTo("Unsupported or invalid value provided for preference pref_with_set_int")
+    }
+
+    @Test
+    fun setPreferences_genericException_returnsInternalError() = runBlocking {
+        setupFakeScreensForSetPreferences()
+        val setReq = SetPreferenceRequest("pref_throwing", null, BasicValue.ofString("val"))
+        val request = SetPreferencesRequest(listOf(setReq))
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(1)
+        assertThat(response.results[0].preferenceKey).isEqualTo("pref_throwing")
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_INTERNAL_ERROR)
     }
 
     @Test
