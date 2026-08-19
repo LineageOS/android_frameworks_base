@@ -39,6 +39,10 @@ import android.os.VintfRuntimeInfo;
 import android.os.incremental.IncrementalManager;
 import android.os.storage.StorageManager;
 import android.permission.PermissionManager.SplitPermissionInfo;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.ravenwood.annotation.RavenwoodRedirect;
+import android.ravenwood.annotation.RavenwoodRedirectionClass;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -80,6 +84,8 @@ import java.util.Set;
  * accessed by the system_server process.
  */
 @Hide
+@RavenwoodKeepWholeClass
+@RavenwoodRedirectionClass("SystemConfig_ravenwood")
 public class SystemConfig {
     static final String TAG = "SystemConfig";
 
@@ -733,6 +739,7 @@ public class SystemConfig {
         }
     }
 
+    @RavenwoodRedirect
     private void readAllPermissionsFromXml() {
         final XmlPullParser parser = Xml.newPullParser();
 
@@ -871,7 +878,7 @@ public class SystemConfig {
             }
 
             // We'll read platform.xml last
-            if (f.getPath().endsWith("etc/permissions/platform.xml")) {
+            if (f.getName().equals("platform.xml")) {
                 platformFile = f;
                 continue;
             }
@@ -2135,6 +2142,7 @@ public class SystemConfig {
     // opposed to XML permission files).
     // This only needs to be called once after all features have been parsed
     // from various partition/apex sources.
+    @RavenwoodIgnore(reason = "Environment-dependent feature detection is not supported")
     private void readAllPermissionsFromEnvironment() {
         // Some devices can be field-converted to FBE, so offer to splice in
         // those features if not already defined by the static config
@@ -2488,6 +2496,7 @@ public class SystemConfig {
         }
     }
 
+    @RavenwoodRedirect
     private void readPublicNativeLibrariesList() {
         readPublicLibrariesListFile(new File("/vendor/etc/public.libraries.txt"));
         String[] dirs = {"/system/etc", "/system_ext/etc", "/product/etc"};
@@ -2506,7 +2515,7 @@ public class SystemConfig {
         }
     }
 
-    private void readPublicLibrariesListFile(File listFile) {
+    void readPublicLibrariesListFile(File listFile) {
         try (BufferedReader br = new BufferedReader(new FileReader(listFile))) {
             String line;
             while ((line = br.readLine()) != null) {
@@ -2561,6 +2570,7 @@ public class SystemConfig {
         readPrivAppPermissions(parser, allowlist);
     }
 
+    @RavenwoodRedirect
     private static boolean isSystemProcess() {
         return Process.myUid() == Process.SYSTEM_UID;
     }

@@ -1196,6 +1196,7 @@ public class Process {
      * none.  If the given string consists of only numbers, it is converted
      * directly to a gid.
      */
+    @RavenwoodRedirect
     public static final native int getGidForName(String name);
 
     /**

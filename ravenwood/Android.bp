@@ -187,6 +187,7 @@ java_library {
         ":framework-ravenwood-sources",
         ":libcore-ravenwood-sources",
         ":icu-ravenwood-sources",
+        ":services.core-ravenwood-extra-sources",
         ":services.fakes-sources",
         ":ravenwood-test-annotations",
         "runtime/src-ravenwood-junit-impl/**/*.java",
@@ -376,6 +377,7 @@ filegroup {
     ],
     device_first_srcs: [
         ":apex_icu.dat",
+        ":public.libraries.android.txt",
     ],
     visibility: ["//visibility:private"],
 }
@@ -620,6 +622,17 @@ filegroup {
     visibility: ["//visibility:private"],
 }
 
+filegroup {
+    name: "ravenwood-sysconfig",
+    device_first_srcs: [
+        ":framework-sysconfig.xml",
+        ":handheld_core_hardware.prebuilt.xml",
+        ":platform.xml",
+        ":privapp-permissions-platform.xml",
+    ],
+    visibility: ["//visibility:private"],
+}
+
 // The libraries listed in ravenwood-runtime.* should be in sync with
 // texts/ravenwood-classpath.txt.
 // ravenwood-classpath.txt determines the order of the jar files in the classpath.
@@ -709,6 +722,10 @@ android_ravenwood_libgroup {
         {
             path: "tzdata",
             srcs: [":ravenwood-tzdata"],
+        },
+        {
+            path: "sysconfig",
+            srcs: [":ravenwood-sysconfig"],
         },
     ],
     subruntimes: [
