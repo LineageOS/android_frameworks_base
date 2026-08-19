@@ -385,6 +385,7 @@ class SyntheticPasswordManager {
     private final RemoteCallbackList<IWeakEscrowTokenRemovedListener> mListeners =
             new RemoteCallbackList<>();
 
+    private final Duration mPreviousCredentialValidityPeriod;
     private final Supplier<Instant> mSystemTime;
     private final Supplier<Duration> mTimeSinceBoot;
 
@@ -394,6 +395,7 @@ class SyntheticPasswordManager {
             UserManager userManager,
             WeaverConnection weaver,
             KeyStore keyStore,
+            Duration previousCredentialValidityPeriod,
             Supplier<Instant> systemTime,
             Supplier<Duration> timeSinceBoot) {
         mContext = context;
@@ -401,6 +403,7 @@ class SyntheticPasswordManager {
         mUserManager = userManager;
         mWeaver = weaver;
         mKeyStore = keyStore;
+        mPreviousCredentialValidityPeriod = previousCredentialValidityPeriod;
         mSystemTime = systemTime;
         mTimeSinceBoot = timeSinceBoot;
     }
@@ -784,24 +787,27 @@ class SyntheticPasswordManager {
     /**
      * Creates a protector that protects the user's SP with the given LSKF (which may be empty).
      *
-     * This method only creates a new protector that isn't referenced by anything; it doesn't handle
-     * any higher-level tasks involved in changing the LSKF.
+     * <p>This method only creates a new protector that isn't referenced by anything; it doesn't
+     * handle any higher-level tasks involved in changing the LSKF.
      *
      * @return the ID of the new protector
      * @throws IllegalStateException on failure
      */
-    public long createLskfBasedProtector(IGateKeeperService gatekeeper,
-            LockscreenCredential credential, SyntheticPassword sp, int userId) {
-        long protectorId = generateProtectorId();
+    public long createLskfBasedProtector(
+            IGateKeeperService gatekeeper,
+            LockscreenCredential credential,
+            SyntheticPassword sp,
+            int userId) {
+        long newProtectorId = generateProtectorId();
         int pinLength = derivePinLength(credential.size(), credential.isPin(), userId);
         // There's no need to store password data about an empty LSKF.
-        PasswordData pwd = credential.isNone() ? null :
-                PasswordData.create(credential.getType(), pinLength);
+        PasswordData pwd =
+                credential.isNone() ? null : PasswordData.create(credential.getType(), pinLength);
         byte[] stretchedLskf = stretchLskf(credential, pwd);
         long sid = GateKeeper.INVALID_SECURE_USER_ID;
         final byte[] protectorSecret;
 
-        Slogf.i(TAG, "Creating LSKF-based protector %016x for user %d", protectorId, userId);
+        Slogf.i(TAG, "Creating LSKF-based protector %016x for user %d", newProtectorId, userId);
 
         final WeaverConnection weaver;
         if (credential.isNone() && isWeaverDisabledOnUnsecuredUsers()) {
@@ -814,30 +820,35 @@ class SyntheticPasswordManager {
         try {
             if (weaver != null) {
                 protectorSecret =
-                        setupWeaverSlotForLskf(weaver, stretchedLskf, protectorId, userId, pwd);
+                        setupWeaverSlotForLskf(weaver, stretchedLskf, newProtectorId, userId, pwd);
             } else {
                 protectorSecret =
                         setupGatekeeperAndSecdiscardableForLskf(
-                                gatekeeper, stretchedLskf, protectorId, userId, pwd);
+                                gatekeeper, stretchedLskf, newProtectorId, userId, pwd);
                 if (pwd != null) {
                     sid = sidFromPasswordHandle(pwd.passwordHandle);
                 }
             }
             if (!credential.isNone()) {
                 try {
-                    saveState(PASSWORD_DATA_NAME, pwd.toBytes(), protectorId, userId);
+                    saveState(PASSWORD_DATA_NAME, pwd.toBytes(), newProtectorId, userId);
                 } catch (IOException e) {
                     throw new IllegalStateException("Failed to write password data file", e);
                 }
                 try {
-                    savePasswordMetrics(credential, sp, protectorId, userId);
+                    savePasswordMetrics(credential, sp, newProtectorId, userId);
                 } catch (IOException e) {
                     throw new IllegalStateException("Failed to write password metrics file", e);
                 }
             }
             try {
                 createSyntheticPasswordBlob(
-                        protectorId, PROTECTOR_TYPE_LSKF_BASED, sp, protectorSecret, sid, userId);
+                        newProtectorId,
+                        PROTECTOR_TYPE_LSKF_BASED,
+                        sp,
+                        protectorSecret,
+                        sid,
+                        userId);
             } catch (IOException e) {
                 throw new IllegalStateException("Failed to write spblob file", e);
             }
@@ -847,7 +858,7 @@ class SyntheticPasswordManager {
                     throw new IllegalStateException("User has no parent user");
                 }
                 try {
-                    tieProtectorToParent(gatekeeper, userId, protectorId, parent.id, credential);
+                    tieProtectorToParent(gatekeeper, userId, newProtectorId, parent.id, credential);
                 } catch (IOException e) {
                     throw new IllegalStateException("Failed to tie protector to parent user", e);
                 }
@@ -863,10 +874,10 @@ class SyntheticPasswordManager {
                 // Destroy the incomplete protector to reduce the chance of leaking a Weaver slot or
                 // other resources.
                 Slog.e(TAG, "Destroying incomplete LSKF-based protector!");
-                destroyLskfBasedProtector(protectorId, userId);
+                destroyLskfBasedProtector(newProtectorId, userId);
             }
         }
-        return protectorId;
+        return newProtectorId;
     }
 
     /**

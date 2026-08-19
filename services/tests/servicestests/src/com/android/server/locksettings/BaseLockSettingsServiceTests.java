@@ -141,6 +141,8 @@ public abstract class BaseLockSettingsServiceTests {
 
     @Rule public FakeKeyStoreRule mKeyStoreRule = new FakeKeyStoreRule();
 
+    Duration mPrevCredentialValidityPeriod = Duration.ofHours(72);
+
     @Before
     public void setUp_baseServices() throws Exception {
         mResources = createMockResources();
@@ -203,6 +205,7 @@ public abstract class BaseLockSettingsServiceTests {
                         mUserManager,
                         mPasswordSlotManager,
                         mKeyStoreRule.getKeyStore(),
+                        mPrevCredentialValidityPeriod,
                         () -> mInjector.getSystemTime(),
                         () -> mInjector.getTimeSinceBoot());
         mAuthSecretService = mock(IAuthSecret.class);
@@ -224,6 +227,7 @@ public abstract class BaseLockSettingsServiceTests {
                         mSecureLockDeviceServiceInternal,
                         mKeyStoreRule.getKeyStore(),
                         mInvalidateLockoutEndTimeCacheMock);
+        mInjector.setPreviousCredentialValidityPeriod(mPrevCredentialValidityPeriod);
         mService =
                 new LockSettingsServiceTestable(mInjector, mGateKeeperService, mAuthSecretService);
         mService.mHasSecureLockScreen = true;
