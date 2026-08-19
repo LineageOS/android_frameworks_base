@@ -200,7 +200,11 @@ class ShadeTouchableRegionManagerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
+    @EnableFlags(
+        Flags.FLAG_SCENE_CONTAINER,
+        Flags.FLAG_DUAL_SHADE,
+        Flags.FLAG_STATUS_BAR_FOR_DESKTOP,
+    )
     fun entireScreenTouchable_desktopMode() = kosmos.runTest {
         enableStatusBarForDesktop()
         openShadeOverlay(Overlays.QuickSettingsShade)
@@ -209,7 +213,11 @@ class ShadeTouchableRegionManagerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
+    @EnableFlags(
+        Flags.FLAG_SCENE_CONTAINER,
+        Flags.FLAG_DUAL_SHADE,
+        Flags.FLAG_STATUS_BAR_FOR_DESKTOP,
+    )
     fun calculateTouchableRegionForDesktop_sceneGone_isEmpty() = kosmos.runTest {
         enableStatusBarForDesktop()
         lockDevice()
@@ -224,7 +232,11 @@ class ShadeTouchableRegionManagerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
+    @EnableFlags(
+        Flags.FLAG_SCENE_CONTAINER,
+        Flags.FLAG_DUAL_SHADE,
+        Flags.FLAG_STATUS_BAR_FOR_DESKTOP,
+    )
     fun calculateTouchableRegionForDesktop_sceneGone_withShadeBounds() = kosmos.runTest {
         val bounds = Rect(0, 0, 100, 100)
         enableStatusBarForDesktop()
@@ -239,7 +251,11 @@ class ShadeTouchableRegionManagerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
+    @EnableFlags(
+        Flags.FLAG_SCENE_CONTAINER,
+        Flags.FLAG_DUAL_SHADE,
+        Flags.FLAG_STATUS_BAR_FOR_DESKTOP,
+    )
     fun calculateTouchableRegionForDesktop_sceneVisible_withoutShadeBounds() = kosmos.runTest {
         enableStatusBarForDesktop()
         lockDevice()
@@ -253,7 +269,11 @@ class ShadeTouchableRegionManagerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
+    @EnableFlags(
+        Flags.FLAG_SCENE_CONTAINER,
+        Flags.FLAG_DUAL_SHADE,
+        Flags.FLAG_STATUS_BAR_FOR_DESKTOP,
+    )
     fun calculateTouchableRegionForDesktop_sceneVisible_displayMetricsChange() = kosmos.runTest {
         enableStatusBarForDesktop()
         lockDevice()
