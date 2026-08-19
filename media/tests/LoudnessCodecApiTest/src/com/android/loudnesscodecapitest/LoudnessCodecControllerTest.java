@@ -25,7 +25,11 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
@@ -47,6 +51,7 @@ import android.util.Log;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -97,6 +102,14 @@ public class LoudnessCodecControllerTest {
                 }, mAudioService);
     }
 
+    @After
+    public void tearDown() {
+        if (mLcc != null) {
+            mLcc.close();
+            mLcc = null;
+        }
+    }
+
     @Test
     @RequiresFlagsEnabled(FLAG_LOUDNESS_CONFIGURATOR_API)
     public void createLcc_callsAudioServiceStart() throws Exception {
@@ -126,9 +139,35 @@ public class LoudnessCodecControllerTest {
 
         try {
             mLcc.addMediaCodec(mediaCodec);
-            mLcc.close();  // stops updates
 
+            // close and verify that it stops update
+            mLcc.close();
             verify(mAudioService).stopLoudnessCodecUpdates(eq(mSessionId));
+            verify(mAudioService).unregisterLoudnessCodecUpdatesDispatcher(any());
+        } finally {
+            mediaCodec.release();
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_LOUDNESS_CONFIGURATOR_API)
+    public void closeTwice_stopsUpdatesAndUnregistersListenerOnce() throws Exception {
+        final MediaCodec mediaCodec = createAndConfigureMediaCodec();
+
+        try {
+            mLcc.addMediaCodec(mediaCodec);
+
+            // First close: stops updates
+            mLcc.close();
+            verify(mAudioService, times(1)).stopLoudnessCodecUpdates(eq(mSessionId));
+
+            // Clear previous mock invocations to strictly verify the second close
+            clearInvocations(mAudioService);
+
+            // Second close: must be a no-op; verify 0 calls to AudioService
+            mLcc.close();
+            verify(mAudioService, never()).stopLoudnessCodecUpdates(eq(mSessionId));
+            verifyNoMoreInteractions(mAudioService);
         } finally {
             mediaCodec.release();
         }
