@@ -852,7 +852,7 @@ public class Process {
         }
         // Webview zygote can't access app private data files, so doesn't need to know its data
         // info.
-        return webviewZygoteProcess
+        ProcessStartResult result = webviewZygoteProcess
                 .start(
                         processClass,
                         niceName,
@@ -881,6 +881,8 @@ public class Process {
                         false,
                         startSeq,
                         zygoteArgs);
+        result.isChildZygote = true;
+        return result;
     }
 
     /**
@@ -1897,6 +1899,13 @@ public class Process {
          * True if the process was started with a wrapper attached.
          */
         public boolean usingWrapper;
+
+        /**
+         * True if the process was spawned by a child zygote (such as AppZygote or WebViewZygote).
+         * False if it was spawned by the regular zygote or if the child zygote fell back to the
+         * regular zygote.
+         */
+        public boolean isChildZygote;
     }
 
     /**
