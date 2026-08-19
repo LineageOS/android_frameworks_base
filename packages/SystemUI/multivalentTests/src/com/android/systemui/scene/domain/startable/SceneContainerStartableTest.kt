@@ -97,6 +97,7 @@ import com.android.systemui.keyguard.domain.interactor.keyguardSurfaceBehindInte
 import com.android.systemui.keyguard.domain.interactor.keyguardWakeDirectlyToGoneInteractor
 import com.android.systemui.keyguard.domain.interactor.lockAfterDelayInteractor
 import com.android.systemui.keyguard.domain.interactor.scenetransition.lockscreenSceneTransitionInteractor
+import com.android.systemui.keyguard.domain.startable.keyguardSoundStartable
 import com.android.systemui.keyguard.shared.DriveDreamStateFromOcclusion
 import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.keyguard.shared.model.DozeStateModel
@@ -206,6 +207,7 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
         whenever(kosmos.keyguardUpdateMonitor.isUnlockingWithBiometricAllowed(anyBoolean()))
             .thenReturn(true)
         underTest = kosmos.sceneContainerStartable
+        kosmos.keyguardSoundStartable.start()
     }
 
     @Test
