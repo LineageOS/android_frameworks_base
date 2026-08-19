@@ -18,16 +18,20 @@ package com.android.server.companion.virtual.computercontrol;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
@@ -115,6 +119,9 @@ public class ComputerControlPeripheralNotificationControllerTest {
         when(mParams.getNotificationId()).thenReturn(NOTIFICATION_ID);
         when(mParams.getNotificationTag()).thenReturn(NOTIFICATION_TAG);
         when(mParams.getNotification()).thenReturn(mNotification);
+        when(mNotification.getChannelId()).thenReturn("test_channel");
+        when(mNotificationManagerInternal.getNotificationChannel(anyString(), anyInt(),
+                anyString())).thenReturn(mock(NotificationChannel.class));
     }
 
     @After
@@ -124,7 +131,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_validToken_setsNotificationEntry() {
+    public void setNotification_setsNotificationEntry() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
@@ -136,27 +143,39 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_invalidToken_doesNotSetNotificationEntry() {
+    public void setNotification_invalidToken_throwsException() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token)).thenReturn(null);
 
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
-
-        assertThat(mController.hasComputerControlPeripheralNotification(
-                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+        assertThrows(IllegalArgumentException.class,
+                () -> mController.setComputerControlPeripheralNotification(token, mParams,
+                        mAttributionSource));
     }
 
     @Test
-    public void setNotification_nullPackageName_doesNotSetNotificationEntry() {
+    public void setNotification_nullPackageName_throwsException() {
         UUID token = UUID.randomUUID();
         when(mAttributionSource.getPackageName()).thenReturn(null);
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
 
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        assertThrows(NullPointerException.class,
+                () -> mController.setComputerControlPeripheralNotification(token, mParams,
+                        mAttributionSource));
+    }
 
-        assertThat(mController.hasComputerControlPeripheralNotification(
-                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+    @Test
+    public void setNotification_noNotificationChannel_throwsException() {
+        UUID token = UUID.randomUUID();
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
+                .thenReturn(createAssociation());
+        when(mNotificationManagerInternal.getNotificationChannel(anyString(), anyInt(),
+                anyString()))
+                .thenReturn(null);
+
+        assertThrows(IllegalStateException.class,
+                () -> mController.setComputerControlPeripheralNotification(token, mParams,
+                        mAttributionSource));
     }
 
     @Test
@@ -201,7 +220,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void onMessageReceived_createContextThrowsException_doesNothing() {
+    public void onMessageReceived_createContextThrowsException_removesEntry() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
                 .thenReturn(createAssociation());
@@ -216,9 +235,28 @@ public class ComputerControlPeripheralNotificationControllerTest {
 
         verify(mNotificationManager, never())
                 .notifyAsPackage(anyString(), anyString(), anyInt(), any());
-        // Ensure that the key remains untouched.
+        // Ensure that the key is removed.
         assertThat(mController.hasComputerControlPeripheralNotification(
-                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+    }
+
+    @Test
+    public void onMessageReceived_notifyThrowsException_removesEntry() {
+        UUID token = UUID.randomUUID();
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
+                .thenReturn(createAssociation());
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+
+        doThrow(new RuntimeException("test")).when(mNotificationManager)
+                .notifyAsPackage(anyString(), anyString(), anyInt(), any());
+
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
+                        .getBytes());
+
+        // Ensure that the key is removed.
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
     }
 
     @Test

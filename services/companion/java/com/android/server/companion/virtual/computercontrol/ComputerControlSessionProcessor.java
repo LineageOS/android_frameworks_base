@@ -925,11 +925,10 @@ public final class ComputerControlSessionProcessor {
             final ComputerControlNotificationParams notificationParams =
                     request.params().getNotificationParams();
             if (notificationParams != null) {
-                final String channelId = notificationParams.getNotification().getChannelId();
-                final boolean channelExists = mNotificationManagerInternal != null
-                        && mNotificationManagerInternal.getNotificationChannel(
-                                request.ownerPackageName(), request.ownerUid(), channelId) != null;
-                if (!channelExists) {
+                if (!ComputerControlUtils.callerHasNotificationChannel(
+                        request.ownerPackageName(), request.ownerUid(), notificationParams,
+                        mNotificationManagerInternal)) {
+                    final String channelId = notificationParams.getNotification().getChannelId();
                     Slog.e(TAG, "Notification channel " + channelId + " does not exist for "
                             + request.ownerPackageName());
                     dispatchSessionCreationFailed(request,

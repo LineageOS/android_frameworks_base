@@ -41,11 +41,13 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
+import com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils;
 import com.android.server.notification.NotificationManagerInternal;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
@@ -71,6 +73,8 @@ final class ComputerControlPeripheralNotificationController implements
 
     private final Context mContext;
     private final IntSupplier mCallingUserIdSupplier;
+    @Nullable
+    private final NotificationManagerInternal mNotificationManagerInternal;
 
     ComputerControlPeripheralNotificationController(
             @NonNull Context context,
@@ -92,6 +96,7 @@ final class ComputerControlPeripheralNotificationController implements
         mPendingAgentNotificationMap = new BoundedShortLivedMap<>(handler, clock,
                 MAX_PENDING_NOTIFICATIONS, ENTRY_TTL_MS);
         mCallingUserIdSupplier = callingUserIdSupplier;
+        mNotificationManagerInternal = LocalServices.getService(NotificationManagerInternal.class);
     }
 
     @Override
@@ -163,17 +168,17 @@ final class ComputerControlPeripheralNotificationController implements
             @NonNull AttributionSource attributionSource) {
         Slog.i(TAG, "setComputerControlPeripheralNotification called");
         final int userId = mCallingUserIdSupplier.getAsInt();
-        final String packageName = attributionSource.getPackageName();
-        if (packageName == null) {
-            Slog.w(TAG, "setComputerControlPeripheralNotification called with null packageName");
-            return;
+        final String packageName = Objects.requireNonNull(attributionSource.getPackageName(),
+                "setComputerControlPeripheralNotification called with null packageName");
+        if (!ComputerControlUtils.callerHasNotificationChannel(
+                packageName, attributionSource.getUid(), params, mNotificationManagerInternal)) {
+            throw new IllegalStateException("Notification channel does not exist");
         }
         int associationId = getAssociationIdFromToken(token);
         if (associationId == INVALID_ASSOCIATION_ID) {
-            Slog.w(TAG,
-                    "setComputerControlPeripheralNotification called with invalid CDM association"
-                            + " id");
-            return;
+            throw new IllegalArgumentException(
+                    "setComputerControlPeripheralNotification called with invalid CDM device "
+                            + "token");
         }
         mPendingAgentNotificationMap.put(
                 new NotificationKey(packageName, associationId, userId), params);
@@ -235,28 +240,26 @@ final class ComputerControlPeripheralNotificationController implements
 
         Slog.v(TAG, "showNotification: Posting notification for agent package " + key.packageName()
                 + ", associationId " + key.associationId() + ", userId " + key.userId());
-        final Context agentContext;
-        try {
-            agentContext = Binder.withCleanCallingIdentity(
-                    () -> mContext.createContextAsUser(UserHandle.of(key.userId()),
-                                    /* flags= */ 0));
-        } catch (RuntimeException e) {
-            Slog.e(TAG, "showNotification: Failed to create context for agent's userId "
-                    + key.userId(), e);
-            return;
-        }
-        final NotificationManager notificationManager = agentContext.getSystemService(
-                NotificationManager.class);
-        if (notificationManager == null) {
-            Slog.e(TAG, "showNotification: NotificationManager is null for userId " + key.userId());
-            return;
-        }
         final Notification notification = notificationParams.getNotification();
-        notification.flags |= FLAG_COMPUTER_CONTROL;
-        notificationManager.notifyAsPackage(key.packageName,
-                notificationParams.getNotificationTag(),
-                notificationParams.getNotificationId(),
-                notification);
+        final int notificationId = notificationParams.getNotificationId();
+        final String notificationTag = notificationParams.getNotificationTag();
+        try {
+            Binder.withCleanCallingIdentity(() -> {
+                final Context agentContext = mContext.createContextAsUser(
+                        UserHandle.of(key.userId()), /* flags= */ 0);
+                final NotificationManager notificationManager = agentContext.getSystemService(
+                        NotificationManager.class);
+                notification.flags |= FLAG_COMPUTER_CONTROL;
+                notificationManager.notifyAsPackage(
+                        key.packageName(), notificationTag, notificationId, notification);
+            });
+        } catch (RuntimeException e) {
+            Slog.e(TAG, "showNotification: Failed to post notification for agent package "
+                    + key.packageName() + " for user " + key.userId(), e);
+            synchronized (mActiveAgentNotificationMap) {
+                mActiveAgentNotificationMap.remove(key);
+            }
+        }
     }
 
     private void makeNotificationDismissible(@NonNull NotificationKey key) {
@@ -276,9 +279,12 @@ final class ComputerControlPeripheralNotificationController implements
                 "makeNotificationDismissible: Making notification dismissible for agent package "
                         + key.packageName() + ", associationId " + key.associationId()
                         + ", userId " + key.userId());
-        LocalServices.getService(NotificationManagerInternal.class)
-                .removeComputerControlFlagFromNotification(key.packageName(),
-                        notificationParams.getNotificationId(), key.userId());
+        if (mNotificationManagerInternal != null) {
+            Binder.withCleanCallingIdentity(
+                    () -> mNotificationManagerInternal.removeComputerControlFlagFromNotification(
+                            key.packageName(), notificationParams.getNotificationId(),
+                            key.userId()));
+        }
     }
 
     /**
