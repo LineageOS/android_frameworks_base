@@ -225,6 +225,31 @@ graph TD
 
 ---
 
+### 4.4. Nested Class Hierarchy Resolution & Tier Propagation
+
+HostStubGen's `class <Name> keepclass` policy directive applies **class-wide**, meaning keeping an outer class automatically keeps **all** of its direct and indirect nested inner classes. To maintain strict safety guarantees:
+
+1. **Enclosing Class Eligibility & Tier Promotion**:
+   - A class (whether top-level or nested) that contains nested classes is only eligible for candidate inclusion if **all** its direct and indirect nested classes meet the candidate criteria.
+   - If any nested class is `UNSUPPORTED` (e.g. contains native methods or unresolved external dependencies, excluding `@interface` annotations), the enclosing class becomes `UNSUPPORTED`.
+   - If all nested classes are eligible, the enclosing class's effective tier is promoted to the **maximum tier** among itself and all of its nested classes (e.g., if an outer class meets Tier 0 criteria but has a nested class requiring Tier 1, the outer class is classified as Tier 1).
+
+2. **Standalone Nested Classes & Top-Level Unsupported Tag**:
+   - If a top-level enclosing class is `UNSUPPORTED` (e.g. has native methods), its nested classes can still be emitted independently if all of their own direct/indirect nested classes meet the candidate criteria.
+   - When such a nested class is emitted, the inline comment `[top level class unsupported]` is appended to its entry in `policy` and `summary` outputs:
+     ```text
+     class android.util.Outer$Nested keepclass # Tier 0 [top level class unsupported]
+     ```
+
+3. **Anonymous and Synthetic Inner Classes (Commented Out with `# `)**:
+   - Anonymous classes (e.g. `$1`, `$2`, `Foo$Bar$1`, `Foo$1$2`) and synthetic classes (e.g. `$$ExternalSynthetic...`) are fully analyzed for dependency safety and enclosing class tier propagation.
+   - In output modes (`policy`, `summary`, `list`), anonymous/synthetic candidates are preserved in their natural sort position but commented out with `# ` (along with `[anonymous/synthetic]` suffix):
+     ```text
+     # class android.accessibilityservice.AccessibilityService$SoftKeyboardController$1 keepclass # Tier 0 [top level class unsupported] [anonymous/synthetic]
+     ```
+
+---
+
 ## 5. Detecting Already Supported Classes
 
 To avoid re-proposing classes that Ravenwood already supports, `trivial-finder` identifies currently supported classes before reporting new candidates.
@@ -415,14 +440,15 @@ android.os.BadParcelableException
 
 #### 4. CSV Format (`--out-format csv`)
 Emits a CSV dataset containing all analyzed classes with the following columns:
-`DotName,InternalName,Tier,TierLevel,AlreadyKept,HasNative,HasUnsafeClinit,IsException,UnsupportedDependencies`
+`DotName,InternalName,Tier,TierLevel,AlreadyKept,HasNative,HasUnsafeClinit,IsException,IsTopLevelUnsupported,UnsupportedDependencies`
 
 **Example**:
 ```csv
-DotName,InternalName,Tier,TierLevel,AlreadyKept,HasNative,HasUnsafeClinit,IsException,UnsupportedDependencies
-android.util.Range,android/util/Range,TIER_1,1,false,false,false,false,""
-android.os.BadParcelableException,android/os/BadParcelableException,TIER_1,1,false,false,false,true,""
-android.os.Binder,android/os/Binder,UNSUPPORTED,-1,true,true,false,false,"android/os/IBinder"
+DotName,InternalName,Tier,TierLevel,AlreadyKept,HasNative,HasUnsafeClinit,IsException,IsTopLevelUnsupported,UnsupportedDependencies
+android.util.Range,android/util/Range,TIER_1,1,false,false,false,false,false,""
+android.os.BadParcelableException,android/os/BadParcelableException,TIER_1,1,false,false,false,true,false,""
+android.util.Outer$Nested,android/util/Outer$Nested,TIER_0,0,false,false,false,false,true,""
+android.os.Binder,android/os/Binder,UNSUPPORTED,-1,true,true,false,false,false,"android/os/IBinder"
 ```
 
 #### 5. JSON Format (`--out-format json`)

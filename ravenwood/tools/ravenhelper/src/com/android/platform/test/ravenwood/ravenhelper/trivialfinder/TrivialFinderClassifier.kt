@@ -30,7 +30,13 @@ enum class CandidateTier(val level: Int, val title: String) {
     TIER_1(1, "Tier 1: Foundational Android Core (Parcel, Collections, Utils, Rect, Uri)"),
     TIER_2(2, "Tier 2: Full Ravenwood Supported API Baseline"),
     TIER_3(3, "Tier 3: Self-Contained Candidate Cluster"),
-    UNSUPPORTED(-1, "Unsupported / Non-Candidate (Native methods, unsafe <clinit>, or unresolved dependencies)"),
+    UNSUPPORTED(-1, "Unsupported / Non-Candidate (Native methods, unsafe <clinit>, or unresolved dependencies)");
+
+    companion object {
+        fun fromLevel(level: Int): CandidateTier {
+            return values().firstOrNull { it.level == level } ?: UNSUPPORTED
+        }
+    }
 }
 
 data class ClassClassification(
@@ -44,6 +50,8 @@ data class ClassClassification(
     val hasUnsafeClinit: Boolean,
     val isException: Boolean = false,
     val isAnnotation: Boolean = false,
+    val isTopLevelUnsupported: Boolean = false,
+    val isAnonymousOrSynthetic: Boolean = false,
 )
 
 class TrivialFinderClassifier(
@@ -61,6 +69,7 @@ class TrivialFinderClassifier(
             val internalName = analysis.internalName
             val dotName = internalName.replace('/', '.')
             val isKept = isClassAlreadyKept(internalName, dotName)
+            val isAnon = isAnonymousOrSyntheticName(internalName)
 
             if (analysis.isAnnotation || analysis.hasNativeMethods || analysis.hasUnsafeClinit) {
                 return@associate internalName to ClassClassification(
@@ -74,6 +83,7 @@ class TrivialFinderClassifier(
                     hasUnsafeClinit = analysis.hasUnsafeClinit,
                     isException = analysis.isException,
                     isAnnotation = analysis.isAnnotation,
+                    isAnonymousOrSynthetic = isAnon,
                 )
             }
 
@@ -95,6 +105,7 @@ class TrivialFinderClassifier(
                     hasNativeMethods = false,
                     hasUnsafeClinit = false,
                     isException = analysis.isException,
+                    isAnonymousOrSynthetic = isAnon,
                 )
             }
 
@@ -111,6 +122,7 @@ class TrivialFinderClassifier(
                     hasNativeMethods = false,
                     hasUnsafeClinit = false,
                     isException = analysis.isException,
+                    isAnonymousOrSynthetic = isAnon,
                 )
             }
 
@@ -130,6 +142,7 @@ class TrivialFinderClassifier(
                     hasNativeMethods = false,
                     hasUnsafeClinit = false,
                     isException = analysis.isException,
+                    isAnonymousOrSynthetic = isAnon,
                 )
             }
 
@@ -144,17 +157,76 @@ class TrivialFinderClassifier(
                 hasNativeMethods = false,
                 hasUnsafeClinit = false,
                 isException = analysis.isException,
+                isAnonymousOrSynthetic = isAnon,
             )
         }.toMutableMap()
 
         // Second pass: detect self-contained candidate clusters (Tier 3)
         resolveClusters(firstPass, analysisMap, moduleClasses)
 
+        // Third pass: resolve nested class dependencies and propagate tier constraints
+        resolveNestedClassTiers(firstPass)
+
         return firstPass.values.sortedWith(
             compareBy<ClassClassification> {
                 if (it.tier.level < 0) Int.MAX_VALUE else it.tier.level
             }.thenBy { it.dotName }
         )
+    }
+
+    private fun resolveNestedClassTiers(
+        classifications: MutableMap<String, ClassClassification>,
+    ) {
+        // 1. Check each class for nested descendants and promote tier or mark unsupported
+        for ((internalName, item) in classifications.entries.toList()) {
+            val nestedDescendants = classifications.values.filter { other ->
+                other.internalName.startsWith("$internalName$") && !other.isAnnotation
+            }
+            if (nestedDescendants.isNotEmpty()) {
+                if (item.tier == CandidateTier.UNSUPPORTED) {
+                    continue
+                }
+                val hasUnsupportedNested = nestedDescendants.any { it.tier == CandidateTier.UNSUPPORTED }
+                if (hasUnsupportedNested) {
+                    classifications[internalName] = item.copy(
+                        tier = CandidateTier.UNSUPPORTED,
+                    )
+                } else {
+                    val maxTierLevel = maxOf(
+                        item.tier.level,
+                        nestedDescendants.maxOf { it.tier.level },
+                    )
+                    val newTier = CandidateTier.fromLevel(maxTierLevel)
+                    if (newTier != item.tier) {
+                        classifications[internalName] = item.copy(tier = newTier)
+                    }
+                }
+            }
+        }
+
+        // 2. Mark isTopLevelUnsupported on nested classes whose top-level enclosing class is unsupported
+        for ((internalName, item) in classifications.entries.toList()) {
+            val topLevelUnsupported = isTopLevelUnsupported(internalName, classifications)
+            if (topLevelUnsupported != item.isTopLevelUnsupported) {
+                classifications[internalName] = item.copy(isTopLevelUnsupported = topLevelUnsupported)
+            }
+        }
+    }
+
+    private fun isTopLevelUnsupported(
+        internalName: String,
+        classifications: Map<String, ClassClassification>,
+    ): Boolean {
+        if (!internalName.contains('$')) {
+            return false
+        }
+        val topLevelInternal = internalName.substringBefore('$')
+        val topLevelDot = topLevelInternal.replace('/', '.')
+        if (isClassAlreadyKept(topLevelInternal, topLevelDot)) {
+            return false
+        }
+        val topLevelClassification = classifications[topLevelInternal] ?: return true
+        return topLevelClassification.tier == CandidateTier.UNSUPPORTED
     }
 
     private fun resolveClusters(
@@ -205,6 +277,17 @@ class TrivialFinderClassifier(
                 tier = CandidateTier.TIER_3,
                 unsupportedDependencies = emptySet()
             )
+        }
+    }
+
+    companion object {
+        fun isAnonymousOrSyntheticName(internalName: String): Boolean {
+            val simpleName = internalName.substringAfterLast('/')
+            if (simpleName.contains("\$\$ExternalSynthetic") || simpleName.contains("\$\$Lambda")) {
+                return true
+            }
+            val parts = simpleName.split('$')
+            return parts.drop(1).any { it.isNotEmpty() && it.first().isDigit() }
         }
     }
 

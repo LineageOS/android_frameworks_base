@@ -182,4 +182,124 @@ class TrivialFinderClassifierTest {
         assertThat(results).hasSize(1)
         assertThat(results.first().isAlreadyKept).isTrue()
     }
+
+    @Test
+    fun testOuterClassTierPromotionFromNestedClass() {
+        val outer = createAnalysis("com/example/Outer", setOf("java/lang/Object"))
+        val nested = createAnalysis(
+            "com/example/Outer\$Nested",
+            setOf("java/lang/Object", "android/os/Bundle")
+        )
+        val classifier = TrivialFinderClassifier()
+        val results = classifier.classify(listOf(outer, nested))
+
+        val outerResult = results.first { it.internalName == "com/example/Outer" }
+        val nestedResult = results.first { it.internalName == "com/example/Outer\$Nested" }
+
+        assertThat(outerResult.tier).isEqualTo(CandidateTier.TIER_1)
+        assertThat(nestedResult.tier).isEqualTo(CandidateTier.TIER_1)
+        assertThat(nestedResult.isTopLevelUnsupported).isFalse()
+    }
+
+    @Test
+    fun testOuterClassUnsupportedWhenNestedClassUnsupported() {
+        val outer = createAnalysis("com/example/Outer", setOf("java/lang/Object"))
+        val nested = createAnalysis(
+            "com/example/Outer\$Nested",
+            setOf("java/lang/Object"),
+            hasNative = true
+        )
+        val classifier = TrivialFinderClassifier()
+        val results = classifier.classify(listOf(outer, nested))
+
+        val outerResult = results.first { it.internalName == "com/example/Outer" }
+        val nestedResult = results.first { it.internalName == "com/example/Outer\$Nested" }
+
+        assertThat(outerResult.tier).isEqualTo(CandidateTier.UNSUPPORTED)
+        assertThat(nestedResult.tier).isEqualTo(CandidateTier.UNSUPPORTED)
+    }
+
+    @Test
+    fun testNestedClassEmittedWhenOuterClassUnsupported() {
+        val outer = createAnalysis("com/example/Outer", setOf("java/lang/Object"), hasNative = true)
+        val nested = createAnalysis("com/example/Outer\$Nested", setOf("java/lang/Object"))
+        val classifier = TrivialFinderClassifier()
+        val results = classifier.classify(listOf(outer, nested))
+
+        val outerResult = results.first { it.internalName == "com/example/Outer" }
+        val nestedResult = results.first { it.internalName == "com/example/Outer\$Nested" }
+
+        assertThat(outerResult.tier).isEqualTo(CandidateTier.UNSUPPORTED)
+        assertThat(nestedResult.tier).isEqualTo(CandidateTier.TIER_0)
+        assertThat(nestedResult.isTopLevelUnsupported).isTrue()
+    }
+
+    @Test
+    fun testNestedAnnotationDoesNotMakeOuterUnsupported() {
+        val outer = createAnalysis("com/example/Outer", setOf("java/lang/Object"))
+        val annotation = ClassAnalysisResult(
+            internalName = "com/example/Outer\$Annotation",
+            referencedClasses = setOf("java/lang/Object"),
+            hasNativeMethods = false,
+            hasUnsafeClinit = false,
+            isInterface = true,
+            isEnum = false,
+            isAbstract = true,
+            isAnnotation = true,
+        )
+        val classifier = TrivialFinderClassifier()
+        val results = classifier.classify(listOf(outer, annotation))
+
+        val outerResult = results.first { it.internalName == "com/example/Outer" }
+        assertThat(outerResult.tier).isEqualTo(CandidateTier.TIER_0)
+    }
+
+    @Test
+    fun testAnonymousAndSyntheticClassDetection() {
+        val outer = createAnalysis("com/example/Outer", setOf("java/lang/Object"))
+        val anon = createAnalysis("com/example/Outer\$1", setOf("java/lang/Object"))
+        val synth =
+            createAnalysis(
+                "com/example/Outer\$\$ExternalSyntheticLambda0",
+                setOf("java/lang/Object"),
+            )
+        val namedNested =
+            createAnalysis(
+                "com/example/Outer\$NamedNested",
+                setOf("java/lang/Object"),
+            )
+
+        val classifier = TrivialFinderClassifier()
+        val results = classifier.classify(listOf(outer, anon, synth, namedNested))
+
+        val outerRes = results.first { it.internalName == "com/example/Outer" }
+        val anonRes = results.first { it.internalName == "com/example/Outer\$1" }
+        val synthRes = results.first { it.internalName == "com/example/Outer\$\$ExternalSyntheticLambda0" }
+        val namedRes = results.first { it.internalName == "com/example/Outer\$NamedNested" }
+
+        assertThat(outerRes.isAnonymousOrSynthetic).isFalse()
+        assertThat(namedRes.isAnonymousOrSynthetic).isFalse()
+        assertThat(anonRes.isAnonymousOrSynthetic).isTrue()
+        assertThat(synthRes.isAnonymousOrSynthetic).isTrue()
+    }
+
+    @Test
+    fun testAnonymousClassPropagatesUnsupportedToOuter() {
+        val outer = createAnalysis("com/example/Outer", setOf("java/lang/Object"))
+        val anon =
+            createAnalysis(
+                "com/example/Outer\$1",
+                setOf("java/lang/Object"),
+                hasNative = true,
+            )
+
+        val classifier = TrivialFinderClassifier()
+        val results = classifier.classify(listOf(outer, anon))
+
+        val outerRes = results.first { it.internalName == "com/example/Outer" }
+        val anonRes = results.first { it.internalName == "com/example/Outer\$1" }
+
+        assertThat(outerRes.tier).isEqualTo(CandidateTier.UNSUPPORTED)
+        assertThat(anonRes.tier).isEqualTo(CandidateTier.UNSUPPORTED)
+    }
 }
