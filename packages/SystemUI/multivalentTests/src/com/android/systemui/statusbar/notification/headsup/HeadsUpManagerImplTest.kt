@@ -381,28 +381,15 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun testShowNotification_autoDismissesIncludingTouchAcceptanceDelay() {
-        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        useAccessibilityTimeout(false)
-
-        underTest.showNotification(entry)
-        systemClock.advanceTime((TEST_TOUCH_ACCEPTANCE_TIME / 2 + TEST_AUTO_DISMISS_TIME).toLong())
-
-        assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
-    }
-
-    @Test
     fun testShowNotification_autoDismissesWithDefaultTimeout() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         useAccessibilityTimeout(false)
 
         underTest.showNotification(entry)
-        systemClock.advanceTime(
-            (TEST_TOUCH_ACCEPTANCE_TIME +
-                    (TEST_AUTO_DISMISS_TIME + TEST_A11Y_AUTO_DISMISS_TIME) / 2)
-                .toLong()
-        )
+        systemClock.advanceTime((TEST_AUTO_DISMISS_TIME / 2).toLong())
+        assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
 
+        systemClock.advanceTime((TEST_AUTO_DISMISS_TIME / 2 + 1).toLong())
         assertThat(underTest.isHeadsUpEntry(entry.key)).isFalse()
     }
 
@@ -598,6 +585,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Test
     fun testExtendHeadsUp_notFromUserOpenAction() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        useAccessibilityTimeout(false)
         underTest.showNotification(entry, isFromUserOpenAction = false)
 
         underTest.extendHeadsUp()
@@ -609,6 +597,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Test
     fun testExtendHeadsUp_fromUserOpenAction() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        useAccessibilityTimeout(false)
         underTest.showNotification(entry, isFromUserOpenAction = true)
 
         underTest.extendHeadsUp()
@@ -841,9 +830,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         underTest.showNotification(entry)
         systemClock.advanceTime(
-            (TEST_TOUCH_ACCEPTANCE_TIME +
-                    (TEST_AUTO_DISMISS_TIME + TEST_A11Y_AUTO_DISMISS_TIME) / 2)
-                .toLong()
+            ((TEST_AUTO_DISMISS_TIME + TEST_A11Y_AUTO_DISMISS_TIME) / 2).toLong()
         )
 
         assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
@@ -856,9 +843,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         underTest.showNotification(entry)
         systemClock.advanceTime(
-            (TEST_TOUCH_ACCEPTANCE_TIME +
-                    (TEST_AUTO_DISMISS_TIME + TEST_STICKY_AUTO_DISMISS_TIME) / 2)
-                .toLong()
+            ((TEST_AUTO_DISMISS_TIME + TEST_STICKY_AUTO_DISMISS_TIME) / 2).toLong()
         )
 
         assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
@@ -871,9 +856,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         underTest.showNotification(entry)
         systemClock.advanceTime(
-            (TEST_TOUCH_ACCEPTANCE_TIME +
-                    (TEST_STICKY_AUTO_DISMISS_TIME + TEST_A11Y_AUTO_DISMISS_TIME) / 2)
-                .toLong()
+            ((TEST_STICKY_AUTO_DISMISS_TIME + TEST_A11Y_AUTO_DISMISS_TIME) / 2).toLong()
         )
 
         assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
@@ -1168,7 +1151,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     fun testHunTimerPausedOnHover() {
-        val timeout = (TEST_AUTO_DISMISS_TIME + TEST_TOUCH_ACCEPTANCE_TIME).toLong()
+        val timeout = TEST_AUTO_DISMISS_TIME.toLong()
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         useAccessibilityTimeout(false)
 
@@ -1361,6 +1344,103 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         // THEN
         assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.NotPinned)
+    }
+
+    @Test
+    fun testShouldSwallowClick_duringInitialGracePeriod_returnsTrue() {
+        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(entry)
+
+        // Immediately after being shown, clicks should be swallowed
+        assertThat(underTest.shouldSwallowClick(entry.key)).isTrue()
+    }
+
+    @Test
+    fun testShouldSwallowClick_fromUserOpenAction_returnsFalse() {
+        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+
+        // Show the notification with isFromUserOpenAction = true
+        underTest.showNotification(entry, /* isFromUserOpenAction= */ true)
+
+        // Clicks should NOT be swallowed, even immediately after appearing
+        assertThat(underTest.shouldSwallowClick(entry.key)).isFalse()
+    }
+
+    @Test
+    fun testShouldSwallowClick_afterGracePeriod_returnsFalse() {
+        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(entry)
+
+        // After touch acceptance delay has elapsed, clicks are allowed
+        systemClock.advanceTime((TEST_TOUCH_ACCEPTANCE_TIME + 1).toLong())
+        assertThat(underTest.shouldSwallowClick(entry.key)).isFalse()
+    }
+
+    @Test
+    fun testShouldSwallowClick_afterNotificationUpdate_stillReturnsFalse() {
+        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(entry)
+
+        // Wait past initial touch acceptance delay
+        systemClock.advanceTime((TEST_TOUCH_ACCEPTANCE_TIME + 1).toLong())
+        assertThat(underTest.shouldSwallowClick(entry.key)).isFalse()
+
+        // Notification receives an update (e.g. progress bar)
+        val headsUpEntry = underTest.getHeadsUpEntry(entry.key)!!
+        headsUpEntry.updateEntry(true /* updatePostTime */, "test update")
+
+        // Touch acceptance delay should NOT be reset by the update
+        assertThat(underTest.shouldSwallowClick(entry.key)).isFalse()
+    }
+
+    @Test
+    fun testPausedNotificationUpdate_doesNotInflateAutoDismissTimer() {
+        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        useAccessibilityTimeout(false)
+
+        underTest.showNotification(entry)
+        systemClock.advanceTime(100L)
+
+        // User hovers over notification, pausing the auto-dismiss timer
+        underTest.setHeadsUpDismissTimerPaused(entry.key, true)
+        systemClock.advanceTime(500L)
+
+        // Live notification update occurs while paused
+        val headsUpEntry = underTest.getHeadsUpEntry(entry.key)!!
+        headsUpEntry.updateEntry(true /* updatePostTime */, "update while paused")
+        systemClock.advanceTime(500L)
+
+        // User stops hovering, unpausing the dismiss timer
+        underTest.setHeadsUpDismissTimerPaused(entry.key, false)
+
+        // After auto-dismiss time elapses from the unpause, notification should dismiss normally
+        systemClock.advanceTime(TEST_AUTO_DISMISS_TIME.toLong())
+        assertThat(underTest.isHeadsUpEntry(entry.key)).isFalse()
+    }
+
+    @Test
+    fun testShouldSwallowClick_afterPausedNotificationUpdate_returnsFalse() {
+        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        underTest.showNotification(entry)
+
+        // Advance past initial grace period
+        systemClock.advanceTime((TEST_TOUCH_ACCEPTANCE_TIME + 1).toLong())
+        assertThat(underTest.shouldSwallowClick(entry.key)).isFalse()
+
+        // User hovers (pause)
+        underTest.setHeadsUpDismissTimerPaused(entry.key, true)
+        systemClock.advanceTime(500L)
+
+        // Notification receives a live update while paused
+        val headsUpEntry = underTest.getHeadsUpEntry(entry.key)!!
+        headsUpEntry.updateEntry(true /* updatePostTime */, "update while paused")
+        systemClock.advanceTime(500L)
+
+        // User unhovers (resume)
+        underTest.setHeadsUpDismissTimerPaused(entry.key, false)
+
+        // Clicks should NOT be swallowed
+        assertThat(underTest.shouldSwallowClick(entry.key)).isFalse()
     }
 
     private fun createStickyEntry(id: Int): NotificationEntry {
