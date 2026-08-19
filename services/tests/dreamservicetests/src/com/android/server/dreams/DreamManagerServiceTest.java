@@ -19,11 +19,13 @@ package com.android.server.dreams;
 import static android.app.DreamManager.DREAM_START_REASON_PLAYLIST_CHANGED;
 import static android.app.DreamManager.DREAM_START_REASON_TEST_REQUESTED;
 import static android.app.DreamManager.DREAM_START_REASON_UNKNOWN;
+import static android.app.DreamManager.DREAM_STOP_REASON_BINDER_DIED;
 import static android.app.DreamManager.DREAM_STOP_REASON_DREAM_FINISHED;
 import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.service.dreams.Flags.FLAG_ALLOW_DREAM_WITH_CHARGE_LIMIT;
+import static android.service.dreams.Flags.FLAG_DREAM_CRASH_BACKOFF;
 import static android.service.dreams.Flags.FLAG_DREAMS_SWITCHER;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 import static android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED;
@@ -118,6 +120,7 @@ public class DreamManagerServiceTest {
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private ContextWrapper mContextSpy;
+    private long mElapsedRealtime = 0;
 
     @Mock
     private DreamController mDreamControllerMock;
@@ -995,9 +998,9 @@ public class DreamManagerServiceTest {
         service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
 
         // Start on battery at 100%.
-        when(mUserManagerMock.isUserUnlocked(anyInt())).thenReturn(true);
-        when(mBatteryManagerInternal.isPowered(anyInt())).thenReturn(false);
-        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(100);
+        doReturn(true).when(mUserManagerMock).isUserUnlocked(anyInt());
+        doReturn(false).when(mBatteryManagerInternal).isPowered(anyInt());
+        doReturn(100).when(mBatteryManagerInternal).getBatteryLevel();
         sendBatteryChangeEvent();
         mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
 
@@ -1011,16 +1014,16 @@ public class DreamManagerServiceTest {
         clearInvocations(listener);
 
         // Battery level drops within threshold, no policy change.
-        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(90);
+        doReturn(90).when(mBatteryManagerInternal).getBatteryLevel();
         sendBatteryChangeEvent();
         mTestLooper.dispatchAll();
-        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(80);
+        doReturn(80).when(mBatteryManagerInternal).getBatteryLevel();
         sendBatteryChangeEvent();
         mTestLooper.dispatchAll();
         verify(listener, never()).onDreamPolicyChanged(any());
 
         // Battery level drops below threshold, policy changed.
-        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(79);
+        doReturn(79).when(mBatteryManagerInternal).getBatteryLevel();
         sendBatteryChangeEvent();
         mTestLooper.dispatchAll();
         verify(listener).onDreamPolicyChanged(any());
@@ -1528,9 +1531,9 @@ public class DreamManagerServiceTest {
     }
 
     private void setupDreamPreconditions() {
-        when(mUserManagerMock.isUserUnlocked(anyInt())).thenReturn(true);
-        when(mBatteryManagerInternal.isPowered(eq(BatteryManager.BATTERY_PLUGGED_ANY)))
-                .thenReturn(true);
+        doReturn(true).when(mUserManagerMock).isUserUnlocked(anyInt());
+        doReturn(true).when(mBatteryManagerInternal)
+                .isPowered(eq(BatteryManager.BATTERY_PLUGGED_ANY));
     }
 
     private void setupDreamComponent(String setting, ComponentName component, boolean valid) {
@@ -1589,6 +1592,16 @@ public class DreamManagerServiceTest {
         public UiEventLogger getUiEventLogger() {
             return mUiEventLoggerMock;
         }
+
+        @Override
+        public long getElapsedRealtime() {
+            return mElapsedRealtime;
+        }
+    }
+
+    private void moveTimeForward(long millis) {
+        mTestLooper.moveTimeForward(millis);
+        mElapsedRealtime += millis;
     }
 
     @Test
@@ -1742,4 +1755,261 @@ public class DreamManagerServiceTest {
                         eq(dream.flattenToString()),
                         eq(DreamUiEventLogger.INVALID_ANGLE));
     }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_CRASH_BACKOFF)
+    public void testDreamCrash_singleCrash_canRestart() throws Exception {
+        enableDreaming();
+        setupDreamPreconditions();
+
+        final ComponentName dream = new ComponentName("a", "b");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any())).thenReturn(dream);
+
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+
+        // Start dream.
+        final Binder token = startDream(service);
+
+        // Simulate crash
+        mDreamControllerListener.onDreamStopped(token, DREAM_STOP_REASON_BINDER_DIED);
+
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+        // Start dream again. Should succeed because a single crash doesn't trigger backoff.
+        startDream(service);
+    }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_CRASH_BACKOFF)
+    public void testDreamCrash_consecutiveCrashes_triggersBackoff() throws Exception {
+        enableDreaming();
+        setupDreamPreconditions();
+
+        final ComponentName dream = new ComponentName("a", "b");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any())).thenReturn(dream);
+
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+
+        // Start dream first time.
+        Binder token1 = startDream(service);
+        // Simulate crash
+        mDreamControllerListener.onDreamStopped(token1, DREAM_STOP_REASON_BINDER_DIED);
+
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+        // Start dream second time (within backoff window).
+        Binder token2 = startDream(service);
+        // Simulate crash
+        mDreamControllerListener.onDreamStopped(token2, DREAM_STOP_REASON_BINDER_DIED);
+
+        // Backoff is triggered after consecutive crashes.
+        // Should not be able to restart Dream if backoff is active.
+        mTestLooper.dispatchAll();
+        clearInvocations(mDreamControllerMock);
+        service.startDreamInternal(false, DREAM_START_REASON_TEST_REQUESTED);
+
+        // Wait for handler
+        mTestLooper.dispatchAll();
+
+        verify(mDreamControllerMock, never())
+                .startDream(
+                        any(Binder.class),
+                        any(ComponentName.class),
+                        anyBoolean(),
+                        anyBoolean(),
+                        anyInt(),
+                        any(PowerManager.WakeLock.class),
+                        any(),
+                        anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_CRASH_BACKOFF)
+    public void testDreamCrash_backoffExpires_canRestart() throws Exception {
+        enableDreaming();
+        setupDreamPreconditions();
+
+        final ComponentName dream = new ComponentName("a", "b");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any())).thenReturn(dream);
+
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+
+        // Start dream first time.
+        Binder token1 = startDream(service);
+        // Simulate crash
+        mDreamControllerListener.onDreamStopped(token1, DREAM_STOP_REASON_BINDER_DIED);
+
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+        // Start dream second time (within backoff window).
+        Binder token2 = startDream(service);
+        // Simulate crash
+        mDreamControllerListener.onDreamStopped(token2, DREAM_STOP_REASON_BINDER_DIED);
+
+        // Backoff is triggered after consecutive crashes.
+        mTestLooper.dispatchAll();
+        clearInvocations(mDreamControllerMock);
+        service.startDreamInternal(false, DREAM_START_REASON_TEST_REQUESTED);
+        mTestLooper.dispatchAll();
+        verify(mDreamControllerMock, never())
+                .startDream(
+                        any(Binder.class),
+                        any(ComponentName.class),
+                        anyBoolean(),
+                        anyBoolean(),
+                        anyInt(),
+                        any(PowerManager.WakeLock.class),
+                        any(),
+                        anyInt());
+
+        // Advance time to pass the backoff window
+        moveTimeForward(65000); // 65 seconds
+        mTestLooper.dispatchAll();
+
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+        // Start dream again. Should succeed because backoff is cleared.
+        startDream(service);
+    }
+
+
+    @Test
+    @EnableFlags(FLAG_DREAM_CRASH_BACKOFF)
+    public void testDreamCrash_backoffClearedOnNormalStop() throws Exception {
+        enableDreaming();
+        setupDreamPreconditions();
+
+        final ComponentName dream = new ComponentName("a", "b");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any())).thenReturn(dream);
+
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+
+        // Start dream first time.
+        Binder token1 = startDream(service);
+        // Simulate crash
+        mDreamControllerListener.onDreamStopped(token1, DREAM_STOP_REASON_BINDER_DIED);
+
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+        // Start dream second time (within backoff window).
+        Binder token2 = startDream(service);
+        // Simulate a normal stop (this should reset mCrashRetryCount to 0)
+        mDreamControllerListener.onDreamStopped(token2, DREAM_STOP_REASON_DREAM_FINISHED);
+        mTestLooper.dispatchAll();
+        clearInvocations(mDreamControllerMock, mWakeLockMock);
+
+        // Start dream third time
+        Binder token3 = startDream(service);
+        mDreamControllerListener.onDreamStopped(token3, DREAM_STOP_REASON_BINDER_DIED);
+
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+        // Start dream fourth time. Should succeed because backoff was not triggered
+        // (retry count was reset).
+        startDream(service);
+    }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_CRASH_BACKOFF)
+    public void testDreamCrash_crashWaitCrash_backoffNotTriggered() throws Exception {
+        enableDreaming();
+        setupDreamPreconditions();
+
+        final ComponentName dream = new ComponentName("a", "b");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any())).thenReturn(dream);
+
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+
+        // Start dream first time.
+        Binder token1 = startDream(service);
+        // Simulate crash
+        mDreamControllerListener.onDreamStopped(token1, DREAM_STOP_REASON_BINDER_DIED);
+
+        // Advance time to pass the backoff window
+        moveTimeForward(65000); // 65 seconds
+        mTestLooper.dispatchAll();
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+
+        // Start dream second time.
+        Binder token2 = startDream(service);
+        // Simulate crash
+        mDreamControllerListener.onDreamStopped(token2, DREAM_STOP_REASON_BINDER_DIED);
+
+        // Backoff is NOT triggered after consecutive crashes because of the time gap.
+        mTestLooper.dispatchAll();
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+        // Start dream again. Should succeed.
+        startDream(service);
+    }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_CRASH_BACKOFF)
+    public void testDreamEndedNormally_backoffNotTriggered() throws Exception {
+        enableDreaming();
+        setupDreamPreconditions();
+
+        final ComponentName dream = new ComponentName("a", "b");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any())).thenReturn(dream);
+
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+
+        // Start dream first time.
+        Binder token1 = startDream(service);
+        // Simulate normal stop (e.g. dream finished).
+        mDreamControllerListener.onDreamStopped(token1, DREAM_STOP_REASON_DREAM_FINISHED);
+
+        mTestLooper.dispatchAll();
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+
+        // Start dream second time.
+        Binder token2 = startDream(service);
+        // Simulate normal stop again.
+        mDreamControllerListener.onDreamStopped(token2, DREAM_STOP_REASON_DREAM_FINISHED);
+
+        // Backoff is NOT triggered after normal stops.
+        mTestLooper.dispatchAll();
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+
+        // Start dream third time. Should succeed.
+        startDream(service);
+    }
+
+    @Test
+    @DisableFlags(FLAG_DREAM_CRASH_BACKOFF)
+    public void testDreamCrash_flagDisabled_backoffNotTriggered() throws Exception {
+        enableDreaming();
+        setupDreamPreconditions();
+
+        final ComponentName dream = new ComponentName("a", "b");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any())).thenReturn(dream);
+
+        final DreamManagerService service = createService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        sendBatteryChangeEvent();
+
+        // Start dream first time.
+        Binder token1 = startDream(service);
+        // Simulate crash
+        mDreamControllerListener.onDreamStopped(token1, DREAM_STOP_REASON_BINDER_DIED);
+
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+        // Start dream second time.
+        Binder token2 = startDream(service);
+        // Simulate crash
+        mDreamControllerListener.onDreamStopped(token2, DREAM_STOP_REASON_BINDER_DIED);
+
+        // When flag is disabled, backoff is NOT triggered even after consecutive crashes.
+        mTestLooper.dispatchAll();
+        clearInvocations(mWakeLockMock, mDreamControllerMock);
+
+        // Start dream third time. Should succeed because flag is disabled.
+        startDream(service);
+    }
 }
+
