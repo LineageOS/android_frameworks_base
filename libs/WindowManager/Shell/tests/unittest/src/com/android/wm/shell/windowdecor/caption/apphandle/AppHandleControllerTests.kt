@@ -18,6 +18,7 @@ package com.android.wm.shell.windowdecor.caption.apphandle
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.assist.AssistContent
+import android.os.Binder
 import android.os.Looper
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -433,7 +434,7 @@ class AppHandleControllerTests : ShellTestCase() {
             decorWindowContext = context,
             startT = StubTransaction(),
             finishT = StubTransaction(),
-            wct = WindowContainerTransaction(),
+            insetsOwner = Binder(),
         )
     }
 
@@ -447,7 +448,7 @@ class AppHandleControllerTests : ShellTestCase() {
             decorWindowContext = context,
             startT = StubTransaction(),
             finishT = StubTransaction(),
-            wct = WindowContainerTransaction(),
+            insetsOwner = Binder(),
         )
     }
 }

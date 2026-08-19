@@ -31,6 +31,7 @@ import android.graphics.Region
 import android.graphics.drawable.ColorDrawable
 import android.gui.BorderSettings
 import android.gui.BoxShadowSettings
+import android.os.Binder
 import android.os.Handler
 import android.os.Trace
 import android.view.Display
@@ -102,6 +103,9 @@ abstract class WindowDecoration2<T>(
 
     /** The controller responsible for managing the caption view and its interactions. */
     var captionController: CaptionController<T>? = null
+    /** The binder that owns the caption insets for this task. */
+    private var insetsOwner: Binder = Binder()
+    private var captionInsets: WindowDecorationInsets? = null
     /** Returns the display associated with the task. */
     var display: Display? = displayController.getDisplay(taskInfo.displayId)
     private var windowDecorConfig: Configuration? = null
@@ -319,8 +323,7 @@ abstract class WindowDecoration2<T>(
         ) {
             ProtoLog.d(
                 WM_SHELL_WINDOW_DECORATION,
-                "%s: relayout(task=%d) startT=%d finishT=%d hasGlobalFocus=%b (ignoringRecents=%b)",
-                TAG,
+                "relayout(task=%d) startT=%d finishT=%d hasGlobalFocus=%b (ignoringRecents=%b)",
                 taskInfo.taskId,
                 startT.id,
                 finishT.id,
@@ -425,10 +428,12 @@ abstract class WindowDecoration2<T>(
 
             val controller = getOrCreateCaptionController(params.captionType, wct, startT)
             if (controller == null) {
+                val removedInsets = removeInsetsIfNeeded(wct)
                 ProtoLog.d(
                     WM_SHELL_WINDOW_DECORATION,
-                    "relayout(task=%d) null caption controller, skipping",
+                    "relayout(task=%d) null caption controller, skipping (removedInsets=%b)",
                     taskInfo.taskId,
+                    removedInsets,
                 )
                 return null
             }
@@ -443,9 +448,24 @@ abstract class WindowDecoration2<T>(
                     decorWindowContext = decorWindowContext,
                     startT = startT,
                     finishT = finishT,
-                    wct = wct,
+                    insetsOwner = insetsOwner,
                 )
 
+            val newInsets = captionResult.captionInsets
+            if (newInsets != captionInsets) {
+                if (newInsets == null) {
+                    if (removeInsetsIfNeeded(wct)) {
+                        ProtoLog.d(
+                            WM_SHELL_WINDOW_DECORATION,
+                            "relayout(task=%d) removed insets",
+                            taskInfo.taskId,
+                        )
+                    }
+                } else {
+                    newInsets.update(wct)
+                }
+                captionInsets = newInsets
+            }
             lastValidDragArea = captionController?.calculateValidDragArea()
 
             return RelayoutResult(
@@ -493,6 +513,14 @@ abstract class WindowDecoration2<T>(
 
         val released = captionController?.close(finalWct, t) == true
         captionController = null
+        if (removeInsetsIfNeeded(finalWct)) {
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "%s: releaseCaptionController: insets removed for taskId=%d",
+                TAG,
+                taskInfo.taskId,
+            )
+        }
 
         if (!shouldApplyTransactions) {
             return released
@@ -839,6 +867,16 @@ abstract class WindowDecoration2<T>(
             }
             taskSurface.release()
         }
+
+    private fun removeInsetsIfNeeded(wct: WindowContainerTransaction): Boolean {
+        if (captionInsets == null) {
+            return false
+        }
+        captionInsets?.remove(wct)
+        captionInsets = null
+        insetsOwner = Binder()
+        return true
+    }
 
     private fun cloneSurfaceControl(
         sc: SurfaceControl,

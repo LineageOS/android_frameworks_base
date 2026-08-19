@@ -23,6 +23,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.content.res.CompatibilityInfo
+import android.os.Binder
 import android.os.Looper
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -234,7 +235,7 @@ class AppHeaderControllerTests : ShellTestCase() {
             context,
             StubTransaction(),
             StubTransaction(),
-            WindowContainerTransaction(),
+            Binder(),
         )
 
         // Open layout menu
@@ -274,7 +275,7 @@ class AppHeaderControllerTests : ShellTestCase() {
             context,
             StubTransaction(),
             StubTransaction(),
-            WindowContainerTransaction(),
+            Binder(),
         )
 
         // Verify menu is closed
@@ -499,7 +500,7 @@ class AppHeaderControllerTests : ShellTestCase() {
             decorWindowContext = context,
             startT = StubTransaction(),
             finishT = StubTransaction(),
-            wct = WindowContainerTransaction(),
+            insetsOwner = Binder(),
         )
     }
 }

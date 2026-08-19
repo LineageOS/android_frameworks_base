@@ -17,19 +17,14 @@
 package com.android.wm.shell.windowdecor.caption
 
 import android.content.Context
-import android.graphics.Insets
 import android.graphics.Matrix
-import android.os.IBinder
+import android.os.Binder
 import android.testing.AndroidTestingRunner
 import android.view.Display
-import android.view.InsetsBoundingRect
 import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets.Type.captionBar
-import android.view.WindowInsets.Type.mandatorySystemGestures
-import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import com.android.testing.wm.util.StubTransaction
 import com.android.wm.shell.ShellTaskOrganizer
@@ -39,6 +34,7 @@ import com.android.wm.shell.windowdecor.TaskFocusStateConsumer
 import com.android.wm.shell.windowdecor.WindowDecoration2
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -126,7 +122,6 @@ class CaptionControllerTest : ShellTestCase() {
             decorWindowContext = context,
             startT = stubStartTransaction,
             finishT = stubFinishTransaction,
-            wct = mock<WindowContainerTransaction>(),
         )
         runCurrent()
 
@@ -159,7 +154,6 @@ class CaptionControllerTest : ShellTestCase() {
             decorWindowContext = context,
             startT = stubStartTransaction,
             finishT = stubFinishTransaction,
-            wct = mock<WindowContainerTransaction>(),
         )
         doReturn(false).whenever(mockSurfaceControl).isValid
         runCurrent()
@@ -193,7 +187,6 @@ class CaptionControllerTest : ShellTestCase() {
             decorWindowContext = context,
             startT = stubStartTransaction,
             finishT = stubFinishTransaction,
-            wct = mock<WindowContainerTransaction>(),
         )
         runCurrent()
 
@@ -226,7 +219,6 @@ class CaptionControllerTest : ShellTestCase() {
             decorWindowContext = context,
             startT = stubStartTransaction,
             finishT = stubFinishTransaction,
-            wct = mock<WindowContainerTransaction>(),
         )
 
         assertTrue(target.updateViewHolderCalled)
@@ -259,7 +251,6 @@ class CaptionControllerTest : ShellTestCase() {
             decorWindowContext = context,
             startT = stubStartTransaction,
             finishT = stubFinishTransaction,
-            wct = mock<WindowContainerTransaction>(),
         )
         assertTrue(target.updateViewHolderCalled)
 
@@ -274,7 +265,6 @@ class CaptionControllerTest : ShellTestCase() {
             decorWindowContext = context,
             startT = stubStartTransaction,
             finishT = stubFinishTransaction,
-            wct = mock<WindowContainerTransaction>(),
         )
         assertFalse(target.updateViewHolderCalled)
     }
@@ -383,39 +373,19 @@ class CaptionControllerTest : ShellTestCase() {
                 shouldForceShowCaption = true,
                 isInsetSource = true,
             )
-        val wct1 = mock<WindowContainerTransaction>()
-        target.relayout(
-            params = paramsVisible,
-            parentContainer = mock<SurfaceControl>(),
-            display = mock<Display>(),
-            decorWindowContext = context,
-            startT = stubStartTransaction,
-            finishT = stubFinishTransaction,
-            wct = wct1,
-        )
+        val result1 =
+                target.relayout(
+                    params = paramsVisible,
+                    parentContainer = mock<SurfaceControl>(),
+                    display = mock<Display>(),
+                    decorWindowContext = context,
+                    startT = stubStartTransaction,
+                    finishT = stubFinishTransaction,
+                )
         runCurrent()
 
         // Verify insets were added in Pass 1
-        verify(wct1)
-            .addInsetsSource(
-                any<WindowContainerToken>(),
-                any<IBinder>(),
-                any<Int>(),
-                eq(captionBar()),
-                any<Insets>(),
-                anyOrNull<Array<InsetsBoundingRect>>(),
-                any<Int>(),
-            )
-        verify(wct1)
-            .addInsetsSource(
-                any<WindowContainerToken>(),
-                any<IBinder>(),
-                any<Int>(),
-                eq(mandatorySystemGestures()),
-                any<Insets>(),
-                anyOrNull<Array<InsetsBoundingRect>>(),
-                any<Int>(),
-            )
+        assertThat(result1.captionInsets).isNotNull()
 
         // Pass 2: Relayout with caption hidden
         taskInfo.isVisible = false
@@ -427,34 +397,20 @@ class CaptionControllerTest : ShellTestCase() {
                 shouldForceShowCaption = false,
                 isInsetSource = true,
             )
-        val wct2 = mock<WindowContainerTransaction>()
-        target.relayout(
-            params = paramsHidden,
-            parentContainer = mock<SurfaceControl>(),
-            display = mock<Display>(),
-            decorWindowContext = context,
-            startT = stubStartTransaction,
-            finishT = stubFinishTransaction,
-            wct = wct2,
-        )
+        val result2 =
+                target.relayout(
+                    params = paramsHidden,
+                    parentContainer = mock<SurfaceControl>(),
+                    display = mock<Display>(),
+                    decorWindowContext = context,
+                    startT = stubStartTransaction,
+                    finishT = stubFinishTransaction,
+                )
         runCurrent()
 
-        // Verify insets were removed in Pass 2
-        verify(wct2).removeInsetsSource(any(), any(), any(), eq(captionBar()))
-        verify(wct2).removeInsetsSource(any(), any(), any(), eq(mandatorySystemGestures()))
-
-        // Verify insets were NOT added in Pass 2
-        verify(wct2, never())
-            .addInsetsSource(
-                any<WindowContainerToken>(),
-                any<IBinder>(),
-                any<Int>(),
-                any<Int>(),
-                any<Insets>(),
-                anyOrNull<Array<InsetsBoundingRect>>(),
-                any<Int>(),
-            )
-    }
+            // Verify insets are null in Pass 2
+            assertThat(result2.captionInsets).isNull()
+        }
 
     @Test
     fun relayout_captionInvisible_setsEmptyTouchableRegion() = testScope.runTest {
@@ -481,7 +437,6 @@ class CaptionControllerTest : ShellTestCase() {
             decorWindowContext = context,
             startT = stubStartTransaction,
             finishT = stubFinishTransaction,
-            wct = mock<WindowContainerTransaction>(),
         )
         runCurrent()
 
@@ -523,7 +478,6 @@ class CaptionControllerTest : ShellTestCase() {
                 decorWindowContext = context,
                 startT = stubStartTransaction,
                 finishT = stubFinishTransaction,
-                wct = mock<WindowContainerTransaction>(),
             )
 
         val expectedCaptionX = layoutResult.captionX
@@ -541,4 +495,23 @@ class CaptionControllerTest : ShellTestCase() {
     private class TestCaptionView(context: Context) : View(context), TaskFocusStateConsumer {
         override fun setTaskFocusState(focused: Boolean) {}
     }
+
+    private fun CaptionController<*>.relayout(
+        params: WindowDecoration2.RelayoutParams,
+        parentContainer: SurfaceControl,
+        display: Display,
+        decorWindowContext: Context,
+        startT: SurfaceControl.Transaction,
+        finishT: SurfaceControl.Transaction,
+        insetsOwner: Binder = Binder(),
+    ): CaptionController.CaptionRelayoutResult =
+        relayout(
+            params = params,
+            parentContainer = parentContainer,
+            display = display,
+            decorWindowContext = decorWindowContext,
+            startT = startT,
+            finishT = finishT,
+            insetsOwner = insetsOwner,
+        )
 }

@@ -22,6 +22,7 @@ import android.content.res.Resources
 import android.graphics.Rect
 import android.graphics.Region
 import android.os.Looper
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.testing.AndroidTestingRunner
@@ -99,7 +100,17 @@ class WindowDecoration2Tests : ShellTestCase() {
         whenever(mockContext.createConfigurationContext(any())).thenReturn(context)
         whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(mockDisplay)
         whenever(mockDisplayController.getDisplayContext(anyInt())).thenReturn(mContext)
-        whenever(mockCaptionController.relayout(any(), any(), any(), any(), any(), any(), any()))
+        whenever(
+                mockCaptionController.relayout(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
             .thenReturn(mockCaptionRelayoutResult)
         whenever(mockTaskSurface.isValid).thenReturn(true)
         doReturn(mockSurfaceControl).whenever(mockViewHost).surfaceControl
@@ -173,6 +184,73 @@ class WindowDecoration2Tests : ShellTestCase() {
                 pinnedWct.assertRemoveInsetsSource(taskInfo.token)
                 pinnedWct.assertAddInsetsSource(taskInfo.token)
             }
+        }
+
+    @Test
+    fun captionTypeChanged_toNoCaption_removesCaptionInsets() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask().apply { isVisible = true }
+            TestWindowDecoration(taskInfo).use {
+                it.relayout(
+                    taskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    hasGlobalFocus = true,
+                    isCaptionVisible = true,
+                    displayExclusionRegion = Region.obtain(),
+                )
+                val appHeaderController = it.captionController as TestCaptionController
+
+                val noCaptionWct = WindowContainerTransaction()
+                it.relayout(
+                    taskInfo = taskInfo,
+                    captionType = CaptionController.CaptionType.NO_CAPTION,
+                    hasGlobalFocus = true,
+                    isCaptionVisible = false,
+                    wct = noCaptionWct,
+                    displayExclusionRegion = Region.obtain(),
+                )
+
+                assertThat(it.captionController).isNull()
+                assertThat(appHeaderController.closed).isTrue()
+                noCaptionWct.assertRemoveInsetsSource(taskInfo.token)
+            }
+        }
+
+    @Test
+    fun relayout_invisibleTask_removesCaptionInsets() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask().apply { isVisible = true }
+            val decoration = TestWindowDecoration(taskInfo)
+            decoration.relayout(
+                taskInfo = taskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                hasGlobalFocus = true,
+                isCaptionVisible = true,
+                displayExclusionRegion = Region.obtain(),
+            )
+            val controller = decoration.captionController as TestCaptionController
+
+            val invisibleWct = WindowContainerTransaction()
+            val invisibleTaskInfo = createFreeformTask().apply { isVisible = false }
+            decoration.relayout(
+                taskInfo = invisibleTaskInfo,
+                captionType = CaptionController.CaptionType.APP_HEADER,
+                hasGlobalFocus = false,
+                isCaptionVisible = false,
+                wct = invisibleWct,
+                displayExclusionRegion = Region.obtain(),
+            )
+
+            // Insets should be removed from WCT on invisible
+            assertThat(controller.closed).isTrue()
+            assertThat(decoration.captionController).isNull()
+            assertThat(
+                invisibleWct.hierarchyOps.any { op ->
+                    op.type == HIERARCHY_OP_TYPE_REMOVE_INSETS_FRAME_PROVIDER &&
+                        op.container == taskInfo.token.asBinder() &&
+                        op.insetsFrameProvider?.type == WindowInsets.Type.captionBar()
+                }
+            ).isTrue()
         }
 
     private fun WindowContainerTransaction.assertAddInsetsSource(token: WindowContainerToken) {
