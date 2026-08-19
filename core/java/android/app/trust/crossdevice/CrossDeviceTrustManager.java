@@ -18,11 +18,13 @@ package android.app.trust.crossdevice;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.RequiresFeature;
 import android.annotation.RequiresFlag;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemService;
 import android.annotation.UserHandleAware;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.RemoteException;
 import android.security.Flags;
 
@@ -52,12 +54,13 @@ public class CrossDeviceTrustManager {
     }
 
     /**
-     * Enrolls the given association ID for Cross-device unlock for the current user associated
-     * with the {@link Context} used to instantiate this {@link CrossDeviceTrustManager}.
+     * Enrolls the given association ID for Cross-device unlock for the current user associated with
+     * the {@link Context} used to instantiate this {@link CrossDeviceTrustManager}.
      *
      * @param associationId the association ID to enroll.
      */
     @UserHandleAware
+    @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     @RequiresPermission(android.Manifest.permission.MANAGE_CROSS_DEVICE_TRUST)
     public void enrollUnlock(int associationId) {
         ICrossDeviceTrustManager service = getService();
@@ -75,6 +78,7 @@ public class CrossDeviceTrustManager {
      * @param associationId the association ID to unenroll.
      */
     @UserHandleAware
+    @RequiresFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)
     @RequiresPermission(android.Manifest.permission.MANAGE_CROSS_DEVICE_TRUST)
     public void unenrollUnlock(int associationId) {
         ICrossDeviceTrustManager service = getService();

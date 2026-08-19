@@ -18,10 +18,13 @@ package com.android.server.trust.crossdevice.primary;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.trust.crossdevice.ICrossDeviceTrustManager;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.IBinder;
 import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
@@ -102,5 +105,56 @@ public class CrossDeviceTrustManagerServiceTest {
 
         assertThrows(SecurityException.class, () -> manager.enroll(mContext.getUserId(), 100));
         assertThrows(SecurityException.class, () -> manager.unenroll(mContext.getUserId(), 100));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
+    public void testEnroll_withoutPermission_throwsSecurityException() throws Exception {
+        mFakePermissionEnforcer.revoke(Manifest.permission.MANAGE_CROSS_DEVICE_TRUST);
+        IBinder binder = mService.getBinderService();
+        ICrossDeviceTrustManager manager = ICrossDeviceTrustManager.Stub.asInterface(binder);
+        assertThrows(SecurityException.class, () -> manager.enroll(mContext.getUserId(), 0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
+    public void testUnenroll_withoutPermission_throwsSecurityException() throws Exception {
+        mFakePermissionEnforcer.revoke(Manifest.permission.MANAGE_CROSS_DEVICE_TRUST);
+        IBinder binder = mService.getBinderService();
+        ICrossDeviceTrustManager manager = ICrossDeviceTrustManager.Stub.asInterface(binder);
+        assertThrows(SecurityException.class, () -> manager.unenroll(mContext.getUserId(), 0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
+    public void testEnroll_withoutSecureLockScreen_throwsIllegalStateException() throws Exception {
+        Context mockContext = mock(Context.class);
+        PackageManager mockPm = mock(PackageManager.class);
+        when(mockContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.hasSystemFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)).thenReturn(false);
+
+        CrossDeviceTrustManagerService service =
+                new CrossDeviceTrustManagerService(mockContext, mFakePermissionEnforcer);
+        ICrossDeviceTrustManager manager =
+                ICrossDeviceTrustManager.Stub.asInterface(service.getBinderService());
+
+        assertThrows(IllegalStateException.class, () -> manager.enroll(mContext.getUserId(), 0));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CROSS_DEVICE_UNLOCK)
+    public void testUnenroll_withoutSecureLockScreen_throwsIllegalStateException()
+            throws Exception {
+        Context mockContext = mock(Context.class);
+        PackageManager mockPm = mock(PackageManager.class);
+        when(mockContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.hasSystemFeature(PackageManager.FEATURE_SECURE_LOCK_SCREEN)).thenReturn(false);
+
+        CrossDeviceTrustManagerService service =
+                new CrossDeviceTrustManagerService(mockContext, mFakePermissionEnforcer);
+        ICrossDeviceTrustManager manager =
+                ICrossDeviceTrustManager.Stub.asInterface(service.getBinderService());
+
+        assertThrows(IllegalStateException.class, () -> manager.unenroll(mContext.getUserId(), 0));
     }
 }
