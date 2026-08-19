@@ -17,6 +17,7 @@
      android:sharedUserId="android.uid.system">
 
     <uses-permission android:name="android.permission.ACCESS_SURFACE_FLINGER" />
+    <uses-permission android:name="android.permission.ACCESS_OUT_OF_PROCESS_RENDERING" />
     <application>
         <activity android:name=".IPCVriActivity"
              android:label="IPCVri"

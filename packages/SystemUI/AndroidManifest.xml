@@ -362,6 +362,9 @@
     <!-- Be allowed to send commands to Flinger via SurfaceControl. -->
     <uses-permission android:name="android.permission.ACCESS_SURFACE_FLINGER" />
 
+    <!-- Allow systemUI to use out-of-process rendering. -->
+    <uses-permission android:name="android.permission.ACCESS_OUT_OF_PROCESS_RENDERING" />
+
     <!-- Restore settings (used by QS) even if they have been modified -->
     <uses-permission android:name="android.permission.MODIFY_SETTINGS_OVERRIDEABLE_BY_RESTORE" />
 
