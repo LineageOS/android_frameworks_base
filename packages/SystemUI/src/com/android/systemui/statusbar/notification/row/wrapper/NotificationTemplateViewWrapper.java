@@ -568,10 +568,6 @@ public class NotificationTemplateViewWrapper extends NotificationHeaderViewWrapp
         for (int i = 0; i < mActions.getChildCount(); i++) {
             Button action = (Button) mActions.getChildAt(i);
             Drawable originalBg = action.getBackground();
-            if (originalBg == null) {
-                continue;
-            }
-
             FocusRingDrawable focusRing;
             if (isEmphasizedButton(action, originalBg)) {
                 focusRing = applyEmphasizedFocusRing(
