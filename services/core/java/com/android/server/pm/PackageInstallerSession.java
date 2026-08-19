@@ -46,7 +46,6 @@ import static android.content.pm.PackageManager.INSTALL_FAILED_INSUFFICIENT_STOR
 import static android.content.pm.PackageManager.INSTALL_FAILED_INTERNAL_ERROR;
 import static android.content.pm.PackageManager.INSTALL_FAILED_INVALID_APK;
 import static android.content.pm.PackageManager.INSTALL_FAILED_MEDIA_UNAVAILABLE;
-import static android.content.pm.PackageManager.INSTALL_FAILED_MISSING_SHARED_LIBRARY;
 import static android.content.pm.PackageManager.INSTALL_FAILED_MISSING_SPLIT;
 import static android.content.pm.PackageManager.INSTALL_FAILED_PRE_APPROVAL_NOT_AVAILABLE;
 import static android.content.pm.PackageManager.INSTALL_FAILED_SESSION_INVALID;
@@ -132,6 +131,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.PackageInfoFlags;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.SharedLibraryInfo;
+import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
 import android.content.pm.SigningInfo;
 import android.content.pm.parsing.ApkLite;
@@ -160,7 +160,6 @@ import android.os.FileUtils;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
-import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
 import android.os.ParcelableException;
 import android.os.PersistableBundle;
@@ -1278,12 +1277,32 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         }
 
 
+        final PackageStateInternal existingPackageState =
+                packageName != null ? snapshot.getPackageStateInternal(packageName) : null;
+        final InstallSource existingInstallSource =
+                existingPackageState != null ? existingPackageState.getInstallSource() : null;
+        final SignedPackage existingRegisteredAppStore =
+                existingInstallSource != null ? existingInstallSource.mRegisteredAppStore : null;
+        // A reinstalled registered app store can seamlessly update a package it originally
+        // installed if it originally claimed update ownership and no interim updates were
+        // performed by other installers (which would have cleared
+        // mRegisteredAppStoreClaimedUpdateOwner).
+        final boolean isSameRegisteredAppStore =
+                android.permission.flags.Flags.registeredAppStore()
+                        && isInstallAsRegisteredAppStorePermissionGranted
+                        && existingRegisteredAppStore != null
+                        && existingInstallSource.mRegisteredAppStoreClaimedUpdateOwner
+                        && mPm.isSameRegisteredAppStore(
+                                existingRegisteredAppStore, getInstallerPackageName(),
+                                getInstallerUid());
+
         // If the installer is a registered app store, it can silently install the package if it is
         // a new installation or it is an update that doesn't involve a switch of the installer of
-        // record or update owner.
+        // record or update owner, or if it is the same registered app store reclaiming update
+        // ownership.
         if (!forceUserActionPrompt
                 && isInstallAsRegisteredAppStorePermissionGranted
-                && (!isUpdate || isUpdateWithSameOwnerOrInstaller)) {
+                && (!isUpdate || isUpdateWithSameOwnerOrInstaller || isSameRegisteredAppStore)) {
             return USER_ACTION_NOT_NEEDED;
         }
 
