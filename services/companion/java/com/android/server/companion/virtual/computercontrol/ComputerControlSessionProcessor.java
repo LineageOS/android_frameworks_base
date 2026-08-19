@@ -316,7 +316,8 @@ public final class ComputerControlSessionProcessor {
      */
     public void setComputerControlPeripheralNotification(@NonNull UUID token,
             @NonNull ComputerControlNotificationParams params,
-            @NonNull AttributionSource attributionSource) {
+            @NonNull AttributionSource attributionSource,
+            @NonNull IBinder clientToken) {
         if (mPeripheralNotificationController == null) {
             Slog.w(TAG,
                     "setComputerControlPeripheralNotification: Computer control peripheral "
@@ -324,7 +325,7 @@ public final class ComputerControlSessionProcessor {
             return;
         }
         mPeripheralNotificationController.setComputerControlPeripheralNotification(
-                token, params, attributionSource);
+                token, params, attributionSource, clientToken);
     }
 
     @Nullable

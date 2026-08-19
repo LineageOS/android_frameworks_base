@@ -1273,13 +1273,14 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         @EnforcePermission(Manifest.permission.POST_NOTIFICATIONS)
         public void setComputerControlPeripheralNotification(@NonNull ParcelUuid token,
                 @NonNull ComputerControlNotificationParams params,
-                @NonNull AttributionSource attributionSource) {
+                @NonNull AttributionSource attributionSource,
+                @NonNull IBinder clientToken) {
             setComputerControlPeripheralNotification_enforcePermission();
             attributionSource.enforceCallingUid();
             PermissionUtils.validateCallingPackageName(getContext(),
                     attributionSource.getPackageName());
             mComputerControlSessionProcessor.setComputerControlPeripheralNotification(
-                    token.getUuid(), params, attributionSource);
+                    token.getUuid(), params, attributionSource, clientToken);
         }
 
         @Nullable

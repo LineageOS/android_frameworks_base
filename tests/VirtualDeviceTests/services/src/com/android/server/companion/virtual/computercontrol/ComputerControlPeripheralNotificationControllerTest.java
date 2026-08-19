@@ -39,6 +39,8 @@ import android.companion.virtual.computercontrol.ComputerControlNotificationPara
 import android.content.AttributionSource;
 import android.content.Context;
 import android.os.Handler;
+import android.os.IBinder;
+import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
@@ -84,6 +86,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
     private NotificationManagerInternal mNotificationManagerInternal;
     @Mock
     private Notification mNotification;
+    @Mock
+    private IBinder mClientToken;
 
     private ComputerControlPeripheralNotificationController mController;
     private AutoCloseable mMockitoSession;
@@ -115,6 +119,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
 
         when(mContext.createContextAsUser(any(UserHandle.class), anyInt())).thenReturn(mContext);
         when(mContext.getSystemService(NotificationManager.class)).thenReturn(mNotificationManager);
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(any()))
+                .thenReturn(createAssociation());
 
         when(mParams.getNotificationId()).thenReturn(NOTIFICATION_ID);
         when(mParams.getNotificationTag()).thenReturn(NOTIFICATION_TAG);
@@ -131,59 +137,99 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
-    public void setNotification_setsNotificationEntry() {
+    public void setNotification_setsNotificationEntryAndLinksToDeath() throws Exception {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+        verify(mClientToken).linkToDeath(any(), eq(0));
     }
 
     @Test
-    public void setNotification_invalidToken_throwsException() {
+    public void setNotification_linkToDeathThrowsException_doesNotSetNotificationEntry()
+            throws Exception {
+        UUID token = UUID.randomUUID();
+        doThrow(new RemoteException()).when(mClientToken).linkToDeath(any(), anyInt());
+
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+    }
+
+    @Test
+    public void setNotification_overwrite_unlinksOldDeathRecipient() {
+        UUID token = UUID.randomUUID();
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        // Second call with same token and attribution source
+        IBinder newClientToken = mock(IBinder.class);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                newClientToken);
+
+        // The old clientToken should have been unlinked
+        verify(mClientToken).unlinkToDeath(any(), eq(0));
+    }
+
+    @Test
+    public void setNotification_invalidDeviceToken_throwsException() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token)).thenReturn(null);
 
         assertThrows(IllegalArgumentException.class,
                 () -> mController.setComputerControlPeripheralNotification(token, mParams,
-                        mAttributionSource));
+                        mAttributionSource, mClientToken));
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+        verify(mClientToken, never()).unlinkToDeath(any(), anyInt());
+    }
+
+    @Test
+    public void setNotification_invalidClientToken_throwsException() {
+        assertThrows(NullPointerException.class,
+                () -> mController.setComputerControlPeripheralNotification(UUID.randomUUID(),
+                        mParams, mAttributionSource, null));
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
     }
 
     @Test
     public void setNotification_nullPackageName_throwsException() {
         UUID token = UUID.randomUUID();
         when(mAttributionSource.getPackageName()).thenReturn(null);
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
 
         assertThrows(NullPointerException.class,
                 () -> mController.setComputerControlPeripheralNotification(token, mParams,
-                        mAttributionSource));
+                        mAttributionSource, mClientToken));
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+        verify(mClientToken, never()).unlinkToDeath(any(), anyInt());
     }
 
     @Test
     public void setNotification_noNotificationChannel_throwsException() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
         when(mNotificationManagerInternal.getNotificationChannel(anyString(), anyInt(),
                 anyString()))
                 .thenReturn(null);
 
         assertThrows(IllegalStateException.class,
                 () -> mController.setComputerControlPeripheralNotification(token, mParams,
-                        mAttributionSource));
+                        mAttributionSource, mClientToken));
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+        verify(mClientToken, never()).unlinkToDeath(any(), anyInt());
     }
 
     @Test
     public void onMessageReceived_activeState_showsNotificationAndDoesNotRemoveEntry() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         mController.onMessageReceived(ASSOCIATION_ID,
                 createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
@@ -194,14 +240,14 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 eq(NOTIFICATION_ID), eq(mNotification));
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+        verify(mClientToken, never()).unlinkToDeath(any(), anyInt());
     }
 
     @Test
     public void onMessageReceived_closedState_makesNotificationDismissibleAndRemovesEntry() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         // Session active.
         mController.onMessageReceived(ASSOCIATION_ID,
@@ -217,14 +263,14 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 eq(PACKAGE_NAME), eq(NOTIFICATION_ID), eq(USER_ID));
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+        verify(mClientToken).unlinkToDeath(any(), eq(0));
     }
 
     @Test
     public void onMessageReceived_createContextThrowsException_removesEntry() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         when(mContext.createContextAsUser(any(UserHandle.class), anyInt()))
                 .thenThrow(new RuntimeException("test exception"));
@@ -238,14 +284,14 @@ public class ComputerControlPeripheralNotificationControllerTest {
         // Ensure that the key is removed.
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+        verify(mClientToken).unlinkToDeath(any(), eq(0));
     }
 
     @Test
     public void onMessageReceived_notifyThrowsException_removesEntry() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         doThrow(new RuntimeException("test")).when(mNotificationManager)
                 .notifyAsPackage(anyString(), anyString(), anyInt(), any());
@@ -257,14 +303,14 @@ public class ComputerControlPeripheralNotificationControllerTest {
         // Ensure that the key is removed.
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+        verify(mClientToken).unlinkToDeath(any(), eq(0));
     }
 
     @Test
     public void onMessageReceived_nullPackageName_doesNothing() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         final ProtoOutputStream proto = new ProtoOutputStream();
         proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE,
@@ -277,6 +323,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
         // Ensure that the key remains untouched.
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+        verify(mClientToken, never()).unlinkToDeath(any(), anyInt());
     }
 
     @Test
@@ -288,9 +335,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 () -> UserHandle.USER_SYSTEM);
 
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         final ProtoOutputStream proto = new ProtoOutputStream();
         proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE,
@@ -307,14 +353,14 @@ public class ComputerControlPeripheralNotificationControllerTest {
         // Assert we check against USER_SYSTEM.
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, UserHandle.USER_SYSTEM, ASSOCIATION_ID)).isTrue();
+        verify(mClientToken, never()).unlinkToDeath(any(), anyInt());
     }
 
     @Test
     public void onMessageReceived_unknownState_doesNothing() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         mController.onMessageReceived(ASSOCIATION_ID,
                 createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.UNKNOWN)
@@ -327,12 +373,13 @@ public class ComputerControlPeripheralNotificationControllerTest {
         // Ensure that the key remains untouched.
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+        verify(mClientToken, never()).unlinkToDeath(any(), anyInt());
     }
 
     @Test
     public void setNotification_maxPendingNotifications_removesOldestNotificationEntry() {
         final int numNotifications =
-                ComputerControlPeripheralNotificationController.MAX_PENDING_NOTIFICATIONS + 1;
+                ComputerControlPeripheralNotificationController.MAX_PENDING_NOTIFICATIONS;
 
         for (int i = 0; i <= numNotifications; i++) {
             UUID token = UUID.randomUUID();
@@ -343,7 +390,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
             when(mCompanionDeviceManager.getAssociationByAssociationToken(token)).thenReturn(info);
 
             AttributionSource attrSource = new AttributionSource(1001, PACKAGE_NAME + i, null);
-            mController.setComputerControlPeripheralNotification(token, mParams, attrSource);
+            mController.setComputerControlPeripheralNotification(token, mParams, attrSource,
+                    mClientToken);
 
             // Increment the time slightly to simulate sequential insertions.
             mCurrentTimeMillis += 500L;
@@ -352,6 +400,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
         // The first inserted entry should be dropped.
         assertThat(mController.hasComputerControlPeripheralNotification(PACKAGE_NAME + 0, USER_ID,
                 ASSOCIATION_ID)).isFalse();
+        verify(mClientToken).unlinkToDeath(any(), eq(0));
         // The last inserted entry should be present.
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME + numNotifications, USER_ID,
@@ -361,10 +410,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
     @Test
     public void setNotification_afterTtl_removesNotificationEntry() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
@@ -377,15 +424,14 @@ public class ComputerControlPeripheralNotificationControllerTest {
 
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+        verify(mClientToken).unlinkToDeath(any(), eq(0));
     }
 
     @Test
     public void setNotification_sessionActiveBeforeTtl_doesNotRemoveNotificationEntry() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         // Session active.
         mController.onMessageReceived(ASSOCIATION_ID,
@@ -400,14 +446,14 @@ public class ComputerControlPeripheralNotificationControllerTest {
 
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+        verify(mClientToken, never()).unlinkToDeath(any(), anyInt());
     }
 
     @Test
     public void onAgentConnectionStopped_sessionActive_makesNotificationDismissibleAndRemovesEntry() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         ProtoOutputStream activeProto = new ProtoOutputStream();
         activeProto.write(ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME,
@@ -423,14 +469,14 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 eq(PACKAGE_NAME), eq(NOTIFICATION_ID), eq(USER_ID));
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+        verify(mClientToken).unlinkToDeath(any(), eq(0));
     }
 
     @Test
     public void onAgentConnectionStopped_pendingNotification_removesNotificationEntry() {
         UUID token = UUID.randomUUID();
-        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
-                .thenReturn(createAssociation());
-        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
 
         mController.onAgentConnectionStopped(ASSOCIATION_ID);
 
@@ -438,6 +484,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 anyString(), anyInt(), anyInt());
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
+        verify(mClientToken).unlinkToDeath(any(), eq(0));
     }
 
     private static AssociationInfo createAssociation() {

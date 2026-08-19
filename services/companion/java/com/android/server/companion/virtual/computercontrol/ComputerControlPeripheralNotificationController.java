@@ -30,6 +30,8 @@ import android.content.AttributionSource;
 import android.content.Context;
 import android.os.Binder;
 import android.os.Handler;
+import android.os.IBinder;
+import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.util.ArrayMap;
@@ -47,8 +49,10 @@ import com.android.server.notification.NotificationManagerInternal;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 
@@ -65,10 +69,10 @@ final class ComputerControlPeripheralNotificationController implements
     static final long ENTRY_TTL_MS = 60000L;
     private final CompanionDeviceManager mCompanionDeviceManager;
 
-    private final BoundedShortLivedMap<NotificationKey, ComputerControlNotificationParams>
+    private final BoundedShortLivedMap<NotificationKey, NotificationEntry>
             mPendingAgentNotificationMap;
     @GuardedBy("itself")
-    private final ArrayMap<NotificationKey, ComputerControlNotificationParams>
+    private final ArrayMap<NotificationKey, NotificationEntry>
             mActiveAgentNotificationMap = new ArrayMap<>();
 
     private final Context mContext;
@@ -94,7 +98,7 @@ final class ComputerControlPeripheralNotificationController implements
         mContext = context;
         mCompanionDeviceManager = companionDeviceManager;
         mPendingAgentNotificationMap = new BoundedShortLivedMap<>(handler, clock,
-                MAX_PENDING_NOTIFICATIONS, ENTRY_TTL_MS);
+                MAX_PENDING_NOTIFICATIONS, ENTRY_TTL_MS, NotificationEntry::unlinkToDeath);
         mCallingUserIdSupplier = callingUserIdSupplier;
         mNotificationManagerInternal = LocalServices.getService(NotificationManagerInternal.class);
     }
@@ -165,8 +169,9 @@ final class ComputerControlPeripheralNotificationController implements
 
     void setComputerControlPeripheralNotification(@NonNull UUID token,
             @NonNull ComputerControlNotificationParams params,
-            @NonNull AttributionSource attributionSource) {
-        Slog.i(TAG, "setComputerControlPeripheralNotification called");
+            @NonNull AttributionSource attributionSource,
+            @NonNull IBinder clientToken) {
+        Objects.requireNonNull(clientToken);
         final int userId = mCallingUserIdSupplier.getAsInt();
         final String packageName = Objects.requireNonNull(attributionSource.getPackageName(),
                 "setComputerControlPeripheralNotification called with null packageName");
@@ -180,8 +185,33 @@ final class ComputerControlPeripheralNotificationController implements
                     "setComputerControlPeripheralNotification called with invalid CDM device "
                             + "token");
         }
-        mPendingAgentNotificationMap.put(
-                new NotificationKey(packageName, associationId, userId), params);
+
+        Slog.i(TAG, "setComputerControlPeripheralNotification called by " + packageName
+                + " running on user " + userId + " for association " + associationId);
+
+        final NotificationKey key = new NotificationKey(packageName, associationId, userId);
+        final IBinder.DeathRecipient deathRecipient = () -> {
+            Slog.i(TAG, "Client died, clearing peripheral notification");
+            mPendingAgentNotificationMap.remove(key);
+            boolean isActive;
+            synchronized (mActiveAgentNotificationMap) {
+                isActive = mActiveAgentNotificationMap.containsKey(key);
+            }
+            if (isActive) {
+                makeNotificationDismissible(key);
+            }
+        };
+        final NotificationEntry entry = new NotificationEntry(params, clientToken, deathRecipient);
+        mPendingAgentNotificationMap.put(key, entry);
+
+        try {
+            clientToken.linkToDeath(deathRecipient, 0);
+        } catch (RemoteException e) {
+            Slog.w(TAG, "Exception while calling linkToDeath for package " + packageName
+                    + " for user " + userId, e);
+            // As linkToDeath failed, so no point in invoking the eviction running to unlink.
+            mPendingAgentNotificationMap.removeWithoutEviction(key);
+        }
     }
 
     boolean hasComputerControlPeripheralNotification(@NonNull String packageName,
@@ -219,25 +249,31 @@ final class ComputerControlPeripheralNotificationController implements
     }
 
     private void showNotification(@NonNull NotificationKey key) {
-        ComputerControlNotificationParams notificationParams =
-                mPendingAgentNotificationMap.remove(key);
-        if (notificationParams != null) {
-            // Promote this to an active notification instead of a pending one.
-            synchronized (mActiveAgentNotificationMap) {
-                mActiveAgentNotificationMap.put(key, notificationParams);
-            }
-        } else {
-            synchronized (mActiveAgentNotificationMap) {
-                notificationParams = mActiveAgentNotificationMap.get(key);
+        NotificationEntry notificationEntry;
+        synchronized (mActiveAgentNotificationMap) {
+            // Use removeWithoutEviction because we are promoting this notification from pending to
+            // active, and we do not want to trigger the eviction callback which unlinks the death
+            // recipient.
+            notificationEntry = mPendingAgentNotificationMap.removeWithoutEviction(key);
+            if (notificationEntry != null) {
+                // Promote this to an active notification.
+                final NotificationEntry oldActive =
+                        mActiveAgentNotificationMap.put(key, notificationEntry);
+                if (oldActive != null) {
+                    oldActive.unlinkToDeath();
+                }
+            } else {
+                notificationEntry = mActiveAgentNotificationMap.get(key);
             }
         }
-        if (notificationParams == null) {
+        if (notificationEntry == null) {
             Slog.e(TAG, "showNotification: Found no notification for agent package "
                     + key.packageName() + ", associationId " + key.associationId() + ", userId "
                     + key.userId());
             return;
         }
 
+        final ComputerControlNotificationParams notificationParams = notificationEntry.params();
         Slog.v(TAG, "showNotification: Posting notification for agent package " + key.packageName()
                 + ", associationId " + key.associationId() + ", userId " + key.userId());
         final Notification notification = notificationParams.getNotification();
@@ -257,23 +293,29 @@ final class ComputerControlPeripheralNotificationController implements
             Slog.e(TAG, "showNotification: Failed to post notification for agent package "
                     + key.packageName() + " for user " + key.userId(), e);
             synchronized (mActiveAgentNotificationMap) {
-                mActiveAgentNotificationMap.remove(key);
+                final NotificationEntry removed = mActiveAgentNotificationMap.remove(key);
+                if (removed != null) {
+                    removed.unlinkToDeath();
+                }
             }
         }
     }
 
     private void makeNotificationDismissible(@NonNull NotificationKey key) {
-        final ComputerControlNotificationParams notificationParams;
+        final NotificationEntry notificationEntry;
         synchronized (mActiveAgentNotificationMap) {
-            notificationParams = mActiveAgentNotificationMap.remove(key);
+            notificationEntry = mActiveAgentNotificationMap.remove(key);
         }
-        if (notificationParams == null) {
+        if (notificationEntry == null) {
             Slog.e(TAG,
                     "makeNotificationDismissible: Found no notification for agent package "
                             + key.packageName() + ", associationId " + key.associationId()
                             + ", userId " + key.userId());
             return;
         }
+
+        notificationEntry.unlinkToDeath();
+        final ComputerControlNotificationParams notificationParams = notificationEntry.params();
 
         Slog.v(TAG,
                 "makeNotificationDismissible: Making notification dismissible for agent package "
@@ -300,19 +342,26 @@ final class ComputerControlPeripheralNotificationController implements
         private final long mEntryTtlMs;
         private final Object mLock = new Object();
         private boolean mEvictionScheduled = false;
+        @Nullable
+        private final Consumer<V> mOnEvict;
 
         BoundedShortLivedMap(@NonNull Handler pruneHandler, @NonNull LongSupplier clock,
-                int maxSize, long entryTtlMs) {
+                int maxSize, long entryTtlMs, @Nullable Consumer<V> onEvict) {
             mPruneHandler = pruneHandler;
             mClock = clock;
             mMaxSize = maxSize;
             mEntryTtlMs = entryTtlMs;
+            mOnEvict = onEvict;
         }
 
         void put(@NonNull K key, @NonNull V value) {
+            final List<V> valuesForEviction = new ArrayList<>();
             synchronized (mLock) {
-                long expirationTimeMs = mClock.getAsLong() + mEntryTtlMs;
-                mMap.put(key, new Entry<>(value, expirationTimeMs));
+                final long expirationTimeMs = mClock.getAsLong() + mEntryTtlMs;
+                final Entry<V> oldEntry = mMap.put(key, new Entry<>(value, expirationTimeMs));
+                if (oldEntry != null) {
+                    valuesForEviction.add(oldEntry.value());
+                }
 
                 // Enforce max size constraint by dropping the oldest entry
                 while (mMap.size() > mMaxSize) {
@@ -326,7 +375,8 @@ final class ComputerControlPeripheralNotificationController implements
                         }
                     }
                     if (oldestIndex != -1) {
-                        mMap.removeAt(oldestIndex);
+                        final Entry<V> evicted = mMap.removeAt(oldestIndex);
+                        valuesForEviction.add(evicted.value());
                     }
                 }
 
@@ -335,12 +385,25 @@ final class ComputerControlPeripheralNotificationController implements
                     mPruneHandler.postDelayed(mPruneRunnable, mEntryTtlMs);
                 }
             }
+
+            // Eviction must happen without holding any locks.
+            evictValues(valuesForEviction);
         }
 
         @Nullable
         V remove(@NonNull K key) {
+            V value = removeWithoutEviction(key);
+            // Eviction must happen without holding any locks.
+            if (value != null && mOnEvict != null) {
+                mOnEvict.accept(value);
+            }
+            return value;
+        }
+
+        @Nullable
+        V removeWithoutEviction(@NonNull K key) {
             synchronized (mLock) {
-                Entry<V> entry = mMap.remove(key);
+                final Entry<V> entry = mMap.remove(key);
                 return entry != null ? entry.value() : null;
             }
         }
@@ -355,7 +418,7 @@ final class ComputerControlPeripheralNotificationController implements
         List<K> keys() {
             synchronized (mLock) {
                 final int size = mMap.size();
-                List<K> keys = new ArrayList<>(size);
+                final List<K> keys = new ArrayList<>(size);
                 for (int i = 0; i < size; i++) {
                     keys.add(mMap.keyAt(i));
                 }
@@ -364,14 +427,16 @@ final class ComputerControlPeripheralNotificationController implements
         }
 
         private void pruneExpired() {
+            final List<V> valuesForEviction = new ArrayList<>();
             synchronized (mLock) {
                 mEvictionScheduled = false;
-                long now = mClock.getAsLong();
+                final long now = mClock.getAsLong();
 
                 // Safe to remove while iterating backward in ArrayMap
                 for (int i = mMap.size() - 1; i >= 0; i--) {
                     if (mMap.valueAt(i).expirationTimeMs() <= now) {
-                        mMap.removeAt(i);
+                        final Entry<V> evicted = mMap.removeAt(i);
+                        valuesForEviction.add(evicted.value());
                     }
                 }
 
@@ -379,12 +444,24 @@ final class ComputerControlPeripheralNotificationController implements
                     mEvictionScheduled = true;
                     long nextExpirationTimeMs = Long.MAX_VALUE;
                     for (int i = 0; i < mMap.size(); i++) {
-                        long time = mMap.valueAt(i).expirationTimeMs();
+                        final long time = mMap.valueAt(i).expirationTimeMs();
                         if (time < nextExpirationTimeMs) {
                             nextExpirationTimeMs = time;
                         }
                     }
                     mPruneHandler.postAtTime(mPruneRunnable, nextExpirationTimeMs);
+                }
+            }
+
+            // Eviction must happen without holding any locks.
+            evictValues(valuesForEviction);
+        }
+
+        /** Invoke eviction for the given values. Must be called without holding any locks. */
+        private void evictValues(@NonNull List<V> values) {
+            if (mOnEvict != null) {
+                for (int i = 0; i < values.size(); i++) {
+                    mOnEvict.accept(values.get(i));
                 }
             }
         }
@@ -394,5 +471,19 @@ final class ComputerControlPeripheralNotificationController implements
     }
 
     private record NotificationKey(@NonNull String packageName, int associationId, int userId) {
+    }
+
+    private record NotificationEntry(
+            @NonNull ComputerControlNotificationParams params,
+            @NonNull IBinder token,
+            @NonNull IBinder.DeathRecipient deathRecipient) {
+
+        void unlinkToDeath() {
+            try {
+                token.unlinkToDeath(deathRecipient, 0);
+            } catch (NoSuchElementException e) {
+                Slog.w(TAG, "Exception while calling unlinkToDeath", e);
+            }
+        }
     }
 }
