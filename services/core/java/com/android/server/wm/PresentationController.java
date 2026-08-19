@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.Manifest.permission.MANAGE_ACTIVITY_TASKS;
 import static android.view.WindowManager.LayoutParams.TYPE_PRESENTATION;
 import static android.view.WindowManager.LayoutParams.TYPE_PRIVATE_PRESENTATION;
 
@@ -23,6 +24,7 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_ERROR;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.content.pm.PackageManager;
 import android.hardware.display.DisplayManager;
 import android.util.SparseArray;
 import android.view.Display;
@@ -85,8 +87,8 @@ class PresentationController implements DisplayManager.DisplayListener {
         return presentation != null && presentation.mWin.mToken.isVisibleRequested();
     }
 
-    boolean canPresent(@NonNull WindowState win, @NonNull DisplayContent displayContent) {
-        return canPresent(win, displayContent, win.mAttrs.type, win.getUid());
+    private boolean canPresent(@NonNull WindowState win, @NonNull DisplayContent displayContent) {
+        return canPresent(win, displayContent, win.mAttrs.type, win.getPid(), win.getUid());
     }
 
     /**
@@ -96,7 +98,7 @@ class PresentationController implements DisplayManager.DisplayListener {
      * revalidate if the |win| is still qualified to be shown.
      */
     boolean canPresent(@Nullable WindowState win, @NonNull DisplayContent displayContent,
-            @WindowType int type, int uid) {
+            @WindowType int type, int pid, int uid) {
         if (type == TYPE_PRIVATE_PRESENTATION) {
             // Private presentations can only be created on private displays.
             return displayContent.isPrivate();
@@ -153,10 +155,14 @@ class PresentationController implements DisplayManager.DisplayListener {
         final boolean isAssistant = SafeActivityOptions.isAssistant(
                 displayContent.mWmService.mAtmService, uid);
         final boolean canDisplayHostTasks = displayContent.getDisplay().canHostTasks();
+        final boolean canManageActivityTasks =
+                displayContent.mWmService.mContext.checkPermission(MANAGE_ACTIVITY_TASKS, pid, uid)
+                        == PackageManager.PERMISSION_GRANTED;
 
         // A globally focused host task on a different display is needed to show a
         // presentation on a display that hosts tasks.
-        return isHostGloballyFocused || isAssistant || !canDisplayHostTasks;
+        return isHostGloballyFocused || isAssistant || !canDisplayHostTasks
+                || canManageActivityTasks;
     }
 
     @Nullable
