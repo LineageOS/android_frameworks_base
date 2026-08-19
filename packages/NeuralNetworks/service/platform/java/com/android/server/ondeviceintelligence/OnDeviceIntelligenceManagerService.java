@@ -182,8 +182,6 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
 
     private final Context mContext;
     protected final Object mLock = new Object();
-    @VisibleForTesting
-    final Object mPriorityBindingLock = new Object();
 
     @VisibleForTesting
     final InferenceInfoStore mInferenceInfoStore;
@@ -208,6 +206,10 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     @GuardedBy("mGatewaySessionLock")
     @VisibleForTesting
     final Map<IBinder, SessionConnection> mActiveGatewaySessions = new HashMap<>();
+    @GuardedBy("mGatewaySessionLock")
+    final Map<ComponentName, PriorityBindingManager<RemoteGatewayBackend>>
+            mGatewayPriorityManagers = new HashMap<>();
+
     private final SessionConnection.SessionLifecycleCallback mSessionLifecycleCallback =
             new SessionConnection.SessionLifecycleCallback() {
                 @Override
@@ -219,9 +221,25 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 }
 
                 @Override
-                public void onSessionDisconnected(@NonNull IBinder token) {
+                public void onSessionDisconnected(@NonNull IBinder token,
+                        @NonNull SessionConnection connection) {
                     synchronized (mGatewaySessionLock) {
                         mActiveGatewaySessions.remove(token);
+                        ComponentName component = connection.getBackendComponent();
+                        boolean stillInUse = false;
+                        for (SessionConnection active : mActiveGatewaySessions.values()) {
+                            if (active.getBackendComponent().equals(component)) {
+                                stillInUse = true;
+                                break;
+                            }
+                        }
+                        if (!stillInUse) {
+                            PriorityBindingManager<RemoteGatewayBackend> manager =
+                                    mGatewayPriorityManagers.remove(component);
+                            if (manager != null) {
+                                manager.shutdown();
+                            }
+                        }
                     }
                 }
             };
@@ -292,29 +310,10 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
         return mContext.getPackageManager().queryIntentServices(intent, 0);
     }
 
-    /**
-     * A map tracking the number of active inference jobs per calling UID.
-     * The key is the UID of the application, and the value is the number of ongoing
-     * inference requests initiated by that UID.
-     */
-    @GuardedBy("mPriorityBindingLock")
+    /** Manager responsible for elevating priority for high-priority active jobs. */
     @VisibleForTesting
-    final java.util.Map<Integer, Integer> mJobCountsByUid = new HashMap<>();
-    /**
-     * A shared connection to the inference service with {@link Context.BIND_SCHEDULE_LIKE_TOP_APP},
-     * used when at least one UID has an active job and is in the foreground.
-     */
-    @GuardedBy("mPriorityBindingLock")
-    @VisibleForTesting
-    RemoteOnDeviceSandboxedInferenceService mHighPriorityConnection;
-    /**
-     * A set tracking the UIDs that have at least one active inference job and are in the foreground.
-     * This is used to determine whether to create a high-priority connection to the inference
-     * service.
-     */
-    @GuardedBy("mPriorityBindingLock")
-    @VisibleForTesting
-    final java.util.Set<Integer> mHighPriorityUids = new HashSet<>();
+    final PriorityBindingManager<RemoteOnDeviceSandboxedInferenceService>
+            mInferencePriorityBindingManager;
     @GuardedBy("mLock")
     private int remoteInferenceServiceUid = -1;
     @VisibleForTesting
@@ -330,20 +329,22 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     private String mTemporaryConfigNamespace;
 
 
+    private final ActivityManager.OnUidImportanceListener mUidImportanceListener;
+
+    @GuardedBy("mGatewaySessionLock")
+    private PriorityBindingManager<RemoteGatewayBackend> getOrCreateGatewayPriorityManagerLocked(
+            ComponentName backendComponent) {
+        return mGatewayPriorityManagers.computeIfAbsent(
+                backendComponent,
+                component -> new PriorityBindingManager<>(
+                        mContext,
+                        flags -> new RemoteGatewayBackend(
+                                mContext, component, flags, mServiceThread.getThreadHandler())));
+    }
+
     @VisibleForTesting
     ActivityManager mActivityManager;
 
-    private final ActivityManager.OnUidImportanceListener mUidImportanceListener =
-            (uid, importance) -> {
-            // Post to the foreground thread to avoid blocking the main thread.
-            FgThread.getHandler().post(() -> {
-                synchronized (mPriorityBindingLock) {
-                    if (mJobCountsByUid.containsKey(uid)) {
-                        updateUidPriority(uid, importance);
-                    }
-                }
-                });
-            };
 
     @VisibleForTesting
     DeviceConfig.OnPropertiesChangedListener mOnPropertiesChangedListener;
@@ -392,6 +393,40 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
         sInstance = this;
         mTemporaryServiceNames = new String[0];
         mInferenceInfoStore = new InferenceInfoStore(MAX_AGE_MS);
+        mServiceThread = new ServiceThread("odi-service-thread",
+                Process.THREAD_PRIORITY_DEFAULT, /* allowIo */ false);
+        mServiceThread.start();
+        mInferencePriorityBindingManager =
+                new PriorityBindingManager<>(
+                        mContext,
+                        (flags) -> {
+                            ComponentName componentName = getInferenceServiceComponentName();
+                            if (componentName == null) {
+                                return null;
+                            }
+                            return new RemoteOnDeviceSandboxedInferenceService(
+                                    mContext,
+                                    componentName,
+                                    UserHandle.SYSTEM.getIdentifier(),
+                                    flags,
+                                    mServiceThread.getThreadHandler());
+                        },
+                        (conn) -> {
+                            ComponentName current = getInferenceServiceComponentName();
+                            return current != null && current.equals(conn.getComponentName());
+                        });
+        mUidImportanceListener =
+                (uid, importance) -> {
+                    FgThread.getHandler().post(() -> {
+                        mInferencePriorityBindingManager.onUidImportance(uid, importance);
+                        synchronized (mGatewaySessionLock) {
+                            for (PriorityBindingManager<RemoteGatewayBackend> manager :
+                                    mGatewayPriorityManagers.values()) {
+                                manager.onUidImportance(uid, importance);
+                            }
+                        }
+                    });
+                };
         ComponentName defaultGatewayComponentName = null;
         ComponentName defaultSandboxedComponentName = null;
         try {
@@ -414,9 +449,6 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
         }
         mDefaultGatewayComponentName = defaultGatewayComponentName;
         mDefaultSandboxedComponentName = defaultSandboxedComponentName;
-        mServiceThread = new ServiceThread("odi-service-thread",
-                Process.THREAD_PRIORITY_DEFAULT, /* allowIo */ false);
-        mServiceThread.start();
     }
 
     @Override
@@ -451,9 +483,11 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             mIsServiceEnabled = isServiceEnabled();
             mActivityManager = mContext.getSystemService(ActivityManager.class);
             if (mActivityManager != null) {
-                mActivityManager.addOnUidImportanceListener(mUidImportanceListener,
-                        ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
+                mActivityManager.addOnUidImportanceListener(
+                        mUidImportanceListener,
+                        ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE);
             }
+            mInferencePriorityBindingManager.invalidateConnections();
         } else if (phase == SystemService.PHASE_BOOT_COMPLETED) {
             updateCachedBackends();
             mPackageMonitor.register(mContext, BackgroundThread.getHandler().getLooper(),
@@ -518,9 +552,16 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                     return;
                 }
 
-                SessionConnection sessionConn = new SessionConnection(mContext,
-                        mSessionLifecycleCallback, backendComponent, callback,
-                        callback.asBinder(), mServiceThread.getThreadHandler());
+                int callerUid = Binder.getCallingUid();
+                SessionConnection sessionConn;
+                synchronized (mGatewaySessionLock) {
+                    PriorityBindingManager<RemoteGatewayBackend> priorityManager =
+                            getOrCreateGatewayPriorityManagerLocked(backendComponent);
+                    sessionConn = new SessionConnection(mContext,
+                            mSessionLifecycleCallback, backendComponent, callback,
+                            callback.asBinder(), mServiceThread.getThreadHandler(), callerUid,
+                            priorityManager);
+                }
                 sessionConn.bind();
             }
 
@@ -2171,6 +2212,15 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 mRemoteOnDeviceIntelligenceService.unbind();
                 mRemoteOnDeviceIntelligenceService = null;
             }
+            if (mInferencePriorityBindingManager != null) {
+                mInferencePriorityBindingManager.invalidateConnections();
+            }
+            synchronized (mGatewaySessionLock) {
+                for (PriorityBindingManager<RemoteGatewayBackend> manager :
+                        mGatewayPriorityManagers.values()) {
+                    manager.invalidateConnections();
+                }
+            }
             mTemporaryServiceNames = new String[0];
             mTemporaryBroadcastKeys = null;
             mBroadcastPackageName = SYSTEM_PACKAGE;
@@ -2263,11 +2313,18 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     }
 
     private long getIdleTimeoutMs() {
-        return Settings.Secure.getLongForUser(
-                mContext.getContentResolver(),
-                Settings.Secure.ON_DEVICE_INTELLIGENCE_IDLE_TIMEOUT_MS,
-                TimeUnit.HOURS.toMillis(1),
-                mContext.getUserId());
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            return Settings.Secure.getLongForUser(
+                    mContext.getContentResolver(),
+                    Settings.Secure.ON_DEVICE_INTELLIGENCE_IDLE_TIMEOUT_MS,
+                    TimeUnit.HOURS.toMillis(1),
+                    mContext.getUserId());
+        } catch (SecurityException | IllegalStateException e) {
+            return TimeUnit.HOURS.toMillis(1);
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
     }
 
     private int getRemoteInferenceServiceUid() {
@@ -2315,13 +2372,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     void trackJobElevated(int uid) {
         final long identity = Binder.clearCallingIdentity();
         try {
-            synchronized (mPriorityBindingLock) {
-                int jobCount = mJobCountsByUid.getOrDefault(uid, 0);
-                mJobCountsByUid.put(uid, jobCount + 1);
-                if (mActivityManager != null) {
-                    updateUidPriority(uid, mActivityManager.getUidImportance(uid));
-                }
-            }
+            mInferencePriorityBindingManager.trackJobElevated(uid);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
@@ -2335,80 +2386,9 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     void untrackJobElevated(int uid) {
         final long identity = Binder.clearCallingIdentity();
         try {
-            synchronized (mPriorityBindingLock) {
-                Integer jobCount = mJobCountsByUid.get(uid);
-                if (jobCount != null) {
-                    if (jobCount == 1) {
-                        mJobCountsByUid.remove(uid);
-                        releaseHighPriorityBinding(uid);
-                    } else {
-                        mJobCountsByUid.put(uid, jobCount - 1);
-                    }
-                }
-            }
+            mInferencePriorityBindingManager.untrackJobElevated(uid);
         } finally {
             Binder.restoreCallingIdentity(identity);
-        }
-    }
-
-    private void updateUidPriority(int uid, int importance) {
-        if (importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) {
-            ensureHighPriorityBinding(uid);
-        } else {
-            releaseHighPriorityBinding(uid);
-        }
-    }
-
-    private void ensureHighPriorityBinding(int uid) {
-        synchronized (mPriorityBindingLock) {
-            if (!mJobCountsByUid.containsKey(uid)) {
-                // If the UID is not tracking any jobs, we don't need to create a high priority
-                // binding.
-                return;
-            }
-            mHighPriorityUids.add(uid);
-            if (getRemoteInferenceService() != null) {
-                if (mHighPriorityConnection != null
-                        && mHighPriorityConnection
-                                .getComponentName()
-                                .equals(getInferenceServiceComponentName())) {
-                    // Already have a high priority connection to the correct service.
-                    return;
-                }
-                if (mHighPriorityConnection != null) {
-                    // Unbind from the previous service if it exists.
-                    Slog.i(TAG, "Unbinding from previous high priority connection.");
-                    mHighPriorityConnection.unbind();
-                    mHighPriorityConnection = null;
-                }
-                Slog.d(TAG, "Adding shared high priority binding for UID " + uid);
-                ComponentName componentName = getInferenceServiceComponentName();
-                if (componentName == null) {
-                    return;
-                }
-                mHighPriorityConnection =
-
-                        new RemoteOnDeviceSandboxedInferenceService(
-
-                                mContext,
-                                        componentName,
-
-                                UserHandle.SYSTEM.getIdentifier(),
-                                        Context.BIND_SCHEDULE_LIKE_TOP_APP,
-                                        mServiceThread.getThreadHandler());
-            }
-        }
-    }
-
-    private void releaseHighPriorityBinding(int uid) {
-        synchronized (mPriorityBindingLock) {
-            mHighPriorityUids.remove(uid);
-            if (mHighPriorityUids.isEmpty() && mHighPriorityConnection != null) {
-                Slog.d(TAG, "Removing shared high priority binding as no more UIDs are +"
-                + " in foreground.");
-                mHighPriorityConnection.unbind();
-                mHighPriorityConnection = null;
-            }
         }
     }
 
@@ -2438,9 +2418,10 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             return true;
         }
         try {
-          // If service is available and enabled, then this means we can use it, otherwise
-          // NameNotFoundException will be thrown.
-            var unused = mContext.getPackageManager().getServiceInfo(
+            // If service is available and enabled, then this means we can use it, otherwise
+            // NameNotFoundException will be thrown.
+            var unused =
+                    mContext.getPackageManager().getServiceInfo(
                     mDefaultGatewayComponentName, /* flags= */ 0);
             mShouldUseIsolatedProcess = false;
         } catch (PackageManager.NameNotFoundException | SecurityException e) {

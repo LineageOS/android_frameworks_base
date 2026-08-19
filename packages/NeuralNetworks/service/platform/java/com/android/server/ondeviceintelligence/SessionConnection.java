@@ -41,10 +41,11 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.TimeUnit;
 
-class SessionConnection extends ServiceConnector.Impl<IOnDeviceIntelligenceGatewayService> {
+class SessionConnection {
     private static final String TAG = "SessionConnection";
 
     private final SessionLifecycleCallback mLifecycleCallback;
+    private final ComponentName mBackendComponent;
     private final String mPackageName;
     private final IGatewaySessionCallback mClientCallback;
     private final IBinder mClientToken;
@@ -54,11 +55,14 @@ class SessionConnection extends ServiceConnector.Impl<IOnDeviceIntelligenceGatew
     private final IBinder.DeathRecipient mClientDeathRecipient;
     @GuardedBy("this")
     private boolean mClosed = false;
+    private final PriorityBindingManager<RemoteGatewayBackend> mPriorityBindingManager;
+    private final int mCallerUid;
+    private final RemoteGatewayBackend mGatewayConnection;
 
     interface SessionLifecycleCallback {
         void onSessionConnected(@NonNull IBinder token, @NonNull SessionConnection connection);
 
-        void onSessionDisconnected(@NonNull IBinder token);
+        void onSessionDisconnected(@NonNull IBinder token, @NonNull SessionConnection connection);
     }
 
     SessionConnection(
@@ -67,24 +71,25 @@ class SessionConnection extends ServiceConnector.Impl<IOnDeviceIntelligenceGatew
             ComponentName backendComponent,
             IGatewaySessionCallback clientCallback,
             IBinder clientToken,
-            Handler handler) {
-        super(
-                context,
-                new Intent(OnDeviceIntelligenceGatewayService.SERVICE_INTERFACE)
-                        .setComponent(backendComponent),
-                Context.BIND_AUTO_CREATE,
-                UserHandle.SYSTEM.getIdentifier(),
-                IOnDeviceIntelligenceGatewayService.Stub::asInterface,
-                handler);
+            Handler handler,
+            int callerUid,
+            PriorityBindingManager<RemoteGatewayBackend> priorityBindingManager) {
         mLifecycleCallback = lifecycleCallback;
+        mBackendComponent = backendComponent;
         mPackageName = backendComponent.getPackageName();
         mClientCallback = clientCallback;
         mClientToken = clientToken;
         mHandler = handler;
         mSessionToken = new GatewaySessionImpl(this);
         mClientDeathRecipient = this::onClientDied;
+        mCallerUid = callerUid;
+        mPriorityBindingManager = priorityBindingManager;
+        mPriorityBindingManager.trackJobElevated(mCallerUid);
 
-        setServiceLifecycleCallbacks(
+        mGatewayConnection = new RemoteGatewayBackend(
+                context, backendComponent, Context.BIND_AUTO_CREATE, handler);
+
+        mGatewayConnection.setServiceLifecycleCallbacks(
                 new ServiceConnector.ServiceLifecycleCallbacks<>() {
                     @Override
                     public void onBinderDied() {
@@ -105,6 +110,10 @@ class SessionConnection extends ServiceConnector.Impl<IOnDeviceIntelligenceGatew
                 });
     }
 
+    ComponentName getBackendComponent() {
+        return mBackendComponent;
+    }
+
     void bind() {
         try {
             mClientToken.linkToDeath(mClientDeathRecipient, 0);
@@ -113,7 +122,7 @@ class SessionConnection extends ServiceConnector.Impl<IOnDeviceIntelligenceGatew
             cleanup();
             return;
         }
-        AndroidFuture<IOnDeviceIntelligenceGatewayService> future = connect();
+        AndroidFuture<IOnDeviceIntelligenceGatewayService> future = mGatewayConnection.connect();
         var unused =
                 future.whenCompleteAsync(
                 (IOnDeviceIntelligenceGatewayService gateway, Throwable err) -> {
@@ -186,14 +195,6 @@ class SessionConnection extends ServiceConnector.Impl<IOnDeviceIntelligenceGatew
         cleanup();
     }
 
-    @Override
-    protected long getAutoDisconnectTimeoutMs() {
-        return Settings.Secure.getLongForUser(mContext.getContentResolver(),
-                Settings.Secure.ON_DEVICE_INTELLIGENCE_GATEWAY_SESSION_TIMEOUT_MS,
-                TimeUnit.MINUTES.toMillis(30),
-                mContext.getUserId());
-    }
-
     @FunctionalInterface
     interface ThrowingRunnable {
         void run() throws RemoteException;
@@ -230,8 +231,9 @@ class SessionConnection extends ServiceConnector.Impl<IOnDeviceIntelligenceGatew
             }
             mClosed = true;
         }
-        mLifecycleCallback.onSessionDisconnected(mSessionToken.asBinder());
-        unbind();
+        mPriorityBindingManager.untrackJobElevated(mCallerUid);
+        mLifecycleCallback.onSessionDisconnected(mSessionToken.asBinder(), this);
+        mGatewayConnection.unbind();
         if (notifyClosed) {
             tryInvoke(
                     () -> mClientCallback.onSessionClosed(),
@@ -243,6 +245,7 @@ class SessionConnection extends ServiceConnector.Impl<IOnDeviceIntelligenceGatew
             // Ignore
         }
     }
+
 }
 
 class GatewaySessionImpl extends IGatewaySession.Stub {

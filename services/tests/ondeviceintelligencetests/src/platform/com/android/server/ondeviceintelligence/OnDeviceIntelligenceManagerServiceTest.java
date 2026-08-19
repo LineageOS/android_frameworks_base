@@ -21,6 +21,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -31,12 +32,11 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.os.Parcel;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
@@ -44,7 +44,10 @@ import android.app.ondeviceintelligence.Feature;
 import android.app.ondeviceintelligence.GatewaySessionCallback;
 import android.app.ondeviceintelligence.IGatewaySession;
 import android.app.ondeviceintelligence.IGatewaySessionCallback;
+import android.app.ondeviceintelligence.IInferenceInfoListCallback;
 import android.app.ondeviceintelligence.IOnDeviceIntelligenceManager;
+import android.app.ondeviceintelligence.InferenceInfo;
+import android.app.ondeviceintelligence.InferenceInfoList;
 import android.app.ondeviceintelligence.contentprotection.ContentProtectionRequest;
 import android.app.ondeviceintelligence.contentprotection.IContentProtectionCallback;
 import android.content.ComponentName;
@@ -56,35 +59,28 @@ import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.os.Handler;
-import android.provider.DeviceConfig;
 import android.os.IBinder;
+import android.os.Parcel;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
-
-import android.app.ondeviceintelligence.InferenceInfo;
-import android.app.ondeviceintelligence.InferenceInfoList;
-import android.app.ondeviceintelligence.IInferenceInfoListCallback;
-import android.service.ondeviceintelligence.IOnDeviceSandboxedInferenceService;
-import java.util.ArrayList;
-import java.util.List;
-import android.os.RemoteException;
-import android.app.ondeviceintelligence.IGatewaySession;
-import android.app.ondeviceintelligence.OnDeviceIntelligenceException;
-import android.app.ondeviceintelligence.GatewaySessionCallback;
-import java.util.concurrent.CompletableFuture;
-
+import android.provider.DeviceConfig;
 import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
 import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayServiceCallback;
-import static org.mockito.Mockito.doThrow;
-
-import androidx.test.platform.app.InstrumentationRegistry;
+import android.service.ondeviceintelligence.IOnDeviceSandboxedInferenceService;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.content.PackageMonitor;
 import com.android.internal.infra.AndroidFuture;
 import com.android.server.FgThread;
-
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import android.app.ondeviceintelligence.flags.Flags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import org.junit.After;
@@ -95,13 +91,6 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executor;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 @RunWith(AndroidJUnit4.class)
 public class OnDeviceIntelligenceManagerServiceTest {
@@ -129,6 +118,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
         MockitoAnnotations.openMocks(this);
 
         when(mMockContext.getSystemService(ActivityManager.class)).thenReturn(mMockActivityManager);
+        when(mMockActivityManager.getUidImportance(anyInt()))
+                .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED);
         when(mMockContext.getResources()).thenReturn(mMockResources);
         when(mMockContext.getUser()).thenReturn(UserHandle.SYSTEM);
         when(mMockContext.getUserId()).thenReturn(0);
@@ -208,9 +199,12 @@ public class OnDeviceIntelligenceManagerServiceTest {
 
         mService.trackJobElevated(TEST_UID_1);
 
-        assertNotNull(mService.mHighPriorityConnection);
-        assertTrue(mService.mHighPriorityUids.contains(TEST_UID_1));
-        assertEquals(1, (int) mService.mJobCountsByUid.get(TEST_UID_1));
+        assertNotNull(mService.mInferencePriorityBindingManager.getTopAppConnection());
+        assertTrue(mService.mInferencePriorityBindingManager.getTopAppUids().contains(TEST_UID_1));
+        assertEquals(
+                1,
+                mService.mInferencePriorityBindingManager
+                        .getJobCountsByUid().get(TEST_UID_1));
     }
 
     @Test
@@ -221,8 +215,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
 
         mService.trackJobElevated(TEST_UID_1);
 
-        assertNull(mService.mHighPriorityConnection);
-        assertTrue(mService.mHighPriorityUids.isEmpty());
+        assertNull(mService.mInferencePriorityBindingManager.getTopAppConnection());
+        assertTrue(mService.mInferencePriorityBindingManager.getTopAppUids().isEmpty());
     }
 
     @Test
@@ -231,13 +225,17 @@ public class OnDeviceIntelligenceManagerServiceTest {
         when(mMockActivityManager.getUidImportance(TEST_UID_1))
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
         mService.trackJobElevated(TEST_UID_1);
-        assertNotNull(mService.mHighPriorityConnection);
+        assertNotNull(mService.mInferencePriorityBindingManager.getTopAppConnection());
 
         mService.untrackJobElevated(TEST_UID_1);
 
-        assertNull(mService.mHighPriorityConnection);
-        assertTrue(mService.mHighPriorityUids.isEmpty());
-        assertNull(mService.mJobCountsByUid.get(TEST_UID_1));
+        assertNull(mService.mInferencePriorityBindingManager.getTopAppConnection());
+        assertTrue(mService.mInferencePriorityBindingManager.getTopAppUids().isEmpty());
+        assertEquals(
+                -1,
+                mService.mInferencePriorityBindingManager
+                        .getJobCountsByUid()
+                        .indexOfKey(TEST_UID_1));
     }
 
     @Test
@@ -249,22 +247,28 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
 
         mService.trackJobElevated(TEST_UID_1);
-        RemoteOnDeviceSandboxedInferenceService conn1 = mService.mHighPriorityConnection;
+        RemoteOnDeviceSandboxedInferenceService conn1 =
+                mService.mInferencePriorityBindingManager.getTopAppConnection();
         assertNotNull(conn1);
 
         mService.trackJobElevated(TEST_UID_2);
-        RemoteOnDeviceSandboxedInferenceService conn2 = mService.mHighPriorityConnection;
+        RemoteOnDeviceSandboxedInferenceService conn2 =
+                mService.mInferencePriorityBindingManager.getTopAppConnection();
         assertNotNull(conn2);
         assertEquals(conn1, conn2); // Check it's the same shared connection
 
-        assertTrue(mService.mHighPriorityUids.contains(TEST_UID_1));
-        assertTrue(mService.mHighPriorityUids.contains(TEST_UID_2));
+        assertTrue(mService.mInferencePriorityBindingManager.getTopAppUids().contains(TEST_UID_1));
+        assertTrue(mService.mInferencePriorityBindingManager.getTopAppUids().contains(TEST_UID_2));
 
         mService.untrackJobElevated(TEST_UID_1);
-        assertNotNull(mService.mHighPriorityConnection); // Still should be alive
+        assertNotNull(
+                mService.mInferencePriorityBindingManager
+                        .getTopAppConnection()); // Still should be alive
 
         mService.untrackJobElevated(TEST_UID_2);
-        assertNull(mService.mHighPriorityConnection); // Now should be gone
+        assertNull(
+                mService.mInferencePriorityBindingManager
+                        .getTopAppConnection()); // Now should be gone
     }
 
     @Test
@@ -273,14 +277,14 @@ public class OnDeviceIntelligenceManagerServiceTest {
         when(mMockActivityManager.getUidImportance(TEST_UID_1))
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED);
         mService.trackJobElevated(TEST_UID_1);
-        assertNull(mService.mHighPriorityConnection);
+        assertNull(mService.mInferencePriorityBindingManager.getTopAppConnection());
 
         mUidImportanceListener.onUidImportance(
                 TEST_UID_1, ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
 
         waitForForegroundThread();
-        assertNotNull(mService.mHighPriorityConnection);
-        assertTrue(mService.mHighPriorityUids.contains(TEST_UID_1));
+        assertNotNull(mService.mInferencePriorityBindingManager.getTopAppConnection());
+        assertTrue(mService.mInferencePriorityBindingManager.getTopAppUids().contains(TEST_UID_1));
     }
 
     @Test
@@ -288,7 +292,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     public void testUidImportanceListener_toForeground_noJobs_doesNotCreateBinding()
             throws Exception {
         // Ensure no jobs are tracked for this UID
-        assertTrue(mService.mJobCountsByUid.isEmpty());
+        assertEquals(0, mService.mInferencePriorityBindingManager.getJobCountsByUid().size());
 
         // Notify listener that UID is in foreground
         mUidImportanceListener.onUidImportance(
@@ -296,8 +300,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
 
         waitForForegroundThread();
         // Verify that no high-priority connection is created
-        assertNull(mService.mHighPriorityConnection);
-        assertTrue(mService.mHighPriorityUids.isEmpty());
+        assertNull(mService.mInferencePriorityBindingManager.getTopAppConnection());
+        assertTrue(mService.mInferencePriorityBindingManager.getTopAppUids().isEmpty());
     }
 
     @Test
@@ -306,14 +310,14 @@ public class OnDeviceIntelligenceManagerServiceTest {
         when(mMockActivityManager.getUidImportance(TEST_UID_1))
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
         mService.trackJobElevated(TEST_UID_1);
-        assertNotNull(mService.mHighPriorityConnection);
+        assertNotNull(mService.mInferencePriorityBindingManager.getTopAppConnection());
 
         mUidImportanceListener.onUidImportance(
                 TEST_UID_1, ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED);
 
         waitForForegroundThread();
-        assertNull(mService.mHighPriorityConnection);
-        assertTrue(mService.mHighPriorityUids.isEmpty());
+        assertNull(mService.mInferencePriorityBindingManager.getTopAppConnection());
+        assertTrue(mService.mInferencePriorityBindingManager.getTopAppUids().isEmpty());
     }
 
     private void waitForForegroundThread() throws InterruptedException, TimeoutException {
@@ -384,6 +388,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
         deathRecipientCaptor.getValue().binderDied();
 
         assertTrue(mService.mActiveGatewaySessions.isEmpty());
+        assertTrue(mService.mGatewayPriorityManagers.isEmpty());
     }
 
     private void waitForServiceThread() throws Exception {
@@ -424,8 +429,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
         when(mockGatewayBinder.queryLocalInterface(anyString())).thenReturn(mockGatewayService);
 
         // Connect
-        serviceConnectionCaptor
-                .getValue()
+        serviceConnectionCaptor.getValue()
                 .onServiceConnected(TEST_COMPONENT_NAME, mockGatewayBinder);
 
         // Simulate disconnection
@@ -438,6 +442,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 .onSessionError(eq(GatewaySessionCallback.SESSION_ERROR_DISCONNECTED), anyString());
 
         assertTrue(mService.mActiveGatewaySessions.isEmpty());
+        assertTrue(mService.mGatewayPriorityManagers.isEmpty());
     }
 
     @Test
@@ -511,8 +516,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 .getServiceDetails(any(IOnDeviceIntelligenceGatewayServiceCallback.class));
 
         // Connect
-        serviceConnectionCaptor
-                .getValue()
+        serviceConnectionCaptor.getValue()
                 .onServiceConnected(TEST_COMPONENT_NAME, mockGatewayBinder);
 
         waitForServiceThread();
@@ -572,8 +576,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 .when(mockGatewayService)
                 .getServiceDetails(any(IOnDeviceIntelligenceGatewayServiceCallback.class));
 
-        serviceConnectionCaptor
-                .getValue()
+        serviceConnectionCaptor.getValue()
                 .onServiceConnected(TEST_COMPONENT_NAME, mockGatewayBinder);
 
         waitForServiceThread();
@@ -591,6 +594,99 @@ public class OnDeviceIntelligenceManagerServiceTest {
         waitForServiceThread();
 
         assertTrue(mService.mActiveGatewaySessions.isEmpty());
+        assertTrue(mService.mGatewayPriorityManagers.isEmpty());
+    }
+
+    @Test
+    @SuppressLint("GuardedBy")
+    public void testGatewaySessions_sharePriorityManager_andCleanupOnClose() throws Exception {
+        IBinder mockClientBinder1 = mock(IBinder.class);
+        IGatewaySessionCallback mockCallback1 = mock(IGatewaySessionCallback.class);
+        when(mockCallback1.asBinder()).thenReturn(mockClientBinder1);
+
+        IBinder mockClientBinder2 = mock(IBinder.class);
+        IGatewaySessionCallback mockCallback2 = mock(IGatewaySessionCallback.class);
+        when(mockCallback2.asBinder()).thenReturn(mockClientBinder2);
+
+        ArgumentCaptor<ServiceConnection> serviceConnectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+
+        IOnDeviceIntelligenceManager service =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+
+        mService.mCachedAvailableBackends = Collections.singletonList(TEST_COMPONENT_NAME);
+
+        clearInvocations(mMockContext);
+
+        // Create session 1
+        service.createGatewaySession(TEST_COMPONENT_NAME, mockCallback1);
+        waitForServiceThread();
+
+        assertEquals(1, mService.mGatewayPriorityManagers.size());
+        PriorityBindingManager<RemoteGatewayBackend> manager =
+                mService.mGatewayPriorityManagers.get(TEST_COMPONENT_NAME);
+        assertNotNull(manager);
+
+        // Create session 2 for same backend -> should share same manager
+        service.createGatewaySession(TEST_COMPONENT_NAME, mockCallback2);
+        waitForServiceThread();
+
+        assertEquals(1, mService.mGatewayPriorityManagers.size());
+        assertSame(manager, mService.mGatewayPriorityManagers.get(TEST_COMPONENT_NAME));
+
+        verify(mMockContext, times(2))
+                .bindService(any(Intent.class), anyInt(), any(), serviceConnectionCaptor.capture());
+        List<ServiceConnection> connections = serviceConnectionCaptor.getAllValues();
+        assertEquals(2, connections.size());
+
+        IBinder mockGatewayBinder = mock(IBinder.class);
+        IOnDeviceIntelligenceGatewayService mockGatewayService =
+                mock(IOnDeviceIntelligenceGatewayService.class);
+        when(mockGatewayBinder.queryLocalInterface(anyString())).thenReturn(mockGatewayService);
+
+        IBinder mockOemBinder = mock(IBinder.class);
+        PersistableBundle mockMetadata = new PersistableBundle();
+
+        doAnswer(
+                        invocation -> {
+                            IOnDeviceIntelligenceGatewayServiceCallback callback =
+                                    invocation.getArgument(0);
+                            callback.onServiceDetailsReceived(mockOemBinder, mockMetadata);
+                            return null;
+                        })
+                .when(mockGatewayService)
+                .getServiceDetails(any(IOnDeviceIntelligenceGatewayServiceCallback.class));
+
+        connections.get(0).onServiceConnected(TEST_COMPONENT_NAME, mockGatewayBinder);
+        connections.get(1).onServiceConnected(TEST_COMPONENT_NAME, mockGatewayBinder);
+        waitForServiceThread();
+
+        ArgumentCaptor<IGatewaySession> sessionCaptor1 =
+                ArgumentCaptor.forClass(IGatewaySession.class);
+        verify(mockCallback1)
+                .onSessionConnected(sessionCaptor1.capture(), eq(mockOemBinder), any());
+        ArgumentCaptor<IGatewaySession> sessionCaptor2 =
+                ArgumentCaptor.forClass(IGatewaySession.class);
+        verify(mockCallback2)
+                .onSessionConnected(sessionCaptor2.capture(), eq(mockOemBinder), any());
+
+        assertEquals(2, mService.mActiveGatewaySessions.size());
+
+        // Close session 1 -> session 2 is still active, manager should remain
+        sessionCaptor1.getValue().close();
+        waitForServiceThread();
+
+        assertEquals(1, mService.mActiveGatewaySessions.size());
+        assertEquals(1, mService.mGatewayPriorityManagers.size());
+        assertSame(manager, mService.mGatewayPriorityManagers.get(TEST_COMPONENT_NAME));
+
+        // Close session 2 -> all sessions closed, manager should be removed and shutdown
+        sessionCaptor2.getValue().close();
+        waitForServiceThread();
+
+        assertTrue(mService.mActiveGatewaySessions.isEmpty());
+        assertTrue(mService.mGatewayPriorityManagers.isEmpty());
     }
 
     @Test
@@ -612,6 +708,43 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 .onSessionError(
                         eq(GatewaySessionCallback.SESSION_ERROR_NOT_AVAILABLE), anyString());
         assertTrue(mService.mActiveGatewaySessions.isEmpty());
+        assertTrue(mService.mGatewayPriorityManagers.isEmpty());
+    }
+
+    @Test
+    @SuppressLint("GuardedBy")
+    public void testCreateSession_connectionFails_cleansUpPriorityManager() throws Exception {
+        IBinder mockClientBinder = mock(IBinder.class);
+        IGatewaySessionCallback mockCallback = mock(IGatewaySessionCallback.class);
+        when(mockCallback.asBinder()).thenReturn(mockClientBinder);
+
+        CountDownLatch latch = new CountDownLatch(1);
+        doAnswer(
+                        invocation -> {
+                            latch.countDown();
+                            return null;
+                        })
+                .when(mockCallback)
+                .onSessionError(anyInt(), anyString());
+
+        when(mMockContext.bindService(any(Intent.class), anyInt(), any(), any())).thenReturn(false);
+
+        IOnDeviceIntelligenceManager service =
+                IOnDeviceIntelligenceManager.Stub.asInterface(
+                        mService.getOnDeviceIntelligenceManagerService());
+        service.createGatewaySession(TEST_COMPONENT_NAME, mockCallback);
+
+        assertTrue(
+                "Callback onSessionError was not invoked in time",
+                latch.await(5, TimeUnit.SECONDS));
+        waitForServiceThread();
+
+        verify(mockCallback)
+                .onSessionError(
+                        eq(GatewaySessionCallback.SESSION_ERROR_NOT_AVAILABLE), anyString());
+
+        assertTrue(mService.mActiveGatewaySessions.isEmpty());
+        assertTrue(mService.mGatewayPriorityManagers.isEmpty());
     }
 
     @Test
@@ -962,13 +1095,17 @@ public class OnDeviceIntelligenceManagerServiceTest {
         service.scanContent(
                 feature, request, cancellationSignalFuture, mock(IContentProtectionCallback.class));
 
-        synchronized (mService.mPriorityBindingLock) {
-            assertEquals(
-                    "Jobs map: " + mService.mJobCountsByUid + ", callingUid: " + callingUid,
-                    1,
-                    (int) mService.mJobCountsByUid.getOrDefault(callingUid, 0));
-            mService.mJobCountsByUid.clear();
-        }
+        assertEquals(
+                "Jobs map: "
+                        + mService.mInferencePriorityBindingManager.getJobCountsByUid()
+                        + ", callingUid: "
+                        + callingUid,
+                1,
+                mService
+                        .mInferencePriorityBindingManager
+                        .getJobCountsByUid()
+                        .get(callingUid, 0));
+        mService.mInferencePriorityBindingManager.resetForTesting();
     }
 
     @Test
@@ -1195,7 +1332,9 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 mService.getRemoteInferenceService();
         assertNotNull(initialService);
 
-        assertTrue(mService.ensureRemoteInferenceServiceInitialized(true));
+        boolean result = mService.ensureRemoteInferenceServiceInitialized(true);
+
+        assertTrue(result);
         assertEquals(initialService, mService.getRemoteInferenceService());
     }
 
@@ -1279,12 +1418,14 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 .thenReturn(ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
         mService.trackJobElevated(TEST_UID_1);
 
-        RemoteOnDeviceSandboxedInferenceService initialConn = mService.mHighPriorityConnection;
+        RemoteOnDeviceSandboxedInferenceService initialConn =
+                mService.mInferencePriorityBindingManager.getTopAppConnection();
         assertNotNull(initialConn);
 
         mService.trackJobElevated(TEST_UID_1);
 
-        RemoteOnDeviceSandboxedInferenceService secondConn = mService.mHighPriorityConnection;
+        RemoteOnDeviceSandboxedInferenceService secondConn =
+                mService.mInferencePriorityBindingManager.getTopAppConnection();
         assertEquals(initialConn, secondConn);
     }
 
@@ -1322,7 +1463,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
 
         // 1. Trigger high priority binding -> should use Sandbox
         testService.trackJobElevated(TEST_UID_1);
-        RemoteOnDeviceSandboxedInferenceService initialConn = testService.mHighPriorityConnection;
+        RemoteOnDeviceSandboxedInferenceService initialConn =
+                testService.mInferencePriorityBindingManager.getTopAppConnection();
         assertNotNull(initialConn);
         assertEquals(sandboxComponent, initialConn.getComponentName());
 
@@ -1339,7 +1481,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
         // 3. Trigger tracking again -> should rebind to Gateway
         testService.trackJobElevated(TEST_UID_1);
 
-        RemoteOnDeviceSandboxedInferenceService newConn = testService.mHighPriorityConnection;
+        RemoteOnDeviceSandboxedInferenceService newConn =
+                testService.mInferencePriorityBindingManager.getTopAppConnection();
         assertNotNull(newConn);
         assertNotEquals(initialConn, newConn);
         assertEquals(gatewayComponent, newConn.getComponentName());

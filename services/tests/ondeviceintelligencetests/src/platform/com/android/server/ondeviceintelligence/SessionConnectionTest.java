@@ -118,13 +118,21 @@ public class SessionConnectionTest {
         when(mMockPackageManager.queryIntentServices(any(Intent.class), eq(0)))
                 .thenReturn(Collections.singletonList(resolveInfo));
 
+        PriorityBindingManager<RemoteGatewayBackend> priorityManager =
+                new PriorityBindingManager<>(
+                        mMockContext,
+                        flags -> new RemoteGatewayBackend(
+                                mMockContext, TEST_COMPONENT_NAME, flags, mHandler));
+
         mSessionConnection = new SessionConnection(
                 mMockContext,
                 mMockLifecycleCallback,
                 TEST_COMPONENT_NAME,
                 mMockCallback,
                 mMockClientBinder,
-                mHandler);
+                mHandler,
+                /* callerUid= */ 10001,
+                priorityManager);
     }
 
     @After
@@ -298,7 +306,8 @@ public class SessionConnectionTest {
 
         waitForServiceThread();
 
-        verify(mMockLifecycleCallback).onSessionDisconnected(eq(sessionToken.asBinder()));
+        verify(mMockLifecycleCallback)
+                .onSessionDisconnected(eq(sessionToken.asBinder()), eq(mSessionConnection));
         verify(mMockCallback).onSessionClosed();
     }
 
