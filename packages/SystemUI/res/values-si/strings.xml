@@ -141,10 +141,8 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"%s පටිගත කරන්න"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> ඔබේ තිරය පටිගත කිරීමට ඉල්ලා සිටියි. ඔබ ඔබේ සම්පූර්ණ තිරය පටිගත කරන විට, ඔබේ තිරයේ පෙන්වන ඕනෑම දෙයක් වාර්තා වේ. ඒ නිසා මුරපද, ගෙවීම් විස්තර, පණිවුඩ, ඡායාරූප, සහ ශ්‍රව්‍ය සහ දෘශ්‍ය වැනි දේවල් පිළිබඳ ප්‍රවේශම් වන්න."</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> ඔබේ තිරය පටිගත කිරීමට ඉල්ලා සිටියි. ඔබ යෙදුමක් පටිගත කරන විට, එම යෙදුමේ පෙන්වන හෝ වාදනය කරන ඕනෑම දෙයක් පටිගත වේ. ඒ නිසා මුරපද, ගෙවීම් විස්තර, පණිවුඩ, ඡායාරූප, සහ ශ්‍රව්‍ය සහ දෘශ්‍ය වැනි දේවල් පිළිබඳ ප්‍රවේශම් වන්න."</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri" msgid="3016891806689878585">"<xliff:g id="APPNAME_0">%1$s</xliff:g> ඔබේ තිරය පටිගත කිරීමට ඉල්ලා සිටියි. ඔබ ඔබේ මුළු තිරයම පටිගත කරන විට, ඔබේ තිරයේ දිස්වන ඕනෑම දෙයක් පටිගත වේ. ඒ නිසා මුරපද, ගෙවීම් විස්තර, පණිවුඩ, ඡායාරූප, සහ ශ්‍රව්‍ය සහ දෘශ්‍ය වැනි දේවල් පිළිබඳ ප්‍රවේශම් වන්න. ඔබේ තිර පටිගත කිරීමේ ගොනුව <xliff:g id="APPNAME_1">%2$s</xliff:g> විසින් ගබඩා කර කළමනාකරණය කරනු ලැබේ."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app_and_uri" msgid="7406925576523064356">"<xliff:g id="APPNAME_0">%1$s</xliff:g> ඔබේ තිරය පටිගත කිරීමට ඉල්ලා සිටියි. ඔබ යෙදුමක් පටිගත කරන විට, එම යෙදුමේ පෙන්වන හෝ වාදනය කරන ඕනෑම දෙයක් පටිගත වේ. ඒ නිසා මුරපද, ගෙවීම් විස්තර, පණිවුඩ, ඡායාරූප, සහ ශ්‍රව්‍ය සහ දෘශ්‍ය වැනි දේවල් පිළිබඳ ප්‍රවේශම් වන්න. ඔබේ තිර පටිගත කිරීමේ ගොනුව <xliff:g id="APPNAME_1">%2$s</xliff:g> විසින් ගබඩා කර කළමනාකරණය කරනු ලැබේ."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"ඔබ ඔබේ සම්පූර්ණ තිරය පටිගත කරන විට, ඔබේ තිරයේ පෙන්වන ඕනෑම දෙයක් වාර්තා වේ. ඒ නිසා මුරපද, ගෙවීම් විස්තර, පණිවුඩ, ඡායාරූප, සහ ශ්‍රව්‍ය සහ දෘශ්‍ය වැනි දේවල් පිළිබඳ ප්‍රවේශම් වන්න."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"ඔබ යෙදුමක් පටිගත කරන විට, එම යෙදුමේ පෙන්වන හෝ වාදනය කරන ඕනෑම දෙයක් වාර්තා වේ. ඒ නිසා මුරපද, ගෙවීම් විස්තර, පණිවුඩ, ඡායාරූප, සහ ශ්‍රව්‍ය සහ දෘශ්‍ය වැනි දේවල් පිළිබඳ ප්‍රවේශම් වන්න."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"තිරය පටිගත කරන්න"</string>
@@ -1661,6 +1659,8 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"ජාල මාරු කිරීමට, ඊතර්නෙට් විසන්ධි කරන්න"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"උපාංග අත්දැකීම වැඩි දියුණු කිරිමට, Wi‑Fi ක්‍රියාවිරහිත විට පවා, ඕනෑම අවස්ථාවක Wi‑Fi ජාල සඳහා ස්කෑන් කිරීමට යෙදුම් සහ සේවාවලට හැකිය. ඔබට මෙය Wi‑Fi ස්කෑන් කිරීමේ සැකසීම් තුළ වෙනස් කළ හැකිය. "<annotation id="link">"වෙනස් කරන්න"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"ගුවන් යානා ප්‍රකාරය ක්‍රියාවිරහිත කරන්න"</string>
+    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
+    <skip />
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"<xliff:g id="APPNAME">%1$s</xliff:g> හට ක්ෂණික සැකසීම් වෙත පහත ටයිල් එක් කිරීමට අවශ්‍යයි"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"<xliff:g id="APPNAME">%1$s</xliff:g> හට ඉක්මන් සැකසීම් වෙත ටයිල් එකක් එක් කිරීමට අවශ්‍යයි. ඉදිරියට යාමට ටයිල් ප්‍රමාණයක් තෝරන්න."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"ටයිල් එක් කරන්න"</string>
@@ -1718,12 +1718,9 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"සටහන් ගැනීමේ කෙටිමඟ භාවිතා කිරීමට පෙරනිමි සටහන් යෙදුමක් තෝරන්න"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"යෙදුම තෝරන්න"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"යෙදුම් කෙටිමඟ %1$d"</string>
-    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
-    <skip />
+    <string name="app_launch_quick_affordance_setup_name" msgid="1251665329650024359">"අලුත් එකක් එක් කරන්න"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="4145354717918956711">"කෙටිමං වැඩියි"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="6679254948023336479">"ඔබට උපරිම වශයෙන් අගුළු තිර කෙටිමං %1$d ක් පමණක් තිබිය හැක. අලුත් එකක් එක් කිරීමට, පළමුව එය මකා දැමීමට පවතින කෙටිමඟක් ඔබා අල්ලාගෙන සිටින්න."</string>
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"කෙටිමඟ මකන්න ද?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"ඔබට “%1$s” මැකීමට අවශ්‍ය බව විශ්වාසද?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"ඔබට මෙම කෙටිමඟ මැකීමට අවශ්‍ය බව විශ්වාස ද?"</string>

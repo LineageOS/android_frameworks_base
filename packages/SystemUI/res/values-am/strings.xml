@@ -141,10 +141,8 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"%s ይቅዱ"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> ማያ ገጽዎን ለመቅዳት እየጠየቀ ነው። መላው ማያ ገጽዎን በሚቀዱበት ጊዜ፣ በማያ ገጽዎ ላይ የሚታየው ማንኛውም ነገር ይቀዳል። ስለዚህ እንደ የይለፍ ቃላት፣ የክፍያ ዝርዝሮች፣ መልዕክቶች፣ ፎቶዎች እና ኦዲዮ እና ቪድዮ ላሉ ነገሮች ጥንቃቄ ያድርጉ።"</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> ማያ ገጽዎን ለመቅዳት እየጠየቀ ነው። መተግበሪያን ሲቀዱ በዚያ መተግበሪያ ውስጥ የሚታይ ወይም የሚጫወት ማንኛውም ነገር ይቀዳል። ስለዚህ እንደ የይለፍ ቃላት፣ የክፍያ ዝርዝሮች፣ መልዕክቶች፣ ፎቶዎች እና ኦዲዮ እና ቪድዮ ላሉ ነገሮች ጥንቃቄ ያድርጉ።"</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri" msgid="3016891806689878585">"<xliff:g id="APPNAME_0">%1$s</xliff:g> ማያ ገጽዎን ለመቅዳት እየጠየቀ ነው። መላው ማያ ገጽዎን በሚቀዱበት ጊዜ፣ በማያ ገጽዎ ላይ የሚታየው ማንኛውም ነገር ይቀዳል። ስለዚህ እንደ የይለፍ ቃላት፣ የክፍያ ዝርዝሮች፣ መልዕክቶች፣ ፎቶዎች እና ኦዲዮ እና ቪድዮ ላሉ ነገሮች ጥንቃቄ ያድርጉ። የማያ ገጽ ቀረጻ ፋይልዎ በ<xliff:g id="APPNAME_1">%2$s</xliff:g> ይቀመጣል እና ይተዳደራል።"</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app_and_uri" msgid="7406925576523064356">"<xliff:g id="APPNAME_0">%1$s</xliff:g> ማያ ገጽዎን ለመቅዳት እየጠየቀ ነው። መተግበሪያን በሚቀዱበት ጊዜ በዚያ መተግበሪያ ውስጥ የሚታይ ወይም የሚጫወት ማንኛውም ነገር ይቀዳል። ስለዚህ እንደ የይለፍ ቃላት፣ የክፍያ ዝርዝሮች፣ መልዕክቶች፣ ፎቶዎች እና ኦዲዮ እና ቪድዮ ላሉ ነገሮች ጥንቃቄ ያድርጉ። የማያ ገጽ ቀረጻ ፋይልዎ በ<xliff:g id="APPNAME_1">%2$s</xliff:g> ይቀመጣል እና ይተዳደራል።"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"መላው ማያ ገጽዎን በሚቀዱበት ጊዜ፣ በማያ ገጽዎ ላይ የሚታየው ማንኛውም ነገር ይቀዳል። ስለዚህ እንደ የይለፍ ቃላት፣ የክፍያ ዝርዝሮች፣ መልዕክቶች፣ ፎቶዎች እና ኦዲዮ እና ቪድዮ ላሉ ነገሮች ጥንቃቄ ያድርጉ።"</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"መተግበሪያን ሲቀዱ በዚያ መተግበሪያ ውስጥ የሚታይ ወይም የሚጫወት ማንኛውም ነገር ይቀዳል። ስለዚህ እንደ የይለፍ ቃላት፣ የክፍያ ዝርዝሮች፣ መልዕክቶች፣ ፎቶዎች እና ኦዲዮ እና ቪድዮ ላሉ ነገሮች ጥንቃቄ ያድርጉ።"</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"ማያ ገጽን ቅረፅ"</string>
@@ -1661,6 +1659,8 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"አውታረ መረቦችን ለመቀየር፣ የኢተርኔት ግንኙነት ያቋርጡ"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"የመሣሪያ ተሞክሮን ለማሻሻል፣ መተግበሪያዎች እና አገልግሎቶች አሁንም በማንኛውም ጊዜ የWi-Fi አውታረ መረቦችን መቃኘት ይችላሉ፣ Wi-Fi ጠፍቶ ቢሆንም እንኳ። ይህንን በ Wi‑Fi ቅኝት ቅንብሮች ውስጥ መቀየር ይችላሉ። "<annotation id="link">"ቀይር"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"የአውሮፕላን ሁነታን ያጥፉ"</string>
+    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
+    <skip />
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"<xliff:g id="APPNAME">%1$s</xliff:g> የሚከተለውን ሰቅ ወደ ፈጣን ቅንብሮች ማከል ይፈልጋል"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"<xliff:g id="APPNAME">%1$s</xliff:g> ወደ ፈጣን ቅንብሮች ሰቅ ማከል ይፈልጋል። ለመቀጠል የሰቅ መጠን ይምረጡ።"</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"ሰቅ አክል"</string>
@@ -1718,12 +1718,9 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"የማስታወሻ አያያዝ አቋራጭን ለመጠቀም ነባሪ የማስታወሻ መተግበሪያ ይምረጡ"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"መተግበሪያ ይምረጡ"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"የመተግበሪያ አቋራጭ %1$d"</string>
-    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
-    <skip />
+    <string name="app_launch_quick_affordance_setup_name" msgid="1251665329650024359">"አዲስ አክል"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="4145354717918956711">"በጣም ብዙ አቋራጮች"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="6679254948023336479">"ሊኖርዎት የሚችለው ቢበዛ %1$d የመቆለፊያ ማያ ገጽ አቋራጮች ብቻ ነው። አዲስ ለማከል መጀመሪያ ለመሰረዝ ነባር አቋራጭን ተጭነው ይያዙ።"</string>
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"አቋራጭ ይሰረዝ?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"«%1$s» መሰረዝ እንደሚፈልጉ እርግጠኛ ነዎት?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"ይህን አቋራጭ መሰረዝ እንደሚፈልጉ እርግጠኛ ነዎት?"</string>

@@ -141,10 +141,8 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Записывать экран \"%s\""</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> запрашивает разрешение на запись видео с экрана. На видео попадет все, что происходит на экране. Поэтому будьте осторожны с паролями, сведениями о способах оплаты, сообщениями, фотографиями, аудио- и видеозаписями."</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> запрашивает разрешение на запись видео с экрана. На видео попадет все, что происходит в окне приложения. Поэтому будьте осторожны с паролями, сведениями о способах оплаты, сообщениями, фотографиями, аудио- и видеозаписями."</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri" msgid="3016891806689878585">"Приложение \"<xliff:g id="APPNAME_0">%1$s</xliff:g>\" запрашивает разрешение на запись видео с экрана. В ролик попадет все, что происходит на экране. Поэтому будьте осторожны с паролями, сведениями о способах оплаты, сообщениями, фотографиями, аудио- и видеозаписями. Приложение \"<xliff:g id="APPNAME_1">%2$s</xliff:g>\" сохранит запись видео с экрана и будет ей управлять."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app_and_uri" msgid="7406925576523064356">"Приложение \"<xliff:g id="APPNAME_0">%1$s</xliff:g>\" запрашивает разрешение на запись видео с экрана. В ролик попадет все, что происходит в окне приложения. Поэтому будьте осторожны с паролями, сведениями о способах оплаты, сообщениями, фотографиями, аудио- и видеозаписями. Приложение \"<xliff:g id="APPNAME_1">%2$s</xliff:g>\" сохранит запись видео с экрана и будет ей управлять."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"На видео попадет все, что будет происходить на экране. Поэтому будьте осторожны с паролями, сведениями о способах оплаты, сообщениями, фотографиями, аудио- и видеозаписями."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"На видео попадет все, что происходит в выбранном приложении. Поэтому будьте осторожны с паролями, сведениями о способах оплаты, сообщениями, фотографиями, аудио- и видеозаписями."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Запись экрана"</string>
@@ -320,8 +318,7 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Подтвердить"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"Подтвердите оплату"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"Подтвердите вход"</string>
-    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
-    <skip />
+    <string name="biometric_dialog_delayed_auth_button" msgid="7830858746823680469">"Продолжить аутентификацию"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Повторить попытку"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"Нажмите, чтобы отменить аутентификацию"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"Повторите попытку"</string>
@@ -1092,8 +1089,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"Отложено на <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# час}=2{# часа}one{# час}few{# часа}many{# часов}other{# часа}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# минута}one{# минута}few{# минуты}many{# минут}other{# минуты}}"</string>
-    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
-    <skip />
+    <string name="notification_heads_up_hide_action" msgid="6112721241465211235">"Скрыть"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"открыть меню понижения"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Выделять срочные уведомления от приложения \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Режим энергосбережения"</string>
@@ -1639,8 +1635,7 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"Сейчас"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"развернуть уведомление"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"свернуть уведомление"</string>
-    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
-    <skip />
+    <string name="summarization_icon_content_description" msgid="7303504040115961257">"Краткий пересказ уведомления:"</string>
     <string name="headline_previous_content_description" msgid="2518528055715555507">"Предыдущий чип"</string>
     <string name="headline_next_content_description" msgid="6355168597466861298">"Следующий чип"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"Мобильный интернет"</string>
@@ -1661,6 +1656,8 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"Чтобы переключиться между сетями, отключите кабель Ethernet."</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"Чтобы улучшать работу устройства, приложения и сервисы могут искать беспроводные сети в любое время, даже если вы отключили Wi‑Fi. Чтобы запретить это, отключите поиск сетей Wi‑Fi. "<annotation id="link">"Открыть настройки"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"Отключить режим полета"</string>
+    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
+    <skip />
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"Приложение \"<xliff:g id="APPNAME">%1$s</xliff:g>\" хочет добавить в быстрые настройки следующий параметр:"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"Приложение \"<xliff:g id="APPNAME">%1$s</xliff:g>\" запрашивает разрешение на добавление параметра в быстрые настройки. Чтобы продолжить, выберите размер элемента."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"Добавить параметр"</string>
@@ -1718,12 +1715,9 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Выберите стандартное приложение для заметок, которое будет открываться при нажатии на ярлык."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Выбрать приложение"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"Ярлык приложения \"%1$d\""</string>
-    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
-    <skip />
+    <string name="app_launch_quick_affordance_setup_name" msgid="1251665329650024359">"Добавить"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="4145354717918956711">"Слишком много ярлыков"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="6679254948023336479">"Максимальное количество ярлыков на заблокированном экране: %1$d. Чтобы добавить новый, удалите существующий ярлык, нажав на него и удерживая."</string>
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"Удалить ярлык?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"Вы действительно хотите удалить ярлык \"%1$s\"?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"Вы действительно хотите удалить этот ярлык?"</string>
