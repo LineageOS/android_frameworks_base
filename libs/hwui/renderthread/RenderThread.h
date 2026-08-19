@@ -67,7 +67,6 @@ class IFrameCallback {
 public:
     virtual void doFrame() = 0;
     virtual std::chrono::nanoseconds getExpectedDuration() = 0;
-    virtual int64_t getPendingVsyncId() = 0;
 
 protected:
     virtual ~IFrameCallback() {}
