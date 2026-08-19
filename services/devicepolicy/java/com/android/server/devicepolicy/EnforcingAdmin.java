@@ -85,7 +85,7 @@ public final class EnforcingAdmin {
                 null /* authorities */);
     }
 
-    static EnforcingAdmin createEnterpriseEnforcingAdmin(
+    public static EnforcingAdmin createEnterpriseEnforcingAdmin(
             @NonNull ComponentName componentName, int userId) {
         Objects.requireNonNull(componentName);
 
@@ -226,6 +226,11 @@ public final class EnforcingAdmin {
 
     boolean isSupervisionAdmin() {
         return hasAuthority(getRoleAuthorityOf(RoleManager.ROLE_SYSTEM_SUPERVISION));
+    }
+
+    @NonNull
+    public AdminKey getAdminKey() {
+        return mAdminKey;
     }
 
     @NonNull

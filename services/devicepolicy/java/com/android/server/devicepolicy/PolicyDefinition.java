@@ -48,6 +48,7 @@ import com.android.server.devicepolicy.engine.PolicyPropagationRule;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Objects;
@@ -77,7 +78,7 @@ public final class PolicyDefinition<V> {
     // but saved and queried independent of each other.
     // Currently, support is  added for local only policies, if you need to add a non coexistable
     // global policy please add support.
-    static final int POLICY_FLAG_NON_COEXISTABLE_POLICY = 1 << 3;
+    public static final int POLICY_FLAG_NON_COEXISTABLE_POLICY = 1 << 3;
 
     // Add this flag to any policy that is a user restriction, the reason for this is that there
     // are some special APIs to handle user restriction policies and this is the way we can identify
@@ -775,14 +776,18 @@ public final class PolicyDefinition<V> {
     }
 
     private static List<PolicyPropagationRule> computePropagationRules(PolicyDefinition<?> policy) {
-        List<PolicyPropagationRule> result = new ArrayList<>();
+        if (policy.isNonCoexistablePolicy()) {
+            return Collections.emptyList();
+        }
 
-        // Note: the order is important in some cases, see getPropagationRules() above.
+        List<PolicyPropagationRule> result = new ArrayList<>();
 
         boolean affectsDeviceWideResource = policy.affectsDeviceWideResource();
         boolean affectsPerUserResource = !affectsDeviceWideResource;
         boolean canBeSetAtUserScope = !policy.isGlobalOnlyPolicy();
         boolean canBeSetAtDeviceScope = !policy.isLocalOnlyPolicy();
+
+        // Note: the order is important in some cases, see getPropagationRules() above.
 
         // SELF must come before is DEVICE_TO_USER: if an admin sets a policy on the whole device,
         // and also on a particular user, device one will be shadowed by the user.
