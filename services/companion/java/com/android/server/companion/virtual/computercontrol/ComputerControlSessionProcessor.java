@@ -68,6 +68,7 @@ import android.os.UserManager;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
@@ -410,6 +411,9 @@ public final class ComputerControlSessionProcessor {
                 authenticationPolicyManager.parseCrossDeviceAuthenticationRequest(
                         request.params().getRemoteDeviceAuthToken(),
                         request.ownerPackageName(),
+                        new CrossDeviceAuthenticationExtensions.Builder()
+                                .setRequiresComputerControl(true)
+                                .build(),
                         mHandler::post,
                         new OutcomeReceiver<>() {
                             @Override
