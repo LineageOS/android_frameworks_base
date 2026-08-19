@@ -2951,6 +2951,7 @@ public class TransitionTests extends WindowTestsBase {
         });
         final Task task = app.getTask();
         transition.collect(task);
+        assertNull(transition.mChanges.get(task).mSnapshot);
         final Rect bounds = new Rect(task.getBounds());
         Configuration c = new Configuration(task.getRequestedOverrideConfiguration());
         bounds.inset(10, 10);
@@ -4563,6 +4564,98 @@ public class TransitionTests extends WindowTestsBase {
         transition.collectReparentChange(task, newParent);
         assertFalse(transition.mChanges.containsKey(task));
         assertFalse(transition.mChanges.containsKey(task.getParent()));
+    }
+
+    /**
+     * Tests that when a Task was visible at transition start and experienced bounds changes
+     * while temporarily not visible-requested, restoring its visibility triggers
+     * {@link TransitionController#collectVisibleChange(WindowContainer)} and freezes the starting
+     * bounds.
+     */
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_COLLECT_CHANGE_FOR_PREVIOUSLY_VISIBLE_TASKS)
+    public void testCollectChangeForPreviouslyVisibleTasks_boundsChange() {
+        registerTestTransitionPlayer();
+        final ActivityRecord app = createActivityRecord(
+                mDisplayContent, WINDOWING_MODE_MULTI_WINDOW, ACTIVITY_TYPE_STANDARD);
+        final Task task = app.getTask();
+        task.setBounds(new Rect(0, 0, 1000, 1000));
+
+        final Transition transition = createTestTransition(TRANSIT_CHANGE,
+                task.mTransitionController);
+        task.mTransitionController.moveToCollecting(transition);
+        transition.collect(task);
+
+        // Bounds change while temporarily not visibleRequested.
+        task.setVisibleRequested(false);
+        task.setBounds(new Rect(0, 0, 1000, 2000));
+
+        // When made visible requested again, should trigger collectVisibleChange and freeze.
+        final Transition.IContainerFreezer freezer = mock(Transition.IContainerFreezer.class);
+        transition.setContainerFreezer(freezer);
+        task.setVisibleRequested(true);
+        verify(freezer).freeze(eq(task), eq(new Rect(0, 0, 1000, 1000)));
+    }
+
+    /**
+     * Tests that when a Task was visible at transition start and experienced a windowing mode
+     * change while temporarily not visible-requested, restoring its visibility triggers
+     * {@link TransitionController#collectVisibleChange(WindowContainer)} and freezes the starting
+     * bounds.
+     */
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_COLLECT_CHANGE_FOR_PREVIOUSLY_VISIBLE_TASKS)
+    public void testCollectChangeForPreviouslyVisibleTasks_windowingModeChange() {
+        registerTestTransitionPlayer();
+        final ActivityRecord app = createActivityRecord(
+                mDisplayContent, WINDOWING_MODE_MULTI_WINDOW, ACTIVITY_TYPE_STANDARD);
+        final Task task = app.getTask();
+        task.setBounds(new Rect(0, 0, 1000, 1000));
+
+        final Transition transition = createTestTransition(TRANSIT_CHANGE,
+                task.mTransitionController);
+        task.mTransitionController.moveToCollecting(transition);
+        transition.collect(task);
+
+        // Windowing mode change while temporarily not visibleRequested.
+        task.setVisibleRequested(false);
+        task.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
+
+        // When made visible requested again, should trigger collectVisibleChange and freeze.
+        final Transition.IContainerFreezer freezer = mock(Transition.IContainerFreezer.class);
+        transition.setContainerFreezer(freezer);
+        task.setVisibleRequested(true);
+        verify(freezer).freeze(eq(task), eq(new Rect(0, 0, 1000, 1000)));
+    }
+
+    /**
+     * Tests that when a Task was visible at transition start and neither bounds nor windowing
+     * mode changed while temporarily not visible-requested, restoring its visibility does NOT
+     * trigger a snapshot.
+     */
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_COLLECT_CHANGE_FOR_PREVIOUSLY_VISIBLE_TASKS)
+    public void testCollectChangeForPreviouslyVisibleTasks_noBoundsOrModeChange_noSnapshot() {
+        registerTestTransitionPlayer();
+        final ActivityRecord app = createActivityRecord(
+                mDisplayContent, WINDOWING_MODE_MULTI_WINDOW, ACTIVITY_TYPE_STANDARD);
+        final Task task = app.getTask();
+        task.setBounds(new Rect(0, 0, 1000, 1000));
+
+        final Transition transition = createTestTransition(TRANSIT_CHANGE,
+                task.mTransitionController);
+        task.mTransitionController.moveToCollecting(transition);
+        transition.collect(task);
+
+        // Visibility toggled without any bounds or windowing mode change.
+        task.setVisibleRequested(false);
+
+        final Transition.IContainerFreezer freezer = mock(Transition.IContainerFreezer.class);
+        transition.setContainerFreezer(freezer);
+        task.setVisibleRequested(true);
+
+        // Should NOT trigger freeze since bounds/mode did not change.
+        verify(freezer, never()).freeze(any(), any());
     }
 
     @Test
