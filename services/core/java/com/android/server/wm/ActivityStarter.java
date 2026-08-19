@@ -3185,9 +3185,11 @@ class ActivityStarter {
         } else {
             mInTask = null;
             // Launch ResolverActivity in the source task, so that it stays in the task bounds
-            // when in freeform workspace.
+            // when in a workspace that allows organized tasks to override bounds.
             if (mStartActivity.isResolverOrDelegateActivity()
-                    && mSourceRecord != null && mSourceRecord.inFreeformWindowingMode()) {
+                    && mSourceRecord != null
+                    && mSourceRecord.getTask() != null
+                    && mSourceRecord.getTask().canOrganizedChildTaskOverrideBounds()) {
                 mAddingToTask = true;
             }
         }

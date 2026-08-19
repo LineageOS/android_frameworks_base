@@ -2032,12 +2032,6 @@ class Task extends TaskFragment {
         return configuration.getWindowingMode() == WINDOWING_MODE_FREEFORM;
     }
 
-    /** Returns true if the nested task is allowed to have independent bounds from its parent. */
-    private static boolean allowIndependentBoundsFromParent(
-            @NonNull WindowConfiguration configuration) {
-        return configuration.getWindowingMode() == WINDOWING_MODE_FREEFORM;
-    }
-
     /**
      * Check whether this task can be launched on the specified display.
      *
@@ -2439,8 +2433,8 @@ class Task extends TaskFragment {
         }
 
         adjustForMinimalTaskDimensions(outOverrideBounds, previousBounds, newParentConfig);
-        if (windowingMode == WINDOWING_MODE_FREEFORM) {
-            computeFreeformBounds(outOverrideBounds, newParentConfig);
+        if (canOrganizedChildTaskOverrideBounds()) {
+            computeOverrideBounds(outOverrideBounds, newParentConfig);
             return;
         }
     }
@@ -2505,8 +2499,8 @@ class Task extends TaskFragment {
         }
     }
 
-    /** Computes bounds for {@link WindowConfiguration#WINDOWING_MODE_FREEFORM}. */
-    private void computeFreeformBounds(@NonNull Rect outBounds,
+    /** Computes override bounds for tasks allowed to have override bounds. */
+    private void computeOverrideBounds(@NonNull Rect outBounds,
             @NonNull Configuration newParentConfig) {
         // by policy, make sure the window remains within parent somewhere
         final float density =
@@ -2515,7 +2509,7 @@ class Task extends TaskFragment {
                 new Rect(newParentConfig.windowConfiguration.getBounds());
         final DisplayContent display = getDisplayContent();
         if (display != null) {
-            // If a freeform window moves below system bar, there is no way to move it again
+            // If a window moves below system bar, there is no way to move it again
             // by touch. Because its caption is covered by system bar. So we exclude them
             // from root task bounds. and then caption will be shown inside stable area.
             final Rect stableBounds = new Rect();
@@ -2698,7 +2692,7 @@ class Task extends TaskFragment {
         // Nested tasks should inherit when they're not allowed to have independent bounds, such as
         // in multi-window split-screen.
         shouldInheritBounds |= hasParentTask
-                && !(allowIndependentBoundsFromParent(getWindowConfiguration())
+                && !(canOrganizedChildTaskOverrideBounds()
                 && persistTaskBounds(getWindowConfiguration()));
         if (shouldInheritBounds) {
             setBounds(null);
@@ -3249,6 +3243,19 @@ class Task extends TaskFragment {
         final Task parentTask = getParent() != null ? getParent().asTask() : null;
         final Task rootTask = parentTask != null ? parentTask.getRootTask() : null;
         return rootTask != null && rootTask.getIsTaskMoveAllowed();
+    }
+
+    // TODO: Consolidate with #isOverrideBoundsAllowed.
+    /**
+     * Returns whether this organized child task is allowed to override its bounds.
+     */
+    boolean canOrganizedChildTaskOverrideBounds() {
+        if (!Flags.freeformDeprecationEnabled()) {
+            return inFreeformWindowingMode();
+        }
+        final Task parent = getParent() != null ? getParent().asTask() : null;
+        final Task organizerTask = parent != null ? parent.getCreatedByOrganizerTask() : null;
+        return organizerTask != null && isOverrideBoundsAllowed();
     }
 
     /**
