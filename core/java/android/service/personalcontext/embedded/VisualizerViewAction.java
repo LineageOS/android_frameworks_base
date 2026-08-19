@@ -184,6 +184,39 @@ public final class VisualizerViewAction implements Parcelable {
     }
 
     @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        VisualizerViewAction that = (VisualizerViewAction) o;
+        return mShouldCloseSessionOnTriggered == that.mShouldCloseSessionOnTriggered
+                && Objects.equals(getEgressInsight(), that.getEgressInsight())
+                && Objects.equals(getAttributionInsight(), that.getAttributionInsight())
+                && Objects.equals(getFeedbackRequest(), that.getFeedbackRequest());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(
+                getEgressInsight(),
+                getAttributionInsight(),
+                getFeedbackRequest(),
+                mShouldCloseSessionOnTriggered);
+    }
+
+    @Override
+    public String toString() {
+        return "VisualizerViewAction{"
+                + "mEgressInsight="
+                + mEgressInsight
+                + ", mAttributionInsight="
+                + mAttributionInsight
+                + ", mFeedbackRequest="
+                + mFeedbackRequest
+                + ", mShouldCloseSessionOnTriggered="
+                + mShouldCloseSessionOnTriggered
+                + '}';
+    }
+
+    @Override
     public int describeContents() {
         return 0;
     }

@@ -28,6 +28,7 @@ import android.service.personalcontext.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Objects;
 
 /**
  * Request details for user feedback. {@link FeedbackRequest} is provided to the understander's
@@ -104,6 +105,24 @@ public final class FeedbackRequest implements Parcelable {
      */
     public @FeedbackProperty int getProperties() {
         return mProperties;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        FeedbackRequest that = (FeedbackRequest) o;
+        return getProperties() == that.getProperties()
+                && Objects.equals(getSource(), that.getSource());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(getSource(), getProperties());
+    }
+
+    @Override
+    public String toString() {
+        return "FeedbackRequest{mSource=" + mSource + ", mProperties=" + mProperties + '}';
     }
 
     @Override
