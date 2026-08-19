@@ -543,6 +543,10 @@ final class AccessibilityController {
         return mFocusedWindow.get(mFocusedDisplay);
     }
 
+    @Nullable IBinder getFocusedWindowToken(int displayId) {
+        return mFocusedWindow.get(displayId);
+    }
+
     /**
      * This class encapsulates the functionality related to display magnification.
      */

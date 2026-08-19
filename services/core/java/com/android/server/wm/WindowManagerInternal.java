@@ -525,12 +525,29 @@ public abstract class WindowManagerInternal {
     public abstract IBinder getFocusedWindowToken();
 
     /**
+     * Gets the token of the window that has input focus on the specified display.
+     *
+     * @param displayId The display Id.
+     * @return The token.
+     */
+    public abstract IBinder getFocusedWindowToken(int displayId);
+
+    /**
      * Gets the token of the window that has input focus. It is from the focused
      * {@link WindowState}.
      *
      * @return The token.
      */
     public abstract IBinder getFocusedWindowTokenFromWindowStates();
+
+    /**
+     * Gets the token of the window that has input focus on the specified display. It is from the
+     * focused {@link WindowState} on that display.
+     *
+     * @param displayId The display Id.
+     * @return The token.
+     */
+    public abstract IBinder getFocusedWindowTokenFromWindowStates(int displayId);
 
     /**
      * Moves the given display to the top.

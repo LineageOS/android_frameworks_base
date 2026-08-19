@@ -41,6 +41,7 @@ import android.os.UserManager;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseBooleanArray;
+import android.view.Display;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.inputmethod.InputMethodInfo;
 
@@ -103,6 +104,16 @@ public class AccessibilitySecurityPolicy {
          * Returns the userId assigned to the specified display.
          */
         int getUserAssignedToDisplayLocked(int displayId);
+
+        /**
+         * Returns the list of system-wide valid logical displays.
+         * A "valid" display is one that is not a private untrusted virtual display
+         * (unless owned by SystemUI). Callers are responsible for filtering this
+         * list by user assignment if necessary.
+         *
+         * @return A list containing all system-wide valid logical displays.
+         */
+        List<Display> getValidDisplayList();
     }
 
     private final Context mContext;

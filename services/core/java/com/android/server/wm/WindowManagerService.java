@@ -8508,6 +8508,13 @@ public class WindowManagerService extends IWindowManager.Stub
             }
         }
 
+        @Override
+        public IBinder getFocusedWindowToken(int displayId) {
+            synchronized (mGlobalLock) {
+                return mAccessibilityController.getFocusedWindowToken(displayId);
+            }
+        }
+
         // TODO (b/229837707): Delete this method after changing the solution.
         @Override
         public IBinder getFocusedWindowTokenFromWindowStates() {
@@ -8515,6 +8522,20 @@ public class WindowManagerService extends IWindowManager.Stub
                 final WindowState windowState = getFocusedWindowLocked();
                 if (windowState != null) {
                     return windowState.mClient.asBinder();
+                }
+                return null;
+            }
+        }
+
+        @Override
+        public IBinder getFocusedWindowTokenFromWindowStates(int displayId) {
+            synchronized (mGlobalLock) {
+                final DisplayContent dc = mRoot.getDisplayContent(displayId);
+                if (dc != null) {
+                    final WindowState windowState = dc.mCurrentFocus;
+                    if (windowState != null) {
+                        return windowState.mClient.asBinder();
+                    }
                 }
                 return null;
             }
