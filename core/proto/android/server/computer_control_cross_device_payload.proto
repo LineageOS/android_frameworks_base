@@ -32,4 +32,6 @@ message ComputerControlCrossDevicePayloadProto {
         CLOSED = 2;
     }
     optional SessionState session_state = 3;
+    // The user ID in which the peripheral agent is running.
+    optional int32 user_id = 4;
 }
