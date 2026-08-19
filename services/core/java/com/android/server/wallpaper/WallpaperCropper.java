@@ -53,7 +53,6 @@ import libcore.io.IoUtils;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.util.Locale;
@@ -502,9 +501,7 @@ public class WallpaperCropper {
         TimingsTraceAndSlog t = new TimingsTraceAndSlog(TAG);
         t.traceBegin("WPMS.generateDefaultWallpaperCrop");
 
-        try (InputStream is = WallpaperManager.openRawDefaultWallpaper(context);
-             FileOutputStream fos = new FileOutputStream(dest);
-             BufferedOutputStream bos = new BufferedOutputStream(fos, 64 * 1024)) {
+        try (InputStream is = WallpaperManager.openRawDefaultWallpaper(context)) {
             if (is == null) {
                 Slog.e(TAG, "generateDefaultWallpaperCrop: Default wallpaper stream is null");
                 return;
@@ -515,6 +512,7 @@ public class WallpaperCropper {
             ImageDecoder.Source source = ImageDecoder.createSource(ByteBuffer.wrap(imageBytes));
 
             Bitmap cropped = ImageDecoder.decodeBitmap(source, (decoder, info, src) -> {
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int width = info.getSize().getWidth();
                 int height = info.getSize().getHeight();
 
@@ -537,13 +535,20 @@ public class WallpaperCropper {
             });
 
             if (cropped != null) {
-                cropped.compress(Bitmap.CompressFormat.JPEG, 90, bos);
-                bos.flush();
-                Slog.i(TAG, "generateDefaultWallpaperCrop: Success");
+                try (FileOutputStream fos = new FileOutputStream(dest);
+                        BufferedOutputStream bos = new BufferedOutputStream(fos, 64 * 1024)) {
+                    if (cropped.compress(Bitmap.CompressFormat.JPEG, 90, bos)) {
+                        bos.flush();
+                        Slog.i(TAG, "generateDefaultWallpaperCrop: Success");
+                    }
+                }
             }
-        } catch (IOException e) {
+        } catch (Throwable e) {
             Slog.e(TAG, "Failed to generate default wallpaper crop", e);
         } finally {
+            if (dest.exists() && dest.length() == 0) {
+                dest.delete();
+            }
             t.traceEnd();
         }
     }
