@@ -57,8 +57,12 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ಅನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲಾಗಿಲ್ಲ"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"ಏನೋ ತಪ್ಪಾಗಿದೆ"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"ಈ ಆ್ಯಪ್ ಸ್ಟೋರ್ ಅನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಬೇಕೇ?"</string>
+    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
+    <skip />
     <string name="registered_app_store_registered" msgid="8421438933011653044">"ಈ ಆ್ಯಪ್ ಸ್ಟೋರ್ ಅನ್ನು Android ನಲ್ಲಿ ನೋಂದಾಯಿಸಲಾಗಿದೆ"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ಈ ಸ್ಟೋರ್ ಅನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡುವುದರಿಂದ ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಆ್ಯಪ್‌ಗಳನ್ನು ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು ಮತ್ತು ನಿರ್ವಹಿಸಲು ಅನುಮತಿಸುತ್ತದೆ"</string>
+    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
+    <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ಯಾವುದೇ ಆ್ಯಪ್ ವಿಮರ್ಶೆಗಳು, ಡೌನ್‌ಲೋಡ್‌ಗಳು ಮತ್ತು ಅಪ್‌ಡೇಟ್‌ಗಳನ್ನು ಡೆವಲಪರ್, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> ನಿರ್ವಹಿಸುತ್ತಾರೆ"</string>
     <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
     <skip />

@@ -57,15 +57,16 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> មិនត្រូវ​បាន​ដំឡើងទេ"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"មានអ្វីមួយខុសប្រក្រតី"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"ដំឡើងហាងកម្មវិធីនេះឬ?"</string>
+    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
+    <skip />
     <string name="registered_app_store_registered" msgid="8421438933011653044">"ហាងកម្មវិធីនេះត្រូវបានចុះឈ្មោះជាមួយ Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ការដំឡើងហាងនេះនឹងអនុញ្ញាតឱ្យហាងនេះដំឡើង និងគ្រប់គ្រងកម្មវិធីនៅលើឧបករណ៍របស់អ្នក"</string>
+    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
+    <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ការវាយតម្លៃ ការទាញយក និងការដំឡើងកំណែកម្មវិធីត្រូវបានគ្រប់គ្រងដោយអ្នក​អភិវឌ្ឍន៍ <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ការវាយតម្លៃ ការទាញយក និងការដំឡើងកំណែកម្មវិធីត្រូវបានគ្រប់គ្រងដោយអ្នក​អភិវឌ្ឍន៍"</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"មើលលក្ខខណ្ឌ គោលការណ៍ និងជំនួយរបស់ហាង"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"ស្វែងយល់បន្ថែម"</annotation>"អំពីហាងកម្មវិធីដែលបានចុះឈ្មោះ"</string>
     <string name="title_store_installed" msgid="381818133713397157">"បានដំឡើងហាង"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"បានដំឡើងកំណែហាង"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ជាទូទៅ កម្មវិធីនេះទទួលបានកំណែថ្មីពី &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;។ តាមរយៈការដំឡើងកំណែដោយប្រើប្រភពផ្សេង អ្នកអាចទទួលបានកំណែថ្មីៗនាពេលអនាគតពីប្រភពណាក៏បាននៅលើថេប្លេតរបស់អ្នក។ មុខងារ​កម្មវិធីអាចមានការផ្លាស់ប្ដូរ។"</string>
