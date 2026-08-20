@@ -89,7 +89,10 @@ public class Store {
         mEnforcingAdmins.put(admin.getAdminKey(), admin);
     }
 
-    /** Records a policy value set by an admin at a specific scope. */
+    /**
+     * Records a policy value set by an admin at a specific scope, or removes the policy if {@code
+     * value} is null.
+     */
     public <V> void putAdminPolicy(
             @NonNull Scope scope,
             @NonNull PolicyKey policyKey,
@@ -98,43 +101,36 @@ public class Store {
         Objects.requireNonNull(scope);
         Objects.requireNonNull(policyKey);
         Objects.requireNonNull(admin);
-        var adminMap =
-                mAdminPolicies
-                        .computeIfAbsent(scope, k -> new HashMap<>())
-                        // LinkedHashMap to preserve order for LeastRecent resolution mechanism.
-                        .computeIfAbsent(policyKey, k -> new LinkedHashMap<>());
-        adminMap.remove(admin);
-        adminMap.put(admin, value);
+
+        if (value == null) {
+            removeAdminPolicy(scope, policyKey, admin);
+        } else {
+            var adminMap =
+                    mAdminPolicies
+                            .computeIfAbsent(scope, k -> new HashMap<>())
+                            // LinkedHashMap to preserve order for LeastRecent resolution mechanism.
+                            .computeIfAbsent(policyKey, k -> new LinkedHashMap<>());
+            // Admin is removed first to update its order.
+            adminMap.remove(admin);
+            adminMap.put(admin, value);
+        }
     }
 
-    /**
-     * Removes a policy value previously set by an admin at a specific scope. If the specified
-     * policy or admin value doesn't exist, this method does nothing.
-     */
-    public void removeAdminPolicy(
+    private <V> void removeAdminPolicy(
             @NonNull Scope scope, @NonNull PolicyKey policyKey, @NonNull AdminKey admin) {
-        Objects.requireNonNull(scope);
-        Objects.requireNonNull(policyKey);
-        Objects.requireNonNull(admin);
-
         var scopePolicies = mAdminPolicies.get(scope);
-        if (scopePolicies == null) {
-            return;
-        }
+        if (scopePolicies == null) return;
 
         var adminPolicies = scopePolicies.get(policyKey);
-        if (adminPolicies == null) {
-            return;
-        }
+        if (adminPolicies == null) return;
 
         adminPolicies.remove(admin);
 
         if (adminPolicies.isEmpty()) {
             scopePolicies.remove(policyKey);
-        }
-
-        if (scopePolicies.isEmpty()) {
-            mAdminPolicies.remove(scope);
+            if (scopePolicies.isEmpty()) {
+                mAdminPolicies.remove(scope);
+            }
         }
     }
 
@@ -260,11 +256,11 @@ public class Store {
         Objects.requireNonNull(policyKey);
         if (value == null) {
             var resourcePolicies = mResolvedValues.get(resource);
-            if (resourcePolicies != null) {
-                resourcePolicies.remove(policyKey);
-                if (resourcePolicies.isEmpty()) {
-                    mResolvedValues.remove(resource);
-                }
+            if (resourcePolicies == null) return;
+
+            resourcePolicies.remove(policyKey);
+            if (resourcePolicies.isEmpty()) {
+                mResolvedValues.remove(resource);
             }
         } else {
             mResolvedValues.computeIfAbsent(resource, k -> new HashMap<>()).put(policyKey, value);
