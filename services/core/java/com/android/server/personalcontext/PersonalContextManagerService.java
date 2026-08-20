@@ -81,7 +81,6 @@ import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.InsightConversionUtils;
 import android.service.personalcontext.insight.PromptInsight;
-import android.service.personalcontext.insight.PromptRequest;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.text.TextUtils;
@@ -2797,7 +2796,7 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         private void handleTriggerPromptDisambiguation(
-                @NonNull PromptInsight promptInsight,
+                @NonNull android.app.personalcontext.insight.PromptInsight promptInsight,
                 @Nullable Consumer<ContextInsight> onInsightSelected,
                 int userId) {
             Objects.requireNonNull(promptInsight, "promptInsight must not be null");
@@ -2817,12 +2816,17 @@ public class PersonalContextManagerService extends SystemService {
                         protected void onReceiveResult(int resultCode, Bundle resultData) {
                             ContextInsight chosenInsight = null;
                             if (resultData != null) {
-                                final ContextInsightWrapper wrapper =
+                                final android.app.personalcontext.insight
+                                                .ContextInsightWrapper wrapper =
                                         resultData.getParcelable(
-                                                PersonalContextManager.EXTRA_PROMPT_CHOSEN_INSIGHT,
-                                                ContextInsightWrapper.class);
+                                                android.app.personalcontext.PersonalContextManager
+                                                        .EXTRA_PROMPT_CHOSEN_INSIGHT,
+                                                android.app.personalcontext.insight
+                                                        .ContextInsightWrapper.class);
                                 if (wrapper != null) {
-                                    chosenInsight = wrapper.getContextInsight();
+                                    chosenInsight = (ContextInsight)
+                                            InsightConversionUtils.toService(
+                                                    wrapper.getContextInsight());
                                 }
                             }
                             if (onInsightSelected != null) {
@@ -2831,9 +2835,13 @@ public class PersonalContextManagerService extends SystemService {
                         }
                     };
 
-            final PromptRequest promptRequest = new PromptRequest(promptInsight, resultReceiver);
+            final android.app.personalcontext.insight.PromptRequest promptRequest =
+                    new android.app.personalcontext.insight.PromptRequest(
+                            promptInsight, resultReceiver);
             final Intent fillInIntent = new Intent();
-            fillInIntent.putExtra(PersonalContextManager.EXTRA_PROMPT_REQUEST, promptRequest);
+            fillInIntent.putExtra(
+                    android.app.personalcontext.PersonalContextManager.EXTRA_PROMPT_REQUEST,
+                    promptRequest);
 
             final ActivityOptions options = ActivityOptions.makeBasic()
                     .setPendingIntentBackgroundActivityStartMode(
@@ -2860,8 +2868,11 @@ public class PersonalContextManagerService extends SystemService {
                 @NonNull PromptInsight promptInsight,
                 @Nullable Consumer<ContextInsight> onInsightSelected,
                 int userId) {
+            final android.app.personalcontext.insight.PromptInsight appPromptInsight =
+                    (android.app.personalcontext.insight.PromptInsight)
+                            InsightConversionUtils.toApp(promptInsight);
             runOnExecutor(() -> handleTriggerPromptDisambiguation(
-                    promptInsight, onInsightSelected, userId));
+                    appPromptInsight, onInsightSelected, userId));
         }
     }
 }
