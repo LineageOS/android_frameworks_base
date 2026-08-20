@@ -77,7 +77,7 @@ public class BinderStatsConsumerServiceTest {
     private static final int STATS_METADATA_ATOM_ID = 1378;
     private static final long TEST_START_TIME = 100_000L;
     private static final long TEST_FLUSH_TIME = TEST_START_TIME + 60_001L;
-    private static final int SHARDING_FACTOR = Build.IS_DEBUGGABLE ? 10 : 1000;
+    private static final int SHARDING_FACTOR = Build.IS_DEBUGGABLE ? 20 : 2000;
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
