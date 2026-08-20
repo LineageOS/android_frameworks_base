@@ -427,16 +427,15 @@ public:
         mSourceIdToSink.emplace(sourceId, sinkPtr);
     }
 
-    void notifyOffloadConsumer(const RemoteEndpointId& id) {
+    void notifyOffloadConsumer(const RemoteEndpointId& id, bool waking) {
         EndpointId endpointId{.id = id.aidlId.endpointId, .hubId = id.aidlId.hubId};
-        auto status = mNotificationManager->notifyOffloadConsumer(endpointId,
-                                                                  /* waking= */ true);
+        auto status = mNotificationManager->notifyOffloadConsumer(endpointId, waking);
         if (!status.ok()) {
             ALOGE("notifyOffloadConsumer: status=%d", status.code());
         }
     }
 
-    void notifyOffloadProducer(const RemoteEndpointId& id) {
+    void notifyOffloadProducer(const RemoteEndpointId& id, bool waking) {
         EndpointId endpointId{.id = id.aidlId.endpointId, .hubId = id.aidlId.hubId};
         auto* sinkWrapper = getSinkWrapperFromSourceId(endpointId);
         if (sinkWrapper == nullptr) {
@@ -444,7 +443,7 @@ public:
             return;
         }
         auto status = mNotificationManager->notifyOffloadProducer(sinkWrapper->getDataFlowId(),
-                                                                  /* waking= */ true);
+                                                                  waking);
         if (!status.ok()) {
             ALOGE("notifyOffloadProducer: status=%d", status.code());
         }
