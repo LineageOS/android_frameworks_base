@@ -343,6 +343,13 @@ public class NotificationBackgroundView extends View implements Dumpable,
             mBlurDrawable.setVisible(mShouldBlurBehind, false);
             if (!mShouldBlurBehind) {
                 mBlurDrawable.setBounds(0, 0, 0, 0);
+            } else {
+                // TODO(b/549753760): Best thing we can do right now to fetch the blur drawable
+                // bounds to send to SF when it becomes visible. BackgroundBlurDrawble stops
+                // tracking its position when it's made invisible. We should change that logic in
+                // the future to continue tracking, while only dispatching when it's visible, but
+                // for now this is the best we can do.
+                invalidate();
             }
         }
     }
