@@ -166,6 +166,55 @@ public class BatteryStateTest {
     }
 
     @Test
+    public void testBatteryState_equalsAndHashCode() {
+        BatteryState state1 = new BatteryState.Builder()
+                .setBatteryLevel(80)
+                .setBatteryStatus(BatteryManager.BATTERY_STATUS_CHARGING)
+                .setPluggedIn(true)
+                .setPluggedType(BatteryManager.BATTERY_PLUGGED_USB)
+                .setBatteryDefenderActive(true)
+                .setIncompatibleCharging(false)
+                .setPowerSaveEnabled(false)
+                .setExtremePowerSaveEnabled(false)
+                .setStateUnknown(false)
+                .setShowBatteryPercentSettingEnabled(true)
+                .setBatteryTimeRemainingEstimateMillis(3600000L)
+                .build();
+
+        BatteryState state2 = new BatteryState.Builder()
+                .setBatteryLevel(80)
+                .setBatteryStatus(BatteryManager.BATTERY_STATUS_CHARGING)
+                .setPluggedIn(true)
+                .setPluggedType(BatteryManager.BATTERY_PLUGGED_USB)
+                .setBatteryDefenderActive(true)
+                .setIncompatibleCharging(false)
+                .setPowerSaveEnabled(false)
+                .setExtremePowerSaveEnabled(false)
+                .setStateUnknown(false)
+                .setShowBatteryPercentSettingEnabled(true)
+                .setBatteryTimeRemainingEstimateMillis(3600000L)
+                .build();
+
+        BatteryState differentState = new BatteryState.Builder()
+                .setBatteryLevel(79)
+                .setBatteryStatus(BatteryManager.BATTERY_STATUS_CHARGING)
+                .setPluggedIn(true)
+                .setPluggedType(BatteryManager.BATTERY_PLUGGED_USB)
+                .setBatteryDefenderActive(true)
+                .setIncompatibleCharging(false)
+                .setPowerSaveEnabled(false)
+                .setExtremePowerSaveEnabled(false)
+                .setStateUnknown(false)
+                .setShowBatteryPercentSettingEnabled(true)
+                .setBatteryTimeRemainingEstimateMillis(3600000L)
+                .build();
+
+        assertThat(state1).isEqualTo(state2);
+        assertThat(state1.hashCode()).isEqualTo(state2.hashCode());
+        assertThat(state1).isNotEqualTo(differentState);
+    }
+
+    @Test
     public void testBatteryStateParcelable() {
         BatteryState state = new BatteryState.Builder()
                 .setBatteryLevel(50)

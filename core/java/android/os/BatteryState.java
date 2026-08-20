@@ -191,6 +191,40 @@ public final class BatteryState implements Parcelable {
         return 0;
     }
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        BatteryState that = (BatteryState) o;
+        return mBatteryLevel == that.mBatteryLevel
+                && mBatteryStatus == that.mBatteryStatus
+                && mPluggedIn == that.mPluggedIn
+                && mPluggedType == that.mPluggedType
+                && mBatteryDefenderActive == that.mBatteryDefenderActive
+                && mIncompatibleCharging == that.mIncompatibleCharging
+                && mPowerSaveEnabled == that.mPowerSaveEnabled
+                && mExtremePowerSaveEnabled == that.mExtremePowerSaveEnabled
+                && mStateUnknown == that.mStateUnknown
+                && mShowBatteryPercentSettingEnabled == that.mShowBatteryPercentSettingEnabled
+                && mBatteryTimeRemainingEstimateMillis == that.mBatteryTimeRemainingEstimateMillis;
+    }
+
+    @Override
+    public int hashCode() {
+        int result = mBatteryLevel;
+        result = 31 * result + mBatteryStatus;
+        result = 31 * result + (mPluggedIn ? 1 : 0);
+        result = 31 * result + mPluggedType;
+        result = 31 * result + (mBatteryDefenderActive ? 1 : 0);
+        result = 31 * result + (mIncompatibleCharging ? 1 : 0);
+        result = 31 * result + (mPowerSaveEnabled ? 1 : 0);
+        result = 31 * result + (mExtremePowerSaveEnabled ? 1 : 0);
+        result = 31 * result + (mStateUnknown ? 1 : 0);
+        result = 31 * result + (mShowBatteryPercentSettingEnabled ? 1 : 0);
+        result = 31 * result + Long.hashCode(mBatteryTimeRemainingEstimateMillis);
+        return result;
+    }
+
     public static final @NonNull Parcelable.Creator<BatteryState> CREATOR =
             new Parcelable.Creator<BatteryState>() {
                 @Override

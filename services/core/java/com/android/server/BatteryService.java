@@ -87,6 +87,7 @@ import android.util.Slog;
 import android.util.TimeUtils;
 import android.util.proto.ProtoOutputStream;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.IBatteryStats;
 import com.android.internal.logging.MetricsLogger;
@@ -535,7 +536,8 @@ public final class BatteryService extends SystemService {
                     .setExecutor(new HandlerExecutor(mHandler))
                     .setInterfaceUnfrozenCallback((rcl, listener, cookie) -> {
                         notifyListenerWithLatestState(
-                                (IBatteryStateListener) listener, (Integer) cookie);
+                                (IBatteryStateListener) listener,
+                                (BatteryStateListenerInfo) cookie);
                     })
                     .build();
         } else {
@@ -2010,8 +2012,7 @@ public final class BatteryService extends SystemService {
         return builder.build();
     }
 
-    private void notifyListenerWithLatestState(
-            IBatteryStateListener listener, int propertiesFilter) {
+    private BatteryState getCurrentBatteryState(int propertiesFilter) {
         final PowerManager powerManager = mContext.getSystemService(PowerManager.class);
         final boolean powerSave = ((propertiesFilter & BatteryStateFlags.FLAG_POWER_SAVE) != 0)
                 ? (powerManager != null && powerManager.isPowerSaveMode())
@@ -2059,18 +2060,45 @@ public final class BatteryService extends SystemService {
             }
         }
 
-        BatteryState fullState = buildBatteryState(batteryLevel, batteryStatus, pluggedIn,
-                pluggedType, batteryDefenderActive, incompatibleCharging, stateUnknown,
+        return buildBatteryState(batteryLevel, batteryStatus, pluggedIn, pluggedType,
+                batteryDefenderActive, incompatibleCharging, stateUnknown,
                 powerSave, false, showPercent, timeRemaining);
-        try {
-            listener.onStateChanged(propertiesFilter,
-                    filterBatteryState(propertiesFilter, fullState));
-        } catch (RemoteException e) {
-            Slog.e(TAG, "Failed to notify listener onStateChanged: " + listener, e);
-            // We do not rethrow the RemoteException because the listener process
-            // may have died. RemoteCallbackList will automatically handle unlinking
-            // and removing dead listeners.
+    }
+
+    private void dispatchStateToListener(
+            @NonNull IBatteryStateListener listener,
+            @NonNull BatteryStateListenerInfo info,
+            int propertiesChangedFilter,
+            @NonNull BatteryState fullState) {
+        synchronized (info) {
+            BatteryState filteredState = filterBatteryState(info.mPropertiesFilter, fullState);
+            if (filteredState.equals(info.mLastDeliveredState)) {
+                return;
+            }
+            try {
+                if (propertiesChangedFilter != 0) {
+                    BatteryState stateToDeliver =
+                            (propertiesChangedFilter == info.mPropertiesFilter)
+                                    ? filteredState
+                                    : filterBatteryState(propertiesChangedFilter, fullState);
+                    listener.onStateChanged(propertiesChangedFilter, stateToDeliver);
+                } else {
+                    listener.onStateChanged(info.mPropertiesFilter, filteredState);
+                }
+                info.mLastDeliveredState = filteredState;
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to notify listener onStateChanged: " + listener, e);
+                // We do not rethrow the RemoteException because the listener process
+                // may have died. RemoteCallbackList will automatically handle unlinking
+                // and removing dead listeners.
+            }
         }
+    }
+
+    private void notifyListenerWithLatestState(
+            @NonNull IBatteryStateListener listener, @NonNull BatteryStateListenerInfo info) {
+        BatteryState fullState = getCurrentBatteryState(info.mPropertiesFilter);
+        dispatchStateToListener(listener, info, 0, fullState);
     }
 
     private BatteryState buildBatteryState(
@@ -2123,12 +2151,13 @@ public final class BatteryService extends SystemService {
             return;
         }
 
-        final int[] combinedFilterHolder = new int[1];
+        final int[] combinedPropertiesFilterHolder = new int[1];
         mBatteryStateListeners.broadcastForEachCookie(cookie -> {
-            combinedFilterHolder[0] |= (Integer) cookie;
+            combinedPropertiesFilterHolder[0] |=
+                    ((BatteryStateListenerInfo) cookie).mPropertiesFilter;
         });
 
-        int combinedFilter = combinedFilterHolder[0];
+        int combinedFilter = combinedPropertiesFilterHolder[0];
         if (combinedFilter == 0) {
             return;
         }
@@ -2250,19 +2279,12 @@ public final class BatteryService extends SystemService {
                     false, showPercent, timeRemaining);
 
             mBatteryStateListeners.broadcast((listener, cookie) -> {
-                int filter = (Integer) cookie;
-                int matchedFlags = flags & filter;
-                if (matchedFlags != 0) {
-                    try {
-                        listener.onStateChanged(matchedFlags,
-                                filterBatteryState(matchedFlags, fullState));
-                    } catch (RemoteException e) {
-                        Slog.e(TAG, "Failed to notify listener onStateChanged: "
-                                + listener, e);
-                        // We do not rethrow the RemoteException because the listener
-                        // process may have died. RemoteCallbackList will automatically
-                        // handle unlinking and removing dead listeners.
-                    }
+                BatteryStateListenerInfo info = (BatteryStateListenerInfo) cookie;
+                int propertiesChangedFilter = flags & info.mPropertiesFilter;
+                if (propertiesChangedFilter != 0) {
+                    dispatchStateToListener(
+                            (IBatteryStateListener) listener, info, propertiesChangedFilter,
+                            fullState);
                 }
             });
         }
@@ -2402,13 +2424,14 @@ public final class BatteryService extends SystemService {
             mContext.enforceCallingPermission(
                     android.Manifest.permission.BATTERY_STATS, null);
             Objects.requireNonNull(listener, "listener cannot be null");
-            final boolean registered = mBatteryStateListeners.register(listener, propertiesFilter);
+            final BatteryStateListenerInfo info = new BatteryStateListenerInfo(propertiesFilter);
+            final boolean registered = mBatteryStateListeners.register(listener, info);
             if (registered) {
                 // Synchronize on mLock to ensure that the initial state notification is enqueued
                 // before any subsequent battery state updates (which also post messages to the
                 // handler under mLock).
                 synchronized (mLock) {
-                    mHandler.post(() -> notifyListenerWithLatestState(listener, propertiesFilter));
+                    mHandler.post(() -> notifyListenerWithLatestState(listener, info));
                 }
             }
             return registered;
@@ -2521,6 +2544,16 @@ public final class BatteryService extends SystemService {
         @Override
         public void suspendBatteryInput() {
             BatteryService.this.suspendBatteryInput();
+        }
+    }
+
+    private static class BatteryStateListenerInfo {
+        final int mPropertiesFilter;
+        @GuardedBy("this")
+        BatteryState mLastDeliveredState;
+
+        BatteryStateListenerInfo(int propertiesFilter) {
+            mPropertiesFilter = propertiesFilter;
         }
     }
 }
