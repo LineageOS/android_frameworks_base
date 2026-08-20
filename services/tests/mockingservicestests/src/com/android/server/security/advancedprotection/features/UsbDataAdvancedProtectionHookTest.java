@@ -27,8 +27,10 @@ import static android.hardware.usb.UsbPortStatus.POWER_BRICK_STATUS_CONNECTED;
 import static android.hardware.usb.UsbPortStatus.POWER_BRICK_STATUS_DISCONNECTED;
 import static android.hardware.usb.UsbPortStatus.POWER_BRICK_STATUS_UNKNOWN;
 import static android.hardware.usb.UsbPortStatus.POWER_ROLE_SINK;
+
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -40,7 +42,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -67,17 +68,15 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.UserInfo;
-import android.hardware.usb.IUsbManager;
 import android.hardware.usb.IUsbManagerInternal;
 import android.hardware.usb.UsbAccessory;
 import android.hardware.usb.UsbManager;
 import android.hardware.usb.UsbPort;
 import android.hardware.usb.UsbPortStatus;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.PowerManager;
 import android.os.RemoteException;
-import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
@@ -85,16 +84,18 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.security.Flags;
-import android.security.advancedprotection.AdvancedProtectionProtoEnums;
 import android.security.advancedprotection.AdvancedProtectionManager;
+import android.security.advancedprotection.AdvancedProtectionProtoEnums;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+
 import com.android.internal.R;
-import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.messages.nano.SystemMessageProto.SystemMessage;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableSystemProperties;
 import com.android.server.security.advancedprotection.AdvancedProtectionService;
-import java.util.List;
-import java.util.concurrent.Executor;
+
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -104,18 +105,13 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.mockito.Spy;
 
-import java.lang.Thread;
-
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-
-import java.util.Map;
 import java.util.HashSet;
-
-import android.os.PowerManager;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Unit tests for {@link UsbDataAdvancedProtectionHook}.
@@ -135,15 +131,15 @@ public class UsbDataAdvancedProtectionHookTest {
     private static final int PD_NON_COMPLIANT_ROLE_COMBINATIONS = 0;
 
     @Rule
-    public final ExtendedMockitoRule mExtendedMockitoRule =
+    public final ExtendedMockitoRule extendedMockitoRule =
             new ExtendedMockitoRule.Builder(this)
                     .mockStatic(PendingIntent.class)
                     .mockStatic(ActivityManager.class)
-                    .mockStatic(SystemProperties.class)
                     .mockStatic(Settings.Secure.class)
                     .mockStatic(FrameworkStatsLog.class)
                     .mockStatic(Thread.class)
                     .mockStatic(Intent.class)
+                    .addStaticMockFixtures(TestableSystemProperties::new)
                     .build();
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -206,42 +202,22 @@ public class UsbDataAdvancedProtectionHookTest {
                         true, // canSetUsbDataSignal
                         afterFirstUnlock); // afterFirstUnlock
         when(mUsbManager.getUsbHalVersion()).thenReturn(UsbManager.USB_HAL_V2_0);
-        doReturn(replugRequired)
-                .when(
-                        () ->
-                                SystemProperties.getBoolean(
-                                        eq(
-                                                "ro.usb.data_protection.disable_when_locked.replug_required_upon_enable"),
-                                        anyBoolean()));
-        doReturn(dataForHighPower)
-                .when(
-                        () ->
-                                SystemProperties.getBoolean(
-                                        eq(
-                                                "ro.usb.data_protection.disable_when_locked.data_required_for_high_power_charge"),
-                                        anyBoolean()));
-        doReturn(true)
-                .when(
-                        () ->
-                                SystemProperties.getBoolean(
-                                        eq("ro.usb.data_protection.disable_when_locked.supported"),
-                                        anyBoolean()));
-        doReturn(TEST_TIMEOUT_MS)
-                .when(
-                        () ->
-                                SystemProperties.getLong(
-                                        eq(
-                                                "ro.usb.data_protection.disable_when_locked.power_brick_connection_check_timeout"),
-                                        anyLong()));
-        doReturn(TEST_TIMEOUT_MS)
-                .when(
-                        () ->
-                                SystemProperties.getLong(
-                                        eq(
-                                                "ro.usb.data_protection.disable_when_locked.pd_compliance_check_timeout"),
-                                        anyLong()));
-        doReturn(TEST_TIMEOUT_MS).when(() -> SystemProperties.getLong(anyString(), anyLong()));
-        doReturn(true).when(() -> SystemProperties.getBoolean(eq("sys.boot_completed"), eq(false)));
+        TestableSystemProperties.set(
+                "ro.usb.data_protection.disable_when_locked.replug_required_upon_enable",
+                String.valueOf(replugRequired));
+        TestableSystemProperties.set(
+                "ro.usb.data_protection.disable_when_locked.data_required_for_high_power_charge",
+                String.valueOf(dataForHighPower));
+        TestableSystemProperties.set(
+                "ro.usb.data_protection.disable_when_locked.supported",
+                "true");
+        TestableSystemProperties.set(
+                "ro.usb.data_protection.disable_when_locked.power_brick_connection_check_timeout",
+                String.valueOf(TEST_TIMEOUT_MS));
+        TestableSystemProperties.set(
+                "ro.usb.data_protection.disable_when_locked.pd_compliance_check_timeout",
+                String.valueOf(TEST_TIMEOUT_MS));
+        TestableSystemProperties.set("sys.boot_completed", "true");
         // Used for notification builder
         doReturn(1)
                 .when(
@@ -855,20 +831,6 @@ public class UsbDataAdvancedProtectionHookTest {
     })
     public void usbPortChanged_pendingChecks_postsDelayedNotification() throws RemoteException {
         setupAndEnableFeature(false, false, true);
-        doReturn(TEST_TIMEOUT_MS)
-                .when(
-                        () ->
-                                SystemProperties.getLong(
-                                        eq(
-                                                "ro.usb.data_protection.disable_when_locked.power_brick_connection_check_timeout"),
-                                        anyLong()));
-        doReturn(TEST_TIMEOUT_MS)
-                .when(
-                        () ->
-                                SystemProperties.getLong(
-                                        eq(
-                                                "ro.usb.data_protection.disable_when_locked.pd_compliance_check_timeout"),
-                                        anyLong()));
 
         mUsbDataHook.onAdvancedProtectionChanged(true);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
