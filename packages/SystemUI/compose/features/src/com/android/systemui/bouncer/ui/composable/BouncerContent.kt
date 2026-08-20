@@ -18,7 +18,6 @@ package com.android.systemui.bouncer.ui.composable
 
 import android.app.AlertDialog
 import android.content.DialogInterface
-import android.security.Flags.secureLockDeviceFlexiglass
 import androidx.activity.compose.BackHandler
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.Crossfade
@@ -278,7 +277,9 @@ private fun ContentScope.StandardLayout(
                         }
                 )
 
-                OutputArea(viewModel = viewModel, modifier = Modifier)
+                if (!viewModel.shouldShowSecureLockDeviceBiometricAuth) {
+                    OutputArea(viewModel = viewModel, modifier = Modifier)
+                }
             }
         },
         belowFold = {
@@ -315,7 +316,9 @@ private fun ContentScope.StandardLayout(
         // This makes the aboveFold area participate in the flexible vertical space
         // distribution, ensuring the DynamicSpacer within it can shrink when vertical
         // space is constrained (e.g., by the IME).
-        useWeightedAboveFold = viewModel.authMethodViewModel is PasswordBouncerViewModel,
+        useWeightedAboveFold =
+            viewModel.authMethodViewModel is PasswordBouncerViewModel &&
+                !viewModel.shouldShowSecureLockDeviceBiometricAuth,
     )
 }
 
@@ -369,10 +372,12 @@ private fun ContentScope.SplitLayout(
                     )
                 }
                 is PasswordBouncerViewModel -> {
-                    ActionArea(
-                        viewModel = viewModel,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
+                    if (!viewModel.shouldShowSecureLockDeviceBiometricAuth) {
+                        ActionArea(
+                            viewModel = viewModel,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
                 }
                 else -> Unit
             }
@@ -538,13 +543,16 @@ private fun ContentScope.BesideUserSwitcherLayout(
                     verticalArrangement = Arrangement.Center,
                     modifier =
                         Modifier.fillMaxWidth().thenIf(
-                            viewModel.authMethodViewModel is PasswordBouncerViewModel
+                            viewModel.authMethodViewModel is PasswordBouncerViewModel &&
+                                !viewModel.shouldShowSecureLockDeviceBiometricAuth
                         ) {
                             Modifier.fillMaxHeight()
                         },
                 ) {
                     StatusMessage(viewModel = viewModel.message)
-                    OutputArea(viewModel = viewModel, modifier = Modifier.padding(top = 24.dp))
+                    if (!viewModel.shouldShowSecureLockDeviceBiometricAuth) {
+                        OutputArea(viewModel = viewModel, modifier = Modifier.padding(top = 24.dp))
+                    }
                 }
             },
             belowFold = {
@@ -602,38 +610,18 @@ private fun ContentScope.BelowUserSwitcherLayout(
 
         Spacer(Modifier.weight(1f))
 
-        OutputArea(viewModel = viewModel, modifier = Modifier.padding(top = 24.dp))
-
-        Spacer(Modifier.weight(1f))
-
-        if (secureLockDeviceFlexiglass()) {
+        if (viewModel.shouldShowSecureLockDeviceBiometricAuth) {
             Box(modifier = Modifier.fillMaxWidth().weight(10f)) {
-                if (viewModel.shouldShowSecureLockDeviceBiometricAuth) {
-                    SecureLockDeviceContent(
-                        viewModelFactory = viewModel.secureLockDeviceViewModelFactory,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        InputArea(
-                            viewModel = viewModel,
-                            pinButtonRowVerticalSpacing = 12.dp,
-                            centerPatternDotsVertically = true,
-                            modifier = Modifier.padding(top = 24.dp),
-                        )
-
-                        Spacer(Modifier.weight(1f))
-
-                        ActionArea(viewModel = viewModel, modifier = Modifier.padding(top = 48.dp))
-
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
+                SecureLockDeviceContent(
+                    viewModelFactory = viewModel.secureLockDeviceViewModelFactory,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         } else {
+            OutputArea(viewModel = viewModel, modifier = Modifier.padding(top = 24.dp))
+
+            Spacer(Modifier.weight(1f))
+
             InputArea(
                 viewModel = viewModel,
                 pinButtonRowVerticalSpacing = 12.dp,
