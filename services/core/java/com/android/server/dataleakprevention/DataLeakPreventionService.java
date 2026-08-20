@@ -370,10 +370,11 @@ public final class DataLeakPreventionService {
             if (DEBUG) {
                 Slog.d(
                         TAG,
-                        "checkScreenCaptureAction: sourceUids="
-                                + sourceUids
-                                + ", targetUid="
-                                + targetUid);
+                        "checkScreenCaptureAction: sourcePackages="
+                                + PackageUtils.getPackagesForUids(mPackageManager, sourceUids)
+                                + ", targetPackages="
+                                + PackageUtils.getPackagesForUids(
+                                        mPackageManager, List.of(targetUid)));
             }
             if (sourceUids == null || sourceUids.isEmpty()) {
                 return new DataLeakPreventionVerdictAllow();
@@ -445,10 +446,11 @@ public final class DataLeakPreventionService {
             if (DEBUG) {
                 Slog.d(
                         TAG,
-                        "checkScreenRecordingAction: sourceUids="
-                                + sourceUids
-                                + ", targetUid="
-                                + targetUid
+                        "checkScreenRecordingAction: sourcePackages="
+                                + PackageUtils.getPackagesForUids(mPackageManager, sourceUids)
+                                + ", targetPackages="
+                                + PackageUtils.getPackagesForUids(
+                                        mPackageManager, List.of(targetUid))
                                 + ", sessionState="
                                 + sessionState);
             }
