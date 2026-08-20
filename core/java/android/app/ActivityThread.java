@@ -8142,7 +8142,7 @@ public final class ActivityThread extends ClientTransactionHandler
             // of pointing at device-encrypted storage.
             File cacheDir;
             if (Flags.improveMessageOnInvalidContextStorageAccess()) {
-                cacheDir = context.getCacheDirNoCheck();
+                cacheDir = context.getCacheDir(/* logIssues= */ false);
             } else {
                 cacheDir = context.getCacheDir();
             }
@@ -8165,8 +8165,8 @@ public final class ActivityThread extends ClientTransactionHandler
             final Context deviceContext = context.createDeviceProtectedStorageContext();
             final File codeCacheDir, deviceCacheDir;
             if (Flags.improveMessageOnInvalidContextStorageAccess()) {
-                codeCacheDir = deviceContext.getCodeCacheDirNoCheck();
-                deviceCacheDir = deviceContext.getCacheDirNoCheck();
+                codeCacheDir = deviceContext.getCodeCacheDir(/* logIssues= */ false);
+                deviceCacheDir = deviceContext.getCacheDir(/* logIssues= */ false);
             } else {
                 codeCacheDir = deviceContext.getCodeCacheDir();
                 deviceCacheDir = deviceContext.getCacheDir();

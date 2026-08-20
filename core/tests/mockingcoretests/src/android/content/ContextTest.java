@@ -47,39 +47,40 @@ public final class ContextTest {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCacheDirNoCheck() {
+    public void testGetCacheDir_logIssuesFalse() {
         mockGetDataDir("/dev/null");
 
-        assertWithMessage("getCacheDirNoCheck()")
-                .that(mSpyContext.getCacheDirNoCheck().getAbsolutePath())
+        assertWithMessage("getCacheDir(false)")
+                .that(mSpyContext.getCacheDir(/* logIssues= */ false).getAbsolutePath())
                 .isEqualTo("/dev/null/cache");
     }
 
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCacheDirNoCheck_flagDisabled() {
+    public void testGetCacheDir_logIssuesFalse_flagDisabled() {
         mockGetDataDir("/dev/null");
 
-        assertThrows(UnsupportedOperationException.class, () -> mSpyContext.getCacheDirNoCheck());
+        assertThrows(UnsupportedOperationException.class,
+                () -> mSpyContext.getCacheDir(/* logIssues= */ false));
     }
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCodeCacheDirNoCheck() {
+    public void testGetCodeCacheDir_logIssuesFalse() {
         mockGetDataDir("/dev/null");
 
-        assertWithMessage("getCodeCacheDirNoCheck()")
-                .that(mSpyContext.getCodeCacheDirNoCheck().getAbsolutePath())
+        assertWithMessage("getCodeCacheDir(false)")
+                .that(mSpyContext.getCodeCacheDir(/* logIssues= */ false).getAbsolutePath())
                 .isEqualTo("/dev/null/code_cache");
     }
 
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCodeCacheDirNoCheck_flagDisabled() {
+    public void testGetCodeCacheDir_logIssuesFalse_flagDisabled() {
         mockGetDataDir("/dev/null");
 
         assertThrows(UnsupportedOperationException.class,
-                () -> mSpyContext.getCodeCacheDirNoCheck());
+                () -> mSpyContext.getCodeCacheDir(/* logIssues= */ false));
     }
 
     private void mockGetDataDir(String path) {
