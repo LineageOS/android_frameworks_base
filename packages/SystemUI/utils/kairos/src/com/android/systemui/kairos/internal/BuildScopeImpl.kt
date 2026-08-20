@@ -282,7 +282,7 @@ internal class BuildScopeImpl(
                 .init
                 .connect(initScope = stateScope.evalScope)
                 .activate(evalScope = stateScope.evalScope, outputNode)
-                ?.let { (conn, needsEval, postWork) ->
+                ?.let { (conn, evalStatus, postWork) ->
                     outputNode.upstream = conn
                     postWork?.invoke()
                     // We're only ever comparing with `null`, which outputNode will never be, so
@@ -291,7 +291,7 @@ internal class BuildScopeImpl(
                     if (!subRef.compareAndSet(null, Maybe.present(outputNode))) {
                         // Handle's already been disposed, schedule deactivation
                         scheduleDeactivation(outputNode)
-                    } else if (needsEval) {
+                    } else if (evalStatus == EvalStatus.HasResult) {
                         outputNode.schedule(0, evalScope = stateScope.evalScope)
                     }
                 } ?: run { childScope.cancel() }
@@ -406,10 +406,10 @@ internal class BuildScopeImpl(
             newChildBuildScope.deathSignal.init
                 .connect(stateScope.evalScope)
                 .activate(stateScope.evalScope, outputNode)
-                ?.let { (conn, needsEval, postWork) ->
+                ?.let { (conn, evalStatus, postWork) ->
                     outputNode.upstream = conn
                     postWork?.invoke()
-                    if (needsEval) {
+                    if (evalStatus == EvalStatus.HasResult) {
                         outputNode.schedule(0, evalScope = stateScope.evalScope)
                     }
                 }

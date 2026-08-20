@@ -130,14 +130,26 @@ internal class MuxPromptNode<W, K, V, R>(
 
             // add new
             val newBranch = BranchNode(k)
-            newUpstream.activate(evalScope, newBranch)?.let { (conn, needsEval, postWork) ->
+            newUpstream.activate(evalScope, newBranch)?.let { (conn, evalStatus, postWork) ->
                 newBranch.upstream = conn
                 postWork?.invoke()
                 switchedIn[k] = newBranch
-                if (needsEval) {
-                    upstreamData[k] = newBranch.upstream.directUpstream
-                } else {
-                    needsReschedule = true
+                when (evalStatus) {
+                    EvalStatus.HasResult -> {
+                        upstreamData[k] = newBranch.upstream.directUpstream
+                    }
+                    EvalStatus.Pending -> {
+                        needsReschedule = true
+                    }
+                    EvalStatus.None -> {
+                        if (
+                            conn.depthTracker.snapshotIsDirect &&
+                                conn.depthTracker.snapshotDirectDepth >=
+                                    depthTracker.snapshotDirectDepth
+                        ) {
+                            needsReschedule = true
+                        }
+                    }
                 }
                 val branchDepthTracker = newBranch.upstream.depthTracker
                 if (branchDepthTracker.snapshotIsDirect) {
@@ -343,56 +355,60 @@ private class MuxPromptActivator<W, K, V, R>(
     override fun activate(
         evalScope: EvalScope,
         lifecycle: MuxLifecycle<W, K, V, R>,
-    ): Pair<MuxNode<W, K, V, R>, (() -> Boolean)?>? {
+    ): Triple<MuxNode<W, K, V, R>, EvalStatus, (() -> Boolean)?>? {
         // Initialize mux node and switched-in connections.
         val movingNode = MuxPromptNode(nameData, lifecycle, this, combiner)
+        var hasUpstreamPending = false
         val postWork: (() -> Boolean)? = movingNode.run {
-            initializeUpstream(evalScope, getStorage, storeFactory).let { postWork ->
-                // Setup patches connection
-                val patchNode = PatchNode()
-                val moreWork =
-                    getPatches(evalScope)
-                        .activate(evalScope = evalScope, downstream = patchNode)
-                        ?.let { (conn, needsEval, postWork) ->
-                            patchNode.upstream = conn
-                            patches = patchNode
-                            if (needsEval) {
-                                patchData = conn.getPushEvent(0, evalScope)
-                            }
-                            postWork
+            val (pending, work) = initializeUpstream(evalScope, getStorage, storeFactory)
+            hasUpstreamPending = pending
+            // Setup patches connection
+            val patchNode = PatchNode()
+            val moreWork =
+                getPatches(evalScope)
+                    .activate(evalScope = evalScope, downstream = patchNode)
+                    ?.let { (conn, patchesEvalStatus, postWork) ->
+                        if (patchesEvalStatus == EvalStatus.Pending) {
+                            hasUpstreamPending = true
                         }
-                // Update depth based on all initial switched-in nodes.
-                initializeDepth()
-                // Update depth based on patches node.
-                patches?.upstream?.let { conn ->
-                    if (conn.depthTracker.snapshotIsDirect) {
-                        depthTracker.addDirectUpstream(
-                            oldDepth = -1,
-                            newDepth = conn.depthTracker.snapshotDirectDepth,
-                        )
-                    } else {
-                        depthTracker.addIndirectUpstream(
-                            oldDepth = -1,
-                            newDepth = conn.depthTracker.snapshotIndirectDepth,
-                        )
-                        depthTracker.updateIndirectRoots(
-                            additions = conn.depthTracker.snapshotIndirectRoots,
-                            butNot = null,
-                        )
+                        patchNode.upstream = conn
+                        patches = patchNode
+                        if (patchesEvalStatus == EvalStatus.HasResult) {
+                            patchData = conn.getPushEvent(0, evalScope)
+                        }
+                        postWork
                     }
-                }
-                // Reset all depth adjustments, since no downstream has been notified
-                depthTracker.reset(null)
-
-                if (postWork != null || moreWork != null) {
-                    {
-                        postWork?.invoke()
-                        moreWork?.invoke()
-                        true
-                    }
+            // Update depth based on all initial switched-in nodes.
+            initializeDepth()
+            // Update depth based on patches node.
+            patches?.upstream?.let { conn ->
+                if (conn.depthTracker.snapshotIsDirect) {
+                    depthTracker.addDirectUpstream(
+                        oldDepth = -1,
+                        newDepth = conn.depthTracker.snapshotDirectDepth,
+                    )
                 } else {
-                    null
+                    depthTracker.addIndirectUpstream(
+                        oldDepth = -1,
+                        newDepth = conn.depthTracker.snapshotIndirectDepth,
+                    )
+                    depthTracker.updateIndirectRoots(
+                        additions = conn.depthTracker.snapshotIndirectRoots,
+                        butNot = null,
+                    )
                 }
+            }
+            // Reset all depth adjustments, since no downstream has been notified
+            depthTracker.reset(null)
+
+            if (work != null || moreWork != null) {
+                {
+                    work?.invoke()
+                    moreWork?.invoke()
+                    true
+                }
+            } else {
+                null
             }
         }
 
@@ -402,10 +418,17 @@ private class MuxPromptActivator<W, K, V, R>(
             movingNode.schedule(evalScope)
         }
 
+        val evalStatus =
+            when {
+                movingNode.hasCurrentValue(evalScope) -> EvalStatus.HasResult
+                movingNode.markedForEvaluation || hasUpstreamPending -> EvalStatus.Pending
+                else -> EvalStatus.None
+            }
+
         return if (movingNode.patches == null && movingNode.switchedIn.isEmpty()) {
             null
         } else {
-            movingNode to postWork
+            Triple(movingNode, evalStatus, postWork)
         }
     }
 

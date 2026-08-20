@@ -225,10 +225,10 @@ internal inline fun <A> activatedStateSource(
     evalScope.scheduleOutput(
         OneShot(nameData + "activateState") {
             calm.activate(evalScope = this, downstream = store)?.let {
-                (connection, needsEval, postWork) ->
+                (connection, evalStatus, postWork) ->
                 store.upstreamConnection = connection
                 postWork?.invoke()
-                if (needsEval) {
+                if (evalStatus == EvalStatus.HasResult) {
                     store.schedule(0, this)
                 }
             }

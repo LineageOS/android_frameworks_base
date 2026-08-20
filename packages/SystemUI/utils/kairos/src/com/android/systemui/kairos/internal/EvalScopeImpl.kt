@@ -76,7 +76,7 @@ private val alwaysImpl = run {
     val result =
         ActivationResult(
             connection = NodeConnection(AlwaysNode, AlwaysNode),
-            needsEval = true,
+            evalStatus = EvalStatus.HasResult,
             followUpWork = null,
         )
     EventsImplCheap { result }
