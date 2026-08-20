@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Nullable;
 import android.app.admin.SecurityLog;
 import android.content.Context;
 import android.content.pm.ApkChecksum;
@@ -29,9 +30,7 @@ import android.os.RemoteException;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Slog;
-
 import com.android.internal.os.BackgroundThread;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -56,7 +55,7 @@ public final class ProcessLoggingHandler extends Handler {
         super(BackgroundThread.getHandler().getLooper());
     }
 
-    void logAppProcessStart(Context context, PackageManagerInternal pmi, String apkFile,
+    void logAppProcessStart(Context context, PackageManagerInternal pmi, @Nullable String apkFile,
             String packageName, String processName, int uid, String seinfo, int pid) {
         Bundle data = new Bundle();
         data.putLong("startTimestamp", System.currentTimeMillis());
@@ -133,7 +132,7 @@ public final class ProcessLoggingHandler extends Handler {
         this.post(() -> processChecksum(loggingInfo, null));
     }
 
-    void processChecksum(final LoggingInfo loggingInfo, final byte[] hash) {
+    void processChecksum(final LoggingInfo loggingInfo, @Nullable final byte[] hash) {
         final String apkHash;
         if (hash != null) {
             StringBuilder sb = new StringBuilder();

@@ -437,8 +437,8 @@ final class DeletePackageHelper {
      */
     @Nullable
     public static DeletePackageAction mayDeletePackageLocked(@NonNull PackageRemovedInfo outInfo,
-            PackageSetting ps, @Nullable PackageSetting disabledPs,
-            int flags, UserHandle user, int callingUid) {
+            @Nullable PackageSetting ps, @Nullable PackageSetting disabledPs,
+            int flags, @Nullable UserHandle user, int callingUid) {
         if (ps == null) {
             return null;
         }

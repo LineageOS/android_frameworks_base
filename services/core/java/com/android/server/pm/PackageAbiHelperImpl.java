@@ -347,7 +347,7 @@ final class PackageAbiHelperImpl implements PackageAbiHelper {
     @Override
     @SuppressWarnings("AndroidFrameworkCompatChange") // the check is before the apk is installed
     public Pair<Abis, NativeLibraryPaths> derivePackageAbi(AndroidPackage pkg, boolean isSystemApp,
-            boolean isUpdatedSystemApp, String cpuAbiOverride, File appLib32InstallDir)
+            boolean isUpdatedSystemApp, @Nullable String cpuAbiOverride, File appLib32InstallDir)
             throws PackageManagerException {
         // Give ourselves some initial paths; we'll come back for another
         // pass once we've determined ABI below.
@@ -566,7 +566,7 @@ final class PackageAbiHelperImpl implements PackageAbiHelper {
     @Nullable
     public String getAdjustedAbiForSharedUser(
             ArraySet<? extends PackageStateInternal> packagesForUser,
-            AndroidPackage scannedPackage) {
+            @Nullable AndroidPackage scannedPackage) {
         String requiredInstructionSet = null;
         if (scannedPackage != null) {
             String pkgRawPrimaryCpuAbi = AndroidPackageUtils.getRawPrimaryCpuAbi(scannedPackage);

@@ -19,12 +19,12 @@ package com.android.server.pm;
 import static android.content.Intent.CATEGORY_DEFAULT;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AWARE;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
-
 import static com.android.server.pm.PackageManagerService.DEBUG_BACKUP;
 import static com.android.server.pm.PackageManagerService.DEBUG_PREFERRED;
 import static com.android.server.pm.PackageManagerService.TAG;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeALL;
 import android.annotation.UserIdInt;
 import android.content.ComponentName;
@@ -45,16 +45,11 @@ import android.util.PrintStreamPrinter;
 import android.util.Slog;
 import android.util.SparseBooleanArray;
 import android.util.Xml;
-
 import com.android.internal.util.ArrayUtils;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.net.NetworkPolicyManagerInternal;
 import com.android.server.pm.pkg.PackageStateInternal;
-
-import org.xmlpull.v1.XmlPullParser;
-import org.xmlpull.v1.XmlPullParserException;
-
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -63,6 +58,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
 
 final class PreferredActivityHelper {
     // XML tags for backup/restore of various bits of state
@@ -660,7 +657,7 @@ final class PreferredActivityHelper {
      */
     private int getPreferredActivitiesInternal(@NonNull Computer snapshot,
             List<WatchedIntentFilter> outFilters, List<ComponentName> outActivities,
-            String packageName) {
+            @Nullable String packageName) {
         final int callingUid = Binder.getCallingUid();
         if (snapshot.getInstantAppPackageName(callingUid) != null) {
             return 0;

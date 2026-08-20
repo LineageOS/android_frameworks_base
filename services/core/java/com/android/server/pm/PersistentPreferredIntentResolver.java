@@ -17,8 +17,8 @@
 package com.android.server.pm;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.IntentFilter;
-
 import com.android.server.utils.Snappable;
 import com.android.server.utils.SnapshotCache;
 
@@ -46,7 +46,7 @@ public class PersistentPreferredIntentResolver
     }
 
     // Take the snapshot of F
-    protected PersistentPreferredActivity snapshot(PersistentPreferredActivity f) {
+    protected PersistentPreferredActivity snapshot(@Nullable PersistentPreferredActivity f) {
         return (f == null) ? null : f.snapshot();
     }
 
