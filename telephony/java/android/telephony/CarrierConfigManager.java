@@ -10803,6 +10803,57 @@ public class CarrierConfigManager {
             "override_wfc_roaming_mode_while_using_ntn_bool";
 
     /**
+     * Controls whether Data Saver mode is automatically enabled when the device is connected to a
+     * satellite network.
+     *
+     * <p>If {@code true}, Data Saver mode will be enabled when connected to satellite.
+     * If {@code false}, Data Saver mode will not be enabled automatically.
+     *
+     * <p>The default value is {@code true}.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_SATELLITE_DATA_SAVER_MODE)
+    public static final String KEY_ENABLE_DATA_SAVER_ON_SATELLITE_BOOL =
+            "enable_data_saver_on_satellite_bool";
+
+    /**
+     * Controls whether a bandwidth-constrained satellite data network should be overridden to be
+     * treated as unconstrained (allowing unrestricted application traffic access).
+     *
+     * <p>When set to {@code true}, if the satellite data policy is bandwidth-constrained
+     * ({@link #SATELLITE_DATA_SUPPORT_BANDWIDTH_CONSTRAINED}), it is elevated to unconstrained
+     * ({@link #SATELLITE_DATA_SUPPORT_ALL}) so that all applications can access the satellite
+     * network. This does not override a restricted satellite network
+     * ({@link #SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED}).
+     *
+     * <p>Note: The satellite network remains a metered mobile network.
+     *
+     * <p>If {@code true}, a constrained satellite network will be overridden as unconstrained.
+     * If {@code false}, it will not be overridden.
+     *
+     * <p>The default value is {@code false}.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_SATELLITE_DATA_SAVER_MODE)
+    public static final String KEY_OVERRIDE_SATELLITE_AS_UNCONSTRAINED_BOOL =
+            "override_satellite_as_unconstrained_bool";
+
+    /**
+     * Controls whether the user is allowed to toggle Data Saver mode in Settings and Quick
+     * Settings while the device is connected to a satellite network.
+     *
+     * <p>If {@code false}, the Data Saver UI toggle is blocked/greyed out to prevent user
+     * interactions while connected to satellite.
+     * If {@code true}, the Data Saver UI toggle remains interactive for the user.
+     *
+     * <p>The default value is {@code false}.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_SATELLITE_DATA_SAVER_MODE)
+    public static final String KEY_ALLOW_USER_DATASAVER_TOGGLE_ON_SATELLITE_BOOL =
+            "allow_user_datasaver_toggle_on_satellite_bool";
+
+    /**
      * An integer key holds the time interval for refreshing or re-querying the satellite
      * entitlement status from the entitlement server to ensure it is the latest.
      *
@@ -12860,6 +12911,9 @@ public class CarrierConfigManager {
                 CarrierConfigManager.SATELLITE_DATA_SUPPORT_ONLY_RESTRICTED);
         sDefaults.putBoolean(KEY_SATELLITE_IGNORE_DATA_ROAMING_SETTING_BOOL, true);
         sDefaults.putBoolean(KEY_OVERRIDE_WFC_ROAMING_MODE_WHILE_USING_NTN_BOOL, true);
+        sDefaults.putBoolean(KEY_ENABLE_DATA_SAVER_ON_SATELLITE_BOOL, true);
+        sDefaults.putBoolean(KEY_OVERRIDE_SATELLITE_AS_UNCONSTRAINED_BOOL, false);
+        sDefaults.putBoolean(KEY_ALLOW_USER_DATASAVER_TOGGLE_ON_SATELLITE_BOOL, false);
         sDefaults.putInt(KEY_SATELLITE_ENTITLEMENT_STATUS_REFRESH_DAYS_INT, 1);
         sDefaults.putBoolean(KEY_SATELLITE_ENTITLEMENT_SUPPORTED_BOOL, false);
         sDefaults.putString(KEY_SATELLITE_ENTITLEMENT_APP_NAME_STRING, "androidSatmode");
