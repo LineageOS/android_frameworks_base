@@ -432,16 +432,12 @@ sealed class DragToDesktopTransitionHandler(
             // Split-select won't start a transition, so apply |wct| here.
             transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
         }
-
-        // Skip home reveal animation. Because Home visibility is deferred during dragging,
-        // Home is already visible upon drop, making an additional scale animation redundant.
         return splitScreenController.requestEnterSplitSelect(
             taskInfo,
             splitPosition,
             taskBounds,
             startRecents,
             /* withRecentsWct= */ if (delegateWctToRecents) wct else null,
-            /* skipHomeRevealAnimation= */ true,
         )
     }
 
@@ -463,9 +459,8 @@ sealed class DragToDesktopTransitionHandler(
         cornerRadius: Float = 0f,
         dragPosition: PointF = PointF(0f, 0f),
     ) {
-        val controller = bubbleController.orElseThrow {
-            IllegalStateException("BubbleController not set")
-        }
+        val controller =
+            bubbleController.orElseThrow { IllegalStateException("BubbleController not set") }
         controller.expandStackAndSelectBubble(
             taskInfo,
             BubbleTransitions.DragData(onLeft, taskScale, cornerRadius, dragPosition),
