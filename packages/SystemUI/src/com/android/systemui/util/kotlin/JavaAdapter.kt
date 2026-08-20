@@ -23,6 +23,7 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.lifecycle.Activatable
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 import java.util.function.Consumer
@@ -45,8 +46,8 @@ import kotlinx.coroutines.plus
 class JavaAdapter
 @Inject
 constructor(
-    @Application private val applicationScope: CoroutineScope,
-    @Background private val backgroundScope: CoroutineScope,
+    @param:Application private val applicationScope: CoroutineScope,
+    @param:Background private val backgroundScope: CoroutineScope,
 ) {
     /**
      * Collect information for the given [flow], calling [consumer] for each emitted event.
@@ -91,8 +92,7 @@ constructor(
         onSuccess: (R) -> Unit,
         onCancel: (CancellationException) -> Unit,
         onFailure: (Throwable) -> Unit,
-    ): Job =
-        callSuspend({ suspendFunction() }, Unit, onSuccess, onCancel, onFailure)
+    ): Job = callSuspend({ suspendFunction() }, Unit, onSuccess, onCancel, onFailure)
 
     /** Call suspend functions from Java */
     fun <T, R> callSuspend(
@@ -101,20 +101,19 @@ constructor(
         onSuccess: (R) -> Unit,
         onCancel: (CancellationException) -> Unit,
         onFailure: (Throwable) -> Unit,
-    ): Job =
-        applicationScope.launch {
-            val result =
-                try {
-                    suspendFunction(arg)
-                } catch (ex: CancellationException) {
-                    onCancel(ex)
-                    return@launch
-                } catch (ex: Throwable) {
-                    onFailure(ex)
-                    return@launch
-                }
-            onSuccess(result)
-        }
+    ): Job = applicationScope.launch {
+        val result =
+            try {
+                suspendFunction(arg)
+            } catch (ex: CancellationException) {
+                onCancel(ex)
+                return@launch
+            } catch (ex: Throwable) {
+                onFailure(ex)
+                return@launch
+            }
+        onSuccess(result)
+    }
 }
 
 /**
@@ -214,4 +213,14 @@ fun <T1, T2, T3, T4, T5, T6, R> combineFlows(
     transform: (T1, T2, T3, T4, T5, T6) -> R,
 ): Flow<R> {
     return combine(flow, flow2, flow3, flow4, flow5, flow6, transform)
+}
+
+/** Runs [Activatable.activate] on [scope] */
+@JvmOverloads
+fun activate(
+    scope: CoroutineScope,
+    activatable: Activatable,
+    spanName: String = "activate${activatable::class.simpleName}",
+) {
+    scope.launch(spanName = spanName) { activatable.activate() }
 }
