@@ -88,7 +88,6 @@ import static com.android.media.audio.Flags.cameraShutterSound;
 import static com.android.media.audio.Flags.disablePrescaleAbsoluteVolume;
 import static com.android.media.audio.Flags.dropExtVolumeOnModeSwitch;
 import static com.android.media.audio.Flags.equalScoHaVcIndexRange;
-import static com.android.media.audio.Flags.equalScoLeaVcIndexRange;
 import static com.android.media.audio.Flags.muteNotAliasedPc;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
 import static com.android.media.audio.Flags.ringMyCar;
@@ -6077,8 +6076,6 @@ public class AudioService extends IAudioService.Stub
                 + audioStreamBtScoCleanup());
         pw.println("\tcom.android.media.audio.equalScoHaVcIndexRange:"
                 + equalScoHaVcIndexRange());
-        pw.println("\tcom.android.media.audio.equalScoLeaVcIndexRange:"
-                + equalScoLeaVcIndexRange());
         pw.println("\tcom.android.media.audio.persistModeAssistantVolumeCache - reverted");
         pw.println("\tcom.android.media.audio.muteNotAliasedPc:"
                 + muteNotAliasedPc());
@@ -11232,15 +11229,7 @@ public class AudioService extends IAudioService.Stub
                         mIndexMax = MAX_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO] * 10;
                     }
 
-                    if (!equalScoLeaVcIndexRange() && !equalScoHaVcIndexRange()
-                            && isStreamBluetoothSco(mStreamType)) {
-                        // SCO devices have a different min index
-                        mIndexMin = MIN_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO] * 10;
-                        indexMinVolCurve = MIN_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
-                        indexMaxVolCurve = MAX_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
-                        mIndexStepFactor = 1.f;
-                    } else if ((equalScoLeaVcIndexRange() || equalScoHaVcIndexRange())
-                            && isStreamBluetoothComm(mStreamType)) {
+                    if (isStreamBluetoothComm(mStreamType)) {
                         final int btCommActiveDevice = mBtCommDeviceActive.get();
 
                         // For non SCO devices the stream state does not change the min index
@@ -11250,9 +11239,8 @@ public class AudioService extends IAudioService.Stub
                             indexMaxVolCurve = MAX_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
                             mIndexStepFactor = 1.f;
                         } else if ((equalScoHaVcIndexRange() && ashaRingerVibrateFix()
-                                && isCommAshaDevice(btCommActiveDevice)) || (
-                                equalScoLeaVcIndexRange()
-                                && isCommBleDevice(btCommActiveDevice))) {
+                                && isCommAshaDevice(btCommActiveDevice))
+                                || isCommBleDevice(btCommActiveDevice)) {
                             mIndexMin = MIN_STREAM_VOLUME[mStreamType] * 10;
                             indexMaxVolCurve = MAX_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
                             mIndexStepFactor = 1.f;
