@@ -61,8 +61,19 @@ public class BundleUtil {
      *
      * @throws BadParcelableException when the bundle does not meet the read-only requirements.
      */
-    public static void sanitizeInferenceParams(@InferenceParams Bundle bundle) {
+
+    /**
+     * Validation of the inference request payload as described in {@link InferenceParams}
+     * description.
+     *
+     * @throws BadParcelableException when the bundle does not meet the read-only requirements.
+     */
+    public static void sanitizeInferenceParams(@InferenceParams Bundle bundle, boolean isIsolated) {
         ensureValidBundle(bundle);
+
+        if (!isIsolated) {
+            return;
+        }
 
         if (!bundle.hasFileDescriptors()) {
             return; // safe to exit if there are no FDs and Binders
@@ -83,7 +94,7 @@ public class BundleUtil {
                 continue;
             }
             if (obj instanceof Bundle) {
-                sanitizeInferenceParams((Bundle) obj);
+                sanitizeInferenceParams((Bundle) obj, true);
             } else if (obj instanceof ParcelFileDescriptor) {
                 validatePfdReadOnly((ParcelFileDescriptor) obj);
             } else if (obj instanceof SharedMemory) {
@@ -106,8 +117,19 @@ public class BundleUtil {
      *
      * @throws BadParcelableException when the bundle does not meet the read-only requirements.
      */
-    public static void sanitizeResponseParams(@ResponseParams Bundle bundle) {
+
+    /**
+     * Validation of the inference request payload as described in {@link ResponseParams}
+     * description.
+     *
+     * @throws BadParcelableException when the bundle does not meet the read-only requirements.
+     */
+    public static void sanitizeResponseParams(@ResponseParams Bundle bundle, boolean isIsolated) {
         ensureValidBundle(bundle);
+
+        if (!isIsolated) {
+            return;
+        }
 
         if (!bundle.hasFileDescriptors()) {
             return; // safe to exit if there are no FDs and Binders
@@ -129,7 +151,7 @@ public class BundleUtil {
             }
 
             if (obj instanceof Bundle) {
-                sanitizeResponseParams((Bundle) obj);
+                sanitizeResponseParams((Bundle) obj, true);
             } else if (obj instanceof ParcelFileDescriptor) {
                 validatePfdReadOnly((ParcelFileDescriptor) obj);
             } else if (obj instanceof Bitmap) {
@@ -149,8 +171,18 @@ public class BundleUtil {
      *
      * @throws BadParcelableException when the bundle does not meet the read-only requirements.
      */
-    public static void sanitizeStateParams(@StateParams Bundle bundle) {
+
+    /**
+     * Validation of the inference request payload as described in {@link StateParams} description.
+     *
+     * @throws BadParcelableException when the bundle does not meet the read-only requirements.
+     */
+    public static void sanitizeStateParams(@StateParams Bundle bundle, boolean isIsolated) {
         ensureValidBundle(bundle);
+
+        if (!isIsolated) {
+            return;
+        }
 
         if (!bundle.hasFileDescriptors()) {
             return; // safe to exit if there are no FDs and Binders
@@ -181,17 +213,19 @@ public class BundleUtil {
         }
     }
 
+
     public static IStreamingResponseCallback wrapWithValidation(
             IStreamingResponseCallback streamingResponseCallback,
             Executor resourceClosingExecutor,
             AndroidFuture future,
             InferenceInfoStore inferenceInfoStore,
-            boolean shouldForwardInferenceInfo) {
+            boolean shouldForwardInferenceInfo,
+            boolean isIsolated) {
         return new IStreamingResponseCallback.Stub() {
             @Override
             public void onPartialResult(Bundle processedResult) throws RemoteException {
                 try {
-                    sanitizeResponseParams(processedResult);
+                    sanitizeResponseParams(processedResult, isIsolated);
                     streamingResponseCallback.onPartialResult(processedResult);
                 } finally {
                     resourceClosingExecutor.execute(() -> tryCloseResource(processedResult));
@@ -201,7 +235,7 @@ public class BundleUtil {
             @Override
             public void onSuccess(Bundle resultBundle) throws RemoteException {
                 try {
-                    sanitizeResponseParams(resultBundle);
+                    sanitizeResponseParams(resultBundle, isIsolated);
                     streamingResponseCallback.onSuccess(resultBundle);
                 } finally {
                     inferenceInfoStore.addInferenceInfoFromBundle(resultBundle);
@@ -225,13 +259,13 @@ public class BundleUtil {
             public void onDataAugmentRequest(Bundle processedContent, RemoteCallback remoteCallback)
                     throws RemoteException {
                 try {
-                    sanitizeResponseParams(processedContent);
+                    sanitizeResponseParams(processedContent, isIsolated);
                     streamingResponseCallback.onDataAugmentRequest(
                             processedContent,
                             new RemoteCallback(
                                     augmentedData -> {
                                         try {
-                                            sanitizeInferenceParams(augmentedData);
+                                            sanitizeInferenceParams(augmentedData, isIsolated);
                                             remoteCallback.sendResult(augmentedData);
                                         } finally {
                                             resourceClosingExecutor.execute(
@@ -253,17 +287,19 @@ public class BundleUtil {
         };
     }
 
+
     public static IResponseCallback wrapWithValidation(
             IResponseCallback responseCallback,
             Executor resourceClosingExecutor,
             AndroidFuture future,
             InferenceInfoStore inferenceInfoStore,
-            boolean shouldForwardInferenceInfo) {
+            boolean shouldForwardInferenceInfo,
+            boolean isIsolated) {
         return new IResponseCallback.Stub() {
             @Override
             public void onSuccess(Bundle resultBundle) throws RemoteException {
                 try {
-                    sanitizeResponseParams(resultBundle);
+                    sanitizeResponseParams(resultBundle, isIsolated);
                     responseCallback.onSuccess(resultBundle);
                 } finally {
                     inferenceInfoStore.addInferenceInfoFromBundle(resultBundle);
@@ -287,13 +323,13 @@ public class BundleUtil {
             public void onDataAugmentRequest(Bundle processedContent, RemoteCallback remoteCallback)
                     throws RemoteException {
                 try {
-                    sanitizeResponseParams(processedContent);
+                    sanitizeResponseParams(processedContent, isIsolated);
                     responseCallback.onDataAugmentRequest(
                             processedContent,
                             new RemoteCallback(
                                     augmentedData -> {
                                         try {
-                                            sanitizeInferenceParams(augmentedData);
+                                            sanitizeInferenceParams(augmentedData, isIsolated);
                                             remoteCallback.sendResult(augmentedData);
                                         } finally {
                                             resourceClosingExecutor.execute(
