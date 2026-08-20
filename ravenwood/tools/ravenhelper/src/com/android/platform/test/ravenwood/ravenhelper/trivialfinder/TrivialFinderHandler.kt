@@ -219,7 +219,8 @@ class TrivialFinderHandler : SubcommandHandler {
                     } else if (isNestedToOutermostTransition(prevClass.dotName, c.dotName)) {
                         sb.appendLine()
                     }
-                    sb.appendLine(c.dotName)
+                    val prefix = if (c.isAnonymousOrSynthetic) "# " else ""
+                    sb.appendLine("$prefix${c.dotName}")
                     prevClass = c
                 }
                 sb.toString().trimEnd()
@@ -276,8 +277,9 @@ class TrivialFinderHandler : SubcommandHandler {
                 } else if (isNestedToOutermostTransition(prevClass.dotName, c.dotName)) {
                     sb.appendLine()
                 }
-                val suffix = if (c.isException) " - exception" else ""
-                sb.appendLine("  [Tier ${c.tier.level}] ${c.dotName}$suffix")
+                val prefix = if (c.isAnonymousOrSynthetic) "# " else ""
+                val suffix = formatCandidateSuffix(c)
+                sb.appendLine("  $prefix[Tier ${c.tier.level}] ${c.dotName}$suffix")
                 prevClass = c
             }
             if (newCandidates.size > 50) {
@@ -286,6 +288,20 @@ class TrivialFinderHandler : SubcommandHandler {
             }
         }
 
+        return sb.toString()
+    }
+
+    private fun formatCandidateSuffix(c: ClassClassification): String {
+        val sb = StringBuilder()
+        if (c.isException) {
+            sb.append(" - exception")
+        }
+        if (c.isTopLevelUnsupported) {
+            sb.append(" [top level class unsupported]")
+        }
+        if (c.isAnonymousOrSynthetic) {
+            sb.append(" [anonymous/synthetic]")
+        }
         return sb.toString()
     }
 
@@ -326,8 +342,9 @@ class TrivialFinderHandler : SubcommandHandler {
             } else if (isNestedToOutermostTransition(prevClass.dotName, c.dotName)) {
                 sb.appendLine()
             }
-            val suffix = if (c.isException) " - exception" else ""
-            sb.appendLine("class ${c.dotName} keepclass # Tier ${c.tier.level}$suffix")
+            val prefix = if (c.isAnonymousOrSynthetic) "# " else ""
+            val suffix = formatCandidateSuffix(c)
+            sb.appendLine("${prefix}class ${c.dotName} keepclass # Tier ${c.tier.level}$suffix")
             prevClass = c
         }
         return sb.toString()
@@ -335,10 +352,10 @@ class TrivialFinderHandler : SubcommandHandler {
 
     private fun buildCsvString(all: List<ClassClassification>): String {
         val sb = StringBuilder()
-        sb.appendLine("DotName,InternalName,Tier,TierLevel,AlreadyKept,HasNative,HasUnsafeClinit,IsException,UnsupportedDependencies")
+        sb.appendLine("DotName,InternalName,Tier,TierLevel,AlreadyKept,HasNative,HasUnsafeClinit,IsException,IsTopLevelUnsupported,IsAnonymousOrSynthetic,UnsupportedDependencies")
         for (c in all) {
             val depsStr = c.unsupportedDependencies.joinToString(";")
-            sb.appendLine("${c.dotName},${c.internalName},${c.tier.name},${c.tier.level},${c.isAlreadyKept},${c.hasNativeMethods},${c.hasUnsafeClinit},${c.isException},\"$depsStr\"")
+            sb.appendLine("${c.dotName},${c.internalName},${c.tier.name},${c.tier.level},${c.isAlreadyKept},${c.hasNativeMethods},${c.hasUnsafeClinit},${c.isException},${c.isTopLevelUnsupported},${c.isAnonymousOrSynthetic},\"$depsStr\"")
         }
         return sb.toString()
     }
