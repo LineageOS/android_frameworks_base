@@ -2028,7 +2028,7 @@ public abstract class Context {
      */
     @Hide
     @Nullable
-    public final File getCacheDirNoCheck() {
+    public final File getCacheDir(boolean logIssues) {
         if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
             throw new UnsupportedOperationException("flag "
                     + "improve_message_on_invalid_context_storage_access is disabled");
@@ -2064,7 +2064,7 @@ public abstract class Context {
      */
     @Hide
     @Nullable
-    public final File getCodeCacheDirNoCheck() {
+    public final File getCodeCacheDir(boolean logIssues) {
         if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
             throw new UnsupportedOperationException("flag "
                     + "improve_message_on_invalid_context_storage_access is disabled");
