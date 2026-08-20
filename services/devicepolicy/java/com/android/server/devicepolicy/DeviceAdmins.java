@@ -95,30 +95,11 @@ class DeviceAdmins {
     }
 
     /** Return the DPC type of the given caller. */
-    public @DpcType int getDpcType(CallerIdentity caller) {
-        // Check the permissions of DPCs
-        if (isDefaultDeviceOwner(caller)) {
-            return DEVICE_OWNER;
+    public @DpcType int getDpcType(@NonNull CallerIdentity caller) {
+        if (!isDeviceOwner(caller) && !isProfileOwner(caller)) {
+            return NOT_A_DPC;
         }
-        if (isFinancedDeviceOwner(caller)) {
-            return FINANCED_DEVICE_OWNER;
-        }
-        if (isProfileOwner(caller)) {
-            if (isProfileOwnerOfOrganizationOwnedDevice(caller)) {
-                return MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE;
-            }
-            if (isManagedProfile(caller.getUserId())) {
-                return MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE;
-            }
-            if (isProfileOwnerOnUser0(caller)) {
-                return PROFILE_OWNER_ON_USER_0;
-            }
-            if (isUserAffiliatedWithDevice(caller.getUserId())) {
-                return AFFILIATED_FULL_USER_PROFILE_OWNER;
-            }
-            return UNAFFILIATED_FULL_USER_PROFILE_OWNER;
-        }
-        return NOT_A_DPC;
+        return getDpcType(caller.getUserId());
     }
 
     /**
@@ -133,14 +114,20 @@ class DeviceAdmins {
         if (isFinancedDeviceOwnerUserId(userId)) {
             return FINANCED_DEVICE_OWNER;
         }
-        if (isProfileOwnerOfOrganizationOwnedDevice(userId)) {
-            return MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE;
-        }
-        if (userId == 0 && hasProfileOwner(0)) {
-            return PROFILE_OWNER_ON_USER_0;
-        }
         if (hasProfileOwner(userId)) {
-            return MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE;
+            if (isProfileOwnerOfOrganizationOwnedDevice(userId)) {
+                return MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE;
+            }
+            if (isManagedProfile(userId)) {
+                return MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE;
+            }
+            if (userId == UserHandle.USER_SYSTEM) {
+                return PROFILE_OWNER_ON_USER_0;
+            }
+            if (isUserAffiliatedWithDevice(userId)) {
+                return AFFILIATED_FULL_USER_PROFILE_OWNER;
+            }
+            return UNAFFILIATED_FULL_USER_PROFILE_OWNER;
         }
         return NOT_A_DPC;
     }

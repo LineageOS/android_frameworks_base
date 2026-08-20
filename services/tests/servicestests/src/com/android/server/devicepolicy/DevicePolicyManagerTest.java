@@ -544,6 +544,229 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    public void testDeviceAdmins_getDpcType() throws Exception {
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_ADMINS);
+        mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+        mContext.callerPermissions.add(permission.INTERACT_ACROSS_USERS_FULL);
+        mContext.callerPermissions.add(permission.INTERACT_ACROSS_USERS);
+
+        setDeviceOwner();
+        setUpPackageManagerForAdmin(admin2, DpmMockContext.CALLER_UID);
+        setAsProfileOwner(admin2);
+
+        final int managedProfileUserId = 15;
+        final int managedProfileAdminUid = UserHandle.getUid(managedProfileUserId, 2048);
+        when(getServices()
+                        .userManager
+                        .hasUserRestriction(
+                                eq(UserManager.DISALLOW_ADD_MANAGED_PROFILE),
+                                any(UserHandle.class)))
+                .thenReturn(false);
+        addManagedProfile(admin3, managedProfileAdminUid, admin3);
+
+        final int userWithoutDpcId = 16;
+        getServices().addUser(userWithoutDpcId, 0, UserManager.USER_TYPE_FULL_SECONDARY);
+
+        initializeDpms();
+
+        // System user has DO (Component caller and UID-only caller)
+        assertThat(dpms.mDeviceAdmins.getDpcType(UserHandle.USER_SYSTEM))
+                .isEqualTo(DevicePolicyManager.DEVICE_OWNER);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        DpmMockContext.CALLER_SYSTEM_USER_UID,
+                                        admin1.getPackageName(),
+                                        admin1)))
+                .isEqualTo(DevicePolicyManager.DEVICE_OWNER);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        DpmMockContext.CALLER_SYSTEM_USER_UID,
+                                        admin1.getPackageName(),
+                                        /* componentName= */ null)))
+                .isEqualTo(DevicePolicyManager.DEVICE_OWNER);
+
+        // Secondary user has PO, unaffiliated initially (Component caller and UID-only caller)
+        assertThat(dpms.mDeviceAdmins.getDpcType(CALLER_USER_HANDLE))
+                .isEqualTo(DevicePolicyManager.UNAFFILIATED_FULL_USER_PROFILE_OWNER);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        DpmMockContext.CALLER_UID,
+                                        admin2.getPackageName(),
+                                        admin2)))
+                .isEqualTo(DevicePolicyManager.UNAFFILIATED_FULL_USER_PROFILE_OWNER);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        DpmMockContext.CALLER_UID,
+                                        admin2.getPackageName(),
+                                        /* componentName= */ null)))
+                .isEqualTo(DevicePolicyManager.UNAFFILIATED_FULL_USER_PROFILE_OWNER);
+
+        // Set matching affiliation IDs so secondary user PO becomes affiliated
+        final Set<String> affiliationIds = Set.of("test_id");
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        dpm.setAffiliationIds(admin1, affiliationIds);
+        mContext.binder.callingUid = DpmMockContext.CALLER_UID;
+        dpm.setAffiliationIds(admin2, affiliationIds);
+
+        assertThat(dpms.mDeviceAdmins.getDpcType(CALLER_USER_HANDLE))
+                .isEqualTo(DevicePolicyManager.AFFILIATED_FULL_USER_PROFILE_OWNER);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        DpmMockContext.CALLER_UID,
+                                        admin2.getPackageName(),
+                                        admin2)))
+                .isEqualTo(DevicePolicyManager.AFFILIATED_FULL_USER_PROFILE_OWNER);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        DpmMockContext.CALLER_UID,
+                                        admin2.getPackageName(),
+                                        /* componentName= */ null)))
+                .isEqualTo(DevicePolicyManager.AFFILIATED_FULL_USER_PROFILE_OWNER);
+
+        // Managed profile PO (personal)
+        assertThat(dpms.mDeviceAdmins.getDpcType(managedProfileUserId))
+                .isEqualTo(DevicePolicyManager.MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        managedProfileAdminUid,
+                                        admin3.getPackageName(),
+                                        admin3)))
+                .isEqualTo(DevicePolicyManager.MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        managedProfileAdminUid,
+                                        admin3.getPackageName(),
+                                        /* componentName= */ null)))
+                .isEqualTo(DevicePolicyManager.MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE);
+
+        // Managed profile PO (organization-owned)
+        configureProfileOwnerOfOrgOwnedDevice(admin3, managedProfileUserId);
+        assertThat(dpms.mDeviceAdmins.getDpcType(managedProfileUserId))
+                .isEqualTo(DevicePolicyManager.MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        managedProfileAdminUid,
+                                        admin3.getPackageName(),
+                                        admin3)))
+                .isEqualTo(DevicePolicyManager.MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        managedProfileAdminUid,
+                                        admin3.getPackageName(),
+                                        /* componentName= */ null)))
+                .isEqualTo(DevicePolicyManager.MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE);
+
+        // Financed Device Owner
+        mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        dpm.setDeviceOwnerType(admin1, DEVICE_OWNER_TYPE_FINANCED);
+        assertThat(dpms.mDeviceAdmins.getDpcType(UserHandle.USER_SYSTEM))
+                .isEqualTo(DevicePolicyManager.FINANCED_DEVICE_OWNER);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        DpmMockContext.CALLER_SYSTEM_USER_UID,
+                                        admin1.getPackageName(),
+                                        admin1)))
+                .isEqualTo(DevicePolicyManager.FINANCED_DEVICE_OWNER);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        DpmMockContext.CALLER_SYSTEM_USER_UID,
+                                        admin1.getPackageName(),
+                                        /* componentName= */ null)))
+                .isEqualTo(DevicePolicyManager.FINANCED_DEVICE_OWNER);
+
+        // User without DPC
+        assertThat(dpms.mDeviceAdmins.getDpcType(userWithoutDpcId))
+                .isEqualTo(DevicePolicyManager.NOT_A_DPC);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        UserHandle.getUid(userWithoutDpcId, 2048),
+                                        "com.random.app",
+                                        null)))
+                .isEqualTo(DevicePolicyManager.NOT_A_DPC);
+
+        // Non-admin caller on user with DO
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        UserHandle.getUid(UserHandle.USER_SYSTEM, 2048),
+                                        "com.random.app",
+                                        null)))
+                .isEqualTo(DevicePolicyManager.NOT_A_DPC);
+
+        // Non-admin caller on secondary user with PO
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        UserHandle.getUid(CALLER_USER_HANDLE, 2048),
+                                        "com.random.app",
+                                        null)))
+                .isEqualTo(DevicePolicyManager.NOT_A_DPC);
+    }
+
+    @Test
+    public void testDeviceAdmins_getDpcType_profileOwnerOnUser0() throws Exception {
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_ADMINS);
+        mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+        mContext.callerPermissions.add(permission.INTERACT_ACROSS_USERS_FULL);
+        mContext.callerPermissions.add(permission.INTERACT_ACROSS_USERS);
+
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setUpPackageManagerForAdmin(admin1, DpmMockContext.CALLER_SYSTEM_USER_UID);
+        dpm.setActiveAdmin(admin1, /* replace= */ false, UserHandle.USER_SYSTEM);
+        assertThat(dpm.setProfileOwner(admin1, UserHandle.USER_SYSTEM)).isTrue();
+
+        initializeDpms();
+
+        assertThat(dpms.mDeviceAdmins.getDpcType(UserHandle.USER_SYSTEM))
+                .isEqualTo(DevicePolicyManager.PROFILE_OWNER_ON_USER_0);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        DpmMockContext.CALLER_SYSTEM_USER_UID,
+                                        admin1.getPackageName(),
+                                        admin1)))
+                .isEqualTo(DevicePolicyManager.PROFILE_OWNER_ON_USER_0);
+        assertThat(
+                        dpms.mDeviceAdmins.getDpcType(
+                                new CallerIdentity(
+                                        DpmMockContext.CALLER_PID,
+                                        DpmMockContext.CALLER_SYSTEM_USER_UID,
+                                        admin1.getPackageName(),
+                                        /* componentName= */ null)))
+                .isEqualTo(DevicePolicyManager.PROFILE_OWNER_ON_USER_0);
+    }
+
+    @Test
     public void testLoadAdminData() throws Exception {
         // Device owner in SYSTEM_USER
         setDeviceOwner();
