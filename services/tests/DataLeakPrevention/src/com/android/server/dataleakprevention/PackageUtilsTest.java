@@ -52,6 +52,8 @@ import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
+import java.util.List;
+
 /** Unit tests for {@link PackageUtils}. */
 @RunWith(AndroidJUnit4.class)
 public class PackageUtilsTest {
@@ -412,5 +414,41 @@ public class PackageUtilsTest {
 
         assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri))
                 .isEqualTo("com.android.providers.downloads");
+    }
+
+    @Test
+    public void testGetPackagesForUids_nullUids_returnsEmptyList() {
+        assertThat(PackageUtils.getPackagesForUids(mPackageManager, null)).isEmpty();
+        verify(mPackageManager, never()).getPackagesForUid(anyInt());
+    }
+
+    @Test
+    public void testGetPackagesForUids_emptyUids_returnsEmptyList() {
+        assertThat(PackageUtils.getPackagesForUids(mPackageManager, List.of())).isEmpty();
+        verify(mPackageManager, never()).getPackagesForUid(anyInt());
+    }
+
+    @Test
+    public void testGetPackagesForUids_validUids_returnsPackages() {
+        int uid1 = APP_UID;
+        int uid2 = APP_UID + 1;
+        when(mPackageManager.getPackagesForUid(uid1)).thenReturn(new String[] {"com.example.app1"});
+        when(mPackageManager.getPackagesForUid(uid2))
+                .thenReturn(new String[] {"com.example.app2", "com.example.app3"});
+
+        assertThat(PackageUtils.getPackagesForUids(mPackageManager, List.of(uid1, uid2)))
+                .containsExactly("com.example.app1", "com.example.app2", "com.example.app3")
+                .inOrder();
+    }
+
+    @Test
+    public void testGetPackagesForUids_packagesNullForSomeUid_skipsNullPackages() {
+        int uid1 = APP_UID;
+        int uid2 = APP_UID + 1;
+        when(mPackageManager.getPackagesForUid(uid1)).thenReturn(new String[] {"com.example.app1"});
+        when(mPackageManager.getPackagesForUid(uid2)).thenReturn(null);
+
+        assertThat(PackageUtils.getPackagesForUids(mPackageManager, List.of(uid1, uid2)))
+                .containsExactly("com.example.app1");
     }
 }

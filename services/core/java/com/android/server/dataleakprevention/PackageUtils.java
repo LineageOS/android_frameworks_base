@@ -35,6 +35,10 @@ import android.util.Slog;
 
 import com.android.internal.util.ArrayUtils;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /** Utility methods for packages in Data Leak Prevention. */
 final class PackageUtils {
     private static final String TAG = "PackageUtils";
@@ -163,6 +167,27 @@ final class PackageUtils {
             return null;
         }
         return pi.packageName;
+    }
+
+    /**
+     * Returns all package names associated with the given list of UIDs.
+     *
+     * @param pm the package manager to use for querying packages
+     * @param uids the list of UIDs to query packages for
+     * @return the list of package names associated with the UIDs
+     */
+    static List<String> getPackagesForUids(PackageManager pm, @Nullable List<Integer> uids) {
+        if (ArrayUtils.isEmpty(uids)) {
+            return Collections.emptyList();
+        }
+        List<String> packages = new ArrayList<>();
+        for (int uid : uids) {
+            String[] pkgs = pm.getPackagesForUid(uid);
+            if (pkgs != null) {
+                Collections.addAll(packages, pkgs);
+            }
+        }
+        return packages;
     }
 
     private PackageUtils() {
