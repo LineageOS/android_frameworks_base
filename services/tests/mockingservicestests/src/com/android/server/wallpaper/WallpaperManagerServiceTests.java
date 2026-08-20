@@ -77,8 +77,10 @@ import android.os.ParcelFileDescriptor;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.os.TestLooperManager;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -97,11 +99,9 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.dx.mockito.inline.extended.StaticMockitoSession;
-import com.android.dx.mockito.inline.extended.StaticMockitoSessionBuilder;
 import com.android.internal.R;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
-import com.android.modules.utils.testing.TestableSystemProperties;
 import com.android.server.LocalServices;
 import com.android.server.wm.ActivityMetricsLaunchObserverRegistry;
 import com.android.server.wm.ActivityTaskManagerInternal;
@@ -155,8 +155,6 @@ public class WallpaperManagerServiceTests {
             "com.android.frameworks.mockingservicestests",
             "com.android.server.wallpaper.TestWallpaperService");
     private static StaticMockitoSession sMockitoSession;
-    private static final TestableSystemProperties sSystemPropertiesFixture =
-            new TestableSystemProperties();
 
     @ClassRule
     public static final TestableContext sContext = new TestableContext(
@@ -188,16 +186,15 @@ public class WallpaperManagerServiceTests {
 
     @BeforeClass
     public static void setUpClass() {
-        StaticMockitoSessionBuilder builder = mockitoSession()
+        sMockitoSession = mockitoSession()
                 .strictness(Strictness.LENIENT)
                 .spyStatic(WallpaperUtils.class)
                 .spyStatic(LocalServices.class)
                 .spyStatic(WallpaperManager.class)
                 .spyStatic(DesktopModeHelper.class)
-                .spyStatic(UserManager.class);
-        sSystemPropertiesFixture.setUpMockedClasses(builder);
-        sMockitoSession = builder.startMocking();
-        sSystemPropertiesFixture.setUpMockBehaviors();
+                .spyStatic(SystemProperties.class)
+                .spyStatic(UserManager.class)
+                .startMocking();
 
         sWindowManagerInternal = mock(WindowManagerInternal.class);
         LocalServices.addService(WindowManagerInternal.class, sWindowManagerInternal);
@@ -252,7 +249,6 @@ public class WallpaperManagerServiceTests {
 
     @AfterClass
     public static void tearDownClass() {
-        sSystemPropertiesFixture.tearDown();
         if (sMockitoSession != null) {
             sMockitoSession.finishMocking();
             sMockitoSession = null;
@@ -276,7 +272,9 @@ public class WallpaperManagerServiceTests {
                 () -> UserManager.isHeadlessSystemUserMode());
         ExtendedMockito.doAnswer(invocation -> true).when(
                 () -> DesktopModeHelper.canEnterDesktopMode(any()));
-
+        ExtendedMockito.doAnswer(invocation -> invocation.getArgument(1)).when(
+                () -> SystemProperties.getBoolean(eq(SYS_PROP_LIVE_WALLPAPER_SUPPORT),
+                        anyBoolean()));
 
         sContext.addMockSystemService(DisplayManager.class, mDisplayManager);
 
@@ -300,7 +298,6 @@ public class WallpaperManagerServiceTests {
         mTempDirs.clear();
         reset(mIpm);
         mService = null;
-        TestableSystemProperties.reset();
     }
 
     private File getWallpaperTestDir(int userId) {
@@ -1319,7 +1316,9 @@ public class WallpaperManagerServiceTests {
 
     @Test
     public void isWallpaperCompatibleForDisplay_liveWallpaperUnsupported_systemOverridden_desktopExperienceEnabled_shouldReturnTrue() {
-        TestableSystemProperties.set(SYS_PROP_LIVE_WALLPAPER_SUPPORT, "true");
+        ExtendedMockito.doAnswer(invocation -> true).when(
+                () -> SystemProperties.getBoolean(eq(SYS_PROP_LIVE_WALLPAPER_SUPPORT),
+                        anyBoolean()));
         Resources resources = sContext.getResources();
         spyOn(resources);
         doReturn(false).when(resources).getBoolean(
