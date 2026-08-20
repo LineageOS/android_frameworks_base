@@ -42,7 +42,6 @@ import androidx.constraintlayout.widget.ConstraintSet.PARENT_ID
 import androidx.constraintlayout.widget.ConstraintSet.START
 import androidx.constraintlayout.widget.ConstraintSet.TOP
 import androidx.constraintlayout.widget.ConstraintSet.WRAP_CONTENT
-import com.android.compose.animation.scene.Flags
 import com.android.compose.animation.scene.MovableElementContentScope
 import com.android.compose.animation.scene.MovableElementKey
 import com.android.systemui.customization.clocks.R as clocksR
@@ -140,7 +139,7 @@ open class DefaultClockFaceLayout(val view: View) : ClockFaceLayout {
 
         @Composable
         fun clockView(view: View?, modifier: Modifier = Modifier): () -> Unit {
-            // This provides an explicit trigger which refreshes the composable. This is
+            // This provides an exlicit trigger which refreshes the composable. This is
             // used to avoid stuttering on the second hand on the analog clock, as it's
             // position updates every frame while lockscreen is visible.
             var invalidationTrigger by remember { mutableStateOf(false) }
@@ -149,48 +148,35 @@ open class DefaultClockFaceLayout(val view: View) : ClockFaceLayout {
                     invalidationTrigger = !invalidationTrigger
                 }
             }
-            fun Modifier.invalidationModifier(): Modifier {
-                return layout { measurable, constraints ->
-                    if (!isLookingAhead) {
-                        @Suppress("UNUSED_EXPRESSION") invalidationTrigger
-                    }
 
-                    measurable.measure(constraints).run {
-                        layout(width, height) { place(IntOffset.Zero) }
+            AndroidView(
+                factory = {
+                    FrameLayout(it).apply {
+                        // Clip nothing. The clock views at times render outside their bounds.
+                        // Compose does not clip by default, so only this layer needs clipping
+                        // to be explicitly disabled.
+                        clipChildren = false
+                        clipToPadding = false
                     }
-                }
-            }
-
-            if (Flags.redesignElementState()) {
-                if (view == null) return listener
-                AndroidView(
-                    factory = {
+                },
+                update = { parent ->
+                    view?.let {
+                        parent.removeAllViews()
                         (view.parent as? ViewGroup)?.removeView(view)
-                        view
-                    },
-                    modifier = modifier.invalidationModifier(),
-                )
-            } else {
-                AndroidView(
-                    factory = {
-                        FrameLayout(it).apply {
-                            // Clip nothing. The clock views at times render outside their bounds.
-                            // Compose does not clip by default, so only this layer needs clipping
-                            // to be explicitly disabled.
-                            clipChildren = false
-                            clipToPadding = false
+                        parent.addView(view)
+                    } ?: run { parent.removeAllViews() }
+                },
+                modifier =
+                    modifier.layout { measurable, constraints ->
+                        if (!isLookingAhead) {
+                            @Suppress("UNUSED_EXPRESSION") invalidationTrigger
+                        }
+
+                        measurable.measure(constraints).run {
+                            layout(width, height) { place(IntOffset.Zero) }
                         }
                     },
-                    update = { parent ->
-                        view?.let {
-                            parent.removeAllViews()
-                            (view.parent as? ViewGroup)?.removeView(view)
-                            parent.addView(view)
-                        } ?: run { parent.removeAllViews() }
-                    },
-                    modifier = modifier.invalidationModifier(),
-                )
-            }
+            )
 
             return listener
         }
