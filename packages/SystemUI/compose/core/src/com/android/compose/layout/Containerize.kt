@@ -24,7 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -246,8 +246,7 @@ class ContainerConfig(
 
 @Composable
 fun containerConfig(): ContainerConfig {
-    val sizeFraction =
-        LocalContext.current.resources.getFloat(R.dimen.large_screen_container_size_fraction)
+    val sizeFraction = LocalResources.current.getFloat(R.dimen.large_screen_container_size_fraction)
     val minLongEdge = dimensionResource(R.dimen.large_screen_container_min_long_edge)
     val minShortEdge = dimensionResource(R.dimen.large_screen_container_min_short_edge)
     val maxLongEdge = dimensionResource(R.dimen.large_screen_container_max_long_edge)

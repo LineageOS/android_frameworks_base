@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.findViewTreeLifecycleOwner
@@ -54,7 +55,7 @@ internal fun FullScreenComposeViewInOverlay(
     val context = LocalContext.current
     val localView = LocalView.current
     val compositionContext = rememberCompositionContext()
-    val displayMetrics = context.resources.displayMetrics
+    val displayMetrics = LocalResources.current.displayMetrics
     val displaySize = IntSize(displayMetrics.widthPixels, displayMetrics.heightPixels)
     val viewGroupOverlay = overlay ?: localView.rootView.overlay as ViewGroupOverlay
 
