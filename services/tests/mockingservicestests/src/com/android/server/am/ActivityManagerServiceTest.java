@@ -35,7 +35,10 @@ import static android.content.ContentResolver.SCHEME_CONTENT;
 import static android.content.Intent.FILL_IN_ACTION;
 import static android.content.pm.ApplicationInfo.BACKUP_AGENT_PROCESS_MAIN;
 import static android.content.pm.ApplicationInfo.BACKUP_AGENT_PROCESS_PCC;
+import static android.os.PowerExemptionManager.REASON_BOOT_COMPLETED;
 import static android.os.PowerExemptionManager.REASON_DENIED;
+import static android.os.PowerExemptionManager.REASON_ROLE_DIALER;
+import static android.os.PowerExemptionManager.TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED;
 import static android.os.UserHandle.USER_ALL;
 import static android.util.DebugUtils.valueToString;
 
@@ -4702,6 +4705,251 @@ public class ActivityManagerServiceTest {
                     long.class);
             method.setAccessible(true);
             method.invoke(mAms, thread, pid, uid, startSeq);
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_FGS_BOOT_COMPLETED_ALLOWLIST_SEPARATION)
+    public void testFgsBootCompletedAllowlistSeparation_flagEnabled() {
+        final ActivityManagerService ams = mAms;
+        final long bootDuration = 20000;
+        final long dialerDuration = 5000;
+
+        synchronized (ams) {
+            // 1. App receives BOOT_COMPLETED broadcast allowlist (20s)
+            ams.tempAllowlistUidLocked(TEST_UID, bootDuration,
+                    REASON_BOOT_COMPLETED, "boot_completed",
+                    TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                    Process.SYSTEM_UID);
+
+            ActivityManagerService.FgsTempAllowListItem item =
+                    ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_BOOT_COMPLETED, item.mReasonCode);
+
+            // 2. Incoming call arrives with shorter duration (5s) but specific reason (DIALER)
+            ams.tempAllowlistUidLocked(TEST_UID, dialerDuration,
+                    REASON_ROLE_DIALER, "incoming_call",
+                    TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                    Process.PHONE_UID);
+
+            // When flag is enabled, specific non-boot reason is returned and not masked
+            item = ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_ROLE_DIALER, item.mReasonCode);
+        }
+    }
+
+    @Test
+    @DisableFlags(com.android.server.am.Flags.FLAG_FGS_BOOT_COMPLETED_ALLOWLIST_SEPARATION)
+    public void testFgsBootCompletedAllowlistSeparation_flagDisabled() {
+        final ActivityManagerService ams = mAms;
+        final long bootDuration = 20000;
+        final long dialerDuration = 5000;
+
+        synchronized (ams) {
+            // 1. App receives BOOT_COMPLETED broadcast allowlist (20s)
+            ams.tempAllowlistUidLocked(TEST_UID, bootDuration,
+                    REASON_BOOT_COMPLETED, "boot_completed",
+                    TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                    Process.SYSTEM_UID);
+
+            ActivityManagerService.FgsTempAllowListItem item =
+                    ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_BOOT_COMPLETED, item.mReasonCode);
+
+            // 2. Incoming call arrives with shorter duration (5s)
+            ams.tempAllowlistUidLocked(TEST_UID, dialerDuration,
+                    REASON_ROLE_DIALER, "incoming_call",
+                    TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                    Process.PHONE_UID);
+
+            // When flag is disabled, shorter duration is discarded, leaving REASON_BOOT_COMPLETED
+            item = ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_BOOT_COMPLETED, item.mReasonCode);
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_FGS_BOOT_COMPLETED_ALLOWLIST_SEPARATION)
+    public void testUpdateDeviceIdleTempAllowlist_bootCompletedReason_flagEnabled() {
+        final ActivityManagerService ams = mAms;
+        final long bootDuration = 20000;
+        final long dialerDuration = 5000;
+        final ActivityManagerService.LocalService amLocal = ams.new LocalService();
+
+        // 1. Add BOOT_COMPLETED allowlist via updateDeviceIdleTempAllowlist (20s)
+        amLocal.updateDeviceIdleTempAllowlist(null, TEST_UID, true, bootDuration,
+                TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                REASON_BOOT_COMPLETED, "boot_completed",
+                Process.SYSTEM_UID);
+
+        synchronized (ams) {
+            ActivityManagerService.FgsTempAllowListItem item =
+                    ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_BOOT_COMPLETED, item.mReasonCode);
+        }
+
+        // 2. Add DIALER allowlist with shorter duration (5s)
+        amLocal.updateDeviceIdleTempAllowlist(null, TEST_UID, true, dialerDuration,
+                TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                REASON_ROLE_DIALER, "incoming_call",
+                Process.PHONE_UID);
+
+        synchronized (ams) {
+            // Specific reason is returned and not masked
+            ActivityManagerService.FgsTempAllowListItem item =
+                    ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_ROLE_DIALER, item.mReasonCode);
+        }
+
+        // 3. Remove allowlist
+        amLocal.updateDeviceIdleTempAllowlist(null, TEST_UID, false, 0, 0, 0, null, 0);
+
+        synchronized (ams) {
+            ActivityManagerService.FgsTempAllowListItem item =
+                    ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNull(item);
+        }
+    }
+
+    @Test
+    @DisableFlags(com.android.server.am.Flags.FLAG_FGS_BOOT_COMPLETED_ALLOWLIST_SEPARATION)
+    public void testUpdateDeviceIdleTempAllowlist_bootCompletedReason_flagDisabled() {
+        final ActivityManagerService ams = mAms;
+        final long bootDuration = 20000;
+        final long dialerDuration = 5000;
+        final ActivityManagerService.LocalService amLocal = ams.new LocalService();
+
+        // 1. Add BOOT_COMPLETED allowlist (20s)
+        amLocal.updateDeviceIdleTempAllowlist(null, TEST_UID, true, bootDuration,
+                TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                REASON_BOOT_COMPLETED, "boot_completed",
+                Process.SYSTEM_UID);
+
+        // 2. Add DIALER allowlist with shorter duration (5s)
+        amLocal.updateDeviceIdleTempAllowlist(null, TEST_UID, true, dialerDuration,
+                TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                REASON_ROLE_DIALER, "incoming_call",
+                Process.PHONE_UID);
+
+        synchronized (ams) {
+            // When flag is disabled, shorter duration is discarded, leaving REASON_BOOT_COMPLETED
+            ActivityManagerService.FgsTempAllowListItem item =
+                    ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_BOOT_COMPLETED, item.mReasonCode);
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_FGS_BOOT_COMPLETED_ALLOWLIST_SEPARATION)
+    public void testFgsBootCompletedAllowlistSeparation_inverseInsertionOrder() {
+        final ActivityManagerService ams = mAms;
+        final long bootDuration = 20000;
+        final long dialerDuration = 5000;
+
+        synchronized (ams) {
+            // 1. Specific allowlist (DIALER) is registered first (5s)
+            ams.tempAllowlistUidLocked(TEST_UID, dialerDuration,
+                    REASON_ROLE_DIALER, "incoming_call",
+                    TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                    Process.PHONE_UID);
+
+            ActivityManagerService.FgsTempAllowListItem item =
+                    ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_ROLE_DIALER, item.mReasonCode);
+
+            // 2. Subsequent BOOT_COMPLETED allowlist arrives with longer duration (20s)
+            ams.tempAllowlistUidLocked(TEST_UID, bootDuration,
+                    REASON_BOOT_COMPLETED, "boot_completed",
+                    TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                    Process.SYSTEM_UID);
+
+            // Specific reason is still returned and not overwritten by the longer
+            // BOOT_COMPLETED entry
+            item = ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_ROLE_DIALER, item.mReasonCode);
+        }
+    }
+
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_FGS_BOOT_COMPLETED_ALLOWLIST_SEPARATION)
+    public void testFgsBootCompletedAllowlistSeparation_expirationFallback() {
+        final ActivityManagerService ams = mAms;
+        final long bootDuration = 20000;
+        final long dialerDuration = 50;
+
+        synchronized (ams) {
+            // 1. App receives BOOT_COMPLETED broadcast allowlist (20s)
+            ams.tempAllowlistUidLocked(TEST_UID, bootDuration,
+                    REASON_BOOT_COMPLETED, "boot_completed",
+                    TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                    Process.SYSTEM_UID);
+
+            // 2. Specific allowlist (DIALER) arrives with short duration (50ms)
+            ams.tempAllowlistUidLocked(TEST_UID, dialerDuration,
+                    REASON_ROLE_DIALER, "incoming_call",
+                    TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                    Process.PHONE_UID);
+
+            // While both are active, the specific reason is returned
+            ActivityManagerService.FgsTempAllowListItem item =
+                    ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_ROLE_DIALER, item.mReasonCode);
+        }
+
+        // Wait for the short-lived specific allowlist to expire
+        SystemClock.sleep(100);
+
+        synchronized (ams) {
+            // Falls back to returning the still active BOOT_COMPLETED allowlist
+            ActivityManagerService.FgsTempAllowListItem item =
+                    ams.isAllowlistedForFgsStartLOSP(TEST_UID);
+            assertNotNull(item);
+            assertEquals(REASON_BOOT_COMPLETED, item.mReasonCode);
+        }
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_FGS_BOOT_COMPLETED_ALLOWLIST_SEPARATION)
+    public void testFgsBootCompletedAllowlistSeparation_processCleanup() {
+        final ActivityManagerService ams = mAms;
+        final String processName = "com.android.test.cleanup";
+        final ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = processName;
+        appInfo.processName = processName;
+        appInfo.uid = TEST_UID;
+        final ProcessRecord appRec = new ProcessRecord(ams, appInfo, processName, TEST_UID);
+
+        synchronized (ams) {
+            ams.mProcessList.addProcessNameLocked(appRec);
+
+            ams.tempAllowlistUidLocked(TEST_UID, 20000,
+                    REASON_BOOT_COMPLETED, "boot_completed",
+                    TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                    Process.SYSTEM_UID);
+            ams.tempAllowlistUidLocked(TEST_UID, 5000,
+                    REASON_ROLE_DIALER, "incoming_call",
+                    TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
+                    Process.PHONE_UID);
+
+            assertNotNull(ams.mFgsStartTempAllowList.get(TEST_UID));
+            assertNotNull(ams.mFgsBootCompletedStartTempAllowList.get(TEST_UID));
+
+            ams.mProcessList.removeProcessNameLocked(processName, TEST_UID);
+
+            assertNull(ams.mFgsStartTempAllowList.get(TEST_UID));
+            assertNull(ams.mFgsBootCompletedStartTempAllowList.get(TEST_UID));
+            assertNull(ams.isAllowlistedForFgsStartLOSP(TEST_UID));
         }
     }
 
