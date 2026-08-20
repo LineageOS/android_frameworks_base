@@ -1050,6 +1050,25 @@ class DragResizeInputListenerTest : ShellTestCase() {
         return listener
     }
 
+    @Test
+    fun testCancelDrag_callsPositionerOnDragCancelled() {
+        val listener = create()
+        testBgExecutor.flushAll()
+        testMainExecutor.flushAll()
+
+        whenever(mockGeometry.taskSize).thenReturn(Size(300, 200))
+        listener.setGeometry(mockGeometry, 5 /* touchSlop */)
+
+        whenever(mockGeometry.calculateCtrlType(any(), any(), any(), any()))
+            .thenReturn(DragPositioningCallback.CTRL_TYPE_LEFT)
+        val hoverMove = createMotionEvent(MotionEvent.ACTION_HOVER_MOVE, X, Y)
+        receiver.onInputEvent(hoverMove)
+
+        listener.cancelDrag()
+
+        verify(mockDragPositioningCallback).onDragCancelled()
+    }
+
     private class TestInitializationCallback : Runnable {
         var initialized: Boolean = false
             private set

@@ -48,6 +48,13 @@ interface TaskResizer {
     fun onResizeEnd(session: DragSession, x: Float, y: Float): WindowContainerTransaction?
 
     /**
+     * Called when a drag resize is cancelled, to restore any modified state/bounds and clean up.
+     *
+     * @param session The drag session for the relevant drag operation.
+     */
+    fun onResizeCancelled(session: DragSession)
+
+    /**
      * Called by the orchestrator after the handler's animation logic has been applied or the
      * transition has been aborted, to clean up resources.
      *

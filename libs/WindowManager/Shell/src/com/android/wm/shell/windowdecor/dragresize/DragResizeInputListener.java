@@ -285,6 +285,13 @@ public class DragResizeInputListener implements AutoCloseable {
         return mInputEventReceiver != null && mInputEventReceiver.isHandlingEvents();
     }
 
+    /** Cancels any active drag resize session. */
+    public void cancelDrag() {
+        if (mInputEventReceiver != null) {
+            mInputEventReceiver.cancelDrag();
+        }
+    }
+
     @Override
     public void close() {
         mClosed = true;
@@ -574,6 +581,14 @@ public class DragResizeInputListener implements AutoCloseable {
                     break;
             }
             return result;
+        }
+
+        void cancelDrag() {
+            mCallback.onDragCancelled();
+            mShouldHandleEvents = false;
+            mDragPointerId = -1;
+            mDragStarted = false;
+            mIsViolatingSizeConstraints = false;
         }
 
         /**
