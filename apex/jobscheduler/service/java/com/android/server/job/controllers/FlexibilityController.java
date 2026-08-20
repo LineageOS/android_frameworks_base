@@ -49,7 +49,6 @@ import android.provider.DeviceConfig;
 import android.telephony.TelephonyManager;
 import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
-import android.util.IntArray;
 import android.util.KeyValueListParser;
 import android.util.Log;
 import android.util.Slog;
@@ -1780,40 +1779,38 @@ public final class FlexibilityController extends StateController {
             final int numPhones = mTelephonyManager.getActiveModemCount();
             final ArraySet<String> changedPkgs = new ArraySet<>();
             synchronized (mSatLock) {
-                final IntArray callbacksToRemove = new IntArray();
-                for (int i = mCarrierPrivilegedCallbacks.size() - 1; i >= 0; --i) {
-                    callbacksToRemove.add(mCarrierPrivilegedCallbacks.keyAt(i));
-                }
-                for (int logicalIndex = 0; logicalIndex < numPhones; logicalIndex++) {
-                    if (mCarrierPrivilegedCallbacks.contains(logicalIndex)) {
-                        // Callback already exists. No need to create a new one or remove it.
-                        for (int i = callbacksToRemove.size() - 1; i >= 0; i--) {
-                            if (callbacksToRemove.get(i) == logicalIndex) {
-                                callbacksToRemove.remove(i);
-                                break;
-                            }
-                        }
-
-                        continue;
+                final int currentSize = mCarrierPrivilegedCallbacks.size();
+                if (currentSize < numPhones) {
+                    for (int logicalIndex = currentSize; logicalIndex < numPhones; logicalIndex++) {
+                        final LogicalIndexCarrierPrivilegesCallback callback =
+                                new LogicalIndexCarrierPrivilegesCallback(logicalIndex);
+                        mCarrierPrivilegedCallbacks.put(logicalIndex, callback);
+                        // Upon registration, the callbacks will be called with the current list of
+                        // apps, so there's no need to query the app list synchronously.
+                        mTelephonyManager.registerCarrierPrivilegesCallback(
+                                logicalIndex, AppSchedulingModuleThread.getExecutor(), callback);
                     }
-                    final LogicalIndexCarrierPrivilegesCallback callback =
-                            new LogicalIndexCarrierPrivilegesCallback(logicalIndex);
-                    mCarrierPrivilegedCallbacks.put(logicalIndex, callback);
-                    // Upon registration, the callbacks will be called with the current list of
-                    // apps, so there's no need to query the app list synchronously.
-                    mTelephonyManager.registerCarrierPrivilegesCallback(logicalIndex,
-                            AppSchedulingModuleThread.getExecutor(), callback);
+                } else if (currentSize > numPhones) {
+                    for (int logicalIndex = currentSize - 1;
+                            logicalIndex >= numPhones;
+                            --logicalIndex) {
+                        final LogicalIndexCarrierPrivilegesCallback callback =
+                                mCarrierPrivilegedCallbacks.get(logicalIndex);
+                        if (callback != null) {
+                            mTelephonyManager.unregisterCarrierPrivilegesCallback(callback);
+                        }
+                        mCarrierPrivilegedCallbacks.remove(logicalIndex);
+                        final ArraySet<String> privilegedApps =
+                                mCarrierPrivilegedApps.get(logicalIndex);
+                        if (privilegedApps != null) {
+                            changedPkgs.addAll(privilegedApps);
+                        }
+                        mCarrierPrivilegedApps.remove(logicalIndex);
+                    }
                 }
-
-                for (int i = callbacksToRemove.size() - 1; i >= 0; --i) {
-                    final int logicalIndex = callbacksToRemove.get(i);
-                    final LogicalIndexCarrierPrivilegesCallback callback =
-                            mCarrierPrivilegedCallbacks.get(logicalIndex);
-                    mTelephonyManager.unregisterCarrierPrivilegesCallback(callback);
-                    mCarrierPrivilegedCallbacks.remove(logicalIndex);
-                    changedPkgs.addAll(mCarrierPrivilegedApps.get(logicalIndex));
-                    mCarrierPrivilegedApps.remove(logicalIndex);
-                }
+                // If currentSize == numPhones, callbacks are already registered for all active
+                // slots and will continue to receive carrier privilege updates asynchronously,
+                // so no action is needed.
             }
 
             updateSpecialAppSetUnlocked(UserHandle.USER_ALL, changedPkgs);
