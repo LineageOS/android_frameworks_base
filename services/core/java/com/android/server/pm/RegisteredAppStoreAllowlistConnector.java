@@ -105,6 +105,8 @@ public class RegisteredAppStoreAllowlistConnector {
         Runnable mPendingRetryRunnable = null;
         @GuardedBy("mLock")
         int mRetryAttempt = 0;
+        @GuardedBy("mLock")
+        boolean mIsRegionSupported = false;
 
         private UserState(int userId, AllowlistManager allowlistManager) {
             mUserId = userId;
@@ -397,6 +399,8 @@ public class RegisteredAppStoreAllowlistConnector {
     }
 
     private void updateAllowlistedPackages(int userId, Bundle responseData) {
+        final boolean isRegionSupported = responseData != null && responseData.getBoolean(
+                AllowlistManager.RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED, false);
         ArrayMap<String, RegisteredAppStoreRecord> newRegisteredAppStores =
                 getNewRecordsFromResponse(userId, responseData);
         ArrayMap<Listener, Executor> listenersCopy;
@@ -408,6 +412,12 @@ public class RegisteredAppStoreAllowlistConnector {
             UserState userState = mUserStates.get(userId);
             if (userState == null) {
                 return;
+            }
+
+            userState.mIsRegionSupported = isRegionSupported;
+            if (DEBUG) {
+                Slog.i(TAG, "updateAllowlistedPackages: mIsRegionSupported set to "
+                        + isRegionSupported + " for user " + userId);
             }
 
             ArrayMap<String, RegisteredAppStoreRecord> cachedStores =
@@ -684,6 +694,17 @@ public class RegisteredAppStoreAllowlistConnector {
             }
             RegisteredAppStoreRecord record = userState.mRegisteredAppStores.get(packageName);
             return record != null && record.isRestricted();
+        }
+    }
+
+    /**
+     * Returns whether the registered app store allowlist is supported in the current region
+     * for the given user, or {@code false} if not initialized or unsupported.
+     */
+    public boolean isRegionSupported(int userId) {
+        synchronized (mLock) {
+            UserState userState = mUserStates.get(userId);
+            return userState != null && userState.mIsRegionSupported;
         }
     }
 
