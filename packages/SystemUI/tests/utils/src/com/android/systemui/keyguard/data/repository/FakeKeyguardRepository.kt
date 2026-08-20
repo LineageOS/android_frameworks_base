@@ -78,6 +78,9 @@ class FakeKeyguardRepository @Inject constructor() : KeyguardRepository {
     private val _lastDozeTapToWakePosition = MutableStateFlow<Point?>(null)
     override val lastDozeTapToWakePosition = _lastDozeTapToWakePosition.asStateFlow()
 
+    private val _lastDoubleTapToSleepPosition = MutableStateFlow<Point?>(null)
+    override val lastDoubleTapToSleepPosition = _lastDoubleTapToSleepPosition.asStateFlow()
+
     private val _isAodAvailable = MutableStateFlow(false)
     override val isAodAvailable: StateFlow<Boolean> = _isAodAvailable
 
@@ -218,6 +221,10 @@ class FakeKeyguardRepository @Inject constructor() : KeyguardRepository {
 
     override fun setLastDozeTapToWakePosition(position: Point) {
         _lastDozeTapToWakePosition.value = position
+    }
+
+    override fun setLastDoubleTapToSleepPosition(position: Point) {
+        _lastDoubleTapToSleepPosition.value = position
     }
 
     override fun setAodAvailable(value: Boolean) {

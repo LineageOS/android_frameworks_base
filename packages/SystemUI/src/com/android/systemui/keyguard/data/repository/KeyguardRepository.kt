@@ -195,6 +195,8 @@ interface KeyguardRepository {
 
     val lastDozeTapToWakePosition: StateFlow<Point?>
 
+    val lastDoubleTapToSleepPosition: StateFlow<Point?>
+
     /** Last point that [KeyguardRootView] was tapped */
     val lastRootViewTapPosition: MutableStateFlow<Point?>
 
@@ -293,6 +295,8 @@ interface KeyguardRepository {
     fun setQuickSettingsVisible(isVisible: Boolean)
 
     fun setLastDozeTapToWakePosition(position: Point)
+
+    fun setLastDoubleTapToSleepPosition(position: Point)
 
     fun setIsDozing(isDozing: Boolean)
 
@@ -446,6 +450,13 @@ constructor(
 
     override fun setLastDozeTapToWakePosition(position: Point) {
         _lastDozeTapToWakePosition.value = position
+    }
+
+    private val _lastDoubleTapToSleepPosition = MutableStateFlow<Point?>(null)
+    override val lastDoubleTapToSleepPosition = _lastDoubleTapToSleepPosition.asStateFlow()
+
+    override fun setLastDoubleTapToSleepPosition(position: Point) {
+        _lastDoubleTapToSleepPosition.value = position
     }
 
     override val lastRootViewTapPosition: MutableStateFlow<Point?> = MutableStateFlow(null)

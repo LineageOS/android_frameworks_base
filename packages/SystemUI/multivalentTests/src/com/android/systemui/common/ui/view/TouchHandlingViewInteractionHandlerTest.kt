@@ -46,7 +46,7 @@ class TouchHandlingViewInteractionHandlerTest : SysuiTestCase() {
     @Mock private lateinit var postDelayed: (Runnable, Long) -> DisposableHandle
     @Mock private lateinit var onLongPressDetected: (Int, Int) -> Unit
     @Mock private lateinit var onSingleTapDetected: (Int, Int) -> Unit
-    @Mock private lateinit var onDoubleTapDetected: () -> Unit
+    @Mock private lateinit var onDoubleTapDetected: (Int, Int) -> Unit
 
     private lateinit var underTest: TouchHandlingViewInteractionHandler
 
@@ -168,7 +168,7 @@ class TouchHandlingViewInteractionHandlerTest : SysuiTestCase() {
             MotionEvent.obtain(secondTapTime, secondTapTime, MotionEvent.ACTION_UP, 123f, 456f, 0),
         )
 
-        verify(onDoubleTapDetected).invoke()
+        verify(onDoubleTapDetected).invoke(anyInt(), anyInt())
         assertThat(delayedRunnable).isNull()
         verify(onLongPressDetected, never()).invoke(anyInt(), anyInt())
         verify(onSingleTapDetected, times(2)).invoke(anyInt(), anyInt())
@@ -193,7 +193,7 @@ class TouchHandlingViewInteractionHandlerTest : SysuiTestCase() {
             MotionEvent.obtain(secondTapTime, secondTapTime, MotionEvent.ACTION_UP, 123f, 456f, 0),
         )
 
-        verify(onDoubleTapDetected, never()).invoke()
+        verify(onDoubleTapDetected, never()).invoke(anyInt(), anyInt())
         assertThat(delayedRunnable).isNull()
         verify(onLongPressDetected, never()).invoke(anyInt(), anyInt())
         verify(onSingleTapDetected, times(2)).invoke(anyInt(), anyInt())
@@ -224,7 +224,7 @@ class TouchHandlingViewInteractionHandlerTest : SysuiTestCase() {
         )
         delayedRunnable?.run()
 
-        verify(onDoubleTapDetected, never()).invoke()
+        verify(onDoubleTapDetected, never()).invoke(anyInt(), anyInt())
         verify(onSingleTapDetected).invoke(anyInt(), anyInt())
         verify(onLongPressDetected).invoke(anyInt(), anyInt())
     }
@@ -254,7 +254,7 @@ class TouchHandlingViewInteractionHandlerTest : SysuiTestCase() {
         )
         delayedRunnable?.run()
 
-        verify(onDoubleTapDetected, never()).invoke()
+        verify(onDoubleTapDetected, never()).invoke(anyInt(), anyInt())
         verify(onLongPressDetected, never()).invoke(anyInt(), anyInt())
         verify(onSingleTapDetected, times(2)).invoke(anyInt(), anyInt())
     }
@@ -288,7 +288,7 @@ class TouchHandlingViewInteractionHandlerTest : SysuiTestCase() {
         )
         delayedRunnable?.run()
 
-        verify(onDoubleTapDetected, never()).invoke()
+        verify(onDoubleTapDetected, never()).invoke(anyInt(), anyInt())
         verify(onLongPressDetected, never()).invoke(anyInt(), anyInt())
         verify(onSingleTapDetected).invoke(anyInt(), anyInt())
     }
@@ -318,7 +318,7 @@ class TouchHandlingViewInteractionHandlerTest : SysuiTestCase() {
             ),
         )
 
-        verify(onDoubleTapDetected, never()).invoke()
+        verify(onDoubleTapDetected, never()).invoke(anyInt(), anyInt())
         assertThat(delayedRunnable).isNull()
         verify(onLongPressDetected, never()).invoke(anyInt(), anyInt())
         verify(onSingleTapDetected, times(2)).invoke(anyInt(), anyInt())
