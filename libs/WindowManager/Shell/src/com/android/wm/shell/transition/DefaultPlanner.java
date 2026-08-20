@@ -178,7 +178,7 @@ public class DefaultPlanner implements ITransitionPlanner {
             if (a != null) {
                 winAnim = PlannerAnimationHelper.setupWindowAnimation(
                         a, change, plannableInfo, mDisplayController, mRotator,
-                        mTransactionPool, mMainExecutor, mRoundedContentBounds);
+                        mTransactionPool, mMainExecutor, mRoundedContentBounds, startTransaction);
 
                 if (allowBackground) {
                     backgroundColorForTransition = getTransitionBackgroundColorIfSet(change, a,
