@@ -104,17 +104,13 @@ be killed.
 
 ## Configuration
 
-MemoryLimiter is configured via an XML file located on the system or vendor partition.
+MemoryLimiter is configured via an XML file located on the system partition.
 
--   **File Paths**:
-    -   `/vendor/etc/memory-limiter-config.xml` (optional vendor override)
-    -   `/system/etc/memory-limiter-config.xml` (default system configuration)
+-   **File Path**: `/system/etc/memory-limiter-config.xml`
 
-MemoryLimiter checks for a vendor configuration file first. If present, it uses
-that file; otherwise, it falls back to the default system configuration. The
-configuration file is optional, but if neither file exists, MemoryLimiter is
-disabled. If a file does exist but is unreadable or invalid, MemoryLimiter throws
-a fatal exception.
+The configuration file is optional, but if the file does not exist,
+MemoryLimiter is disabled. If a file does exist but is unreadable or invalid,
+MemoryLimiter throws a fatal exception.
 
 The configuration file contains metadata (such as the minimum required RAM) that
 is used to determine which, if any, of its parts apply to the current system. If
@@ -206,7 +202,7 @@ reclaim techniques.
 
 To change the system-wide limits:
 
-1.  Modify `/vendor/etc/memory-limiter-config.xml`.
+1.  Modify `/system/etc/memory-limiter-config.xml`.
 2.  Reboot the device or restart `system_server` for the changes to take effect.
 
 Tip: Use the unit test `MemoryLimiterTests#testXmlConfig` to validate the format

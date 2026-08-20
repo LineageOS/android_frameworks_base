@@ -204,14 +204,9 @@ class MemoryLimiter implements AutoCloseable {
             new Configuration(GB * 4, GB * 2, GB * 2, GB * 2);
 
     /**
-     * The location of the vendor configuration file.
+     * The location of the configuration file.
      */
-    static final String VENDOR_CONFIG_PATH = "/vendor/etc/memory-limiter-config.xml";
-
-    /**
-     * The location of the system default configuration file.
-     */
-    static final String SYSTEM_CONFIG_PATH = "/system/etc/memory-limiter-config.xml";
+    static final String CONFIG_PATH = "/system/etc/memory-limiter-config.xml";
 
     /**
      * Every target (process or group) managed by the MemoryLimiter is assigned to a bucket; the
@@ -762,10 +757,7 @@ class MemoryLimiter implements AutoCloseable {
         // The configuration file.
         @NonNull
         String configFile() {
-            if (Files.exists(Paths.get(VENDOR_CONFIG_PATH))) {
-                return VENDOR_CONFIG_PATH;
-            }
-            return SYSTEM_CONFIG_PATH;
+            return CONFIG_PATH;
         }
 
         // Return the total memory in the system.
