@@ -302,6 +302,62 @@ public class ActivityStartInterceptorTest {
         // THEN the launch is intercepted and the intent is replaced with the locked app intent.
         assertTrue(intercepted);
         verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+        assertThat(mInterceptor.mIntent.getFlags() & Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                .isEqualTo(0);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testLockedByAppLock_interceptedWithResult_addsForwardResultFlagToOriginalIntent() {
+        // GIVEN the package is locked by App Lock and an original intent is provided.
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        final Intent originalIntent = new Intent(Intent.ACTION_MAIN);
+
+        // WHEN the interceptor is run with a result expected (mRequestCode >= 0).
+        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
+                null, null, 0, 0, null, null, false);
+
+        // THEN the launch is intercepted, the original intent receives
+        // FLAG_ACTIVITY_FORWARD_RESULT, and the locked app interceptor intent does NOT receive
+        // FLAG_ACTIVITY_FORWARD_RESULT.
+        assertTrue(intercepted);
+        verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+        assertThat(originalIntent.getFlags() & Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                .isNotEqualTo(0);
+        assertThat(mInterceptor.mIntent.getFlags() & Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                .isEqualTo(0);
+        assertThat(mInterceptor.mIntent.getBooleanExtra(
+                LockedAppActivity.EXTRA_EXPECTS_RESULT, false)).isTrue();
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testLockedByAppLock_intercepted_noResult() {
+        // GIVEN the package is locked by App Lock.
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+
+        // Set request code to -1
+        mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
+                TEST_START_FLAGS, TEST_CALLING_PACKAGE, /* callingFeatureId= */ null,
+                TEST_SOURCE_DISPLAY_ID, -1, TEST_REAL_CALLING_UID);
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
+                0, null, null, false);
+
+        // THEN the launch is intercepted and does NOT have the FORWARD_RESULT flag.
+        assertTrue(intercepted);
+        verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+        assertThat(mInterceptor.mIntent.getFlags() & Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                .isEqualTo(0);
+        assertThat(mInterceptor.mIntent.getBooleanExtra(
+                LockedAppActivity.EXTRA_EXPECTS_RESULT, false)).isFalse();
     }
 
     @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
