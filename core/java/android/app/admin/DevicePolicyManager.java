@@ -41,6 +41,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDEN
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_REBOOT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
@@ -15409,14 +15410,19 @@ public class DevicePolicyManager {
     }
 
     /**
-     * Called by device owner to reboot the device. If there is an ongoing call on the device,
-     * throws an {@link IllegalStateException}.
-     * @param admin Which device owner the request is associated with.
+     * Called by device owner or holders of the permission
+     * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_REBOOT} to reboot the device.
+     * If there is an ongoing call on the device, throws an {@link IllegalStateException}.
+     * @param admin Which device owner this request is associated with. Can be null if the caller
+     *              holds the permission.
      * @throws IllegalStateException if device has an ongoing call.
-     * @throws SecurityException if {@code admin} is not a device owner.
+     * @throws SecurityException if {@code admin} is not a device owner and the caller does not hold
+     *         the permission.
      * @see TelephonyManager#CALL_STATE_IDLE
      */
-    public void reboot(@NonNull ComponentName admin) {
+    @FlaggedApi(Flags.FLAG_ALLOW_DEVICE_CONTROLLER_REBOOT)
+    @RequiresPermission(value = MANAGE_DEVICE_POLICY_REBOOT, conditional = true)
+    public void reboot(@SuppressLint("InvalidNullConversion") @Nullable ComponentName admin) {
         throwIfParentInstance("reboot");
         try {
             mService.reboot(admin);
