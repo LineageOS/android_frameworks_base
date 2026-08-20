@@ -309,19 +309,21 @@ public class EnvironmentTest {
     }
 
     @Test
-    public void testGetPccDataUserCePackageDirectory() {
-        String volumeUuid = "xxx";
+    public void testGetPccDataCePackageDirectoryForUser() {
+        UUID storageUuid = StorageManager.UUID_DEFAULT;
         String packageName = sContext.getPackageName();
-        assertAbsolute(Environment.getPccDataUserCePackageDirectory(
-                volumeUuid, UserHandle.USER_SYSTEM, packageName));
+        assertAbsolute(
+                Environment.getPccDataCePackageDirectoryForUser(
+                        storageUuid, UserHandle.SYSTEM, packageName));
     }
 
     @Test
-    public void testGetPccDataUserPackageDeDirectory() {
-        String volumeUuid = "xxx";
+    public void testGetPccDataDePackageDirectoryForUser() {
+        UUID storageUuid = StorageManager.UUID_DEFAULT;
         String packageName = sContext.getPackageName();
-        assertAbsolute(Environment.getPccDataUserDePackageDirectory(
-                volumeUuid, UserHandle.USER_SYSTEM, packageName));
+        assertAbsolute(
+                Environment.getPccDataDePackageDirectoryForUser(
+                        storageUuid, UserHandle.SYSTEM, packageName));
     }
 
     @Test

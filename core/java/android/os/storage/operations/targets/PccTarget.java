@@ -16,17 +16,17 @@
 
 package android.os.storage.operations.targets;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.UserHandle;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -158,24 +158,24 @@ public final class PccTarget extends OperationTarget {
     /**
      * Resolves the full target path for a given user and package.
      *
-     * @param volumeUuid The volume UUID (null for internal storage).
+     * @param storageUuid The storage volume UUID.
      * @param isDeviceEncrypted Whether to use Device Encrypted (DE) or Credential Encrypted (CE)
      *     storage.
-     * @param userId The user ID.
+     * @param user The user handle.
      * @param packageName The package name.
      * @return The resolved target directory.
      */
     @Hide
     public @NonNull File getTargetPath(
-            @Nullable String volumeUuid,
+            @NonNull UUID storageUuid,
             boolean isDeviceEncrypted,
-            int userId,
+            @NonNull UserHandle user,
             @NonNull String packageName) {
         File root;
         if (isDeviceEncrypted) {
-            root = Environment.getPccDataUserDePackageDirectory(volumeUuid, userId, packageName);
+            root = Environment.getPccDataDePackageDirectoryForUser(storageUuid, user, packageName);
         } else {
-            root = Environment.getPccDataUserCePackageDirectory(volumeUuid, userId, packageName);
+            root = Environment.getPccDataCePackageDirectoryForUser(storageUuid, user, packageName);
         }
 
         if (mPathPrefix.isEmpty()) {
