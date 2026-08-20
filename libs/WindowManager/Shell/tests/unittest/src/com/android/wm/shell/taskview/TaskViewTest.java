@@ -20,6 +20,9 @@ import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_ADD_INSETS_FRAME_PROVIDER;
+import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_INSETS_FRAME_PROVIDER;
+
+import static com.android.wm.shell.Flags.FLAG_FIX_BUBBLE_TASK_VIEW_CAPTION_INSETS;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -537,6 +540,31 @@ public class TaskViewTest extends ShellTestCase {
         verify(mOrganizer).applyTransaction(mWctCaptor.capture());
         assertThat(mWctCaptor.getValue().getHierarchyOps().stream().anyMatch(hop ->
                 hop.getType() == HIERARCHY_OP_TYPE_ADD_INSETS_FRAME_PROVIDER)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(FLAG_FIX_BUBBLE_TASK_VIEW_CAPTION_INSETS)
+    public void testResetTaskInfo_withCaptionInsets_removesInsetsSource() {
+        mTaskView.surfaceCreated(mSurfaceHolder);
+        prepareOpenAnimation(true /* newTask */);
+        reset(mOrganizer);
+
+        final Rect insets = new Rect(0, 400, 0, 0);
+        mTaskView.setCaptionInsets(Insets.of(insets));
+        mTaskView.onComputeInternalInsets(new ViewTreeObserver.InternalInsetsInfo());
+
+        verify(mOrganizer).applyTransaction(mWctCaptor.capture());
+        assertThat(mWctCaptor.getValue().getHierarchyOps().stream()
+                .anyMatch(hop -> hop.getType() == HIERARCHY_OP_TYPE_ADD_INSETS_FRAME_PROVIDER)
+        ).isTrue();
+
+        reset(mOrganizer);
+        mTaskViewTaskController.onTaskVanished(mTaskInfo);
+
+        verify(mOrganizer).applyTransaction(mWctCaptor.capture());
+        assertThat(mWctCaptor.getValue().getHierarchyOps().stream()
+                .anyMatch(hop -> hop.getType() == HIERARCHY_OP_TYPE_REMOVE_INSETS_FRAME_PROVIDER)
+        ).isTrue();
     }
 
     @Test

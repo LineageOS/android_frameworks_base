@@ -120,6 +120,9 @@ class BubbleTaskView(
      * This should be called after all other cleanup animations have finished.
      */
     fun cleanup() {
+        if (Flags.fixBubbleTaskViewCaptionInsets()) {
+            taskView.setCaptionInsets(null)
+        }
         val task = taskView.taskInfo
         if (task != null && task.token != null && Flags.fixMarkTaskAsTrimmable()) {
             markTaskAsTrimmable(task)
