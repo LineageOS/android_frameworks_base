@@ -36,6 +36,7 @@ import java.util.function.IntConsumer;
 /**
  * <p>Wrapper class for proxying calls to another InputConnection.  Subclass and have fun!
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class InputConnectionWrapper implements InputConnection {
     private InputConnection mTarget;
     final boolean mMutable;

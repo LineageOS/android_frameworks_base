@@ -24,6 +24,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -36,6 +37,7 @@ import org.junit.runner.RunWith;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+@DisabledOnRavenwood(blockedBy = ImsConfigurationTracker.class)
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ImsConfigurationTrackerTest {

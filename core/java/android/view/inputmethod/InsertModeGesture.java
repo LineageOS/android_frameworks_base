@@ -40,6 +40,7 @@ import java.util.Objects;
  * {@link CancellationSignal#setOnCancelListener(CancellationSignal.OnCancelListener)} obtained from
  * {@link #getCancellationSignal()}.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class InsertModeGesture extends CancellableHandwritingGesture implements Parcelable {
 
     private PointF mPoint;

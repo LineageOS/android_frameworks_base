@@ -80,6 +80,7 @@ import java.util.List;
  * @attr ref android.R.styleable#InputMethod_showInInputMethodPicker
  * @attr ref android.R.styleable#InputMethod_configChanges
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class InputMethodInfo implements Parcelable {
 
     /**

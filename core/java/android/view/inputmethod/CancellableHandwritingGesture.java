@@ -28,6 +28,7 @@ import android.os.IBinder;
  * A {@link HandwritingGesture} that can be {@link CancellationSignal#cancel() cancelled}.
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class CancellableHandwritingGesture extends HandwritingGesture {
     @NonNull
     CancellationSignal mCancellationSignal;

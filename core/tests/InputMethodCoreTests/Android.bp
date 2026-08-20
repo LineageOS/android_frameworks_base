@@ -5,6 +5,7 @@ package {
     // to get the below license kinds:
     //   SPDX-license-identifier-Apache-2.0
     default_applicable_licenses: ["frameworks_base_license"],
+    default_team: "trendy_team_input_method_framework",
 }
 
 android_test {
@@ -39,6 +40,7 @@ android_test {
         "testng",
         "device-time-shell-utils",
         "testables",
+        "ravenwood-junit",
     ],
 
     libs: [
@@ -72,4 +74,11 @@ android_test {
     data: [
         ":com.android.cts.helpers.aosp",
     ],
+}
+
+android_ravenwood_test {
+    name: "InputMethodCoreTestsRavenwood",
+    import: {
+        name: "InputMethodCoreTests",
+    },
 }

@@ -210,6 +210,10 @@
       "host": true
     },
     {
+      "name": "InputMethodCoreTestsRavenwood",
+      "host": true
+    },
+    {
       "name": "InputTestsRavenwood",
       "host": true
     },

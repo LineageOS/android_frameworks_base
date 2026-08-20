@@ -3,5 +3,11 @@
     {
       "name": "InputMethodCoreTests"
     }
+  ],
+  "ravenwood-presubmit": [
+    {
+      "name": "InputMethodCoreTestsRavenwood",
+      "host": true
+    }
   ]
 }

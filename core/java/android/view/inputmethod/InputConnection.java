@@ -140,6 +140,7 @@ import java.util.function.IntConsumer;
  * The composing region and the selection are completely independent
  * of each other, and the IME may use them however they see fit.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public interface InputConnection {
 
     @Hide

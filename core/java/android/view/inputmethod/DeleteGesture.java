@@ -33,6 +33,7 @@ import java.util.Objects;
  * <p>Note: This deletes all text <em>within</em> the given area. To delete a range <em>between</em>
  * two areas, use {@link DeleteRangeGesture}.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DeleteGesture extends PreviewableHandwritingGesture implements Parcelable {
 
     private @Granularity int mGranularity;

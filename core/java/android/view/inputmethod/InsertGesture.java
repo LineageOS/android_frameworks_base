@@ -32,6 +32,7 @@ import java.util.Objects;
  * This class holds the information required for insertion of text in
  * toolkit widgets like {@link TextView}.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class InsertGesture extends HandwritingGesture implements Parcelable {
 
     private String mTextToInsert;

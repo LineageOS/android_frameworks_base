@@ -29,6 +29,7 @@ import android.graphics.fonts.FontStyle;
 import android.graphics.text.LineBreakConfig;
 import android.os.LocaleList;
 import android.os.Parcel;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
@@ -50,6 +51,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+@DisabledOnRavenwood(blockedBy = EditText.class)
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class TextAppearanceInfoTest {

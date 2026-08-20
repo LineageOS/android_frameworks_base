@@ -34,6 +34,7 @@ import java.util.Objects;
  * <p>Note: this selects text within a range <em>between</em> two given areas. To select all text
  * <em>within</em> a single area, use {@link SelectGesture}</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SelectRangeGesture extends PreviewableHandwritingGesture implements Parcelable {
 
     private @Granularity int mGranularity;

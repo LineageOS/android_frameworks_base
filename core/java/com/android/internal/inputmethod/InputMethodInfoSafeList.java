@@ -28,6 +28,7 @@ import java.util.List;
  * {@link InputMethodInfo} without worrying about
  * {@link android.os.TransactionTooLargeException} when passing across process boundary.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class InputMethodInfoSafeList extends AbstractSafeList<InputMethodInfo> {
 
     private InputMethodInfoSafeList(@Nullable byte[] buffer) {
