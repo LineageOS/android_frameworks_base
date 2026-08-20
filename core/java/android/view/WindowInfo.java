@@ -61,6 +61,13 @@ public class WindowInfo implements Parcelable {
     public boolean hasFlagWatchOutsideTouch;
     public int displayId = Display.INVALID_DISPLAY;
     public int taskId = ActivityTaskManager.INVALID_TASK_ID;
+
+    /**
+     * The region of the window that has been verified as transparent.
+     */
+    @Hide
+    public Region verifiedTransparentRegion = new Region();
+
     // The matrix applied to the bounds in window coordinate to get the corresponding values in
     // screen coordinates.
     public float[] mTransformMatrix = new float[9];
@@ -97,6 +104,7 @@ public class WindowInfo implements Parcelable {
         window.accessibilityIdOfAnchor = other.accessibilityIdOfAnchor;
         window.inPictureInPicture = other.inPictureInPicture;
         window.hasFlagWatchOutsideTouch = other.hasFlagWatchOutsideTouch;
+        window.verifiedTransparentRegion.set(other.verifiedTransparentRegion);
         for (int i = 0; i < window.mTransformMatrix.length; i++) {
             window.mTransformMatrix[i] = other.mTransformMatrix[i];
         }
@@ -149,6 +157,7 @@ public class WindowInfo implements Parcelable {
         parcel.writeInt(inPictureInPicture ? 1 : 0);
         parcel.writeInt(hasFlagWatchOutsideTouch ? 1 : 0);
         parcel.writeFloatArray(mTransformMatrix);
+        verifiedTransparentRegion.writeToParcel(parcel, flags);
 
         if (childTokens != null && !childTokens.isEmpty()) {
             parcel.writeInt(1);
@@ -177,6 +186,7 @@ public class WindowInfo implements Parcelable {
         builder.append(", layer=").append(layer);
         builder.append(", token=").append(token);
         builder.append(", region=").append(regionInScreen);
+        builder.append(", verifiedTransparentRegion=").append(verifiedTransparentRegion);
         builder.append(", bounds=").append(regionInScreen.getBounds());
         builder.append(", parent=").append(parentToken);
         builder.append(", attachedTo=").append(attachedToWindowToken);
@@ -211,6 +221,7 @@ public class WindowInfo implements Parcelable {
         inPictureInPicture = (parcel.readInt() == 1);
         hasFlagWatchOutsideTouch = (parcel.readInt() == 1);
         parcel.readFloatArray(mTransformMatrix);
+        verifiedTransparentRegion = Region.CREATOR.createFromParcel(parcel);
         final boolean hasChildren = (parcel.readInt() == 1);
         if (hasChildren) {
             if (childTokens == null) {
@@ -240,6 +251,7 @@ public class WindowInfo implements Parcelable {
         activityToken = null;
         focused = false;
         regionInScreen.setEmpty();
+        verifiedTransparentRegion.setEmpty();
         if (childTokens != null) {
             childTokens.clear();
         }

@@ -229,6 +229,8 @@ public final class SurfaceControl implements Parcelable {
             long transactionObj, long nativeObject, int flags);
     private static native void nativeSetCanOccludePresentation(long transactionObj,
             long nativeObject, boolean canOccludePresentation);
+    private static native void nativeSetSurfaceControlsToVerifyTransparency(
+            long transactionObj, long nativeObject, TransparencyVerificationRequest[] requests);
     private static native void nativeSurfaceFlushJankData(long nativeSurfaceObject);
     private static native boolean nativeClearContentFrameStats(long nativeObject);
     private static native boolean nativeGetContentFrameStats(long nativeObject, WindowContentFrameStats outStats);
@@ -5784,6 +5786,35 @@ public final class SurfaceControl implements Parcelable {
         }
 
         /**
+         * Requests transparency verification for the given surface hierarchy and its
+         * specified targets.
+         *
+         * This replaces any previous transparency verification requests for this host.
+         * Pass an empty list to clear/remove the verification requests.
+         *
+         * @param sc The host surface control.
+         * @param requests The list of requests containing target surfaces to verify.
+         * @return This transaction.
+         */
+        @Hide
+        public Transaction setSurfaceControlsToVerifyTransparency(@NonNull SurfaceControl sc,
+                @NonNull List<TransparencyVerificationRequest> requests) {
+            checkPreconditions(sc);
+            Objects.requireNonNull(requests);
+            for (int i = 0; i < requests.size(); i++) {
+                if (requests.get(i) == null) {
+                    throw new IllegalArgumentException("requests list contains null elements");
+                }
+            }
+            if (!Flags.verifiedTransparentRegionForTpl()) {
+                return this;
+            }
+            nativeSetSurfaceControlsToVerifyTransparency(mNativeObject, sc.mNativeObject,
+                    requests.toArray(new TransparencyVerificationRequest[0]));
+            return this;
+        }
+
+        /**
          * Sends a flush jank data transaction for the given surface.
          */
         @Hide
@@ -6276,4 +6307,65 @@ public final class SurfaceControl implements Parcelable {
     public static void notifyShutdown() {
         nativeNotifyShutdown();
     }
+    /**
+     * A target for verification of transparent regions.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+    public static final class TransparencyVerificationRequest {
+        private final SurfaceControl mTarget;
+        private final boolean mDispatchInput;
+
+        /**
+         * @param target The SurfaceControl to verify.
+         * @param dispatchInput Whether input should be dispatched to this target if verified.
+         */
+        @FlaggedApi(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+        public TransparencyVerificationRequest(@NonNull SurfaceControl target,
+                boolean dispatchInput) {
+            mTarget = Objects.requireNonNull(target, "target must not be null");
+            mDispatchInput = dispatchInput;
+        }
+
+        /**
+         * @return The SurfaceControl to verify.
+         */
+        @FlaggedApi(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+        public @NonNull SurfaceControl getTarget() {
+            return mTarget;
+        }
+
+        /**
+         * @return Whether input should be dispatched to this target if verified.
+         */
+        @FlaggedApi(Flags.FLAG_VERIFIED_TRANSPARENT_REGION_FOR_TPL)
+        public boolean isDispatchInput() {
+            return mDispatchInput;
+        }
+
+        @Override
+        public String toString() {
+            return "TransparencyVerificationRequest { "
+                    + "target = " + mTarget + ", dispatchInput = " + mDispatchInput + " }";
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mTarget.getSurfaceHashCode(), mDispatchInput);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof TransparencyVerificationRequest)) {
+                return false;
+            }
+            TransparencyVerificationRequest that = (TransparencyVerificationRequest) o;
+            return mDispatchInput == that.mDispatchInput
+                    && (mTarget == that.mTarget || mTarget.isSameSurface(that.mTarget));
+        }
+    }
+
 }

@@ -122,9 +122,16 @@ public class WindowInfosListenerForTest {
         @SuppressLint("UnflaggedApi") // The API is only used for tests.
         public final boolean isWatchOutsideTouch;
 
+        /**
+         * The region of the window that has been verified as transparent.
+         */
+        @android.annotation.Hide
+        @NonNull
+        public final Region verifiedTransparentRegion;
+
         WindowInfo(@NonNull IBinder windowToken, @NonNull String name, int displayId,
                 @NonNull Rect bounds, @NonNull Region touchableRegion, int inputConfig,
-                @NonNull Matrix transform) {
+                @NonNull Matrix transform, @NonNull Region verifiedTransparentRegion) {
             this.windowToken = windowToken;
             this.name = name;
             this.displayId = displayId;
@@ -139,6 +146,7 @@ public class WindowInfosListenerForTest {
                             & InputConfig.DUPLICATE_TOUCH_TO_WALLPAPER) != 0;
             this.isWatchOutsideTouch = (inputConfig
                             & InputConfig.WATCH_OUTSIDE_TOUCH) != 0;
+            this.verifiedTransparentRegion = verifiedTransparentRegion;
         }
 
         @Override
@@ -149,7 +157,8 @@ public class WindowInfosListenerForTest {
                     + ", isVisible=" + isVisible
                     + ", isTrustedOverlay=" + isTrustedOverlay
                     + ", token=" + windowToken
-                    + ", transform=" + transform;
+                    + ", transform=" + transform
+                    + ", verifiedTransparentRegion=" + verifiedTransparentRegion;
         }
     }
 
@@ -319,7 +328,7 @@ public class WindowInfosListenerForTest {
 
             outWindowInfos.add(new WindowInfo(handle.getWindowToken(), handle.name,
                     handle.displayId, bounds, handle.touchableRegion, handle.inputConfig,
-                    handle.transform));
+                    handle.transform, new Region(handle.verifiedTransparentRegion)));
         }
 
         return new Pair(outWindowInfos, outDisplayInfos);

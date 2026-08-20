@@ -56649,9 +56649,11 @@ package android.view {
     method @NonNull public android.view.SurfaceControlViewHost.LayoutParams getLayoutParams();
     method @Nullable public android.view.SurfaceControlViewHost.SurfacePackage getSurfacePackage();
     method @Nullable public android.view.View getView();
+    method @FlaggedApi("com.android.window.flags.verified_transparent_region_for_tpl") public boolean isVerifiedRegionInputDispatchEnabled();
     method public void relayout(@NonNull android.view.SurfaceControlViewHost.LayoutParams);
     method public void relayout(int, int);
     method public void release();
+    method @FlaggedApi("com.android.window.flags.verified_transparent_region_for_tpl") public void setVerifiedRegionInputDispatchEnabled(boolean);
     method public void setView(@NonNull android.view.View, @NonNull android.view.SurfaceControlViewHost.LayoutParams);
     method public void setView(@NonNull android.view.View, int, int);
     method @Deprecated public boolean transferTouchGestureToHost();
@@ -66210,6 +66212,7 @@ package android.window {
     field @NonNull public static final android.os.Parcelable.Creator<android.window.TrustedPresentationThresholds> CREATOR;
     field @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public static final int SIGNAL_MODE_STRICT_OCCLUSION = 1; // 0x1
     field @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public static final int SIGNAL_MODE_TRUSTED_PRESENTATION = 0; // 0x0
+    field @FlaggedApi("com.android.window.flags.verified_transparent_region_for_tpl") public static final int SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION = 2; // 0x2
   }
 
 }

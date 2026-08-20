@@ -145,6 +145,7 @@ flag {
     namespace: "window_surfaces"
     description: "Allows embedded windows to receive trusted presentation callbacks for both Z-above and Z-below rendering modes."
     bug: "443209946"
+    is_exported: true
 }
 
 flag {

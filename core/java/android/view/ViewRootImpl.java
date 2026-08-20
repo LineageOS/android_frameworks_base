@@ -222,6 +222,7 @@ import android.sysprop.DisplayProperties;
 import android.sysprop.ViewProperties;
 import android.text.TextUtils;
 import android.util.AndroidRuntimeException;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.DisplayMetrics;
 import android.util.EventLog;
@@ -534,6 +535,12 @@ public final class ViewRootImpl implements ViewParent,
     private ForceInvertStateChangeListener mForceInvertStateChangeListener;
 
     private boolean mForceInvertAllowed = true;
+    private final ArrayMap<SurfaceView, Boolean> mTransparencyVerificationRequests =
+            new ArrayMap<>();
+    private boolean mTransparencyRequestsChanged;
+    private boolean mVerifiedRegionInputDispatchEnabled;
+
+
 
     /**
      * Callback for notifying about global configuration changes.
@@ -3016,6 +3023,32 @@ public final class ViewRootImpl implements ViewParent,
         invalidateChildInParent(null, dirty);
     }
 
+    /**
+     * Called by a child SurfaceView to notify the parent container whether
+     * transparency verification is required, and whether input should be
+     * securely dispatched if verified.
+     */
+    public void requestTransparencyVerification(@NonNull SurfaceView embedded,
+            boolean required, boolean dispatchInput) {
+        checkThread();
+        boolean changed = false;
+        if (required) {
+            Boolean prevDispatch = mTransparencyVerificationRequests.put(embedded, dispatchInput);
+            if (prevDispatch == null || prevDispatch != dispatchInput) {
+                changed = true;
+            }
+        } else {
+            Boolean prevDispatch = mTransparencyVerificationRequests.remove(embedded);
+            if (prevDispatch != null) {
+                changed = true;
+            }
+        }
+        if (changed) {
+            mTransparencyRequestsChanged = true;
+            scheduleTraversals();
+        }
+    }
+
     @Override
     public ViewParent invalidateChildInParent(int[] location, Rect dirty) {
         checkThread();
@@ -4990,6 +5023,29 @@ public final class ViewRootImpl implements ViewParent,
                 System.out.println("======================================");
                 System.out.println("performTraversals -- after setFrame");
                 host.debug();
+            }
+        }
+
+        if (mTransparencyRequestsChanged) {
+            SurfaceControl sc = getSurfaceControl();
+            if (sc != null && sc.isValid()) {
+                mTransparencyRequestsChanged = false;
+                final int numRequests = mTransparencyVerificationRequests.size();
+                List<SurfaceControl.TransparencyVerificationRequest> aggregatedRequests =
+                        new ArrayList<>(numRequests);
+                for (int i = 0; i < numRequests; i++) {
+                    SurfaceView embedded = mTransparencyVerificationRequests.keyAt(i);
+                    boolean dispatchInput = mTransparencyVerificationRequests.valueAt(i);
+                    SurfaceControl embeddedSc = embedded.getSurfaceControl();
+                    if (embeddedSc != null && embeddedSc.isValid()) {
+                        aggregatedRequests.add(
+                                new SurfaceControl.TransparencyVerificationRequest(
+                                        embeddedSc, dispatchInput));
+                    }
+                }
+
+                mTransaction.setSurfaceControlsToVerifyTransparency(sc, aggregatedRequests);
+                applyTransactionOnDraw(mTransaction);
             }
         }
 
@@ -14251,6 +14307,25 @@ public final class ViewRootImpl implements ViewParent,
         return mPreviousTransformHint;
     }
 
+    /**
+     * Allows input events within verified transparent regions of this embedded window
+     * to pass through from the host window when the embedded surface is composited behind
+     * its host surface.
+     */
+    public void setVerifiedRegionInputDispatchEnabled(boolean enabled) {
+        mVerifiedRegionInputDispatchEnabled = enabled;
+        if (mWindowSession instanceof WindowlessWindowManager wwm) {
+            wwm.setVerifiedRegionInputDispatchEnabled(mWindow, enabled);
+        }
+    }
+
+    /**
+     * Returns whether input is being dispatched to this embedded window through verified
+     * transparent regions.
+     */
+    public boolean isVerifiedRegionInputDispatchEnabled() {
+        return mVerifiedRegionInputDispatchEnabled;
+    }
     @Override
     public void addOnBufferTransformHintChangedListener(
             OnBufferTransformHintChangedListener listener) {

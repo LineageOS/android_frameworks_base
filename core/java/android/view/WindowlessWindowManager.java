@@ -68,6 +68,8 @@ public class WindowlessWindowManager implements IWindowSession {
         Rect mAttachedFrame;
         InputTransferToken mInputTransferToken;
         WindowContainerToken mAssociatedWindowContainer;
+        boolean mTransparencyVerificationRequired = false;
+        boolean mVerifiedRegionInputDispatchEnabled = false;
 
         State(SurfaceControl sc, WindowManager.LayoutParams p, int displayId, IWindow client,
                 SurfaceControl leash, Rect frame) {
@@ -347,6 +349,7 @@ public class WindowlessWindowManager implements IWindowSession {
         }
         removeSurface(state.mSurfaceControl);
         removeSurface(state.mLeash);
+        updateTransparencyVerificationState();
     }
 
     /** Separate from {@link #remove} so that subclasses can put removal on a sync transaction. */
@@ -842,6 +845,57 @@ public class WindowlessWindowManager implements IWindowSession {
     @Override
     public void updateSharedAnimationParams(ISharedAnimationProvider provider,
             SharedAnimationParams params) { }
+
+    /**
+     * Request transparency verification.
+     */
+    public void requestTransparencyVerification(IWindow window, boolean required) {
+        synchronized (this) {
+            State state = mStateForWindow.get(window.asBinder());
+            if (state != null) {
+                state.mTransparencyVerificationRequired = required;
+            }
+        }
+        updateTransparencyVerificationState();
+    }
+
+    /**
+     * Set whether this window should allow input to be dispatched to embedded windows
+     * through verified transparent regions.
+     */
+    public void setVerifiedRegionInputDispatchEnabled(IWindow window, boolean enabled) {
+        synchronized (this) {
+            State state = mStateForWindow.get(window.asBinder());
+            if (state != null) {
+                state.mVerifiedRegionInputDispatchEnabled = enabled;
+            }
+        }
+        updateTransparencyVerificationState();
+    }
+
+    private void updateTransparencyVerificationState() {
+        if (mParentInterface != null) {
+            boolean required = false;
+            boolean dispatchInput = false;
+            synchronized (this) {
+                for (State state : mStateForWindow.values()) {
+                    if (state.mTransparencyVerificationRequired) {
+                        required = true;
+                    }
+                    if (state.mVerifiedRegionInputDispatchEnabled) {
+                        dispatchInput = true;
+                    }
+                }
+            }
+            required = required || dispatchInput;
+            try {
+                mParentInterface.setTransparencyVerificationRequired(required, dispatchInput);
+            } catch (RemoteException e) {
+                // Ignore
+            }
+        }
+    }
+
     void setParentInterface(@Nullable ISurfaceControlViewHostParent parentInterface) {
         IBinder oldInterface = mParentInterface == null ? null : mParentInterface.asBinder();
         IBinder newInterface = parentInterface == null ? null : parentInterface.asBinder();
@@ -852,6 +906,7 @@ public class WindowlessWindowManager implements IWindowSession {
         }
         mParentInterface = parentInterface;
         sendLayoutParamsToParent();
+        updateTransparencyVerificationState();
     }
 
     private void clearLastReportedParams() {

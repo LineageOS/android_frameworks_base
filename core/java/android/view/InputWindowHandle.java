@@ -189,6 +189,11 @@ public final class InputWindowHandle {
     public boolean canOccludePresentation;
 
     /**
+     * The region of the window that has been verified as transparent.
+     */
+    public Region verifiedTransparentRegion = new Region();
+
+    /**
      * The input token for the window to which focus should be transferred when this input window
      * can be successfully focused. If null, this input window will not transfer its focus to
      * any other window.
@@ -235,6 +240,7 @@ public final class InputWindowHandle {
         alpha = other.alpha;
         canOccludePresentation = other.canOccludePresentation;
         opaque = other.opaque;
+        verifiedTransparentRegion.set(other.verifiedTransparentRegion);
     }
 
     @Override
@@ -242,6 +248,7 @@ public final class InputWindowHandle {
         return new StringBuilder(name != null ? name : "")
                 .append(", frame=[").append(frame).append("]")
                 .append(", touchableRegion=").append(touchableRegion)
+                .append(", verifiedTransparentRegion=").append(verifiedTransparentRegion)
                 .append(", scaleFactor=").append(scaleFactor)
                 .append(", transform=").append(transform)
                 .append(", windowToken=").append(windowToken)

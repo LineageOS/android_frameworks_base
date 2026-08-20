@@ -38,4 +38,8 @@ oneway interface ISurfaceControlViewHostParent {
      * @param source The source of the request (e.g., text cursor, focus change).
      */
     void requestRectangleOnScreen(in Rect rectangle, int source);
+
+    // Notify the parent container whether this embedded window requires transparency verification,
+    // and whether input should be securely dispatched to this embedded window if verified.
+    void setTransparencyVerificationRequired(boolean required, boolean dispatchInput);
 }
