@@ -199,10 +199,12 @@ public class AudioModeSession extends IAudioModeSession.Stub
             if (mRequestedRoute != null) {
                 boolean shouldPreempt = !mFilteredRoutes.contains(mRequestedRoute);
                 if (!shouldPreempt) {
-                    final int requestedScore = getDeviceScore(mRequestedRoute);
+                    final IAudioModeSession.Route preferred =
+                            mDeviceBroker.getPreferredCommunicationRoute();
+                    final int requestedScore = getDeviceScore(mRequestedRoute, preferred);
                     for (IAudioModeSession.Route r : mFilteredRoutes) {
                         if (!oldRoutes.contains(r)) {
-                            if (getDeviceScore(r) <= requestedScore) {
+                            if (getDeviceScore(r, preferred) <= requestedScore) {
                                 shouldPreempt = true;
                                 break;
                             }
@@ -223,12 +225,12 @@ public class AudioModeSession extends IAudioModeSession.Stub
             @Nullable IAudioModeSession.Route route,
             int requestId) {}
 
-    public void initializeState(
+    public boolean initializeState(
             @Nullable IAudioModeSession.Route stableRoute,
             @NonNull List<IAudioModeSession.Route> availableRoutes) {
         synchronized (mLock) {
             if (mIsClosed) {
-                return;
+                return false;
             }
             mSetCommRoute = stableRoute;
             mRoutes = availableRoutes;
@@ -240,6 +242,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
             mAudioService.setModeForSession(mMode, mCallback.asBinder(), mAttributionSource);
             final var routes = new ArrayList<>(mFilteredRoutes);
             dispatchRemote(() -> mCallback.onAvailableRoutesChanged(routes));
+            return true;
         }
     }
 
@@ -763,9 +766,9 @@ public class AudioModeSession extends IAudioModeSession.Stub
     }
 
     @GuardedBy("mLock")
-    private int getDeviceScore(IAudioModeSession.Route route) {
+    private int getDeviceScore(
+            @NonNull IAudioModeSession.Route route, @Nullable IAudioModeSession.Route preferred) {
         int score = getDevicePriority(route, mIsDisplayActiveUseCase);
-        IAudioModeSession.Route preferred = mDeviceBroker.getPreferredCommunicationRoute();
         if (score > 40 && route.equals(preferred)) {
             score = 40;
         }
@@ -774,13 +777,14 @@ public class AudioModeSession extends IAudioModeSession.Stub
 
     @GuardedBy("mLock")
     private IAudioModeSession.Route getComputedRoute() {
+        final IAudioModeSession.Route preferred = mDeviceBroker.getPreferredCommunicationRoute();
         IAudioModeSession.Route bestRoute = null;
         int bestScore = Integer.MAX_VALUE;
         for (IAudioModeSession.Route route : mFilteredRoutes) {
             if (route == null) {
                 continue;
             }
-            int score = getDeviceScore(route);
+            int score = getDeviceScore(route, preferred);
             if (score <= bestScore) {
                 bestScore = score;
                 bestRoute = route;
@@ -789,6 +793,7 @@ public class AudioModeSession extends IAudioModeSession.Stub
         return bestRoute;
     }
 
+    @GuardedBy("mLock")
     private @NonNull List<IAudioModeSession.Route> getFilteredSessionRoutes(
             @Nullable List<IAudioModeSession.Route> routes) {
         if (routes == null) {
