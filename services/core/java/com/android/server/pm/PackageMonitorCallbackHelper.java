@@ -20,6 +20,7 @@ import static com.android.server.pm.PackageManagerService.PACKAGE_SCHEME;
 
 import android.annotation.AppIdInt;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.IActivityManager;
 import android.content.Intent;
@@ -37,11 +38,9 @@ import android.text.TextUtils;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
-
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
-
 import java.util.ArrayList;
 import java.util.function.BiFunction;
 
@@ -125,8 +124,9 @@ public class PackageMonitorCallbackHelper {
     }
 
     public void notifyPackageChanged(String packageName, boolean dontKillApp,
-            ArrayList<String> componentNames, int packageUid, String reason, int[] userIds,
-            int[] instantUserIds, SparseArray<int[]> broadcastAllowList, Handler handler) {
+            ArrayList<String> componentNames, int packageUid, @Nullable String reason,
+            int[] userIds, int[] instantUserIds, SparseArray<int[]> broadcastAllowList,
+            Handler handler) {
         Bundle extras = new Bundle(4);
         extras.putString(Intent.EXTRA_CHANGED_COMPONENT_NAME, componentNames.get(0));
         String[] nameList = new String[componentNames.size()];
@@ -142,7 +142,7 @@ public class PackageMonitorCallbackHelper {
     }
 
     public void notifyPackageMonitor(String action, String pkg, Bundle extras,
-            int[] userIds, int[] instantUserIds, SparseArray<int[]> broadcastAllowList,
+            @Nullable int[] userIds, int[] instantUserIds, SparseArray<int[]> broadcastAllowList,
             Handler handler, BiFunction<Integer, Bundle, Bundle> filterExtras) {
         if (!isAllowedCallbackAction(action)) {
             return;
@@ -202,8 +202,9 @@ public class PackageMonitorCallbackHelper {
                 null /* filterExtrasFunction */);
     }
 
-    private void doNotifyCallbacksByAction(String action, String pkg, Bundle extras, int[] userIds,
-            SparseArray<int[]> broadcastAllowList, Handler handler,
+    private void doNotifyCallbacksByAction(String action, @Nullable String pkg,
+            @Nullable Bundle extras, int[] userIds,
+            @Nullable SparseArray<int[]> broadcastAllowList, Handler handler,
             BiFunction<Integer, Bundle, Bundle> filterExtrasFunction) {
         for (int userId : userIds) {
             final Intent intent = new Intent(action,
