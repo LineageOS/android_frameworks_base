@@ -99,6 +99,7 @@ android:layout_height="match_parent">
         android:id="@+id/scrollView"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:visibility="gone"
         android:paddingBottom="16dp"
         android:paddingLeft="24dp"
         android:paddingRight="12dp"

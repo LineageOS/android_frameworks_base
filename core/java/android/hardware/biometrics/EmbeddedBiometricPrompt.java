@@ -54,6 +54,7 @@ import android.view.Gravity;
 import android.view.Surface;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
 
@@ -738,7 +739,6 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
             throw new IllegalStateException("Authentication session has not been started.");
         } else if (mService != null) {
             try {
-                mHasReportedSurfacePackage = false;
                 mService.pauseAuthentication(
                         mBiometricPrompt.getExistingAuthSessionIdInternal());
             } catch (RemoteException e) {
@@ -1175,23 +1175,50 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
 
             if (mEmbeddedContentLayoutChangeListener != null && mEmbeddedContent != null) {
                 mEmbeddedContent.removeOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
+                if (mEmbeddedContent instanceof ViewGroup) {
+                    ViewGroup group = (ViewGroup) mEmbeddedContent;
+                    for (int i = 0; i < group.getChildCount(); i++) {
+                        group.getChildAt(i).removeOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
+                    }
+                }
             }
 
             mEmbeddedContentLayoutChangeListener =
                     (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-                        int currentWidth = right - left;
-                        int currentHeight = bottom - top;
                         boolean isPortrait = (rotation == Surface.ROTATION_0
                                 || rotation == Surface.ROTATION_180);
-                        int targetWidth = isPortrait ? maxWidth : currentWidth;
+                        int widthMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxWidth,
+                                isPortrait ? View.MeasureSpec.EXACTLY : View.MeasureSpec.AT_MOST);
+                        int heightMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxHeight,
+                                View.MeasureSpec.AT_MOST);
+                        mEmbeddedContent.measure(widthMeasureSpec, heightMeasureSpec);
+                        int measuredWidth = mEmbeddedContent.getMeasuredWidth();
+                        int measuredHeight = mEmbeddedContent.getMeasuredHeight();
 
-                        boolean isMeasured = targetWidth > 0 && currentHeight > 0;
+                        if (mEmbeddedContent instanceof ViewGroup) {
+                            ViewGroup group = (ViewGroup) mEmbeddedContent;
+                            if (group.getChildCount() > 0) {
+                                View child = group.getChildAt(0);
+                                child.measure(widthMeasureSpec, heightMeasureSpec);
+                                if (child.getMeasuredHeight() > 0) {
+                                    measuredHeight = child.getMeasuredHeight();
+                                }
+                                if (child.getMeasuredWidth() > 0) {
+                                    measuredWidth = child.getMeasuredWidth();
+                                }
+                            }
+                        }
+
+                        int targetWidth = isPortrait ? maxWidth : (measuredWidth > 0 ? measuredWidth : (right - left));
+                        int targetHeight = measuredHeight > 0 ? measuredHeight : (bottom - top);
+
+                        boolean isMeasured = targetWidth > 0 && targetHeight > 0;
                         boolean widthChanged = mEmbeddedContentWidth != targetWidth;
-                        boolean heightChanged = mEmbeddedContentHeight != currentHeight;
+                        boolean heightChanged = mEmbeddedContentHeight != targetHeight;
                         if (isMeasured
                                 && (widthChanged || heightChanged || !mHasReportedSurfacePackage)) {
                             mEmbeddedContentWidth = targetWidth;
-                            mEmbeddedContentHeight = currentHeight;
+                            mEmbeddedContentHeight = targetHeight;
                             if (mSurfaceControlViewHost != null) {
                                 mSurfaceControlViewHost.relayout(mEmbeddedContentWidth,
                                         mEmbeddedContentHeight);
@@ -1219,6 +1246,12 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                     };
             if (mEmbeddedContent != null) {
                 mEmbeddedContent.addOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
+                if (mEmbeddedContent instanceof ViewGroup) {
+                    ViewGroup group = (ViewGroup) mEmbeddedContent;
+                    for (int i = 0; i < group.getChildCount(); i++) {
+                        group.getChildAt(i).addOnLayoutChangeListener(mEmbeddedContentLayoutChangeListener);
+                    }
+                }
             }
 
             boolean hostChanged = false;
@@ -1230,8 +1263,12 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                         targetDisplay, hostToken);
                 hostChanged = true;
 
+                int initialWidth = (rotation == Surface.ROTATION_0 || rotation == Surface.ROTATION_180)
+                        ? maxWidth : WindowManager.LayoutParams.WRAP_CONTENT;
+                int initialHeight = WindowManager.LayoutParams.WRAP_CONTENT;
+
                 WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                        maxWidth, maxHeight,
+                        initialWidth, initialHeight,
                         WindowManager.LayoutParams.TYPE_APPLICATION,
                         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                                 | WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR,
@@ -1284,12 +1321,26 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                 widthMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxWidth,
                         View.MeasureSpec.AT_MOST);
                 heightMeasureSpec = View.MeasureSpec.makeMeasureSpec(maxHeight,
-                        View.MeasureSpec.EXACTLY);
+                        View.MeasureSpec.AT_MOST);
             }
 
             mEmbeddedContent.measure(widthMeasureSpec, heightMeasureSpec);
             int measuredWidth = mEmbeddedContent.getMeasuredWidth();
             int measuredHeight = mEmbeddedContent.getMeasuredHeight();
+
+            if (mEmbeddedContent instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) mEmbeddedContent;
+                if (group.getChildCount() > 0) {
+                    View child = group.getChildAt(0);
+                    child.measure(widthMeasureSpec, heightMeasureSpec);
+                    if (child.getMeasuredHeight() > 0) {
+                        measuredHeight = child.getMeasuredHeight();
+                    }
+                    if (child.getMeasuredWidth() > 0) {
+                        measuredWidth = child.getMeasuredWidth();
+                    }
+                }
+            }
 
             boolean isContentMeasured = measuredWidth > 0 && measuredHeight > 0;
             int layoutWidth;
@@ -1300,7 +1351,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                 layoutHeight = measuredHeight > 0 ? measuredHeight : maxHeight;
             } else {
                 layoutWidth = measuredWidth > 0 ? measuredWidth : maxWidth;
-                layoutHeight = maxHeight;
+                layoutHeight = measuredHeight > 0 ? measuredHeight : maxHeight;
             }
 
             boolean dimensionsChanged =

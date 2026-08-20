@@ -16,6 +16,7 @@
 
 package com.android.systemui.biometrics.domain.interactor
 
+import android.content.applicationContext
 import com.android.internal.widget.lockPatternUtils
 import com.android.systemui.biometrics.BiometricPromptLogger
 import com.android.systemui.biometrics.biometricManager
@@ -39,5 +40,6 @@ val Kosmos.promptSelectorInteractor by Fixture {
         bgScope = testScope.backgroundScope,
         sessionTracker = mock<SessionTracker>(),
         biometricPromptLogger = mock<BiometricPromptLogger>(),
+        applicationContext = applicationContext,
     )
 }

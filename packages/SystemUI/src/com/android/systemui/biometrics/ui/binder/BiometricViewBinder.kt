@@ -172,9 +172,7 @@ object BiometricViewBinder {
                 applicationScope = applicationScope,
             )
 
-        // bind to prompt
         var boundSize = false
-
         view.repeatWhenAttached {
             // these do not change and need to be set before any size transitions
             val modalities = viewModel.modalities.first()
@@ -204,13 +202,27 @@ object BiometricViewBinder {
 
             val logoInfo = viewModel.logoInfo.first()
             logoView.setImageDrawable(logoInfo.first)
+            logoView.visibility = if (logoInfo.first != null) View.VISIBLE else View.GONE
             // The ellipsize effect on xml happens only when the TextView does not have any free
             // space on the screen to show the text. So we need to manually truncate.
-            logoDescriptionView.text =
-                logoInfo.second?.ellipsize(MAX_LOGO_DESCRIPTION_CHARACTER_NUMBER)
-            titleView.text = viewModel.title.first()
-            subtitleView.text = viewModel.subtitle.first()
-            descriptionView.text = viewModel.description.first()
+            val logoDesc = logoInfo.second?.ellipsize(MAX_LOGO_DESCRIPTION_CHARACTER_NUMBER)
+            logoDescriptionView.text = logoDesc
+            logoDescriptionView.visibility =
+                if (!logoDesc.isNullOrBlank()) View.VISIBLE else View.GONE
+            val titleText = viewModel.title.first()
+            titleView.text = titleText
+            titleView.visibility = if (titleText.isNotBlank()) View.VISIBLE else View.GONE
+            val subtitleText = viewModel.subtitle.first()
+            subtitleView.text = subtitleText
+            subtitleView.visibility = if (subtitleText.isNotBlank()) View.VISIBLE else View.GONE
+            val descriptionText = viewModel.description.first()
+            descriptionView.text = descriptionText
+            descriptionView.visibility =
+                if (descriptionText.isNotBlank()) View.VISIBLE else View.GONE
+
+            if (!viewModel.isEmbeddedPrompt.value && !viewModel.isAuthenticationDelayed.first()) {
+                scrollView.visibility = View.VISIBLE
+            }
             viewModel.showAuthenticating(
                 modalities.asDefaultHelpMessage(view.context, authenticationPurpose)
             )
@@ -344,21 +356,17 @@ object BiometricViewBinder {
                     }
                 }
                 launch {
+                    var previousDelayed: Boolean? = null
                     combine(
                             viewModel.negativeButtonState,
                             viewModel.isAuthenticationDelayed,
                             ::Pair,
                         )
                         .collect { (negState, isDelayed) ->
-                            // Set all buttons gone to start
-                            negativeButton.visibility = View.GONE
-                            cancelButton.visibility = View.GONE
-                            credentialFallbackButton.visibility = View.GONE
-                            fallbackButton.visibility = View.GONE
-                            delayedAuthenticationButton.visibility = View.GONE
+                            val animate = previousDelayed != null && previousDelayed != isDelayed
+                            previousDelayed = isDelayed
 
                             if (isDelayed) {
-                                delayedAuthenticationButton.visibility = View.VISIBLE
                                 val arrowDrawable =
                                     view.context.getDrawable(R.drawable.arrow_downward)
                                 delayedAuthenticationButton.setCompoundDrawablesWithIntrinsicBounds(
@@ -374,36 +382,105 @@ object BiometricViewBinder {
                                     null,
                                     null,
                                 )
+                            }
 
+                            val activeNegativeButton =
                                 when (negState) {
                                     is NegativeButtonState.Cancel -> {
                                         cancelButton.text = negState.text
-                                        cancelButton.visibility = View.VISIBLE
+                                        cancelButton
                                     }
                                     is NegativeButtonState.SetNegative -> {
                                         negativeButton.text = negState.text
-                                        negativeButton.visibility = View.VISIBLE
                                         negativeButton.setOnClickListener {
                                             legacyCallback.onButtonNegative()
                                         }
+                                        negativeButton
                                     }
                                     is NegativeButtonState.SingleFallback -> {
                                         negativeButton.text = negState.text
-                                        negativeButton.visibility = View.VISIBLE
                                         negativeButton.setOnClickListener {
                                             legacyCallback.onFallbackOptionPressed(0)
                                         }
+                                        negativeButton
                                     }
                                     is NegativeButtonState.UseCredential -> {
                                         credentialFallbackButton.text = negState.text
-                                        credentialFallbackButton.visibility = View.VISIBLE
+                                        credentialFallbackButton
                                     }
                                     is NegativeButtonState.FallbackOptions -> {
                                         fallbackButton.text = negState.text
-                                        fallbackButton.visibility = View.VISIBLE
+                                        fallbackButton
                                     }
-                                    is NegativeButtonState.Gone -> {
-                                        // Already set GONE
+                                    is NegativeButtonState.Gone -> null
+                                }
+
+                            listOf(
+                                    cancelButton,
+                                    negativeButton,
+                                    credentialFallbackButton,
+                                    fallbackButton,
+                                )
+                                .filter { it != activeNegativeButton }
+                                .forEach {
+                                    it.animate().cancel()
+                                    it.visibility = View.GONE
+                                }
+
+                            val duration = 350L
+                            if (isDelayed) {
+                                if (animate) {
+                                    if (
+                                        activeNegativeButton != null &&
+                                            activeNegativeButton.visibility == View.VISIBLE
+                                    ) {
+                                        activeNegativeButton
+                                            .animate()
+                                            .alpha(0f)
+                                            .setDuration(duration)
+                                            .withEndAction {
+                                                activeNegativeButton.visibility = View.GONE
+                                                activeNegativeButton.alpha = 1f
+                                            }
+                                            .start()
+                                    }
+                                    delayedAuthenticationButton.visibility = View.VISIBLE
+                                    delayedAuthenticationButton.alpha = 0f
+                                    delayedAuthenticationButton
+                                        .animate()
+                                        .alpha(1f)
+                                        .setDuration(duration)
+                                        .start()
+                                } else {
+                                    activeNegativeButton?.visibility = View.GONE
+                                    delayedAuthenticationButton.visibility = View.VISIBLE
+                                    delayedAuthenticationButton.alpha = 1f
+                                }
+                            } else {
+                                if (animate) {
+                                    delayedAuthenticationButton
+                                        .animate()
+                                        .alpha(0f)
+                                        .setDuration(duration)
+                                        .withEndAction {
+                                            delayedAuthenticationButton.visibility = View.GONE
+                                            delayedAuthenticationButton.alpha = 1f
+                                        }
+                                        .start()
+                                    if (activeNegativeButton != null) {
+                                        activeNegativeButton.visibility = View.VISIBLE
+                                        activeNegativeButton.alpha = 0f
+                                        activeNegativeButton
+                                            .animate()
+                                            .alpha(1f)
+                                            .setDuration(duration)
+                                            .start()
+                                    }
+                                } else {
+                                    delayedAuthenticationButton.visibility = View.GONE
+                                    if (activeNegativeButton != null) {
+                                        activeNegativeButton.visibility = View.VISIBLE
+                                        activeNegativeButton.alpha = 1f
                                     }
                                 }
                             }
