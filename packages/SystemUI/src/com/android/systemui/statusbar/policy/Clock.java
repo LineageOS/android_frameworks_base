@@ -102,6 +102,11 @@ public class Clock extends TextView implements
     private boolean mShouldApplyPadding = true;
 
     /**
+     * Optional override value for start padding to apply to the clock view. Use -1 as a null value.
+     */
+    private int mOverrideStartPaddingPx = -1;
+
+    /**
      * Color to be set on this {@link TextView}, when wallpaperTextColor is <b>not</b> utilized.
      */
     private int mNonAdaptedColor;
@@ -303,15 +308,30 @@ public class Clock extends TextView implements
         mShouldApplyPadding = shouldApply;
     }
 
+    /**
+     * Optionally override the start padding on clock with a custom value. Set to null to go back to
+     * default padding. Use -1 as a null value.
+     */
+    public void setOverrideStartPaddingPx(int overrideStartPaddingPx) {
+        mOverrideStartPaddingPx = overrideStartPaddingPx;
+        reloadDimens();
+    }
+
     private void reloadDimens() {
         FontSizeUtils.updateFontSize(this, R.dimen.status_bar_clock_size);
 
         if (mShouldApplyPadding) {
+            int startPadding;
+            if (mOverrideStartPaddingPx > 0) {
+                startPadding = mOverrideStartPaddingPx;
+            } else {
+                startPadding = mContext.getResources().getDimensionPixelSize(
+                        R.dimen.status_bar_clock_starting_padding);
+            }
             // Note: The padding for the clock in the shade is controlled by ShadeHeaderController
             // so this just affects the status bar clock.
             setPaddingRelative(
-                    mContext.getResources().getDimensionPixelSize(
-                            R.dimen.status_bar_clock_starting_padding),
+                    startPadding,
                     0,
                     mContext.getResources().getDimensionPixelSize(
                             R.dimen.status_bar_clock_end_padding),

@@ -651,6 +651,14 @@ private fun addStartSideComposable(
                 val showClock = ClockModernization.isEnabled
                 val showNotificationIcons = NotificationIconsInCompose.isEnabled
 
+                if (!showClock && StatusBarAgentIcon.isEnabled) {
+                    with(LocalDensity.current) {
+                        clockView.setOverrideStartPaddingPx(
+                            statusBarViewModel.clockPaddingStart.toPx().toInt()
+                        )
+                    }
+                }
+
                 if (showClock || showNotificationIcons) {
                     Row(
                         modifier = Modifier.fillMaxHeight(),
