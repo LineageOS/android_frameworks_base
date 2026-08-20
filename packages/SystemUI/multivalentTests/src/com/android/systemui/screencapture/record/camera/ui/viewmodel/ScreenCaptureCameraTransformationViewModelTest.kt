@@ -190,6 +190,19 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
         assertThat(position).isEqualTo(Offset(150f, expectedY.toFloat()))
     }
 
+    @Test
+    fun calculateTooltipPosition_whenSurfaceScreenBoundsEmpty_returnsZeroOffset() = kosmos.runTest {
+        underTest.onSurfaceScreenBoundsUpdated(Rect.Zero)
+        val position =
+            underTest.calculateTooltipPosition(
+                popupContentWidth = 100,
+                popupContentHeight = 50,
+                padding = 16,
+            )
+
+        assertThat(position).isEqualTo(Offset.Zero)
+    }
+
     private suspend fun ScreenCaptureCameraTransformationViewModel.transform() {
         transformableState.transform {
             transformByWithCentroid(

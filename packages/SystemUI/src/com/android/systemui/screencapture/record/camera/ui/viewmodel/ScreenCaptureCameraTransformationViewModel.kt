@@ -151,7 +151,12 @@ constructor(
             rotation = rotation + rotationChange,
         )
         val center = transformedPath.getBounds().center
-        val coercedInGestureBoundsCenter = center.coerceIn(safeGestureBounds)
+        val coercedInGestureBoundsCenter =
+            if (safeGestureBounds.isEmpty) {
+                center
+            } else {
+                center.coerceIn(safeGestureBounds)
+            }
         val diffBetweenCoercedAndNormalCenter = coercedInGestureBoundsCenter - center
 
         scale *= zoomChange
@@ -243,6 +248,7 @@ constructor(
         popupContentHeight: Int,
         padding: Int,
     ): Offset {
+        if (surfaceScreenBounds.isEmpty) return Offset(0f, 0f)
         val selfieCenterX = surfaceScreenBounds.center.x + offsetX
         val selfieCenterY = surfaceScreenBounds.center.y + offsetY
         val selfieRadius = (surfaceScreenBounds.width / 2) * scale
