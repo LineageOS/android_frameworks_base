@@ -18,14 +18,12 @@ package com.android.server.display.config;
 
 import android.view.SurfaceControl.WorkDuration;
 
-import com.android.server.display.feature.flags.Flags;
-
 public class WorkDurationsConfigLoader {
     /**
      * Loads the default work durations from the given refresh rate configuration.
      *
      * @param refreshRateConfigs The {@link RefreshRateConfigs} to load the work durations from.
-     * @return The loaded default {@link WorkDurationsData}, or null if not available or disabled
+     * @return The loaded default {@link WorkDuration}, or null if not available
      */
     public static WorkDuration loadDefaultWorkDurations(
             RefreshRateConfigs refreshRateConfigs) {
@@ -40,7 +38,7 @@ public class WorkDurationsConfigLoader {
      * Loads the low-power work durations from the given refresh rate configuration.
      *
      * @param refreshRateConfigs The {@link RefreshRateConfigs} to load the work durations from.
-     * @return The loaded low-power {@link WorkDurationsData}, or null if not available or disabled
+     * @return The loaded low-power {@link WorkDuration}, or null if not available
      */
     public static WorkDuration loadLowPowerWorkDurations(
             RefreshRateConfigs refreshRateConfigs) {
@@ -56,8 +54,7 @@ public class WorkDurationsConfigLoader {
      *
      * @param thermalThrottling The {@link WorkDurationsThrottlingPair} to load the work durations
      * from.
-     * @return The loaded thermal-throttling {@link WorkDurations}, or null if not available or has
-     * flag disabled
+     * @return The loaded thermal-throttling {@link WorkDuration}, or null if not available
      */
     public static WorkDuration loadThermalThrottlingWorkDurations(
             WorkDurationsThrottlingPair thermalThrottling) {
