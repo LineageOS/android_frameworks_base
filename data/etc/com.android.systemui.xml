@@ -54,6 +54,8 @@
         <permission name="android.permission.OVERRIDE_WIFI_CONFIG"/>
         <permission name="android.permission.PACKAGE_USAGE_STATS" />
         <permission name="android.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS" />
+        <permission name="android.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE" />
+        <permission name="android.permission.PERSONAL_CONTEXT_PUBLISH_HINTS" />
         <permission name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS" />
         <permission name="android.permission.READ_DREAM_STATE"/>
         <permission name="android.permission.READ_FRAME_BUFFER"/>

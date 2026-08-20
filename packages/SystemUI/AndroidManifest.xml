@@ -435,6 +435,12 @@
     <!-- To be able to render personal context autofill insights and host a visualizer. -->
     <uses-permission android:name="android.permission.PERSONAL_CONTEXT_RECEIVE_INSIGHTS"/>
 
+    <!-- To be able to host personal context insight surfaces. -->
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_HOST_INSIGHT_SURFACE"/>
+
+    <!-- To be able to publish personal context hints. -->
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_PUBLISH_HINTS"/>
+
     <!-- To be able to approve enabling a personal context understander. -->
     <uses-permission android:name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS"/>
 
@@ -905,7 +911,12 @@
         <activity android:name=".personalcontext.attribution.AttributionActivity"
             android:exported="true"
             android:excludeFromRecents="true"
+            android:permission="android.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS"
             android:theme="@style/Theme.SystemUI.Dialog.Alert">
+            <intent-filter android:priority="1">
+                <action android:name="android.service.personalcontext.action.SHOW_PERSONAL_CONTEXT_ATTRIBUTION" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity >
 
         <activity android:name=".personalcontext.RequestEnablePersonalContextUnderstanderActivity"
