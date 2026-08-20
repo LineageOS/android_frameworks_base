@@ -397,6 +397,7 @@ public final class UserManagerCacheTest {
             privateProfileInfo = mUserManager.createProfileForUser(
                     "Private", UserManager.USER_TYPE_PROFILE_PRIVATE, 0, currentUserId, null);
             assertThat(privateProfileInfo).isNotNull();
+            mUsersToRemove.add(privateProfileInfo.id);
         } catch (Exception e) {
             fail("Creation of private profile failed due to " + e.getMessage());
         }
