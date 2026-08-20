@@ -312,6 +312,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                         Context.BIND_AUTO_CREATE | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
                         mUserHandle);
                 if (!bound && Flags.forceStopClientUnbind()) {
+                    mBindingStarted = false;
                     Slog.w(TAG,
                             TextUtils.formatSimple("Failed to bind to %s (returned false)",
                                     mComponentName));
@@ -319,10 +320,9 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                 }
             } catch (Exception e) {
                 Slog.w(TAG, "Failed to bind to " + mComponentName, e);
+                mBindingStarted = false;
                 if (Flags.serviceClientCleanup()) {
                     forceStop();
-                } else {
-                    mBindingStarted = false;
                 }
             }
         });
