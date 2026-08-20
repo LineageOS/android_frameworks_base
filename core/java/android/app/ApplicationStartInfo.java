@@ -252,6 +252,11 @@ public final class ApplicationStartInfo implements Parcelable {
     private int mPid;
 
     /**
+     * @see #getStartSeq
+     */
+    private long mStartSeq;
+
+    /**
      * @see #getRealUid
      */
     private int mRealUid;
@@ -409,6 +414,22 @@ public final class ApplicationStartInfo implements Parcelable {
     @Hide
     public void setPid(final int pid) {
         mPid = pid;
+    }
+
+    /**
+     * @see #getStartSeq
+     */
+    @Hide
+    public void setStartSeq(final long startSeq) {
+        mStartSeq = startSeq;
+    }
+
+    /**
+     * @see #setStartSeq
+     */
+    @Hide
+    public long getStartSeq() {
+        return mStartSeq;
     }
 
     /**
@@ -746,6 +767,7 @@ public final class ApplicationStartInfo implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mStartupState);
         dest.writeInt(mPid);
+        dest.writeLong(mStartSeq);
         dest.writeInt(mRealUid);
         dest.writeInt(mPackageUid);
         dest.writeInt(mDefiningUid);
@@ -802,6 +824,7 @@ public final class ApplicationStartInfo implements Parcelable {
     public ApplicationStartInfo(ApplicationStartInfo other) {
         mStartupState = other.mStartupState;
         mPid = other.mPid;
+        mStartSeq = other.mStartSeq;
         mRealUid = other.mRealUid;
         mPackageUid = other.mPackageUid;
         mDefiningUid = other.mDefiningUid;
@@ -823,6 +846,7 @@ public final class ApplicationStartInfo implements Parcelable {
     public ApplicationStartInfo(@NonNull Parcel in) {
         mStartupState = in.readInt();
         mPid = in.readInt();
+        mStartSeq = in.readLong();
         mRealUid = in.readInt();
         mPackageUid = in.readInt();
         mDefiningUid = in.readInt();
@@ -888,6 +912,7 @@ public final class ApplicationStartInfo implements Parcelable {
         proto.write(ApplicationStartInfoProto.PROCESS_NAME, mProcessName);
         proto.write(ApplicationStartInfoProto.STARTUP_STATE, mStartupState);
         proto.write(ApplicationStartInfoProto.REASON, mReason);
+        proto.write(ApplicationStartInfoProto.START_SEQ, mStartSeq);
         if (mStartupTimestampsNs != null && mStartupTimestampsNs.size() > 0) {
             byteArrayOutputStream = new ByteArrayOutputStream();
             objectOutputStream = new ObjectOutputStream(byteArrayOutputStream);
@@ -948,6 +973,9 @@ public final class ApplicationStartInfo implements Parcelable {
             switch (proto.getFieldNumber()) {
                 case (int) ApplicationStartInfoProto.PID:
                     mPid = proto.readInt(ApplicationStartInfoProto.PID);
+                    break;
+                case (int) ApplicationStartInfoProto.START_SEQ:
+                    mStartSeq = proto.readLong(ApplicationStartInfoProto.START_SEQ);
                     break;
                 case (int) ApplicationStartInfoProto.REAL_UID:
                     mRealUid = proto.readInt(ApplicationStartInfoProto.REAL_UID);
@@ -1039,6 +1067,7 @@ public final class ApplicationStartInfo implements Parcelable {
                 .append(" monotonicCreationTimeMs=").append(mMonotonicCreationTimeMs)
                 .append('\n')
                 .append(" pid=").append(mPid)
+                .append(" startSeq=").append(mStartSeq)
                 .append(" realUid=").append(mRealUid)
                 .append(" packageUid=").append(mPackageUid)
                 .append(" definingUid=").append(mDefiningUid)
@@ -1124,6 +1153,7 @@ public final class ApplicationStartInfo implements Parcelable {
 
 
         return mPid == o.mPid
+                && mStartSeq == o.mStartSeq
                 && mRealUid == o.mRealUid
                 && mPackageUid == o.mPackageUid
                 && mDefiningUid == o.mDefiningUid
@@ -1142,10 +1172,9 @@ public final class ApplicationStartInfo implements Parcelable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(mPid, mRealUid, mPackageUid, mDefiningUid, mReason, mStartupState,
-                mStartType, mLaunchMode, mPackageName, mProcessName, mStartupTimestampsNs,
-                mMonotonicCreationTimeMs, mStartComponent,
-                mStartIntent);
+        return Objects.hash(mPid, mStartSeq, mRealUid, mPackageUid, mDefiningUid, mReason,
+                mStartupState, mStartType, mLaunchMode, mPackageName, mProcessName,
+                mStartupTimestampsNs, mMonotonicCreationTimeMs, mStartComponent, mStartIntent);
     }
 
     private boolean timestampsEquals(@NonNull ApplicationStartInfo other) {
