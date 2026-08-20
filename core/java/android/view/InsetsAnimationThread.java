@@ -19,6 +19,7 @@ package android.view;
 import android.annotation.Hide;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.SystemClock;
 import android.os.Trace;
 
 /**
@@ -27,8 +28,12 @@ import android.os.Trace;
 @Hide
 public class InsetsAnimationThread extends HandlerThread {
 
+    private static final Runnable RELEASE_SAFELY = InsetsAnimationThread::releaseSafely;
+
     private static InsetsAnimationThread sInstance;
     private static Handler sHandler;
+    private static long sKeepAliveUntilMs;
+    private static boolean sReleasing;
 
     private InsetsAnimationThread() {
         // TODO: Should this use higher priority?
@@ -44,7 +49,7 @@ public class InsetsAnimationThread extends HandlerThread {
         }
     }
 
-    public static void release() {
+    private static void releaseSafely() {
         synchronized (InsetsAnimationThread.class) {
             if (sInstance == null) {
                 return;
@@ -52,6 +57,42 @@ public class InsetsAnimationThread extends HandlerThread {
             sInstance.getLooper().quitSafely();
             sInstance = null;
             sHandler = null;
+            sReleasing = false;
+            sKeepAliveUntilMs = 0;
+        }
+    }
+
+    /**
+     * Stops the thread and frees any resources occupied by the instance of this class. The process
+     * might be delayed to fulfill what keepAlive specifies.
+     */
+    public static void release() {
+        synchronized (InsetsAnimationThread.class) {
+            if (sInstance == null) {
+                return;
+            }
+            sHandler.postDelayed(
+                    RELEASE_SAFELY,
+                    Math.max(sKeepAliveUntilMs - SystemClock.uptimeMillis(), 0));
+            sReleasing = true;
+        }
+    }
+
+    /**
+     * Specifies how long this thread should remain alive in milliseconds.
+     *
+     * @param durationMs the duration in milliseconds.
+     */
+    public static void keepAlive(long durationMs) {
+        synchronized (InsetsAnimationThread.class) {
+            final long now = SystemClock.uptimeMillis();
+            sKeepAliveUntilMs = Math.max(now + durationMs, sKeepAliveUntilMs);
+            if (sReleasing) {
+                sHandler.removeCallbacks(RELEASE_SAFELY);
+                sHandler.postDelayed(
+                        RELEASE_SAFELY,
+                        Math.max(sKeepAliveUntilMs - now, 0));
+            }
         }
     }
 
