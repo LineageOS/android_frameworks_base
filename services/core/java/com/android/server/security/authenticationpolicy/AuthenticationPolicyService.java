@@ -77,6 +77,7 @@ import android.security.authenticationpolicy.AuthenticationPolicyManager.EnableS
 import android.security.authenticationpolicy.AuthenticationPolicyManager.GetSecureLockDeviceAvailabilityRequestStatus;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 import android.security.authenticationpolicy.DisableSecureLockDeviceParams;
 import android.security.authenticationpolicy.EnableSecureLockDeviceParams;
 import android.security.authenticationpolicy.IAuthenticationPolicyService;
@@ -791,13 +792,15 @@ public class AuthenticationPolicyService extends SystemService {
         @Override
         @EnforcePermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
         public void parseCrossDeviceAuthenticationRequest(
-                byte[] encryptedRequest, String originatingPackage,
+                byte[] encryptedRequest,
+                String originatingPackage,
+                CrossDeviceAuthenticationExtensions extensions,
                 IParseCrossDeviceAuthenticationCallback callback) {
             parseCrossDeviceAuthenticationRequest_enforcePermission();
 
             if (mAgentAuthService != null) {
                 mAgentAuthService.parseCrossDeviceAuthenticationRequest(
-                        encryptedRequest, originatingPackage, callback);
+                        encryptedRequest, originatingPackage, extensions, callback);
             } else {
                 try {
                     callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,

@@ -16,8 +16,10 @@
 
 package com.android.server.security.authenticationpolicy.agent;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.companion.DeviceId;
+import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
 import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
 import android.security.authenticationpolicy.IDeserializeCrossDeviceAuthenticationCallback;
@@ -26,6 +28,7 @@ import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCall
 import java.util.UUID;
 
 /** Internal interface for the AgentAuthService. */
+@Hide
 public interface AgentAuthServiceInternal {
     /** Creates a cross-device authentication request. */
     void createCrossDeviceAuthenticationRequest(
@@ -44,6 +47,7 @@ public interface AgentAuthServiceInternal {
     void parseCrossDeviceAuthenticationRequest(
             byte[] encryptedRequest,
             String originatingPackage,
+            CrossDeviceAuthenticationExtensions extensions,
             IParseCrossDeviceAuthenticationCallback callback);
 }
 

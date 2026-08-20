@@ -32,6 +32,7 @@ import android.content.pm.SigningDetails;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.UserHandle;
+import android.security.authenticationpolicy.extensions.ComputerControlSourceDeviceInfo;
 import android.util.Log;
 
 import java.security.cert.CertificateException;
@@ -67,6 +68,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     private final boolean mIsXrPeripheral;
     private final boolean mIsDeviceSecure;
     private final boolean mIsDeviceLocked;
+    @Nullable private final ProtectedServiceExtensions mProtectedServiceExtensions;
 
     private CrossDeviceAuthenticationSourceDeviceInfo(
             @NonNull byte[] uuid,
@@ -84,7 +86,8 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
             boolean isAutomotive,
             boolean isXrPeripheral,
             boolean isDeviceSecure,
-            boolean isDeviceLocked) {
+            boolean isDeviceLocked,
+            @Nullable ProtectedServiceExtensions protectedServiceExtensions) {
         mUuidBytes = Objects.requireNonNull(uuid).clone();
         mUserId = userId;
         mPackageName = Objects.requireNonNull(packageName);
@@ -101,6 +104,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         mIsXrPeripheral = isXrPeripheral;
         mIsDeviceSecure = isDeviceSecure;
         mIsDeviceLocked = isDeviceLocked;
+        mProtectedServiceExtensions = protectedServiceExtensions;
     }
 
     private CrossDeviceAuthenticationSourceDeviceInfo(Parcel in) {
@@ -120,6 +124,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         mIsXrPeripheral = in.readBoolean();
         mIsDeviceSecure = in.readBoolean();
         mIsDeviceLocked = in.readBoolean();
+        mProtectedServiceExtensions = in.readTypedObject(ProtectedServiceExtensions.CREATOR);
     }
 
     @NonNull
@@ -225,6 +230,12 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     }
 
     @Hide
+    @Nullable
+    public ProtectedServiceExtensions getProtectedServiceExtensions() {
+        return mProtectedServiceExtensions;
+    }
+
+    @Hide
     @UserIdInt
     public int getUserId() {
         return mUserId;
@@ -253,6 +264,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         dest.writeBoolean(mIsXrPeripheral);
         dest.writeBoolean(mIsDeviceSecure);
         dest.writeBoolean(mIsDeviceLocked);
+        dest.writeTypedObject(mProtectedServiceExtensions, flags);
     }
 
     @NonNull
@@ -268,6 +280,99 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
                     return new CrossDeviceAuthenticationSourceDeviceInfo[size];
                 }
             };
+
+    /**
+     * Represents the evaluation results of protected service extensions on the originating device.
+     */
+    @Hide
+    public static final class ProtectedServiceExtensions implements Parcelable {
+        @Nullable private final ComputerControlSourceDeviceInfo mComputerControlSourceDeviceInfo;
+
+        private ProtectedServiceExtensions(
+                @Nullable ComputerControlSourceDeviceInfo computerControlSourceDeviceInfo) {
+            mComputerControlSourceDeviceInfo = computerControlSourceDeviceInfo;
+        }
+
+        private ProtectedServiceExtensions(@NonNull Parcel in) {
+            if (in.readBoolean()) {
+                mComputerControlSourceDeviceInfo =
+                        ComputerControlSourceDeviceInfo.CREATOR.createFromParcel(in);
+            } else {
+                mComputerControlSourceDeviceInfo = null;
+            }
+        }
+
+        /** Returns the ComputerControl extension evaluation results, or null if not evaluated. */
+        @Nullable
+        public ComputerControlSourceDeviceInfo getComputerControlSourceDeviceInfo() {
+            return mComputerControlSourceDeviceInfo;
+        }
+
+        @Override
+        public boolean equals(@Nullable Object o) {
+            if (this == o) return true;
+            if (o == null || getClass() != o.getClass()) return false;
+            ProtectedServiceExtensions that = (ProtectedServiceExtensions) o;
+            return Objects.equals(
+                    mComputerControlSourceDeviceInfo, that.mComputerControlSourceDeviceInfo);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mComputerControlSourceDeviceInfo);
+        }
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        @Override
+        public void writeToParcel(@NonNull Parcel dest, int flags) {
+            if (mComputerControlSourceDeviceInfo != null) {
+                dest.writeBoolean(true);
+                mComputerControlSourceDeviceInfo.writeToParcel(dest, flags);
+            } else {
+                dest.writeBoolean(false);
+            }
+        }
+
+        @NonNull
+        public static final Creator<ProtectedServiceExtensions> CREATOR =
+                new Creator<ProtectedServiceExtensions>() {
+                    @Override
+                    public ProtectedServiceExtensions createFromParcel(Parcel in) {
+                        return new ProtectedServiceExtensions(in);
+                    }
+
+                    @Override
+                    public ProtectedServiceExtensions[] newArray(int size) {
+                        return new ProtectedServiceExtensions[size];
+                    }
+                };
+
+        /** Builder for {@link ProtectedServiceExtensions}. */
+        public static final class Builder {
+            @Nullable
+            private ComputerControlSourceDeviceInfo mComputerControlSourceDeviceInfo = null;
+
+            public Builder() {}
+
+            /** Sets the ComputerControl extension results. */
+            @NonNull
+            public Builder setComputerControlSourceDeviceInfo(
+                    @Nullable ComputerControlSourceDeviceInfo computerControlSourceDeviceInfo) {
+                mComputerControlSourceDeviceInfo = computerControlSourceDeviceInfo;
+                return this;
+            }
+
+            /** Builds the {@link ProtectedServiceExtensions} instance. */
+            @NonNull
+            public ProtectedServiceExtensions build() {
+                return new ProtectedServiceExtensions(mComputerControlSourceDeviceInfo);
+            }
+        }
+    }
 
     @TestApi
     public static final class Builder {
@@ -287,6 +392,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         private boolean mIsXrPeripheral = false;
         private boolean mIsDeviceSecure = false;
         private boolean mIsDeviceLocked = false;
+        @Nullable private ProtectedServiceExtensions mProtectedServiceExtensions = null;
 
         public Builder(@NonNull UUID uuid) {
             mUuid = getBytesFromUuid(Objects.requireNonNull(uuid));
@@ -382,6 +488,14 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
 
         @Hide
         @NonNull
+        public Builder setProtectedServiceExtensions(
+                @Nullable ProtectedServiceExtensions protectedServiceExtensions) {
+            mProtectedServiceExtensions = protectedServiceExtensions;
+            return this;
+        }
+
+        @Hide
+        @NonNull
         public Builder setUserId(@UserIdInt int userId) {
             mUserId = userId;
             return this;
@@ -407,7 +521,8 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
                     mIsAutomotive,
                     mIsXrPeripheral,
                     mIsDeviceSecure,
-                    mIsDeviceLocked
+                    mIsDeviceLocked,
+                    mProtectedServiceExtensions
             );
         }
     }

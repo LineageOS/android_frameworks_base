@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.annotation.UserIdInt;
 import android.companion.ActionRequest;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
@@ -95,7 +96,8 @@ public class CDMAgentMonitor {
      * @param companionDeviceManager companion device manager for subscribing to connected agents
      * @param listener               callbacks for agent lifecycle and message events
      */
-    CDMAgentMonitor(@NonNull Handler handler, int userId,
+    CDMAgentMonitor(@NonNull Handler handler,
+            @UserIdInt int userId,
             @NonNull CompanionDeviceManager companionDeviceManager,
             @NonNull Listener listener) {
         mHandler = Objects.requireNonNull(handler, "Handler cannot be null");
@@ -158,6 +160,34 @@ public class CDMAgentMonitor {
     }
 
     /**
+     * Retrieves the AssociationInfo associated with the given associationToken, or throws
+     * CrossDeviceAuthenticationException if a valid & trusted association is not found.
+     */
+    @NonNull
+    public AssociationInfo getAssociationByAssociationTokenOrThrow(@NonNull UUID associationToken)
+            throws CrossDeviceAuthenticationException {
+        final AssociationInfo associationInfo =
+                mDeviceManager.getAssociationByAssociationToken(mUserId, associationToken);
+
+        enforceCrossDeviceAgent(associationInfo);
+
+        return associationInfo;
+    }
+
+    /**
+     * Sends a cross-device payload to the remote device associated with the given associationInfo,
+     * queuing if transport is detached.
+     */
+    public void sendInitiateAuthMessage(
+            @NonNull AssociationInfo associationInfo, @NonNull byte[] payload)
+            throws CrossDeviceAuthenticationException {
+        Slog.v(TAG, "sendInitiateAuthMessage");
+
+        enforceCrossDeviceAgent(associationInfo);
+        sendPayloadOrQueueTransport(associationInfo.getId(), payload);
+    }
+
+    /**
      * Sends a cross-device payload to the remote device associated with deviceId, queuing if
      * transport is detached.
      */
@@ -167,33 +197,8 @@ public class CDMAgentMonitor {
 
         final AssociationInfo association =
                 mDeviceManager.getAssociationByDeviceId(mUserId, deviceId);
-        if (association == null || !isCrossDeviceAgent(association)) {
-            throw new CrossDeviceAuthenticationException(
-                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
-                    "No companion association found for remote DeviceId");
-        }
-
+        enforceCrossDeviceAgent(association);
         sendPayloadOrQueueTransport(association.getId(), payload);
-    }
-
-    /**
-     * Sends a cross-device payload to the remote device associated with associationToken,
-     * queuing if transport is detached.
-     */
-    public void sendInitiateAuthMessage(@NonNull UUID associationToken, @NonNull byte[] payload)
-            throws CrossDeviceAuthenticationException {
-        Slog.v(TAG, "sendInitiateAuthMessage");
-
-        final AssociationInfo associationInfo =
-                mDeviceManager.getAssociationByAssociationToken(mUserId, associationToken);
-        if (associationInfo == null || associationInfo.getDeviceId() == null
-                || !isCrossDeviceAgent(associationInfo)) {
-            throw new CrossDeviceAuthenticationException(
-                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
-                    "No companion association found for remote associationToken");
-        }
-
-        sendPayloadOrQueueTransport(associationInfo.getId(), payload);
     }
 
     /**
@@ -205,12 +210,7 @@ public class CDMAgentMonitor {
         Slog.v(TAG, "sendInitiateAuthMessage: assocId=" + associationId);
 
         final AssociationInfo association = getAssociationById(associationId);
-        if (association == null || !isCrossDeviceAgent(association)) {
-            throw new CrossDeviceAuthenticationException(
-                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
-                    "No companion association found for ID: " + associationId);
-        }
-
+        enforceCrossDeviceAgent(association);
         sendPayloadOrQueueTransport(associationId, payload);
     }
 
@@ -388,6 +388,15 @@ public class CDMAgentMonitor {
             }
         }
         return null;
+    }
+
+    private void enforceCrossDeviceAgent(AssociationInfo associationInfo)
+            throws CrossDeviceAuthenticationException {
+        if (associationInfo == null || !isCrossDeviceAgent(associationInfo)) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+                    "Association is missing or not trusted for cross-device agent use");
+        }
     }
 
     private boolean isCrossDeviceAgent(AssociationInfo association) {

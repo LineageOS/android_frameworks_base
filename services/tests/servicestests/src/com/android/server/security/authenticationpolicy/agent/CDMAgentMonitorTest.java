@@ -40,6 +40,7 @@ import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportsChangedListener;
 import android.content.Context;
 import android.os.Handler;
+import android.os.ParcelUuid;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
@@ -57,6 +58,7 @@ import org.mockito.junit.MockitoRule;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 @Presubmit
 @RunWith(AndroidTestingRunner.class)
@@ -65,6 +67,7 @@ public class CDMAgentMonitorTest {
 
     private static final int USER_ID = 10;
     private static final String SERVICE_NAME = "CDMAgentMonitor";
+    private static final String TEST_PACKAGE_NAME = "pkg";
 
     @Rule
     public final MockitoRule mockito = MockitoJUnit.rule();
@@ -85,7 +88,7 @@ public class CDMAgentMonitorTest {
     @Before
     public void setUp() throws Exception {
         when(mMockContext.getUserId()).thenReturn(USER_ID);
-        when(mMockContext.getOpPackageName()).thenReturn("pkg");
+        when(mMockContext.getOpPackageName()).thenReturn(TEST_PACKAGE_NAME);
         when(mMockService.getAllAssociationsForUser(anyInt())).thenReturn(Collections.emptyList());
 
         mCompanionDeviceManager = new CompanionDeviceManager(mMockService, mMockContext);
@@ -250,7 +253,8 @@ public class CDMAgentMonitorTest {
 
         ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
         verify(mMockService).requestAction(
-                actionCaptor.capture(), eq(SERVICE_NAME), eq("pkg"), eq(new int[]{associationId}));
+                actionCaptor.capture(), eq(SERVICE_NAME), eq(TEST_PACKAGE_NAME),
+                eq(new int[]{associationId}));
 
         ActionRequest request = actionCaptor.getValue();
         assertThat(request.getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
@@ -294,7 +298,8 @@ public class CDMAgentMonitorTest {
 
         ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
         verify(mMockService, times(2)).requestAction(
-                actionCaptor.capture(), eq(SERVICE_NAME), eq("pkg"), eq(new int[]{associationId}));
+                actionCaptor.capture(), eq(SERVICE_NAME), eq(TEST_PACKAGE_NAME),
+                eq(new int[]{associationId}));
 
         List<ActionRequest> requests = actionCaptor.getAllValues();
         assertThat(requests.get(0).getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
@@ -304,11 +309,13 @@ public class CDMAgentMonitorTest {
     }
 
     private AssociationInfo createAssociation(int id, boolean isAgent) {
-        AssociationInfo.Builder builder = new AssociationInfo.Builder(id, USER_ID, "pkg")
-                .setDisplayName("Device");
+        AssociationInfo.Builder builder =
+                new AssociationInfo.Builder(id, USER_ID, TEST_PACKAGE_NAME)
+                        .setDisplayName("Device");
         if (isAgent) {
             builder.setTrusted(true)
-                    .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION});
+                    .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
+                    .setDeviceId(new DeviceId.Builder().setCustomId(String.valueOf(id)).build());
         }
         return builder.build();
     }
@@ -319,11 +326,13 @@ public class CDMAgentMonitorTest {
                 ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
         verify(mMockService).addOnAssociationsChangedListener(captor.capture(), eq(USER_ID));
 
-        AssociationInfo untrustedAssociation = new AssociationInfo.Builder(1, USER_ID, "pkg")
-                .setDisplayName("Device")
-                .setTrusted(false)
-                .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
-                .build();
+        AssociationInfo untrustedAssociation =
+                new AssociationInfo.Builder(1, USER_ID, TEST_PACKAGE_NAME)
+                        .setDisplayName("Device")
+                        .setTrusted(false)
+                        .setTrustTypes(
+                                new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
+                        .build();
 
         captor.getValue().onAssociationsChanged(List.of(untrustedAssociation));
         mTestableLooper.processAllMessages();
@@ -340,7 +349,7 @@ public class CDMAgentMonitorTest {
         verify(mMockService).addOnAssociationsChangedListener(captor.capture(), eq(USER_ID));
 
         AssociationInfo associationNoScreenAutomation =
-                new AssociationInfo.Builder(1, USER_ID, "pkg")
+                new AssociationInfo.Builder(1, USER_ID, TEST_PACKAGE_NAME)
                         .setDisplayName("Device")
                         .setTrusted(true)
                         .setTrustTypes(new int[]{})
@@ -359,7 +368,7 @@ public class CDMAgentMonitorTest {
         final int associationId = 123;
         final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
         final AssociationInfo untrustedAssociation = new AssociationInfo.Builder(
-                associationId, USER_ID, "pkg")
+                associationId, USER_ID, TEST_PACKAGE_NAME)
                 .setDisplayName("Device")
                 .setTrusted(false)
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
@@ -380,7 +389,7 @@ public class CDMAgentMonitorTest {
         final int associationId = 123;
         final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
         final AssociationInfo associationNoScreenAutomation = new AssociationInfo.Builder(
-                associationId, USER_ID, "pkg")
+                associationId, USER_ID, TEST_PACKAGE_NAME)
                 .setDisplayName("Device")
                 .setTrusted(true)
                 .setTrustTypes(new int[]{})
@@ -399,7 +408,7 @@ public class CDMAgentMonitorTest {
     public void testOnMessageReceived_untrustedAssociation_ignored() throws Exception {
         final int associationId = 123;
         final AssociationInfo untrustedAssociation = new AssociationInfo.Builder(
-                associationId, USER_ID, "pkg")
+                associationId, USER_ID, TEST_PACKAGE_NAME)
                 .setDisplayName("Device")
                 .setTrusted(false)
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
@@ -426,7 +435,7 @@ public class CDMAgentMonitorTest {
             throws Exception {
         final int associationId = 123;
         final AssociationInfo associationNoScreenAutomation = new AssociationInfo.Builder(
-                associationId, USER_ID, "pkg")
+                associationId, USER_ID, TEST_PACKAGE_NAME)
                 .setDisplayName("Device")
                 .setTrusted(true)
                 .setTrustTypes(new int[]{})
@@ -498,7 +507,8 @@ public class CDMAgentMonitorTest {
         final ArgumentCaptor<ActionRequest> actionCaptor =
                 ArgumentCaptor.forClass(ActionRequest.class);
         verify(mMockService).requestAction(
-                actionCaptor.capture(), eq(SERVICE_NAME), eq("pkg"), eq(new int[]{associationId}));
+                actionCaptor.capture(), eq(SERVICE_NAME), eq(TEST_PACKAGE_NAME),
+                eq(new int[]{associationId}));
         assertThat(actionCaptor.getValue().getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
         assertThat(actionCaptor.getValue().getOperation()).isEqualTo(ActionRequest.OP_ACTIVATE);
 
@@ -560,7 +570,8 @@ public class CDMAgentMonitorTest {
         // Verify transport activation requested
         ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
         verify(mMockService).requestAction(
-                actionCaptor.capture(), eq(SERVICE_NAME), eq("pkg"), eq(new int[]{associationId}));
+                actionCaptor.capture(), eq(SERVICE_NAME), eq(TEST_PACKAGE_NAME),
+                eq(new int[]{associationId}));
         assertThat(actionCaptor.getValue().getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
         assertThat(actionCaptor.getValue().getOperation()).isEqualTo(ActionRequest.OP_ACTIVATE);
 
@@ -582,12 +593,14 @@ public class CDMAgentMonitorTest {
         final DeviceId deviceId = new DeviceId.Builder()
                 .setCustomId("device_123")
                 .build();
-        final AssociationInfo association = new AssociationInfo.Builder(associationId, USER_ID, "pkg")
-                .setDisplayName("Device")
-                .setTrusted(true)
-                .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
-                .setDeviceId(deviceId)
-                .build();
+        final AssociationInfo association =
+                new AssociationInfo.Builder(associationId, USER_ID, TEST_PACKAGE_NAME)
+                        .setDisplayName("Device")
+                        .setTrusted(true)
+                        .setTrustTypes(
+                                new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
+                        .setDeviceId(deviceId)
+                        .build();
         when(mMockService.getAllAssociationsForUser(eq(USER_ID)))
                 .thenReturn(List.of(association));
 
@@ -599,11 +612,13 @@ public class CDMAgentMonitorTest {
     public void testGetDeviceIdForAssociation_nullDeviceId_returnsFallback()
             throws Exception {
         final int associationId = 123;
-        final AssociationInfo association = new AssociationInfo.Builder(associationId, USER_ID, "pkg")
-                .setDisplayName("Device")
-                .setTrusted(true)
-                .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
-                .build();
+        final AssociationInfo association =
+                new AssociationInfo.Builder(associationId, USER_ID, TEST_PACKAGE_NAME)
+                        .setDisplayName("Device")
+                        .setTrusted(true)
+                        .setTrustTypes(
+                                new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
+                        .build();
         when(mMockService.getAllAssociationsForUser(eq(USER_ID)))
                 .thenReturn(List.of(association));
 
@@ -622,5 +637,68 @@ public class CDMAgentMonitorTest {
         final DeviceId result = mMonitor.getDeviceIdForAssociation(associationId);
         assertThat(result).isNotNull();
         assertThat(result.getCustomId()).isEqualTo(String.valueOf(associationId));
+    }
+
+    @Test
+    public void testSendInitiateAuthMessage_success() throws Exception {
+        final UUID associationToken = UUID.randomUUID();
+        final AssociationInfo association = createAssociation(123, true);
+        when(mMockService.getAssociationByAssociationToken(
+                eq(USER_ID), eq(new ParcelUuid(associationToken))))
+                .thenReturn(association);
+        when(mMockService.isSystemDataTransportAttached(123)).thenReturn(true);
+
+        final byte[] payload = new byte[]{1, 2, 3};
+        mMonitor.sendInitiateAuthMessage(association, payload);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockService).sendMessage(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
+                eq(payload),
+                eq(new int[]{123})
+        );
+    }
+
+    @Test
+    public void testGetAssociationByAssociationTokenOrThrow_success() throws Exception {
+        final UUID associationToken = UUID.randomUUID();
+        final AssociationInfo association = createAssociation(123, true);
+        when(mMockService.getAssociationByAssociationToken(
+                eq(USER_ID), eq(new ParcelUuid(associationToken))))
+                .thenReturn(association);
+
+        final AssociationInfo result =
+                mMonitor.getAssociationByAssociationTokenOrThrow(associationToken);
+        assertThat(result).isEqualTo(association);
+    }
+
+    @Test
+    public void
+            testGetAssociationByAssociationTokenOrThrow_notFound_throwsException()
+            throws Exception {
+        final UUID associationToken = UUID.randomUUID();
+        when(mMockService.getAssociationByAssociationToken(
+                eq(USER_ID), eq(new ParcelUuid(associationToken))))
+                .thenReturn(null);
+
+        assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> mMonitor.getAssociationByAssociationTokenOrThrow(associationToken));
+    }
+
+    @Test
+    public void testSendInitiateAuthMessage_withAssociationInfo_success() throws Exception {
+        final AssociationInfo association = createAssociation(123, true);
+        when(mMockService.isSystemDataTransportAttached(123)).thenReturn(true);
+
+        final byte[] payload = new byte[]{1, 2, 3};
+        mMonitor.sendInitiateAuthMessage(association, payload);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockService).sendMessage(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
+                eq(payload),
+                eq(new int[]{123})
+        );
     }
 }

@@ -126,6 +126,7 @@ public class CrossDeviceAuthenticationCache {
                 .setDeviceXrPeripheral(entry.mInfo.isDeviceXrPeripheral())
                 .setDeviceSecure(entry.mInfo.isDeviceSecure())
                 .setDeviceLocked(entry.mInfo.isDeviceLocked())
+                .setProtectedServiceExtensions(entry.mInfo.getProtectedServiceExtensions())
                 .build();
     }
 
