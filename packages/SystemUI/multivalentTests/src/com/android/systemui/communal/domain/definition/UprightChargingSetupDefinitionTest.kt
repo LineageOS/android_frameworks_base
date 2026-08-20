@@ -43,109 +43,101 @@ class UprightChargingSetupDefinitionTest : SysuiTestCase() {
     private val commonPreconditions = kosmos.commonSetupPreconditions.fake
     private val uprightChargingInteractor = kosmos.uprightChargingInteractor.fake
     private val contextualSetupRepo = kosmos.contextualSetupRepository.fake
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            context.orCreateTestableResources.addOverride(
-                com.android.systemui.res.R.string
-                    .config_communalUprightChargingSetupActivityComponent,
-                "package/class",
-            )
-            UprightChargingSetupDefinition(
-                commonConditions = commonPreconditions,
-                uprightChargingInteractor = uprightChargingInteractor,
-                contextualSetupRepo = contextualSetupRepo,
-                resources = context.resources,
-            )
-        }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        context.orCreateTestableResources.addOverride(
+            com.android.systemui.res.R.string.config_communalUprightChargingSetupActivityComponent,
+            "package/class",
+        )
+        UprightChargingSetupDefinition(
+            commonConditions = commonPreconditions,
+            uprightChargingInteractor = uprightChargingInteractor,
+            contextualSetupRepo = contextualSetupRepo,
+            resources = context.resources,
+        )
+    }
 
     private fun setTriggered(triggered: Boolean) {
         uprightChargingInteractor.setTriggered(triggered)
     }
 
     @Test
-    fun isReady_preconditionsNotMet_isFalse() =
-        kosmos.runTest {
-            val isReady by collectLastValue(underTest.isReady)
+    fun isReady_preconditionsNotMet_isFalse() = kosmos.runTest {
+        val isReady by collectLastValue(underTest.isReady)
 
-            contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
-            setTriggered(true)
+        contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
+        setTriggered(true)
 
-            commonPreconditions.setAllMet(true)
-            assertThat(isReady).isTrue()
+        commonPreconditions.setAllMet(true)
+        assertThat(isReady).isTrue()
 
-            commonPreconditions.setAllMet(false)
-            assertThat(isReady).isFalse()
-        }
-
-    @Test
-    fun isReady_preconditionsMet_triggerNotFired_isFalse() =
-        kosmos.runTest {
-            val isReady by collectLastValue(underTest.isReady)
-
-            contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
-            commonPreconditions.setAllMet(true)
-
-            setTriggered(true)
-            assertThat(isReady).isTrue()
-
-            setTriggered(false)
-            assertThat(isReady).isFalse()
-        }
+        commonPreconditions.setAllMet(false)
+        assertThat(isReady).isFalse()
+    }
 
     @Test
-    fun isReady_preconditionsMet_triggerFired_isTrue() =
-        kosmos.runTest {
-            val isReady by collectLastValue(underTest.isReady)
+    fun isReady_preconditionsMet_triggerNotFired_isFalse() = kosmos.runTest {
+        val isReady by collectLastValue(underTest.isReady)
 
-            contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
-            commonPreconditions.setAllMet(true)
-            setTriggered(true)
+        contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
+        commonPreconditions.setAllMet(true)
 
-            assertThat(isReady).isTrue()
-        }
+        setTriggered(true)
+        assertThat(isReady).isTrue()
 
-    @Test
-    fun isReady_setupCompleted_isFalse() =
-        kosmos.runTest {
-            val isReady by collectLastValue(underTest.isReady)
-
-            contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
-            commonPreconditions.setAllMet(true)
-            setTriggered(true)
-            assertThat(isReady).isTrue()
-
-            contextualSetupRepo.setSetupState(underTest.id, SetupState.Completed)
-            assertThat(isReady).isFalse()
-        }
+        setTriggered(false)
+        assertThat(isReady).isFalse()
+    }
 
     @Test
-    fun isReady_setupDismissed_isFalse() =
-        kosmos.runTest {
-            val isReady by collectLastValue(underTest.isReady)
+    fun isReady_preconditionsMet_triggerFired_isTrue() = kosmos.runTest {
+        val isReady by collectLastValue(underTest.isReady)
 
-            contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
-            commonPreconditions.setAllMet(true)
-            setTriggered(true)
-            assertThat(isReady).isTrue()
+        contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
+        commonPreconditions.setAllMet(true)
+        setTriggered(true)
 
-            contextualSetupRepo.setSetupState(underTest.id, SetupState.Dismissed)
-            assertThat(isReady).isFalse()
-        }
+        assertThat(isReady).isTrue()
+    }
 
     @Test
-    fun isReady_setupSnoozed_isFalse() =
-        kosmos.runTest {
-            val isReady by collectLastValue(underTest.isReady)
+    fun isReady_setupCompleted_isFalse() = kosmos.runTest {
+        val isReady by collectLastValue(underTest.isReady)
 
-            contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
-            commonPreconditions.setAllMet(true)
-            setTriggered(true)
-            assertThat(isReady).isTrue()
+        contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
+        commonPreconditions.setAllMet(true)
+        setTriggered(true)
+        assertThat(isReady).isTrue()
 
-            contextualSetupRepo.setSetupState(
-                underTest.id,
-                SetupState.Snoozed(expirationTime = Instant.ofEpochMilli(100L)),
-            )
-            assertThat(isReady).isFalse()
-        }
+        contextualSetupRepo.setSetupState(underTest.id, SetupState.Completed)
+        assertThat(isReady).isFalse()
+    }
+
+    @Test
+    fun isReady_setupDismissed_isFalse() = kosmos.runTest {
+        val isReady by collectLastValue(underTest.isReady)
+
+        contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
+        commonPreconditions.setAllMet(true)
+        setTriggered(true)
+        assertThat(isReady).isTrue()
+
+        contextualSetupRepo.setSetupState(underTest.id, SetupState.Dismissed)
+        assertThat(isReady).isFalse()
+    }
+
+    @Test
+    fun isReady_setupSnoozed_isFalse() = kosmos.runTest {
+        val isReady by collectLastValue(underTest.isReady)
+
+        contextualSetupRepo.setSetupState(underTest.id, SetupState.NotStarted)
+        commonPreconditions.setAllMet(true)
+        setTriggered(true)
+        assertThat(isReady).isTrue()
+
+        contextualSetupRepo.setSetupState(
+            underTest.id,
+            SetupState.Snoozed(expirationTime = Instant.ofEpochMilli(100L)),
+        )
+        assertThat(isReady).isFalse()
+    }
 }
