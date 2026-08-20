@@ -1217,11 +1217,10 @@ public class OnDeviceIntelligenceManagerServiceTest {
                                 .config_defaultOnDeviceSandboxedInferenceService))
                 .thenReturn(sandboxServiceName);
 
-        ServiceInfo gatewayServiceInfo = createGatewayServiceInfo(false);
         ServiceInfo sandboxServiceInfo = createSandboxServiceInfo(true);
 
         when(mMockPackageManager.getServiceInfo(eq(gatewayComponent), anyInt()))
-                .thenReturn(gatewayServiceInfo);
+                .thenThrow(new PackageManager.NameNotFoundException());
         when(mMockPackageManager.getServiceInfo(eq(sandboxComponent), anyInt()))
                 .thenReturn(sandboxServiceInfo);
 
@@ -1236,8 +1235,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
         assertEquals(sandboxComponent, initialService.getComponentName());
 
         // 2. Gateway becomes enabled
-        gatewayServiceInfo.enabled = true;
-        gatewayServiceInfo.applicationInfo.enabled = true;
+        when(mMockPackageManager.getServiceInfo(eq(gatewayComponent), anyInt()))
+                .thenReturn(createGatewayServiceInfo(true));
 
         // Notify package monitor of the change
         testService.mPackageMonitor.onPackageChanged(
@@ -1305,11 +1304,10 @@ public class OnDeviceIntelligenceManagerServiceTest {
                                 .config_defaultOnDeviceSandboxedInferenceService))
                 .thenReturn(sandboxServiceName);
 
-        ServiceInfo gatewayServiceInfo = createGatewayServiceInfo(false);
         ServiceInfo sandboxServiceInfo = createSandboxServiceInfo(true);
 
         when(mMockPackageManager.getServiceInfo(eq(gatewayComponent), anyInt()))
-                .thenReturn(gatewayServiceInfo);
+                .thenThrow(new PackageManager.NameNotFoundException());
         when(mMockPackageManager.getServiceInfo(eq(sandboxComponent), anyInt()))
                 .thenReturn(sandboxServiceInfo);
 
@@ -1327,8 +1325,8 @@ public class OnDeviceIntelligenceManagerServiceTest {
         assertEquals(sandboxComponent, initialConn.getComponentName());
 
         // 2. Gateway becomes enabled
-        gatewayServiceInfo.enabled = true;
-        gatewayServiceInfo.applicationInfo.enabled = true;
+        when(mMockPackageManager.getServiceInfo(eq(gatewayComponent), anyInt()))
+                .thenReturn(createGatewayServiceInfo(true));
 
         // Notify package monitor of the change
         testService.mPackageMonitor.onPackageChanged(

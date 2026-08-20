@@ -121,7 +121,8 @@ public class BundleUtilTest {
     @Test
     public void sanitizeInferenceParams_nullBundle_throws() {
         assertThrows(
-                IllegalArgumentException.class, () -> BundleUtil.sanitizeInferenceParams(null));
+                IllegalArgumentException.class,
+                () -> BundleUtil.sanitizeInferenceParams(null, true));
     }
 
     @Test
@@ -129,7 +130,8 @@ public class BundleUtilTest {
         Bundle bundle = new Bundle();
         bundle.putBinder("binder", new Binder());
         assertThrows(
-                BadParcelableException.class, () -> BundleUtil.sanitizeInferenceParams(bundle));
+                BadParcelableException.class,
+                () -> BundleUtil.sanitizeInferenceParams(bundle, true));
     }
 
     @Test
@@ -137,14 +139,14 @@ public class BundleUtilTest {
         Bundle bundle = new Bundle();
         bundle.putByteArray("bytes", new byte[1]);
         bundle.putParcelable("persistable", new PersistableBundle());
-        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle)); // no exception
+        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle), true); // no exception
     }
 
     @Test
     public void sanitizeInferenceParams_readOnlyPfd_success() {
         Bundle bundle = new Bundle();
         bundle.putParcelable("pfd", mReadOnlyPfd);
-        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle));
+        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle), true);
     }
 
     @Test
@@ -152,21 +154,22 @@ public class BundleUtilTest {
         Bundle bundle = new Bundle();
         bundle.putParcelable("pfd", mReadWritePfd);
         assertThrows(
-                BadParcelableException.class, () -> BundleUtil.sanitizeInferenceParams(bundle));
+                BadParcelableException.class,
+                () -> BundleUtil.sanitizeInferenceParams(bundle, true));
     }
 
     @Test
     public void sanitizeInferenceParams_sharedMemory_setsReadOnly() throws Exception {
         Bundle bundle = new Bundle();
         bundle.putParcelable("shmem", mSharedMemory);
-        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle));
+        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle), true);
     }
 
     @Test
     public void sanitizeInferenceParams_immutableBitmap_success() {
         Bundle bundle = new Bundle();
         bundle.putParcelable("bitmap", mImmutableBitmap);
-        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle));
+        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle), true);
     }
 
     @Test
@@ -174,7 +177,8 @@ public class BundleUtilTest {
         Bundle bundle = new Bundle();
         bundle.putParcelable("bitmap", mMutableBitmap);
         assertThrows(
-                BadParcelableException.class, () -> BundleUtil.sanitizeInferenceParams(bundle));
+                BadParcelableException.class,
+                () -> BundleUtil.sanitizeInferenceParams(bundle, true));
     }
 
     @Test
@@ -182,7 +186,8 @@ public class BundleUtilTest {
         Bundle bundle = new Bundle();
         bundle.putParcelable("unsupported", mock(Parcelable.class));
         assertThrows(
-                BadParcelableException.class, () -> BundleUtil.sanitizeInferenceParams(bundle));
+                BadParcelableException.class,
+                () -> BundleUtil.sanitizeInferenceParams(bundle, true));
     }
 
     @Test
@@ -190,7 +195,7 @@ public class BundleUtilTest {
         Bundle bundle = new Bundle();
         bundle.putParcelableArray(
                 "pfd_array", new Parcelable[] {createReadOnlyPfd(), createReadOnlyPfd()});
-        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle));
+        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle), true);
     }
 
     @Test
@@ -199,7 +204,8 @@ public class BundleUtilTest {
         bundle.putParcelableArray(
                 "pfd_array", new Parcelable[] {createReadOnlyPfd(), createReadWritePfd()});
         assertThrows(
-                BadParcelableException.class, () -> BundleUtil.sanitizeInferenceParams(bundle));
+                BadParcelableException.class,
+                () -> BundleUtil.sanitizeInferenceParams(bundle, true));
     }
 
     @Test
@@ -207,7 +213,7 @@ public class BundleUtilTest {
         Bundle bundle = new Bundle();
         bundle.putParcelableArray(
                 "bitmap_array", new Parcelable[] {mImmutableBitmap, mImmutableBitmap});
-        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle));
+        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle), true);
     }
 
     @Test
@@ -216,7 +222,8 @@ public class BundleUtilTest {
         bundle.putParcelableArray(
                 "bitmap_array", new Parcelable[] {mImmutableBitmap, mMutableBitmap});
         assertThrows(
-                BadParcelableException.class, () -> BundleUtil.sanitizeInferenceParams(bundle));
+                BadParcelableException.class,
+                () -> BundleUtil.sanitizeInferenceParams(bundle, true));
     }
 
     @Test
@@ -227,14 +234,14 @@ public class BundleUtilTest {
         bundle.putBundle("nested", nestedBundle);
         assertThrows(
                 BadParcelableException.class,
-                () -> BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle)));
+                () -> BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle), true));
     }
 
     @Test
     public void sanitizeInferenceParams_withCursorWindow_success() {
         Bundle bundle = new Bundle();
         bundle.putParcelable("cursor", mCursorWindow);
-        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle));
+        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle), true);
     }
 
     @Test
@@ -243,20 +250,41 @@ public class BundleUtilTest {
         bundleSharedMem.putParcelable("shmem", mSharedMemory);
         assertThrows(
                 BadParcelableException.class,
-                () -> BundleUtil.sanitizeResponseParams(bundleSharedMem));
+                () -> BundleUtil.sanitizeResponseParams(bundleSharedMem, true));
 
         Bundle bundleCursor = new Bundle();
         bundleCursor.putParcelable("cursor", mCursorWindow);
         assertThrows(
                 BadParcelableException.class,
-                () -> BundleUtil.sanitizeResponseParams(bundleCursor));
+                () -> BundleUtil.sanitizeResponseParams(bundleCursor, true));
     }
 
     @Test
     public void sanitizeStateParams_readOnlyPfd_success() {
         Bundle bundle = new Bundle();
         bundle.putParcelable("pfd", mReadOnlyPfd);
-        BundleUtil.sanitizeStateParams(getParcelledBundle(bundle));
+        BundleUtil.sanitizeStateParams(getParcelledBundle(bundle), true);
+    }
+
+    @Test
+    public void sanitizeInferenceParams_nonIsolated_readWritePfd_success() {
+        Bundle bundle = new Bundle();
+        bundle.putParcelable("pfd", mReadWritePfd);
+        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle), false);
+    }
+
+    @Test
+    public void sanitizeInferenceParams_nonIsolated_mutableBitmap_success() {
+        Bundle bundle = new Bundle();
+        bundle.putParcelable("bitmap", mMutableBitmap);
+        BundleUtil.sanitizeInferenceParams(getParcelledBundle(bundle), false);
+    }
+
+    @Test
+    public void sanitizeResponseParams_nonIsolated_unsupportedTypes_success() {
+        Bundle bundleSharedMem = new Bundle();
+        bundleSharedMem.putParcelable("shmem", mSharedMemory);
+        BundleUtil.sanitizeResponseParams(getParcelledBundle(bundleSharedMem), false);
     }
 
     @Test
@@ -346,7 +374,12 @@ public class BundleUtilTest {
 
         IStreamingResponseCallback wrapper =
                 BundleUtil.wrapWithValidation(
-                        mockCallback, mDirectExecutor, future, mockStore, false);
+                        mockCallback,
+                        mDirectExecutor,
+                        future,
+                        mockStore,
+                        /* shouldForwardInferenceInfo= */ false,
+                        /* isIsolated= */ true);
         wrapper.onSuccess(result);
 
         verify(mockCallback).onSuccess(result);
@@ -367,7 +400,12 @@ public class BundleUtilTest {
 
         IStreamingResponseCallback wrapper =
                 BundleUtil.wrapWithValidation(
-                        mockCallback, mDirectExecutor, future, mockStore, false);
+                        mockCallback,
+                        mDirectExecutor,
+                        future,
+                        mockStore,
+                        /* shouldForwardInferenceInfo= */ false,
+                        /* isIsolated= */ true);
         wrapper.onFailure(1, "error", errorParams);
 
         verify(mockCallback).onFailure(1, "error", errorParams);
@@ -385,7 +423,12 @@ public class BundleUtilTest {
 
         IStreamingResponseCallback wrapper =
                 BundleUtil.wrapWithValidation(
-                        mockCallback, mDirectExecutor, future, mockStore, true);
+                        mockCallback,
+                        mDirectExecutor,
+                        future,
+                        mockStore,
+                        /* shouldForwardInferenceInfo= */ true,
+                        /* isIsolated= */ true);
         wrapper.onInferenceInfo(info);
 
         verify(mockStore).add(info);
@@ -402,7 +445,12 @@ public class BundleUtilTest {
         InferenceInfo info = new InferenceInfo.Builder(123).build();
         IStreamingResponseCallback wrapperNoForward =
                 BundleUtil.wrapWithValidation(
-                        mockCallback, mDirectExecutor, future, mockStore, false);
+                        mockCallback,
+                        mDirectExecutor,
+                        future,
+                        mockStore,
+                        /* shouldForwardInferenceInfo= */ false,
+                        /* isIsolated= */ true);
         wrapperNoForward.onInferenceInfo(info);
         verify(mockCallback, never()).onInferenceInfo(info);
     }
@@ -418,7 +466,12 @@ public class BundleUtilTest {
 
         IResponseCallback wrapper =
                 BundleUtil.wrapWithValidation(
-                        mockCallback, mDirectExecutor, future, mockStore, false);
+                        mockCallback,
+                        mDirectExecutor,
+                        future,
+                        mockStore,
+                        /* shouldForwardInferenceInfo= */ false,
+                        /* isIsolated= */ true);
         wrapper.onSuccess(result);
 
         verify(mockCallback).onSuccess(result);
@@ -445,7 +498,12 @@ public class BundleUtilTest {
 
         IResponseCallback wrapper =
                 BundleUtil.wrapWithValidation(
-                        mockCallback, mDirectExecutor, future, mockStore, false);
+                        mockCallback,
+                        mDirectExecutor,
+                        future,
+                        mockStore,
+                        /* shouldForwardInferenceInfo= */ false,
+                        /* isIsolated= */ true);
         ArgumentCaptor<RemoteCallback> callbackCaptor =
                 ArgumentCaptor.forClass(RemoteCallback.class);
 

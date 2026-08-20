@@ -433,9 +433,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
 
                     @Override
                     public boolean isIsolatedProcessEnabled() {
-                        synchronized (mUseIsolatedProcessLock) {
-                            return computeShouldUseIsolatedProcessLocked();
-                        }
+                        return shouldUseIsolatedProcess();
                     }
                 });
     }
@@ -813,7 +811,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 AndroidFuture<?> result = null;
                 try {
                     Objects.requireNonNull(feature);
-                    sanitizeInferenceParams(request);
+                    sanitizeInferenceParams(request, shouldUseIsolatedProcess());
                     Objects.requireNonNull(tokenInfoCallback);
                     var executor = new InferenceServiceExecutor.Builder()
                             .onFailure(
@@ -926,9 +924,10 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 AndroidFuture<?> result = null;
                 int callerUid = Binder.getCallingUid();
                 try {
+                    boolean useIsolated = shouldUseIsolatedProcess();
                     Slog.i(TAG, "OnDeviceIntelligenceManagerInternal processRequest");
                     Objects.requireNonNull(feature);
-                    sanitizeInferenceParams(request);
+                    sanitizeInferenceParams(request, useIsolated);
                     Objects.requireNonNull(responseCallback);
                     var executor = new InferenceServiceExecutor.Builder()
                             .onFailure(
@@ -964,7 +963,8 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                                             wrapProcessingFuture(processingSignalFuture),
                                             wrapWithValidation(responseCallback,
                                                     resourceClosingExecutor, future,
-                                                    mInferenceInfoStore, shouldAddInferenceInfo));
+                                                    mInferenceInfoStore, shouldAddInferenceInfo,
+                                                    useIsolated));
                                 } finally {
                                     resourceClosingExecutor.execute(
                                             () -> BundleUtil.tryCloseResource(request));
@@ -990,9 +990,10 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 AndroidFuture<?> result = null;
                 int callerUid = Binder.getCallingUid();
                 try {
+                    boolean useIsolated = shouldUseIsolatedProcess();
                     Slog.i(TAG, "OnDeviceIntelligenceManagerInternal processRequestStreaming");
                     Objects.requireNonNull(feature);
-                    sanitizeInferenceParams(request);
+                    sanitizeInferenceParams(request, useIsolated);
                     Objects.requireNonNull(streamingCallback);
                     var executor = new InferenceServiceExecutor.Builder()
                             .onFailure(
@@ -1030,7 +1031,8 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                                                     wrapWithValidation(streamingCallback,
                                                             resourceClosingExecutor, future,
                                                             mInferenceInfoStore,
-                                                            shouldAddInferenceInfo),
+                                                            shouldAddInferenceInfo,
+                                                            useIsolated),
                                                     mMainHandler, future, getIdleTimeoutMs()));
                                 } finally {
                                     resourceClosingExecutor.execute(
@@ -1606,7 +1608,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             public void updateProcessingState(
                     Bundle processingState,
                     IProcessingUpdateStatusCallback callback) {
-              sanitizeStateParams(processingState);
+              sanitizeStateParams(processingState, shouldUseIsolatedProcess());
               callbackExecutor.execute(() -> {
                     AndroidFuture<Void> result = null;
                     try {
@@ -1679,10 +1681,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                     mRemoteInferenceService = null;
                 }
                 String serviceName = expectedComponentName.flattenToString();
-                boolean useIsolated;
-                synchronized (mUseIsolatedProcessLock) {
-                    useIsolated = computeShouldUseIsolatedProcessLocked();
-                }
+                boolean useIsolated = shouldUseIsolatedProcess();
                 Binder.withCleanCallingIdentity(
                         () -> validateServiceElevated(serviceName,
                                 Manifest.permission.BIND_ON_DEVICE_SANDBOXED_INFERENCE_SERVICE,
@@ -1824,15 +1823,13 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     @VisibleForTesting
     void registerDeviceConfigChangeListener() {
         Log.d(TAG, "registerDeviceConfigChangeListener");
-        synchronized (mUseIsolatedProcessLock) {
-            if (!computeShouldUseIsolatedProcessLocked()) {
-                Slog.i(TAG, "Not registering device config listener for non-isolated service.");
-                if (mOnPropertiesChangedListener != null) {
-                    DeviceConfig.removeOnPropertiesChangedListener(mOnPropertiesChangedListener);
-                    mOnPropertiesChangedListener = null;
-                }
-                return;
+        if (!shouldUseIsolatedProcess()) {
+            Slog.i(TAG, "Not registering device config listener for non-isolated service.");
+            if (mOnPropertiesChangedListener != null) {
+                DeviceConfig.removeOnPropertiesChangedListener(mOnPropertiesChangedListener);
+                mOnPropertiesChangedListener = null;
             }
+            return;
         }
         String configNamespace = getConfigNamespace();
         if (configNamespace.isEmpty()) {
@@ -1864,11 +1861,9 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
     void sendUpdatedConfig(
             DeviceConfig.Properties props) {
         Log.d(TAG, "sendUpdatedConfig");
-        synchronized (mUseIsolatedProcessLock) {
-            if (!computeShouldUseIsolatedProcessLocked()) {
-                Slog.i(TAG, "Skipping config update for non-isolated inference service.");
-                return;
-            }
+        if (!shouldUseIsolatedProcess()) {
+            Slog.i(TAG, "Skipping config update for non-isolated inference service.");
+            return;
         }
         PersistableBundle persistableBundle = new PersistableBundle();
         for (String key : props.getKeyset()) {
@@ -1911,7 +1906,8 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 () -> ensureRemoteIntelligenceServiceInitialized(false),
                 mRemoteOnDeviceIntelligenceService,
                 callbackExecutor,
-                resourceClosingExecutor);
+                resourceClosingExecutor,
+                shouldUseIsolatedProcess());
     }
 
     private void validateServiceElevated(String serviceName, String requiredPermission,
@@ -1965,11 +1961,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
 
     private void getLatestInferenceInfoAsync(long startTimeEpochMillis,
             IInferenceInfoListCallback callback) {
-        boolean useIsolatedProcess;
-
-        synchronized (mUseIsolatedProcessLock) {
-            useIsolatedProcess = computeShouldUseIsolatedProcessLocked();
-        }
+        boolean useIsolatedProcess = shouldUseIsolatedProcess();
         if (!Flags.onDeviceIntelligence26q4() || useIsolatedProcess) {
             try {
                 List<InferenceInfo> localResult =
@@ -2054,10 +2046,7 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 return ComponentName.unflattenFromString(mTemporaryServiceNames[1]);
             }
         }
-        boolean useIsolated;
-        synchronized (mUseIsolatedProcessLock) {
-            useIsolated = computeShouldUseIsolatedProcessLocked();
-        }
+        boolean useIsolated = shouldUseIsolatedProcess();
         if (useIsolated) {
             return mDefaultSandboxedComponentName;
         } else {
@@ -2422,6 +2411,12 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
                 DeviceConfig.removeOnPropertiesChangedListener(mOnPropertiesChangedListener);
                 mOnPropertiesChangedListener = null;
             }
+        }
+    }
+
+    private boolean shouldUseIsolatedProcess() {
+        synchronized (mUseIsolatedProcessLock) {
+            return computeShouldUseIsolatedProcessLocked();
         }
     }
 
