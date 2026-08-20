@@ -143,8 +143,8 @@ sequenceDiagram
 1.  **Establish Association:** Ensure the devices are associated using
     `CompanionDeviceManager`. Your app or service can do this however it likes,
     but it must inform the user of the implications when creating the
-    association (CDM will do this when the `supportAiAgent` flag is set on the
-    association request).
+    association by calling CompanionDeviceManager#requestDeviceTrustPairing with
+    a supported trust type (i.e. TRUST_TYPE_SCREEN_AUTOMATION).
 2.  **Generate Tokens:** Apps that want to use your service should from a remote
     device should call the public API below, which will create a token that they
     can later pass to your service on the target device.
