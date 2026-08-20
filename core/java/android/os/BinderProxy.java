@@ -865,6 +865,75 @@ public final class BinderProxy implements IBinder {
 
     private static native boolean isFrozenStateChangeCallbackSupportedNative();
 
+    // Implementations of dump, dumpAsync, and shellCommand that goes through a
+    // binder transaction. These are extracted out to their own static methods
+    // so that Ravenwood can reuse them for virtual IPC.
+
+    /**
+     * @see #dump(FileDescriptor, String[])
+     */
+    @Hide
+    @RavenwoodKeep
+    public static void dump(IBinder b, FileDescriptor fd, String[] args) throws RemoteException {
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        data.writeFileDescriptor(fd);
+        data.writeStringArray(args);
+        try {
+            b.transact(DUMP_TRANSACTION, data, reply, 0);
+            reply.readException();
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
+    }
+
+    /**
+     * @see #dumpAsync(FileDescriptor, String[])
+     */
+    @Hide
+    @RavenwoodKeep
+    public static void dumpAsync(IBinder b,
+            FileDescriptor fd, String[] args) throws RemoteException {
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        data.writeFileDescriptor(fd);
+        data.writeStringArray(args);
+        try {
+            b.transact(DUMP_TRANSACTION, data, reply, FLAG_ONEWAY);
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
+    }
+
+    /**
+     * @see #shellCommand(FileDescriptor, FileDescriptor,
+     *      FileDescriptor, String[], ShellCallback, ResultReceiver)
+     */
+    @Hide
+    @RavenwoodKeep
+    public static void shellCommand(IBinder b,
+            FileDescriptor in, FileDescriptor out, FileDescriptor err,
+            String[] args, ShellCallback callback,
+            ResultReceiver resultReceiver) throws RemoteException {
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        data.writeFileDescriptor(in);
+        data.writeFileDescriptor(out);
+        data.writeFileDescriptor(err);
+        data.writeStringArray(args);
+        ShellCallback.writeToParcel(callback, data);
+        resultReceiver.writeToParcel(data, 0);
+        try {
+            b.transact(SHELL_COMMAND_TRANSACTION, data, reply, 0);
+            reply.readException();
+        } finally {
+            data.recycle();
+            reply.recycle();
+        }
+    }
+
     /**
      * Perform a dump on the remote object
      *
@@ -874,17 +943,7 @@ public final class BinderProxy implements IBinder {
      */
     @RavenwoodKeep
     public void dump(FileDescriptor fd, String[] args) throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        data.writeFileDescriptor(fd);
-        data.writeStringArray(args);
-        try {
-            transact(DUMP_TRANSACTION, data, reply, 0);
-            reply.readException();
-        } finally {
-            data.recycle();
-            reply.recycle();
-        }
+        dump(this, fd, args);
     }
 
     /**
@@ -896,16 +955,7 @@ public final class BinderProxy implements IBinder {
      */
     @RavenwoodKeep
     public void dumpAsync(FileDescriptor fd, String[] args) throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        data.writeFileDescriptor(fd);
-        data.writeStringArray(args);
-        try {
-            transact(DUMP_TRANSACTION, data, reply, FLAG_ONEWAY);
-        } finally {
-            data.recycle();
-            reply.recycle();
-        }
+        dumpAsync(this, fd, args);
     }
 
     /**
@@ -924,21 +974,7 @@ public final class BinderProxy implements IBinder {
     public void shellCommand(FileDescriptor in, FileDescriptor out, FileDescriptor err,
             String[] args, ShellCallback callback,
             ResultReceiver resultReceiver) throws RemoteException {
-        Parcel data = Parcel.obtain();
-        Parcel reply = Parcel.obtain();
-        data.writeFileDescriptor(in);
-        data.writeFileDescriptor(out);
-        data.writeFileDescriptor(err);
-        data.writeStringArray(args);
-        ShellCallback.writeToParcel(callback, data);
-        resultReceiver.writeToParcel(data, 0);
-        try {
-            transact(SHELL_COMMAND_TRANSACTION, data, reply, 0);
-            reply.readException();
-        } finally {
-            data.recycle();
-            reply.recycle();
-        }
+        shellCommand(this, in, out, err, args, callback, resultReceiver);
     }
 
     private static void sendDeathNotice(DeathRecipient recipient, IBinder binderProxy) {
