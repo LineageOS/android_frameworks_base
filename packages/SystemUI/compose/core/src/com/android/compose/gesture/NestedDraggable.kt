@@ -712,7 +712,8 @@ private class NestedDraggableNode(
                         }
                     } while (
                         event.type != PointerEventType.PanEnd &&
-                            (event.changes.fastAny { it.isConsumed })
+                            (event.changes.fastAny { it.isConsumed } ||
+                                event.changes.fastAll { it.panOffset.toFloat() == 0f })
                     )
 
                     if (event.type == PointerEventType.PanEnd) {

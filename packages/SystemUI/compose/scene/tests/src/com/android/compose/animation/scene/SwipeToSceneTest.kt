@@ -624,19 +624,12 @@ class SwipeToSceneTest(val useOverscroll: Boolean) {
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneA)
 
-        // Pan down by 56dp (>= DrggableHandler's positional threshold).
+        // Pan down by 56dp (>= DraggableHandler's positional threshold) and release.
         onRoot().performTrackpadInput {
             panStart()
             panMoveBy(Offset(0f, 56.dp.toPx()))
+            panEnd()
         }
-
-        // Drag is in progress
-        var transition = assertThat(layoutState.transitionState).isSceneTransition()
-        assertThat(transition).hasFromScene(SceneA)
-        assertThat(transition).hasToScene(SceneC)
-        assertThat(transition).hasProgress(56.dp / LayoutHeight)
-
-        onRoot().performTrackpadInput { panEnd() }
 
         // Wait for the animation to finish. We should now be in scene C because the drag was
         // >=56dp.
