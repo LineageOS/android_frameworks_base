@@ -71,8 +71,8 @@ public class UserManagerServiceShellCommand extends ShellCommand {
 
     private static final String LOG_TAG = "UserManagerServiceShellCommand";
 
-    private static final int RESULT_SUCCESS = 0;
-    private static final int RESULT_GENERIC_ERROR = -1;
+    static final int RESULT_SUCCESS = 0;
+    static final int RESULT_GENERIC_ERROR = -1;
 
     @NonNull
     private final UserManagerService mService;
@@ -126,6 +126,12 @@ public class UserManagerServiceShellCommand extends ShellCommand {
         pw.println("  is-headless-system-user-mode [-v | --verbose]");
         pw.println("    Checks whether the device uses headless system user mode.");
         pw.println();
+        if (android.multiuser.Flags.isHsuLoginTestApi()) {
+            pw.println("  is-headless-system-user-login-screen");
+            pw.println("    Checks whether the device is running in a headless system user "
+                    + "login screen.");
+            pw.println();
+        }
         pw.println("  is-visible-background-users-on-default-display-supported [-v | --verbose]");
         pw.println("    Checks whether the device allows users to be start visible on background "
                 + "in the default display.");
@@ -176,6 +182,10 @@ public class UserManagerServiceShellCommand extends ShellCommand {
                     return runSetSystemUserModeEmulation();
                 case "is-headless-system-user-mode":
                     return runIsHeadlessSystemUserMode();
+                case "is-headless-system-user-login-screen":
+                    return android.multiuser.Flags.isHsuLoginTestApi()
+                            ? runIsHeadlessSystemUserLoginScreen()
+                            : handleDefaultCommands(cmd);
                 case "is-visible-background-users-supported":
                     return runIsVisibleBackgroundUserSupported();
                 case "is-visible-background-users-on-default-display-supported":
@@ -531,6 +541,16 @@ public class UserManagerServiceShellCommand extends ShellCommand {
                     RoSystemProperties.MULTIUSER_HEADLESS_SYSTEM_USER);
         }
         return 0;
+    }
+
+    private int runIsHeadlessSystemUserLoginScreen() {
+        try {
+            UserManager userManager = mContext.getSystemService(UserManager.class);
+            return printAndReturnSuccessfulMessage(
+                    Boolean.toString(userManager.isHeadlessSystemUserLoginScreen()));
+        } catch (IllegalStateException | UnsupportedOperationException e) {
+            return printAndReturnFailed(e.getMessage());
+        }
     }
 
     private int runIsVisibleBackgroundUserSupported() {
