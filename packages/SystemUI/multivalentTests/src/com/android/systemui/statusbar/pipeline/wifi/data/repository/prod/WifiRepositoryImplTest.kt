@@ -64,7 +64,6 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -117,1272 +116,1203 @@ class WifiRepositoryImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun wifiPickerTrackerCreation_scansDisabled() =
-        testScope.runTest {
-            collectLastValue(underTest.wifiNetwork)
+    fun wifiPickerTrackerCreation_scansDisabled() = testScope.runTest {
+        collectLastValue(underTest.wifiNetwork)
 
-            verify(wifiPickerTracker).disableScanning()
-        }
-
-    @Test
-    fun isWifiEnabled_enabled_true() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isWifiEnabled)
-
-            whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_ENABLED)
-            getCallback().onWifiStateChanged()
-
-            assertThat(latest).isTrue()
-        }
+        verify(wifiPickerTracker).disableScanning()
+    }
 
     @Test
-    fun isWifiEnabled_enabling_false() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isWifiEnabled)
+    fun isWifiEnabled_enabled_true() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiEnabled)
 
-            whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_ENABLING)
-            getCallback().onWifiStateChanged()
+        whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_ENABLED)
+        getCallback().onWifiStateChanged()
 
-            assertThat(latest).isFalse()
-        }
-
-    @Test
-    fun isWifiEnabled_disabling_true() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isWifiEnabled)
-
-            whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_DISABLING)
-            getCallback().onWifiStateChanged()
-
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun isWifiEnabled_disabled_false() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isWifiEnabled)
+    fun isWifiEnabled_enabling_false() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiEnabled)
 
-            whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_DISABLED)
-            getCallback().onWifiStateChanged()
+        whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_ENABLING)
+        getCallback().onWifiStateChanged()
 
-            assertThat(latest).isFalse()
-        }
-
-    @Test
-    fun isWifiEnabled_respondsToUpdates() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isWifiEnabled)
-            executor.runAllReady()
-
-            whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_ENABLED)
-            getCallback().onWifiStateChanged()
-
-            assertThat(latest).isTrue()
-
-            whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_DISABLED)
-            getCallback().onWifiStateChanged()
-
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun isWifiDefault_initiallyGetsDefault() =
-        testScope.runTest { assertThat(underTest.isWifiDefault.value).isFalse() }
+    fun isWifiEnabled_disabling_true() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiEnabled)
+
+        whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_DISABLING)
+        getCallback().onWifiStateChanged()
+
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun isWifiDefault_wifiNetwork_isTrue() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isWifiDefault)
+    fun isWifiEnabled_disabled_false() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiEnabled)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply { whenever(this.isDefaultNetwork).thenReturn(true) }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_DISABLED)
+        getCallback().onWifiStateChanged()
 
-            assertThat(latest).isTrue()
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun isWifiDefault_carrierMerged_isTrue() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isWifiDefault)
+    fun isWifiEnabled_respondsToUpdates() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiEnabled)
+        executor.runAllReady()
 
-            val mergedEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isDefaultNetwork).thenReturn(true)
-                }
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
-            getCallback().onWifiEntriesChanged()
+        whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_ENABLED)
+        getCallback().onWifiStateChanged()
 
-            assertThat(latest).isTrue()
-        }
+        assertThat(latest).isTrue()
 
-    @Test
-    fun isWifiDefault_wifiNetworkNotDefault_isFalse() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isWifiDefault)
+        whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_DISABLED)
+        getCallback().onWifiStateChanged()
 
-            val wifiEntry =
-                mock<WifiEntry>().apply { whenever(this.isDefaultNetwork).thenReturn(false) }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun isWifiDefault_carrierMergedNotDefault_isFalse() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isWifiDefault)
-
-            val mergedEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isDefaultNetwork).thenReturn(false)
-                }
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest).isFalse()
-        }
+    fun isWifiDefault_initiallyGetsDefault() = testScope.runTest {
+        assertThat(underTest.isWifiDefault.value).isFalse()
+    }
 
     @Test
-    fun isWifiDefault_noWifiNetwork_isFalse() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.isWifiDefault)
+    fun isWifiDefault_wifiNetwork_isTrue() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiDefault)
 
-            // First, add a network
-            val wifiEntry =
-                mock<WifiEntry>().apply { whenever(this.isDefaultNetwork).thenReturn(true) }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry = mock<WifiEntry>().apply { whenever(this.isDefaultNetwork).thenReturn(true) }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest).isTrue()
-
-            // WHEN the network is lost
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
-            getCallback().onWifiEntriesChanged()
-
-            // THEN we update to false
-            assertThat(latest).isFalse()
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun wifiNetwork_initiallyGetsDefault() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun isWifiDefault_carrierMerged_isTrue() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiDefault)
 
-            assertThat(latest).isEqualTo(WIFI_NETWORK_DEFAULT)
-        }
+        val mergedEntry =
+            mock<MergedCarrierEntry>().apply { whenever(this.isDefaultNetwork).thenReturn(true) }
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+        getCallback().onWifiEntriesChanged()
 
-    @Test
-    fun wifiNetwork_primaryWifiNetworkAdded_flowHasNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
-
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(3)
-                    whenever(this.title).thenReturn(TITLE)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest is WifiNetworkModel.Active).isTrue()
-            val latestActive = latest as WifiNetworkModel.Active
-            assertThat(latestActive.level).isEqualTo(3)
-            assertThat(latestActive.ssid).isEqualTo(TITLE)
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun wifiNetwork_unreachableLevel_inactiveNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun isWifiDefault_wifiNetworkNotDefault_isFalse() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiDefault)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(WIFI_LEVEL_UNREACHABLE)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry =
+            mock<WifiEntry>().apply { whenever(this.isDefaultNetwork).thenReturn(false) }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest).isInstanceOf(WifiNetworkModel.Inactive::class.java)
-            val inactiveReason = (latest as WifiNetworkModel.Inactive).inactiveReason
-            assertThat(inactiveReason).contains("level")
-            assertThat(inactiveReason).contains("$WIFI_LEVEL_UNREACHABLE")
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun wifiNetwork_levelTooHigh_inactiveNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun isWifiDefault_carrierMergedNotDefault_isFalse() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiDefault)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(WIFI_LEVEL_MAX + 1)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val mergedEntry =
+            mock<MergedCarrierEntry>().apply { whenever(this.isDefaultNetwork).thenReturn(false) }
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest).isInstanceOf(WifiNetworkModel.Inactive::class.java)
-            val inactiveReason = (latest as WifiNetworkModel.Inactive).inactiveReason
-            assertThat(inactiveReason).contains("level")
-            assertThat(inactiveReason).contains("${WIFI_LEVEL_MAX + 1}")
-        }
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun wifiNetwork_levelTooLow_inactiveNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun isWifiDefault_noWifiNetwork_isFalse() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiDefault)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(WIFI_LEVEL_MIN - 1)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        // First, add a network
+        val wifiEntry = mock<WifiEntry>().apply { whenever(this.isDefaultNetwork).thenReturn(true) }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest).isInstanceOf(WifiNetworkModel.Inactive::class.java)
-            val inactiveReason = (latest as WifiNetworkModel.Inactive).inactiveReason
-            assertThat(inactiveReason).contains("level")
-            assertThat(inactiveReason).contains("${WIFI_LEVEL_MIN - 1}")
-        }
+        assertThat(latest).isTrue()
 
-    @Test
-    fun wifiNetwork_levelIsMax_activeNetworkWithMaxLevel() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+        // WHEN the network is lost
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
+        getCallback().onWifiEntriesChanged()
 
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(WIFI_LEVEL_MAX)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest).isInstanceOf(WifiNetworkModel.Active::class.java)
-            assertThat((latest as WifiNetworkModel.Active).level).isEqualTo(WIFI_LEVEL_MAX)
-        }
+        // THEN we update to false
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun wifiNetwork_levelIsMin_activeNetworkWithMinLevel() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
-
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(WIFI_LEVEL_MIN)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest).isInstanceOf(WifiNetworkModel.Active::class.java)
-            assertThat((latest as WifiNetworkModel.Active).level).isEqualTo(WIFI_LEVEL_MIN)
-        }
+    fun isWifiRestricted_initiallyFalse() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiRestricted)
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun wifiNetwork_notHotspot_none() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun isWifiRestricted_restrictionStarted_true() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiRestricted)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply { whenever(this.isPrimaryNetwork).thenReturn(true) }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        getRestrictAutoJoinCallback().onRestrictionStarted(1)
 
-            assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
-                .isEqualTo(WifiNetworkModel.HotspotDeviceType.NONE)
-        }
+        assertThat(latest).isTrue()
+    }
 
     @Test
-    fun wifiNetwork_hotspot_unknown() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun isWifiRestricted_restrictionStopped_false() = testScope.runTest {
+        val latest by collectLastValue(underTest.isWifiRestricted)
+        val callback = getRestrictAutoJoinCallback()
 
-            val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_UNKNOWN)
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        // Given the restriction is started
+        callback.onRestrictionStarted(1)
 
-            assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
-                .isEqualTo(WifiNetworkModel.HotspotDeviceType.UNKNOWN)
-        }
+        // When the restriction is stopped
+        callback.onRestrictionsStopped()
 
-    @Test
-    fun wifiNetwork_hotspot_phone() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
-
-            val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_PHONE)
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
-                .isEqualTo(WifiNetworkModel.HotspotDeviceType.PHONE)
-        }
+        // Then it is no longer restricted
+        assertThat(latest).isFalse()
+    }
 
     @Test
-    fun wifiNetwork_hotspot_tablet() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_initiallyGetsDefault() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_TABLET)
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
-                .isEqualTo(WifiNetworkModel.HotspotDeviceType.TABLET)
-        }
+        assertThat(latest).isEqualTo(WIFI_NETWORK_DEFAULT)
+    }
 
     @Test
-    fun wifiNetwork_hotspot_laptop() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_primaryWifiNetworkAdded_flowHasNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_LAPTOP)
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(3)
+                whenever(this.title).thenReturn(TITLE)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
-                .isEqualTo(WifiNetworkModel.HotspotDeviceType.LAPTOP)
-        }
-
-    @Test
-    fun wifiNetwork_hotspot_watch() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
-
-            val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_WATCH)
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
-                .isEqualTo(WifiNetworkModel.HotspotDeviceType.WATCH)
-        }
+        assertThat(latest is WifiNetworkModel.Active).isTrue()
+        val latestActive = latest as WifiNetworkModel.Active
+        assertThat(latestActive.level).isEqualTo(3)
+        assertThat(latestActive.ssid).isEqualTo(TITLE)
+    }
 
     @Test
-    fun wifiNetwork_hotspot_auto() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_unreachableLevel_inactiveNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_AUTO)
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(WIFI_LEVEL_UNREACHABLE)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
-                .isEqualTo(WifiNetworkModel.HotspotDeviceType.AUTO)
-        }
-
-    @Test
-    fun wifiNetwork_hotspot_invalid() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
-
-            val wifiEntry = createHotspotWithType(1234)
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
-                .isEqualTo(WifiNetworkModel.HotspotDeviceType.INVALID)
-        }
+        assertThat(latest).isInstanceOf(WifiNetworkModel.Inactive::class.java)
+        val inactiveReason = (latest as WifiNetworkModel.Inactive).inactiveReason
+        assertThat(inactiveReason).contains("level")
+        assertThat(inactiveReason).contains("$WIFI_LEVEL_UNREACHABLE")
+    }
 
     @Test
-    fun wifiNetwork_isCarrierMerged_flowHasCarrierMerged() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_levelTooHigh_inactiveNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val mergedEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(3)
-                    whenever(this.subscriptionId).thenReturn(567)
-                    whenever(this.isDefaultNetwork).thenReturn(true)
-                }
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(WIFI_LEVEL_MAX + 1)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest is WifiNetworkModel.CarrierMerged).isTrue()
-            val latestMerged = latest as WifiNetworkModel.CarrierMerged
-            assertThat(latestMerged.level).isEqualTo(3)
-            assertThat(latestMerged.subscriptionId).isEqualTo(567)
-        }
+        assertThat(latest).isInstanceOf(WifiNetworkModel.Inactive::class.java)
+        val inactiveReason = (latest as WifiNetworkModel.Inactive).inactiveReason
+        assertThat(inactiveReason).contains("level")
+        assertThat(inactiveReason).contains("${WIFI_LEVEL_MAX + 1}")
+    }
 
     @Test
-    fun wifiNetwork_isCarrierMerged_getsMaxSignalLevel() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_levelTooLow_inactiveNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val mergedEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.isDefaultNetwork).thenReturn(true)
-                }
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
-            whenever(wifiManager.maxSignalLevel).thenReturn(5)
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(WIFI_LEVEL_MIN - 1)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest is WifiNetworkModel.CarrierMerged).isTrue()
-            val latestMerged = latest as WifiNetworkModel.CarrierMerged
-            // numberOfLevels = maxSignalLevel + 1
-            assertThat(latestMerged.numberOfLevels).isEqualTo(6)
-        }
+        assertThat(latest).isInstanceOf(WifiNetworkModel.Inactive::class.java)
+        val inactiveReason = (latest as WifiNetworkModel.Inactive).inactiveReason
+        assertThat(inactiveReason).contains("level")
+        assertThat(inactiveReason).contains("${WIFI_LEVEL_MIN - 1}")
+    }
 
     @Test
-    fun wifiNetwork_carrierMergedButInvalidSubId_flowHasInvalid() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_levelIsMax_activeNetworkWithMaxLevel() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val mergedEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.subscriptionId).thenReturn(INVALID_SUBSCRIPTION_ID)
-                    whenever(this.isDefaultNetwork).thenReturn(true)
-                }
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(WIFI_LEVEL_MAX)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest).isInstanceOf(WifiNetworkModel.Invalid::class.java)
-        }
+        assertThat(latest).isInstanceOf(WifiNetworkModel.Active::class.java)
+        assertThat((latest as WifiNetworkModel.Active).level).isEqualTo(WIFI_LEVEL_MAX)
+    }
 
     @Test
-    fun wifiNetwork_carrierMergedButInvalidLevel_flowHasInvalid() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_levelIsMin_activeNetworkWithMinLevel() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val mergedEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.subscriptionId).thenReturn(3)
-                    whenever(this.isDefaultNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(WIFI_LEVEL_UNREACHABLE)
-                }
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(WIFI_LEVEL_MIN)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest).isInstanceOf(WifiNetworkModel.Invalid::class.java)
-        }
+        assertThat(latest).isInstanceOf(WifiNetworkModel.Active::class.java)
+        assertThat((latest as WifiNetworkModel.Active).level).isEqualTo(WIFI_LEVEL_MIN)
+    }
 
     @Test
-    fun wifiNetwork_shouldShowExclamation_networkShowsExclamtion() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_notHotspot_none() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.shouldShowXLevelIcon()).thenReturn(true)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry = mock<WifiEntry>().apply { whenever(this.isPrimaryNetwork).thenReturn(true) }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat((latest as WifiNetworkModel.Active).showExclamation).isTrue()
-        }
+        assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
+            .isEqualTo(WifiNetworkModel.HotspotDeviceType.NONE)
+    }
 
     @Test
-    fun wifiNetwork_shouldNotShowExclamation_networkDoesNotShowExclamation() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_hotspot_unknown() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.shouldShowXLevelIcon()).thenReturn(false)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_UNKNOWN)
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat((latest as WifiNetworkModel.Active).showExclamation).isFalse()
-        }
+        assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
+            .isEqualTo(WifiNetworkModel.HotspotDeviceType.UNKNOWN)
+    }
 
     @Test
-    fun wifiNetwork_nonPrimaryWifiNetworkAdded_flowHasNoNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_hotspot_phone() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply { whenever(this.isPrimaryNetwork).thenReturn(false) }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_PHONE)
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest).isEqualTo(WifiNetworkModel.Inactive())
-        }
-
-    @Test
-    fun wifiNetwork_nonPrimaryCarrierMergedNetworkAdded_flowHasNoNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
-
-            val mergedEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(false)
-                }
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest).isEqualTo(WifiNetworkModel.Inactive())
-        }
+        assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
+            .isEqualTo(WifiNetworkModel.HotspotDeviceType.PHONE)
+    }
 
     @Test
-    fun wifiNetwork_newPrimaryWifiNetwork_flowHasNewNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_hotspot_tablet() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            // Start with the original network
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(3)
-                    whenever(this.title).thenReturn("AB")
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_TABLET)
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest is WifiNetworkModel.Active).isTrue()
-            var latestActive = latest as WifiNetworkModel.Active
-            assertThat(latestActive.level).isEqualTo(3)
-            assertThat(latestActive.ssid).isEqualTo("AB")
-
-            // WHEN we update to a new primary network
-            val newWifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(4)
-                    whenever(this.title).thenReturn("CD")
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(newWifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            // THEN we use the new network
-            assertThat(latest is WifiNetworkModel.Active).isTrue()
-            latestActive = latest as WifiNetworkModel.Active
-            assertThat(latestActive.level).isEqualTo(4)
-            assertThat(latestActive.ssid).isEqualTo("CD")
-        }
+        assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
+            .isEqualTo(WifiNetworkModel.HotspotDeviceType.TABLET)
+    }
 
     @Test
-    fun wifiNetwork_noCurrentNetwork_networkLost_flowHasNoNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_hotspot_laptop() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            // WHEN we receive a null network without any networks beforehand
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_LAPTOP)
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            // THEN there's no crash and we still have no network
-            assertThat(latest is WifiNetworkModel.Inactive).isTrue()
-        }
+        assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
+            .isEqualTo(WifiNetworkModel.HotspotDeviceType.LAPTOP)
+    }
 
     @Test
-    fun wifiNetwork_currentActiveNetworkLost_flowHasNoNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_hotspot_watch() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.title).thenReturn(TITLE)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_WATCH)
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat((latest as WifiNetworkModel.Active).ssid).isEqualTo(TITLE)
+        assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
+            .isEqualTo(WifiNetworkModel.HotspotDeviceType.WATCH)
+    }
 
-            // WHEN we lose our current network
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
-            getCallback().onWifiEntriesChanged()
+    @Test
+    fun wifiNetwork_hotspot_auto() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            // THEN we update to no network
-            assertThat(latest is WifiNetworkModel.Inactive).isTrue()
-        }
+        val wifiEntry = createHotspotWithType(NetworkProviderInfo.DEVICE_TYPE_AUTO)
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
+            .isEqualTo(WifiNetworkModel.HotspotDeviceType.AUTO)
+    }
+
+    @Test
+    fun wifiNetwork_hotspot_invalid() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        val wifiEntry = createHotspotWithType(1234)
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat((latest as WifiNetworkModel.Active).hotspotDeviceType)
+            .isEqualTo(WifiNetworkModel.HotspotDeviceType.INVALID)
+    }
+
+    @Test
+    fun wifiNetwork_isCarrierMerged_flowHasCarrierMerged() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        val mergedEntry =
+            mock<MergedCarrierEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(3)
+                whenever(this.subscriptionId).thenReturn(567)
+                whenever(this.isDefaultNetwork).thenReturn(true)
+            }
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat(latest is WifiNetworkModel.CarrierMerged).isTrue()
+        val latestMerged = latest as WifiNetworkModel.CarrierMerged
+        assertThat(latestMerged.level).isEqualTo(3)
+        assertThat(latestMerged.subscriptionId).isEqualTo(567)
+    }
+
+    @Test
+    fun wifiNetwork_isCarrierMerged_getsMaxSignalLevel() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        val mergedEntry =
+            mock<MergedCarrierEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.isDefaultNetwork).thenReturn(true)
+            }
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+        whenever(wifiManager.maxSignalLevel).thenReturn(5)
+
+        getCallback().onWifiEntriesChanged()
+
+        assertThat(latest is WifiNetworkModel.CarrierMerged).isTrue()
+        val latestMerged = latest as WifiNetworkModel.CarrierMerged
+        // numberOfLevels = maxSignalLevel + 1
+        assertThat(latestMerged.numberOfLevels).isEqualTo(6)
+    }
+
+    @Test
+    fun wifiNetwork_carrierMergedButInvalidSubId_flowHasInvalid() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        val mergedEntry =
+            mock<MergedCarrierEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.subscriptionId).thenReturn(INVALID_SUBSCRIPTION_ID)
+                whenever(this.isDefaultNetwork).thenReturn(true)
+            }
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+
+        getCallback().onWifiEntriesChanged()
+
+        assertThat(latest).isInstanceOf(WifiNetworkModel.Invalid::class.java)
+    }
+
+    @Test
+    fun wifiNetwork_carrierMergedButInvalidLevel_flowHasInvalid() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        val mergedEntry =
+            mock<MergedCarrierEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.subscriptionId).thenReturn(3)
+                whenever(this.isDefaultNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(WIFI_LEVEL_UNREACHABLE)
+            }
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+
+        getCallback().onWifiEntriesChanged()
+
+        assertThat(latest).isInstanceOf(WifiNetworkModel.Invalid::class.java)
+    }
+
+    @Test
+    fun wifiNetwork_shouldShowExclamation_networkShowsExclamtion() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.shouldShowXLevelIcon()).thenReturn(true)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat((latest as WifiNetworkModel.Active).showExclamation).isTrue()
+    }
+
+    @Test
+    fun wifiNetwork_shouldNotShowExclamation_networkDoesNotShowExclamation() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.shouldShowXLevelIcon()).thenReturn(false)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat((latest as WifiNetworkModel.Active).showExclamation).isFalse()
+    }
+
+    @Test
+    fun wifiNetwork_nonPrimaryWifiNetworkAdded_flowHasNoNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        val wifiEntry =
+            mock<WifiEntry>().apply { whenever(this.isPrimaryNetwork).thenReturn(false) }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat(latest).isEqualTo(WifiNetworkModel.Inactive())
+    }
+
+    @Test
+    fun wifiNetwork_nonPrimaryCarrierMergedNetworkAdded_flowHasNoNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        val mergedEntry =
+            mock<MergedCarrierEntry>().apply { whenever(this.isPrimaryNetwork).thenReturn(false) }
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat(latest).isEqualTo(WifiNetworkModel.Inactive())
+    }
+
+    @Test
+    fun wifiNetwork_newPrimaryWifiNetwork_flowHasNewNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        // Start with the original network
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(3)
+                whenever(this.title).thenReturn("AB")
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat(latest is WifiNetworkModel.Active).isTrue()
+        var latestActive = latest as WifiNetworkModel.Active
+        assertThat(latestActive.level).isEqualTo(3)
+        assertThat(latestActive.ssid).isEqualTo("AB")
+
+        // WHEN we update to a new primary network
+        val newWifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(4)
+                whenever(this.title).thenReturn("CD")
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(newWifiEntry)
+        getCallback().onWifiEntriesChanged()
+
+        // THEN we use the new network
+        assertThat(latest is WifiNetworkModel.Active).isTrue()
+        latestActive = latest as WifiNetworkModel.Active
+        assertThat(latestActive.level).isEqualTo(4)
+        assertThat(latestActive.ssid).isEqualTo("CD")
+    }
+
+    @Test
+    fun wifiNetwork_noCurrentNetwork_networkLost_flowHasNoNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        // WHEN we receive a null network without any networks beforehand
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
+        getCallback().onWifiEntriesChanged()
+
+        // THEN there's no crash and we still have no network
+        assertThat(latest is WifiNetworkModel.Inactive).isTrue()
+    }
+
+    @Test
+    fun wifiNetwork_currentActiveNetworkLost_flowHasNoNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
+
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.title).thenReturn(TITLE)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat((latest as WifiNetworkModel.Active).ssid).isEqualTo(TITLE)
+
+        // WHEN we lose our current network
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
+        getCallback().onWifiEntriesChanged()
+
+        // THEN we update to no network
+        assertThat(latest is WifiNetworkModel.Inactive).isTrue()
+    }
 
     /** Possible regression test for b/278618530. */
     @Test
-    fun wifiNetwork_currentCarrierMergedNetworkLost_flowHasNoNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_currentCarrierMergedNetworkLost_flowHasNoNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val mergedEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(3)
-                    whenever(this.isDefaultNetwork).thenReturn(true)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
-            getCallback().onWifiEntriesChanged()
+        val mergedEntry =
+            mock<MergedCarrierEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(3)
+                whenever(this.isDefaultNetwork).thenReturn(true)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest is WifiNetworkModel.CarrierMerged).isTrue()
-            assertThat((latest as WifiNetworkModel.CarrierMerged).level).isEqualTo(3)
+        assertThat(latest is WifiNetworkModel.CarrierMerged).isTrue()
+        assertThat((latest as WifiNetworkModel.CarrierMerged).level).isEqualTo(3)
 
-            // WHEN we lose our current network
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(null)
-            getCallback().onWifiEntriesChanged()
+        // WHEN we lose our current network
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(null)
+        getCallback().onWifiEntriesChanged()
 
-            // THEN we update to no network
-            assertThat(latest is WifiNetworkModel.Inactive).isTrue()
-        }
+        // THEN we update to no network
+        assertThat(latest is WifiNetworkModel.Inactive).isTrue()
+    }
 
     /** Regression test for b/244173280. */
     @Test
-    fun wifiNetwork_multipleSubscribers_newSubscribersGetCurrentValue() =
-        testScope.runTest {
-            val latest1 by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_multipleSubscribers_newSubscribersGetCurrentValue() = testScope.runTest {
+        val latest1 by collectLastValue(underTest.wifiNetwork)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(1)
-                    whenever(this.title).thenReturn(TITLE)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(1)
+                whenever(this.title).thenReturn(TITLE)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest1 is WifiNetworkModel.Active).isTrue()
-            val latest1Active = latest1 as WifiNetworkModel.Active
-            assertThat(latest1Active.level).isEqualTo(1)
-            assertThat(latest1Active.ssid).isEqualTo(TITLE)
+        assertThat(latest1 is WifiNetworkModel.Active).isTrue()
+        val latest1Active = latest1 as WifiNetworkModel.Active
+        assertThat(latest1Active.level).isEqualTo(1)
+        assertThat(latest1Active.ssid).isEqualTo(TITLE)
 
-            // WHEN we add a second subscriber after having already emitted a value
-            val latest2 by collectLastValue(underTest.wifiNetwork)
+        // WHEN we add a second subscriber after having already emitted a value
+        val latest2 by collectLastValue(underTest.wifiNetwork)
 
-            // THEN the second subscribe receives the already-emitted value
-            assertThat(latest2 is WifiNetworkModel.Active).isTrue()
-            val latest2Active = latest2 as WifiNetworkModel.Active
-            assertThat(latest2Active.level).isEqualTo(1)
-            assertThat(latest2Active.ssid).isEqualTo(TITLE)
-        }
-
-    @Test
-    fun wifiNetwork_carrierMerged_default_usesCarrierMergedInfo() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
-
-            val mergedEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(3)
-                    whenever(this.isDefaultNetwork).thenReturn(true)
-                }
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(1)
-                    whenever(this.title).thenReturn(TITLE)
-                }
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest is WifiNetworkModel.CarrierMerged).isTrue()
-        }
+        // THEN the second subscribe receives the already-emitted value
+        assertThat(latest2 is WifiNetworkModel.Active).isTrue()
+        val latest2Active = latest2 as WifiNetworkModel.Active
+        assertThat(latest2Active.level).isEqualTo(1)
+        assertThat(latest2Active.ssid).isEqualTo(TITLE)
+    }
 
     @Test
-    fun wifiNetwork_carrierMerged_notDefault_usesConnectedInfo() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiNetwork)
+    fun wifiNetwork_carrierMerged_default_usesCarrierMergedInfo() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val mergedEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(3)
-                    whenever(this.isDefaultNetwork).thenReturn(false)
-                }
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(1)
-                    whenever(this.title).thenReturn(TITLE)
-                }
-            whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        val mergedEntry =
+            mock<MergedCarrierEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(3)
+                whenever(this.isDefaultNetwork).thenReturn(true)
+            }
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(1)
+                whenever(this.title).thenReturn(TITLE)
+            }
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
 
-            getCallback().onWifiEntriesChanged()
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest is WifiNetworkModel.Active).isTrue()
-        }
-
-    @Test
-    fun secondaryNetworks_activeEntriesEmpty_isEmpty() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.secondaryNetworks)
-
-            whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf())
-
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest).isEmpty()
-        }
+        assertThat(latest is WifiNetworkModel.CarrierMerged).isTrue()
+    }
 
     @Test
-    fun secondaryNetworks_oneActiveEntry_hasOne() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.secondaryNetworks)
+    fun wifiNetwork_carrierMerged_notDefault_usesConnectedInfo() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiNetwork)
 
-            val wifiEntry = mock<WifiEntry>()
-            whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf(wifiEntry))
+        val mergedEntry =
+            mock<MergedCarrierEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(3)
+                whenever(this.isDefaultNetwork).thenReturn(false)
+            }
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(1)
+                whenever(this.title).thenReturn(TITLE)
+            }
+        whenever(wifiPickerTracker.mergedCarrierEntry).thenReturn(mergedEntry)
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
 
-            getCallback().onWifiEntriesChanged()
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest).hasSize(1)
-        }
-
-    @Test
-    fun secondaryNetworks_multipleActiveEntries_hasMultiple() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.secondaryNetworks)
-
-            val wifiEntry1 = mock<WifiEntry>()
-            val wifiEntry2 = mock<WifiEntry>()
-            whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf(wifiEntry1, wifiEntry2))
-
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(latest).hasSize(2)
-        }
+        assertThat(latest is WifiNetworkModel.Active).isTrue()
+    }
 
     @Test
-    fun secondaryNetworks_mapsToInactive() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.secondaryNetworks)
+    fun secondaryNetworks_activeEntriesEmpty_isEmpty() = testScope.runTest {
+        val latest by collectLastValue(underTest.secondaryNetworks)
 
-            val inactiveEntry =
-                mock<WifiEntry>().apply { whenever(this.level).thenReturn(WIFI_LEVEL_UNREACHABLE) }
-            whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf(inactiveEntry))
+        whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf())
 
-            getCallback().onWifiEntriesChanged()
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0]).isInstanceOf(WifiNetworkModel.Inactive::class.java)
-        }
+        assertThat(latest).isEmpty()
+    }
 
     @Test
-    fun secondaryNetworks_mapsToActive() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.secondaryNetworks)
+    fun secondaryNetworks_oneActiveEntry_hasOne() = testScope.runTest {
+        val latest by collectLastValue(underTest.secondaryNetworks)
 
-            val activeEntry = mock<WifiEntry>().apply { whenever(this.level).thenReturn(2) }
-            whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf(activeEntry))
+        val wifiEntry = mock<WifiEntry>()
+        whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf(wifiEntry))
 
-            getCallback().onWifiEntriesChanged()
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0]).isInstanceOf(WifiNetworkModel.Active::class.java)
-            assertThat((latest!![0] as WifiNetworkModel.Active).level).isEqualTo(2)
-        }
+        assertThat(latest).hasSize(1)
+    }
 
     @Test
-    fun secondaryNetworks_mapsToCarrierMerged() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.secondaryNetworks)
+    fun secondaryNetworks_multipleActiveEntries_hasMultiple() = testScope.runTest {
+        val latest by collectLastValue(underTest.secondaryNetworks)
 
-            val carrierMergedEntry =
-                mock<MergedCarrierEntry>().apply { whenever(this.level).thenReturn(3) }
-            whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf(carrierMergedEntry))
+        val wifiEntry1 = mock<WifiEntry>()
+        val wifiEntry2 = mock<WifiEntry>()
+        whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf(wifiEntry1, wifiEntry2))
 
-            getCallback().onWifiEntriesChanged()
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0]).isInstanceOf(WifiNetworkModel.CarrierMerged::class.java)
-            assertThat((latest!![0] as WifiNetworkModel.CarrierMerged).level).isEqualTo(3)
-        }
+        assertThat(latest).hasSize(2)
+    }
 
     @Test
-    fun secondaryNetworks_mapsMultipleInOrder() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.secondaryNetworks)
+    fun secondaryNetworks_mapsToInactive() = testScope.runTest {
+        val latest by collectLastValue(underTest.secondaryNetworks)
 
-            val activeEntry = mock<WifiEntry>().apply { whenever(this.level).thenReturn(2) }
-            val carrierMergedEntry =
-                mock<MergedCarrierEntry>().apply { whenever(this.level).thenReturn(3) }
-            whenever(wifiPickerTracker.activeWifiEntries)
-                .thenReturn(listOf(activeEntry, carrierMergedEntry))
+        val inactiveEntry =
+            mock<WifiEntry>().apply { whenever(this.level).thenReturn(WIFI_LEVEL_UNREACHABLE) }
+        whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf(inactiveEntry))
 
-            getCallback().onWifiEntriesChanged()
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest!![0]).isInstanceOf(WifiNetworkModel.Active::class.java)
-            assertThat((latest!![0] as WifiNetworkModel.Active).level).isEqualTo(2)
-            assertThat(latest!![1]).isInstanceOf(WifiNetworkModel.CarrierMerged::class.java)
-            assertThat((latest!![1] as WifiNetworkModel.CarrierMerged).level).isEqualTo(3)
-        }
+        assertThat(latest).hasSize(1)
+        assertThat(latest!![0]).isInstanceOf(WifiNetworkModel.Inactive::class.java)
+    }
 
     @Test
-    fun secondaryNetworks_filtersOutConnectedEntry() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.secondaryNetworks)
+    fun secondaryNetworks_mapsToActive() = testScope.runTest {
+        val latest by collectLastValue(underTest.secondaryNetworks)
 
-            val connectedEntry = mock<WifiEntry>().apply { whenever(this.level).thenReturn(1) }
-            val secondaryEntry1 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(2) }
-            val secondaryEntry2 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(3) }
-            // WHEN the active list has both a primary and secondary networks
-            whenever(wifiPickerTracker.activeWifiEntries)
-                .thenReturn(listOf(connectedEntry, secondaryEntry1, secondaryEntry2))
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(connectedEntry)
+        val activeEntry = mock<WifiEntry>().apply { whenever(this.level).thenReturn(2) }
+        whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf(activeEntry))
 
-            getCallback().onWifiEntriesChanged()
+        getCallback().onWifiEntriesChanged()
 
-            // THEN only the secondary networks are included
-            assertThat(latest).hasSize(2)
-            assertThat((latest!![0] as WifiNetworkModel.Active).level).isEqualTo(2)
-            assertThat((latest!![1] as WifiNetworkModel.Active).level).isEqualTo(3)
-        }
+        assertThat(latest).hasSize(1)
+        assertThat(latest!![0]).isInstanceOf(WifiNetworkModel.Active::class.java)
+        assertThat((latest!![0] as WifiNetworkModel.Active).level).isEqualTo(2)
+    }
 
     @Test
-    fun secondaryNetworks_noConnectedEntry_hasAllActiveEntries() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.secondaryNetworks)
+    fun secondaryNetworks_mapsToCarrierMerged() = testScope.runTest {
+        val latest by collectLastValue(underTest.secondaryNetworks)
 
-            val secondaryEntry1 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(2) }
-            val secondaryEntry2 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(3) }
-            whenever(wifiPickerTracker.activeWifiEntries)
-                .thenReturn(listOf(secondaryEntry1, secondaryEntry2))
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
+        val carrierMergedEntry =
+            mock<MergedCarrierEntry>().apply { whenever(this.level).thenReturn(3) }
+        whenever(wifiPickerTracker.activeWifiEntries).thenReturn(listOf(carrierMergedEntry))
 
-            getCallback().onWifiEntriesChanged()
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest).hasSize(2)
-            assertThat((latest!![0] as WifiNetworkModel.Active).level).isEqualTo(2)
-            assertThat((latest!![1] as WifiNetworkModel.Active).level).isEqualTo(3)
-        }
+        assertThat(latest).hasSize(1)
+        assertThat(latest!![0]).isInstanceOf(WifiNetworkModel.CarrierMerged::class.java)
+        assertThat((latest!![0] as WifiNetworkModel.CarrierMerged).level).isEqualTo(3)
+    }
 
     @Test
-    fun secondaryNetworks_filtersOutPrimaryNetwork() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.secondaryNetworks)
+    fun secondaryNetworks_mapsMultipleInOrder() = testScope.runTest {
+        val latest by collectLastValue(underTest.secondaryNetworks)
 
-            val primaryEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.level).thenReturn(1)
-                }
-            val secondaryEntry1 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(2) }
-            val secondaryEntry2 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(3) }
-            // WHEN the active list has both a primary and secondary networks
-            whenever(wifiPickerTracker.activeWifiEntries)
-                .thenReturn(listOf(secondaryEntry1, primaryEntry, secondaryEntry2))
+        val activeEntry = mock<WifiEntry>().apply { whenever(this.level).thenReturn(2) }
+        val carrierMergedEntry =
+            mock<MergedCarrierEntry>().apply { whenever(this.level).thenReturn(3) }
+        whenever(wifiPickerTracker.activeWifiEntries)
+            .thenReturn(listOf(activeEntry, carrierMergedEntry))
 
-            getCallback().onWifiEntriesChanged()
+        getCallback().onWifiEntriesChanged()
 
-            // THEN only the secondary networks are included
-            assertThat(latest).hasSize(2)
-            assertThat((latest!![0] as WifiNetworkModel.Active).level).isEqualTo(2)
-            assertThat((latest!![1] as WifiNetworkModel.Active).level).isEqualTo(3)
-        }
+        assertThat(latest!![0]).isInstanceOf(WifiNetworkModel.Active::class.java)
+        assertThat((latest!![0] as WifiNetworkModel.Active).level).isEqualTo(2)
+        assertThat(latest!![1]).isInstanceOf(WifiNetworkModel.CarrierMerged::class.java)
+        assertThat((latest!![1] as WifiNetworkModel.CarrierMerged).level).isEqualTo(3)
+    }
 
     @Test
-    fun isWifiConnectedWithValidSsid_inactiveNetwork_false() =
-        testScope.runTest {
-            collectLastValue(underTest.wifiNetwork)
+    fun secondaryNetworks_filtersOutConnectedEntry() = testScope.runTest {
+        val latest by collectLastValue(underTest.secondaryNetworks)
 
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
-            getCallback().onWifiEntriesChanged()
+        val connectedEntry = mock<WifiEntry>().apply { whenever(this.level).thenReturn(1) }
+        val secondaryEntry1 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(2) }
+        val secondaryEntry2 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(3) }
+        // WHEN the active list has both a primary and secondary networks
+        whenever(wifiPickerTracker.activeWifiEntries)
+            .thenReturn(listOf(connectedEntry, secondaryEntry1, secondaryEntry2))
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(connectedEntry)
 
-            assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
-        }
+        getCallback().onWifiEntriesChanged()
 
-    @Test
-    fun isWifiConnectedWithValidSsid_nonPrimaryNetwork_false() =
-        testScope.runTest {
-            collectLastValue(underTest.wifiNetwork)
-
-            val wifiEntry =
-                mock<WifiEntry>().apply { whenever(this.isPrimaryNetwork).thenReturn(false) }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
-        }
+        // THEN only the secondary networks are included
+        assertThat(latest).hasSize(2)
+        assertThat((latest!![0] as WifiNetworkModel.Active).level).isEqualTo(2)
+        assertThat((latest!![1] as WifiNetworkModel.Active).level).isEqualTo(3)
+    }
 
     @Test
-    fun isWifiConnectedWithValidSsid_carrierMergedNetwork_false() =
-        testScope.runTest {
-            collectLastValue(underTest.wifiNetwork)
+    fun secondaryNetworks_noConnectedEntry_hasAllActiveEntries() = testScope.runTest {
+        val latest by collectLastValue(underTest.secondaryNetworks)
 
-            val wifiEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val secondaryEntry1 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(2) }
+        val secondaryEntry2 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(3) }
+        whenever(wifiPickerTracker.activeWifiEntries)
+            .thenReturn(listOf(secondaryEntry1, secondaryEntry2))
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
 
-            assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
-        }
+        getCallback().onWifiEntriesChanged()
 
-    @Test
-    fun isWifiConnectedWithValidSsid_invalidNetwork_false() =
-        testScope.runTest {
-            collectLastValue(underTest.wifiNetwork)
-
-            val wifiEntry =
-                mock<MergedCarrierEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.subscriptionId).thenReturn(INVALID_SUBSCRIPTION_ID)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
-        }
+        assertThat(latest).hasSize(2)
+        assertThat((latest!![0] as WifiNetworkModel.Active).level).isEqualTo(2)
+        assertThat((latest!![1] as WifiNetworkModel.Active).level).isEqualTo(3)
+    }
 
     @Test
-    fun isWifiConnectedWithValidSsid_activeNetwork_nullTitle_false() =
-        testScope.runTest {
-            collectLastValue(underTest.wifiNetwork)
+    fun secondaryNetworks_filtersOutPrimaryNetwork() = testScope.runTest {
+        val latest by collectLastValue(underTest.secondaryNetworks)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.title).thenReturn(null)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val primaryEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.level).thenReturn(1)
+            }
+        val secondaryEntry1 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(2) }
+        val secondaryEntry2 = mock<WifiEntry>().apply { whenever(this.level).thenReturn(3) }
+        // WHEN the active list has both a primary and secondary networks
+        whenever(wifiPickerTracker.activeWifiEntries)
+            .thenReturn(listOf(secondaryEntry1, primaryEntry, secondaryEntry2))
 
-            assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
-        }
+        getCallback().onWifiEntriesChanged()
 
-    @Test
-    fun isWifiConnectedWithValidSsid_activeNetwork_unknownTitle_false() =
-        testScope.runTest {
-            collectLastValue(underTest.wifiNetwork)
-
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.title).thenReturn(UNKNOWN_SSID)
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
-
-            assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
-        }
+        // THEN only the secondary networks are included
+        assertThat(latest).hasSize(2)
+        assertThat((latest!![0] as WifiNetworkModel.Active).level).isEqualTo(2)
+        assertThat((latest!![1] as WifiNetworkModel.Active).level).isEqualTo(3)
+    }
 
     @Test
-    fun isWifiConnectedWithValidSsid_activeNetwork_validTitle_true() =
-        testScope.runTest {
-            collectLastValue(underTest.wifiNetwork)
+    fun isWifiConnectedWithValidSsid_inactiveNetwork_false() = testScope.runTest {
+        collectLastValue(underTest.wifiNetwork)
 
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.title).thenReturn("fakeSsid")
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(underTest.isWifiConnectedWithValidSsid()).isTrue()
-        }
+        assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
+    }
 
     @Test
-    fun isWifiConnectedWithValidSsid_activeToInactive_trueToFalse() =
-        testScope.runTest {
-            collectLastValue(underTest.wifiNetwork)
+    fun isWifiConnectedWithValidSsid_nonPrimaryNetwork_false() = testScope.runTest {
+        collectLastValue(underTest.wifiNetwork)
 
-            // Start with active
-            val wifiEntry =
-                mock<WifiEntry>().apply {
-                    whenever(this.isPrimaryNetwork).thenReturn(true)
-                    whenever(this.title).thenReturn("fakeSsid")
-                }
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
-            getCallback().onWifiEntriesChanged()
+        val wifiEntry =
+            mock<WifiEntry>().apply { whenever(this.isPrimaryNetwork).thenReturn(false) }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(underTest.isWifiConnectedWithValidSsid()).isTrue()
-
-            // WHEN the network is lost
-            whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
-            getCallback().onWifiEntriesChanged()
-
-            // THEN the isWifiConnected updates
-            assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
-        }
+        assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
+    }
 
     @Test
-    fun wifiActivity_callbackGivesNone_activityFlowHasNone() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiActivity)
+    fun isWifiConnectedWithValidSsid_carrierMergedNetwork_false() = testScope.runTest {
+        collectLastValue(underTest.wifiNetwork)
 
-            getTrafficStateCallback()
-                .onStateChanged(WifiManager.TrafficStateCallback.DATA_ACTIVITY_NONE)
+        val wifiEntry =
+            mock<MergedCarrierEntry>().apply { whenever(this.isPrimaryNetwork).thenReturn(true) }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest)
-                .isEqualTo(DataActivityModel(hasActivityIn = false, hasActivityOut = false))
-        }
-
-    @Test
-    fun wifiActivity_callbackGivesIn_activityFlowHasIn() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiActivity)
-
-            getTrafficStateCallback()
-                .onStateChanged(WifiManager.TrafficStateCallback.DATA_ACTIVITY_IN)
-
-            assertThat(latest)
-                .isEqualTo(DataActivityModel(hasActivityIn = true, hasActivityOut = false))
-        }
+        assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
+    }
 
     @Test
-    fun wifiActivity_callbackGivesOut_activityFlowHasOut() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiActivity)
+    fun isWifiConnectedWithValidSsid_invalidNetwork_false() = testScope.runTest {
+        collectLastValue(underTest.wifiNetwork)
 
-            getTrafficStateCallback()
-                .onStateChanged(WifiManager.TrafficStateCallback.DATA_ACTIVITY_OUT)
+        val wifiEntry =
+            mock<MergedCarrierEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.subscriptionId).thenReturn(INVALID_SUBSCRIPTION_ID)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            assertThat(latest)
-                .isEqualTo(DataActivityModel(hasActivityIn = false, hasActivityOut = true))
-        }
-
-    @Test
-    fun wifiActivity_callbackGivesInout_activityFlowHasInAndOut() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiActivity)
-
-            getTrafficStateCallback()
-                .onStateChanged(WifiManager.TrafficStateCallback.DATA_ACTIVITY_INOUT)
-
-            assertThat(latest)
-                .isEqualTo(DataActivityModel(hasActivityIn = true, hasActivityOut = true))
-        }
+        assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
+    }
 
     @Test
-    fun wifiScanResults_containsSsidList() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiScanResults)
+    fun isWifiConnectedWithValidSsid_activeNetwork_nullTitle_false() = testScope.runTest {
+        collectLastValue(underTest.wifiNetwork)
 
-            val scanResults =
-                listOf(
-                    ScanResult().also { it.SSID = "ssid 1" },
-                    ScanResult().also { it.SSID = "ssid 2" },
-                    ScanResult().also { it.SSID = "ssid 3" },
-                    ScanResult().also { it.SSID = "ssid 4" },
-                    ScanResult().also { it.SSID = "ssid 5" },
-                )
-            whenever(wifiManager.scanResults).thenReturn(scanResults)
-            getScanResultsCallback().onScanResultsAvailable()
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.title).thenReturn(null)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            val expected =
-                listOf(
-                    WifiScanEntry(ssid = "ssid 1"),
-                    WifiScanEntry(ssid = "ssid 2"),
-                    WifiScanEntry(ssid = "ssid 3"),
-                    WifiScanEntry(ssid = "ssid 4"),
-                    WifiScanEntry(ssid = "ssid 5"),
-                )
-
-            assertThat(latest).isEqualTo(expected)
-        }
+        assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
+    }
 
     @Test
-    fun wifiScanResults_updates() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.wifiScanResults)
+    fun isWifiConnectedWithValidSsid_activeNetwork_unknownTitle_false() = testScope.runTest {
+        collectLastValue(underTest.wifiNetwork)
 
-            var scanResults =
-                listOf(
-                    ScanResult().also { it.SSID = "ssid 1" },
-                    ScanResult().also { it.SSID = "ssid 2" },
-                    ScanResult().also { it.SSID = "ssid 3" },
-                    ScanResult().also { it.SSID = "ssid 4" },
-                    ScanResult().also { it.SSID = "ssid 5" },
-                )
-            whenever(wifiManager.scanResults).thenReturn(scanResults)
-            getScanResultsCallback().onScanResultsAvailable()
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.title).thenReturn(UNKNOWN_SSID)
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
 
-            // New scan representing no results
-            scanResults = listOf()
-            whenever(wifiManager.scanResults).thenReturn(scanResults)
-            getScanResultsCallback().onScanResultsAvailable()
-
-            assertThat(latest).isEmpty()
-        }
+        assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
+    }
 
     @Test
-    fun oneUserVerifyCreatingWifiPickerTracker() =
-        testScope.runTest {
-            val primaryUserMockContext = mock<Context>()
-            mContext.prepareCreateContextAsUser(
-                UserHandle.of(PRIMARY_USER_ID),
-                primaryUserMockContext,
+    fun isWifiConnectedWithValidSsid_activeNetwork_validTitle_true() = testScope.runTest {
+        collectLastValue(underTest.wifiNetwork)
+
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.title).thenReturn("fakeSsid")
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat(underTest.isWifiConnectedWithValidSsid()).isTrue()
+    }
+
+    @Test
+    fun isWifiConnectedWithValidSsid_activeToInactive_trueToFalse() = testScope.runTest {
+        collectLastValue(underTest.wifiNetwork)
+
+        // Start with active
+        val wifiEntry =
+            mock<WifiEntry>().apply {
+                whenever(this.isPrimaryNetwork).thenReturn(true)
+                whenever(this.title).thenReturn("fakeSsid")
+            }
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(wifiEntry)
+        getCallback().onWifiEntriesChanged()
+
+        assertThat(underTest.isWifiConnectedWithValidSsid()).isTrue()
+
+        // WHEN the network is lost
+        whenever(wifiPickerTracker.connectedWifiEntry).thenReturn(null)
+        getCallback().onWifiEntriesChanged()
+
+        // THEN the isWifiConnected updates
+        assertThat(underTest.isWifiConnectedWithValidSsid()).isFalse()
+    }
+
+    @Test
+    fun wifiActivity_callbackGivesNone_activityFlowHasNone() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiActivity)
+
+        getTrafficStateCallback()
+            .onStateChanged(WifiManager.TrafficStateCallback.DATA_ACTIVITY_NONE)
+
+        assertThat(latest)
+            .isEqualTo(DataActivityModel(hasActivityIn = false, hasActivityOut = false))
+    }
+
+    @Test
+    fun wifiActivity_callbackGivesIn_activityFlowHasIn() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiActivity)
+
+        getTrafficStateCallback().onStateChanged(WifiManager.TrafficStateCallback.DATA_ACTIVITY_IN)
+
+        assertThat(latest)
+            .isEqualTo(DataActivityModel(hasActivityIn = true, hasActivityOut = false))
+    }
+
+    @Test
+    fun wifiActivity_callbackGivesOut_activityFlowHasOut() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiActivity)
+
+        getTrafficStateCallback().onStateChanged(WifiManager.TrafficStateCallback.DATA_ACTIVITY_OUT)
+
+        assertThat(latest)
+            .isEqualTo(DataActivityModel(hasActivityIn = false, hasActivityOut = true))
+    }
+
+    @Test
+    fun wifiActivity_callbackGivesInout_activityFlowHasInAndOut() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiActivity)
+
+        getTrafficStateCallback()
+            .onStateChanged(WifiManager.TrafficStateCallback.DATA_ACTIVITY_INOUT)
+
+        assertThat(latest).isEqualTo(DataActivityModel(hasActivityIn = true, hasActivityOut = true))
+    }
+
+    @Test
+    fun wifiScanResults_containsSsidList() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiScanResults)
+
+        val scanResults =
+            listOf(
+                ScanResult().also { it.SSID = "ssid 1" },
+                ScanResult().also { it.SSID = "ssid 2" },
+                ScanResult().also { it.SSID = "ssid 3" },
+                ScanResult().also { it.SSID = "ssid 4" },
+                ScanResult().also { it.SSID = "ssid 5" },
+            )
+        whenever(wifiManager.scanResults).thenReturn(scanResults)
+        getScanResultsCallback().onScanResultsAvailable()
+
+        val expected =
+            listOf(
+                WifiScanEntry(ssid = "ssid 1"),
+                WifiScanEntry(ssid = "ssid 2"),
+                WifiScanEntry(ssid = "ssid 3"),
+                WifiScanEntry(ssid = "ssid 4"),
+                WifiScanEntry(ssid = "ssid 5"),
             )
 
-            userRepository.setSelectedUserInfo(PRIMARY_USER)
-
-            collectLastValue(underTest.wifiNetwork)
-
-            val contextCaptor = argumentCaptor<Context>()
-            verify(wifiPickerTrackerFactory).create(contextCaptor.capture(), any(), any(), any())
-            // If the flag is on, verify that we use the context from #createContextAsUser and we
-            // do NOT use the top-level context
-            assertThat(contextCaptor.firstValue).isEqualTo(primaryUserMockContext)
-        }
+        assertThat(latest).isEqualTo(expected)
+    }
 
     @Test
-    fun changeUserVerifyCreatingWifiPickerTracker() =
-        testScope.runTest {
-            val primaryUserMockContext = mock<Context>()
-            mContext.prepareCreateContextAsUser(
-                UserHandle.of(PRIMARY_USER_ID),
-                primaryUserMockContext,
+    fun wifiScanResults_updates() = testScope.runTest {
+        val latest by collectLastValue(underTest.wifiScanResults)
+
+        var scanResults =
+            listOf(
+                ScanResult().also { it.SSID = "ssid 1" },
+                ScanResult().also { it.SSID = "ssid 2" },
+                ScanResult().also { it.SSID = "ssid 3" },
+                ScanResult().also { it.SSID = "ssid 4" },
+                ScanResult().also { it.SSID = "ssid 5" },
             )
-            userRepository.setSelectedUserInfo(PRIMARY_USER)
+        whenever(wifiManager.scanResults).thenReturn(scanResults)
+        getScanResultsCallback().onScanResultsAvailable()
 
-            collectLastValue(underTest.wifiNetwork)
+        // New scan representing no results
+        scanResults = listOf()
+        whenever(wifiManager.scanResults).thenReturn(scanResults)
+        getScanResultsCallback().onScanResultsAvailable()
 
-            val contextCaptor = argumentCaptor<Context>()
-            verify(wifiPickerTrackerFactory).create(contextCaptor.capture(), any(), any(), any())
-            assertThat(contextCaptor.firstValue).isEqualTo(primaryUserMockContext)
-
-            reset(wifiPickerTrackerFactory)
-
-            // WHEN we switch to a different user
-            val otherUserMockContext = mock<Context>()
-            mContext.prepareCreateContextAsUser(
-                UserHandle.of(ANOTHER_USER_ID),
-                otherUserMockContext,
-            )
-            userRepository.setSelectedUserInfo(ANOTHER_USER)
-            verify(wifiPickerTracker).close()
-
-            // THEN we use the different user's context to create WifiPickerTracker
-            val newCaptor = argumentCaptor<Context>()
-            verify(wifiPickerTrackerFactory).create(newCaptor.capture(), any(), any(), any())
-            verify(wifiPickerTracker).close()
-            assertThat(newCaptor.firstValue).isEqualTo(otherUserMockContext)
-        }
+        assertThat(latest).isEmpty()
+    }
 
     @Test
-    fun wifiToggleState_initialValueIsNormal() =
-        testScope.runTest {
-            assertThat(underTest.wifiToggleState.value).isEqualTo(WifiToggleState.Normal)
-        }
+    fun oneUserVerifyCreatingWifiPickerTracker() = testScope.runTest {
+        val primaryUserMockContext = mock<Context>()
+        mContext.prepareCreateContextAsUser(UserHandle.of(PRIMARY_USER_ID), primaryUserMockContext)
+
+        userRepository.setSelectedUserInfo(PRIMARY_USER)
+
+        collectLastValue(underTest.wifiNetwork)
+
+        val contextCaptor = argumentCaptor<Context>()
+        verify(wifiPickerTrackerFactory).create(contextCaptor.capture(), any(), any(), any())
+        // If the flag is on, verify that we use the context from #createContextAsUser and we
+        // do NOT use the top-level context
+        assertThat(contextCaptor.firstValue).isEqualTo(primaryUserMockContext)
+    }
 
     @Test
-    fun pauseWifi_callsManager() =
-        testScope.runTest {
-            underTest.pauseWifi()
+    fun changeUserVerifyCreatingWifiPickerTracker() = testScope.runTest {
+        val primaryUserMockContext = mock<Context>()
+        mContext.prepareCreateContextAsUser(UserHandle.of(PRIMARY_USER_ID), primaryUserMockContext)
+        userRepository.setSelectedUserInfo(PRIMARY_USER)
 
-            verify(wifiManager).startRestrictingAutoJoinToSubscriptionId(any())
-        }
+        collectLastValue(underTest.wifiNetwork)
 
-    @Test
-    fun pauseWifi_afterScanning_resetsStateToNormalOnSuccess() =
-        testScope.runTest {
-            val toggleState by collectLastValue(underTest.wifiToggleState)
+        val contextCaptor = argumentCaptor<Context>()
+        verify(wifiPickerTrackerFactory).create(contextCaptor.capture(), any(), any(), any())
+        assertThat(contextCaptor.firstValue).isEqualTo(primaryUserMockContext)
 
-            underTest.scanForWifi()
-            assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
+        reset(wifiPickerTrackerFactory)
 
-            underTest.pauseWifi()
-            connectivityRepository.fake.setWifiConnected(default = false, validated = false)
+        // WHEN we switch to a different user
+        val otherUserMockContext = mock<Context>()
+        mContext.prepareCreateContextAsUser(UserHandle.of(ANOTHER_USER_ID), otherUserMockContext)
+        userRepository.setSelectedUserInfo(ANOTHER_USER)
+        verify(wifiPickerTracker).close()
 
-            assertThat(toggleState).isEqualTo(WifiToggleState.Normal)
-        }
-
-    @Test
-    fun pauseWifi_afterScanning_resetsStateToNormalOnTimeout() =
-        testScope.runTest {
-            val toggleState by collectLastValue(underTest.wifiToggleState)
-
-            underTest.scanForWifi()
-            assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
-
-            underTest.pauseWifi()
-            testScope.testScheduler.advanceTimeBy(WIFI_TOGGLE_OPTIMISTIC_PAUSE_TIMEOUT_MS)
-
-            assertThat(toggleState).isEqualTo(WifiToggleState.Normal)
-        }
+        // THEN we use the different user's context to create WifiPickerTracker
+        val newCaptor = argumentCaptor<Context>()
+        verify(wifiPickerTrackerFactory).create(newCaptor.capture(), any(), any(), any())
+        verify(wifiPickerTracker).close()
+        assertThat(newCaptor.firstValue).isEqualTo(otherUserMockContext)
+    }
 
     @Test
-    fun scanForWifi_setsStateToScanningAndCallsManager() =
-        testScope.runTest {
-            val toggleState by collectLastValue(underTest.wifiToggleState)
-
-            underTest.scanForWifi()
-
-            assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
-            verify(wifiManager).stopRestrictingAutoJoinToSubscriptionId()
-            verify(wifiManager).startScan()
-        }
+    fun wifiToggleState_initialValueIsNormal() = testScope.runTest {
+        assertThat(underTest.wifiToggleState.value).isEqualTo(WifiToggleState.Normal)
+    }
 
     @Test
-    fun scanForWifi_doesNotResetToNormalOnCarrierMerged() =
-        testScope.runTest {
-            val toggleState by collectLastValue(underTest.wifiToggleState)
+    fun pauseWifi_callsManager() = testScope.runTest {
+        underTest.pauseWifi()
 
-            underTest.scanForWifi()
-            assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
-
-            connectivityRepository.fake.setCarrierMergedConnected()
-
-            assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
-        }
+        verify(wifiManager).startRestrictingAutoJoinToSubscriptionId(any())
+    }
 
     @Test
-    fun scanForWifi_resetsStateToNormalOnSuccess() =
-        testScope.runTest {
-            val toggleState by collectLastValue(underTest.wifiToggleState)
+    fun pauseWifi_afterScanning_resetsStateToNormalOnSuccess() = testScope.runTest {
+        val toggleState by collectLastValue(underTest.wifiToggleState)
 
-            underTest.scanForWifi()
-            assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
+        underTest.scanForWifi()
+        assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
 
-            connectivityRepository.fake.setWifiConnected()
+        underTest.pauseWifi()
+        connectivityRepository.fake.setWifiConnected(default = false, validated = false)
 
-            assertThat(toggleState).isEqualTo(WifiToggleState.Normal)
-        }
-
-    @Test
-    fun scanForWifi_resetsStateToNormalOnTimeout() =
-        testScope.runTest {
-            val toggleState by collectLastValue(underTest.wifiToggleState)
-
-            underTest.scanForWifi()
-            assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
-
-            testScope.testScheduler.advanceTimeBy(WIFI_TOGGLE_OPTIMISTIC_SCANNING_TIMEOUT_MS)
-
-            assertThat(toggleState).isEqualTo(WifiToggleState.Normal)
-        }
+        assertThat(toggleState).isEqualTo(WifiToggleState.Normal)
+    }
 
     @Test
-    fun enableWifi_enablesWifiAndScans() =
-        testScope.runTest {
-            val toggleState by collectLastValue(underTest.wifiToggleState)
+    fun pauseWifi_afterScanning_resetsStateToNormalOnTimeout() = testScope.runTest {
+        val toggleState by collectLastValue(underTest.wifiToggleState)
 
-            underTest.enableWifi()
+        underTest.scanForWifi()
+        assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
 
-            verify(wifiManager).setWifiEnabled(true)
-            verify(wifiManager).stopRestrictingAutoJoinToSubscriptionId()
-            verify(wifiManager).startScan()
-            assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
-        }
+        underTest.pauseWifi()
+        testScope.testScheduler.advanceTimeBy(WIFI_TOGGLE_OPTIMISTIC_PAUSE_TIMEOUT_MS)
+
+        assertThat(toggleState).isEqualTo(WifiToggleState.Normal)
+    }
 
     @Test
-    fun isWifiEnabled_disabledResetsToggleState() =
-        testScope.runTest {
-            val toggleState by collectLastValue(underTest.wifiToggleState)
-            collectLastValue(underTest.isWifiEnabled)
+    fun scanForWifi_setsStateToScanningAndCallsManager() = testScope.runTest {
+        val toggleState by collectLastValue(underTest.wifiToggleState)
 
-            // Start with wifi enabled.
-            whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_ENABLED)
-            getCallback().onWifiStateChanged()
+        underTest.scanForWifi()
 
-            underTest.scanForWifi()
-            assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
+        assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
+        verify(wifiManager).stopRestrictingAutoJoinToSubscriptionId()
+        verify(wifiManager).startScan()
+    }
 
-            whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_DISABLED)
-            getCallback().onWifiStateChanged()
+    @Test
+    fun scanForWifi_doesNotResetToNormalOnCarrierMerged() = testScope.runTest {
+        val toggleState by collectLastValue(underTest.wifiToggleState)
 
-            assertThat(toggleState).isEqualTo(WifiToggleState.Normal)
-        }
+        underTest.scanForWifi()
+        assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
+
+        connectivityRepository.fake.setCarrierMergedConnected()
+
+        assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
+    }
+
+    @Test
+    fun scanForWifi_resetsStateToNormalOnSuccess() = testScope.runTest {
+        val toggleState by collectLastValue(underTest.wifiToggleState)
+
+        underTest.scanForWifi()
+        assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
+
+        connectivityRepository.fake.setWifiConnected()
+
+        assertThat(toggleState).isEqualTo(WifiToggleState.Normal)
+    }
+
+    @Test
+    fun scanForWifi_resetsStateToNormalOnTimeout() = testScope.runTest {
+        val toggleState by collectLastValue(underTest.wifiToggleState)
+
+        underTest.scanForWifi()
+        assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
+
+        testScope.testScheduler.advanceTimeBy(WIFI_TOGGLE_OPTIMISTIC_SCANNING_TIMEOUT_MS)
+
+        assertThat(toggleState).isEqualTo(WifiToggleState.Normal)
+    }
+
+    @Test
+    fun enableWifi_enablesWifiAndScans() = testScope.runTest {
+        val toggleState by collectLastValue(underTest.wifiToggleState)
+
+        underTest.enableWifi()
+
+        verify(wifiManager).setWifiEnabled(true)
+        verify(wifiManager).stopRestrictingAutoJoinToSubscriptionId()
+        verify(wifiManager).startScan()
+        assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
+    }
+
+    @Test
+    fun isWifiEnabled_disabledResetsToggleState() = testScope.runTest {
+        val toggleState by collectLastValue(underTest.wifiToggleState)
+        collectLastValue(underTest.isWifiEnabled)
+
+        // Start with wifi enabled.
+        whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_ENABLED)
+        getCallback().onWifiStateChanged()
+
+        underTest.scanForWifi()
+        assertThat(toggleState).isEqualTo(WifiToggleState.Scanning)
+
+        whenever(wifiPickerTracker.wifiState).thenReturn(WifiManager.WIFI_STATE_DISABLED)
+        getCallback().onWifiStateChanged()
+
+        assertThat(toggleState).isEqualTo(WifiToggleState.Normal)
+    }
 
     private fun getCallback(): WifiPickerTracker.WifiPickerTrackerCallback {
         return callbackCaptor.firstValue
@@ -1404,6 +1334,14 @@ class WifiRepositoryImplTest : SysuiTestCase() {
     private fun getScanResultsCallback(): WifiManager.ScanResultsCallback {
         val callbackCaptor = argumentCaptor<WifiManager.ScanResultsCallback>()
         verify(wifiManager).registerScanResultsCallback(any(), callbackCaptor.capture())
+        return callbackCaptor.firstValue
+    }
+
+    private fun getRestrictAutoJoinCallback():
+        WifiManager.RestrictAutoJoinToSubscriptionIdCallback {
+        val callbackCaptor = argumentCaptor<WifiManager.RestrictAutoJoinToSubscriptionIdCallback>()
+        verify(wifiManager)
+            .addRestrictAutoJoinToSubscriptionIdCallback(any(), callbackCaptor.capture())
         return callbackCaptor.firstValue
     }
 

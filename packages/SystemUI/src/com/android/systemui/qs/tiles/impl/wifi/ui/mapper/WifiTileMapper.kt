@@ -42,12 +42,7 @@ constructor(
             label = resources.getString(R.string.quick_settings_wifi_label)
             expandedAccessibilityClass = Switch::class
 
-            secondaryLabel =
-                if (data.secondaryLabel != null) {
-                    data.secondaryLabel
-                } else {
-                    null
-                }
+            secondaryLabel = data.secondaryLabel
 
             stateDescription = secondaryLabel
             contentDescription = "$label,$secondaryLabel"

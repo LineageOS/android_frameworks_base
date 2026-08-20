@@ -41,7 +41,6 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconsInteractorImpl
 import com.android.systemui.statusbar.pipeline.mobile.util.FakeMobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository
-import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.connectivityInteractor
 import com.android.systemui.statusbar.pipeline.shared.ui.model.WifiToggleState
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.FakeWifiRepository
@@ -111,90 +110,155 @@ class WifiTileDataInteractorTest(flags: FlagsParameterization) : SysuiTestCase()
     }
 
     @Test
-    fun tileData_wifiActiveAndDefault_showsSsid() =
-        kosmos.runTest {
-            val tileData by collectLastValue(underTest.tileData())
+    fun tileData_wifiActiveAndDefault_showsSsid() = kosmos.runTest {
+        val tileData by collectLastValue(underTest.tileData())
 
-            connectivityRepository.setWifiConnected()
-            wifiRepository.setIsWifiDefault(true)
-            wifiRepository.setIsWifiEnabled(true)
-            wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 4, ssid = "Test SSID"))
+        connectivityRepository.setWifiConnected()
+        wifiRepository.setIsWifiDefault(true)
+        wifiRepository.setIsWifiEnabled(true)
+        wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 3, ssid = "Test SSID"))
 
-            val expectedModel =
-                WifiTileModel.Active(
-                    icon = WifiTileIconModel(WifiIcons.WIFI_FULL_ICONS[4]),
-                    secondaryLabel = "Test SSID",
-                )
-            assertThat(tileData).isEqualTo(expectedModel)
-        }
-
-    @Test
-    fun tileData_wifiDisabled_showsOffState() =
-        kosmos.runTest {
-            val tileData by collectLastValue(underTest.tileData())
-
-            wifiRepository.setIsWifiEnabled(false)
-
-            val expectedModel =
-                WifiTileModel.Inactive(
-                    icon = WifiTileIconModel(R.drawable.ic_wifi_off),
-                    secondaryLabel = null,
-                )
-            assertThat(tileData).isEqualTo(expectedModel)
-        }
+        val expectedModel =
+            WifiTileModel.Active(
+                icon = WifiTileIconModel(WifiIcons.WIFI_FULL_ICONS[4]),
+                secondaryLabel = "Test SSID",
+            )
+        assertThat(tileData).isEqualTo(expectedModel)
+    }
 
     @Test
-    fun tileData_wifiPausing_showsInactive() =
-        kosmos.runTest {
-            val tileData by collectLastValue(underTest.tileData())
+    fun tileData_wifiDisabled_showsOffState() = kosmos.runTest {
+        val tileData by collectLastValue(underTest.tileData())
 
-            wifiRepository.setIsWifiEnabled(true)
-            wifiRepository.setToggleState(WifiToggleState.Pausing)
+        wifiRepository.setIsWifiEnabled(false)
 
-            val expectedModel =
-                WifiTileModel.Inactive(
-                    icon = WifiTileIconModel(R.drawable.vd_wifi),
-                    secondaryLabel = "Networks unavailable",
-                )
-
-            assertThat(tileData!!).isEqualTo(expectedModel)
-        }
+        val expectedModel =
+            WifiTileModel.Inactive(
+                icon = WifiTileIconModel(R.drawable.ic_wifi_off),
+                secondaryLabel = null,
+            )
+        assertThat(tileData).isEqualTo(expectedModel)
+    }
 
     @Test
-    fun tileData_wifiScanning_showsActive() =
-        kosmos.runTest {
-            val tileData by collectLastValue(underTest.tileData())
+    fun tileData_wifiPausing_showsInactive() = kosmos.runTest {
+        val tileData by collectLastValue(underTest.tileData())
 
-            wifiRepository.setIsWifiEnabled(true)
-            wifiRepository.setToggleState(WifiToggleState.Scanning)
+        wifiRepository.setIsWifiEnabled(true)
+        wifiRepository.setToggleState(WifiToggleState.Pausing)
 
-            val expectedModel =
-                WifiTileModel.Active(
-                    icon = WifiTileIconModel(R.drawable.ic_wifi_connecting),
-                    secondaryLabel = "Scanning for Wi‑Fi...",
-                )
+        val expectedModel =
+            WifiTileModel.Inactive(
+                icon = WifiTileIconModel(R.drawable.vd_wifi),
+                secondaryLabel = context.getString(R.string.quick_settings_networks_unavailable),
+            )
 
-            assertThat(tileData!!).isEqualTo(expectedModel)
-        }
+        assertThat(tileData!!).isEqualTo(expectedModel)
+    }
+
+    @Test
+    fun tileData_wifiPausingAndRestrictedAndActive_showsOptimisticInactive() = kosmos.runTest {
+        val tileData by collectLastValue(underTest.tileData())
+
+        wifiRepository.setIsWifiEnabled(true)
+        wifiRepository.setIsWifiRestricted(true)
+        wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 3, ssid = "Test SSID"))
+        wifiRepository.setToggleState(WifiToggleState.Pausing)
+
+        val expectedModel =
+            WifiTileModel.Inactive(
+                icon = WifiTileIconModel(R.drawable.vd_wifi),
+                secondaryLabel = context.getString(R.string.quick_settings_networks_unavailable),
+                isRestricted = true,
+            )
+
+        assertThat(tileData!!).isEqualTo(expectedModel)
+    }
+
+    @Test
+    fun tileData_wifiScanning_showsActive() = kosmos.runTest {
+        val tileData by collectLastValue(underTest.tileData())
+
+        wifiRepository.setIsWifiEnabled(true)
+        wifiRepository.setToggleState(WifiToggleState.Scanning)
+
+        val expectedModel =
+            WifiTileModel.Active(
+                icon = WifiTileIconModel(WifiIcons.WIFI_FULL_ICONS[4]),
+                secondaryLabel = null,
+            )
+
+        assertThat(tileData!!).isEqualTo(expectedModel)
+    }
+
+    @Test
+    fun tileData_wifiRestricted_showsInactiveAndNullLabel() = kosmos.runTest {
+        val tileData by collectLastValue(underTest.tileData())
+
+        wifiRepository.setIsWifiEnabled(true)
+        wifiRepository.setIsWifiRestricted(true)
+
+        val expectedModel =
+            WifiTileModel.Inactive(
+                icon = WifiTileIconModel(R.drawable.vd_wifi),
+                secondaryLabel = null,
+                isRestricted = true,
+            )
+
+        assertThat(tileData!!).isEqualTo(expectedModel)
+    }
+
+    @Test
+    fun tileData_wifiRestrictedButConnected_showsActiveWithSsid() = kosmos.runTest {
+        val tileData by collectLastValue(underTest.tileData())
+
+        connectivityRepository.setWifiConnected()
+        wifiRepository.setIsWifiDefault(true)
+        wifiRepository.setIsWifiEnabled(true)
+        wifiRepository.setIsWifiRestricted(true)
+        wifiRepository.setWifiNetwork(WifiNetworkModel.Active.of(level = 3, ssid = "Test SSID"))
+
+        val expectedModel =
+            WifiTileModel.Active(
+                icon = WifiTileIconModel(WifiIcons.WIFI_FULL_ICONS[4]),
+                secondaryLabel = "Test SSID",
+                isRestricted = true,
+            )
+        assertThat(tileData).isEqualTo(expectedModel)
+    }
+
+    @Test
+    fun tileData_wifiDisconnected_showsActiveWithFullBars() = kosmos.runTest {
+        val tileData by collectLastValue(underTest.tileData())
+
+        wifiRepository.setIsWifiEnabled(true)
+        wifiRepository.setWifiNetwork(WifiNetworkModel.Inactive())
+
+        val expectedModel =
+            WifiTileModel.Active(
+                icon = WifiTileIconModel(WifiIcons.WIFI_FULL_ICONS[4]),
+                secondaryLabel = null,
+            )
+
+        assertThat(tileData!!).isEqualTo(expectedModel)
+    }
 
     @Test
     @EnableFlags(QsSplitInternetTile.FLAG_NAME)
     @DisableFlags(QsSplitInternetTile.SUPPRESSION_FLAG_NAME)
-    fun availability_flagEnabled_isTrue() =
-        kosmos.runTest {
-            assertThat(QsSplitInternetTile.isEnabled).isTrue()
-            val availability by collectLastValue(underTest.availability(USER))
-            assertThat(availability).isTrue()
-        }
+    fun availability_flagEnabled_isTrue() = kosmos.runTest {
+        assertThat(QsSplitInternetTile.isEnabled).isTrue()
+        val availability by collectLastValue(underTest.availability(USER))
+        assertThat(availability).isTrue()
+    }
 
     @Test
     @DisableFlags(QsSplitInternetTile.FLAG_NAME)
-    fun availability_flagDisabled_isFalse() =
-        kosmos.runTest {
-            assertThat(QsSplitInternetTile.isEnabled).isFalse()
-            val availability by collectLastValue(underTest.availability(USER))
-            assertThat(availability).isFalse()
-        }
+    fun availability_flagDisabled_isFalse() = kosmos.runTest {
+        assertThat(QsSplitInternetTile.isEnabled).isFalse()
+        val availability by collectLastValue(underTest.availability(USER))
+        assertThat(availability).isFalse()
+    }
 
     companion object {
         private const val SUB_ID = 456

@@ -158,7 +158,7 @@ class WifiTileTest : SysuiTestCase() {
         underTest.secondaryClick(expandable)
         testableLooper.processAllMessages()
 
-        verify(userActionInteractor).handleSecondaryClick(expandable)
+        verify(userActionInteractor).handleSecondaryClick(tileDataFlow.value, expandable)
     }
 
     @Test
