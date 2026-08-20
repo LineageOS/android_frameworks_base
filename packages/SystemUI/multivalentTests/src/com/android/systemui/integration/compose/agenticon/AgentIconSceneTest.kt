@@ -68,6 +68,8 @@ class AgentIconSceneTest : AgentIconTestBase() {
         // Send task update and verify icon is shown in the Lockscreen status bar.
         setAgentTask()
         assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+
+        cleanupComposeContent()
     }
 
     @Test

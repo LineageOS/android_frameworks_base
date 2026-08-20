@@ -56,9 +56,16 @@ open class IntegrationTestBase : SysuiTestCase() {
         return kosmos
     }
 
-    /** Runs current coroutines on the test scheduler and waits for compose to be idle. */
+    /**
+     * Runs current coroutines on the test scheduler on the UI thread and waits for compose to be
+     * idle.
+     *
+     * Executing [kosmos.runCurrent] on the main thread via [composeTestRule.runOnUiThread] prevents
+     * [CalledFromWrongThreadException] when scheduled coroutines trigger Compose recomposition,
+     * layout remeasurements, and [ViewRootImpl] traversals.
+     */
     protected fun runCurrentAndIdle() {
-        kosmos.runCurrent()
+        composeTestRule.runOnUiThread { kosmos.runCurrent() }
         composeTestRule.waitForIdle()
     }
 
