@@ -281,17 +281,8 @@ public class AudioDeviceBroker {
             }
             mWaitingForDeviceRestore.set(waiting);
         }
-        List<AudioModeSession> sessions;
-        synchronized (mAudioModeSessions) {
-            sessions = new ArrayList<>(mAudioModeSessions);
-        }
-        for (AudioModeSession session : sessions) {
-            if (waiting) {
-                session.onAudioServerDied();
-            } else {
-                session.onAudioServerConnected();
-            }
-        }
+        sendIMsgNoDelay(MSG_I_BROADCAST_MODE_SESSIONS_DEVICE_RESTORE, SENDMSG_QUEUE,
+                waiting ? 1 : 0);
     }
 
     /**
@@ -2383,6 +2374,23 @@ public class AudioDeviceBroker {
                         break;
                     }
 
+                case MSG_I_BROADCAST_MODE_SESSIONS_DEVICE_RESTORE:
+                    {
+                        final boolean waiting = msg.arg1 == 1;
+                        List<AudioModeSession> sessions;
+                        synchronized (mAudioModeSessions) {
+                            sessions = new ArrayList<>(mAudioModeSessions);
+                        }
+                        for (AudioModeSession session : sessions) {
+                            if (waiting) {
+                                session.onAudioServerDied();
+                            } else {
+                                session.onAudioServerConnected();
+                            }
+                        }
+                        break;
+                    }
+
                 default:
                     Slog.wtf(TAG, "Invalid message " + msg.what);
             }
@@ -2466,6 +2474,7 @@ public class AudioDeviceBroker {
     private static final int MSG_IL_SET_CLIENT_PAUSED = 66;
     private static final int MSG_L_SET_COMMUNICATION_DEVICE_FOR_SESSION = 67;
     private static final int MSG_L_REMOVE_MODE_SESSION = 68;
+    private static final int MSG_I_BROADCAST_MODE_SESSIONS_DEVICE_RESTORE = 69;
 
     private static boolean isMessageHandledUnderWakelock(int msgId) {
         switch(msgId) {
