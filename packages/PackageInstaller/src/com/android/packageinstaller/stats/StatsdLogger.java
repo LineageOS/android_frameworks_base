@@ -47,4 +47,25 @@ public class StatsdLogger {
                         .mapToInt(Integer::intValue)
                         .toArray());
     };
+
+    /**
+     * Logs the reported statistics for package installer activity dialog actions.
+     *
+     * <p>Writes the {@code PACKAGE_INSTALLER_ACTIVITY_DIALOG_ACTION_REPORTED} atom to the stats log.
+     *
+     * @param stats The statistics object containing session ID, install stages, and user actions.
+     */
+    public void logDialogActionStats(PackageInstallerActivityDialogActionReportedStats stats) {
+        PackageInstallerStatsLog.write(
+                PackageInstallerStatsLog.PACKAGE_INSTALLER_ACTIVITY_DIALOG_ACTION_REPORTED,
+                stats.sessionId(),
+                stats.installStages()
+                        .stream()
+                        .mapToInt(Integer::intValue)
+                        .toArray(),
+                stats.userActions()
+                        .stream()
+                        .mapToInt(Integer::intValue)
+                        .toArray());
+    }
 }
