@@ -60,7 +60,7 @@ object MonochromeIconUtil {
             else -> {
                 val bitmap =
                     DrawableToBitmapUtil.convertToBitmap(
-                        drawable = coreDrawable,
+                        drawable = coreDrawable.mutate(),
                         maxSizePx = COMPACT_BITMAP_SIZE,
                     )
                 drawable.takeIf { MonochromeBitmapUtil.isMonochrome(bitmap = bitmap) }

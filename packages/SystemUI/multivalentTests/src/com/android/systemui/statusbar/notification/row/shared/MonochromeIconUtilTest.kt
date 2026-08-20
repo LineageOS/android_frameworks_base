@@ -80,6 +80,16 @@ class MonochromeIconUtilTest : SysuiTestCase() {
     }
 
     @Test
+    fun extractMonochromeDrawable_preservesOriginalDrawableBounds() {
+        val drawable = mContext.getDrawable(R.drawable.ic_access_time)!!
+        val initialBounds = android.graphics.Rect(drawable.bounds)
+
+        MonochromeIconUtil.extractMonochromeDrawable(drawable)
+
+        assertThat(drawable.bounds).isEqualTo(initialBounds)
+    }
+
+    @Test
     fun extractMonochromeDrawable_wrappedNull_returnsNull() {
         val wrapper = InsetDrawable(null, 0)
         val result = MonochromeIconUtil.extractMonochromeDrawable(wrapper)

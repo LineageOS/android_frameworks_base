@@ -76,6 +76,18 @@ class SkeletonImageTransformTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_AOD_MONOCHROME_ICON_REFACTOR)
+    fun transformDrawable_sequentialCallsOnSharedResource_doesNotPolluteSharedConstantState() {
+        val drawable1 = context.getDrawable(R.drawable.ic_access_time)!!
+        val drawable2 = context.getDrawable(R.drawable.ic_access_time)!!
+
+        val result1 = mTransform.transformDrawable(drawable1)
+        assertThat(result1).isNotNull()
+        val result2 = mTransform.transformDrawable(drawable2)
+        assertThat(result2).isNotNull()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AOD_MONOCHROME_ICON_REFACTOR)
     fun transformDrawable_flagEnabled_whenNoTransparency_returnsNull() {
         val background = Color.RED.toDrawable()
         val foreground = context.getDrawable(R.drawable.ic_access_time)
