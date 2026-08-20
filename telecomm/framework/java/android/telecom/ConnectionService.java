@@ -24,6 +24,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
+import android.annotation.TestApi;
 import android.app.Service;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -51,7 +52,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
@@ -2415,9 +2415,6 @@ public abstract class ConnectionService extends Service {
                 TelecomManager.EXTRA_IS_HANDOVER_CONNECTION, false);
         boolean addSelfManaged = request.getExtras() != null && request.getExtras().getBoolean(
                 PhoneAccount.EXTRA_ADD_SELF_MANAGED_CALLS_TO_INCALLSERVICE, true);
-        String connectionManagerCallId =
-                request.getExtras() != null ? request.getExtras().getString(
-                        Connection.EXTRA_REMOTE_CONNECTION_ORIGINATING_CALL_ID) : null;
         Log.i(this, "createConnection, callManagerAccount: %s, callId: %s, request: %s, "
                         + "isIncoming: %b, isUnknown: %b, isLegacyHandover: %b, isHandover: %b, "
                         + " addSelfManaged: %b", callManagerAccount, callId, request, isIncoming,
@@ -2480,10 +2477,6 @@ public abstract class ConnectionService extends Service {
         }
         connection.setTelecomCallId(callId);
         connection.setTelemetryId(request.getTelemetryId());
-        if (com.android.internal.telecom.flags.Flags
-                .useRemoteConnectionServiceForFilteringResults()) {
-            connection.setConnectionManagerCallId(connectionManagerCallId);
-        }
         PhoneAccountHandle phoneAccountHandle = connection.getPhoneAccountHandle() == null
                             ? request.getAccountHandle() : connection.getPhoneAccountHandle();
         if (connection.getState() != Connection.STATE_DISCONNECTED) {
@@ -3859,20 +3852,6 @@ public abstract class ConnectionService extends Service {
     private Connection findConnectionForAction(String callId, String action) {
         if (callId != null && mConnectionById.containsKey(callId)) {
             return mConnectionById.get(callId);
-        }
-        if (com.android.internal.telecom.flags.Flags
-                .useRemoteConnectionServiceForFilteringResults()
-                && callId != null) {
-            // Try to find the connection by the connection manager's call ID.
-            Connection remoteConnection = mConnectionById
-                    .values()
-                    .stream()
-                    .filter(c -> Objects.equals(callId, c.getConnectionManagerCallId()))
-                    .findFirst()
-                    .orElse(null);
-            if (remoteConnection != null) {
-                return remoteConnection;
-            }
         }
         Log.w(this, "%s - Cannot find Connection %s", action, callId);
         return getNullConnection();
