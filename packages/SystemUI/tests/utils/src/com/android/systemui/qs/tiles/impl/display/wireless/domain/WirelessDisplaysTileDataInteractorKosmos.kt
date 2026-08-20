@@ -19,8 +19,7 @@ package com.android.systemui.qs.tiles.impl.display.wireless.domain
 import com.android.systemui.display.wireless.domain.wirelessDisplaysInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.qs.tiles.impl.display.wireless.domain.interactor.WirelessDisplaysTileDataInteractor
-import com.android.systemui.util.compose.state.snapshotFlowBuilder
 
 val Kosmos.wirelessDisplaysTileDataInteractor by Kosmos.Fixture {
-    WirelessDisplaysTileDataInteractor(wirelessDisplaysInteractor, snapshotFlowBuilder)
+    WirelessDisplaysTileDataInteractor(wirelessDisplaysInteractor)
 }
