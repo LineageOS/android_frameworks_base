@@ -35,7 +35,9 @@ import com.android.internal.util.LatencyTracker
 import com.android.testing.wm.util.StubTransaction
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
+import com.android.wm.shell.animation.FloatProperties
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_ENTER_DESKTOP_FROM_APP_HANDLE_MENU_BUTTON
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -179,6 +181,43 @@ class DesktopTransitionPlannerTest : ShellTestCase() {
         testMixpatcher.callTransitionReady(startTransition, info)
         testMixpatcher.flush()
         animatorTestRule.advanceTimeBy(TO_DESKTOP_ANIMATION_DURATION_MS)
+        testMixpatcher.flush()
+        verify(mockUpdater, atLeastOnce()).invoke(any(), any(), any())
+    }
+
+    @Test
+    fun animateEndDragToDesktop_animatesSurfaceControlPropertyValuesHolder() {
+        val task = createTask()
+
+        // simulate drag end
+        val startTransition =
+            testMixpatcher.startTransition(
+                null,
+                TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP,
+                WindowContainerTransaction(),
+                null, /* interest */
+            )
+
+        val info =
+            createEnterDesktopTransitionInfo(
+                type = TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP,
+                enterDesktopTask = task,
+                rootLeash = mock(),
+            )
+        desktopTasks.add(task.taskId)
+
+        val mockUpdater = mock<(SurfaceControl.Transaction, String, Any) -> Unit>()
+        whenever(onResizeAnimationListener.onAnimationCreate(eq(task.taskId), any(), any()))
+            .thenReturn(
+                SurfaceControlPropertyValuesHolder(
+                    propertyValuesHolder = PropertyValuesHolder.ofFloat("Float", 0f, 1f),
+                    propertyUpdater = mockUpdater,
+                )
+            )
+
+        testMixpatcher.callTransitionReady(startTransition, info)
+        testMixpatcher.flush()
+        PhysicsAnimatorTestUtils.blockUntilAnimationsEnd(FloatProperties.RECT_X)
         testMixpatcher.flush()
         verify(mockUpdater, atLeastOnce()).invoke(any(), any(), any())
     }

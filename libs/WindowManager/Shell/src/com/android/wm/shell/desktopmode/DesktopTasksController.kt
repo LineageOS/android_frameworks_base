@@ -165,6 +165,7 @@ import com.android.wm.shell.desktopmode.multidesks.isDeactivationAction
 import com.android.wm.shell.draganddrop.DragAndDropController
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
 import com.android.wm.shell.fullscreen.FullscreenHideAndRemoveTransitionHandler
+import com.android.wm.shell.mixed.DragAppHandleTransition
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pip2.phone.PipScheduler
 import com.android.wm.shell.pip2.phone.PipTransitionState
@@ -185,6 +186,7 @@ import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT
+import com.android.wm.shell.splitscreen.SplitScreen
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_DESKTOP_MODE
 import com.android.wm.shell.sysui.OverviewVisibilityChangeListener
@@ -216,6 +218,8 @@ import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
 import kotlin.coroutines.suspendCoroutine
 import kotlin.jvm.optionals.getOrNull
+import kotlin.text.repeat
+import kotlin.text.toFloat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -254,6 +258,7 @@ class DesktopTasksController(
     private val desktopModeDragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler,
     private val toggleResizeDesktopTaskTransitionHandler: ToggleResizeDesktopTaskTransitionHandler,
     private val dragToDesktopTransitionHandler: DragToDesktopTransitionHandler,
+    private val dragAppHandleTransition: DragAppHandleTransition,
     private val desktopTransitionPlanner: DesktopTransitionPlanner,
     private val desktopImmersiveController: Optional<DesktopImmersiveController>,
     private val desktopFullscreenRequestHandler: DesktopFullscreenRequestHandler,
@@ -360,6 +365,9 @@ class DesktopTasksController(
                 visualIndicator?.fadeOutIndicator { releaseVisualIndicator() }
             }
         }
+    private val dragAppHandleEndCallback: () -> Unit = {
+        visualIndicator?.fadeOutIndicator { releaseVisualIndicator() }
+    }
     private val launcherAppsCallback =
         object : LauncherApps.Callback() {
             override fun onPackageRemoved(packageName: String, user: UserHandle) {
@@ -394,7 +402,9 @@ class DesktopTasksController(
 
     /** Task id of the task currently being dragged from fullscreen/split. */
     val draggingTaskId
-        get() = dragToDesktopTransitionHandler.draggingTaskId
+        get() =
+            if (useMixpatcher()) dragAppHandleTransition.draggingTaskId
+            else dragToDesktopTransitionHandler.draggingTaskId
 
     private lateinit var splitScreenController: SplitScreenController
     lateinit var freeformTaskTransitionStarter: FreeformTaskTransitionStarter
@@ -440,7 +450,11 @@ class DesktopTasksController(
         // Update the current user id again because it might be updated between init and onInit().
         updateCurrentUser(ActivityManager.getCurrentUser())
         desktopFullscreenRequestHandler.desktopTasksController = this
-        dragToDesktopTransitionHandler.dragToDesktopStateListener = dragToDesktopStateListener
+        if (useMixpatcher()) {
+            dragAppHandleTransition.setDesktopController(this)
+        } else {
+            dragToDesktopTransitionHandler.dragToDesktopStateListener = dragToDesktopStateListener
+        }
         dragAndDropController.addListener(this)
         desksOrganizer.addOnDesktopTaskInfoChangedListener { taskInfo ->
             onTaskInfoChanged(taskInfo)
@@ -498,8 +512,12 @@ class DesktopTasksController(
         )
         enterDesktopTaskTransitionHandler.setOnTaskResizeAnimationListener(listener)
         exitDesktopTaskTransitionHandler.setOnTaskResizeAnimationListener(listener)
-        dragToDesktopTransitionHandler.onTaskResizeAnimationListener = listener
-        desktopTransitionPlanner.onTaskResizeAnimationListener = listener
+        if (useMixpatcher()) {
+            dragAppHandleTransition.onTaskResizeAnimationListener = listener
+            desktopTransitionPlanner.onTaskResizeAnimationListener = listener
+        } else {
+            dragToDesktopTransitionHandler.onTaskResizeAnimationListener = listener
+        }
         if (!Flags.disableDesktopWindowingFullImmersive()) {
             desktopImmersiveController.ifPresent { it.onTaskResizeAnimationListener = listener }
         }
@@ -519,7 +537,11 @@ class DesktopTasksController(
     /** Setter needed to avoid cyclic dependency. */
     fun setSplitScreenController(controller: SplitScreenController) {
         splitScreenController = controller
-        dragToDesktopTransitionHandler.setSplitScreenController(controller)
+        if (useMixpatcher()) {
+            dragAppHandleTransition.setSplitScreenController(controller)
+        } else {
+            dragToDesktopTransitionHandler.setSplitScreenController(controller)
+        }
     }
 
     /** Setter for PiP scheduler */
@@ -2343,21 +2365,32 @@ class DesktopTasksController(
         dragInterruptedCallback: Runnable,
     ) {
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "startDragToDesktop taskId=%d", taskInfo.taskId)
-        val jankConfigBuilder =
-            InteractionJankMonitor.Configuration.Builder.withSurface(
-                    CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD,
-                    context,
-                    taskSurface,
-                    handler,
-                )
-                .setTimeout(APP_HANDLE_DRAG_CUJ_TIMEOUT_MS)
-        interactionJankMonitor.begin(jankConfigBuilder)
-        dragToDesktopTransitionHandler.startDragToDesktopTransition(
-            taskInfo,
-            dragToDesktopValueAnimator,
-            visualIndicator,
-            dragInterruptedCallback,
-        )
+        if (useMixpatcher()) {
+            dragAppHandleTransition.startDragTransition(
+                taskInfo,
+                taskSurface,
+                dragToDesktopValueAnimator,
+                visualIndicator,
+                { dragInterruptedCallback.run() },
+                dragAppHandleEndCallback,
+            )
+        } else {
+            val jankConfigBuilder =
+                InteractionJankMonitor.Configuration.Builder.withSurface(
+                        CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD,
+                        context,
+                        taskSurface,
+                        handler,
+                    )
+                    .setTimeout(APP_HANDLE_DRAG_CUJ_TIMEOUT_MS)
+            interactionJankMonitor.begin(jankConfigBuilder)
+            dragToDesktopTransitionHandler.startDragToDesktopTransition(
+                taskInfo,
+                dragToDesktopValueAnimator,
+                visualIndicator,
+                dragInterruptedCallback,
+            )
+        }
     }
 
     /**
@@ -2365,6 +2398,9 @@ class DesktopTasksController(
      * [startDragToDesktop].
      */
     private fun finalizeDragToDesktop(taskInfo: RunningTaskInfo) {
+        if (useMixpatcher()) {
+            throw IllegalStateException("Mixpatcher should use DragAppHandleTransition")
+        }
         val deskId =
             getOrCreateDefaultDeskId(taskInfo.displayId, taskInfo.userId)
                 ?: return.also {
@@ -2433,6 +2469,9 @@ class DesktopTasksController(
      * into split.
      */
     fun onSplitSelectAnimationStarted(taskId: Int) {
+        if (useMixpatcher()) {
+            throw UnsupportedOperationException("Mixpatcher Desktop drag-to-split not supported.")
+        }
         dragToDesktopTransitionHandler.onSplitSelectAnimationStarted(taskId)
     }
 
@@ -2963,6 +3002,9 @@ class DesktopTasksController(
      */
     fun cancelDragToDesktop(task: RunningTaskInfo) {
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "cancelDragToDesktop taskId=%d", task.taskId)
+        if (useMixpatcher()) {
+            throw IllegalStateException("Use dragToWherever calls with mixpatcher")
+        }
         val cancelState =
             if (splitScreenController.isTaskInSplitScreen(task.taskId)) {
                 DragToDesktopTransitionHandler.CancelState.CANCEL_SPLIT_TO_FULLSCREEN
@@ -7527,13 +7569,19 @@ class DesktopTasksController(
         if (shouldRequestSplit) {
             if (isDragging) {
                 releaseVisualIndicator()
-                val cancelState =
-                    if (leftOrTop) {
-                        DragToDesktopTransitionHandler.CancelState.CANCEL_SPLIT_LEFT
-                    } else {
-                        DragToDesktopTransitionHandler.CancelState.CANCEL_SPLIT_RIGHT
-                    }
-                dragToDesktopTransitionHandler.cancelDragToDesktopTransition(cancelState)
+                if (useMixpatcher()) {
+                    val stage =
+                        if (leftOrTop) SplitScreen.STAGE_TYPE_MAIN else SplitScreen.STAGE_TYPE_SIDE
+                    dragAppHandleTransition.finishDragToSplit(stage)
+                } else {
+                    val cancelState =
+                        if (leftOrTop) {
+                            DragToDesktopTransitionHandler.CancelState.CANCEL_SPLIT_LEFT
+                        } else {
+                            DragToDesktopTransitionHandler.CancelState.CANCEL_SPLIT_RIGHT
+                        }
+                    dragToDesktopTransitionHandler.cancelDragToDesktopTransition(cancelState)
+                }
             } else {
                 val deskId = repository.getDeskIdForTask(taskInfo.taskId)
                 ProtoLog.v(
@@ -7564,10 +7612,14 @@ class DesktopTasksController(
         if (!shouldRequestFloat) return
         if (isDragging) {
             releaseVisualIndicator()
-            val cancelState =
-                if (left == true) DragToDesktopTransitionHandler.CancelState.CANCEL_BUBBLE_LEFT
-                else DragToDesktopTransitionHandler.CancelState.CANCEL_BUBBLE_RIGHT
-            dragToDesktopTransitionHandler.cancelDragToDesktopTransition(cancelState)
+            if (useMixpatcher()) {
+                dragAppHandleTransition.finishDragToBubble(left == true)
+            } else {
+                val cancelState =
+                    if (left == true) DragToDesktopTransitionHandler.CancelState.CANCEL_BUBBLE_LEFT
+                    else DragToDesktopTransitionHandler.CancelState.CANCEL_BUBBLE_RIGHT
+                dragToDesktopTransitionHandler.cancelDragToDesktopTransition(cancelState)
+            }
         } else {
             bubbleController.ifPresent {
                 BubbleLog.d("DesktopTaskController.requestFloat() via menu taskInfo=%s", taskInfo)
@@ -7989,8 +8041,12 @@ class DesktopTasksController(
      * @param taskInfo the task being dragged.
      */
     fun onDragPositioningCancelThroughStatusBar(taskInfo: RunningTaskInfo) {
-        interactionJankMonitor.cancel(CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD)
-        cancelDragToDesktop(taskInfo)
+        if (useMixpatcher()) {
+            dragAppHandleTransition.cancelDrag()
+        } else {
+            interactionJankMonitor.cancel(CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD)
+            cancelDragToDesktop(taskInfo)
+        }
     }
 
     /**
@@ -8008,43 +8064,49 @@ class DesktopTasksController(
         taskSurface: SurfaceControl,
     ): IndicatorType {
         // End the drag_hold CUJ interaction.
-        interactionJankMonitor.end(CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD)
+        if (!useMixpatcher()) {
+            interactionJankMonitor.end(CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_HOLD)
+        }
         val indicator = getVisualIndicator() ?: return IndicatorType.NO_INDICATOR
         val indicatorType = indicator.updateIndicatorType(inputCoordinates)
         when (indicatorType) {
             IndicatorType.TO_DESKTOP_INDICATOR -> {
-                latencyTracker.onActionStart(
-                    LatencyTracker.ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG
-                )
-                if (
-                    taskInfo.configuration.windowConfiguration.windowingMode ==
-                        WINDOWING_MODE_MULTI_WINDOW
-                ) {
-                    interactionJankMonitor.begin(
-                        taskSurface,
-                        context,
-                        handler,
-                        CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN,
-                    )
-                } else {
-                    // Start a new jank interaction for the drag release to desktop window
-                    // animation.
-                    val jankConfigBuilder =
-                        InteractionJankMonitor.Configuration.Builder.withSurface(
-                                CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE,
-                                context,
-                                taskSurface,
-                                handler,
-                            )
-                            .setTimeout(APP_HANDLE_DRAG_CUJ_TIMEOUT_MS)
-                            .setTag("to_desktop")
-                    interactionJankMonitor.begin(jankConfigBuilder)
-                }
                 desktopModeUiEventLogger.log(
                     taskInfo,
                     DesktopUiEventEnum.DESKTOP_WINDOW_APP_HANDLE_DRAG_TO_DESKTOP_MODE,
                 )
-                finalizeDragToDesktop(taskInfo)
+                if (useMixpatcher()) {
+                    dragAppHandleTransition.finishDragToDesktop(taskInfo)
+                } else {
+                    latencyTracker.onActionStart(
+                        LatencyTracker.ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG
+                    )
+                    if (
+                        taskInfo.configuration.windowConfiguration.windowingMode ==
+                            WINDOWING_MODE_MULTI_WINDOW
+                    ) {
+                        interactionJankMonitor.begin(
+                            taskSurface,
+                            context,
+                            handler,
+                            CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN,
+                        )
+                    } else {
+                        // Start a new jank interaction for the drag release to desktop window
+                        // animation.
+                        val jankConfigBuilder =
+                            InteractionJankMonitor.Configuration.Builder.withSurface(
+                                    CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE,
+                                    context,
+                                    taskSurface,
+                                    handler,
+                                )
+                                .setTimeout(APP_HANDLE_DRAG_CUJ_TIMEOUT_MS)
+                                .setTag("to_desktop")
+                        interactionJankMonitor.begin(jankConfigBuilder)
+                    }
+                    finalizeDragToDesktop(taskInfo)
+                }
             }
             IndicatorType.NO_INDICATOR,
             IndicatorType.TO_FULLSCREEN_INDICATOR -> {
@@ -8052,7 +8114,11 @@ class DesktopTasksController(
                     taskInfo,
                     DesktopUiEventEnum.DESKTOP_WINDOW_APP_HANDLE_DRAG_TO_FULL_SCREEN,
                 )
-                cancelDragToDesktop(taskInfo)
+                if (useMixpatcher()) {
+                    dragAppHandleTransition.finishDragToFullscreen()
+                } else {
+                    cancelDragToDesktop(taskInfo)
+                }
             }
             IndicatorType.TO_SPLIT_LEFT_INDICATOR -> {
                 desktopModeUiEventLogger.log(

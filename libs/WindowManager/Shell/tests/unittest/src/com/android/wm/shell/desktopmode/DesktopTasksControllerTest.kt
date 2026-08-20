@@ -176,6 +176,7 @@ import com.android.wm.shell.draganddrop.DragAndDropController
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
 import com.android.wm.shell.fullscreen.FullscreenDisconnectHandler
 import com.android.wm.shell.fullscreen.FullscreenHideAndRemoveTransitionHandler
+import com.android.wm.shell.mixed.DragAppHandleTransition
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pip2.phone.PipScheduler
 import com.android.wm.shell.pip2.phone.PipTransitionState
@@ -295,6 +296,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock
     lateinit var toggleResizeDesktopTaskTransitionHandler: ToggleResizeDesktopTaskTransitionHandler
     @Mock lateinit var dragToDesktopTransitionHandler: SpringDragToDesktopTransitionHandler
+    @Mock lateinit var mDragAppHandleTransition: DragAppHandleTransition
     @Mock lateinit var mDesktopTransitionPlanner: DesktopTransitionPlanner
     @Mock lateinit var mMockDesktopImmersiveController: DesktopImmersiveController
     @Mock lateinit var mDesktopFullscreenRequestHandler: DesktopFullscreenRequestHandler
@@ -651,6 +653,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             dragAndDropTransitionHandler,
             toggleResizeDesktopTaskTransitionHandler,
             dragToDesktopTransitionHandler,
+            mDragAppHandleTransition,
             mDesktopTransitionPlanner,
             Optional.of(mMockDesktopImmersiveController),
             mDesktopFullscreenRequestHandler,
