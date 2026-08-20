@@ -74,6 +74,8 @@ final class ComputerControlCrossDeviceHostController implements
         }
         proto.write(ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME,
                 message.getCallingPackage().getPackageName());
+        proto.write(ComputerControlCrossDevicePayloadProto.USER_ID,
+                message.getCallingPackage().getUser().getIdentifier());
 
         final DeviceId deviceId = message.getSourceDeviceId();
         Slog.v(TAG, "Sending notification payload to peripheral for CDM DeviceId " + deviceId);
