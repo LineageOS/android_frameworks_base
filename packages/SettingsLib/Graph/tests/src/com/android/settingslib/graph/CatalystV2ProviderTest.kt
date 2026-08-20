@@ -40,6 +40,7 @@ import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
 import com.android.settingslib.metadata.preferencesapi.Stability
 import com.android.settingslib.metadata.preferencesapi.category.Category
 import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
+import com.android.settingslib.metadata.preferencesapi.safe
 import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
 import com.android.settingslib.metadata.preferencesapi.preconditions.DisabledByDeviceConfiguration
 import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
@@ -2125,6 +2126,177 @@ class CatalystV2ProviderTest {
             return resultToReturn as ScreenTimeoutResult<T>
         }
     }
+    private fun setupParameterizedScreenForSetPreferences(
+        screenKey: String = "param_screen",
+        prefKey: String = "param_pref",
+        paramName: String = "test_param_key",
+        required: Boolean = true,
+        onSet: (String, String) -> Unit = { _, _ -> },
+        onGet: (String) -> String = { "val" }
+    ) {
+        val paramType = GeneratedParameterType(1) {
+            listOf(
+                GeneratedValue("parameter1".safe(), "desc1".safe()),
+                GeneratedValue("parameter2".safe(), "desc2".safe()),
+            )
+        }
+
+        class TestParamScreen : PreferencesApiScreen(
+            key = screenKey,
+            topLevelSettingsCategory = Category.SYSTEM,
+            purpose = 1,
+        ) {
+            init {
+                parameters {
+                    parameter(paramName, 1, required = required, type = paramType)
+                    prepareSpaRoute { "testRoute" }
+                }
+
+                preference(
+                    key = prefKey,
+                    purpose = 1,
+                    type = AnyString,
+                    introducedVersion = IntroducedVersion.API_BAKLAVA,
+                ) {
+                    sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                    get { execute { onGet(parameters[paramName] ?: "") } }
+                    set {
+                        execute { value ->
+                            onSet(parameters[paramName] ?: "", value)
+                        }
+                    }
+                }
+            }
+        }
+
+        val screenFactory: PreferenceScreenMetadataFactory =
+            object : PreferenceScreenMetadataParameterizedFactory {
+                override val parametersSchema: KeyParametersSchema
+                    get() = TestParamScreen().parametersSchema!!
+
+                override fun keyParameters(
+                    context: Context,
+                    apiContext: ApiContext
+                ): Flow<ValidatedKeyParameters> =
+                    flowOf(parametersSchema.prepare(paramName to "parameter2"))
+
+                override fun parameters(context: Context): Flow<Bundle> =
+                    flowOf(Bundle().apply { putString(paramName, "parameter2") })
+
+                override fun createWithKeyParameters(
+                    context: Context,
+                    keyParameters: ValidatedKeyParameters
+                ): PreferenceScreenMetadata {
+                    val screen = TestParamScreen()
+                    screen.initializeParameters(keyParameters)
+                    return screen
+                }
+
+                override fun create(context: Context, args: Bundle): PreferenceScreenMetadata =
+                    createWithKeyParameters(context, parametersSchema.prepare(args))
+
+                override fun create(context: Context): PreferenceScreenMetadata =
+                    createWithKeyParameters(context, parametersSchema.prepareEmpty())
+            }
+
+        PreferenceScreenRegistry.apiPreferenceScreenFactories = FixedArrayMap(1) { initializer ->
+            initializer.put(screenKey, screenFactory)
+        }
+        PreferenceScreenRegistry.registerPreferenceToScreenMapping(prefKey, screenKey)
+    }
+
+    @Test
+    fun setPreferences_parameterizedScreen_passesParametersAndSetsPreference() = runBlocking {
+        val paramPrefValue =
+            mutableMapOf("parameter1" to "default", "parameter2" to "default")
+        setupParameterizedScreenForSetPreferences(
+            onSet = { param, value -> paramPrefValue[param] = value },
+            onGet = { param -> paramPrefValue[param]!! }
+        )
+
+        val parametersMap = ParametersMap.ofStatic(mapOf("test_param_key" to "parameter2"))
+        val req = SetPreferenceRequest("param_pref", parametersMap, BasicValue.ofString("new_val"))
+        val request = SetPreferencesRequest(listOf(req), SetStrategy.CONTINUE_ON_FAILURE)
+
+        val response = service.setPreferences(request, 0, 0)
+
+        assertThat(response.results).hasSize(1)
+        assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_SUCCESS)
+
+        // check that only the requested parameter's associated value changed
+        assertThat(paramPrefValue["parameter1"]).isEqualTo("default")
+        assertThat(paramPrefValue["parameter2"]).isEqualTo("new_val")
+    }
+
+    @Test
+    fun setPreferences_parameterizedScreen_missingRequiredParameter_returnsPreconditionNotMet() =
+        runBlocking {
+            setupParameterizedScreenForSetPreferences()
+
+            // Request with invalid parameter key (missing test_param_key)
+            val invalidParamsReq = SetPreferenceRequest(
+                "param_pref",
+                ParametersMap.ofStatic(mapOf("wrong_param" to "val")),
+                BasicValue.ofString("new_val")
+            )
+            val invalidResponse = service.setPreferences(
+                SetPreferencesRequest(listOf(invalidParamsReq)),
+                0,
+                0
+            )
+
+            assertThat(invalidResponse.results).hasSize(1)
+            assertThat(invalidResponse.results[0].status).isEqualTo(
+                SetResult.STATUS_FAILURE_PRECONDITION_NOT_MET
+            )
+            assertThat(invalidResponse.results[0].failureReason).isEqualTo(
+                "Failed to prepare parameters for screen param_screen"
+            )
+
+            // Request with null parameters (missing test_param_key)
+            val nullParamsReq = SetPreferenceRequest(
+                "param_pref",
+                null,
+                BasicValue.ofString("new_val")
+            )
+            val nullResponse = service.setPreferences(
+                SetPreferencesRequest(listOf(nullParamsReq)),
+                0,
+                0
+            )
+
+            assertThat(nullResponse.results).hasSize(1)
+            assertThat(nullResponse.results[0].status).isEqualTo(
+                SetResult.STATUS_FAILURE_PRECONDITION_NOT_MET
+            )
+            assertThat(nullResponse.results[0].failureReason).isEqualTo(
+                "Failed to prepare parameters for screen param_screen"
+            )
+        }
+
+    @Test
+    fun setPreferences_nonParameterizedScreen_withParameters_returnsPreconditionNotMet() =
+        runBlocking {
+            setupFakeScreensForSetPreferences()
+            val reqWithParams = SetPreferenceRequest(
+                "pref_with_set_string",
+                ParametersMap.ofStatic(mapOf("unexpected_param" to "val")),
+                BasicValue.ofString("new_val")
+            )
+            val response = service.setPreferences(
+                SetPreferencesRequest(listOf(reqWithParams)),
+                0,
+                0
+            )
+
+            assertThat(response.results).hasSize(1)
+            assertThat(response.results[0].status).isEqualTo(
+                SetResult.STATUS_FAILURE_PRECONDITION_NOT_MET
+            )
+            assertThat(response.results[0].failureReason).contains(
+                "Parameters provided for non-parameterized screen"
+            )
+        }
 }
 
 private fun ParametersMap.toStringMap(): Map<String, String> {
