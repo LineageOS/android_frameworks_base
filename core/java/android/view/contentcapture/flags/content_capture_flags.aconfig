@@ -94,3 +94,13 @@ flag {
     bug: "508133031"
     is_exported: true
 }
+
+flag {
+    name: "remove_ccapi_version_debug_property"
+    namespace: "toolkit"
+    description: "Remove the debug system property override for Content Capture versioning so that version selection is purely managed through allowlisting."
+    bug: "548336004"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
