@@ -24,6 +24,7 @@ import static android.platform.test.ravenwood.RavenwoodVmState.DEFAULT_APPLICATI
 
 import static org.junit.Assert.assertThrows;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager_ravenwood;
 import android.app.AppCompatCallbacks;
@@ -245,7 +246,7 @@ public class RavenwoodDriver {
 
         // Parse ravenwood properties and initialize the "environment".
         RavenwoodEnvironment.init();
-        Log_ravenwood.setLogLevels(getLogTags());
+        Log_ravenwood.setLogLevels(getExtraLogTags() + " " + getLogTags());
         timings.mark("Env & Log Init");
 
         // Native process-wide initialization:
@@ -396,6 +397,18 @@ public class RavenwoodDriver {
             logTags = System.getenv(ANDROID_LOG_TAGS);
         }
         return logTags;
+    }
+
+    /**
+     * Get additional log tags that we always activate.
+     */
+    @NonNull
+    private static String getExtraLogTags() {
+        return String.join(" ", List.of(
+                // De-noise AnimationUtils warnings.
+                // TODO(b/549768260) AnimationUtils expects vsync.
+                "AnimationUtils:E"
+                ));
     }
 
     /**
