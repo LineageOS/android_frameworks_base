@@ -4441,7 +4441,7 @@ public class MockingOomAdjusterTests {
         updateOomAdj(client);
 
         assertTrue(host.getScheduleLikeTopApp());
-        assertEquals(SCHED_GROUP_TOP_APP, host.getCurrentSchedulingGroup());
+        assertEquals(SCHED_GROUP_TOP_APP, host.getSchedGroup());
     }
 
     @SuppressWarnings("GuardedBy")
@@ -4458,7 +4458,7 @@ public class MockingOomAdjusterTests {
         updateOomAdj(client);
 
         assertFalse(host.getScheduleLikeTopApp());
-        assertNotEquals(SCHED_GROUP_TOP_APP, host.getCurrentSchedulingGroup());
+        assertNotEquals(SCHED_GROUP_TOP_APP, host.getSchedGroup());
     }
 
     @SuppressWarnings("GuardedBy")
@@ -4478,7 +4478,7 @@ public class MockingOomAdjusterTests {
         updateOomAdj(client);
 
         assertTrue(host.getScheduleLikeTopApp());
-        assertEquals(SCHED_GROUP_TOP_APP, host.getCurrentSchedulingGroup());
+        assertEquals(SCHED_GROUP_TOP_APP, host.getSchedGroup());
     }
 
     @SuppressWarnings("GuardedBy")

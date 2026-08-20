@@ -1087,7 +1087,22 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public @SchedGroup int getCurrentSchedulingGroup() {
+    @SchedGroup int getCurrentSchedulingGroup() {
+        return mCurSchedGroup;
+    }
+
+    /**
+     * Returns the scheduling group for usage outside the psc package.
+     *
+     * <p>If {@link Flags#encapsulateCurSchedGroup()} is enabled, it returns the stable
+     * {@link #getSetSchedGroup()}; otherwise, it returns the transient
+     * {@link #getCurrentSchedulingGroup()}.
+     */
+    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
+    public @SchedGroup int getSchedGroup() {
+        if (Flags.encapsulateCurSchedGroup()) {
+            return mSetSchedGroup;
+        }
         return mCurSchedGroup;
     }
 
@@ -1096,6 +1111,8 @@ public abstract class ProcessRecordInternal {
         mSetSchedGroup = setSchedGroup;
     }
 
+    // TODO(b/549435765): Switch to the {@link #getSchedGroup()} method after the
+    //                    {@link Flags#encapsulateCurSchedGroup()} is enabled.
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
     public @SchedGroup int getSetSchedGroup() {
         return mSetSchedGroup;
