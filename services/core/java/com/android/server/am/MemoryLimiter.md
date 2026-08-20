@@ -104,13 +104,17 @@ be killed.
 
 ## Configuration
 
-MemoryLimiter is configured via an XML file located on the vendor partition.
+MemoryLimiter is configured via an XML file located on the system or vendor partition.
 
--   **File Path**: `/vendor/etc/memory-limiter-config.xml`
+-   **File Paths**:
+    -   `/vendor/etc/memory-limiter-config.xml` (optional vendor override)
+    -   `/system/etc/memory-limiter-config.xml` (default system configuration)
 
-The configuration file is optional but if it does not exist, MemoryLimiter is
-disabled. If the file does exist but is unreadable or invalid, MemoryLimiter
-throws a fatal exception.
+MemoryLimiter checks for a vendor configuration file first. If present, it uses
+that file; otherwise, it falls back to the default system configuration. The
+configuration file is optional, but if neither file exists, MemoryLimiter is
+disabled. If a file does exist but is unreadable or invalid, MemoryLimiter throws
+a fatal exception.
 
 The configuration file contains metadata (such as the minimum required RAM) that
 is used to determine which, if any, of its parts apply to the current system. If
@@ -127,20 +131,22 @@ The configuration file follows the schema defined in
   <version>1</version>
   <configList>
     <limitSet>
-      <!-- Limits for a phone with at least 14G of ram: 8G/4G/4G/4G -->
+      <!-- Limits for a phone in the [14G, 18G) RAM range: 10G/5G/5G/5G -->
       <minimumRequiredMemTotal>14336</minimumRequiredMemTotal>
+      <maximumAllowedMemTotal>18432</maximumAllowedMemTotal>
+      <memVisible>10240</memVisible>
+      <memNotVisible>5120</memNotVisible>
+      <swapVisible>5120</swapVisible>
+      <swapNotVisible>5120</swapNotVisible>
+    </limitSet>
+    <limitSet>
+      <!-- Limits for a phone in the [9G, 14G) RAM range: 8G/4G/4G/4G -->
+      <minimumRequiredMemTotal>9216</minimumRequiredMemTotal>
+      <maximumAllowedMemTotal>14336</maximumAllowedMemTotal>
       <memVisible>8192</memVisible>
       <memNotVisible>4096</memNotVisible>
       <swapVisible>4096</swapVisible>
       <swapNotVisible>4096</swapNotVisible>
-    </limitSet>
-    <limitSet>
-      <!-- Limits for a phone with at least 10G of ram: 6G/3G/3G/3G -->
-      <minimumRequiredMemTotal>10240</minimumRequiredMemTotal>
-      <memVisible>6144</memVisible>
-      <memNotVisible>3072</memNotVisible>
-      <swapVisible>3072</swapVisible>
-      <swapNotVisible>3072</swapNotVisible>
     </limitSet>
   </configList>
 </MemoryLimiterConfig>
@@ -154,8 +160,11 @@ The configuration file follows the schema defined in
 Each **LimitSet** element contains the following elements. All memory values are
 in units of MiB.
 
--   **minimumRequiredMemTotal**: The minimum required available memory for this
-    entry to be valid.
+-   **minimumRequiredMemTotal**: The minimum required available memory (inclusive
+    floor) for this entry to apply.
+-   **maximumAllowedMemTotal** (optional): The maximum memory ceiling (exclusive)
+    for this entry to apply. If memTotal exceeds this ceiling, the limit set does
+    not apply.
 -   **memVisible**: The memory allowed to visible processes.
 -   **memNotVisible**: The memory allowed to not-visible processes.
 -   **swapVisible**: The amount of swap allowed to visible processes.

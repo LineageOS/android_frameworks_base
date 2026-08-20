@@ -6,6 +6,7 @@
     <limitSet>
       <!-- Limits for a phone with at least 14G of ram: 8G/4G/4G/4G -->
       <minimumRequiredMemTotal>14336</minimumRequiredMemTotal>
+      <maximumAllowedMemTotal>18432</maximumAllowedMemTotal>
       <memVisible>8192</memVisible>
       <memNotVisible>4096</memNotVisible>
       <swapVisible>4096</swapVisible>
@@ -14,6 +15,7 @@
     <limitSet>
       <!-- Limits for a phone with at least 10G of ram: 6G/3G/3G/3G -->
       <minimumRequiredMemTotal>10240</minimumRequiredMemTotal>
+      <maximumAllowedMemTotal>14336</maximumAllowedMemTotal>
       <memVisible>6144</memVisible>
       <memNotVisible>3072</memNotVisible>
       <swapVisible>3072</swapVisible>

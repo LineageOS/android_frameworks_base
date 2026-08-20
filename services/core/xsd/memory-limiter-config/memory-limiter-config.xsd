@@ -28,6 +28,7 @@
     <xs:complexType name="LimitSet">
       <xs:sequence>
         <xs:element name="minimumRequiredMemTotal" type="MemoryInMB" />
+        <xs:element name="maximumAllowedMemTotal" type="MemoryInMB" minOccurs="0" />
         <xs:element name="memVisible" type="MemoryInMB" />
         <xs:element name="memNotVisible" type="MemoryInMB" />
         <xs:element name="swapVisible" type="MemoryInMB" />
