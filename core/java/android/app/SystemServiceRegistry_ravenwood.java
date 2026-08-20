@@ -22,16 +22,14 @@ import android.app.SystemServiceRegistry.CachedServiceFetcher;
 import android.app.SystemServiceRegistry.ServiceFetcher;
 import android.app.SystemServiceRegistry.StaticServiceFetcher;
 import android.content.ClipboardManager;
-import android.content.Context;
 import android.hardware.display.DisplayManager;
 import android.hardware.input.InputManager;
-import android.os.IBinder;
 import android.os.IUserManager;
 import android.os.PermissionEnforcer;
-import android.os.ServiceManager;
 import android.os.ServiceManager.ServiceNotFoundException;
 import android.os.UserManager;
 import android.platform.test.ravenwood.RavenwoodPermissionEnforcer;
+import android.platform.test.ravenwood.RavenwoodProxyHelper;
 import android.platform.test.ravenwood.RavenwoodUnsupportedApiException;
 import android.ravenwood.example.BlueManager;
 import android.ravenwood.example.RedManager;
@@ -115,6 +113,18 @@ public class SystemServiceRegistry_ravenwood {
                     @Override
                     public InputManager createService(ContextImpl ctx) {
                         return new InputManager(ctx.getOuterContext());
+                    }
+                });
+
+        // Initialized with a throwing IUserManager stub (which alwys throws) so
+        // context.getSystemService(UserManager.class) returns a valid instance on Ravenwood.
+        // (But all/most of its method are still unsupported)
+        registerService(UserManager.class,
+                new CachedServiceFetcher<>() {
+                    @Override
+                    public UserManager createService(ContextImpl ctx) {
+                        return new UserManager(ctx,
+                                RavenwoodProxyHelper.newProxy(IUserManager.class, (Object) null));
                     }
                 });
 
@@ -227,16 +237,6 @@ public class SystemServiceRegistry_ravenwood {
                     }
                 });
 
-        registerService(UserManager.class,
-                new CachedServiceFetcher<>() {
-                    @Override
-                    public UserManager createService(ContextImpl ctx)
-                            throws ServiceNotFoundException {
-                        IBinder b = ServiceManager.getServiceOrThrow(Context.USER_SERVICE);
-                        IUserManager service = IUserManager.Stub.asInterface(b);
-                        return new UserManager(ctx, service);
-                    }
-                });
 
         registerService(AutofillManager.class,
                 new CachedServiceFetcher<>() {
