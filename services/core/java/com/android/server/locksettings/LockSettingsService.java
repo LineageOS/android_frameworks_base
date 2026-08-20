@@ -2074,11 +2074,11 @@ public class LockSettingsService extends ILockSettings.Stub {
         return profiles;
     }
 
-    // This method should be called by LockPatternUtil only, all internal methods in this class
+    // This method should be called by LockPatternUtils only, all internal methods in this class
     // should call setLockCredentialInternal.
     @Override
-    public boolean setLockCredential(LockscreenCredential credential,
-            LockscreenCredential savedCredential, int userId) {
+    public boolean setLockCredential(
+            LockscreenCredential credential, LockscreenCredential oldCredential, int userId) {
 
         if (!mHasSecureLockScreen
                 && credential != null && credential.getType() != CREDENTIAL_TYPE_NONE) {
@@ -2087,7 +2087,7 @@ public class LockSettingsService extends ILockSettings.Stub {
         }
         if (!hasPermission(ACCESS_KEYGUARD_SECURE_STORAGE)
                 && !hasPermission(SET_AND_VERIFY_LOCKSCREEN_CREDENTIALS)) {
-            if (hasPermission(SET_INITIAL_LOCK) && savedCredential.isNone()) {
+            if (hasPermission(SET_INITIAL_LOCK) && oldCredential.isNone()) {
                 // SET_INITIAL_LOCK can only be used if credential is not set.
             } else {
                 throw new SecurityException(
@@ -2109,21 +2109,21 @@ public class LockSettingsService extends ILockSettings.Stub {
             // accept only the parent user credential on its public API interfaces, swap it
             // with the profile's random credential at that API boundary (i.e. here) and make
             // sure LSS internally does not special case profile with unififed challenge: b/80170828
-            if (!savedCredential.isNone() && isProfileWithTiedLock(userId)) {
+            if (!oldCredential.isNone() && isProfileWithTiedLock(userId)) {
                 // Verify the parent credential again, to make sure we have a fresh enough
                 // auth token such that getDecryptedPasswordForTiedProfile() inside
                 // setLockCredentialInternal() can function correctly.
                 doVerifyCredential(
-                        savedCredential,
+                        oldCredential,
                         mUserManager.getProfileParent(userId).id,
                         /* progressCallback= */ null,
                         /* flags= */ 0);
-                savedCredential.zeroize();
-                savedCredential = LockscreenCredential.createNone();
+                oldCredential.zeroize();
+                oldCredential = LockscreenCredential.createNone();
             }
             synchronized (mSeparateChallengeLock) {
-                if (!setLockCredentialInternal(credential, savedCredential,
-                        userId, /* isLockTiedToParent= */ false)) {
+                if (!setLockCredentialInternal(
+                        credential, oldCredential, userId, /* isLockTiedToParent= */ false)) {
                     return false;
                 }
                 setSeparateProfileChallengeEnabledLocked(userId, true, /* unused */ null);
@@ -2139,7 +2139,7 @@ public class LockSettingsService extends ILockSettings.Stub {
         } finally {
             Binder.restoreCallingIdentity(identity);
             LockscreenCredential.zeroizeIfFromParcel(credential);
-            LockscreenCredential.zeroizeIfFromParcel(savedCredential);
+            LockscreenCredential.zeroizeIfFromParcel(oldCredential);
         }
     }
 
@@ -2159,34 +2159,34 @@ public class LockSettingsService extends ILockSettings.Stub {
 
     /**
      * Set a new LSKF for the given user/profile. Only succeeds if the synthetic password for the
-     * user is protected by the given {@code savedCredential}.
+     * user is protected by the given {@code oldCredential}.
      *
      * <p>When setting a new credential where there was none, updates the strong auth state for
      * {@code userId} to <tt>STRONG_AUTH_NOT_REQUIRED</tt>.
      *
-     * @param savedCredential if the user is a profile with unified challenge and savedCredential is
+     * @param oldCredential if the user is a profile with unified challenge and oldCredential is
      *     empty, LSS will try to re-derive the profile password internally. TODO (b/80170828): Fix
      *     this so profile password is always passed in.
      * @param isLockTiedToParent is {@code true} if {@code userId} is a profile and its new
      *     credentials are being tied to its parent's credentials.
-     * @return {@code false} if verification of savedCredential failed
+     * @return {@code false} if verification of oldCredential failed
      */
     private boolean setLockCredentialInternal(
             LockscreenCredential credential,
-            LockscreenCredential savedCredential,
+            LockscreenCredential oldCredential,
             int userId,
             boolean isLockTiedToParent) {
         Objects.requireNonNull(credential);
-        Objects.requireNonNull(savedCredential);
+        Objects.requireNonNull(oldCredential);
         LockscreenCredential profilePassword = null;
         try {
             synchronized (mSpManager) {
-                if (savedCredential.isNone() && isProfileWithTiedLock(userId)) {
+                if (oldCredential.isNone() && isProfileWithTiedLock(userId)) {
                     // get credential from keystore when profile has unified password
                     try {
                         // TODO: remove as part of b/80170828
                         profilePassword = getDecryptedPasswordForUnifiedProfile(userId);
-                        savedCredential = profilePassword;
+                        oldCredential = profilePassword;
                     } catch (FileNotFoundException e) {
                         Slog.e(TAG, "Child profile key not found", e);
                     } catch (UnrecoverableKeyException
@@ -2207,7 +2207,7 @@ public class LockSettingsService extends ILockSettings.Stub {
                         mSpManager.unlockLskfBasedProtector(
                                 getGateKeeperService(),
                                 oldProtectorId,
-                                savedCredential,
+                                oldCredential,
                                 userId,
                                 null);
                 VerifyCredentialResponse response = authResult.response;
@@ -2224,7 +2224,7 @@ public class LockSettingsService extends ILockSettings.Stub {
 
                 onSyntheticPasswordUnlocked(userId, sp);
                 setLockCredentialWithSpLocked(credential, sp, userId);
-                if (savedCredential.isNone() && !credential.isNone()) {
+                if (oldCredential.isNone() && !credential.isNone()) {
                     // Clear the strong auth value, since the LSKF has just been entered and set,
                     // but only when the previous credential was None.
                     mStrongAuth.reportUnlock(userId);
@@ -3466,7 +3466,7 @@ public class LockSettingsService extends ILockSettings.Stub {
             LockscreenCredential credential, SyntheticPassword sp, int userId) {
         Slogf.i(TAG, "Changing lockscreen credential of user %d; newCredentialType=%s\n",
                 userId, LockPatternUtils.credentialTypeToString(credential.getType()));
-        final int savedCredentialType = getCredentialTypeInternal(userId);
+        final int currentCredentialType = getCredentialTypeInternal(userId);
         final long oldProtectorId = getCurrentLskfBasedProtectorId(userId);
         final long newProtectorId = mSpManager.createLskfBasedProtector(getGateKeeperService(),
                 credential, sp, userId);
@@ -3493,7 +3493,7 @@ public class LockSettingsService extends ILockSettings.Stub {
                 // still start in the RUNNING_UNLOCKED (instead of RUNNING_LOCKED) state, which
                 // could cause issues down the line. So, the call below is made to avoid such
                 // scenario...
-                if (savedCredentialType == CREDENTIAL_TYPE_NONE) {
+                if (currentCredentialType == CREDENTIAL_TYPE_NONE) {
                     lockUserIfItsNotRunning(userId);
                 }
             } else {
@@ -3521,7 +3521,7 @@ public class LockSettingsService extends ILockSettings.Stub {
 
         setUserPasswordMetrics(credential, userId);
         mUnifiedProfilePasswordCache.removePassword(userId);
-        if (savedCredentialType != CREDENTIAL_TYPE_NONE) {
+        if (currentCredentialType != CREDENTIAL_TYPE_NONE) {
             mSpManager.destroyAllWeakTokenBasedProtectors(userId);
         }
 
