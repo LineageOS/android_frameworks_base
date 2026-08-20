@@ -90,7 +90,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.zIndex
@@ -107,6 +106,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags
 import com.android.systemui.Flags.groupedPrivacyChip
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.clock.ClockModernizationShadeHeader
 import com.android.systemui.clock.ui.composable.Clock
@@ -242,6 +242,7 @@ fun ContentScope.CollapsedShadeHeader(
                 if (StatusBarAgentIcon.isEnabled && agentIconSceneViewModel != null) {
                     AgentIcon(
                         viewModel = viewModel,
+                        location = AgentIconLocation.SHADE,
                         agentIconSceneViewModel = agentIconSceneViewModel,
                         textColor = textColor,
                         modifier =
@@ -375,6 +376,7 @@ fun ContentScope.ExpandedShadeHeader(
                                 ) {
                                     AgentIcon(
                                         viewModel = viewModel,
+                                        location = AgentIconLocation.QUICK_SETTINGS,
                                         agentIconSceneViewModel = agentIconSceneViewModel,
                                         textColor = textColor,
                                         modifier =
@@ -484,6 +486,7 @@ fun ContentScope.ExpandedShadeHeader(
                         ) {
                             AgentIcon(
                                 viewModel = viewModel,
+                                location = AgentIconLocation.QUICK_SETTINGS,
                                 agentIconSceneViewModel = agentIconSceneViewModel,
                                 textColor = textColor,
                                 modifier =
@@ -887,12 +890,14 @@ private fun ContentScope.Clock(
 @Composable
 private fun AgentIcon(
     viewModel: ShadeHeaderViewModel,
+    location: AgentIconLocation,
     agentIconSceneViewModel: IconSceneViewModel,
     textColor: Color,
     modifier: Modifier = Modifier,
 ) {
     viewModel.agentIconComposer.StateIconOnlyContent(
         viewModel = agentIconSceneViewModel,
+        location = location,
         iconColor = textColor,
         modifier = modifier,
     )

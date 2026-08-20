@@ -19,10 +19,14 @@ package com.android.systemui.agenticon.ui.viewmodel
 import android.graphics.Rect
 import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
+import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.metrics.AgentIconEventLogger
 import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.core.Logger
 import javax.inject.Inject
 
 // TODO(b/514312074): this should be a @PerDisplaySingleton but is currently injected in
@@ -35,15 +39,30 @@ constructor(
     private val egressInteractor: AgentEgressInteractor,
     private val agentIconViewModelHelper: AgentIconViewModelHelper,
     private val eventLogger: AgentIconEventLogger,
+    @AgentIconLog logBuffer: LogBuffer,
 ) : IconSceneViewModel {
+    private val logger = Logger(logBuffer, "IconSceneViewModel")
     override val icon: UntrustedIconModel?
         get() = interactor.icon
 
     override val iconAnimatedAtLeastOnce: Boolean
         get() = interactor.iconAnimatedAtLeastOnce
 
-    override fun onIconAnimated(forIcon: UntrustedIconModel?) {
+    override fun onIconAnimated(forIcon: UntrustedIconModel?, location: AgentIconLocation) {
         interactor.onIconAnimated(forIcon)
+        // Only logging on STATUS_BAR as this viewmodel is a singleton, to avoid duplicate logs
+        if (location == AgentIconLocation.STATUS_BAR) {
+            if (forIcon == icon) {
+                logger.i({ "Icon animation finished: $str1" }) {
+                    str1 = forIcon?.contentDescription
+                }
+            } else {
+                logger.d({ "Ignored animation finished for stale icon : $str1 (current: $str2)" }) {
+                    str1 = forIcon?.contentDescription
+                    str2 = icon?.contentDescription
+                }
+            }
+        }
     }
 
     override val shouldLoopAnimation: Boolean

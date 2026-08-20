@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import android.graphics.Rect
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.ui.model.AgentIconLocation
 
 /** View model for the icon scene. */
 interface IconSceneViewModel {
@@ -43,7 +44,7 @@ interface IconSceneViewModel {
     val iconAnimatedAtLeastOnce: Boolean
 
     /** Called after the icon has finished animating. */
-    fun onIconAnimated(forIcon: UntrustedIconModel?)
+    fun onIconAnimated(forIcon: UntrustedIconModel?, location: AgentIconLocation)
 
     /** True if the current icon has a valid click action and false otherwise. */
     val hasClickAction: Boolean

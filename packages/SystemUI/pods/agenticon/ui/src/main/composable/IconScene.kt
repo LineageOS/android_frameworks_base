@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -64,6 +65,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
+import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.util.jank.traceJank
@@ -88,6 +90,7 @@ private const val TAG_ONE_SHOT = "ONE_SHOT"
 @Composable
 fun ContentScope.IconScene(
     viewModel: IconSceneViewModel,
+    location: AgentIconLocation,
     iconColor: Color,
     insetStart: Dp,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
@@ -97,6 +100,7 @@ fun ContentScope.IconScene(
 ) {
     AgentIconContent(
         viewModel = viewModel,
+        location = location,
         iconColor = iconColor,
         insetStart = insetStart,
         onAgentIconBoundsChangedForExternalApp = onAgentIconBoundsChangedForExternalApp,
@@ -116,6 +120,7 @@ fun ContentScope.IconScene(
 @Composable
 fun AgentIconContent(
     viewModel: IconSceneViewModel,
+    location: AgentIconLocation,
     iconColor: Color,
     insetStart: Dp,
     onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
@@ -157,6 +162,7 @@ fun AgentIconContent(
                         viewModel = viewModel,
                         imageLoader = imageLoader,
                         imageLoaderCoroutineContext = imageLoaderCoroutineContext,
+                        location = location,
                     ),
                 contentDescription = icon.contentDescription,
                 colorFilter = ColorFilter.tint(iconColor),
@@ -198,6 +204,7 @@ fun AgentIconContent(
 @Composable
 private fun rememberIconDrawablePainter(
     viewModel: IconSceneViewModel,
+    location: AgentIconLocation,
     imageLoader: ImageLoader? = null,
     imageLoaderCoroutineContext: CoroutineContext,
 ): Painter {
@@ -226,7 +233,7 @@ private fun rememberIconDrawablePainter(
             }
             value = loaded
             if (viewModel.shouldPlayAnimation && (loaded == null || loaded !is Animatable)) {
-                viewModel.onIconAnimated(iconModel)
+                viewModel.onIconAnimated(iconModel, location = location)
             }
         }
     val painter = rememberDrawablePainter(drawable)
@@ -249,6 +256,7 @@ private fun rememberIconDrawablePainter(
                         tag = tag,
                         view = view,
                         viewModel = viewModel,
+                        location = location,
                     )
             } else if (loadedDrawable is Animatable && viewModel.iconAnimatedAtLeastOnce) {
                 loadedDrawable.jumpToLastFrame()
@@ -256,8 +264,12 @@ private fun rememberIconDrawablePainter(
             onDispose { animatedIconJob?.cancel() }
         }
     } else {
-        val currentIcon = viewModel.icon
-        viewModel.onIconAnimated(currentIcon)
+        // This is called for icons that should not play an animation, which is when the default is
+        // set
+        LaunchedEffect(viewModel.icon) {
+            val currentIcon = viewModel.icon
+            viewModel.onIconAnimated(currentIcon, location)
+        }
     }
     return painter
 }
@@ -269,6 +281,7 @@ private fun startAnimatedIconJob(
     tag: String,
     view: View,
     viewModel: IconSceneViewModel,
+    location: AgentIconLocation,
 ): Job {
     // TODO: b/532500533 - If the icon is a finite animation but `shouldLoopAnimation`
     // is true, we should re-play the finite animation until 60 seconds is reached.
@@ -297,7 +310,7 @@ private fun startAnimatedIconJob(
                 delay(remainingDuration)
             }
         } finally {
-            viewModel.onIconAnimated(targetIcon)
+            viewModel.onIconAnimated(targetIcon, location)
             loadedDrawable.stop()
         }
     }
