@@ -11465,6 +11465,10 @@ public final class Settings {
         /**
          * If enabled, apps should try to skip any introductory hints on first launch. This might
          * apply to users that are already familiar with the environment or temporary users.
+         *
+         * <p>Note: This setting shares internal state with the policy
+         * {@link android.app.admin.policy.SystemPolicies#FIRST_USE_HINTS}. Using both
+         * simultaneously will cause undefined behavior.
          * <p>
          * Type : int (0 to show hints, 1 to skip showing hints)
          */

@@ -9939,6 +9939,9 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> EASTER_EGGS;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") public static final int EASTER_EGGS_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") public static final int EASTER_EGGS_DISALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_first_use_hints") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> FIRST_USE_HINTS;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_first_use_hints") public static final int FIRST_USE_HINTS_DISABLED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_first_use_hints") public static final int FIRST_USE_HINTS_ENABLED = 1; // 0x1
   }
 
 }
