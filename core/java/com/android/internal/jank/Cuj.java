@@ -778,9 +778,25 @@ public class Cuj {
      */
     public static final int CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE = 197;
 
+    /**
+     * Tracks the Google Intelligence / Gemini glow energy animation on Content Block search cards.
+     *
+     * <p>Tracking starts when the entry glow animation begins rendering on the Content Block card.
+     * Tracking finishes when the entry animation completes and transitions to steady-state loop.
+     */
+    public static final int CUJ_LAUNCHER_CONTENT_BLOCK_GLOW = 198;
+
+    /**
+     * Tracks the Google Intelligence / Gemini glow energy animation on standalone action chips.
+     *
+     * <p>Tracking starts when the entry glow animation begins rendering on an AI action chip.
+     * Tracking finishes when the entry animation completes and transitions to steady-state loop.
+     */
+    public static final int CUJ_LAUNCHER_ACTION_CHIP_GLOW = 199;
+
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
 
-    @VisibleForTesting static final int LAST_CUJ = CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE;
+    @VisibleForTesting static final int LAST_CUJ = CUJ_LAUNCHER_ACTION_CHIP_GLOW;
 
     /** @hide */
     @IntDef({
@@ -970,6 +986,8 @@ public class Cuj {
         CUJ_FACE_AUTH_LOW_LIGHT_ANIMATION,
         CUJ_LAUNCHER_ALL_APPS_EDU_OPEN,
         CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE,
+        CUJ_LAUNCHER_CONTENT_BLOCK_GLOW,
+        CUJ_LAUNCHER_ACTION_CHIP_GLOW,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -1201,6 +1219,12 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE] =
             FrameworkStatsLog
             .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_ALL_APPS_EDU_CLOSE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_CONTENT_BLOCK_GLOW] =
+            FrameworkStatsLog
+            .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_CONTENT_BLOCK_GLOW;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_ACTION_CHIP_GLOW] =
+            FrameworkStatsLog
+            .UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_ACTION_CHIP_GLOW;
     }
 
     private Cuj() {
@@ -1591,6 +1615,10 @@ public class Cuj {
                 return "LAUNCHER_ALL_APPS_EDU_OPEN";
             case CUJ_LAUNCHER_ALL_APPS_EDU_CLOSE:
                 return "LAUNCHER_ALL_APPS_EDU_CLOSE";
+            case CUJ_LAUNCHER_CONTENT_BLOCK_GLOW:
+                return "LAUNCHER_CONTENT_BLOCK_GLOW";
+            case CUJ_LAUNCHER_ACTION_CHIP_GLOW:
+                return "LAUNCHER_ACTION_CHIP_GLOW";
         }
         return "UNKNOWN";
     }
