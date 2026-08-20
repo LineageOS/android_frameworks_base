@@ -24,6 +24,9 @@ import com.android.internal.logging.uiEventLogger
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIcon
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
+import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
@@ -53,5 +56,30 @@ class AgentIconEventLoggerTest : SysuiTestCase() {
     fun logIconClick_onNullIcon_doesNotLogClick() = kosmos.runTest {
         underTest.logIconClick(null)
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(0)
+    }
+
+    @Test
+    fun logWhisperShown_taskEvent_logsTaskEventAppeared() = kosmos.runTest {
+        val testPkgName = "test"
+        val event = AgentTaskEventModel(mainContent = EventMainContentModel(text = "Event Text"))
+        underTest.logWhisperShown(testPkgName, event)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.eventId(0))
+            .isEqualTo(AgentIconUiEvent.AGENT_TASK_EVENT_APPEARED.id)
+        assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
+    }
+
+    @Test
+    fun logWhisperShown_contextualEvent_logsContextualEventAppeared() = kosmos.runTest {
+        val testPkgName = "test"
+        val event =
+            AgentContextualEventModel(
+                mainContent = EventMainContentModel(text = "Contextual Event Text")
+            )
+        underTest.logWhisperShown(testPkgName, event)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.eventId(0))
+            .isEqualTo(AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_APPEARED.id)
+        assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
     }
 }

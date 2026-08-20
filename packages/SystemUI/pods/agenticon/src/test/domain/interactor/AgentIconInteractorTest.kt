@@ -30,6 +30,8 @@ import com.android.systemui.agenticon.data.repository.setAgentIconClickable
 import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.metrics.agentIconEventLogger
+import com.android.systemui.agenticon.shared.metrics.withTracking
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
@@ -1198,6 +1200,48 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withStateAndEvent_twice_logsBothWhispers() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val state = AgentTaskStateModel(addIcon, fakeClickAction)
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Event Text"),
+                background = null,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val firstUpdate = AgentTaskUpdateModel(state = state, event = event)
+        testScope.launch { underTest.setAgentTask(firstUpdate) }
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
+
+        // WHEN a new task event comes in before the old whisper times out (and we are still
+        // on the ShortWhisper scene)
+        advanceTimeBy(2.seconds)
+
+        val newState = AgentTaskStateModel(editIcon, fakeClickAction)
+        val newEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Event Text #2"),
+                background = null,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+        val newUpdate = AgentTaskUpdateModel(state = newState, event = newEvent)
+        testScope.launch { underTest.setAgentTask(newUpdate) }
+
+        // THEN we immediately switch to the new whisper
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text #2")
+
+        // THEN we have logged both whispers
+        assertThat(agentIconEventLogger.withTracking.taskWhispersShown).isEqualTo(2)
+    }
+
+    @Test
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setDefaultAgentState_flagOff_logsWtf() = kosmos.runTest {
         assertLogsWtf { runBlocking { underTest.setDefaultAgentState(package1DefaultState) } }
@@ -1961,6 +2005,46 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(outcome.wasStateChanged).isTrue()
             assertThat(outcome.wasEventShown).isTrue()
         }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun contextualEvent_interruptedByTaskEvent_logsBothWhispers() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+        runCurrent()
+
+        val contextualEvent =
+            AgentContextualEventModel(
+                mainContent = EventMainContentModel(text = "Contextual event text"),
+                clickAction = EventClickAction.Callback({}),
+            )
+        testScope.launch { underTest.publishContextualEvent(contextualEvent) }
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual event text")
+
+        advanceTimeBy(3.seconds)
+
+        // WHEN a task event + state is sent while contextual event is active
+        val taskState = AgentTaskStateModel(deleteIcon, clickAction = fakeClickAction)
+        val taskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Interrupting task event"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+        testScope.launch {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = taskState, event = taskEvent))
+        }
+
+        // THEN task event is shown immediately
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text)
+            .isEqualTo("Interrupting task event")
+
+        // THEN we have logged both the contextual and task whispers
+        assertThat(agentIconEventLogger.withTracking.contextualWhispersShown).isEqualTo(1)
+        assertThat(agentIconEventLogger.withTracking.taskWhispersShown).isEqualTo(1)
+    }
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)

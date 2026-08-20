@@ -20,6 +20,9 @@ import com.android.internal.logging.uiEventLogger
 import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.agentIconEventLogger: AgentIconEventLogger by Kosmos.Fixture {
-    AgentIconEventLoggerImpl(uiEventLogger, agentIconLogger)
+var Kosmos.agentIconEventLogger: AgentIconEventLogger by Kosmos.Fixture {
+    AgentIconEventLoggerWithTracking(AgentIconEventLoggerImpl(uiEventLogger, agentIconLogger))
 }
+
+val AgentIconEventLogger.withTracking
+    get() = this as AgentIconEventLoggerWithTracking
