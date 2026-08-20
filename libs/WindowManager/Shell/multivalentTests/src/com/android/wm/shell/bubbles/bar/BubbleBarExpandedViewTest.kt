@@ -733,6 +733,17 @@ class BubbleBarExpandedViewTest {
         assertThat(bubbleExpandedView.handleView.contentDescription).isEqualTo(testAppName)
     }
 
+    @Test
+    fun setDragging_trueThenFalse_togglesClientDrawnRoundedCornersOpt() {
+        val spyView = spy(bubbleExpandedView)
+
+        spyView.setDragging(true)
+        verify(spyView).toggleClientDrawnRoundedCornersOpt(false)
+
+        spyView.setDragging(false)
+        verify(spyView).toggleClientDrawnRoundedCornersOpt(true)
+    }
+
     private fun createOverflowViewWithMockContent():
         Pair<BubbleBarExpandedView, BubbleOverflowContainerView> {
         val mockOverflowView = mock<BubbleOverflowContainerView>()
