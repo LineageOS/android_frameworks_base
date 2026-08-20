@@ -1,10 +1,10 @@
 drops {
   android_build_drop {
-    build_id: "15557714"
+    build_id: "16122796"
     target: "CtsShim"
-    source_file: "aosp_riscv64/CtsShimPriv.apk"
+    source_file: "aosp_x86_64/CtsShim.apk"
   }
-  dest_file: "packages/CtsShim/apk//riscv64/CtsShimPriv.apk"
+  dest_file: "packages/CtsShim/apk/x86/CtsShim.apk"
   version: ""
   version_group: ""
   git_project: "platform/frameworks/base"
