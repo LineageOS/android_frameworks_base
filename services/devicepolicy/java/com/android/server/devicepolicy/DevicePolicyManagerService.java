@@ -2041,17 +2041,19 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 }
             }
             if (Flags.policyStreamliningSecurityLoggingEnabled()) {
+                Boolean auditLoggingEnabled = mDevicePolicyEngine.getResolvedPolicy(
+                        PolicyDefinition.AUDIT_LOGGING, UserHandle.USER_ALL);
                 if (Flags.multiUserManagementReporting()) {
                     mSecurityLogMonitor.setLoggingParams(
                             getSecurityLoggingTargetUserId(userHandle),
                             /* deviceWide */ false,
                             /* batchLogEnabled= */ false,
-                            /* auditLogEnabled= */ false);
+                            /* auditLogEnabled= */ Boolean.TRUE.equals(auditLoggingEnabled));
                 } else {
                     mSecurityLogMonitor.setLoggingParams(
                             userHandle,
                             /* batchLogEnabled= */ false,
-                            /* auditLogEnabled= */ false);
+                            /* auditLogEnabled= */ Boolean.TRUE.equals(auditLoggingEnabled));
                 }
             }
 

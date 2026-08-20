@@ -5603,6 +5603,68 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         method.invoke(dpms);
     }
 
+    private boolean isAuditLoggingEnabledInMonitor() throws Exception {
+        SecurityLogMonitor monitor = getSecurityLogMonitor();
+        java.lang.reflect.Field field =
+                SecurityLogMonitor.class.getDeclaredField("mAuditLogEnabled");
+        field.setAccessible(true);
+        return (boolean) field.get(monitor);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED,
+        Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
+    })
+    public void testRemoveUser_auditLoggingEnabled_remainsEnabled_mumEnabled() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_AUDIT_LOGGING);
+        when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(true);
+
+        dpms.setAuditLogEnabled(admin1.getPackageName(), true);
+        assertTrue(dpms.isAuditLogEnabled(admin1.getPackageName()));
+        assertTrue(isSecurityLogMonitorRunning());
+        assertTrue(isAuditLoggingEnabledInMonitor());
+
+        // Remove a secondary user
+        getServices().removeUser(CALLER_USER_HANDLE);
+        sendBroadcastWithUser(dpms, Intent.ACTION_USER_REMOVED, CALLER_USER_HANDLE);
+
+        // SecurityLogMonitor and audit logging should still be enabled
+        assertTrue(isSecurityLogMonitorRunning());
+        assertTrue(isAuditLoggingEnabledInMonitor());
+        assertTrue(dpms.isAuditLogEnabled(admin1.getPackageName()));
+
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_AUDIT_LOGGING);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
+    @DisableFlags(Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING)
+    public void testRemoveUser_auditLoggingEnabled_remainsEnabled_mumDisabled() throws Exception {
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+        setupDeviceOwner();
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_AUDIT_LOGGING);
+        when(getServices().settings.securityLogIsLoggingEnabled()).thenReturn(true);
+
+        dpms.setAuditLogEnabled(admin1.getPackageName(), true);
+        assertTrue(dpms.isAuditLogEnabled(admin1.getPackageName()));
+        assertTrue(isSecurityLogMonitorRunning());
+        assertTrue(isAuditLoggingEnabledInMonitor());
+
+        // Remove a secondary user
+        getServices().removeUser(CALLER_USER_HANDLE);
+        sendBroadcastWithUser(dpms, Intent.ACTION_USER_REMOVED, CALLER_USER_HANDLE);
+
+        // SecurityLogMonitor and audit logging should still be enabled
+        assertTrue(isSecurityLogMonitorRunning());
+        assertTrue(isAuditLoggingEnabledInMonitor());
+        assertTrue(dpms.isAuditLogEnabled(admin1.getPackageName()));
+
+        mContext.callerPermissions.remove(permission.MANAGE_DEVICE_POLICY_AUDIT_LOGGING);
+    }
+
     @Test
     @EnableFlags(Flags.FLAG_POLICY_STREAMLINING_SECURITY_LOGGING_ENABLED)
     public void testSecurityLoggingMigration_legacyToStreamlined() throws Exception {
