@@ -27,8 +27,19 @@ import java.io.IOException;
 import java.util.Objects;
 
 /** Represents a clip description proto message. */
-public record EncodedClipDescription(@Nullable String label, long timestampMs, boolean isSensitive)
+public record EncodedClipDescription(
+        @Nullable String label,
+        long timestampMs,
+        boolean isSensitive,
+        @Nullable String deviceName)
         implements Proto {
+
+    public EncodedClipDescription(
+            @Nullable String label,
+            long timestampMs,
+            boolean isSensitive) {
+        this(label, timestampMs, isSensitive, null);
+    }
 
     @Override
     public void write(@NonNull ProtoOutputStream pos) throws IOException {
@@ -39,6 +50,9 @@ public record EncodedClipDescription(@Nullable String label, long timestampMs, b
         }
         pos.write(android.companion.EncodedClipDescription.TIMESTAMP_MS, timestampMs);
         pos.write(android.companion.EncodedClipDescription.IS_SENSITIVE, isSensitive);
+        if (deviceName != null) {
+            pos.write(android.companion.EncodedClipDescription.DEVICE_NAME, deviceName);
+        }
     }
 
     /** Builder for {@link EncodedClipDescription}. */
@@ -46,6 +60,7 @@ public record EncodedClipDescription(@Nullable String label, long timestampMs, b
         @Nullable private String mLabel;
         private long mTimestampMs;
         private boolean mIsSensitive;
+        @Nullable private String mDeviceName;
 
         /** Sets the label property. */
         @NonNull
@@ -68,6 +83,13 @@ public record EncodedClipDescription(@Nullable String label, long timestampMs, b
             return this;
         }
 
+        /** Sets the device name property. */
+        @NonNull
+        public Builder setDeviceName(@Nullable String deviceName) {
+            mDeviceName = deviceName;
+            return this;
+        }
+
         @Override
         protected void processField(@NonNull ProtoInputStream pis, int fieldNumber)
                 throws IOException {
@@ -83,13 +105,17 @@ public record EncodedClipDescription(@Nullable String label, long timestampMs, b
                     setIsSensitive(
                             pis.readBoolean(android.companion.EncodedClipDescription.IS_SENSITIVE));
                 }
+                case (int) android.companion.EncodedClipDescription.DEVICE_NAME -> {
+                    setDeviceName(
+                            pis.readString(android.companion.EncodedClipDescription.DEVICE_NAME));
+                }
             }
         }
 
         @Override
         @NonNull
         public EncodedClipDescription build() {
-            return new EncodedClipDescription(mLabel, mTimestampMs, mIsSensitive);
+            return new EncodedClipDescription(mLabel, mTimestampMs, mIsSensitive, mDeviceName);
         }
     }
 }
