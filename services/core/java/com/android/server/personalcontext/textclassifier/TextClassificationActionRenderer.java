@@ -27,6 +27,7 @@ import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.TextClassificationHint;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.InsightCollection;
 import android.service.personalcontext.insight.InsightTraverser;
 import android.service.personalcontext.insight.InsightVisitor;
 import android.service.personalcontext.insight.PublishedContextInsight;
@@ -43,7 +44,9 @@ import com.android.server.personalcontext.component.Renderer;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge.TextClassificationKey;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.UUID;
@@ -80,12 +83,29 @@ public class TextClassificationActionRenderer implements Renderer {
             return;
         }
 
-        if (!(params.getInsight() instanceof TextClassificationInsight tcInsight)) {
+        final RemoteAction remoteAction;
+        if (params.getInsight() instanceof TextClassificationInsight tcInsight) {
+            remoteAction = tcInsight.getActionDetails().getRemoteAction();
+        } else if (params.getInsight() instanceof ActionableInsight actionableInsight) {
+            remoteAction = actionableInsight.getActionDetails().getRemoteAction();
+        } else if (params.getInsight() instanceof InsightCollection collectionInsight) {
+            List<ContextInsight> childInsights = new ArrayList<>(collectionInsight.getChildren());
+            if (childInsights.size() != 1) {
+                Slog.w(TAG,
+                        "Incorrect number of insights for text classification: " + childInsights);
+                return;
+            } else if ((!(childInsights.get(0) instanceof ActionableInsight actionableInsight))) {
+                Slog.w(TAG,
+                        "Incorrect insight type for text classification: " + childInsights.get(0));
+                return;
+            } else {
+                remoteAction = actionableInsight.getActionDetails().getRemoteAction();
+            }
+        } else {
             Slog.w(TAG, "Incorrect insight type for text classification: " + params.getInsight());
             return;
         }
 
-        RemoteAction remoteAction = tcInsight.getActionDetails().getRemoteAction();
         if (remoteAction == null) {
             if (DEBUG) {
                 Slog.d(TAG, "RemoteAction is not present in insight");
