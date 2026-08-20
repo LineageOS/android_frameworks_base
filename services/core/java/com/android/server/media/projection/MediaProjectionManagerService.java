@@ -1706,7 +1706,7 @@ public final class MediaProjectionManagerService extends SystemService
                     if (mAppContentCallback != null && mAppContentCallback.asBinder() == binder) {
                         Slog.i(TAG, "AppContent callback died; cleaning up session");
                         if (mProjectionGrant != null) {
-                            stopProjectionLocked(mProjectionGrant, StopReason.STOP_TARGET_REMOVED);
+                            mProjectionGrant.stop(StopReason.STOP_TARGET_REMOVED);
                         }
                         mAppContentCallback = null;
                         mDeathEaters.remove(binder);
