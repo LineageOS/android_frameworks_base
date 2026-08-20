@@ -807,8 +807,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             }
 
             request.appToken().linkToDeath(this, 0);
-            mSessionTimeoutTimer = new PausableTimer(mScheduler, globalSessionTimeoutDurationMs,
-                    () -> close(CLOSE_REASON_SESSION_TIMED_OUT));
 
             mAccessibilityManager = context.getSystemService(AccessibilityManager.class);
             mA11yProxy = new ComputerControlAccessibilityProxy(mVirtualDisplayId,
@@ -827,6 +825,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mOwnerAppOpsManager.startWatchingMode(AppOpsManager.OP_COMPUTER_CONTROL,
                 request.ownerPackageName(), this);
         mActivityTaskManagerInternal.registerTaskStackListener(mTaskStackListener);
+
+        mSessionTimeoutTimer = new PausableTimer(mScheduler, globalSessionTimeoutDurationMs,
+                () -> close(CLOSE_REASON_SESSION_TIMED_OUT));
     }
 
     private boolean isUserDisplay() {
