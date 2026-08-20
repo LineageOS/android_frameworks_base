@@ -1917,6 +1917,45 @@ class KeyGestureControllerTests {
 
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
+    fun testHandleButtonIntercepted_performsVoiceAssistCustomizationAction() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        keyGestureController.registerPeripheralCustomization(
+            USER_ID,
+            DEVICE_ID,
+            ButtonCustomizationTrigger(MotionEvent.BUTTON_BACK),
+            SimpleCustomizationAction(SimpleCustomizationAction.TYPE_VOICE_ASSIST),
+        )
+
+        // Register dummy handler for VOICE_ASSISTANT_POEM gesture so it is supported
+        val handler = KeyGestureHandler { _, _ -> }
+        keyGestureController.registerKeyGestureHandler(
+            intArrayOf(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM),
+            handler,
+            TEST_PID,
+        )
+
+        val events = mutableListOf<KeyGestureEvent>()
+        val listener = KeyGestureEventListener { event -> events.add(KeyGestureEvent(event)) }
+        keyGestureController.registerKeyGestureEventListener(listener, 0)
+
+        keyGestureController.handleButtonIntercepted(
+            DEVICE_ID,
+            MotionEvent.BUTTON_BACK,
+            MotionEvent.ACTION_BUTTON_PRESS,
+            DEFAULT_DISPLAY,
+        )
+        testLooper.dispatchAll()
+
+        assertEquals("Listener should get callbacks on button intercepted", 1, events.size)
+        assertEquals(
+            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM,
+            events[0].keyGestureType,
+        )
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testHandleButtonIntercepted_noActionMapped() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)

@@ -82,6 +82,7 @@ import static android.view.WindowManagerPolicyConstants.EXTRA_FROM_BRIGHTNESS_KE
 import static android.view.WindowManagerPolicyConstants.PRESENCE_INTERNAL;
 import static android.view.contentprotection.flags.Flags.createAccessibilityOverlayAppOpEnabled;
 
+import static com.android.hardware.input.Flags.supportPoemInputCustomization;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_DISPLAY_SWITCH;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_UNKNOWN;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.KEYGUARD_DELEGATE;
@@ -3487,6 +3488,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         if (com.android.hardware.input.Flags.metaQuestionsShortcut()) {
             supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_HELP);
         }
+
+        if (supportPoemInputCustomization()) {
+            supportedGestures.add(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM);
+        }
         mInputManager.registerKeyGestureEventHandler(supportedGestures,
                 PhoneWindowManager.this::handleKeyGestureEvent);
     }
@@ -3534,6 +3539,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                             isPowerLongPress
                                     ? AssistUtils.INVOCATION_TYPE_POWER_BUTTON_LONG_PRESS
                                     : AssistUtils.INVOCATION_TYPE_UNKNOWN);
+                }
+                break;
+            // TODO(b/544612930): Unify this with KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT.
+            case KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM:
+                if (supportPoemInputCustomization() && complete && canLaunchApp) {
+                    launchAssistAction(null, deviceId, event.getDisplayId(),
+                            mInjector.getUptimeMillis(), AssistUtils.INVOCATION_TYPE_VOICE);
                 }
                 break;
             case KeyGestureEvent.KEY_GESTURE_TYPE_HOME:
