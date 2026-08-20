@@ -50,6 +50,7 @@ import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.freeform.FreeformTaskTransitionHandler
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.sysui.ShellInit
@@ -84,6 +85,7 @@ class DesktopMixedTransitionHandler(
     private val slideInFromDeskToFullscreenHandler: SlideInFromDeskToFullscreenHandler,
     private val desksOrganizer: DesksOrganizer,
     private val desktopToHomeAnimation: DesktopToHomeAnimation,
+    private val recentTasksController: RecentTasksController?,
     private val transactionSupplier: TransactionSupplier,
 ) : MixedTransitionHandler, FreeformTaskTransitionStarter {
 
@@ -810,6 +812,17 @@ class DesktopMixedTransitionHandler(
                 finishTransaction,
                 finishCallback,
             )
+        }
+
+        // This is a workaround to an issue where launching Overview fails after tasks are minimized
+        // when home behind desktop is enabled. See b/529376109 for more details.
+        // TODO(b/549859591): Remove this workaround.
+        if (Flags.notifyRecentsMinimize() && recentTasksController != null) {
+            for (taskId in animatingTasks) {
+                recentTasksController.notifyTaskMinimized(
+                    requireNotNull(findTaskChange(info, taskId)).taskInfo
+                )
+            }
         }
 
         // Animate minimizing desktop task transition with [DesktopMinimizationTransitionHandler].

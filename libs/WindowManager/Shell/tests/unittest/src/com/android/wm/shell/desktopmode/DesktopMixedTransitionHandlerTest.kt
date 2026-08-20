@@ -71,6 +71,7 @@ import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.freeform.FreeformTaskTransitionHandler
+import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.OneShotRemoteHandler
@@ -135,6 +136,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     @Mock lateinit var desksTransitionObserver: DesksTransitionObserver
     @Mock private lateinit var desktopRepository: DesktopRepository
     @Mock lateinit var desksOrganizer: DesksOrganizer
+    @Mock lateinit var recentTasksController: RecentTasksController
 
     private val startTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val finishTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
@@ -205,6 +207,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 slideInFromDeskToFullscreenHandler,
                 desksOrganizer,
                 desktopToHomeAnimation,
+                recentTasksController,
                 transactionSupplier,
             )
         whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any(), any()))
@@ -923,6 +926,58 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
 
         verify(desktopMinimizationTransitionHandler)
             .startAnimation(eq(transition), eq(transitionInfo), any(), any(), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
+    fun startMinimizedModeTransition_flagEnabled_notifiesRecentTasksController() {
+        val wct = WindowContainerTransaction()
+        val minimizingTask = createTask(WINDOWING_MODE_FREEFORM)
+        val minimizingTaskChange = createChange(minimizingTask)
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_MINIMIZE), eq(wct), anyOrNull()))
+            .thenReturn(transition)
+
+        mixedHandler.startMinimizedModeTransition(
+            wct = wct,
+            taskId = minimizingTask.taskId,
+            isLastTask = false,
+        )
+        mixedHandler.startAnimation(
+            transition = transition,
+            info = createTransitionInfo(TRANSIT_MINIMIZE, listOf(minimizingTaskChange)),
+            startTransaction = mock(),
+            finishTransaction = mock(),
+            finishCallback = {},
+        )
+
+        verify(recentTasksController).notifyTaskMinimized(minimizingTaskChange.taskInfo)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
+    fun startMinimizedModeTransition_flagDisabled_doesNotNotifyRecentTasksController() {
+        val wct = WindowContainerTransaction()
+        val minimizingTask = createTask(WINDOWING_MODE_FREEFORM)
+        val minimizingTaskChange = createChange(minimizingTask)
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_MINIMIZE), eq(wct), anyOrNull()))
+            .thenReturn(transition)
+
+        mixedHandler.startMinimizedModeTransition(
+            wct = wct,
+            taskId = minimizingTask.taskId,
+            isLastTask = false,
+        )
+        mixedHandler.startAnimation(
+            transition = transition,
+            info = createTransitionInfo(TRANSIT_MINIMIZE, listOf(minimizingTaskChange)),
+            startTransaction = mock(),
+            finishTransaction = mock(),
+            finishCallback = {},
+        )
+
+        verify(recentTasksController, never()).notifyTaskMinimized(any())
     }
 
     @Test

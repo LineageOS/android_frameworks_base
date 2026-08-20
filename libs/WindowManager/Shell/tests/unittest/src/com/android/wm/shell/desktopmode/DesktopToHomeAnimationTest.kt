@@ -20,6 +20,8 @@ import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.os.Binder
 import android.os.Handler
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
 import android.view.SurfaceControl
@@ -30,6 +32,7 @@ import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.TransitionInfo
 import androidx.test.filters.SmallTest
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.TestShellExecutor
@@ -37,7 +40,9 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
+import com.android.wm.shell.recents.RecentTasksController
 import com.google.common.truth.Truth.assertThat
+import java.util.Optional
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,6 +67,7 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
     private val transactionSupplier = mock<TransactionSupplier>()
     private val desktopModeAnimationConfig = mock<DesktopModeAnimationConfig>()
     private val desksOrganizer = mock<DesksOrganizer>()
+    private val recentTasksController = mock<RecentTasksController>()
     private val startTransaction =
         mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val finishTransaction =
@@ -87,6 +93,7 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
                 transactionSupplier = transactionSupplier,
                 desktopModeAnimationConfig = desktopModeAnimationConfig,
                 desksOrganizer = desksOrganizer,
+                recentTasksController = Optional.of(recentTasksController),
             )
     }
 
@@ -242,6 +249,56 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
         assertThat(result).isTrue()
         verify(startTransaction).show(leash)
         verify(startTransaction, never()).show(deskLeash)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
+    fun handleTransition_flagEnabled_notifiesRecentTasksController() {
+        val transition = Binder()
+        val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
+        val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
+        val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
+        info.addChange(freeformChange)
+        info.addChange(homeChange)
+
+        val result =
+            animation.handleTransition(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback = {},
+            ) {
+                true
+            }
+
+        assertThat(result).isTrue()
+        verify(recentTasksController).notifyTaskMinimized(freeformChange.taskInfo)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
+    fun handleTransition_flagDisabled_doesNotNotifyRecentTasksController() {
+        val transition = Binder()
+        val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
+        val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
+        val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
+        info.addChange(freeformChange)
+        info.addChange(homeChange)
+
+        val result =
+            animation.handleTransition(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback = {},
+            ) {
+                true
+            }
+
+        assertThat(result).isTrue()
+        verify(recentTasksController, never()).notifyTaskMinimized(any())
     }
 
     private companion object {

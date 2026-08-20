@@ -1965,6 +1965,7 @@ public abstract class WMShellModule {
             SlideInFromDeskToFullscreenHandler slideInFromDeskToFullscreenHandler,
             @DynamicOverride DesksOrganizer desksOrganizer,
             DesktopToHomeAnimation desktopToHomeAnimation,
+            Optional<RecentTasksController> recentTasksController,
             TransactionSupplier transactionSupplier
     ) {
         if (!desktopState.canEnterDesktopMode()
@@ -1994,6 +1995,7 @@ public abstract class WMShellModule {
                         slideInFromDeskToFullscreenHandler,
                         desksOrganizer,
                         desktopToHomeAnimation,
+                        recentTasksController.orElse(null),
                         transactionSupplier));
     }
 
