@@ -2468,6 +2468,9 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         public void onKeyguardVisibilityChanged(boolean visible, boolean occluded,
                 boolean animatingDismiss) {
             forAllWindowDecorations(decor -> {
+                if (visible) {
+                    decor.cancelDrag();
+                }
                 decor.onKeyguardStateChanged(visible, occluded);
             }, /* reverseOrder= */ true);
         }
