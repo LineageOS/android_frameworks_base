@@ -835,7 +835,7 @@ final class InstallRequest {
     }
 
     public void setPrepareResult(boolean replace, int scanFlags,
-            int parseFlags, PackageState existingPackageState,
+            int parseFlags, @Nullable PackageState existingPackageState,
             ParsedPackage packageToScan, ArchivedPackageParcel archivedPackage,
             boolean clearCodeCache, boolean system,
             PackageSetting originalPs, PackageSetting disabledPs) {

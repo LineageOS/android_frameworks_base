@@ -321,7 +321,7 @@ public final class HsumBootUserInitializer {
             }
 
             @Override
-            public void dump(PrintWriter pw, String[] args) {
+            public void dump(PrintWriter pw, @Nullable String[] args) {
                 HsumBootUserInitializer.dump(pw, context);
                 var self = ref.get();
                 if (self == null) {

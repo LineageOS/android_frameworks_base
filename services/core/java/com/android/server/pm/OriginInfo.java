@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Nullable;
 import java.io.File;
 
 final class OriginInfo {
@@ -52,7 +53,7 @@ final class OriginInfo {
         return new OriginInfo(file, true, false);
     }
 
-    private OriginInfo(File file, boolean staged, boolean existing) {
+    private OriginInfo(@Nullable File file, boolean staged, boolean existing) {
         mFile = file;
         mStaged = staged;
         mExisting = existing;
