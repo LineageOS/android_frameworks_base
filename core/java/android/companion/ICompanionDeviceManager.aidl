@@ -86,6 +86,7 @@ interface ICompanionDeviceManager {
     @EnforcePermission("REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE")
     void stopObservingDevicePresence(in ObservingDevicePresenceRequest request, in String packageName, int userId);
 
+    @EnforcePermission("MANAGE_COMPANION_DEVICES")
     boolean canPairWithoutPrompt(in String packageName, in String deviceMacAddress, int userId);
 
     @EnforcePermission("ASSOCIATE_COMPANION_DEVICES")

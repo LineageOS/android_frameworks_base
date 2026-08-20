@@ -941,7 +941,10 @@ public class CompanionDeviceManagerService extends SystemService {
         }
 
         @Override
+        @EnforcePermission(MANAGE_COMPANION_DEVICES)
         public boolean canPairWithoutPrompt(String packageName, String macAddress, int userId) {
+            canPairWithoutPrompt_enforcePermission();
+
             final AssociationInfo association =
                     mAssociationStore.getFirstAssociationByAddress(
                             userId, packageName, macAddress);
