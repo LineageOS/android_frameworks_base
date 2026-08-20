@@ -267,21 +267,6 @@ class KeyguardController {
                                 TRANSIT_FLAG_AOD_APPEARING, /* trigger= */ null, chain);
                     }
                 }
-                if (keyguardChanged && keyguardShowing && !aodShowing
-                        && !Display.isOffState(dc.getDisplayInfo().state)) {
-                    // Let transition wait for the keyguard window to finish drawing.
-                    final WindowState notificationShade =
-                            dc.getDisplayPolicy().getNotificationShade();
-                    if (notificationShade != null) {
-                        if (notificationShade.isDrawn()) {
-                            // Force redraw if NotificationShade was drawn.
-                            notificationShade.mWinAnimator.mDrawState =
-                                    WindowStateAnimator.DRAW_PENDING;
-                            notificationShade.forceReportingResized();
-                        }
-                        dc.mTransitionController.collect(notificationShade.mToken);
-                    }
-                }
                 dc.mWallpaperController.adjustWallpaperWindows();
                 dc.executeAppTransition();
             }
