@@ -152,6 +152,7 @@ object WindowDecorationTestHelper {
         pinnedLayerController: PinnedLayerController = mock(),
         recentsTransitionStateTracker: RecentsTransitionStateTracker = mock(),
         statusBarHoverPositionProvider: (Int) -> Optional<PointF> = { Optional.empty() },
+        shouldLatchTaskFocus: (RunningTaskInfo) -> Boolean = { false },
         rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer = mock(),
     ): TestWindowDecoration {
         val viewHostSupplier = TestWindowDecorViewHostSupplier(scope)
@@ -194,6 +195,7 @@ object WindowDecorationTestHelper {
                 focusTransitionObserver = mock<FocusTransitionObserver>(),
                 recentsTransitionStateTracker = recentsTransitionStateTracker,
                 statusBarHoverPositionProvider = statusBarHoverPositionProvider,
+                shouldLatchTaskFocus = shouldLatchTaskFocus,
                 desktopTasksController = mock(),
                 decorThemeUtilFactory = DecorThemeUtil.Factory(),
                 bubbleFeatureConfig = mock(),

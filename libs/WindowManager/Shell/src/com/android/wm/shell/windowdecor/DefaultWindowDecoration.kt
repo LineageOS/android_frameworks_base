@@ -155,6 +155,7 @@ constructor(
     private val focusTransitionObserver: FocusTransitionObserver,
     private val recentsTransitionStateTracker: RecentsTransitionStateTracker,
     private val statusBarHoverPositionProvider: (displayId: Int) -> Optional<PointF>,
+    private val shouldLatchTaskFocus: (taskInfo: RunningTaskInfo) -> Boolean,
     private val surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
         SurfaceControl.Builder()
     },
@@ -438,8 +439,8 @@ constructor(
                     taskInfo.capturedLinkTimestamp,
                 )
             }
-            // Focus can be granted during a recents transition, but not taken away.
-            if (!isRealRecentsTransitionRunning || hasGlobalFocus) {
+            // Focus can be granted when task focus is latched, but not taken away.
+            if (!shouldLatchTaskFocus(taskInfo) || hasGlobalFocus) {
                 latchedGlobalFocusDuringRecents = hasGlobalFocus
             }
             val relayoutParams =
