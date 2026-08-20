@@ -56,6 +56,7 @@
       <xs:enumeration value="DISALLOW_USB"/>
       <xs:enumeration value="ENABLE_MTE"/>
       <xs:enumeration value="DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICES"/>
+      <xs:enumeration value="DISALLOW_STATE_CHANGE_VIA_ADB"/>
     </xs:restriction>
   </xs:simpleType>
 

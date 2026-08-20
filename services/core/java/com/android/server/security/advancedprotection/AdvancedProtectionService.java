@@ -428,6 +428,14 @@ public class AdvancedProtectionService extends IAdvancedProtectionService.Stub {
     }
 
     public void setAdbProvisioned(int featureId, boolean isProvisioned) {
+        // Hard barrier against provisioning this specific feature via ADB to prevent lockout.
+        if (android.security.Flags.aapmEnterpriseIntegration()
+                && featureId
+                        == AdvancedProtectionManager.FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB) {
+            throw new SecurityException(
+                    "Feature DISALLOW_STATE_CHANGE_VIA_ADB cannot be controlled via ADB.");
+        }
+
         checkAdbStateChangeRestriction();
 
         mStore.saveFeatureAdbProvisioned(featureId, isProvisioned);

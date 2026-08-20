@@ -701,6 +701,40 @@ public class AdvancedProtectionServiceTest {
                 features, HOOK_ID, AdvancedProtectionFeature.PROVISIONING_MODE_PROVISIONED_BY_ADB);
     }
 
+    @EnableFlags({Flags.FLAG_AAPM_API_V2, Flags.FLAG_AAPM_ENTERPRISE_INTEGRATION})
+    @Test
+    public void testSetAdbProvisioned_disallowStateChangeViaAdb_throwsException() {
+        AdvancedProtectionService service = createService(null, null);
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        service.setAdbProvisioned(
+                                AdvancedProtectionManager.FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB,
+                                true));
+    }
+
+    @EnableFlags({Flags.FLAG_AAPM_API_V2, Flags.FLAG_AAPM_ENTERPRISE_INTEGRATION})
+    @Test
+    public void testSetAdbProvisioned_disallowStateChangeViaAdb_false_throwsException() {
+        AdvancedProtectionService service = createService(null, null);
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        service.setAdbProvisioned(
+                                AdvancedProtectionManager.FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB,
+                                false));
+    }
+
+    @EnableFlags(Flags.FLAG_AAPM_API_V2)
+    @DisableFlags(Flags.FLAG_AAPM_ENTERPRISE_INTEGRATION)
+    @Test
+    public void testSetAdbProvisioned_disallowStateChangeViaAdb_flagDisabled_doesNotThrow() {
+        AdvancedProtectionService service = createService(null, null);
+        // Should not throw
+        service.setAdbProvisioned(
+                AdvancedProtectionManager.FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB, true);
+    }
+
     @EnableFlags(Flags.FLAG_AAPM_API_V2)
     @Test
     public void testAdbProvisioning_deprovisioned() {
