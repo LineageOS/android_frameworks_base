@@ -254,7 +254,8 @@ class OverscrollToDismissTest {
         CompositionLocalProvider(LocalMotionValueDebugController provides debugger) {
             Box(
                 modifier =
-                    Modifier.size(150.dp, 100.dp)
+                    modifier
+                        .size(150.dp, 100.dp)
                         .background(Color.Blue)
                         .testTag("DismissContainer")
                         .overscrollToDismiss(
