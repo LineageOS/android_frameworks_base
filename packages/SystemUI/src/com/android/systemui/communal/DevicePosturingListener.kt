@@ -25,7 +25,6 @@ import com.android.internal.logging.UiEventLogger
 import com.android.systemui.CoreStartable
 import com.android.systemui.communal.posturing.data.model.DeviceAngle
 import com.android.systemui.communal.posturing.domain.interactor.PosturingInteractor
-import com.android.systemui.communal.posturing.domain.interactor.PosturingInteractor.Companion.SLIDING_WINDOW_DURATION
 import com.android.systemui.communal.posturing.domain.model.PosturingResult
 import com.android.systemui.communal.posturing.shared.model.PosturedState
 import com.android.systemui.communal.shared.log.CommunalUiEvent
@@ -46,6 +45,7 @@ import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -73,7 +73,7 @@ constructor(
 
     private val wakeLock by lazy {
         wakeLockBuilder
-            .setMaxTimeout(2 * SLIDING_WINDOW_DURATION.inWholeMilliseconds)
+            .setMaxTimeout(WAKELOCK_MAX_TIMEOUT.inWholeMilliseconds)
             .setTag(TAG)
             .setLevelsAndFlags(PowerManager.SCREEN_DIM_WAKE_LOCK)
             .build()
@@ -194,5 +194,6 @@ constructor(
     private companion object {
         const val COMMAND_ROOT = "device-postured"
         const val TAG = "DevicePosturingListener"
+        val WAKELOCK_MAX_TIMEOUT = 20.seconds
     }
 }

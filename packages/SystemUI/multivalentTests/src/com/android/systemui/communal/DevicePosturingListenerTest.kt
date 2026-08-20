@@ -17,7 +17,10 @@
 package com.android.systemui.communal
 
 import android.content.applicationContext
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.service.dream.dreamManager
+import android.service.dreams.Flags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.fake
@@ -100,174 +103,183 @@ class DevicePosturingListenerTest : SysuiTestCase() {
     }
 
     @Test
-    fun testDevicePostured_unknownAnglePassesNegativeOne() =
-        kosmos.runTest {
-            underTest.start()
+    fun testDevicePostured_unknownAnglePassesNegativeOne() = kosmos.runTest {
+        underTest.start()
 
-            // Emit a state with an unknown angle
-            val unbucketedState =
-                PositionState(
-                    stationary = ConfidenceLevel.Positive(1f),
-                    postured = ConfidenceLevel.Positive(1f),
-                    angle = DeviceAngle.UNKNOWN,
-                )
-
-            posturingRepository.fake.emitPositionState(unbucketedState)
-            advanceTimeBySlidingWindowAndRun()
-
-            // Verify the IPC call receives the -1 fallback
-            verify(dreamManager).setDevicePostured(true, -1)
-        }
-
-    @Test
-    fun testDevicePostured_logsEventAndSetsDreamManager() =
-        kosmos.runTest {
-            underTest.start()
-
-            posturingRepository.fake.emitPositionState(POSTURED)
-            advanceTimeBySlidingWindowAndRun()
-
-            verify(dreamManager).setDevicePostured(true, POSTURED_ANGLE)
-            assertThat(uiEventLogger.fake.numLogs()).isEqualTo(1)
-            assertThat(uiEventLogger.fake.eventId(0))
-                .isEqualTo(CommunalUiEvent.COMMUNAL_DEVICE_POSTURED.id)
-        }
-
-    @Test
-    fun testDeviceNotPostured_setsDreamManagerAndLogs() =
-        kosmos.runTest {
-            underTest.start()
-
-            assertThat(uiEventLogger.fake.numLogs()).isEqualTo(0)
-
-            // Start as postured.
-            posturingRepository.fake.emitPositionState(POSTURED)
-            advanceTimeBySlidingWindowAndRun()
-            verify(dreamManager).setDevicePostured(true, POSTURED_ANGLE)
-            assertThat(uiEventLogger.fake.numLogs()).isEqualTo(1)
-            assertThat(uiEventLogger.fake.eventId(0))
-                .isEqualTo(CommunalUiEvent.COMMUNAL_DEVICE_POSTURED.id)
-            clearInvocations(dreamManager)
-
-            // Become not postured.
-            posturingRepository.fake.emitPositionState(NOT_POSTURED)
-            advanceTimeByBatchingDuration()
-            verify(dreamManager).setDevicePostured(false, NOT_POSTURED_ANGLE)
-            // Log for unpostured.
-            assertThat(uiEventLogger.fake.numLogs()).isEqualTo(2)
-            assertThat(uiEventLogger.fake.eventId(1))
-                .isEqualTo(CommunalUiEvent.COMMUNAL_DEVICE_UNPOSTURED.id)
-        }
-
-    @Test
-    fun testPreconditionsNotMet_doesNotListenToPosturing() =
-        kosmos.runTest {
-            batteryController.fake._isPluggedIn = false
-            underTest.start()
-
-            posturingRepository.fake.emitPositionState(POSTURED)
-            advanceTimeBySlidingWindowAndRun()
-
-            verify(dreamManager, never()).setDevicePostured(true, POSTURED_ANGLE)
-            assertThat(uiEventLogger.fake.numLogs()).isEqualTo(0)
-        }
-
-    @Test
-    fun mayBePosturedSoon_acquiresWakelock() =
-        kosmos.runTest {
-            powerInteractor.setAwakeForTest()
-            underTest.start()
-
-            posturingRepository.fake.emitPositionState(NOT_POSTURED)
-            advanceTimeByBatchingDuration()
-
-            // May be postured soon.
-            posturingRepository.fake.emitPositionState(POSTURED)
-            advanceTimeByBatchingDuration()
-
-            // Verify wakelock acquired.
-            assertThat((wakeLock as WakeLockFake).isHeld).isTrue()
-        }
-
-    @Test
-    fun noLongerMayBePosturedSoon_releasesWakelockAfterDebounce() =
-        kosmos.runTest {
-            powerInteractor.setAwakeForTest()
-            underTest.start()
-
-            posturingRepository.fake.emitPositionState(NOT_POSTURED)
-            advanceTimeByBatchingDuration()
-
-            // May be postured soon.
-            posturingRepository.fake.emitPositionState(POSTURED)
-            advanceTimeByBatchingDuration()
-
-            // May be postured soon, so wakelock is acquired.
-            assertThat((wakeLock as WakeLockFake).isHeld).isTrue()
-
-            // No longer may be postured soon.
-            posturingRepository.fake.emitPositionState(NOT_POSTURED)
-            advanceTimeByBatchingDuration()
-            advanceTimeBy(501.milliseconds) // Debounce is 500ms
-
-            // Verify wakelock released.
-            assertThat((wakeLock as WakeLockFake).isHeld).isFalse()
-        }
-
-    @Test
-    fun testShellCommand_setPosturedState_postured() =
-        kosmos.runTest {
-            underTest.start()
-
-            commandRegistry.onShellCommand(
-                PrintWriter(StringWriter()),
-                arrayOf("device-postured", "true"),
+        // Emit a state with an unknown angle
+        val unbucketedState =
+            PositionState(
+                stationary = ConfidenceLevel.Positive(1f),
+                postured = ConfidenceLevel.Positive(1f),
+                angle = DeviceAngle.UNKNOWN,
             )
 
-            val postured by collectLastValue(posturingInteractor.postured)
-            assertThat(postured?.isPostured).isTrue()
-        }
+        posturingRepository.fake.emitPositionState(unbucketedState)
+        advanceTimeBySlidingWindowAndRun()
+
+        // Verify the IPC call receives the -1 fallback
+        verify(dreamManager).setDevicePostured(true, -1)
+    }
 
     @Test
-    fun testShellCommand_setPosturedState_notPostured() =
-        kosmos.runTest {
-            underTest.start()
+    fun testDevicePostured_logsEventAndSetsDreamManager() = kosmos.runTest {
+        underTest.start()
 
-            // First set to postured, to ensure the change is detected.
-            commandRegistry.onShellCommand(
-                PrintWriter(StringWriter()),
-                arrayOf("device-postured", "true"),
-            )
+        posturingRepository.fake.emitPositionState(POSTURED)
+        advanceTimeBySlidingWindowAndRun()
 
-            commandRegistry.onShellCommand(
-                PrintWriter(StringWriter()),
-                arrayOf("device-postured", "false"),
-            )
-
-            val postured by collectLastValue(posturingInteractor.postured)
-            assertThat(postured?.isPostured).isFalse()
-        }
+        verify(dreamManager).setDevicePostured(true, POSTURED_ANGLE)
+        assertThat(uiEventLogger.fake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLogger.fake.eventId(0))
+            .isEqualTo(CommunalUiEvent.COMMUNAL_DEVICE_POSTURED.id)
+    }
 
     @Test
-    fun testShellCommand_setPosturedState_unknown() =
-        kosmos.runTest {
-            underTest.start()
+    fun testDeviceNotPostured_setsDreamManagerAndLogs() = kosmos.runTest {
+        underTest.start()
 
-            // First set to postured, to ensure the change is detected.
-            commandRegistry.onShellCommand(
-                PrintWriter(StringWriter()),
-                arrayOf("device-postured", "true"),
-            )
+        assertThat(uiEventLogger.fake.numLogs()).isEqualTo(0)
 
-            commandRegistry.onShellCommand(
-                PrintWriter(StringWriter()),
-                arrayOf("device-postured", "clear"),
-            )
+        // Start as postured.
+        posturingRepository.fake.emitPositionState(POSTURED)
+        advanceTimeBySlidingWindowAndRun()
+        verify(dreamManager).setDevicePostured(true, POSTURED_ANGLE)
+        assertThat(uiEventLogger.fake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLogger.fake.eventId(0))
+            .isEqualTo(CommunalUiEvent.COMMUNAL_DEVICE_POSTURED.id)
+        clearInvocations(dreamManager)
 
-            // When postured state is cleared, postured should be false
-            val postured by collectLastValue(posturingInteractor.postured)
-            assertThat(postured?.isPostured).isFalse()
-        }
+        // Become not postured.
+        posturingRepository.fake.emitPositionState(NOT_POSTURED)
+        advanceTimeByBatchingDuration()
+        verify(dreamManager).setDevicePostured(false, NOT_POSTURED_ANGLE)
+        // Log for unpostured.
+        assertThat(uiEventLogger.fake.numLogs()).isEqualTo(2)
+        assertThat(uiEventLogger.fake.eventId(1))
+            .isEqualTo(CommunalUiEvent.COMMUNAL_DEVICE_UNPOSTURED.id)
+    }
+
+    @Test
+    fun testPreconditionsNotMet_doesNotListenToPosturing() = kosmos.runTest {
+        batteryController.fake._isPluggedIn = false
+        underTest.start()
+
+        posturingRepository.fake.emitPositionState(POSTURED)
+        advanceTimeBySlidingWindowAndRun()
+
+        verify(dreamManager, never()).setDevicePostured(true, POSTURED_ANGLE)
+        assertThat(uiEventLogger.fake.numLogs()).isEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMMUNAL_POSTURING_INTERACTOR_REMOVE_SLIDING_WINDOW)
+    fun mayBePosturedSoon_acquiresWakelock_flagEnabled() = kosmos.runTest {
+        powerInteractor.setAwakeForTest()
+        underTest.start()
+
+        posturingRepository.fake.emitPositionState(NOT_POSTURED)
+        advanceTimeByBatchingDuration()
+
+        posturingRepository.fake.emitPositionState(POSTURED)
+        advanceTimeByBatchingDuration()
+
+        // When non-sliding window flag is enabled, wakelock is acquired when mayBePostured is true.
+        assertThat((wakeLock as WakeLockFake).isHeld).isTrue()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_COMMUNAL_POSTURING_INTERACTOR_REMOVE_SLIDING_WINDOW)
+    fun mayBePosturedSoon_acquiresWakelock_flagDisabled() = kosmos.runTest {
+        powerInteractor.setAwakeForTest()
+        underTest.start()
+
+        posturingRepository.fake.emitPositionState(NOT_POSTURED)
+        advanceTimeByBatchingDuration()
+
+        // May be postured soon.
+        posturingRepository.fake.emitPositionState(POSTURED)
+        advanceTimeByBatchingDuration()
+
+        // Verify wakelock acquired.
+        assertThat((wakeLock as WakeLockFake).isHeld).isTrue()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_COMMUNAL_POSTURING_INTERACTOR_REMOVE_SLIDING_WINDOW)
+    fun noLongerMayBePosturedSoon_releasesWakelockAfterDebounce_flagDisabled() = kosmos.runTest {
+        powerInteractor.setAwakeForTest()
+        underTest.start()
+
+        posturingRepository.fake.emitPositionState(NOT_POSTURED)
+        advanceTimeByBatchingDuration()
+
+        // May be postured soon.
+        posturingRepository.fake.emitPositionState(POSTURED)
+        advanceTimeByBatchingDuration()
+
+        // May be postured soon, so wakelock is acquired.
+        assertThat((wakeLock as WakeLockFake).isHeld).isTrue()
+
+        // No longer may be postured soon.
+        posturingRepository.fake.emitPositionState(NOT_POSTURED)
+        advanceTimeByBatchingDuration()
+        advanceTimeBy(501.milliseconds) // Debounce is 500ms
+
+        // Verify wakelock released.
+        assertThat((wakeLock as WakeLockFake).isHeld).isFalse()
+    }
+
+    @Test
+    fun testShellCommand_setPosturedState_postured() = kosmos.runTest {
+        underTest.start()
+
+        commandRegistry.onShellCommand(
+            PrintWriter(StringWriter()),
+            arrayOf("device-postured", "true"),
+        )
+
+        val postured by collectLastValue(posturingInteractor.postured)
+        assertThat(postured?.isPostured).isTrue()
+    }
+
+    @Test
+    fun testShellCommand_setPosturedState_notPostured() = kosmos.runTest {
+        underTest.start()
+
+        // First set to postured, to ensure the change is detected.
+        commandRegistry.onShellCommand(
+            PrintWriter(StringWriter()),
+            arrayOf("device-postured", "true"),
+        )
+
+        commandRegistry.onShellCommand(
+            PrintWriter(StringWriter()),
+            arrayOf("device-postured", "false"),
+        )
+
+        val postured by collectLastValue(posturingInteractor.postured)
+        assertThat(postured?.isPostured).isFalse()
+    }
+
+    @Test
+    fun testShellCommand_setPosturedState_unknown() = kosmos.runTest {
+        underTest.start()
+
+        // First set to postured, to ensure the change is detected.
+        commandRegistry.onShellCommand(
+            PrintWriter(StringWriter()),
+            arrayOf("device-postured", "true"),
+        )
+
+        commandRegistry.onShellCommand(
+            PrintWriter(StringWriter()),
+            arrayOf("device-postured", "clear"),
+        )
+
+        // When postured state is cleared, postured should be false
+        val postured by collectLastValue(posturingInteractor.postured)
+        assertThat(postured?.isPostured).isFalse()
+    }
 
     private companion object {
         const val POSTURED_ANGLE = 45
@@ -278,6 +290,8 @@ class DevicePosturingListenerTest : SysuiTestCase() {
                 stationary = ConfidenceLevel.Positive(1f),
                 postured = ConfidenceLevel.Positive(1f),
                 angle = DeviceAngle(POSTURED_ANGLE),
+                isPostured = true,
+                mayBePostured = true,
             )
         val NOT_POSTURED =
             PositionState(

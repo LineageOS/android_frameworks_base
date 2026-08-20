@@ -18,6 +18,8 @@ package com.android.systemui.communal.posturing.data.repository
 
 import android.hardware.Sensor
 import android.hardware.SensorEvent
+import android.platform.test.annotations.EnableFlags
+import android.service.dreams.Flags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -33,6 +35,8 @@ import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
 import java.io.PrintWriter
 import java.io.StringWriter
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.`when` as whenever
@@ -59,18 +63,27 @@ class PostureDetectionAlgorithmTest : SysuiTestCase() {
 
     private val Kosmos.logOutputWriter: StringWriter by Kosmos.Fixture { StringWriter() }
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            PostureDetectionAlgorithm(flatAngleThreshold, uprightAngleThreshold, logBuffer)
-        }
+    private val Kosmos.postureConfig by Kosmos.Fixture {
+        val useSlidingWindowRemoval = Flags.communalPosturingInteractorRemoveSlidingWindow()
+        PostureConfig(
+            useSlidingWindowRemoval = useSlidingWindowRemoval,
+            sampleWindowDuration = if (useSlidingWindowRemoval) 5.seconds else 500.milliseconds,
+            samplingPeriod = if (useSlidingWindowRemoval) 100.milliseconds else 20.milliseconds,
+            flatAngleThreshold = flatAngleThreshold,
+            uprightAngleThreshold = uprightAngleThreshold,
+        )
+    }
+
+    private val Kosmos.underTest by Kosmos.Fixture {
+        PostureDetectionAlgorithm(postureConfig, logBuffer)
+    }
 
     @Test
-    fun onSensorChanged_wrongSensorType_returnsNull() =
-        kosmos.runTest {
-            whenever(sensor.type).thenReturn(Sensor.TYPE_GYROSCOPE)
-            val event = createSensorEvent(floatArrayOf(0f, 0f, 9.8f))
-            assertThat(underTest.onSensorChanged(event)).isNull()
-        }
+    fun onSensorChanged_wrongSensorType_returnsNull() = kosmos.runTest {
+        whenever(sensor.type).thenReturn(Sensor.TYPE_GYROSCOPE)
+        val event = createSensorEvent(floatArrayOf(0f, 0f, 9.8f))
+        assertThat(underTest.onSensorChanged(event)).isNull()
+    }
 
     @Test
     fun onSensorChanged_notEnoughSamples_returnsNull() =
@@ -349,6 +362,72 @@ class PostureDetectionAlgorithmTest : SysuiTestCase() {
             assertThat(result.postured.confidence).isEqualTo(1.0f)
             assertThat(log).contains("orientation=NONE")
         }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMMUNAL_POSTURING_INTERACTOR_REMOVE_SLIDING_WINDOW)
+    fun onSensorChanged_flagEnabled_uprightForShortWindow_mayBePosturedTrue() = kosmos.runTest {
+        val result =
+            simulateSensorStream(
+                sampleCount = MIN_SAMPLES,
+                samplingPeriod = underTest.config.samplingPeriod,
+            ) {
+                floatArrayOf(9.8f, 0f, 0f)
+            }
+
+        assertThat(result).isNotNull()
+        assertThat(result!!.mayBePostured).isTrue()
+        assertThat(result.isPostured).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMMUNAL_POSTURING_INTERACTOR_REMOVE_SLIDING_WINDOW)
+    fun onSensorChanged_flagEnabled_uprightForFull5Seconds_isPosturedTrue() = kosmos.runTest {
+        val samplingPeriod = underTest.config.samplingPeriod
+        val windowDuration = underTest.config.sampleWindowDuration
+        val samplesForFullWindow = (windowDuration / samplingPeriod).toInt()
+
+        val result =
+            simulateSensorStream(
+                sampleCount = samplesForFullWindow,
+                samplingPeriod = samplingPeriod,
+            ) {
+                floatArrayOf(9.8f, 0f, 0f)
+            }
+
+        assertThat(result).isNotNull()
+        assertThat(result!!.isPostured).isTrue()
+        assertThat(result.mayBePostured).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMMUNAL_POSTURING_INTERACTOR_REMOVE_SLIDING_WINDOW)
+    fun onSensorChanged_flagEnabled_deviceMoving_bothFalse() = kosmos.runTest {
+        val result =
+            simulateSensorStream(
+                sampleCount = MIN_SAMPLES,
+                samplingPeriod = underTest.config.samplingPeriod,
+            ) { index ->
+                floatArrayOf(index.toFloat(), 9.8f, 0f)
+            }
+
+        assertThat(result).isNotNull()
+        assertThat(result!!.isPostured).isFalse()
+        assertThat(result.mayBePostured).isFalse()
+    }
+
+    private fun Kosmos.simulateSensorStream(
+        sampleCount: Int,
+        samplingPeriod: kotlin.time.Duration,
+        sensorValues: (index: Int) -> FloatArray,
+    ): PositionState? {
+        var finalState: PositionState? = null
+        repeat(sampleCount) { index ->
+            val event = createSensorEvent(sensorValues(index))
+            finalState = underTest.onSensorChanged(event)
+            clock.advanceTime(samplingPeriod.inWholeMilliseconds)
+        }
+        return finalState
+    }
 
     private fun createSensorEvent(values: FloatArray): SensorEvent {
         val constructor =
