@@ -24,6 +24,7 @@ import androidx.test.filters.MediumTest;
 
 import com.android.frameworks.coretests.R;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class FillInWrapTest extends ActivityInstrumentationTestCase<FillInWrap> {
     private View mChild;
     private View mContainer;

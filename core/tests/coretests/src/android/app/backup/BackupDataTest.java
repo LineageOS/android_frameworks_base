@@ -33,6 +33,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class BackupDataTest extends AndroidTestCase {
     private static final String KEY1 = "key1";

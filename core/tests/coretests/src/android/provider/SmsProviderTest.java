@@ -28,6 +28,7 @@ import androidx.test.filters.Suppress;
 
 import java.util.GregorianCalendar;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress  // Failing.
 public class SmsProviderTest extends AndroidTestCase {
 

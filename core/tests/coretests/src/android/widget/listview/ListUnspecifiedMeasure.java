@@ -24,6 +24,7 @@ import androidx.test.filters.MediumTest;
 
 import com.android.frameworks.coretests.R;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListUnspecifiedMeasure<T extends Activity> extends ActivityInstrumentationTestCase<T> {
     private T mActivity;
     private ListView mListView;

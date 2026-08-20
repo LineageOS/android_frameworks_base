@@ -36,6 +36,7 @@ import org.junit.runner.RunWith;
 import java.util.HashSet;
 import java.util.Set;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @Presubmit

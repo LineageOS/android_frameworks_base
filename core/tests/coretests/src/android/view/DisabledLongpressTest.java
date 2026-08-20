@@ -30,6 +30,7 @@ import com.android.frameworks.coretests.R;
  * Exercises {@link android.view.View}'s longpress plumbing by testing the
  * disabled case.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class DisabledLongpressTest extends ActivityInstrumentationTestCase<Longpress> {
     private View mSimpleView;
     private boolean mLongClicked;

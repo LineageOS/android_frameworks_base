@@ -57,6 +57,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(Parameterized.class)
 public class AutofillInlineRequestHintTest {

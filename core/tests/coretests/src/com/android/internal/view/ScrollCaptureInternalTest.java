@@ -42,6 +42,7 @@ import org.junit.runner.RunWith;
 /**
  * Tests scrolling detection.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidTestingRunner.class)

@@ -96,6 +96,7 @@ import java.util.List;
  * {@link ActivityScenario} only supports testing in the main process, so we're using
  * {@link TestAppLockActivity} that extends {@link AppLockActivity} for testing.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(TestParameterInjector.class)
 public class AppLockActivityTest {
     @Rule

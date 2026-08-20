@@ -68,6 +68,7 @@ import org.mockito.MockitoAnnotations;
 import java.time.Duration;
 import java.util.concurrent.Executor;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class ComputerControlSessionTest {
 

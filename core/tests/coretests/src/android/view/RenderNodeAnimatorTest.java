@@ -37,6 +37,7 @@ import org.junit.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @MediumTest
 public class RenderNodeAnimatorTest  {
     @Rule

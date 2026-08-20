@@ -34,6 +34,7 @@ import org.junit.runners.Parameterized;
 import java.util.List;
 
 /** Tests for {@link InsightDisplayDetails}. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(Parameterized.class)
 public class TextClassificationInsightTest {
     @Parameterized.Parameters(name = "{0}")

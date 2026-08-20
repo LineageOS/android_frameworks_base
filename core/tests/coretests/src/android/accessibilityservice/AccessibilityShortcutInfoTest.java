@@ -45,6 +45,7 @@ import java.util.List;
  * AccessibilityShortcutInfo can only be created by system. Verify the instance creation and
  * basic function here.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class AccessibilityShortcutInfoTest {

@@ -30,6 +30,7 @@ import com.android.frameworks.coretests.R;
 /**
  * This is suppressed because {@link TextView#scrollBy} isn't working.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress
 public class RequestRectangleVisibleWithInternalScrollTest
         extends ActivityInstrumentationTestCase<RequestRectangleVisibleWithInternalScroll> {

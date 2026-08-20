@@ -44,6 +44,7 @@ import org.junit.runner.RunWith;
  * Build/Install/Run:
  * atest FrameworksCoreTests:ContentRecordingSessionTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

@@ -46,6 +46,7 @@ import java.util.concurrent.Executor;
 /**
  * Tests for {@link android.app.people.PeopleManager.ConversationListener} and relevant APIs.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class PeopleManagerTest {
 

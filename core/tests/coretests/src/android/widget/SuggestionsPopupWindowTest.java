@@ -63,6 +63,7 @@ import org.junit.Test;
  *
  * TODO: Add tests for when there are no suggestions
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class SuggestionsPopupWindowTest {
 

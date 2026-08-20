@@ -142,6 +142,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4::class)
 class RemoteViewsSerializersTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()

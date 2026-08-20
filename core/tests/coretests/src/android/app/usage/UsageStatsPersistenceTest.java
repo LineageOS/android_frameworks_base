@@ -36,6 +36,7 @@ import java.lang.reflect.Field;
  * Note: verification for {@link com.android.server.usage.IntervalStats} fields is located in
  * {@link com.android.server.usage.IntervalStatsTests}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class UsageStatsPersistenceTest {

@@ -32,6 +32,7 @@ import org.junit.runners.JUnit4;
 import java.util.Arrays;
 import java.util.Collections;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(JUnit4.class)
 public class AtomicFormulaTest {
 

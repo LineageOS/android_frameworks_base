@@ -35,6 +35,7 @@ import kotlin.test.assertTrue
 private const val TEST_IMSI1 = "TESTIMSI1"
 private const val TEST_WIFI_NETWORK_KEY1 = "TESTKEY1"
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4::class)
 class NetworkPolicyTest {
     @Test

@@ -29,6 +29,7 @@ import com.android.frameworks.coretests.R;
 /**
  * Exercises {@link android.view.ViewGroup}'s ability to add/remove children.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ViewGroupChildrenTest extends ActivityInstrumentationTestCase<ViewGroupChildren> {
     private ViewGroup mGroup;
 

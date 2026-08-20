@@ -22,6 +22,7 @@ import android.content.Intent;
 import androidx.test.filters.MediumTest;
 import androidx.test.filters.Suppress;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class LifecycleTest extends ActivityTestsBase {
     private Intent mTopIntent;
     private Intent mTabIntent;

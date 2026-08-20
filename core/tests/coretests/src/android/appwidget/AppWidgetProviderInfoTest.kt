@@ -38,6 +38,7 @@ import org.mockito.kotlin.whenever
 import org.mockito.Mockito.mock
 import org.mockito.MockitoAnnotations
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class AppWidgetProviderInfoTest {

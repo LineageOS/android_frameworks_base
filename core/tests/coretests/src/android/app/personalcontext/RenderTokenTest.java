@@ -28,6 +28,7 @@ import org.junit.runner.RunWith;
 
 import java.util.UUID;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class RenderTokenTest {

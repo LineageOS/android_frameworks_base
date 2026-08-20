@@ -28,6 +28,7 @@ import androidx.test.filters.MediumTest;
  * Touch tests for a list where all of the items fit on the screen, and the list 
  * stacks from the bottom.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListTouchBottomGravityTest extends ActivityInstrumentationTestCase<ListBottomGravity> {
     private ListBottomGravity mActivity;
     private ListView mListView;

@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Listener tests for AnimatorSet.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class AnimatorSetEventsTest extends EventsTest {
 
     Button button;

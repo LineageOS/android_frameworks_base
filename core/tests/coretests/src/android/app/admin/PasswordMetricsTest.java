@@ -55,6 +55,7 @@ import java.util.HashMap;
 import java.util.List;
 
 /** Unit tests for {@link PasswordMetrics}. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

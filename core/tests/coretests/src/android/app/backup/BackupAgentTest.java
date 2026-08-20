@@ -57,6 +57,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class BackupAgentTest {

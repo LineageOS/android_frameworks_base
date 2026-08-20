@@ -34,6 +34,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @LargeTest
 public class ParceledListSliceTest extends TestCase {

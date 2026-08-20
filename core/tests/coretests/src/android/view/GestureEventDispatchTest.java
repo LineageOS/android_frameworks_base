@@ -45,6 +45,7 @@ import org.junit.runner.RunWith;
  * How to run:
  * atest FrameworksCoreTests:GestureEventDispatchTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

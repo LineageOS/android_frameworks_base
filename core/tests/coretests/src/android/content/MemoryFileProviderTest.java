@@ -30,6 +30,7 @@ import java.util.Arrays;
  * Tests reading a MemoryFile-based AssestFile from a ContentProvider running
  * in a different process.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class MemoryFileProviderTest extends AndroidTestCase {
 
     // reads from a cross-process AssetFileDescriptor for a MemoryFile

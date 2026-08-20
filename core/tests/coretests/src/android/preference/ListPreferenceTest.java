@@ -20,6 +20,7 @@ import android.test.AndroidTestCase;
 
 import androidx.test.filters.LargeTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class ListPreferenceTest extends AndroidTestCase {
     public void testListPreferenceSummaryFromEntries() {

@@ -48,6 +48,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(JUnit4.class)
 public class WallpaperDescriptionTest {
     private static final Rect DEFAULT_CROP_PORTRAIT = new Rect(1, 2, 3, 4);

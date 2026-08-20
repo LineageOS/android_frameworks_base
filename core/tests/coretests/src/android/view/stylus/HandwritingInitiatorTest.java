@@ -71,6 +71,7 @@ import org.mockito.ArgumentCaptor;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:android.view.stylus.HandwritingInitiatorTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @UiThreadTest

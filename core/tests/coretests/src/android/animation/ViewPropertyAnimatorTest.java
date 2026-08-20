@@ -48,6 +48,7 @@ import java.util.concurrent.TimeUnit;
  * wait for some later event to occur before ending. These tests use a combination of an
  * AbstractFuture mechanism and a delayed action to release that Future later.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ViewPropertyAnimatorTest {
 
     @Rule

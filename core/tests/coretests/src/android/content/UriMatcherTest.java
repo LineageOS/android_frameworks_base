@@ -25,6 +25,7 @@ import junit.framework.TestCase;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class UriMatcherTest extends TestCase {
 
     static final int ROOT = 0;

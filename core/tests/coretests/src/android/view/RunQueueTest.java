@@ -20,6 +20,7 @@ import android.test.ActivityInstrumentationTestCase;
 
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class RunQueueTest extends ActivityInstrumentationTestCase<RunQueue> {
     public RunQueueTest() {
         super("com.android.frameworks.coretests", RunQueue.class);

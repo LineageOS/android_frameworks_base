@@ -43,6 +43,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.concurrent.Executor;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

@@ -30,6 +30,7 @@ import androidx.test.filters.MediumTest;
  *
  * This exercises some edge cases of {@link android.view.FocusFinder}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class LinearLayoutGridTest extends SingleLaunchActivityTestCase<LinearLayoutGrid> {
     private ViewGroup mRootView;
 

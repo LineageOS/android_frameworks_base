@@ -69,6 +69,7 @@ import org.mockito.Mockito;
 
 import java.util.Arrays;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class FrameTrackerTest {
     private static final String SESSION_NAME = "SessionName";

@@ -52,6 +52,7 @@ import org.junit.runner.RunWith;
 
 import java.time.Instant;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @Presubmit
 @EnableFlags(Flags.FLAG_API_METRIC_STYLE)

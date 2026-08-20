@@ -38,6 +38,7 @@ import java.util.function.BiFunction;
  * {@code atest FrameworksCoreTests:com.android.internal.infra.AndroidFutureTest}
  */
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class AndroidFutureTest {
     @Test

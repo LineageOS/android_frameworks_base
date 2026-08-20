@@ -56,6 +56,7 @@ import java.util.function.Consumer;
 /**
  * Test {@link Chronometer} counting up and down.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SuppressWarnings("deprecation")
 @LargeTest
 public class ChronometerTest extends ActivityInstrumentationTestCase2<ChronometerActivity> {

@@ -38,6 +38,7 @@ import java.util.List;
 
 import javax.crypto.spec.SecretKeySpec;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(Parameterized.class)
 public class HintInvalidationInsightTest {

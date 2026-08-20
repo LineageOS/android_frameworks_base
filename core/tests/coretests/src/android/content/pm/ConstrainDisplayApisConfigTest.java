@@ -38,6 +38,7 @@ import org.junit.Test;
  * Build/Install/Run:
  * atest FrameworksCoreTests:ConstrainDisplayApisConfigTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 public final class ConstrainDisplayApisConfigTest {

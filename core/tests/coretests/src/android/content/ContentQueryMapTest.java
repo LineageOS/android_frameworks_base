@@ -29,6 +29,7 @@ import java.util.Observable;
 import java.util.Observer;
 
 /** Test of {@link ContentQueryMap} */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress  // Failing.
 public class ContentQueryMapTest extends AndroidTestCase {
     /** Helper class to run test code in a new thread with a Looper. */

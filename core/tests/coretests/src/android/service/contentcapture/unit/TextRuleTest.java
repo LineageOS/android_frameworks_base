@@ -32,6 +32,7 @@ import java.util.List;
 /**
  * Unit tests for {@link TextRule}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class TextRuleTest {

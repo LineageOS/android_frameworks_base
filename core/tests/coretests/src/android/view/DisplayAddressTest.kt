@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 
 private const val BITWISE_PORT = 0x12 and 0xFF
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(TestParameterInjector::class)
 class DisplayAddressTest {
 

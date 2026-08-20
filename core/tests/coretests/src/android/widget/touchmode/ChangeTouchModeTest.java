@@ -32,6 +32,7 @@ import androidx.test.filters.MediumTest;
  * Tests that the touch mode changes from various events, and that the state
  * persists across activities.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ChangeTouchModeTest extends ActivityInstrumentationTestCase<LLOfButtons1> {
 
     public ChangeTouchModeTest() {

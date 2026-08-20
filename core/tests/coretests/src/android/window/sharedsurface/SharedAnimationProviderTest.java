@@ -58,6 +58,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * <p>Build/Install/Run:
  * atest FrameworksCoreTests:android.window.sharedsurface.SharedAnimationProviderTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @EnableFlags(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
 public class SharedAnimationProviderTest {

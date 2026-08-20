@@ -42,6 +42,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Tests for {@link ContentCaptureDoubleBuffer}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ContentCaptureDoubleBufferTest {

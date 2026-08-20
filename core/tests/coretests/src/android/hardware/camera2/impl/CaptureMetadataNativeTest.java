@@ -35,6 +35,7 @@ import java.util.Arrays;
 @SmallTest
 @RunWith(JUnit4.class)
 /** Tests for {@link CameraMetadataNative} class. */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class CaptureMetadataNativeTest {
 
     @Test

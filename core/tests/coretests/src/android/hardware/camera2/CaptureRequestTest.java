@@ -32,6 +32,7 @@ import org.junit.runners.JUnit4;
 @SmallTest
 @RunWith(JUnit4.class)
 /** Tests for {@link CaptureRequest} class. */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class CaptureRequestTest {
     @Test
     public void createFromParcel_withDuplicatePhysicalCameraIds_throwsRuntimeException() {

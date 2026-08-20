@@ -60,6 +60,7 @@ import platform.test.runner.parameterized.Parameters;
 import java.util.ArrayList;
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4.class)
 public class NotificationRankingUpdateTest {

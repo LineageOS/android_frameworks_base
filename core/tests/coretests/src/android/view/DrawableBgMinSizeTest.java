@@ -34,6 +34,7 @@ import com.android.frameworks.coretests.R;
  * {@link DrawableBgMinSize} exercises Views to obey their background drawable's
  * minimum sizes.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class DrawableBgMinSizeTest extends
         ActivityInstrumentationTestCase<DrawableBgMinSize> {
     private Button mChangeBackgroundsButton;

@@ -32,6 +32,7 @@ import org.junit.runner.RunWith;
 /**
  * Unit tests for {@link AppScope}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class AppScopeTest {

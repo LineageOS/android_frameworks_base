@@ -47,6 +47,7 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * Unit tests for {@link DataLeakPreventionHelperService}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

@@ -64,6 +64,7 @@ import java.util.List;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:LetterboxScrollProcessorTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 public class LetterboxScrollProcessorTest {

@@ -29,6 +29,7 @@ import androidx.test.filters.Suppress;
 /**
  * Tests setting the selection in touch mode
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress // Flaky.
 public class ListSetSelectionTest extends ActivityInstrumentationTestCase<ListSimple> {
     private ListSimple mActivity;

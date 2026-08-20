@@ -38,6 +38,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(Parameterized.class)
 public class NotificationInsightTest {

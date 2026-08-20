@@ -36,6 +36,7 @@ import java.util.Random;
 /**
  * Integration tests of the DownloadManager API.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress  // Failing.
 public class DownloadManagerStressTest extends DownloadManagerBaseTest {
     private static final String TAG = "DownloadManagerStressTest";

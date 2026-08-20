@@ -43,6 +43,7 @@ import java.util.Collection;
 /**
  * Parametrized test for TextView#setFallbackLineSpacing.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @MediumTest
 @RunWith(Parameterized.class)
 public class TextViewFallbackLineSpacingTest {

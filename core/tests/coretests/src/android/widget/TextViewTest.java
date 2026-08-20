@@ -75,6 +75,7 @@ import java.util.Locale;
 /**
  * TextViewTest tests {@link TextView}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @MediumTest
 public class TextViewTest {

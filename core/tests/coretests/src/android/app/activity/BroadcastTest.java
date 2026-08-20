@@ -34,6 +34,7 @@ import android.util.Log;
 import androidx.test.filters.FlakyTest;
 import androidx.test.filters.LargeTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class BroadcastTest extends ActivityTestsBase {
     public static final int BROADCAST_TIMEOUT = 5 * 1000;

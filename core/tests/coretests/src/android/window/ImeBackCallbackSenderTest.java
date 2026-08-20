@@ -47,6 +47,7 @@ import org.mockito.ArgumentCaptor;
  * Build/Install/Run:
  * atest FrameworksCoreTests:ImeBackCallbackSenderTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @TestableLooper.RunWithLooper

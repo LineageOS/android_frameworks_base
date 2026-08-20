@@ -134,6 +134,7 @@ import java.util.function.Function;
  * file provide direction for developers creating derived test suites, and eventually for removing
  * the extra complexity once we no longer need to support parallel ChooserActivity implementations.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(Parameterized.class)
 public class ChooserActivityTest {
 

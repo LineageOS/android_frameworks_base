@@ -28,6 +28,7 @@ import org.junit.Test;
 
 import java.util.Set;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 public class AppSearchShortcutInfoTest {
 

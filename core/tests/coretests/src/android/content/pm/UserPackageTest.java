@@ -20,6 +20,7 @@ import android.platform.test.annotations.Presubmit;
 
 import junit.framework.TestCase;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 public class UserPackageTest extends TestCase {
     public void testCacheLimit() {

@@ -35,6 +35,7 @@ import org.junit.runner.RunWith;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:WindowManagerTests
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

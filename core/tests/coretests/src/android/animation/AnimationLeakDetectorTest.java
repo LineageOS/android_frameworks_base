@@ -35,6 +35,7 @@ import org.junit.runner.RunWith;
  * <p>Leak detection is time-based (a callback running for longer than one hour is considered a
  * potential leak). To avoid waiting, these tests drive a fake clock injected into the detector.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class AnimationLeakDetectorTest {

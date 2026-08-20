@@ -67,6 +67,7 @@ import java.util.Map;
 /**
  * ResolverListController Test.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class ResolverListControllerTest {
 

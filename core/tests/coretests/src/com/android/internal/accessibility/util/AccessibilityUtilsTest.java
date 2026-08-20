@@ -54,6 +54,7 @@ import java.util.Locale;
 /**
  * Unit tests for AccessibilityUtils.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class AccessibilityUtilsTest {
     @Rule

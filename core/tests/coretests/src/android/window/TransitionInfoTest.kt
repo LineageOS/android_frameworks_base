@@ -37,6 +37,7 @@ import org.mockito.kotlin.mock
  * Build/Install/Run:
  * atest FrameworksCoreTests:TransitionInfoTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 @RunWith(AndroidJUnit4::class)

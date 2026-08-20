@@ -47,6 +47,7 @@ import java.util.Set;
 /**
  * Tests for {@link android.content.pm.RegisteredServicesCache}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @LargeTest
 public class RegisteredServicesCacheTest extends AndroidTestCase {

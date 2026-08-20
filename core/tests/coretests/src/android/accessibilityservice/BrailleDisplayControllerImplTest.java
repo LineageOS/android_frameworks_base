@@ -50,6 +50,7 @@ import java.util.concurrent.Executor;
  *
  * <p>Prefer adding new tests in CTS where possible.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @RequiresFlagsEnabled(Flags.FLAG_BRAILLE_DISPLAY_HID)

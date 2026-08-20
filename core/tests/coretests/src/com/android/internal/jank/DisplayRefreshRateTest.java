@@ -29,6 +29,7 @@ import androidx.test.filters.SmallTest;
 
 import org.junit.Test;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class DisplayRefreshRateTest {
     @Test

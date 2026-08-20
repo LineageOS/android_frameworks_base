@@ -25,6 +25,7 @@ import junit.framework.TestCase;
 import java.io.FileDescriptor;
 import java.io.IOException;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class LocalSocketTest extends TestCase {
 
     @SmallTest

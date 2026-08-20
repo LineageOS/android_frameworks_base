@@ -29,6 +29,7 @@ import java.util.Locale;
 /**
  * TODO: Most of part can be, and probably should be, moved to CTS.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class SpellCheckerSubtypeTest extends InstrumentationTestCase {
     private static final int SUBTYPE_SUBTYPE_ID_NONE = 0;
     private static final String SUBTYPE_SUBTYPE_LOCALE_STRING_NONE = "";

@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class AnimatorSetActivityTest {
 

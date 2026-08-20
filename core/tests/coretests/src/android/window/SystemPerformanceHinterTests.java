@@ -66,6 +66,7 @@ import java.util.HashMap;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:android.window.SystemPerformanceHinterTests
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class SystemPerformanceHinterTests {

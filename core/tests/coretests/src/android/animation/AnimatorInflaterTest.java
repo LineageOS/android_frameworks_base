@@ -31,6 +31,7 @@ import org.junit.Test;
 import java.util.HashSet;
 import java.util.Set;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class AnimatorInflaterTest {
     @Rule

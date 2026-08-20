@@ -32,6 +32,7 @@ import com.android.frameworks.coretests.R;
  * Tests that focus works as expected when navigating into and out of
  * a {@link ListView} that has buttons in it.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress // Flaky
 public class ListOfButtonsTest extends ActivityInstrumentationTestCase2<ListOfButtons> {
 

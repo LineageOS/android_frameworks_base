@@ -37,6 +37,7 @@ import androidx.test.filters.LargeTest;
  * Run: adb shell am instrument -e class android.content.ManagedUserContentResolverTest -w \
  *     com.android.frameworks.coretests/androidx.test.runner.AndroidJUnitRunner
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @LargeTest
 public class ManagedUserContentResolverTest extends AbstractCrossUserContentResolverTest {

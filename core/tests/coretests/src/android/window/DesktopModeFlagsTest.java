@@ -71,6 +71,7 @@ import java.util.List;
  * Build/Install/Run:
  * atest FrameworksCoreTests:DesktopModeFlagsTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 @RunWith(ParameterizedAndroidJunit4.class)

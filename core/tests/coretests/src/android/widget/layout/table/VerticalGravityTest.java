@@ -29,6 +29,7 @@ import com.android.frameworks.coretests.R;
  * {@link android.widget.layout.table.VerticalGravity} is
  * setup to exercise tables in which cells use vertical gravity.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class VerticalGravityTest extends ActivityInstrumentationTestCase<VerticalGravity> {
     private View mReference1;
     private View mReference2;

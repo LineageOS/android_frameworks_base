@@ -59,6 +59,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:android.content.res.FontScaleConverterActivityTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @LargeTest
 @Presubmit

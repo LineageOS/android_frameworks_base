@@ -26,6 +26,7 @@ import androidx.test.filters.MediumTest;
  * When a parent is GONE, key events shouldn't go to its children, even if they
  * have focus. (part of investigation into issue 945150).
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class GoneParentFocusedChildTest
         extends ActivityInstrumentationTestCase<GoneParentFocusedChild> {
 

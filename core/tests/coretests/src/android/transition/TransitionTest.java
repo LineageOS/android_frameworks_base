@@ -32,6 +32,7 @@ import com.android.frameworks.coretests.R;
 
 import java.lang.reflect.Field;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class TransitionTest extends ActivityInstrumentationTestCase2<AnimatorSetActivity> {
     Activity mActivity;

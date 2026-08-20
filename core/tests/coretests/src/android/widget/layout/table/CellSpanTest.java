@@ -27,6 +27,7 @@ import com.android.frameworks.coretests.R;
  * {@link android.widget.layout.table.CellSpan} is
  * setup to exercise tables in which cells use spanning.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class CellSpanTest extends ActivityInstrumentationTestCase<CellSpan> {
     private View mA;
     private View mB;

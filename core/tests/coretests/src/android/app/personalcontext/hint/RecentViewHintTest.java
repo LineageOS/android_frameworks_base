@@ -36,6 +36,7 @@ import org.junit.runners.Parameterized;
 import java.time.Instant;
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(Parameterized.class)
 public class RecentViewHintTest {

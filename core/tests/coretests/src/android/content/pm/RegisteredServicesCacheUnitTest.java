@@ -71,6 +71,7 @@ import java.util.Objects;
 /**
  * Unit tests for {@link android.content.pm.RegisteredServicesCache}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class RegisteredServicesCacheUnitTest {

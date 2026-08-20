@@ -20,6 +20,7 @@ import androidx.test.filters.SmallTest;
 
 import junit.framework.TestCase;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class WebAddressTest extends TestCase {
 
     // http://b/2337042

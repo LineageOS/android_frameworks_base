@@ -44,6 +44,7 @@ import java.util.List;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:android.view.stylus.HandwritingAreaTrackerTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

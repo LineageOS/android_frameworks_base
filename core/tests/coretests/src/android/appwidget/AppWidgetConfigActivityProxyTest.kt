@@ -56,6 +56,7 @@ class FakeConfigActivity : Activity() {
     }
 }
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4::class)
 class AppWidgetConfigActivityProxyTest {
 

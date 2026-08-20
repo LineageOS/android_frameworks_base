@@ -39,6 +39,7 @@ import org.apache.http.message.BasicHeader;
  * Tests for various regressions and problems with DefaultHttpClient. This is
  * not a comprehensive test!
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public final class DefaultHttpClientTest extends TestCase {
 
     private MockWebServer server;

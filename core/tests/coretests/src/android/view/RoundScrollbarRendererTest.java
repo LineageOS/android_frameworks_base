@@ -55,6 +55,7 @@ import org.mockito.MockitoAnnotations;
  *
  * <p>Build/Install/Run: atest FrameworksCoreTests:android.view.RoundScrollbarRendererTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

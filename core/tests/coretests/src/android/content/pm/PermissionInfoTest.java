@@ -35,6 +35,7 @@ import com.android.internal.util.CollectionUtils;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public final class PermissionInfoTest {

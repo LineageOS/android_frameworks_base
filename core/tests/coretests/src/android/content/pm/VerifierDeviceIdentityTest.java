@@ -25,6 +25,7 @@ import org.junit.Ignore;
 
 import java.util.Random;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @LargeTest
 public class VerifierDeviceIdentityTest extends android.test.AndroidTestCase {

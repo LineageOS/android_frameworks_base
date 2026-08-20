@@ -70,6 +70,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @Presubmit
 @EnableFlags(Flags.FLAG_API_METRIC_STYLE)

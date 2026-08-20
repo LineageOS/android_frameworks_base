@@ -106,6 +106,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(TestParameterInjector.class)
 public class LockedAppActivityTest {
     @Rule

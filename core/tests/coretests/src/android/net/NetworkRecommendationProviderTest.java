@@ -43,6 +43,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Unit test for the {@link NetworkRecommendationProvider}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class NetworkRecommendationProviderTest {
     @Mock private Context mContext;

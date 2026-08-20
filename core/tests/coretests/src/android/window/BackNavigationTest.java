@@ -44,6 +44,7 @@ import java.util.concurrent.TimeoutException;
 /**
  * Integration test for back navigation
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class BackNavigationTest {
 
     @Rule

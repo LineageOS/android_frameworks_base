@@ -30,6 +30,7 @@ import com.android.frameworks.coretests.R;
  * {@link FocusAfterRemoval} is set up to exercise cases where the views that
  * have focus become invisible or GONE.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class FocusAfterRemovalTest extends ActivityInstrumentationTestCase<FocusAfterRemoval> {
 
     private LinearLayout mLeftLayout;

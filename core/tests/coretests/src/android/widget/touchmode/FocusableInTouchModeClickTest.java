@@ -23,6 +23,7 @@ import android.widget.layout.linear.LLOfTwoFocusableInTouchMode;
 import androidx.test.filters.LargeTest;
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class FocusableInTouchModeClickTest extends ActivityInstrumentationTestCase2<LLOfTwoFocusableInTouchMode> {
 
     public FocusableInTouchModeClickTest() {

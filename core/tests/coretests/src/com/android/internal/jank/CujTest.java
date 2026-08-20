@@ -42,6 +42,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class CujTest {
     private static final String ENUM_NAME_PREFIX =

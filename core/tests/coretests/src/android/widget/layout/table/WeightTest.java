@@ -27,6 +27,7 @@ import com.android.frameworks.coretests.R;
  * {@link android.widget.layout.table.Weight} is
  * setup to exercise tables in which cells use a weight.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class WeightTest extends ActivityInstrumentationTestCase<Weight> {
     private View mCell1;
     private View mCell2;

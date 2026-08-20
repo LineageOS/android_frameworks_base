@@ -35,6 +35,7 @@ import org.junit.runners.Parameterized;
 import java.util.List;
 import java.util.Set;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(Parameterized.class)
 public class CallHintTest {

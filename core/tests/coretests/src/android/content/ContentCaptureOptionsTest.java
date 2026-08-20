@@ -47,6 +47,7 @@ import java.util.List;
  * <p>To run it:
  * {@code atest FrameworksCoreTests:android.content.ContentCaptureOptionsTest}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(MockitoJUnitRunner.class)
 public class ContentCaptureOptionsTest {
 

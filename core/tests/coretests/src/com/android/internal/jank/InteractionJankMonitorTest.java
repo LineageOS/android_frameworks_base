@@ -60,6 +60,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.HashMap;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class InteractionJankMonitorTest {
     private ViewAttachTestActivity mActivity;

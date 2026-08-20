@@ -42,6 +42,7 @@ import java.util.ArrayList;
  * <p>To run it:
  * {@code atest FrameworksCoreTests:android.view.contentcapture.ContentCaptureEventTest}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(JUnit4.class)
 public class ContentCaptureEventTest {
 

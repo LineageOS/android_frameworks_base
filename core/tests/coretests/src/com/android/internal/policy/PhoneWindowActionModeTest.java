@@ -36,6 +36,7 @@ import androidx.test.filters.SmallTest;
 /**
  * Tests {@link PhoneWindow}'s {@link ActionMode} related methods.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public final class PhoneWindowActionModeTest
         extends ActivityInstrumentationTestCase2<PhoneWindowActionModeTestActivity> {

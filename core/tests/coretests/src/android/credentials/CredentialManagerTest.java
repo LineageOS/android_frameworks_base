@@ -54,6 +54,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(MockitoJUnitRunner.class)
 public class CredentialManagerTest {
     @Mock private ICredentialManager mMockCredentialManagerService;

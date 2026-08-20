@@ -32,6 +32,7 @@ import org.junit.runners.JUnit4;
  * <p>To run it:
  * {@code atest FrameworksCoreTests:android.view.contentcapture.ContentCaptureContextTest}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(JUnit4.class)
 public class ContentCaptureContextTest {
 

@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Unit tests for {@link PeopleContractInternal}. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

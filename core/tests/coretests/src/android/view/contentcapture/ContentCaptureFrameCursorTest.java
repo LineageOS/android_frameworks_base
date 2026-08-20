@@ -33,6 +33,7 @@ import org.junit.runner.RunWith;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ContentCaptureFrameCursorTest {

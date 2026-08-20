@@ -28,6 +28,7 @@ import com.android.frameworks.coretests.R;
  * a View with a 0-sized dimension (width or height) will always have a null
  * drawing cache.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ZeroSizedTest extends ActivityInstrumentationTestCase<ZeroSized> {
     private View mWithDimension;
     private View mWithNoWdith;

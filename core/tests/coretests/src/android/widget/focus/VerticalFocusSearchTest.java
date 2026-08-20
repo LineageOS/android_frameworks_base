@@ -31,6 +31,7 @@ import androidx.test.filters.Suppress;
  * various widths and horizontal placements.
  */
 // Suppress until bug http://b/issue?id=1416545 is fixed
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 @Suppress 
 public class VerticalFocusSearchTest extends ActivityInstrumentationTestCase<VerticalFocusSearch> {

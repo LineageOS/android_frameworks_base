@@ -33,6 +33,7 @@ import androidx.core.util.size
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Assert.assertThrows
 
+@android.platform.test.annotations.DisabledOnRavenwood
 class DisplayTopologyTest {
     private lateinit var topology: DisplayTopology
 

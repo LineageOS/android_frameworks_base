@@ -24,6 +24,7 @@ import android.widget.listview.ListWithFirstScreenUnSelectable;
 
 import androidx.test.filters.LargeTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class ListWithFirstScreenUnSelectableTest
         extends ActivityInstrumentationTestCase2<ListWithFirstScreenUnSelectable> {

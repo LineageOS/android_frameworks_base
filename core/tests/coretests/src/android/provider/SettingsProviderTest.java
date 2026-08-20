@@ -46,6 +46,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Unit test for SettingsProvider. */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class SettingsProviderTest extends AndroidTestCase {
 
     @MediumTest

@@ -31,6 +31,7 @@ import org.junit.Test;
 
 import java.util.function.Consumer;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ScrollCaptureViewSupportTest {
 
     ScrollCaptureViewHelper<View> mViewHelper = new ScrollCaptureViewHelper<View>() {

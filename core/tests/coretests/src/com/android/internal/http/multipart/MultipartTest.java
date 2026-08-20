@@ -25,6 +25,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileWriter;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class MultipartTest extends TestCase {
 
     public void testParts() throws Exception {

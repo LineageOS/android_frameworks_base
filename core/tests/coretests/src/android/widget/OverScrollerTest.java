@@ -42,6 +42,7 @@ import org.junit.runner.RunWith;
 /**
  * Tests for {@link OverScroller}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

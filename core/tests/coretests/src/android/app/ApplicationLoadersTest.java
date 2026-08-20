@@ -32,6 +32,7 @@ import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class ApplicationLoadersTest {
