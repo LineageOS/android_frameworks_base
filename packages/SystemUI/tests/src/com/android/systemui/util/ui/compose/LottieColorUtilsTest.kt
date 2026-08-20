@@ -119,7 +119,7 @@ class LottieColorUtilsTest : SysuiTestCase() {
                     LottieColorUtils.getDynamicPropertiesList(
                         context = LocalContext.current,
                         colorScheme = MaterialTheme.colorScheme,
-                        isDarkTheme = true,
+                        isDarkTheme = false,
                         includeMaterialColorProperties = true,
                     )
             }
