@@ -74,16 +74,16 @@ constructor(
             pipeline.addCollectionListener(
                 object : NotifCollectionListener {
                     override fun onEntryAdded(entry: NotificationEntry) {
-                        decorateSummarization(entry)
+                        decorateSummarizationLegacy(entry)
                     }
 
                     override fun onEntryUpdated(entry: NotificationEntry) {
-                        decorateSummarization(entry)
+                        decorateSummarizationLegacy(entry)
                     }
 
                     override fun onRankingApplied() {
                         for (entry in pipeline.allNotifs) {
-                            decorateSummarization(entry)
+                            decorateSummarizationLegacy(entry)
                         }
                     }
                 }
@@ -95,18 +95,18 @@ constructor(
                 object : NotifCollectionListener {
                     override fun onEntryAdded(entry: NotificationEntry) {
                         if (NmSummarizationAllFlag.isEnabled || isMessagingStyle(entry))
-                            decorateSummarizationAnimatable(entry)
+                            decorateSummarization(entry)
                     }
 
                     override fun onEntryUpdated(entry: NotificationEntry) {
                         if (NmSummarizationAllFlag.isEnabled || isMessagingStyle(entry))
-                            decorateSummarizationAnimatable(entry)
+                            decorateSummarization(entry)
                     }
 
                     override fun onRankingApplied() {
                         for (entry in pipeline.allNotifs) {
                             if (NmSummarizationAllFlag.isEnabled || isMessagingStyle(entry))
-                                decorateSummarizationAnimatable(entry)
+                                decorateSummarization(entry)
                         }
                     }
 
@@ -142,7 +142,7 @@ constructor(
         return entry.sbn.notification.isStyle(Notification.MessagingStyle::class.java)
     }
 
-    private fun decorateSummarizationAnimatable(entry: NotificationEntry) {
+    private fun decorateSummarization(entry: NotificationEntry) {
         if (NotificationSummarizationAllowAnimation.isUnexpectedlyInLegacyMode()) return
         if (!TextUtils.isEmpty(entry.summarization)) {
             // Use previously existing icon if present, otherwise make one
@@ -151,18 +151,23 @@ constructor(
                 interactor.trackDecoratedEntry(entry, icon)
             }
         } else {
-            entry.sbn.notification.extras.putCharSequence(EXTRA_SUMMARIZED_CONTENT, null)
+            // Note: We want to avoid unnecessary writes on the main thread.
+            if (entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT) != null) {
+                entry.sbn.notification.extras.putCharSequence(EXTRA_SUMMARIZED_CONTENT, null)
+            }
             // in case entry has become un-summarized, eg by turning off feature entirely
             interactor.trackDecoratedEntry(entry, null)
         }
     }
 
-    private fun decorateSummarization(entry: NotificationEntry) {
+    private fun decorateSummarizationLegacy(entry: NotificationEntry) {
         NotificationSummarizationAllowAnimation.assertInLegacyMode()
         if (!TextUtils.isEmpty(entry.summarization)) {
             decorator.decorateSummarization(entry, null)
         } else {
-            entry.sbn.notification.extras.putCharSequence(EXTRA_SUMMARIZED_CONTENT, null)
+            if (entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT) != null) {
+                entry.sbn.notification.extras.putCharSequence(EXTRA_SUMMARIZED_CONTENT, null)
+            }
         }
     }
 
