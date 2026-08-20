@@ -2446,13 +2446,18 @@ final class ActivityRecord extends WindowToken {
             return false;
         }
 
-        final TaskSnapshot snapshot = StartingSurfaceController.getTaskSnapshotForStarting(task);
-        final int type = getStartingWindowType(newTask, taskSwitch, processRunning,
-                allowTaskSnapshot, activityCreated, activityAllDrawn, snapshot);
+        TaskSnapshot snapshot = null;
+        final int type;
+        final int typeParameter;
+        try {
+            snapshot = StartingSurfaceController.getTaskSnapshotForStarting(
+                    task);
+            type = getStartingWindowType(newTask, taskSwitch, processRunning,
+                    allowTaskSnapshot, activityCreated, activityAllDrawn, snapshot);
 
-        //TODO(191787740) Remove for V+
-        final boolean useLegacy = type == STARTING_WINDOW_TYPE_SPLASH_SCREEN
-                && mWmService.mStartingSurfaceController.isExceptionApp(packageName, mTargetSdk,
+            //TODO(191787740) Remove for V+
+            final boolean useLegacy = type == STARTING_WINDOW_TYPE_SPLASH_SCREEN
+                    && mWmService.mStartingSurfaceController.isExceptionApp(packageName, mTargetSdk,
                     () -> {
                         ActivityInfo activityInfo = intent.resolveActivityInfo(
                                 mAtmService.mContext.getPackageManager(),
@@ -2460,31 +2465,19 @@ final class ActivityRecord extends WindowToken {
                         return activityInfo != null ? activityInfo.applicationInfo : null;
                     });
 
-        final int typeParameter = StartingSurfaceController
-                .makeStartingWindowTypeParameter(newTask, taskSwitch, processRunning,
-                        allowTaskSnapshot, activityCreated, isSimple, useLegacy, activityAllDrawn,
-                        type, isIconStylePreferred(resolvedTheme), packageName, mUserId);
+            typeParameter = StartingSurfaceController
+                    .makeStartingWindowTypeParameter(newTask, taskSwitch, processRunning,
+                            allowTaskSnapshot, activityCreated, isSimple, useLegacy,
+                            activityAllDrawn,
+                            type, isIconStylePreferred(resolvedTheme), packageName, mUserId);
 
-        if (type == STARTING_WINDOW_TYPE_SNAPSHOT) {
-            if (isActivityTypeHome()) {
-                // The snapshot of home is only used once because it won't be updated while screen
-                // is on (see {@link TaskSnapshotController#screenTurningOff}).
-                final Transition transition = mTransitionController.getCollectingTransition();
-                if (transition != null && (transition.getFlags()
-                        & WindowManager.TRANSIT_FLAG_KEYGUARD_GOING_AWAY_NO_ANIMATION) == 0) {
-                    mWmService.mTaskSnapshotController.removeSnapshotCache(task.mTaskId);
-                    // Only use snapshot of home as starting window when unlocking directly.
-                    return false;
-                }
-                // Add a reference before removing snapshot from cache.
-                snapshot.addReference(TaskSnapshot.REFERENCE_WRITE_TO_PARCEL);
-                mWmService.mTaskSnapshotController.removeSnapshotCache(task.mTaskId);
-            } else if (from != null && (mActivityComponent.equals(from.mActivityComponent)
-                    || from.mStartingData instanceof SplashScreenStartingData)
-                    && transferStartingWindow(from)) {
-                return true;
+            if (type == STARTING_WINDOW_TYPE_SNAPSHOT) {
+                return createSnapshot(from, snapshot, typeParameter);
             }
-            return createSnapshot(snapshot, typeParameter);
+        } finally {
+            if (snapshot != null) {
+                snapshot.removeReference(TaskSnapshot.REFERENCE_ADD_STARTING);
+            }
         }
 
         // Original theme can be 0 if developer doesn't request any theme. So if resolved theme is 0
@@ -2509,8 +2502,26 @@ final class ActivityRecord extends WindowToken {
         return true;
     }
 
-    private boolean createSnapshot(TaskSnapshot snapshot, int typeParams) {
+    private boolean createSnapshot(ActivityRecord from, TaskSnapshot snapshot, int typeParams) {
         if (snapshot == null) {
+            return false;
+        }
+        if (isActivityTypeHome()) {
+            // The snapshot of home is only used once because it won't be updated while screen
+            // is on (see {@link TaskSnapshotController#screenTurningOff}).
+            final Transition transition = mTransitionController.getCollectingTransition();
+            if (transition != null && (transition.getFlags()
+                    & WindowManager.TRANSIT_FLAG_KEYGUARD_GOING_AWAY_NO_ANIMATION) == 0) {
+                mWmService.mTaskSnapshotController.removeSnapshotCache(task.mTaskId);
+                // Only use snapshot of home as starting window when unlocking directly.
+                return false;
+            }
+            // Add a reference before removing snapshot from cache.
+            snapshot.addReference(TaskSnapshot.REFERENCE_WRITE_TO_PARCEL);
+            mWmService.mTaskSnapshotController.removeSnapshotCache(task.mTaskId);
+        } else if (from != null && (mActivityComponent.equals(from.mActivityComponent)
+                || from.mStartingData instanceof SplashScreenStartingData)
+                && transferStartingWindow(from)) {
             return false;
         }
 

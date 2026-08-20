@@ -175,10 +175,15 @@ public class TaskSnapshotCacheTest extends TaskSnapshotPersisterTestBase {
         // Replace with low-res snapshot (moves highResSnapshot into mDeferRemoveCache)
         mCache.putSnapshot(task, lowResSnapshot);
 
-        final TaskSnapshot result = mCache.getSnapshot(taskId, TaskSnapshotManager.RESOLUTION_HIGH,
-                TaskSnapshot.REFERENCE_NONE);
+        final TaskSnapshot resultA = mCache.getSnapshot(taskId, TaskSnapshotManager.RESOLUTION_HIGH,
+                TaskSnapshot.REFERENCE_ADD_STARTING);
 
-        assertNotNull(result);
-        assertEquals(highResSnapshot, result);
+        assertNotNull(resultA);
+        assertEquals(highResSnapshot, resultA);
+
+        // If the caller does not declare the usage, no snapshot will be returned.
+        final TaskSnapshot resultB = mCache.getSnapshot(taskId, TaskSnapshotManager.RESOLUTION_HIGH,
+                TaskSnapshot.REFERENCE_NONE);
+        assertNull(resultB);
     }
 }
