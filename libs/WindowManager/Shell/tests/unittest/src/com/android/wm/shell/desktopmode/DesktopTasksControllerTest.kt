@@ -2908,6 +2908,14 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun addMoveToFullscreenChanges_reordersIncludingParents() {
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val wct = WindowContainerTransaction()
+        controller.addMoveToFullscreenChanges(wct, task, DeskExitAction.DEACTIVATE)
+        wct.assertHop(ReorderPredicate(token = task.token, toTop = true, includingParents = true))
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_PRESERVE_DESKTOP_Z_ORDER_ON_EXIT)
     fun moveToFullscreen_fromDesk_touchFirst_multipleTasksInDesk_deactivatesDesk() {
         val task1 = setUpFreeformTask()
@@ -13907,8 +13915,8 @@ private fun WindowContainerTransaction.indexOfReorder(
     token: WindowContainerToken,
     toTop: Boolean? = null,
 ): Int {
-    val hop = hierarchyOps.singleOrNull(ReorderPredicate(token, toTop)) ?: return -1
-    return hierarchyOps.indexOf(hop)
+    val predicate = ReorderPredicate(token, toTop)
+    return hierarchyOps.indexOfLast { predicate(it) }
 }
 
 private fun WindowContainerTransaction.indexOfReorder(

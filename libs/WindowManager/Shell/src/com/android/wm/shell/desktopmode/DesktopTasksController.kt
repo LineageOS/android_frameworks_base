@@ -6296,10 +6296,9 @@ class DesktopTasksController(
             wct.setDensityDpi(taskInfo.token, getDefaultDensityDpi())
         }
         wct.reparent(taskInfo.token, tdaInfo.token, /* onTop= */ true)
-        // Reorder with including parents to make destination display focused
-        if (sourceDisplayId != destinationDisplayId) {
-            wct.reorder(taskInfo.token, /* onTop= */ true, /* includeParents= */ true)
-        }
+
+        // When entering fullscreen, the destination display should always take global focus.
+        wct.reorder(taskInfo.token, /* onTop= */ true, /* includeParents= */ true)
         if (
             enableHomeScreenPeeking() && desktopHomeScreenPeekController.isPeeking(sourceDisplayId)
         ) {
