@@ -67,10 +67,6 @@ import java.util.function.Consumer;
 
 /**
  * The ContentSafetyManager provides access to content safety features.
- *
- * <p>It allows granted apps to manage content safety service configured on the device. Typical
- * calling pattern will be to {@link #checkContentRequest} and {@link #isFeatureEnabledRequest}
- * checkFile against sensitive content warnings.
  */
 @SystemService(Context.CONTENT_SAFETY_SERVICE)
 @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
