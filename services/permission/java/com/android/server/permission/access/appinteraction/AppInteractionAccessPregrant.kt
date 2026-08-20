@@ -156,11 +156,14 @@ class AppInteractionAccessPregrant(private val service: AppInteractionAccessServ
     ) {
         forEachTag {
             if (DEBUG) {
-                Slog.i(LOG_TAG, "Parsing app interaction access pregrant for top level tag $name")
+                Slog.i(
+                    LOG_TAG,
+                    "Parsing app interaction access pregrant for top level tag $tagName",
+                )
             }
             when (tagName) {
                 TAG_PREGRANTS -> parseAppInteractionInteractor(pregrants)
-                else -> Slog.w(LOG_TAG, "Unknown tag $name")
+                else -> Slog.w(LOG_TAG, "Unknown tag $tagName")
             }
         }
     }
@@ -183,7 +186,7 @@ class AppInteractionAccessPregrant(private val service: AppInteractionAccessServ
                         )
                     }
                 }
-                else -> Slog.w(LOG_TAG, "Unknown tag $name under $TAG_PREGRANTS")
+                else -> Slog.w(LOG_TAG, "Unknown tag $tagName under $TAG_PREGRANTS")
             }
         }
     }
@@ -192,7 +195,7 @@ class AppInteractionAccessPregrant(private val service: AppInteractionAccessServ
         forEachTag {
             when (tagName) {
                 TAG_TARGET -> pregrants.add(getAttributeValueOrThrow(ATTR_PACKAGE))
-                else -> Slog.w(LOG_TAG, "Unknown tag $name under $TAG_INTERACTOR")
+                else -> Slog.w(LOG_TAG, "Unknown tag $tagName under $TAG_INTERACTOR")
             }
         }
     }

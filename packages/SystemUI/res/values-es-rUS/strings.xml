@@ -141,10 +141,8 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"Grabar %s"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> está solicitando grabar tu pantalla. Cuando grabes toda la pantalla, se registrará todo lo que se muestre en ella. Por lo tanto, debes tener cuidado con contraseñas, datos de pagos, mensajes, fotos, audios y videos."</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> está solicitando grabar tu pantalla. Cuando grabes una app, se registrará todo lo que se muestre o se reproduzca en ella. Por lo tanto, debes tener cuidado con contraseñas, datos de pagos, mensajes, fotos, audios y videos."</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri" msgid="3016891806689878585">"<xliff:g id="APPNAME_0">%1$s</xliff:g> está solicitando grabar tu pantalla. Cuando grabes la pantalla completa, se registrará todo lo que se muestre en ella. Por lo tanto, debes tener cuidado con contraseñas, datos de pago, mensajes, fotos, audios y videos. <xliff:g id="APPNAME_1">%2$s</xliff:g> almacenará y administrará el archivo de grabación de pantalla."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app_and_uri" msgid="7406925576523064356">"<xliff:g id="APPNAME_0">%1$s</xliff:g> está solicitando grabar tu pantalla. Cuando grabes una app, se registrará todo lo que se muestre o se reproduzca en ella. Por lo tanto, debes tener cuidado con contraseñas, datos de pago, mensajes, fotos, audios y videos. <xliff:g id="APPNAME_1">%2$s</xliff:g> almacenará y administrará el archivo de grabación de pantalla."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Cuando grabes toda la pantalla, se grabará todo lo que se muestre en ella. Por lo tanto, ten cuidado con información como contraseñas, detalles de pago, mensajes, fotos, audios y videos."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Cuando grabes una app, se grabará todo lo que se muestre o reproduzca en ella. Por lo tanto, debes tener cuidado con contraseñas, detalles de pagos, mensajes, fotos, audios y videos."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Grabar pantalla"</string>
@@ -1661,6 +1659,8 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"Para cambiar de red, desconéctate de Ethernet"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"Para mejorar la experiencia con el dispositivo, las apps y los servicios pueden seguir buscando redes Wi-Fi en cualquier momento, incluso cuando la conexión Wi-Fi esté desactivada. Puedes cambiar este parámetro en la configuración de búsqueda de Wi-Fi. "<annotation id="link">"Cambiar"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"Desactivar el modo avión"</string>
+    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
+    <skip />
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"<xliff:g id="APPNAME">%1$s</xliff:g> quiere agregar la siguiente tarjeta a la Configuración rápida"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"<xliff:g id="APPNAME">%1$s</xliff:g> quiere agregar una tarjeta a la Configuración rápida. Selecciona un tamaño de tarjeta para continuar."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"Agregar tarjeta"</string>
@@ -1718,12 +1718,9 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Selecciona una app de notas predeterminada para usar el acceso directo de toma de notas"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Seleccionar app"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"Accesos directos a aplicaciones %1$d"</string>
-    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
-    <skip />
+    <string name="app_launch_quick_affordance_setup_name" msgid="1251665329650024359">"Agregar nuevo"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="4145354717918956711">"Demasiados accesos directos"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="6679254948023336479">"Solo puedes tener un máximo de %1$d accesos directos en la pantalla de bloqueo. Para agregar un nuevo acceso, mantén presionado uno existente para borrarlo primero."</string>
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"¿Borrar la combinación de teclas?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"¿Confirmas que quieres borrar %1$s?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"¿Confirmas que quieres borrar la combinación de teclas?"</string>

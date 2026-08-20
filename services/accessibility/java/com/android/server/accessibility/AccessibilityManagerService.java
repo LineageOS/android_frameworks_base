@@ -1660,7 +1660,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     || userId == UserHandle.USER_CURRENT
                     || userId == UserHandle.USER_CURRENT_OR_SELF;
             if (mSecurityPolicy.isCallerInteractingAcrossUsers(userId)
-                    && (!Flags.enableConcurrentUiAutomation() || isGlobalTarget)) {
+                    && (!enableConcurrentUiAutomation() || isGlobalTarget)) {
                 global = true;
                 mGlobalClients.register(callback, client);
             } else {
@@ -2274,7 +2274,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         }
 
         synchronized (mLock) {
-            if (!Flags.enableConcurrentUiAutomation()) {
+            if (!enableConcurrentUiAutomation()) {
                 changeCurrentUserForTestAutomationIfNeededLocked(userId);
             }
             getUiAutomationManagerLocked(userId)
@@ -2282,7 +2282,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     mContext, accessibilityServiceInfo, sIdCounter++, mMainHandler,
                     mSecurityPolicy, this, getTraceManager(), mWindowManagerService,
                     getSystemActionPerformer(), mA11yWindowManager, flags);
-            final AccessibilityUserState userState = Flags.enableConcurrentUiAutomation()
+            final AccessibilityUserState userState = enableConcurrentUiAutomation()
                     ? getUserStateLocked(userId)
                     : getCurrentUserStateLocked();
             onUserStateChangedLocked(userState);
@@ -2316,7 +2316,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             }
             uiAutomationManager.unregisterUiTestAutomationServiceLocked(serviceClient);
 
-            if (!Flags.enableConcurrentUiAutomation()) {
+            if (!enableConcurrentUiAutomation()) {
                 restoreCurrentUserAfterTestAutomationIfNeededLocked();
             }
         }
@@ -4381,15 +4381,19 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         // Gets all valid displays and start tracking windows of each display if there is at least
         // one bound service that can retrieve window content.
         final ArrayList<Display> displays = getValidDisplayList();
+        final int targetUserId = enableConcurrentUiAutomation()
+                ? userState.mUserId : mCurrentUserId;
+        final boolean isVisibleBackgroundUsersEnabled =
+                UserManager.isVisibleBackgroundUsersEnabled();
         for (int i = 0; i < displays.size(); i++) {
             final Display display = displays.get(i);
             if (display != null) {
                 // When supporting visible background users, only track windows on the display
-                // assigned to the current user. The proxy displays are registered only to the
-                // current user.
-                if (UserManager.isVisibleBackgroundUsersEnabled()
+                // assigned to the target user. Proxied displays (Virtual Displays) are exempt
+                // from this check as they bypass standard UMI visibility rules.
+                if (isVisibleBackgroundUsersEnabled
                         && !mProxyManager.isProxyedDisplay(display.getDisplayId())
-                        && !mUmi.isUserVisible(mCurrentUserId, display.getDisplayId())) {
+                        && !mUmi.isUserVisible(targetUserId, display.getDisplayId())) {
                     continue;
                 }
                 if (observingWindows) {
@@ -6556,6 +6560,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      *
      * @return An array list containing all valid logical displays.
      */
+    @Override
     public ArrayList<Display> getValidDisplayList() {
         if (mA11yDisplayListener == null) {
             // mA11yDisplayListener can be null during AccessibilityManagerService constructor

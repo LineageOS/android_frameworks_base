@@ -97,6 +97,7 @@ import com.android.internal.R;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.auth.biometrics.fingerprint.udfps.controller.UdfpsController;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.shared.Flags;
 import com.android.systemui.biometrics.domain.interactor.LogContextInteractor;

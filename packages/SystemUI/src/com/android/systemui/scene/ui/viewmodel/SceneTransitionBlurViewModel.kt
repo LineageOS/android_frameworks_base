@@ -138,9 +138,6 @@ constructor(
             .map { it == CommunalBackgroundType.BLUR }
             .hydratedStateOf(false)
 
-    private val ambientModeSupported: Boolean by
-        wallpaperInteractor.wallpaperSupportsAmbientMode.hydratedStateOf(false)
-
     private val isBlurredWallpaperOnShadeSupported: Boolean
         get() = windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
 
@@ -415,7 +412,7 @@ constructor(
             }
 
         val shadeScale =
-            if (DepthControllerCleanupFlag.isEnabled) {
+            if (DepthControllerCleanupFlag.isEnabled && isShadeOrQuickSettingsActive()) {
                 if (disableZoomForMode || blurRadius == null) {
                     0f
                 } else {
@@ -494,3 +491,13 @@ private fun TransitionState.isTransitioningOrIn(scene: SceneKey): Boolean {
 private fun TransitionState.isTransitioningOrIn(overlay: OverlayKey): Boolean {
     return isTransitioning(to = overlay) || (this is Idle && overlay in currentOverlays)
 }
+
+private fun TransitionState.isShadeOrQuickSettingsActive(): Boolean =
+    isTransitioningFromOrTo(Scenes.Shade) ||
+        isTransitioningFromOrTo(Scenes.QuickSettings) ||
+        isTransitioningFromOrTo(Overlays.NotificationsShade) ||
+        isTransitioningFromOrTo(Overlays.QuickSettingsShade) ||
+        isIdle(Scenes.Shade) ||
+        isIdle(Scenes.QuickSettings) ||
+        isIdle(Overlays.NotificationsShade) ||
+        isIdle(Overlays.QuickSettingsShade)

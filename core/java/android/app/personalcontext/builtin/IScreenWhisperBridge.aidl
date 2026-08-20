@@ -28,7 +28,8 @@ oneway interface IScreenWhisperBridge {
         in ContextInsightWrapper insight,
         in AutofillId autofillId,
         in IBinder activityToken,
-        in int taskId);
+        in int taskId,
+        in IScreenWhisperBridgeCallback callback);
 
     /** Called to show a whisper on Screen Whisper. */
     @RequiresNoPermission

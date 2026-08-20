@@ -350,6 +350,7 @@ abstract class WindowDecoration2<T>(
             }
 
             if (!taskInfo.isVisible) {
+                lastValidDragArea = captionController?.calculateValidDragArea()
                 // Do not remove insets, otherwise when the task becomes visible again the insets
                 // will be brought back asynchronously (to the client) and will cause the app
                 // content to jump/flicker. See b/409144747.
@@ -357,7 +358,6 @@ abstract class WindowDecoration2<T>(
                 if (params.setTaskVisibilityPositionAndCrop) {
                     finishT.hide(taskSurface)
                 }
-                lastValidDragArea = captionController?.calculateValidDragArea()
                 ProtoLog.d(
                     WM_SHELL_WINDOW_DECORATION,
                     "relayout(task=%d) invisible task, skipping",

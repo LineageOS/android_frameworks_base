@@ -141,10 +141,8 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"%s റെക്കോർഡ് ചെയ്യുക"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> നിങ്ങളുടെ സ്ക്രീൻ റെക്കോർഡ് ചെയ്യാൻ അഭ്യർത്ഥിക്കുന്നു. നിങ്ങളുടെ സ്ക്രീൻ പൂർണ്ണമായി റെക്കോർഡ് ചെയ്യുമ്പോൾ, സ്ക്രീനിൽ ദൃശ്യമാകുന്ന എല്ലാം റെക്കോർഡ് ചെയ്യപ്പെടും. അതിനാൽ പാസ്‍വേഡുകൾ, പേയ്‌മെന്റ് വിശദാംശങ്ങൾ, സന്ദേശങ്ങൾ, ഫോട്ടോകൾ, ഓഡിയോ, വീഡിയോ എന്നിവ പോലുള്ള കാര്യങ്ങൾ നൽകുമ്പോൾ സൂക്ഷിക്കുക."</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> നിങ്ങളുടെ സ്ക്രീൻ റെക്കോർഡ് ചെയ്യാൻ അഭ്യർത്ഥിക്കുന്നു. നിങ്ങളുടെ ആപ്പ് റെക്കോർഡ് ചെയ്യുമ്പോൾ, ആ ആപ്പിൽ കാണിക്കുന്നതോ പ്ലേ ചെയ്യുന്നതോ ആയ എല്ലാ കാര്യങ്ങളും റെക്കോർഡ് ചെയ്യും. അതിനാൽ പാസ്‍വേഡുകൾ, പേയ്‌മെന്റ് വിശദാംശങ്ങൾ, സന്ദേശങ്ങൾ, ഫോട്ടോകൾ, ഓഡിയോ, വീഡിയോ എന്നിവ പോലുള്ള കാര്യങ്ങൾ നൽകുമ്പോൾ സൂക്ഷിക്കുക."</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri" msgid="3016891806689878585">"<xliff:g id="APPNAME_0">%1$s</xliff:g> നിങ്ങളുടെ സ്ക്രീൻ റെക്കോർഡ് ചെയ്യാൻ അഭ്യർത്ഥിക്കുന്നു. സ്ക്രീൻ പൂർണ്ണമായി റെക്കോർഡ് ചെയ്യുമ്പോൾ, സ്ക്രീനിൽ ദൃശ്യമാകുന്ന എല്ലാം റെക്കോർഡ് ചെയ്യപ്പെടും. അതിനാൽ പാസ്‌വേഡുകൾ, പേയ്മെന്റ് വിശദാംശങ്ങൾ, സന്ദേശങ്ങൾ, ഫോട്ടോകൾ, ഓഡിയോ, വീഡിയോ എന്നിവ പോലുള്ള കാര്യങ്ങൾ നൽകുമ്പോൾ സൂക്ഷിക്കുക. <xliff:g id="APPNAME_1">%2$s</xliff:g> നിങ്ങളുടെ സ്ക്രീൻ റെക്കോർഡിംഗ് ഫയൽ സംഭരിച്ച് മാനേജ് ചെയ്യും."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app_and_uri" msgid="7406925576523064356">"<xliff:g id="APPNAME_0">%1$s</xliff:g> നിങ്ങളുടെ സ്ക്രീൻ റെക്കോർഡ് ചെയ്യാൻ അഭ്യർത്ഥിക്കുന്നു. ആപ്പ് റെക്കോർഡ് ചെയ്യുമ്പോൾ, ആ ആപ്പിൽ കാണിക്കുന്നതോ പ്ലേ ചെയ്യുന്നതോ ആയ എല്ലാം റെക്കോർഡ് ചെയ്യപ്പെടും. അതിനാൽ പാസ്‌വേഡുകൾ, പേയ്മെന്റ് വിശദാംശങ്ങൾ, സന്ദേശങ്ങൾ, ഫോട്ടോകൾ, ഓഡിയോ, വീഡിയോ എന്നിവ പോലുള്ള കാര്യങ്ങൾ നൽകുമ്പോൾ സൂക്ഷിക്കുക. <xliff:g id="APPNAME_1">%2$s</xliff:g> നിങ്ങളുടെ സ്ക്രീൻ റെക്കോർഡിംഗ് ഫയൽ സംഭരിച്ച് മാനേജ് ചെയ്യും."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"നിങ്ങളുടെ സ്ക്രീൻ പൂർണ്ണമായി റെക്കോർഡ് ചെയ്യുമ്പോൾ, സ്ക്രീനിൽ ദൃശ്യമാകുന്ന എല്ലാം റെക്കോർഡ് ചെയ്യപ്പെടും. അതിനാൽ പാസ്‍വേഡുകൾ, പേയ്‌മെന്റ് വിശദാംശങ്ങൾ, സന്ദേശങ്ങൾ, ഫോട്ടോകൾ, ഓഡിയോ, വീഡിയോ എന്നിവ പോലുള്ള കാര്യങ്ങൾ നൽകുമ്പോൾ സൂക്ഷിക്കുക."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"നിങ്ങളുടെ ആപ്പ് റെക്കോർഡ് ചെയ്യുമ്പോൾ, ആ ആപ്പിൽ കാണിക്കുന്നതോ പ്ലേ ചെയ്യുന്നതോ ആയ എല്ലാ കാര്യങ്ങളും റെക്കോർഡ് ചെയ്യപ്പെടും. അതിനാൽ പാസ്‍വേഡുകൾ, പേയ്‌മെന്റ് വിശദാംശങ്ങൾ, സന്ദേശങ്ങൾ, ഫോട്ടോകൾ, ഓഡിയോ, വീഡിയോ എന്നിവ പോലുള്ള കാര്യങ്ങൾ നൽകുമ്പോൾ സൂക്ഷിക്കുക."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"സ്ക്രീൻ റെക്കോർഡ് ചെയ്യുക"</string>
@@ -1661,6 +1659,8 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"മറ്റ് നെറ്റ്‌വർക്കുകളിലേക്ക് മാറാൻ, ഇതർനെറ്റ് വിച്ഛേദിക്കുക"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"ഉപകരണ അനുഭവം മെച്ചപ്പെടുത്താൻ, വൈഫൈ ഓഫാക്കിയിരിക്കുമ്പോൾ പോലും ആപ്പുകൾക്കും സേവനങ്ങൾക്കും വൈഫൈ നെറ്റ്‌വർക്കുകൾ കണ്ടെത്താൻ ഏത് സമയത്തും സ്‌കാൻ ചെയ്യാനാകും. നിങ്ങൾക്ക് ഇത് വൈഫൈ സ്‌കാനിംഗ് ക്രമീകരണത്തിൽ മാറ്റാം. "<annotation id="link">"മാറ്റുക"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"ഫ്ലൈറ്റ് മോഡ് ഓഫാക്കുക"</string>
+    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
+    <skip />
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"ദ്രുത ക്രമീകരണത്തിലേക്ക് ഇനിപ്പറയുന്ന ടൈൽ ചേർക്കാൻ <xliff:g id="APPNAME">%1$s</xliff:g> ആവശ്യപ്പെടുന്നു"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"ദ്രുത ക്രമീകരണത്തിലേക്ക് <xliff:g id="APPNAME">%1$s</xliff:g> എന്നതിന് ഒരു ടൈൽ ചേർക്കണം. തുടരാൻ ടൈലിന്റെ വലുപ്പം തിരഞ്ഞെടുക്കുക."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"ടൈൽ ചേർക്കുക"</string>
@@ -1718,12 +1718,9 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"കുറിപ്പ് രേഖപ്പെടുത്തൽ കുറുക്കുവഴി ഉപയോഗിക്കുന്നതിന് ഒരു ഡിഫോൾട്ട് കുറിപ്പ് ആപ്പ് തിരഞ്ഞെടുക്കുക"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"ആപ്പ് തിരഞ്ഞെടുക്കുക"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"ആപ്പ് കുറുക്കുവഴി %1$d"</string>
-    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
-    <skip />
+    <string name="app_launch_quick_affordance_setup_name" msgid="1251665329650024359">"പുതിയത് ചേർക്കുക"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="4145354717918956711">"നിരവധി കുറുക്കുവഴികൾ"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="6679254948023336479">"നിങ്ങൾക്ക് പരമാവധി %1$d ലോക്ക് സ്ക്രീൻ കുറുക്കുവഴികൾ മാത്രമേ ഉണ്ടാകാവൂ. പുതിയൊരെണ്ണം ചേർക്കാൻ, ആദ്യം നിലവിലുള്ള ഒരു കുറുക്കുവഴി അമർത്തിപ്പിടിച്ച് ഇല്ലാതാക്കുക."</string>
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"കുറുക്കുവഴി ഇല്ലാതാക്കണോ?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"“%1$s” ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"ഈ കുറുക്കുവഴി ഇല്ലാതാക്കണമെന്ന് ഉറപ്പാണോ?"</string>

@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"এপ্‌টোক স্ক্ৰীনখন অন কৰিবলৈ দিয়ে।"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"বায়োমেট্ৰিক হাৰ্ডৱেৰ ব্যৱহাৰ কৰক"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"বিশ্বাসযোগ্যতা প্ৰমাণীকৰণৰ বাবে এপক বায়োমেট্ৰিক হাৰ্ডৱেৰ ব্যৱহাৰ কৰিবলৈ অনুমতি দিয়ে"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"ফিংগাৰপ্ৰিণ্ট হাৰ্ডৱেৰ পৰিচালনা কৰিব পাৰে"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"ফিংগাৰপ্ৰিণ্ট টেম্প্লেটসমূহ যোগ কৰা বা মচাৰ পদ্ধতিসমূহ কামত লগাবলৈ নিৰ্দেশ দিবলৈ এপ্‌টোক অনুমতি দিয়ে।"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"ফিংগাৰপ্ৰিণ্ট হাৰ্ডৱেৰ ব্যৱহাৰ কৰিব পাৰে"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ৰ পৰা পে’ষ্ট কৰা হৈছে"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>ৰ পৰা <xliff:g id="APP_NAME">%1$s</xliff:g> পে’ষ্ট কৰা হৈছে"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ষ্ট’ৰৰ স্থিতি সলনি কৰা হৈছে"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"এই এপ্‌ ষ্ট’ৰটো Androidত আৰু পঞ্জীকৃত হৈ থকা নাই। &lt;a href=%1$s&gt;অধিক জানক&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"মনত ৰাখিব"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"এই এপ্‌টোৰ ওচৰত আপোনাৰ ডিভাইচত এপ্‌সমূহ ইনষ্টল আৰু পৰিচালনা কৰাৰ অনুমতি আছে। আপুনি "<annotation id="settings_link">"ছেটিঙ"</annotation>"ত আপোনাৰ অগ্ৰাধিকাৰ আপডে’ট কৰিব পাৰে"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"বন্ধ কৰক"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"এই এপ্‌টো এতিয়া এটা পঞ্জীকৃত এপ্‌ ষ্ট’ৰ"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"এই এপ্‌ ষ্ট’ৰটো Androidত পঞ্জীয়ন কৰা হৈছে আৰু ই আপোনাৰ ডিভাইচত এপ্‌সমূহ ইনষ্টল আৰু পৰিচালনা কৰিব পাৰে"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"বিকাশকৰ্তা %1$sএ এপৰ যিকোনো পৰ্যালোচনা, ডাউনল’ড আৰু আপডে’ট পৰিচালনা কৰে।"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"বিকাশকৰ্তাই এপৰ যিকোনো পৰ্যালোচনা, ডাউনল’ড আৰু আপডে’ট পৰিচালনা কৰে।"</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"পঞ্জীকৃত এপ্‌ ষ্ট’ৰৰ বিষয়ে &lt;a href=%1$s&gt;অধিক জানক&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ষ্ট’ৰৰ চৰ্তাৱলী, নীতি আৰু সহায়"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"বুজি পালোঁ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"সুৰক্ষা আৰু গোপনীয়তা"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"সক্ৰিয় সহায়ৰ ডেটা"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"সক্ৰিয় সহায় অন আছে, পৰামৰ্শৰ বাবে <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>ৰ সৈতে আপোনাৰ এপ্‌সমূহৰ ডেটা শ্বেয়াৰ কৰা হয়"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"পুনৰাই নেদেখুৱাব"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"ক্ৰছ-ডিভাইচৰ বিশ্বাসী এজেণ্ট"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"ক্ৰছ-ডিভাইচৰ বিশ্বাসী এজেণ্ট"</string>
 </resources>

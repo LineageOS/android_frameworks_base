@@ -658,6 +658,18 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FrameworksServicesTests_android_server_appwidget",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_launcher",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    include_filters: ["com.android.server.appwidget"],
+}
+
+test_module_config {
     name: "FrameworksServicesTests_android_server_appwindowlayout",
     base: "FrameworksServicesTests",
     test_suites: [

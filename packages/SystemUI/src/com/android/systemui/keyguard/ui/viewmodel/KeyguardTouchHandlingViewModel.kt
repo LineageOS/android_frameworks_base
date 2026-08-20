@@ -76,14 +76,13 @@ constructor(
         interactor.isDoubleTapHandlingEnabled.hydratedStateOf(initialValue = false)
 
     /** Whether communal features are enabled and available. */
-    val isCommunalAvailable by communalInteractor.isCommunalAvailable.hydratedStateOf(
-        traceName = "KeyguardTouchHandlingViewModel.hydrator",
-        initialValue = false,
-    )
+    val isCommunalAvailable by
+        communalInteractor.isCommunalAvailable.hydratedStateOf(
+            traceName = "KeyguardTouchHandlingViewModel.hydrator",
+            initialValue = false,
+        )
 
-    /**
-     * Notifies that the user has long-pressed on the lock screen.
-     */
+    /** Notifies that the user has long-pressed on the lock screen. */
     fun onLongPress() {
         if (
             SceneContainerFlag.isEnabled &&
@@ -117,9 +116,9 @@ constructor(
     }
 
     /** Notifies that the lockscreen has been double tapped. */
-    fun onDoubleTap() {
+    fun onDoubleTap(x: Float? = null, y: Float? = null) {
         if (SceneContainerFlag.isEnabled && falsingManager.isFalseDoubleTap()) return
-        interactor.onDoubleTap()
+        interactor.onDoubleTap(x, y)
     }
 
     fun openKeyguardSettingsPopupMenu() {
@@ -129,7 +128,7 @@ constructor(
     fun goToCommunalSceneViaA11yInteraction() {
         sceneInteractor.changeScene(
             toScene = Scenes.Communal,
-            loggingReason = "Transitioning due to a11y interaction."
+            loggingReason = "Transitioning due to a11y interaction.",
         )
     }
 

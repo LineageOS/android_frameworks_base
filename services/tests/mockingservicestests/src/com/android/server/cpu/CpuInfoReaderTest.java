@@ -30,12 +30,13 @@ import android.util.IntArray;
 import android.util.Log;
 import android.util.SparseArray;
 
-import com.android.server.ExpectableTestCase;
+import com.google.common.truth.Expect;
 
 import libcore.io.Streams;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 
 import java.io.File;
@@ -45,7 +46,10 @@ import java.io.OutputStream;
 import java.util.Objects;
 
 /** This class contains unit tests for the {@link CpuInfoReader}. */
-public final class CpuInfoReaderTest extends ExpectableTestCase {
+public final class CpuInfoReaderTest {
+    @Rule
+    public final Expect expect = Expect.create();
+
     private static final String TAG = CpuInfoReaderTest.class.getSimpleName();
     private static final String ROOT_DIR_NAME = "CpuInfoReaderTest";
     private static final String VALID_CPUSET_DIR = "valid_cpuset";
@@ -547,7 +551,7 @@ public final class CpuInfoReaderTest extends ExpectableTestCase {
             int cpuCoreId = expected.keyAt(i);
             CpuInfoReader.CpuInfo expectedCpuInfo = expected.valueAt(i);
             CpuInfoReader.CpuInfo actualCpuInfo = actual.get(cpuCoreId);
-            expectWithMessage("%s. Core %s's CPU info", message, cpuCoreId).that(actualCpuInfo)
+            expect.withMessage("%s. Core %s's CPU info", message, cpuCoreId).that(actualCpuInfo)
                     .isEqualTo(expectedCpuInfo);
         }
     }

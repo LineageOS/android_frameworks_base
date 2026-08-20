@@ -57,15 +57,16 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> நிறுவப்படவில்லை"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"ஏதோ தவறாகிவிட்டது"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"இந்த ஆப்ஸ்டோரை நிறுவவா?"</string>
+    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
+    <skip />
     <string name="registered_app_store_registered" msgid="8421438933011653044">"இந்த ஆப்ஸ்டோர் Android உடன் பதிவுசெய்யப்பட்டுள்ளது"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"இந்த ஸ்டோரை நிறுவுவது உங்கள் சாதனத்தில் ஆப்ஸை நிறுவவும் நிர்வகிக்கவும் அதை அனுமதிக்கும்"</string>
+    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
+    <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ஆப்ஸ் தொடர்பான கருத்துகள், பதிவிறக்கங்கள், புதுப்பிப்புகள் ஆகியவற்றை டெவெலப்பர் <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> நிர்வகிக்கிறார்"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ஆப்ஸ் தொடர்பான கருத்துகள், பதிவிறக்கங்கள், புதுப்பிப்புகள் ஆகிய அனைத்தையும் ஸ்டோர் டெவெலப்பர் நிர்வகிக்கிறார்"</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"ஸ்டோர் விதிமுறைகள், கொள்கைகள் &amp; உதவி மையத்தைப் பாருங்கள்"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"பதிவுசெய்யப்பட்ட ஆப்ஸ்ஸ்டோர்கள் குறித்து "<annotation id="link">"மேலும் தெரிந்துகொள்ளுங்கள்"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"ஸ்டோர் நிறுவப்பட்டது"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"ஸ்டோர் புதுப்பிக்கப்பட்டது"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"பொதுவாக இந்த ஆப்ஸ் &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; இல் இருந்து புதுப்பிப்புகளைப் பெறும். வேறு உரிமையாளர் மூலம் புதுப்பித்தால் எதிர்காலத்தில் டேப்லெட்டில் இடம்பெற்றுள்ள எந்த உரிமையாளரிடம் இருந்தும் புதுப்பிப்புகளைப் பெறக்கூடும். ஆப்ஸ் செயல்பாடுகள் மாறுபடக்கூடும்."</string>

@@ -1,2 +1,53 @@
 // Signature format: 6.0
 // - style=java
+package com.android.extensions.safetyevaluator {
+
+  public final class SafetyEvaluationResult implements android.os.Parcelable {
+    method public int describeContents();
+    method public int getDecisionCode();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<com.android.extensions.safetyevaluator.SafetyEvaluationResult> CREATOR;
+    field public static final int DECISION_ALLOW = 1; // 0x1
+    field public static final int DECISION_ASK_USER = 3; // 0x3
+    field public static final int DECISION_DENY = 2; // 0x2
+    field public static final int DECISION_UNSPECIFIED = 0; // 0x0
+  }
+
+  public static final class SafetyEvaluationResult.Builder {
+    ctor public SafetyEvaluationResult.Builder(int);
+    method @NonNull public com.android.extensions.safetyevaluator.SafetyEvaluationResult build();
+  }
+
+  public final class SafetyEvaluationScope implements AutoCloseable {
+    method public void close();
+    method public void evaluateEvent(@NonNull com.android.extensions.safetyevaluator.events.SafetyEvent, @Nullable android.os.CancellationSignal, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<com.android.extensions.safetyevaluator.SafetyEvaluationResult, com.android.extensions.safetyevaluator.SafetyEvaluatorException>);
+  }
+
+  public class SafetyEvaluatorException extends Exception {
+    method public int getErrorCode();
+    field public static final int ERROR_CANCELLED = 4; // 0x4
+    field public static final int ERROR_EVALUATOR_TIMEOUT = 2; // 0x2
+    field public static final int ERROR_EVALUATOR_UNAVAILABLE = 1; // 0x1
+    field public static final int ERROR_INTERNAL = 3; // 0x3
+    field public static final int ERROR_UNSPECIFIED = 0; // 0x0
+  }
+
+}
+
+package com.android.extensions.safetyevaluator.events {
+
+  public abstract class SafetyEvent implements AutoCloseable android.os.Parcelable {
+    method public abstract void close();
+    method @NonNull public final String getEventId();
+    method public final int getEventType();
+    method public final int getFlags();
+    method public final long getTimestampNanos();
+    method @CallSuper public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<com.android.extensions.safetyevaluator.events.SafetyEvent> CREATOR;
+    field public static final int EVENT_TYPE_UNSPECIFIED = 0; // 0x0
+    field public static final int FLAG_DEBUG = 1; // 0x1
+    field public static final int FLAG_NONE = 0; // 0x0
+  }
+
+}
+

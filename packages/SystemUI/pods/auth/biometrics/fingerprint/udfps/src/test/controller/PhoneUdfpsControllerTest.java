@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.biometrics;
+package com.android.systemui.auth.biometrics.fingerprint.udfps.controller;
 
 import static com.android.systemui.SysuiTestCaseExtKt.testKosmos;
 
@@ -63,6 +63,9 @@ import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.ActivityTransitionAnimator;
+import com.android.systemui.biometrics.UdfpsDisplayMode;
+import com.android.systemui.biometrics.UdfpsHapticsSimulator;
+import com.android.systemui.biometrics.UdfpsShell;
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor;
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams;
 import com.android.systemui.biometrics.udfps.SinglePointerTouchProcessor;
@@ -125,7 +128,7 @@ import javax.inject.Provider;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @RunWithLooper(setAsMainLooper = true)
-public class UdfpsControllerTest extends SysuiTestCase {
+public class PhoneUdfpsControllerTest extends SysuiTestCase {
     private final Kosmos mKosmos = testKosmos(this);
     private final KosmosJavaAdapter mKosmosJavaAdapter = new KosmosJavaAdapter(this);
     private static final long TEST_REQUEST_ID = 70;
@@ -251,7 +254,7 @@ public class UdfpsControllerTest extends SysuiTestCase {
         reset(mScreenLifecycle);
 
         mUdfpsController =
-                new UdfpsController(
+                new PhoneUdfpsController(
                         mContext,
                         new FakeExecution(),
                         mLayoutInflater,

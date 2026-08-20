@@ -74,13 +74,6 @@ class ProtoLogFormatDetector : Detector(), SourceCodeScanner {
         }
 
         if (protoLogCall.formatString == null) {
-            val errorLocation =
-                if (protoLogCall.formatStringArg.sourcePsi != null) {
-                    context.getLocation(protoLogCall.formatStringArg)
-                } else {
-                    context.getLocation(protoLogCall.call)
-                }
-
             context.report(
                 ISSUE_NON_CONSTANT_FORMAT,
                 if (protoLogCall.call.valueArguments.contains(protoLogCall.formatStringArg))

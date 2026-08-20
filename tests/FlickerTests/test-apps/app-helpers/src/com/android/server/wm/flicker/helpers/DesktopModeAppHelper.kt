@@ -1149,6 +1149,6 @@ open class DesktopModeAppHelper(private val innerHelper: StandardAppHelper) :
         const val SNAP_WINDOW_MAX_THRESHOLD_DIFF = 0.05
 
         const val DRAG_POSITION_TOLERANCE: Int = 10
-        const val DEFAULT_DRAG_STEPS: Int = 100
+        const val DEFAULT_DRAG_STEPS: Int = 10
     }
 }

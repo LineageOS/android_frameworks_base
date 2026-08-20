@@ -499,7 +499,6 @@ public final class MediaCodecInfo {
          * <p>
          */
         @SuppressLint("AllUpper")
-        @FlaggedApi(android.media.codec.Flags.FLAG_P210_FORMAT_SUPPORT)
         public static final int COLOR_FormatYUVP210                 = 60;
 
         /** @deprecated Use {@link #COLOR_FormatYUV420Flexible}. */

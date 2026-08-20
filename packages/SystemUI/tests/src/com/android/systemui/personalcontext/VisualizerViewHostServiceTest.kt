@@ -57,7 +57,9 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mock
 import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
@@ -184,7 +186,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
 
         assertThat(service.activeSessions.size).isEqualTo(1)
         assertThat(service.activeSessions.containsKey(clientId.uuid)).isTrue()
-        verify(mockClient).onSurfaceCreated(eq(null), any())
+        verify(mockClient).onSurfaceCreated(anyOrNull(), anyOrNull())
     }
 
     @Test
@@ -196,6 +198,8 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
 
         assertThat(service.activeSessions.size).isEqualTo(0)
         verify(mockScvh).release()
+        verify(mockClient, never()).onSurfaceReleased(any())
+        verify(mockEventCallback, never()).onSessionClosedByHost(any())
     }
 
     @Test
@@ -206,6 +210,8 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         executor.runAllReady()
 
         assertThat(service.activeSessions.isEmpty()).isTrue()
+        verify(mockEventCallback).onSessionClosedByHost(clientId)
+        verify(mockScvh).release()
     }
 
     @Test
@@ -218,8 +224,8 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         executor.runAllReady()
 
         assertThat(service.activeSessions.size).isEqualTo(0)
-        verify(mockScvh).release()
         verify(mockEventCallback).onSessionClosedByHost(clientId)
+        verify(mockScvh).release()
     }
 
     @Test
@@ -259,8 +265,9 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         executor.runAllReady()
 
         assertThat(service.activeSessions.size).isEqualTo(0)
-        verify(mockScvh).release()
-        verify(mockEventCallback).onSessionClosedByHost(clientId)
+        val inOrder = inOrder(mockEventCallback, mockScvh)
+        inOrder.verify(mockEventCallback).onSessionClosedByHost(clientId)
+        inOrder.verify(mockScvh).release()
     }
 
     @Test
@@ -274,8 +281,9 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         executor.runAllReady()
 
         assertThat(service.activeSessions.size).isEqualTo(0)
-        verify(mockScvh).release()
-        verify(mockEventCallback).onSessionClosedByHost(clientId)
+        val inOrder = inOrder(mockEventCallback, mockScvh)
+        inOrder.verify(mockEventCallback).onSessionClosedByHost(clientId)
+        inOrder.verify(mockScvh).release()
     }
 
     @Test
@@ -379,6 +387,8 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
 
         assertThat(handled).isTrue()
         assertThat(service.activeSessions.size).isEqualTo(0)
+        verify(mockEventCallback).onSessionClosedByHost(clientId)
+        verify(mockScvh).release()
     }
 
     @Test
@@ -442,6 +452,8 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         executor.runAllReady()
 
         assertThat(service.activeSessions.size).isEqualTo(0)
+        verify(mockEventCallback).onSessionClosedByHost(clientId)
+        verify(mockScvh).release()
     }
 
     @Test

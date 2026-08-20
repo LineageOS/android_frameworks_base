@@ -28,5 +28,6 @@ package android.os;
  *
  * <p>Also see {@link StrictMode}.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class NetworkOnMainThreadException extends RuntimeException {
 }

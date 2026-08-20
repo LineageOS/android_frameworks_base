@@ -95,19 +95,6 @@ public class AppZygote {
     }
 
     /**
-     * Returns the IZygoteProcess for this app zygote, or falls back to the regular
-     * zygote if the app zygote is not initialized or fails to connect.
-     */
-    private IZygoteProcess getZygoteProcessOrDefault() {
-        ChildZygoteProcess zygote = getProcess();
-        if (zygote != null) {
-            return zygote.getZygoteProcess();
-        }
-        Log.wtf(LOG_TAG, "App zygote is not initialized, falling back to regular zygote");
-        return mIsNativeService ? Process.NATIVE_ZYGOTE_PROCESS : Process.ZYGOTE_PROCESS;
-    }
-
-    /**
      * Stops the Zygote and kills the zygote process.
      */
     public void stopZygote() {
@@ -182,28 +169,38 @@ public class AppZygote {
             allowlistedDataInfoList,
             long startSeq,
             @Nullable String[] zygoteArgs) {
-        try {
-            return getZygoteProcessOrDefault().start(processClass,
-                    niceName, uid, uid, uid, gids, runtimeFlags, mountExternal,
-                    targetSdkVersion, seInfo, abi, instructionSet,
-                    appDataDir, null, packageName,
-                    /*zygotePolicyFlags=*/ ZYGOTE_POLICY_FLAG_EMPTY, isTopApp,
-                    disabledCompatChanges, enabledCompatChanges, useDeliQueue, pkgDataInfoMap,
-                    allowlistedDataInfoList,
-                    false, false, false, startSeq,
-                    zygoteArgs);
-        } catch (RuntimeException e) {
-            ChildZygoteProcess zygote = getProcess();
-            final boolean zygote_dead = (zygote == null || zygote.isDead());
-            if (!zygote_dead) {
-                throw e; // Zygote process is alive. Do nothing.
+        for (int attempt = 0; attempt < 2; attempt++) {
+            if (attempt > 0) {
+                Log.w(LOG_TAG, "retry starting process " + niceName);
+                stopZygote();
+            }
+            final ChildZygoteProcess zygote = getProcess();
+            if (zygote == null) {
+                break;
+            }
+            try {
+                final Process.ProcessStartResult result = zygote.getZygoteProcess().start(
+                        processClass, niceName, uid, uid, uid, gids, runtimeFlags, mountExternal,
+                        targetSdkVersion, seInfo, abi, instructionSet,
+                        appDataDir, null, packageName,
+                        /*zygotePolicyFlags=*/ ZYGOTE_POLICY_FLAG_EMPTY, isTopApp,
+                        disabledCompatChanges, enabledCompatChanges, useDeliQueue, pkgDataInfoMap,
+                        allowlistedDataInfoList,
+                        false, false, false, startSeq,
+                        zygoteArgs);
+                result.isChildZygote = true;
+                return result;
+            } catch (RuntimeException e) {
+                if (!zygote.isDead()) {
+                    throw e; // Zygote process is alive. Do nothing.
+                }
             }
         }
-        // Retry here if the previous start fails.
-        Log.w(LOG_TAG, "retry starting process " + niceName);
-        stopZygote();
-        return getZygoteProcessOrDefault().start(processClass,
-                niceName, uid, uid, uid, gids, runtimeFlags, mountExternal,
+        Log.wtf(LOG_TAG, "App zygote is not initialized, falling back to regular zygote");
+        final IZygoteProcess fallbackZygote =
+                mIsNativeService ? Process.NATIVE_ZYGOTE_PROCESS : Process.ZYGOTE_PROCESS;
+        return fallbackZygote.start(
+                processClass, niceName, uid, uid, uid, gids, runtimeFlags, mountExternal,
                 targetSdkVersion, seInfo, abi, instructionSet,
                 appDataDir, null, packageName,
                 /*zygotePolicyFlags=*/ ZYGOTE_POLICY_FLAG_EMPTY, isTopApp,

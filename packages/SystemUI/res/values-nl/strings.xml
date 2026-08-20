@@ -141,10 +141,8 @@
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"%s opnemen"</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen_with_app" msgid="5148175832511031492">"<xliff:g id="APPNAME">%1$s</xliff:g> vraagt toestemming om je scherm op te nemen. Als je je hele scherm opneemt, wordt alles opgenomen wat op je scherm wordt getoond. Wees daarom voorzichtig met bijvoorbeeld wachtwoorden, betalingsgegevens, berichten, foto\'s, en audio en video."</string>
     <string name="screenrecord_permission_dialog_warning_single_app_with_app" msgid="7847961218812063009">"<xliff:g id="APPNAME">%1$s</xliff:g> vraagt toestemming om je scherm op te nemen. Als je een app opneemt, wordt alles opgenomen wat wordt getoond of afgespeeld in die app. Wees daarom voorzichtig met bijvoorbeeld wachtwoorden, betalingsgegevens, berichten, foto\'s, en audio en video."</string>
-    <!-- no translation found for screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri (3016891806689878585) -->
-    <skip />
-    <!-- no translation found for screenrecord_permission_dialog_warning_single_app_with_app_and_uri (7406925576523064356) -->
-    <skip />
+    <string name="screenrecord_permission_dialog_warning_entire_screen_with_app_and_uri" msgid="3016891806689878585">"<xliff:g id="APPNAME_0">%1$s</xliff:g> vraagt toestemming om je scherm op te nemen. Als je je hele scherm opneemt, wordt alles opgenomen wat op je scherm wordt getoond. Wees daarom voorzichtig met bijvoorbeeld wachtwoorden, betalingsgegevens, berichten, foto\'s, en audio en video. Het bestand met je schermopname wordt opgeslagen en beheerd door <xliff:g id="APPNAME_1">%2$s</xliff:g>."</string>
+    <string name="screenrecord_permission_dialog_warning_single_app_with_app_and_uri" msgid="7406925576523064356">"<xliff:g id="APPNAME_0">%1$s</xliff:g> vraagt toestemming om je scherm op te nemen. Als je een app opneemt, wordt alles opgenomen wat wordt getoond of afgespeeld in die app. Wees daarom voorzichtig met bijvoorbeeld wachtwoorden, betalingsgegevens, berichten, foto\'s, en audio en video. Het bestand met je schermopname wordt opgeslagen en beheerd door <xliff:g id="APPNAME_1">%2$s</xliff:g>."</string>
     <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"Als je het hele scherm opneemt, wordt alles opgenomen wat op het scherm wordt getoond. Wees daarom voorzichtig met bijvoorbeeld wachtwoorden, betalingsgegevens, berichten, foto\'s, en audio en video."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"Als je een app opneemt, wordt alles opgenomen wat wordt getoond of afgespeeld in die app. Wees daarom voorzichtig met bijvoorbeeld wachtwoorden, betalingsgegevens, berichten, foto\'s, en audio en video."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"Scherm opnemen"</string>
@@ -320,8 +318,7 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Bevestigen"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"Bevestigen om te betalen"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"Bevestigen om in te loggen"</string>
-    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
-    <skip />
+    <string name="biometric_dialog_delayed_auth_button" msgid="7830858746823680469">"Doorgaan met verificatie"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Opnieuw proberen"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"Tik om de verificatie te annuleren"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"Probeer het opnieuw"</string>
@@ -1092,8 +1089,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"Snoozefunctie <xliff:g id="TIME_AMOUNT">%1$s</xliff:g> actief"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# uur}=2{# uur}other{# uur}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minuut}other{# minuten}}"</string>
-    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
-    <skip />
+    <string name="notification_heads_up_hide_action" msgid="6112721241465211235">"Verbergen"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"menu voor verlagen openen"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Tijdgevoelige meldingen van <xliff:g id="APP_NAME">%1$s</xliff:g> markeren"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Batterijbesparing"</string>
@@ -1639,8 +1635,7 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"Actief"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"melding uitvouwen"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"melding samenvouwen"</string>
-    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
-    <skip />
+    <string name="summarization_icon_content_description" msgid="7303504040115961257">"Samengevatte melding:"</string>
     <string name="headline_previous_content_description" msgid="2518528055715555507">"Vorige chip"</string>
     <string name="headline_next_content_description" msgid="6355168597466861298">"Volgende chip"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"Mobiele data"</string>
@@ -1661,6 +1656,8 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"Verbreek de ethernetverbinding om van netwerk te wisselen"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"Voor een betere apparaatfunctionaliteit kunnen apps en services nog steeds op elk moment zoeken naar wifi-netwerken, zelfs als wifi uitstaat. Je kunt dit aanpassen in de instellingen voor wifi-scannen. "<annotation id="link">"Wijzigen"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"Vliegtuigmodus uitzetten"</string>
+    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
+    <skip />
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"<xliff:g id="APPNAME">%1$s</xliff:g> wil de volgende tegel toevoegen aan Snelle instellingen"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"<xliff:g id="APPNAME">%1$s</xliff:g> wil een tegel toevoegen aan Snelle instellingen. Selecteer een tegelformaat om door te gaan."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"Tegel toevoegen"</string>
@@ -1718,12 +1715,9 @@
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Selecteer een standaard notitie-app om de sneltoets voor notities maken te gebruiken"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"App selecteren"</string>
     <string name="app_launch_quick_affordance_default_name" msgid="7652737307720982505">"App-snelkoppeling %1$d"</string>
-    <!-- no translation found for app_launch_quick_affordance_setup_name (1251665329650024359) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_title (4145354717918956711) -->
-    <skip />
-    <!-- no translation found for app_launch_quick_affordance_setup_enablement_explanation_limit (6679254948023336479) -->
-    <skip />
+    <string name="app_launch_quick_affordance_setup_name" msgid="1251665329650024359">"Nieuwe toevoegen"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_title" msgid="4145354717918956711">"Te veel snelkoppelingen"</string>
+    <string name="app_launch_quick_affordance_setup_enablement_explanation_limit" msgid="6679254948023336479">"Je kunt maximaal %1$d snelkoppelingen op het vergrendelscherm hebben. Als je een nieuwe wilt toevoegen, houd je je vinger op een bestaande snelkoppeling om deze eerst te verwijderen."</string>
     <string name="app_launch_quick_affordance_delete_title" msgid="3227093643426963348">"Snelkoppeling verwijderen?"</string>
     <string name="app_launch_quick_affordance_delete_description_with_label" msgid="2704482555485922415">"Weet je zeker dat je %1$s wilt verwijderen?"</string>
     <string name="app_launch_quick_affordance_delete_description" msgid="8648403235903050884">"Weet je zeker dat je deze snelkoppeling wilt verwijderen?"</string>

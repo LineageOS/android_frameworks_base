@@ -698,6 +698,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Allows the app to turn on the screen."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"use biometric hardware"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Allows the app to use biometric hardware for authentication"</string>
+    <string name="permlab_useNpu" msgid="1723737211459148266">"use neural processing unit hardware"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"Allows the app to use neural processing unit hardware"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"manage fingerprint hardware"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Allows the app to invoke methods to add and delete fingerprint templates for use."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"use fingerprint hardware"</string>

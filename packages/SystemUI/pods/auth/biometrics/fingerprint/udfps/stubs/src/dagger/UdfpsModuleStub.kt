@@ -14,20 +14,22 @@
  * limitations under the License.
  */
 
-package com.android.systemui.auth.biometrics.fingerprint.udfps.dagger.interactor
+package com.android.systemui.auth.biometrics.fingerprint.udfps.dagger.stub
 
+import com.android.systemui.auth.biometrics.fingerprint.udfps.controller.UdfpsController
+import com.android.systemui.auth.biometrics.fingerprint.udfps.dagger.controller.UdfpsControllerStub
+import com.android.systemui.auth.biometrics.fingerprint.udfps.dagger.interactor.DeviceEntryUdfpsInteractorStub
 import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
-import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractorImpl
-import com.android.systemui.dagger.SysUISingleton
 import dagger.Binds
 import dagger.Module
 
-/** Dagger bundle module that binds device entry objects. */
+/** Dagger module that binds the stub implementations of Udfps objects. */
 @Module
-interface UdfpsInteractorModule {
+public interface UdfpsModuleStub {
+    @Binds public fun bindsStubUdfpsController(impl: UdfpsControllerStub): UdfpsController
+
     @Binds
-    @SysUISingleton
-    fun bindDeviceEntryUdfpsInteractor(
-        impl: DeviceEntryUdfpsInteractorImpl
+    public fun bindsStubDeviceEntryUdfpsInteractor(
+        impl: DeviceEntryUdfpsInteractorStub
     ): DeviceEntryUdfpsInteractor
 }

@@ -48,6 +48,7 @@ import android.app.admin.policy.ApplicationManagement;
 import android.app.admin.policy.Branding;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.app.admin.policy.Reporting;
+import android.app.admin.policy.SystemPolicies;
 import android.util.Pair;
 
 import androidx.annotation.VisibleForTesting;
@@ -235,6 +236,13 @@ public class PolicyDefinitionFactory {
                     return builder.get()
                             .setEnforcerCallback(
                                     PolicyEnforcerCallbacks::enforceUserSecurityLogging)
+                            .build();
+                });
+        addFactory(
+                SystemPolicies.FIRST_USE_HINTS,
+                builder -> {
+                    return builder.get()
+                            .setEnforcerCallback(PolicyEnforcerCallbacks::setFirstUseHints)
                             .build();
                 });
 

@@ -1303,11 +1303,13 @@ class BroadcastQueueImpl extends BroadcastQueue {
         if (r.options != null && r.options.getTemporaryAppAllowlistDuration() > 0) {
             if (r.options.getTemporaryAppAllowlistType()
                     == PowerExemptionManager.TEMPORARY_ALLOW_LIST_TYPE_APP_FREEZING_DELAYED) {
-                // Only delay freezer, don't add to any temp allowlist
-                // TODO: Add a unit test
-                mService.getCachedAppOptimizer().unfreezeTemporarily(app,
-                        CachedAppOptimizer.UNFREEZE_REASON_START_RECEIVER,
-                        r.options.getTemporaryAppAllowlistDuration());
+                if (!Flags.disableUnfreezeTemporarilyForDelayedFreezer()) {
+                    // Only delay freezer, don't add to any temp allowlist
+                    // TODO: Add a unit test
+                    mService.getCachedAppOptimizer().unfreezeTemporarily(app,
+                            CachedAppOptimizer.UNFREEZE_REASON_START_RECEIVER,
+                            r.options.getTemporaryAppAllowlistDuration());
+                }
             } else {
                 mService.tempAllowlistUidLocked(queue.uid,
                         r.options.getTemporaryAppAllowlistDuration(),

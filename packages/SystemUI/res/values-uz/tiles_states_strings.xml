@@ -151,9 +151,11 @@
     <item msgid="4765607635752003190">"Oʻchiq"</item>
     <item msgid="1697460731949649844">"Yoniq"</item>
   </string-array>
-    <!-- no translation found for tile_states_camera:0 (6949637342333406150) -->
-    <!-- no translation found for tile_states_camera:1 (983125763410727962) -->
-    <!-- no translation found for tile_states_camera:2 (3018538649233674095) -->
+  <string-array name="tile_states_camera">
+    <item msgid="6949637342333406150">"Mavjud emas"</item>
+    <item msgid="983125763410727962">"Yoqilmagan"</item>
+    <item msgid="3018538649233674095">"Yoniq"</item>
+  </string-array>
   <string-array name="tile_states_mictoggle">
     <item msgid="6895831614067195493">"Ishlamaydi"</item>
     <item msgid="3296179158646568218">"Oʻchiq"</item>
@@ -198,11 +200,6 @@
     <item msgid="5894333929299989301">"Mavjud emas"</item>
     <item msgid="6419996398343291862">"Yoqilmagan"</item>
     <item msgid="5908720590832378783">"Yoniq"</item>
-  </string-array>
-  <string-array name="tile_states_desktopeffects">
-    <item msgid="6253480000354287321">"Mavjud emas"</item>
-    <item msgid="6641673879029894995">"Yoqilmagan"</item>
-    <item msgid="5806682401126108403">"Yoniq"</item>
   </string-array>
   <string-array name="tile_states_battery_charging">
     <item msgid="7997022271404074195">"Mavjud emas"</item>

@@ -24,6 +24,7 @@
 #include <cutils/properties.h>
 #include <jni.h>
 #include <nativehelper/JNIPlatformHelp.h>
+#include <nativehelper/ScopedUtfChars.h>
 #include <sensorservice/SensorService.h>
 #include <string.h>
 #include <utils/Log.h>
@@ -130,9 +131,12 @@ jint NativeSensorService::registerRuntimeSensor(JNIEnv* env, jint deviceId, jint
         return -1;
     }
 
+    ScopedUtfChars nameChars(env, name);
+    ScopedUtfChars vendorChars(env, vendor);
+
     sensor_t sensor{
-            .name = env->GetStringUTFChars(name, 0),
-            .vendor = env->GetStringUTFChars(vendor, 0),
+            .name = nameChars.c_str(),
+            .vendor = vendorChars.c_str(),
             .version = sizeof(sensor_t),
             .type = type,
             .maxRange = maximumRange,

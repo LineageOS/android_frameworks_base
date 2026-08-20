@@ -318,8 +318,7 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Confirmar"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"Confirme para pagar"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"Confirme para iniciar sessão"</string>
-    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
-    <skip />
+    <string name="biometric_dialog_delayed_auth_button" msgid="7830858746823680469">"Continuar autenticação"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Tentar novamente"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"Toque para cancelar a autenticação."</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"Tente novamente."</string>
@@ -1090,8 +1089,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"Suspensa por <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# hora}=2{# horas}many{# horas}other{# horas}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minuto}many{# minutos}other{# minutos}}"</string>
-    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
-    <skip />
+    <string name="notification_heads_up_hide_action" msgid="6112721241465211235">"Ocultar"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"abrir menu de despromoção"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Realce as notificações urgentes da app <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Poupança de bateria"</string>
@@ -1637,8 +1635,7 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"Em curso"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"expandir notificação"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"reduzir notificação"</string>
-    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
-    <skip />
+    <string name="summarization_icon_content_description" msgid="7303504040115961257">"Notificação resumida:"</string>
     <string name="headline_previous_content_description" msgid="2518528055715555507">"Chip anterior"</string>
     <string name="headline_next_content_description" msgid="6355168597466861298">"Chip seguinte"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"Dados móveis"</string>
@@ -1659,6 +1656,8 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"Para mudar de rede, desligue a Ethernet"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"Para melhorar a experiência do dispositivo, as apps e os serviços podem continuar a procurar redes Wi-Fi em qualquer altura, mesmo quando o Wi-Fi está desativado. Pode alterar esta opção nas definições de procura de Wi-Fi. "<annotation id="link">"Alterar"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"Desativar o modo de avião"</string>
+    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
+    <skip />
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"A app <xliff:g id="APPNAME">%1$s</xliff:g> quer adicionar o seguinte mosaico às Definições rápidas"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"A app <xliff:g id="APPNAME">%1$s</xliff:g> quer adicionar um mosaico às Definições rápidas. Selecione um tamanho do mosaico para continuar."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"Adicionar mosaico"</string>

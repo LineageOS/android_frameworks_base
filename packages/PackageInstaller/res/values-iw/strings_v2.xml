@@ -57,15 +57,16 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"האפליקציה <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> לא מותקנת"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"משהו השתבש"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"להתקין את חנות האפליקציות הזו?"</string>
+    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
+    <skip />
     <string name="registered_app_store_registered" msgid="8421438933011653044">"‏חנות האפליקציות הזו רשומה ב-Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"אם החנות הזו תותקן, היא תוכל להתקין ולנהל אפליקציות במכשיר שלך"</string>
+    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
+    <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"המפתח (<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>) מנהל את כל הביקורות, ההורדות והעדכונים של האפליקציה"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"מפתח החנות מנהל את כל הביקורות, ההורדות והעדכונים של האפליקציה."</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"מידע נוסף על התנאים, המדיניות והתמיכה לגבי החנות"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"מידע נוסף"</annotation>" על חנויות אפליקציות רשומות"</string>
     <string name="title_store_installed" msgid="381818133713397157">"החנות הותקנה"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"החנות עודכנה"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"‏האפליקציה הזו בדרך כלל מקבלת עדכונים דרך &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. אם מתקינים עדכון ממקור אחר, זה פותח את האפשרות שבעתיד הטאבלט יקבל עדכונים מעוד מקורות אחרים. בנוסף, יכול להיות שתכונות האפליקציה ישתנו."</string>

@@ -47,3 +47,11 @@ flag {
     description: "Enforce bundle sanitization when constructing a SyncOperation"
     bug: "299930087"
 }
+
+flag {
+    name: "clip_description_has_content_uri"
+    is_exported: true
+    namespace: "permissions"
+    description: "Expose ClipDescription#hasContentUri()"
+    bug: "481449581"
+}

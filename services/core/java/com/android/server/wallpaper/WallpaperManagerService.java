@@ -3255,7 +3255,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
             File cropFile = WallpaperUtils.getDefaultCropFile(maxSide);
 
             // If a valid crop already exists, return it immediately
-            if (cropFile.exists()) {
+            if (cropFile.length() > 0) {
                 try {
                     Slog.d(TAG, "getCroppedDefaultWallpaper: Returning existing crop for display "
                             + displayId + " with size " + width + "x" + height);
@@ -3274,12 +3274,13 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                         + maxSide + "x" + maxSide);
                 mWallpaperCropper.generateDefaultWallpaperCrop(context, cropFile,
                         maxSide, maxSide);
-                SELinux.restorecon(cropFile);
-                cropFile.setLastModified(System.currentTimeMillis());
-                manageDefaultWallpaperCache();
-
-                return ParcelFileDescriptor.open(cropFile, MODE_READ_ONLY);
-            } catch (PackageManager.NameNotFoundException | IOException e) {
+                if (cropFile.exists()) {
+                    SELinux.restorecon(cropFile);
+                    cropFile.setLastModified(System.currentTimeMillis());
+                    manageDefaultWallpaperCache();
+                    return ParcelFileDescriptor.open(cropFile, MODE_READ_ONLY);
+                }
+            } catch (Throwable e) {
                 Slog.w(TAG, "Failed to get cropped default wallpaper", e);
             } finally {
                 Binder.restoreCallingIdentity(ident);

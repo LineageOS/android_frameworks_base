@@ -61,6 +61,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.editableText
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
@@ -169,6 +170,7 @@ internal fun ContentScope.PasswordBouncer(
                                 }
                             }
                             .semantics {
+                                isTraversalGroup = true
                                 contentDescription = accessibilityLabel
                                 password()
                                 if (viewModel.textObfuscationMode != TextObfuscationMode.Visible) {
@@ -277,7 +279,11 @@ private fun TrailingIcons(
             Icon(
                 imageVector =
                     if (isPasswordRevealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                contentDescription = null,
+                contentDescription =
+                    stringResource(
+                        if (isPasswordRevealed) R.string.accessibility_hide_password
+                        else R.string.accessibility_show_password
+                    ),
                 // 24p matches the size of ImeSwitcherButton's icon
                 modifier = Modifier.size(24.dp),
             )

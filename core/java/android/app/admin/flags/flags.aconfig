@@ -1187,6 +1187,14 @@ flag {
 }
 
 flag {
+  name: "allow_device_controller_reboot"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Allow Device Controller to call DevicePolicyManager#reboot() for MUM support"
+  bug: "391137245"
+}
+
+flag {
   name: "policy_streamlining_task_continuity_handoff"
   namespace: "enterprise"
   description: "Enables task continuity handoff policy streamlining"

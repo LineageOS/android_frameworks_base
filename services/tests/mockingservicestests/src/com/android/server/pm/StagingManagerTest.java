@@ -47,12 +47,11 @@ import android.platform.test.annotations.Presubmit;
 import android.util.IntArray;
 import android.util.SparseArray;
 
-import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.content.InstallLocationUtils;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.Preconditions;
+import com.android.modules.utils.testing.ExtendedMockitoRule;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -62,10 +61,7 @@ import org.junit.runners.JUnit4;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.MockitoAnnotations;
-import org.mockito.MockitoSession;
 import org.mockito.invocation.InvocationOnMock;
-import org.mockito.quality.Strictness;
 import org.mockito.stubbing.Answer;
 
 import java.io.File;
@@ -90,18 +86,15 @@ public class StagingManagerTest {
     private File mTmpDir;
     private StagingManager mStagingManager;
 
-    private MockitoSession mMockitoSession;
+    @Rule
+    public final ExtendedMockitoRule mockitoRule = new ExtendedMockitoRule.Builder(this)
+            .mockStatic(InstallLocationUtils.class)
+            .mockStatic(SystemProperties.class)
+            .build();
 
     @Before
     public void setUp() throws Exception {
-        MockitoAnnotations.initMocks(this);
         when(mContext.getSystemService(eq(Context.POWER_SERVICE))).thenReturn(null);
-
-        mMockitoSession = ExtendedMockito.mockitoSession()
-                    .strictness(Strictness.LENIENT)
-                    .mockStatic(SystemProperties.class)
-                    .mockStatic(InstallLocationUtils.class)
-                    .startMocking();
 
         when(mStorageManager.supportsCheckpoint()).thenReturn(true);
         when(mStorageManager.needsCheckpoint()).thenReturn(true);
@@ -112,13 +105,6 @@ public class StagingManagerTest {
 
         mTmpDir = mTemporaryFolder.newFolder("StagingManagerTest");
         mStagingManager = new StagingManager(mContext, mApexManager);
-    }
-
-    @After
-    public void tearDown() throws Exception {
-        if (mMockitoSession != null) {
-            mMockitoSession.finishMocking();
-        }
     }
 
     @Test

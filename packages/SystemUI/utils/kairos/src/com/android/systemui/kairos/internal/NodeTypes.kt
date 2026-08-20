@@ -16,49 +16,11 @@
 
 package com.android.systemui.kairos.internal
 
-import androidx.collection.ScatterSet
-
 /*
 Dmux
 Muxes + Branch
 */
 internal sealed interface SchedulableNode : SchedulableTarget {
-
-    /** schedule this node w/ given NodeEvalScope */
-    fun schedule(logIndent: Int, evalScope: EvalScope)
-
-    fun adjustDirectUpstream(scheduler: Scheduler, oldDepth: Int, newDepth: Int)
-
-    fun moveIndirectUpstreamToDirect(
-        scheduler: Scheduler,
-        oldIndirectDepth: Int,
-        oldIndirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
-        newDirectDepth: Int,
-    )
-
-    fun adjustIndirectUpstream(
-        scheduler: Scheduler,
-        oldDepth: Int,
-        newDepth: Int,
-        removals: ScatterSet<MuxDeferredNode<*, *, *, *>>,
-        additions: ScatterSet<MuxDeferredNode<*, *, *, *>>,
-    )
-
-    fun moveDirectUpstreamToIndirect(
-        scheduler: Scheduler,
-        oldDirectDepth: Int,
-        newIndirectDepth: Int,
-        newIndirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
-    )
-
-    fun removeIndirectUpstream(
-        scheduler: Scheduler,
-        depth: Int,
-        indirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
-    )
-
-    fun removeDirectUpstream(scheduler: Scheduler, depth: Int)
-
     override fun addTo(downstreamSet: DownstreamSet) {
         downstreamSet.addSchedulableNode(this)
     }
@@ -84,6 +46,8 @@ internal sealed interface PullNode<out A> {
 Muxes + DmuxBranch
  */
 internal sealed interface PushNode<A> : PullNode<A> {
+
+    val isMarkedForEvaluation: Boolean
 
     fun hasCurrentValue(logIndent: Int, evalScope: EvalScope): Boolean
 

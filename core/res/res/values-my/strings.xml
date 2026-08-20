@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"ဖန်သားပြင်ဖွင့်ရန် အက်ပ်ကို ခွင့်ပြုနိုင်သည်။"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"ဇီဝဗေဒဆိုင်ရာ အချက်အလက်သုံး ကွန်ပျူတာဆိုင်ရာ စက်ပစ္စည်းကို အသုံးပြုရန်"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"အထောက်အထားစိစစ်ခြင်းအတွက် ဇီဝဗေဒဆိုင်ရာ သတင်းအချက်အလက်များသုံးသည့် ကွန်ပျူတာဆိုင်ရာ စက်ပစ္စည်းကို အသုံးပြုရန် အက်ပ်ကို ခွင့်ပြုသည်"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"လက်ဗွေစစ်ပစ္စည်းကို စီမံခြင်း"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"အသုံးပြုရန်အတွက် လက်ဗွေပုံစံများကို ပေါင်းထည့်ရန် သို့မဟုတ် ဖျက်ရန်နည်းလမ်းများကို အပ်က်အား သုံးခွင့်ပြုသည်။"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"လက်ဗွေ စက်ပစ္စည်းကို အသုံးပြုခြင်း"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> မှ ကူးထည့်ထားသည်"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> မှ <xliff:g id="APP_NAME">%1$s</xliff:g> သို့ ကူးထည့်ထားသည်"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"စတိုးအခြေအနေ ပြောင်းသွားသည်"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ဤအက်ပ်စတိုးသည် Android တွင် မှတ်ပုံတင်ထားခြင်း မရှိတော့ပါ။ &lt;a href=%1$s&gt;ပိုလေ့လာရန်&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"သတိပြုရန်"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"ဤအက်ပ်သည် သင့်စက်တွင် အက်ပ်များ ထည့်သွင်းရန်နှင့် စီမံရန် ခွင့်ပြုချက်ရှိသည်။ သင်၏သတ်မှတ်ချက်ကို "<annotation id="settings_link">"ဆက်တင်များ"</annotation>" တွင် အပ်ဒိတ်လုပ်နိုင်သည်"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ပိတ်ရန်"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ဤအက်ပ်သည် မှတ်ပုံတင်ထားသော အက်ပ်စတိုး ဖြစ်သွားပြီ"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"ဤအက်ပ်စတိုးကို Android တွင် မှတ်ပုံတင်ထားပြီး ၎င်းသည် သင့်စက်တွင် အက်ပ်များ ထည့်သွင်းနိုင်၊ စီမံနိုင်သည်"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"အက်ပ်သုံးသပ်ချက်၊ ဒေါင်းလုဒ်နှင့် အပ်ဒိတ်အားလုံးကို ဆော့ဖ်ဝဲရေးသူ %1$s က စီမံသည်။"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"အက်ပ်သုံးသပ်ချက်၊ ဒေါင်းလုဒ်နှင့် အပ်ဒိတ်အားလုံးကို ဆော့ဖ်ဝဲရေးသူက စီမံသည်။"</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"မှတ်ပုံတင်ထားသော အက်ပ်စတိုးများအကြောင်း &lt;a href=%1$s&gt;ပိုလေ့လာရန်&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"စတိုး စည်းမျဉ်းများ၊ မူဝါဒများနှင့် အကူအညီကို ကြည့်ပါ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ရပါပြီ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"စက်နှင့်အချက်အလက်လုံခြုံရေး"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ကြိုတင်ပြင်ဆင် ကူညီမှုစနစ် ဒေတာ"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ကြိုတင်ပြင်ဆင် ကူညီမှုစနစ် ဖွင့်ထားသည်။ အကြံပြုချက်များအတွက် သင့်အက်ပ်များမှ ဒေတာကို <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> နှင့် မျှဝေနေသည်"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ထပ်မပြပါနှင့်"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"စက်များကြားသုံးနိုင်သော ယုံကြည်မှု"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"စက်များကြားသုံးနိုင်သော ယုံကြည်မှု အေးဂျင့်"</string>
 </resources>

@@ -14,17 +14,21 @@
  * limitations under the License.
  */
 
-package com.android.systemui.auth.biometrics.fingerprint.udfps.dagger.interactor
+package com.android.systemui.dreams.ui.viewmodel
 
-import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
-import dagger.Binds
-import dagger.Module
-
-/** Wear-specific Dagger bundle module that binds device entry objects. */
-@Module
-public interface UdfpsInteractorModuleStub {
-    @Binds
-    public fun bindsStubDeviceEntryUdfpsInteractor(
-        impl: DeviceEntryUdfpsInteractorStub
-    ): DeviceEntryUdfpsInteractor
-}
+/**
+ * UI State for the DreamOverlay.
+ *
+ * This class contains all the properties that dictate how the Dream Overlay UI looks and behaves at
+ * any given moment.
+ */
+data class DreamOverlayUiState(
+    val isBouncerAnimating: Boolean = false,
+    val isAnyBouncerShowing: Boolean = false,
+    val burnInTranslationX: Int = 0,
+    val burnInTranslationY: Int = 0,
+    val bouncerShowAmount: Float = 0f,
+    val shouldShowComplications: Boolean = false,
+    val availableComplicationTypes: Int = 0,
+    val overlayAlpha: Float = 1.0f,
+)

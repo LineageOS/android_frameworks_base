@@ -3157,6 +3157,33 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(shortWhisperSceneRepository.mainContent).isNull()
         }
 
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun dismissWhisper_transitionsToIconScene() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val event =
+            AgentContextualEventModel(
+                mainContent = EventMainContentModel(text = "Contextual Text"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val deferredResult = testScope.async { underTest.publishContextualEvent(event) }
+        runCurrent()
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual Text")
+
+        // WHEN whisper is dismissed
+        underTest.dismissWhisper()
+        runCurrent()
+
+        // THEN transitions back to Icon scene and clears whisper
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(shortWhisperSceneRepository.mainContent).isNull()
+    }
+
     companion object {
         private const val PACKAGE_ONE = "package.one"
         private const val PACKAGE_TWO = "package.two"

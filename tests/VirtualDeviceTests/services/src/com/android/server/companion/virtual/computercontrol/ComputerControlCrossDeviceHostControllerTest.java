@@ -26,6 +26,7 @@ import static org.mockito.Mockito.when;
 import android.companion.DeviceId;
 import android.companion.virtual.computercontrol.LifecycleState;
 import android.platform.test.annotations.Presubmit;
+import android.os.UserHandle;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.util.proto.ProtoInputStream;
 
@@ -46,6 +47,7 @@ public class ComputerControlCrossDeviceHostControllerTest {
 
     private static final int VIRTUAL_DEVICE_ID = 10;
     private static final String PERIPHERAL_PACKAGE_NAME = "com.android.peripheral";
+    private static final int PERIPHERAL_AGENT_USER_ID = 123;
 
     @Mock
     private ComputerControlCdmMonitor mCdmMonitor;
@@ -72,6 +74,7 @@ public class ComputerControlCrossDeviceHostControllerTest {
                 .build();
         when(mAuthenticatedMessage.getSourceDeviceId()).thenReturn(mDeviceId);
         when(mCallingPackage.getPackageName()).thenReturn(PERIPHERAL_PACKAGE_NAME);
+        when(mCallingPackage.getUser()).thenReturn(UserHandle.of(PERIPHERAL_AGENT_USER_ID));
         when(mAuthenticatedMessage.getCallingPackage()).thenReturn(mCallingPackage);
         when(mProcessor.getCrossDeviceAuthenticatedMessage(VIRTUAL_DEVICE_ID))
                 .thenReturn(mAuthenticatedMessage);
@@ -98,11 +101,30 @@ public class ComputerControlCrossDeviceHostControllerTest {
         mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, LifecycleState.ACTIVE);
 
         verify(mCdmMonitor).sendPayload(eq(mDeviceId), mPayloadCaptor.capture());
+        assertPayload(mPayloadCaptor.getValue(), ComputerControlCrossDevicePayloadProto.ACTIVE);
+    }
 
-        ProtoInputStream proto = new ProtoInputStream(mPayloadCaptor.getValue());
+    @Test
+    public void onSessionStateChanged_closedState_sendsPayload() throws Exception {
+        mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, new LifecycleState.Closed(0));
+
+        verify(mCdmMonitor).sendPayload(eq(mDeviceId), mPayloadCaptor.capture());
+        assertPayload(mPayloadCaptor.getValue(), ComputerControlCrossDevicePayloadProto.CLOSED);
+    }
+
+    @Test
+    public void onSessionStateChanged_unsupportedState_doesNothing() {
+        mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, new LifecycleState.Blocked(0, null));
+
+        verify(mCdmMonitor, never()).sendPayload(any(), any());
+    }
+
+    private static void assertPayload(byte[] payload, int expectedState) throws Exception {
+        ProtoInputStream proto = new ProtoInputStream(payload);
         int version = -1;
         int state = -1;
         String packageName = null;
+        int userId = -10000;
 
         while (proto.nextField() != ProtoInputStream.NO_MORE_FIELDS) {
             if (proto.getFieldNumber() == (int) ComputerControlCrossDevicePayloadProto.VERSION) {
@@ -114,35 +136,15 @@ public class ComputerControlCrossDeviceHostControllerTest {
                     == (int) ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME) {
                 packageName = proto.readString(
                         ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME);
+            } else if (proto.getFieldNumber()
+                    == (int) ComputerControlCrossDevicePayloadProto.USER_ID) {
+                userId = proto.readInt(ComputerControlCrossDevicePayloadProto.USER_ID);
             }
         }
 
         assertEquals(1, version);
-        assertEquals(ComputerControlCrossDevicePayloadProto.ACTIVE, state);
+        assertEquals(expectedState, state);
         assertEquals(PERIPHERAL_PACKAGE_NAME, packageName);
-    }
-
-    @Test
-    public void onSessionStateChanged_closedState_sendsPayload() throws Exception {
-        mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, new LifecycleState.Closed(0));
-
-        verify(mCdmMonitor).sendPayload(eq(mDeviceId), mPayloadCaptor.capture());
-
-        ProtoInputStream proto = new ProtoInputStream(mPayloadCaptor.getValue());
-        int state = -1;
-        while (proto.nextField() != ProtoInputStream.NO_MORE_FIELDS) {
-            if (proto.getFieldNumber()
-                    == (int) ComputerControlCrossDevicePayloadProto.SESSION_STATE) {
-                state = proto.readInt(ComputerControlCrossDevicePayloadProto.SESSION_STATE);
-            }
-        }
-        assertEquals(ComputerControlCrossDevicePayloadProto.CLOSED, state);
-    }
-
-    @Test
-    public void onSessionStateChanged_unsupportedState_doesNothing() {
-        mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, new LifecycleState.Blocked(0, null));
-
-        verify(mCdmMonitor, never()).sendPayload(any(), any());
+        assertEquals(PERIPHERAL_AGENT_USER_ID, userId);
     }
 }

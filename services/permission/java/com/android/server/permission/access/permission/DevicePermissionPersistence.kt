@@ -57,7 +57,8 @@ class DevicePermissionPersistence {
         forEachTag {
             when (tagName) {
                 TAG_APP_ID -> parseAppId(appIdDevicePermissionFlags)
-                else -> Slog.w(LOG_TAG, "Ignoring unknown tag $name when parsing permission state")
+                else ->
+                    Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing permission state")
             }
         }
 
@@ -80,7 +81,7 @@ class DevicePermissionPersistence {
             when (tagName) {
                 TAG_DEVICE -> parseDevice(devicePermissionFlags)
                 else -> {
-                    Slog.w(LOG_TAG, "Ignoring unknown tag $name when parsing permission state")
+                    Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing permission state")
                 }
             }
         }
@@ -95,7 +96,8 @@ class DevicePermissionPersistence {
         forEachTag {
             when (tagName) {
                 TAG_PERMISSION -> parsePermission(permissionFlags)
-                else -> Slog.w(LOG_TAG, "Ignoring unknown tag $name when parsing permission state")
+                else ->
+                    Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing permission state")
             }
         }
     }

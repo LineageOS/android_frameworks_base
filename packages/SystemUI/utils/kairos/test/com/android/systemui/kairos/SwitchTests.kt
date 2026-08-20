@@ -90,6 +90,121 @@ class SwitchTests {
     }
 
     @Test
+    fun switchEventsPromptly_lowerDepth_scenarios() = kairosTest { network ->
+        val switchTrigger = MutableEvents<Unit>()
+        val eventsA = MutableEvents<Int>()
+        val eventsB = MutableEvents<Int>()
+
+        val results = mutableListOf<Int>()
+        activateSpec(network) {
+            val state = switchTrigger.map { eventsB }.holdState(eventsA)
+            val switchedPromptly = state.switchEventsPromptly()
+            switchedPromptly.observeSync { results.add(it) }
+        }
+        runCurrent()
+
+        // 1. Initial emission on eventsA
+        eventsA.emit(10)
+        runCurrent()
+        assertEquals(listOf(10), results)
+
+        // 2. Switch to eventsB, but neither eventsA nor eventsB emit
+        switchTrigger.emit(Unit)
+        runCurrent()
+        assertEquals(listOf(10), results)
+
+        // 3. eventsB emits in subsequent transaction
+        eventsB.emit(20)
+        runCurrent()
+        assertEquals(listOf(10, 20), results)
+
+        // 4. eventsA emits; should be ignored since we switched to eventsB
+        eventsA.emit(30)
+        runCurrent()
+        assertEquals(listOf(10, 20), results)
+    }
+
+    @Test
+    fun switchEventsPromptly_preSwitchEmits_postSwitchLowerDepthDoesNotEmit() =
+        kairosTest { network ->
+            val trigger = MutableEvents<Unit>()
+            val eventsA = trigger.map { 100 }
+            val eventsB = MutableEvents<Int>()
+
+            val results = mutableListOf<Int>()
+            activateSpec(network) {
+                val state = trigger.map { eventsB }.holdState(eventsA)
+                val switchedPromptly = state.switchEventsPromptly()
+                switchedPromptly.observeSync { results.add(it) }
+            }
+            runCurrent()
+
+            // Trigger emits: state switches to eventsB, eventsA emits 100, eventsB does not emit.
+            // Prompt switch should fall back to emitting pre-switch event (eventsA = 100).
+            trigger.emit(Unit)
+            runCurrent()
+            assertEquals(listOf(100), results)
+
+            // Next transaction: eventsB emits 200.
+            eventsB.emit(200)
+            runCurrent()
+            assertEquals(listOf(100, 200), results)
+        }
+
+    @Test
+    fun switchEventsPromptly_postSwitchHigherDepthEmitsLater() = kairosTest { network ->
+        val trigger = MutableEvents<Unit>()
+        val eventsA = trigger.map { 1 }
+        // eventsB is at a higher depth and also reacts to trigger
+        val eventsB = trigger.map { 2 }.map { it * 10 }.map { it + 5 }
+
+        val results = mutableListOf<Int>()
+        activateSpec(network) {
+            val state = trigger.map { eventsB }.holdState(eventsA)
+            val switchedPromptly = state.switchEventsPromptly()
+            switchedPromptly.observeSync { results.add(it) }
+        }
+        runCurrent()
+
+        // Trigger emits: state switches to eventsB.
+        // eventsB evaluates at a higher depth and produces 25.
+        // Prompt switch should emit eventsB's value (25).
+        trigger.emit(Unit)
+        runCurrent()
+        assertEquals(listOf(25), results)
+    }
+
+    @Test
+    fun switchEventsPromptly_postSwitchHigherDepthDoesNotEmit_preSwitchEmits() =
+        kairosTest { network ->
+            val trigger = MutableEvents<Unit>()
+            val eventsA = trigger.map { 50 }
+            val otherEmitter = MutableEvents<Int>()
+            // eventsB is at higher depth from otherEmitter, which does NOT emit when trigger emits
+            val eventsB = otherEmitter.map { it * 2 }.map { it + 1 }
+
+            val results = mutableListOf<Int>()
+            activateSpec(network) {
+                val state = trigger.map { eventsB }.holdState(eventsA)
+                val switchedPromptly = state.switchEventsPromptly()
+                switchedPromptly.observeSync { results.add(it) }
+            }
+            runCurrent()
+
+            // Trigger emits: state switches to eventsB (depth higher), eventsA emits 50, eventsB
+            // doesn't emit.
+            // Prompt switch should emit pre-switch event 50.
+            trigger.emit(Unit)
+            runCurrent()
+            assertEquals(listOf(50), results)
+
+            // Next transaction: otherEmitter emits 10, eventsB produces 21.
+            otherEmitter.emit(10)
+            runCurrent()
+            assertEquals(listOf(50, 21), results)
+        }
+
+    @Test
     fun switchEvents_switching_deactivation() = kairosTest { network ->
         var eventsAActive = false
         var eventsBActive = false

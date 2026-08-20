@@ -19,28 +19,41 @@ package com.android.systemui.dreams.ui.viewmodel
 import android.content.ComponentName
 import android.content.DialogInterface
 import android.content.Intent
+import android.os.PowerManager
 import android.platform.test.annotations.EnableFlags
+import android.testing.TestableLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.keyguard.KeyguardSecurityModel
+import com.android.keyguard.keyguardSecurityModel
+import com.android.systemui.DejankUtils
 import com.android.systemui.Flags.FLAG_DREAM_OCCLUSION_REFACTOR
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.accessibility.data.repository.fakeAccessibilityRepository
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
+import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
+import com.android.systemui.bouncer.domain.interactor.primaryBouncerInteractor
+import com.android.systemui.bouncer.domain.interactor.primaryBouncerView
 import com.android.systemui.dreams.data.repository.dreamRepository
 import com.android.systemui.dreams.data.repository.fake
 import com.android.systemui.dreams.domain.interactor.dreamOcclusionInteractor
+import com.android.systemui.dreams.domain.interactor.dreamOverlayInteractor
+import com.android.systemui.dreams.dreamOverlayStateController
 import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.dreams.shared.model.DreamAppModel
 import com.android.systemui.dreams.shared.model.DreamItemModel
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.dreams.shared.model.OcclusionReason
 import com.android.systemui.dreams.ui.DreamSwitcherDialogDelegate
+import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.keyguard.data.repository.keyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
+import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.plugins.statusbar.statusBarStateController
 import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.data.repository.Idle
@@ -56,6 +69,7 @@ import com.android.systemui.util.Assert
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,9 +77,11 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@TestableLooper.RunWithLooper(setAsMainLooper = true)
 class DreamOverlayContainerViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmosNew()
@@ -117,6 +133,8 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
             powerInteractor,
             accessibilityInteractor,
             systemUIDialogDismissReceiverFactory,
+            dreamOverlayInteractor,
+            primaryBouncerInteractor,
         )
     }
 
@@ -129,6 +147,11 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
 
         // Default dreaming to true for occlusion tests
         kosmos.keyguardRepository.setDreaming(true)
+    }
+
+    @After
+    fun tearDown() {
+        DejankUtils.setImmediate(false)
     }
 
     @Test
@@ -281,6 +304,79 @@ class DreamOverlayContainerViewModelTest : SysuiTestCase() {
         } else {
             assertThat(dreamOcclusionInteractor.dreamSwitcherDialogShowing.value).isEqualTo(showing)
         }
+    }
+
+    @Test
+    fun uiState_mappedCorrectly() = kosmos.runTest {
+        val uiState by collectLastValue(underTest.uiState)
+
+        // Mutate the underlying state
+        kosmos.fakeKeyguardBouncerRepository.setPrimaryShow(true)
+        kosmos.fakeKeyguardBouncerRepository.setPanelExpansion(0.97f)
+
+        // Mutate the state controller to have complications enabled, but low light active
+        kosmos.dreamOverlayStateController.isLowLightActive = true
+        kosmos.dreamOverlayStateController.shouldShowComplications = true
+
+        assertThat(uiState?.isAnyBouncerShowing).isTrue()
+        assertThat(uiState?.bouncerShowAmount).isWithin(0.001f).of(0.03f)
+        assertThat(uiState?.isBouncerAnimating).isTrue()
+
+        // Verify state controller mapping (shouldShowComplications is false because of low light)
+        assertThat(uiState?.shouldShowComplications).isFalse()
+
+        // Verify overlayAlpha is calculated (LINEAR_OUT_SLOW_IN interpolation for 0.97 expansion)
+        assertThat(uiState?.overlayAlpha).isGreaterThan(0f)
+        assertThat(uiState?.overlayAlpha).isLessThan(1f)
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun onBouncerSwipe_showsBouncer() = kosmos.runTest {
+        // Start from a hidden bouncer
+        kosmos.fakeKeyguardBouncerRepository.setPrimaryShow(false)
+
+        // Mock the bouncer view delegate so that show() doesn't abort early
+        val delegate = mock<com.android.systemui.bouncer.ui.BouncerViewDelegate>()
+        whenever(kosmos.primaryBouncerView.delegate).thenReturn(delegate)
+        whenever(kosmos.keyguardSecurityModel.getSecurityMode(any()))
+            .thenReturn(KeyguardSecurityModel.SecurityMode.PIN)
+        DejankUtils.setImmediate(true)
+
+        // Trigger the action
+        underTest.onBouncerSwipe()
+        TestableLooper.get(this@DreamOverlayContainerViewModelTest).processAllMessages()
+
+        // Verify the underlying state changed
+        val isShowing by collectLastValue(kosmos.primaryBouncerInteractor.isShowing)
+        assertThat(isShowing).isTrue()
+    }
+
+    @Test
+    fun onComeToFront_delegatesToInteractor() = kosmos.runTest {
+        // Assume dream is occluded
+        underTest.showDialog()
+
+        underTest.onComeToFront()
+        // Simulate the effect of the ACTION_CLOSE_SYSTEM_DIALOGS broadcast on the mocked dialog
+        underTest.dismissDialog()
+
+        // Verifies the occlusion was removed
+        val occlusionReasons = dreamOcclusionInteractor.occlusionReasons.value
+        assertThat(occlusionReasons).isEmpty()
+    }
+
+    @Test
+    fun onPickupDetected_wakesUpDevice() = kosmos.runTest {
+        // Ensure device is dreaming
+        kosmos.statusBarStateController.setIsDreaming(true)
+
+        underTest.onPickupDetected()
+
+        // Verify that it requested a wake up for a lift gesture
+        assertThat(kosmos.fakePowerRepository.lastWakeWhy).isEqualTo("pickupGesture")
+        assertThat(kosmos.fakePowerRepository.lastWakeReason)
+            .isEqualTo(PowerManager.WAKE_REASON_LIFT)
     }
 
     private companion object {

@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 
 // This deprecated-error function shadows the varargs overload so that the varargs version
 // is not used without key parameters.
+@Suppress("UnusedParameter")
 @Deprecated(LaunchedEffectNoParamError, level = DeprecationLevel.ERROR)
 fun LaunchedEffectWithLifecycle(block: suspend CoroutineScope.() -> Unit) {
     error(LaunchedEffectNoParamError)

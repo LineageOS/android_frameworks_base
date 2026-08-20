@@ -798,24 +798,18 @@ public class PackageManagerServiceTest {
             // Read initial state
             int initialVersion = buffer.getInt(0);
 
-            // Trigger invalidation by changing permission flags via Binder IPC
-            mUiAutomation.adoptShellPermissionIdentity(
-                    Manifest.permission.GRANT_RUNTIME_PERMISSIONS);
+            // Trigger invalidation by installing a test package
+            final File testApk = new File(TEST_DATA_PATH, TEST_APP_APK);
             try {
-                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getContext()
-                        .getPackageManager().updatePermissionFlags(
-                                Manifest.permission.INTERNET, PACKAGE_NAME,
-                                PackageManager.FLAG_PERMISSION_USER_SET,
-                                PackageManager.FLAG_PERMISSION_USER_SET,
-                                android.os.Process.myUserHandle());
-            } catch (Exception e) {
-                // Expected if permission flag cannot be updated on this package
-            }
+                runShellCommand("pm install " + testApk);
 
-            // Read next state
-            int newVersion = buffer.getInt(0);
-            assertTrue("The invalidation cache integer should increment",
-                    newVersion > initialVersion);
+                // Read next state
+                int newVersion = buffer.getInt(0);
+                assertTrue("The invalidation cache integer should increment on package install",
+                        newVersion > initialVersion);
+            } finally {
+                runShellCommand("pm uninstall " + TEST_PKG_NAME);
+            }
         }
     }
 

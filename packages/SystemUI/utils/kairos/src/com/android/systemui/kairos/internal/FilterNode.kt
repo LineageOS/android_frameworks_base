@@ -40,10 +40,13 @@ internal class FilterNode<A>(
     lateinit var upstreamConnection: NodeConnection<A>
     private var epoch: Long = Long.MIN_VALUE
 
+    override val isMarkedForEvaluation: Boolean
+        get() = upstreamConnection.schedulerUpstream.isMarkedForEvaluation
+
     @Suppress("NOTHING_TO_INLINE")
     inline fun hasCurrentValue(evalScope: EvalScope): Boolean = evalScope.epoch == epoch
 
-    override fun schedule(logIndent: Int, evalScope: EvalScope) =
+    override fun schedule(logIndent: Int, evalScope: EvalScope) {
         logDuration(logIndent, { "FilterNode.schedule" }) {
             val upstreamResult =
                 logDuration({ "upstream.getPushEvent" }) {
@@ -56,6 +59,7 @@ internal class FilterNode<A>(
                 }
             }
         }
+    }
 
     override fun adjustDirectUpstream(scheduler: Scheduler, oldDepth: Int, newDepth: Int) {
         downstreamSet.adjustDirectUpstream(scheduler, oldDepth, newDepth)
@@ -176,16 +180,26 @@ internal class FilterActivator<A>(
     fun activate(
         evalScope: EvalScope,
         lifecycle: FilterLifecycle<A>,
-    ): Pair<FilterNode<A>, (() -> Unit)?>? {
+    ): Triple<FilterNode<A>, EvalStatus, (() -> Unit)?>? {
         val filter = FilterNode(nameData, lifecycle, this, predicate)
         return evalScope.getUpstream().activate(evalScope, filter)?.let {
-            (conn, needsEval, postWork) ->
+            (conn, evalStatus, postWork) ->
             filter.apply {
                 upstreamConnection = conn
-                if (needsEval && evalScope.predicate(conn.getPushEvent(logIndent = 0, evalScope))) {
+                if (
+                    evalStatus == EvalStatus.HasResult &&
+                        evalScope.predicate(conn.getPushEvent(logIndent = 0, evalScope))
+                ) {
                     updateEpoch(evalScope)
                 }
-            } to postWork
+            }
+            val status =
+                when {
+                    filter.hasCurrentValue(evalScope) -> EvalStatus.HasResult
+                    evalStatus == EvalStatus.Pending -> EvalStatus.Pending
+                    else -> EvalStatus.None
+                }
+            Triple(filter, status, postWork)
         }
     }
 
@@ -214,9 +228,15 @@ internal class FilterLifecycle<A>(
 
             is FilterLifecycleState.Active -> {
                 state.node.addDownstream(downstream)
+                val status =
+                    when {
+                        state.node.hasCurrentValue(evalScope) -> EvalStatus.HasResult
+                        state.node.isMarkedForEvaluation -> EvalStatus.Pending
+                        else -> EvalStatus.None
+                    }
                 ActivationResult(
                     connection = NodeConnection(state.node, state.node),
-                    needsEval = state.node.hasCurrentValue(evalScope),
+                    evalStatus = status,
                     followUpWork = null,
                 )
             }
@@ -237,11 +257,11 @@ internal class FilterLifecycle<A>(
                                 FilterLifecycleState.Active(result.first)
                             }
                     }
-                    ?.let { (filterNode, postWork) ->
+                    ?.let { (filterNode, evalStatus, postWork) ->
                         filterNode.addDownstream(downstream)
                         ActivationResult(
                             connection = NodeConnection(filterNode, filterNode),
-                            needsEval = filterNode.hasCurrentValue(evalScope),
+                            evalStatus = evalStatus,
                             followUpWork = postWork,
                         )
                     }
@@ -282,3 +302,5 @@ internal fun <A> filterImpl(
         nameData,
         FilterLifecycleState.Inactive(FilterActivator(nameData, getPulse, predicate)),
     )
+
+internal fun <A> EventsImpl<A>.demuxed(name: NameData) = filterImpl(name, { this@demuxed }) { true }

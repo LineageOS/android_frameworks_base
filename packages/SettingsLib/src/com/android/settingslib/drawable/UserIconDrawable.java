@@ -25,6 +25,7 @@ import android.annotation.DrawableRes;
 import android.app.admin.DevicePolicyManager;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -124,13 +125,28 @@ public class UserIconDrawable extends Drawable implements Drawable.Callback {
     }
 
     /**
+     * Fallback user icon size in dip if the system resource returns <= 0 or fails to resolve.
+     */
+    private static final int DEFAULT_USER_ICON_SIZE_DP = 190;
+
+    /**
      * Gets the preferred list-item size of this drawable.
      * @param context
      * @return size in pixels
      */
     public static int getDefaultSize(Context context) {
-        return context.getResources()
-                .getDimensionPixelSize(com.android.internal.R.dimen.user_icon_size);
+        int size = 0;
+        try {
+            size = context.getResources()
+                    .getDimensionPixelSize(com.android.internal.R.dimen.user_icon_size);
+        } catch (Resources.NotFoundException e) {
+            // Resource not found, fall back to default dip size.
+        }
+        if (size <= 0) {
+            final float density = context.getResources().getDisplayMetrics().density;
+            size = Math.max(1, (int) (DEFAULT_USER_ICON_SIZE_DP * density + 0.5f));
+        }
+        return size;
     }
 
     public UserIconDrawable() {

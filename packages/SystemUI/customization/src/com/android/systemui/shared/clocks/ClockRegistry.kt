@@ -15,10 +15,14 @@ package com.android.systemui.shared.clocks
 
 import android.app.ActivityManager
 import android.app.UserSwitchObserver
+import android.app.customization.clock.ClockDescription
 import android.app.customization.clock.ClockManager
+import android.app.customization.clock.IClockManagerCallback
+import android.content.ComponentName
 import android.content.Context
 import android.database.ContentObserver
 import android.net.Uri
+import android.os.PersistableBundle
 import android.os.Trace
 import android.os.UserHandle
 import android.provider.Settings
@@ -448,7 +452,37 @@ open class ClockRegistry(
     }
 
     suspend fun mutateSetting(mutator: (ClockSettings) -> ClockSettings) {
-        withContext(bgDispatcher) { applySettings(mutator(settings ?: ClockSettings())) }
+        withContext(bgDispatcher) {
+            applySettings(mutator(settings ?: ClockSettings()))
+
+            // Update ClockManager if the clock is not DIGITAL_CLOCK_ATLAS
+            val clockManager = ClockManager.getInstance(context)
+            val currentClockId = settings?.clockId ?: DEFAULT_CLOCK_ID
+            if (currentClockId != "DIGITAL_CLOCK_ATLAS") {
+                val componentName =
+                    availableClocks[currentClockId]?.manager?.componentName
+                        ?: ComponentName("UNKNOWN_CLOCK_PACKAGE_NAME", "UNKNOWN_CLOCK_CLASS_NAME")
+                val clockDescription =
+                    ClockDescription(
+                        /* componentName= */ componentName,
+                        /* id= */ currentClockId,
+                        /* title= */ null,
+                        /* description= */ null,
+                        /* seedColor= */ null,
+                        /* assetNames= */ null,
+                        PersistableBundle(),
+                    )
+                clockManager.setClock(
+                    clockDescription,
+                    null,
+                    object : IClockManagerCallback.Stub() {
+                        override fun onClockChanged() {
+                            logger.i("setClock with id $currentClockId completed")
+                        }
+                    },
+                )
+            }
+        }
     }
 
     var currentClockId: ClockId

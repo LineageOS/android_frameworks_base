@@ -1449,6 +1449,54 @@ public class MediaProjectionManagerServiceTest {
     }
 
     @Test
+    public void setAppContentProjectionCallback_onBinderDied_revertsSystemAlertWindow()
+            throws Exception {
+        mAppInfo.privateFlags |= PRIVATE_FLAG_PRIVILEGED;
+        mPackageInfo.requestedPermissions = new String[]{Manifest.permission.SYSTEM_ALERT_WINDOW};
+        doReturn(mAppInfo).when(mPackageManager).getApplicationInfoAsUser(anyString(),
+                any(ApplicationInfoFlags.class), any(UserHandle.class));
+        doReturn(mPackageInfo).when(mPackageManager).getPackageInfoAsUser(anyString(), anyInt(),
+                anyInt());
+        MediaProjectionManagerService.MediaProjection screenCaptureProjection =
+                mService.createProjectionInternal(
+                        UID,
+                        PACKAGE_NAME,
+                        TYPE_SCREEN_CAPTURE,
+                        /* isPermanentGrant= */ false,
+                        DEFAULT_DISPLAY);
+
+        doReturn(AppOpsManager.MODE_DEFAULT).when(mAppOpsManager).unsafeCheckOpRawNoThrow(
+                AppOpsManager.OP_SYSTEM_ALERT_WINDOW, screenCaptureProjection.uid,
+                screenCaptureProjection.packageName);
+        screenCaptureProjection.start(mIMediaProjectionCallback);
+        verify(mAppOpsManager).setMode(AppOpsManager.OP_SYSTEM_ALERT_WINDOW,
+                screenCaptureProjection.uid, screenCaptureProjection.packageName,
+                AppOpsManager.MODE_ALLOWED);
+        doReturn(AppOpsManager.MODE_ALLOWED).when(mAppOpsManager).unsafeCheckOpRawNoThrow(
+                AppOpsManager.OP_SYSTEM_ALERT_WINDOW, screenCaptureProjection.uid,
+                screenCaptureProjection.packageName);
+
+        IBinder binder = mock(IBinder.class);
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        IAppContentProjectionCallback callback = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session = mock(IAppContentProjectionSession.class);
+        when(callback.asBinder()).thenReturn(binder);
+        createAppContentProjection(session, callback);
+
+        verify(binder).linkToDeath(deathRecipientCaptor.capture(), eq(0));
+
+        // Trigger death of the AppContent callback binder
+        deathRecipientCaptor.getValue().binderDied();
+
+        // Verify that SYSTEM_ALERT_WINDOW app op is reverted to MODE_DEFAULT
+        verify(mAppOpsManager).setMode(AppOpsManager.OP_SYSTEM_ALERT_WINDOW,
+                screenCaptureProjection.uid, screenCaptureProjection.packageName,
+                AppOpsManager.MODE_DEFAULT);
+        assertThat(mService.getActiveProjectionInfo()).isNull();
+    }
+
+    @Test
     public void setAppContentProjectionCallback_oldCallbackDied_doesNotStopProjection()
             throws Exception {
         IBinder binder1 = mock(IBinder.class);

@@ -33,6 +33,7 @@ import com.android.systemui.agenticon.domain.interactor.fakeIconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AppEgressModel
+import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.classifier.fakeFalsingManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent
@@ -156,7 +157,7 @@ class IconSceneViewModelTest : SysuiTestCase() {
         runCurrent()
         assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
 
-        underTest.onIconAnimated(underTest.icon)
+        underTest.onIconAnimated(underTest.icon, AgentIconLocation.STATUS_BAR)
 
         assertThat(iconSceneInteractor.iconAnimatedAtLeastOnce).isTrue()
     }

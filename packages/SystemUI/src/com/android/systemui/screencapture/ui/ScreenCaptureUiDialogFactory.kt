@@ -90,8 +90,9 @@ constructor(
                     EdgeToEdgeDialogDelegate(
                         shouldStashTaskbar = false,
                         shouldDismissOnShadeCollapse = false,
+                        shouldDismissOnAcsd = false,
                     ),
-                dismissOnDeviceLock = true,
+                dismissOnDeviceLock = false,
                 isTransient = !dialogViewModel.isLargeScreen,
             ) { dialog: SystemUIDialog ->
                 LaunchedEffect(dialogViewModel) { dialogViewModel.activate() }

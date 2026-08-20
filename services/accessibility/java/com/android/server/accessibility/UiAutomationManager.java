@@ -35,6 +35,7 @@ import android.os.IBinder.DeathRecipient;
 import android.os.Looper;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.util.Slog;
 import android.view.Display;
 import android.view.accessibility.AccessibilityEvent;
@@ -342,6 +343,17 @@ class UiAutomationManager {
         protected boolean hasRightsToCurrentUserLocked() {
             // Allow UiAutomation to work for any user
             return true;
+        }
+
+        @Override
+        protected int resolveCallingUserId() {
+            // Limit concurrent user scope to UiAutomation.
+            // TODO(b/517676587): Lift this override to the base class once
+            // concurrent A11yServices are supported.
+            if (Flags.enableConcurrentUiAutomation() && mAssignedUserId != UserHandle.USER_NULL) {
+                return mAssignedUserId;
+            }
+            return super.resolveCallingUserId();
         }
 
         @Override

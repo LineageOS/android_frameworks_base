@@ -19,6 +19,7 @@ package com.android.systemui.biometrics
 import android.media.AudioAttributes
 import android.os.VibrationEffect
 import com.android.keyguard.KeyguardUpdateMonitor
+import com.android.systemui.auth.biometrics.fingerprint.udfps.controller.UdfpsController
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.statusbar.commandline.Command

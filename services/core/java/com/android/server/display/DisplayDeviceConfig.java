@@ -1953,7 +1953,7 @@ public class DisplayDeviceConfig {
         loadBrightnessMapFromConfigXml();
         // New brightness class
         mBrightnessAnimationConfigData = BrightnessAnimationConfigData.loadFromConfigXml(
-                    mContext.getResources());
+                    mContext.getResources(), DisplayConfigSourceReason.REASON_DISPLAY_MISSING);
         mAmbientLightSensor = SensorData.loadAmbientLightSensorConfig(mContext.getResources());
         mColorSensor = SensorData.loadColorSensorConfig(mContext.getResources());
         mProximitySensor = SensorData.loadSensorUnspecifiedConfig();
@@ -1980,7 +1980,9 @@ public class DisplayDeviceConfig {
         mBacklightMaximum = PowerManager.BRIGHTNESS_MAX;
         mBrightnessDefault = BRIGHTNESS_DEFAULT;
         mBrightnessDim = PowerManager.BRIGHTNESS_INVALID;
-        mBrightnessAnimationConfigData = BrightnessAnimationConfigData.loadDefaultValues();
+        mBrightnessAnimationConfigData = BrightnessAnimationConfigData.loadDefaultValues(
+                DisplayConfigSourceReason.REASON_DISPLAY_MISSING
+                        | DisplayConfigSourceReason.REASON_GLOBAL_MISSING);
         setSimpleMappingStrategyValues();
         mAmbientLightSensor = SensorData.loadAmbientLightSensorConfig(mContext.getResources());
         mColorSensor = SensorData.loadColorSensorConfig(mContext.getResources());

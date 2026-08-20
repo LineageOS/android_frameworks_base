@@ -63,7 +63,7 @@ class WirelessDisplaysViewModelTest : SysuiTestCase() {
 
     @Test
     fun uiState_noAvailableDevices_returnsLoadingState() = kosmos.runTest {
-        fakeWirelessDisplaysRepository.availableWirelessDisplays = emptyList()
+        fakeWirelessDisplaysRepository.fakeAvailableDisplays = emptyList()
 
         assertThat(underTest.uiState).isEqualTo(WirelessDisplaysTileDetailsUiState.Loading)
     }
@@ -71,7 +71,7 @@ class WirelessDisplaysViewModelTest : SysuiTestCase() {
     @Test
     fun clickOnDisplay_success_uiStateUpdatesWithConnectedState() = kosmos.runTest {
         val display = FakeWirelessDisplaysRepository.fakeTv.copy(connectionStatus = DISCONNECTED)
-        fakeWirelessDisplaysRepository.availableWirelessDisplays = listOf(display)
+        fakeWirelessDisplaysRepository.fakeAvailableDisplays = listOf(display)
 
         underTest.activateIn(testScope)
         underTest.clickOnDisplay(display)
@@ -88,7 +88,7 @@ class WirelessDisplaysViewModelTest : SysuiTestCase() {
                 connectionStatus = DISCONNECTED,
                 isSuggested = false,
             )
-        fakeWirelessDisplaysRepository.availableWirelessDisplays = listOf(display)
+        fakeWirelessDisplaysRepository.fakeAvailableDisplays = listOf(display)
         fakeWirelessDisplaysRepository.forceConnectionFailures = true
 
         underTest.activateIn(testScope)
@@ -115,7 +115,7 @@ class WirelessDisplaysViewModelTest : SysuiTestCase() {
                 isSuggested = false,
             )
 
-        fakeWirelessDisplaysRepository.availableWirelessDisplays =
+        fakeWirelessDisplaysRepository.fakeAvailableDisplays =
             listOf(connectedDisplay, suggestedDisplay, otherDisplay)
 
         val state = underTest.uiState as WirelessDisplaysTileDetailsUiState.Loaded
@@ -127,7 +127,7 @@ class WirelessDisplaysViewModelTest : SysuiTestCase() {
     @Test
     fun clickOnDisplay_whenAlreadyConnected_doesNothing() = kosmos.runTest {
         val display = FakeWirelessDisplaysRepository.fakeTv.copy(connectionStatus = CONNECTED)
-        fakeWirelessDisplaysRepository.availableWirelessDisplays = listOf(display)
+        fakeWirelessDisplaysRepository.fakeAvailableDisplays = listOf(display)
 
         underTest.activateIn(testScope)
         underTest.clickOnDisplay(display)
@@ -151,7 +151,7 @@ class WirelessDisplaysViewModelTest : SysuiTestCase() {
                 connectionStatus = DISCONNECTED,
                 isSuggested = true,
             )
-        fakeWirelessDisplaysRepository.availableWirelessDisplays =
+        fakeWirelessDisplaysRepository.fakeAvailableDisplays =
             listOf(connectingDisplay, targetDisplay)
 
         underTest.activateIn(testScope)
@@ -169,7 +169,7 @@ class WirelessDisplaysViewModelTest : SysuiTestCase() {
                 connectionStatus = DISCONNECTED,
                 isSuggested = false,
             )
-        fakeWirelessDisplaysRepository.availableWirelessDisplays = listOf(display)
+        fakeWirelessDisplaysRepository.fakeAvailableDisplays = listOf(display)
 
         underTest.activateIn(testScope)
 

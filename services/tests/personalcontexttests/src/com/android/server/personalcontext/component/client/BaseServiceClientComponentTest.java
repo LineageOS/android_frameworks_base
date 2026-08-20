@@ -313,6 +313,58 @@ public class BaseServiceClientComponentTest {
         verify(mContext, times(2)).bindServiceAsUser(any(), any(), anyInt(), any());
     }
 
+    @Test
+    @EnableFlags({
+            Flags.FLAG_SERVICE_CLIENT_CLEANUP,
+            Flags.FLAG_FORCE_STOP_CLIENT_UNBIND,
+            Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND
+    })
+    public void startAgainAfterExceptionInBindServiceAsUser_withCleanupFlags() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        final Stack<IOpCallback> receivedCallbacks = new Stack<>();
+
+        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
+            @Override
+            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
+                receivedCallbacks.push(opCallback);
+            }
+        };
+
+        doThrow(new SecurityException("Test exception"))
+                .doReturn(true)
+                .when(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler);
+
+        // First attempt throws exception
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // Verify unbindService was never called since bind threw an exception
+        verify(mContext, never()).unbindService(any());
+
+        // Second attempt succeeds
+        clearInvocations(mContext);
+        final ServiceConnection connection = connectToService(component);
+        connection.onServiceConnected(mock(ComponentName.class), testServiceBinder.asBinder());
+        mFakeExecutor.runAll();
+
+        verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+        verify(mContext, never()).unbindService(any());
+        // Original call was cleared on bind failure, only callback from 2nd attempt is run
+        assertThat(receivedCallbacks).hasSize(1);
+    }
+
     @EnableFlags(Flags.FLAG_SERVICE_CLIENT_CLEANUP)
     @DisableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
     @Test
@@ -474,6 +526,7 @@ public class BaseServiceClientComponentTest {
         component.runOp();
         mFakeExecutor.runAll();
         verify(mContext, times(2)).bindServiceAsUser(any(), any(), anyInt(), any());
+        verify(mContext, never()).unbindService(any());
     }
 
     @EnableFlags({Flags.FLAG_SERVICE_CLIENT_CLEANUP, Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND})

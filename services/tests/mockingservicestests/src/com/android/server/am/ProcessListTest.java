@@ -31,10 +31,12 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 
 import android.app.AppGlobals;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.IPackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.os.AppZygote;
 import android.os.Build;
 import android.os.HandlerThread;
 import android.os.Process;
@@ -221,6 +223,114 @@ public final class ProcessListTest {
         assertThat(mCapturedRuntimeFlags & nativeDebugFlags).isEqualTo(nativeDebugFlags);
     }
 
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void startProcessLocked_webviewZygote_childZygote() {
+        doAnswer(invocation -> {
+            final Process.ProcessStartResult res = new Process.ProcessStartResult();
+            res.pid = TEST_PID;
+            res.usingWrapper = false;
+            res.isChildZygote = true;
+            return res;
+        }).when(() -> Process.startWebView(
+                anyString(), anyString(), anyInt(), anyInt(), any(),
+                anyInt(), anyInt(), anyInt(), any(), anyString(),
+                any(), any(), any(), any(), any(),
+                any(), anyBoolean(), anyLong(), any(String[].class)));
+
+        final ProcessRecord app = createMockProcessRecord(false);
+        final HostingRecord hostingRecord = HostingRecord.byWebviewZygote(
+                HostingRecord.HOSTING_TYPE_EMPTY, new ComponentName(TEST_PACKAGE, "service"),
+                TEST_PACKAGE, TEST_UID, "webview_proc", false, TEST_UID, null);
+
+        mProcessList.startProcessLocked(app, hostingRecord, 0, false, false, null);
+
+        assertThat(app.mProcessGroupCreated).isFalse();
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void startProcessLocked_webviewZygote_fallbackRegularZygote() {
+        doAnswer(invocation -> {
+            final Process.ProcessStartResult res = new Process.ProcessStartResult();
+            res.pid = TEST_PID;
+            res.usingWrapper = false;
+            res.isChildZygote = false;
+            return res;
+        }).when(() -> Process.startWebView(
+                anyString(), anyString(), anyInt(), anyInt(), any(),
+                anyInt(), anyInt(), anyInt(), any(), anyString(),
+                any(), any(), any(), any(), any(),
+                any(), anyBoolean(), anyLong(), any(String[].class)));
+
+        final ProcessRecord app = createMockProcessRecord(false);
+        final HostingRecord hostingRecord = HostingRecord.byWebviewZygote(
+                HostingRecord.HOSTING_TYPE_EMPTY, new ComponentName(TEST_PACKAGE, "service"),
+                TEST_PACKAGE, TEST_UID, "webview_proc", false, TEST_UID, null);
+
+        mProcessList.startProcessLocked(app, hostingRecord, 0, false, false, null);
+
+        assertThat(app.mProcessGroupCreated).isTrue();
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void startProcessLocked_appZygote_childZygote() {
+        final AppZygote mockAppZygote = mock(AppZygote.class);
+        final Process.ProcessStartResult res = new Process.ProcessStartResult();
+        res.pid = TEST_PID;
+        res.usingWrapper = false;
+        res.isChildZygote = true;
+        doReturn(res).when(mockAppZygote).startProcess(
+                any(), any(), anyInt(), any(), anyInt(), anyInt(), anyInt(),
+                any(), any(), any(), any(), any(), anyBoolean(),
+                any(), any(), anyBoolean(), any(), any(), anyLong(), any());
+
+        final ProcessRecord app = createMockProcessRecord(false);
+        final HostingRecord hostingRecord = HostingRecord.byAppZygote(
+                HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
+                new ComponentName(TEST_PACKAGE, "service"),
+                TEST_PACKAGE, TEST_UID, "app_proc", false, 0, null);
+        doReturn(hostingRecord).when(app).getHostingRecord();
+
+        final String appZygoteName = (TEST_PACKAGE + "_zygote").intern();
+        mProcessList.mAppZygotes.put(appZygoteName, TEST_UID, mockAppZygote);
+        mProcessList.mAppZygoteProcesses.put(mockAppZygote, new ArrayList<>());
+
+        mProcessList.startProcessLocked(app, hostingRecord, 0, false, false, null);
+
+        assertThat(app.mProcessGroupCreated).isFalse();
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void startProcessLocked_appZygote_fallbackRegularZygote() {
+        final AppZygote mockAppZygote = mock(AppZygote.class);
+        final Process.ProcessStartResult res = new Process.ProcessStartResult();
+        res.pid = TEST_PID;
+        res.usingWrapper = false;
+        res.isChildZygote = false;
+        doReturn(res).when(mockAppZygote).startProcess(
+                any(), any(), anyInt(), any(), anyInt(), anyInt(), anyInt(),
+                any(), any(), any(), any(), any(), anyBoolean(),
+                any(), any(), anyBoolean(), any(), any(), anyLong(), any());
+
+        final ProcessRecord app = createMockProcessRecord(false);
+        final HostingRecord hostingRecord = HostingRecord.byAppZygote(
+                HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
+                new ComponentName(TEST_PACKAGE, "service"),
+                TEST_PACKAGE, TEST_UID, "app_proc", false, 0, null);
+        doReturn(hostingRecord).when(app).getHostingRecord();
+
+        final String appZygoteName = (TEST_PACKAGE + "_zygote").intern();
+        mProcessList.mAppZygotes.put(appZygoteName, TEST_UID, mockAppZygote);
+        mProcessList.mAppZygoteProcesses.put(mockAppZygote, new ArrayList<>());
+
+        mProcessList.startProcessLocked(app, hostingRecord, 0, false, false, null);
+
+        assertThat(app.mProcessGroupCreated).isTrue();
+    }
+
     private ProcessRecord createMockProcessRecord(boolean debuggable) {
         final ProcessRecord app = mock(ProcessRecord.class);
         setField(app, "processName", TEST_PACKAGE);
@@ -232,6 +342,7 @@ public final class ProcessListTest {
 
         final ApplicationInfo appInfo = new ApplicationInfo();
         appInfo.packageName = TEST_PACKAGE;
+        appInfo.processName = TEST_PACKAGE;
         appInfo.uid = TEST_UID;
         setField(app, "info", appInfo);
 

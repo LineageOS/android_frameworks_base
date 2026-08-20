@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,17 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.systemui.screenshot.ui.viewmodel
+package com.android.systemui.quickactions.ui.compose
 
-import android.graphics.drawable.Drawable
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.statusbar.quickactions.ui.compose.QuickActionOverlay
+import com.android.systemui.statusbar.quickactions.ui.viewmodel.quickActionOverlayViewModelFactory
 
-/** Data describing how an action should be shown to the user. */
-data class ActionButtonAppearance
-@JvmOverloads
-constructor(
-    val icon: Drawable?,
-    val label: CharSequence?,
-    val description: CharSequence,
-    val tint: Boolean = true,
-    val customBackground: Drawable? = null,
-)
+val Kosmos.quickActionOverlay by Fixture {
+    QuickActionOverlay(viewModelFactory = quickActionOverlayViewModelFactory)
+}

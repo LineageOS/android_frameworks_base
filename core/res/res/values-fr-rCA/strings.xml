@@ -701,6 +701,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Permet à l\'appli d\'allumer l\'écran."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"utiliser le matériel biométrique"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Permet à l\'appli d\'utiliser du matériel biométrique pour l\'authentification"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"gérer le lecteur d\'empreintes digitales"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Permet à l\'appli de faire appel à des méthodes d\'ajout et de suppression de modèles d\'empreinte digitale que vous pouvez utiliser."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"utiliser le lecteur d\'empreintes digitales"</string>
@@ -2205,7 +2209,7 @@
     <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> et <xliff:g id="APP3">%3$s</xliff:g> sont protégées par le verrouillage d\'appli"</string>
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} et # autre appli sont protégées par le verrouillage d\'appli}one{{app1}, {app2}, {app3} et # autre appli sont protégées par le verrouillage d\'appli}many{{app1}, {app2}, {app3} et # d\'autres applis sont protégées par le verrouillage d\'appli}other{{app1}, {app2}, {app3} et # autres applis sont protégées par le verrouillage d\'appli}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Pour accéder à l\'appli sur cet écran, confirmez d\'abord votre identité sur votre autre appareil"</string>
-    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Activer le verrou d\'appli à <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Ajouter le verrouillage d\'appli à <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Pour votre sécurité, vous êtes la seule personne à pouvoir accéder à cette appli avec votre NIP"</string>
     <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"Pour votre sécurité, vous êtes la seule personne à pouvoir accéder à cette appli avec votre schéma"</string>
     <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"Pour votre sécurité, vous êtes la seule personne à pouvoir accéder à cette appli avec votre mot de passe"</string>
@@ -2222,7 +2226,7 @@
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Le contenu des notifications sera masqué"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Les widgets et les raccourcis seront retirés"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Les agents IA et les services d\'IA que vous avez autorisés à accéder à %1$s pourront encore accéder à ses données"</string>
-    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Activer verrou appli"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Ajouter le verrouillage d\'appli"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Vos photos peuvent toujours s\'afficher dans d\'autres applis"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Applis ayant accès à vos photos"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Vos fichiers peuvent toujours s\'afficher dans d\'autres applis"</string>
@@ -2789,26 +2793,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Collé à partir de l\'appareil suivant : <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> collé à partir de l\'appareil suivant : <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"L\'état de la boutique a été modifié"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Cette boutique d\'applis n\'est plus enregistrée auprès d\'Android. &lt;a href=%1$s&gt;En savoir plus&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"À noter"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Cette appli est autorisée à installer et à gérer des applis sur votre appareil. Vous pouvez mettre à jour vos préférences dans les "<annotation id="settings_link">"paramètres"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Fermer"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Cette appli est une boutique d\'applis enregistrée"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Cette boutique d\'applis est enregistrée auprès d\'Android, et peut installer et gérer des applis sur votre appareil"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Les avis, les téléchargements et les mises à jour des applis sont gérés par le développeur, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Les avis, les téléchargements et les mises à jour des applis sont gérés par le développeur."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;En savoir plus&lt;/a&gt; sur les boutiques d\'applis enregistrées"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Afficher les conditions, les politiques et l\'assistance de la boutique"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sécurité et confidentialité"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Données d\'assistance proactive"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"L\'assistance proactive est activée, et les données de vos applis sont partagées avec <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> pour générer des suggestions"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne plus afficher"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Confiance multiappareil"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent de confiance multiappareil"</string>
 </resources>

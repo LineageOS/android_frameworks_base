@@ -45,6 +45,7 @@ import android.annotation.UserIdInt;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
 import android.compat.annotation.UnsupportedAppUsage;
+import android.content.AttributionSource;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -6671,7 +6672,12 @@ public class ActivityManager {
         @Nullable
         public RecentTaskInfo getTaskInfo() {
             try {
-                return mAppTaskImpl.getTaskInfo();
+                RecentTaskInfo info = mAppTaskImpl.getTaskInfo();
+                if (info != null && Process.myUid() != Process.SYSTEM_UID) {
+                    info.baseIntent.prepareToEnterProcess(0,
+                            AttributionSource.myAttributionSource());
+                }
+                return info;
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }

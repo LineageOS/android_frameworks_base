@@ -103,7 +103,7 @@ constructor(
                 removeAndCleanUpSession(
                     clientId,
                     reason = "Service onDestroy",
-                    notifySystemServer = true,
+                    hostInitiated = true,
                 )
             }
         }
@@ -139,6 +139,7 @@ constructor(
                 }
 
             scvh.setView(rootFrame, width, height)
+            // TODO(b/543472350): Implement IInsightSurfaceSession for client update functionality.
             clientInfo.client.onSurfaceCreated(scvh.surfacePackage, null)
 
             val understanderDeathRecipient = IBinder.DeathRecipient {
@@ -147,7 +148,7 @@ constructor(
                     removeAndCleanUpSession(
                         clientId,
                         reason = "Understander binder died",
-                        notifySystemServer = true,
+                        hostInitiated = true,
                     )
                 }
             }
@@ -163,7 +164,7 @@ constructor(
                     removeAndCleanUpSession(
                         clientId,
                         reason = "Client binder died",
-                        notifySystemServer = true,
+                        hostInitiated = true,
                     )
                 }
             }
@@ -213,7 +214,7 @@ constructor(
                 removeAndCleanUpSession(
                     clientId,
                     reason = "RemoteViews apply failed: ${e.message}",
-                    notifySystemServer = true,
+                    hostInitiated = true,
                 )
                 return
             }
@@ -312,7 +313,7 @@ constructor(
                                     removeAndCleanUpSession(
                                         clientId,
                                         reason = "User dismiss action",
-                                        notifySystemServer = true,
+                                        hostInitiated = true,
                                     )
                                 }
                             }
@@ -378,7 +379,7 @@ constructor(
                 removeAndCleanUpSession(
                     clientId,
                     reason = "Requesting RemoteViews failed: ${e.message}",
-                    notifySystemServer = true,
+                    hostInitiated = true,
                 )
             }
         }
@@ -403,14 +404,14 @@ constructor(
         removeAndCleanUpSession(
             clientId,
             reason = "closeSession by SystemServer",
-            notifySystemServer = false, // already initiated by system server
+            hostInitiated = false, // already initiated by system server
         )
     }
 
     private fun removeAndCleanUpSession(
         clientId: UUID,
         reason: String,
-        notifySystemServer: Boolean = true,
+        hostInitiated: Boolean = true,
     ) {
         val session = activeSessions.remove(clientId) ?: return
         Log.d(TAG, "removeAndCleanUpSession ($reason): clientId=$clientId")
@@ -432,12 +433,10 @@ constructor(
         session.understanderDeathRecipient = null
         session.clientDeathRecipient = null
 
-        try {
-            session.scvh.release()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error releasing SCVH for $clientId", e)
-        }
-        if (notifySystemServer) {
+        if (hostInitiated) {
+            // Notify the client the surface will be released so it can clean up.
+            session.scvh.surfacePackage?.let { session.clientInfo.onSurfaceReleased(it) }
+            // Notify system_server we are closing the session.
             try {
                 session.eventCallback?.onSessionClosedByHost(ParcelUuid(clientId))
             } catch (e: Exception) {
@@ -447,6 +446,13 @@ constructor(
                     e,
                 )
             }
+        }
+
+        // Release the SCVH.
+        try {
+            session.scvh.release()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error releasing SCVH for $clientId", e)
         }
     }
 

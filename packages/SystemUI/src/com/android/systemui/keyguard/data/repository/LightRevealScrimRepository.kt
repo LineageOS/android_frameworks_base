@@ -35,6 +35,7 @@ import com.android.systemui.power.shared.model.WakeSleepReason.TAP
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.CircleReveal
+import com.android.systemui.statusbar.DoubleTapReveal
 import com.android.systemui.statusbar.LiftReveal
 import com.android.systemui.statusbar.LightRevealEffect
 import com.android.systemui.statusbar.PowerButtonReveal
@@ -114,6 +115,11 @@ constructor(
             it?.let { constructCircleRevealFromPoint(it) } ?: DEFAULT_REVEAL_EFFECT
         }
 
+    private val doubleTapRevealEffect: Flow<LightRevealEffect> =
+        keyguardRepository.lastDoubleTapToSleepPosition.map {
+            it?.let { DoubleTapReveal(constructCircleRevealFromPoint(it)) } ?: DEFAULT_REVEAL_EFFECT
+        }
+
     /**
      * Reveal effect to use for a fingerprint unlock. This is reconstructed if the fingerprint
      * sensor location on the screen (in pixels) changes due to configuration changes.
@@ -139,6 +145,7 @@ constructor(
                 wakefulnessModel.isAwakeOrAsleepFrom(WakeSleepReason.POWER_BUTTON) ->
                     powerButtonRevealEffect
                 wakefulnessModel.isAwakeFrom(TAP) -> tapRevealEffect
+                wakefulnessModel.isAsleepFrom(WakeSleepReason.DOUBLE_TAP) -> doubleTapRevealEffect
                 else -> flowOf(LiftReveal)
             }
         }
@@ -157,8 +164,9 @@ constructor(
                     }
                 }
 
-                val listener =
-                    ColorExtractor.OnColorsChangedListener { _, _ -> sendLuminanceUpdate() }
+                val listener = ColorExtractor.OnColorsChangedListener { _, _ ->
+                    sendLuminanceUpdate()
+                }
                 sendLuminanceUpdate()
                 colorExtractor.addOnColorsChangedListener(listener)
                 awaitClose { colorExtractor.removeOnColorsChangedListener(listener) }
@@ -166,15 +174,14 @@ constructor(
             .stateIn(backgroundScope, SharingStarted.Eagerly, false)
 
     override val revealAmount: Flow<Float> = callbackFlow {
-        val updateListener =
-            Animator.AnimatorUpdateListener {
-                val value = (it as ValueAnimator).animatedValue as Float
-                trySend(value)
+        val updateListener = Animator.AnimatorUpdateListener {
+            val value = (it as ValueAnimator).animatedValue as Float
+            trySend(value)
 
-                if (value <= 0.0f || value >= 1.0f) {
-                    scrimLogger.d(TAG, "revealAmount", value)
-                }
+            if (value <= 0.0f || value >= 1.0f) {
+                scrimLogger.d(TAG, "revealAmount", value)
             }
+        }
         revealAmountAnimator.addUpdateListener(updateListener)
         awaitClose { revealAmountAnimator.removeUpdateListener(updateListener) }
     }

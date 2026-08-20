@@ -2638,7 +2638,6 @@ public final class ProcessList extends ProcessListInternal
                         allowlistedAppDataInfoMap, app.getStartSeq(),
                         new String[]{PROC_START_SEQ_IDENT + app.getStartSeq()});
             } else {
-                regularZygote = true;
                 startResult = Process.start(entryPoint,
                         app.processName, uid, app.getCgroupUid(), uid, gids,
                         runtimeFlags, mountExternal,
@@ -2649,6 +2648,10 @@ public final class ProcessList extends ProcessListInternal
                         allowlistedAppDataInfoMap, bindMountAppsData, bindMountAppStorageDirs,
                         bindOverrideSysprops, app.getStartSeq(),
                         new String[]{PROC_START_SEQ_IDENT + app.getStartSeq()});
+            }
+
+            if (!startResult.isChildZygote) {
+                regularZygote = true;
                 // By now the process group should have been created by zygote.
                 app.mProcessGroupCreated = true;
             }

@@ -912,6 +912,51 @@ public class FullScreenMagnificationGestureHandlerTest {
         );
         assertActionsInOrder(eventCaptor.mEvents, expectedActions);
     }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_FOURTH_TAP)
+    public void testTripleTapWithFourthTap_flagOff_activatesMagnification() {
+        goFromStateIdleTo(STATE_IDLE);
+
+        tap();
+        tap();
+        tap();
+        tap();
+
+        assertIn(STATE_ACTIVATED);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_SKIP_TRIPLE_TAP_ON_FOURTH_TAP)
+    public void testTripleTapWithFourthTap_flagOn_doesNotActivateMagnification() {
+        goFromStateIdleTo(STATE_IDLE);
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        tap();
+        tap();
+        tap();
+        tap();
+
+        assertIn(STATE_IDLE);
+        final List<Integer> expectedActions = List.of(
+                ACTION_DOWN, ACTION_UP,
+                ACTION_DOWN, ACTION_UP,
+                ACTION_DOWN, ACTION_UP,
+                ACTION_DOWN, ACTION_UP
+        );
+        assertActionsInOrder(eventCaptor.mEvents, expectedActions);
+    }
+
+    @Test
+    public void testSingleTapAfterTriggeringShortcut_activatesMagnification() {
+        goFromStateIdleTo(STATE_SHORTCUT_TRIGGERED);
+
+        tap();
+
+        assertIn(STATE_ACTIVATED);
+    }
+
     @Test
     public void testSingleTapAfterTriggeringShortcut_tapPerformedOverIme_activatesMagnification() {
         showIme(new Region(IME_BOUNDS));

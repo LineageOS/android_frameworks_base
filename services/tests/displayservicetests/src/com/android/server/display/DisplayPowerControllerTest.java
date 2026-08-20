@@ -2697,22 +2697,25 @@ public final class DisplayPowerControllerTest {
         when(displayDeviceConfigMock.getAutoBrightnessConfigData())
                     .thenReturn(autoBrightnessConfig);
 
+        DisplayConfigSourceReason unspecifiedReason = new DisplayConfigSourceReason(
+                DisplayConfigSourceReason.SOURCE_UNKNOWN, 0);
+
         BrightnessAnimationConfigData.RampRates rates = new BrightnessAnimationConfigData
                 .RampRates(
-                BRIGHTNESS_RAMP_RATE_FAST_DECREASE,
-                BRIGHTNESS_RAMP_RATE_FAST_INCREASE,
-                BRIGHTNESS_RAMP_RATE_SLOW_DECREASE,
-                BRIGHTNESS_RAMP_RATE_SLOW_INCREASE,
-                BRIGHTNESS_RAMP_RATE_SLOW_DECREASE_IDLE,
-                BRIGHTNESS_RAMP_RATE_SLOW_INCREASE_IDLE
+                BRIGHTNESS_RAMP_RATE_FAST_DECREASE, unspecifiedReason,
+                BRIGHTNESS_RAMP_RATE_FAST_INCREASE, unspecifiedReason,
+                BRIGHTNESS_RAMP_RATE_SLOW_DECREASE, unspecifiedReason,
+                BRIGHTNESS_RAMP_RATE_SLOW_INCREASE, unspecifiedReason,
+                BRIGHTNESS_RAMP_RATE_SLOW_DECREASE_IDLE, unspecifiedReason,
+                BRIGHTNESS_RAMP_RATE_SLOW_INCREASE_IDLE, unspecifiedReason
         );
 
         BrightnessAnimationConfigData.RampDurations durations = new BrightnessAnimationConfigData
                 .RampDurations(
-                BRIGHTNESS_RAMP_DECREASE_MAX,
-                BRIGHTNESS_RAMP_INCREASE_MAX,
-                BRIGHTNESS_RAMP_DECREASE_MAX_IDLE,
-                BRIGHTNESS_RAMP_INCREASE_MAX_IDLE
+                BRIGHTNESS_RAMP_DECREASE_MAX, unspecifiedReason,
+                BRIGHTNESS_RAMP_INCREASE_MAX, unspecifiedReason,
+                BRIGHTNESS_RAMP_DECREASE_MAX_IDLE, unspecifiedReason,
+                BRIGHTNESS_RAMP_INCREASE_MAX_IDLE, unspecifiedReason
         );
 
         BrightnessAnimationConfigData animationConfigData =

@@ -163,6 +163,7 @@ import android.util.apk.InitAppScanMetrics;
 
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.F2fsUtils;
 import com.android.internal.pm.parsing.PackageParser2;
 import com.android.internal.pm.parsing.PackageParserException;
@@ -397,19 +398,24 @@ final class InstallPackageHelper {
                         mUpdateOwnershipHelper.isUpdateOwnershipDenyListProvider(
                                 installSource.mUpdateOwnerPackageName);
 
+                boolean canReclaimUpdateOwnership = false;
                 if (android.permission.flags.Flags.registeredAppStore()) {
                     // Here we handle the registered app store for the package, and the rules:
                     // 1. If the package already exists, retain existing registered app store
-                    //    values.
+                    //    values and check if the registered app store can reclaim update ownership.
                     // 2. On initial installation, set registered app store if installed by an
                     //    app with the INSTALL_PACKAGES_AS_REGISTERED_APP_STORE permission.
                     SignedPackage registeredAppStore = null;
                     boolean registeredAppStoreClaimedUpdateOwner = false;
                     if (pkgAlreadyExists) {
-                        registeredAppStore = oldPkgSetting.getInstallSource()
-                                .mRegisteredAppStore;
-                        registeredAppStoreClaimedUpdateOwner = oldPkgSetting.getInstallSource()
-                                .mRegisteredAppStoreClaimedUpdateOwner;
+                        final Pair<InstallSource, Boolean> result =
+                                updateInstallSourceForRegisteredAppStore(
+                                        installSource, oldPkgSetting.getInstallSource(),
+                                        isUpdateOwnershipEnabled, isSameUpdateOwner,
+                                        isRequestUpdateOwnership, isUpdateOwnershipDenylisted,
+                                        isInstallerUpdateOwnerDenylistProvider);
+                        installSource = result.first;
+                        canReclaimUpdateOwnership = result.second;
                     } else {
                         final Computer snapshot = mPm.snapshotComputer();
                         final boolean isInstalledByRegisteredAppStore =
@@ -433,7 +439,7 @@ final class InstallPackageHelper {
                         }
                     }
 
-                    if (registeredAppStore != null) {
+                    if (!pkgAlreadyExists && registeredAppStore != null) {
                         installSource = installSource.setRegisteredAppStore(registeredAppStore,
                                 registeredAppStoreClaimedUpdateOwner);
                     }
@@ -443,7 +449,13 @@ final class InstallPackageHelper {
                 //    installer has requested.
                 // -. Once the installer changes and users agree to proceed, clear the update
                 //    owner (package state in other users are taken into account as well).
-                if (!isUpdate) {
+                // -. If a registered app store originally claimed update ownership and was
+                //    uninstalled, allow it to reclaim update ownership if no intervening
+                //    installer updated the app.
+                if (canReclaimUpdateOwnership) {
+                    installSource = installSource.setUpdateOwnerPackageName(
+                            installSource.mInstallerPackageName);
+                } else if (!isUpdate) {
                     if (!isRequestUpdateOwnership
                             || isUpdateOwnershipDenylisted
                             || isInstallerUpdateOwnerDenylistProvider) {
@@ -560,6 +572,79 @@ final class InstallPackageHelper {
             mPm.mHandler.post(() -> handleUpdateOwnerDenyList(pkgSetting));
         }
         return pkg;
+    }
+
+    /**
+     * Updates {@link InstallSource} for a package update with registered app store metadata
+     * and evaluates whether update ownership can be reclaimed.
+     *
+     * <p>Rules for Registered App Store handling on package update:
+     * <ul>
+     *   <li><b>Preserve Identity:</b> Retains the original registered app store's
+     *       {@link SignedPackage}.</li>
+     *   <li><b>Active Ownership:</b> If update ownership is currently active and unchanged,
+     *       preserves the existing claim state.</li>
+     *   <li><b>Reclaim on Reinstall:</b> If the registered app store originally claimed update
+     *       ownership, was uninstalled, and is now reinstalled updating the app with update
+     *       ownership requested, it reclaims ownership (unless denylisted).</li>
+     *   <li><b>Relinquishing Claim:</b> If the store updates without requesting ownership or is
+     *       denylisted, the claim is permanently relinquished.</li>
+     *   <li><b>Interim Updates:</b> If an intervening installer updates the app, the claim is
+     *       cleared.</li>
+     * </ul>
+     *
+     * @return A {@link Pair} containing the updated {@link InstallSource} and a boolean indicating
+     *         whether the registered app store can reclaim update ownership.
+     */
+    @VisibleForTesting
+    Pair<InstallSource, Boolean> updateInstallSourceForRegisteredAppStore(
+            @NonNull InstallSource installSource,
+            @NonNull InstallSource oldInstallSource,
+            boolean isUpdateOwnershipEnabled,
+            boolean isSameUpdateOwner,
+            boolean isRequestUpdateOwnership,
+            boolean isUpdateOwnershipDenylisted,
+            boolean isInstallerUpdateOwnerDenylistProvider) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return Pair.create(installSource, false);
+        }
+        final SignedPackage registeredAppStore = oldInstallSource.mRegisteredAppStore;
+        if (registeredAppStore == null) {
+            return Pair.create(installSource, false);
+        }
+
+        final boolean oldClaimedUpdateOwner =
+                oldInstallSource.mRegisteredAppStoreClaimedUpdateOwner;
+        final boolean isSameRegisteredAppStore = mPm.isSameRegisteredAppStore(
+                registeredAppStore,
+                installSource.mInstallerPackageName,
+                installSource.mInstallerPackageUid);
+
+        boolean registeredAppStoreClaimedUpdateOwner;
+        boolean canReclaimUpdateOwnership = false;
+        if (isSameRegisteredAppStore) {
+            if (isUpdateOwnershipEnabled && isSameUpdateOwner) {
+                // Update ownership is currently active and unchanged; maintain existing claim.
+                registeredAppStoreClaimedUpdateOwner = oldClaimedUpdateOwner;
+            } else if (oldClaimedUpdateOwner && isRequestUpdateOwnership
+                    && !isUpdateOwnershipDenylisted
+                    && !isInstallerUpdateOwnerDenylistProvider) {
+                // Registered app store originally claimed ownership, was uninstalled,
+                // and is now reclaiming update ownership upon update.
+                registeredAppStoreClaimedUpdateOwner = true;
+                canReclaimUpdateOwnership = true;
+            } else {
+                // Store updated without requesting ownership or is denylisted; relinquish claim.
+                registeredAppStoreClaimedUpdateOwner = false;
+            }
+        } else {
+            // Updated by a different installer; clear the registered app store claim.
+            registeredAppStoreClaimedUpdateOwner = false;
+        }
+
+        installSource = installSource.setRegisteredAppStore(
+                registeredAppStore, registeredAppStoreClaimedUpdateOwner);
+        return Pair.create(installSource, canReclaimUpdateOwnership);
     }
 
     private void handleUpdateOwnerDenyList(PackageSetting pkgSetting) {
@@ -2751,6 +2836,7 @@ final class InstallPackageHelper {
         }
         PackageManagerService.invalidateGetPackagesForUidCache(
                 PackageMetrics.INVALIDATION_REASON_INSTALL_PACKAGE);
+        PackageManagerService.invalidatePermissionInvalidationCacheNative();
         AppOpsManager.invalidateCheckPackageCache();
     }
 

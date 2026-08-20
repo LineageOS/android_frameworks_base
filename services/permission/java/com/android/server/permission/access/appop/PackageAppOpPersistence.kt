@@ -48,7 +48,7 @@ class PackageAppOpPersistence : BaseAppOpPersistence() {
         forEachTag {
             when (tagName) {
                 TAG_PACKAGE -> parsePackage(packageAppOpModes)
-                else -> Slog.w(LOG_TAG, "Ignoring unknown tag $name when parsing app-op state")
+                else -> Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing app-op state")
             }
         }
         packageAppOpModes.forEachReversedIndexed { packageNameIndex, packageName, _ ->

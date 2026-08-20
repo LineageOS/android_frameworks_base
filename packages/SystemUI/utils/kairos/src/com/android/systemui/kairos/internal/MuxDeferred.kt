@@ -47,19 +47,21 @@ internal class MuxDeferredNode<W, K, V, R>(
 
     override fun visit(logIndent: Int, evalScope: EvalScope) {
         if (lifecycle.lifecycleState is MuxLifecycleState.Dead) return
-        check(epoch < evalScope.epoch) { "node unexpectedly visited multiple times in transaction" }
         logDuration(logIndent, { "MuxDeferred[$nameData].visit" }) {
             if (depthTracker.isDirty()) {
                 logDuration(getPrefix = { "compactDownstream" }, start = false) {
                     depthTracker.applyChanges(
                         evalScope,
                         evalScope.scheduler,
-                        downstreamSet,
+                        downstream,
                         owner = this@MuxDeferredNode,
                     )
                 }
             }
             if (upstreamData.isNotEmpty()) {
+                check(epoch < evalScope.epoch) {
+                    "node unexpectedly visited multiple times in transaction"
+                }
                 val result: R
                 logDuration(getPrefix = { "copying upstream data" }, start = false) {
                     result = evalScope.combiner(upstreamData)
@@ -67,12 +69,14 @@ internal class MuxDeferredNode<W, K, V, R>(
                 }
                 logDuration({ "scheduleDownstream" }) {
                     transactionCache.put(evalScope, result)
-                    if (!scheduleAll(currentLogIndent, downstreamSet, evalScope)) {
-                        evalScope.scheduleDeactivation(this@MuxDeferredNode)
-                    }
+                    downstream?.schedule(currentLogIndent, evalScope)
                 }
             }
         }
+    }
+
+    override fun schedule(logIndent: Int, evalScope: EvalScope) {
+        scheduleMover(logIndent, evalScope)
     }
 
     override fun die(evalScope: EvalScope) {
@@ -88,12 +92,23 @@ internal class MuxDeferredNode<W, K, V, R>(
         downstreamSet.removeMuxMover(this)
     }
 
+    override fun removeIndirectUpstream(
+        scheduler: Scheduler,
+        depth: Int,
+        indirectSet: ScatterSet<MuxDeferredNode<*, *, *, *>>,
+    ) {
+        removeIndirectPatchNode(scheduler, indirectSet)
+    }
+
+    override fun removeDirectUpstream(scheduler: Scheduler, depth: Int) {
+        removeDirectPatchNode(scheduler)
+    }
+
     private fun compactIfNeeded(evalScope: EvalScope) {
         depthTracker.propagateChanges(evalScope.compactor, this)
     }
 
     override fun doDeactivate(evalScope: EvalScope) {
-        check(downstreamSet.isEmpty()) { "cannot deactivate a node with downstreams" }
         // Update lifecycle
         if (lifecycle.lifecycleState !is MuxLifecycleState.Active) return
         check(!depthTracker.isDirty()) { "cannot deactivate with dirty depth tracker" }
@@ -328,20 +343,22 @@ private class MuxDeferredActivator<W, K, V, R>(
     override fun activate(
         evalScope: EvalScope,
         lifecycle: MuxLifecycle<W, K, V, R>,
-    ): Pair<MuxNode<W, K, V, R>, (() -> Boolean)?> {
+    ): Triple<MuxNode<W, K, V, R>, EvalStatus, (() -> Boolean)?> {
         // Initialize mux node and switched-in connections.
         val muxNode =
             MuxDeferredNode(nameData, lifecycle, this, combiner, patchesConnectionCanRevive)
+        var hasUpstreamPending = false
         val postWork: (() -> Unit)? = muxNode.run {
-            initializeUpstream(evalScope, getStorage, storeFactory).also {
-                // Update depth based on all initial switched-in nodes.
-                initializeDepth()
-                // We don't have our patches connection established yet, so for now pretend we
-                // have a direct connection to patches. We will update downstream nodes later if
-                // this turns out to be a lie.
-                depthTracker.setIsIndirectRoot(patchesConnectionCanRevive)
-                depthTracker.reset(this)
-            }
+            val (pending, work) = initializeUpstream(evalScope, getStorage, storeFactory)
+            hasUpstreamPending = pending
+            // Update depth based on all initial switched-in nodes.
+            initializeDepth()
+            // We don't have our patches connection established yet, so for now pretend we
+            // have a direct connection to patches. We will update downstream nodes later if
+            // this turns out to be a lie.
+            depthTracker.setIsIndirectRoot(patchesConnectionCanRevive)
+            depthTracker.reset(this)
+            work
         }
 
         // Schedule for evaluation if any switched-in nodes have already emitted within this
@@ -350,12 +367,21 @@ private class MuxDeferredActivator<W, K, V, R>(
             muxNode.schedule(evalScope)
         }
 
-        return muxNode to
+        val evalStatus =
+            when {
+                muxNode.hasCurrentValue(evalScope) -> EvalStatus.HasResult
+                muxNode.markedForEvaluation || hasUpstreamPending -> EvalStatus.Pending
+                else -> EvalStatus.None
+            }
+
+        return Triple(
+            muxNode,
+            evalStatus,
             fun(): Boolean {
                 postWork?.invoke()
                 // Setup patches connection; deferring allows for a recursive connection, where
                 // muxNode is downstream of itself via patches.
-                val (patchesConn, needsEval, postWorkPatches) =
+                val (patchesConn, patchesEvalStatus, postWorkPatches) =
                     getPatches(evalScope).activate(evalScope, downstream = muxNode)
                         ?: run {
                             // Turns out we can't connect to patches, so update our depth
@@ -388,13 +414,14 @@ private class MuxDeferredActivator<W, K, V, R>(
                 }
                 // Schedule mover to process patch emission at the end of this transaction, if
                 // needed.
-                if (needsEval) {
+                if (patchesEvalStatus == EvalStatus.HasResult) {
                     muxNode.patchData = patchesConn.getPushEvent(0, evalScope)
                     evalScope.scheduleMuxMover(muxNode)
                 }
 
                 return true
-            }
+            },
+        )
     }
 
     override fun toString(): String = "${super.toString()}[$nameData]"

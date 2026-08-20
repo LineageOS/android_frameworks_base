@@ -227,6 +227,48 @@ public class SyncOperationTest {
 
     @Test
     @EnableFlags(Flags.FLAG_SYNCOPERATION_ENFORCE_BUNDLE_SANITIZATION)
+    public void testSanitizeExtras_keyConsistentAcrossPersistence() {
+        Bundle extras = new Bundle();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 200; i++) sb.append("a");
+        String longString = sb.toString();
+        extras.putString("key", longString);
+
+        SyncOperation op = new SyncOperation(mDummy, 0, 0, "package", 0, 0, mAuthority, extras,
+                false, ContentResolver.SYNC_EXEMPTION_NONE, true /* validateExtras */);
+
+        PersistableBundle pb = op.toJobInfoExtras();
+        SyncOperation reconstructed = SyncOperation.maybeCreateFromJobExtras(pb);
+        assertEquals(op.key, reconstructed.key);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCOPERATION_ENFORCE_BUNDLE_SANITIZATION)
+    public void testSanitizeExtras_surrogatePairs() {
+        Bundle extras = new Bundle();
+        // 126 'a's followed by an emoji (surrogate pair) -> total length 128
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 126; i++) {
+            sb.append("a");
+        }
+        sb.append("\uD83D\uDE00"); // 😀
+        String stringEndingWithSurrogatePair = sb.toString();
+        extras.putString("key1", stringEndingWithSurrogatePair);
+        extras.putStringArray("key2", new String[]{stringEndingWithSurrogatePair});
+
+        SyncOperation op = new SyncOperation(mDummy, 0, 0, "package", 0, 0, mAuthority, extras,
+                false, ContentResolver.SYNC_EXEMPTION_NONE, true /* validateExtras */);
+
+        Bundle result = op.getClonedExtras();
+        // Since truncating at 127 would split the surrogate pair at index 126 (high surrogate),
+        // it must truncate to 126 to avoid leaving an invalid trailing high surrogate.
+        assertEquals(126, result.getString("key1").length());
+        assertFalse(Character.isHighSurrogate(result.getString("key1").charAt(125)));
+        assertEquals(126, result.getStringArray("key2")[0].length());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCOPERATION_ENFORCE_BUNDLE_SANITIZATION)
     public void testSanitizeExtras_nestedBundle() {
         Bundle extras = new Bundle();
         extras.putBundle("nested", new Bundle());

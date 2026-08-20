@@ -220,6 +220,7 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_PROFILE_INTERACTION = "android.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION";
     field public static final String MANAGE_DEVICE_POLICY_PROXY = "android.permission.MANAGE_DEVICE_POLICY_PROXY";
     field public static final String MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES = "android.permission.MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES";
+    field @FlaggedApi("android.app.admin.flags.allow_device_controller_reboot") public static final String MANAGE_DEVICE_POLICY_REBOOT = "android.permission.MANAGE_DEVICE_POLICY_REBOOT";
     field public static final String MANAGE_DEVICE_POLICY_RESET_PASSWORD = "android.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD";
     field public static final String MANAGE_DEVICE_POLICY_RESTRICT_PRIVATE_DNS = "android.permission.MANAGE_DEVICE_POLICY_RESTRICT_PRIVATE_DNS";
     field public static final String MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS = "android.permission.MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS";
@@ -8903,7 +8904,7 @@ package android.app.admin {
     method @RequiresPermission(value="android.permission.LOCK_DEVICE", conditional=true) public void lockNow();
     method @RequiresPermission(value="android.permission.LOCK_DEVICE", conditional=true) public void lockNow(int);
     method public int logoutUser(@NonNull android.content.ComponentName);
-    method public void reboot(@NonNull android.content.ComponentName);
+    method @FlaggedApi("android.app.admin.flags.allow_device_controller_reboot") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_REBOOT, conditional=true) public void reboot(@Nullable android.content.ComponentName);
     method public void removeActiveAdmin(@NonNull android.content.ComponentName);
     method @Deprecated @FlaggedApi("android.app.admin.flags.cross_profile_widget_provider_bulk_apis") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION, conditional=true) public boolean removeCrossProfileWidgetProvider(@Nullable android.content.ComponentName, String);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean removeKeyPair(@Nullable android.content.ComponentName, @NonNull String);
@@ -9939,6 +9940,9 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> EASTER_EGGS;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") public static final int EASTER_EGGS_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_easter_eggs") public static final int EASTER_EGGS_DISALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_first_use_hints") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> FIRST_USE_HINTS;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_first_use_hints") public static final int FIRST_USE_HINTS_DISABLED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_first_use_hints") public static final int FIRST_USE_HINTS_ENABLED = 1; // 0x1
   }
 
 }
@@ -12731,6 +12735,7 @@ package android.content {
     method public int getMimeTypeCount();
     method @FlaggedApi("android.companion.universal_clipboard") @Nullable public String getSourceDeviceName();
     method public long getTimestamp();
+    method @FlaggedApi("android.content.flags.clip_description_has_content_uri") public boolean hasContentUri();
     method public boolean hasMimeType(String);
     method @FlaggedApi("android.companion.universal_clipboard") public boolean isExcludedFromRemoteClipboard();
     method @FlaggedApi("android.companion.universal_clipboard") public boolean isRemoteClipboard();
@@ -18996,7 +19001,7 @@ package android.graphics {
     field public static final int UNKNOWN = 0; // 0x0
     field public static final int Y8 = 538982489; // 0x20203859
     field public static final int YCBCR_P010 = 54; // 0x36
-    field @FlaggedApi("android.media.codec.p210_format_support") public static final int YCBCR_P210 = 60; // 0x3c
+    field public static final int YCBCR_P210 = 60; // 0x3c
     field public static final int YUV_420_888 = 35; // 0x23
     field public static final int YUV_422_888 = 39; // 0x27
     field public static final int YUV_444_888 = 40; // 0x28
@@ -21411,7 +21416,7 @@ package android.hardware {
     field public static final long USAGE_VIDEO_ENCODE = 65536L; // 0x10000L
     field public static final int YCBCR_420_888 = 35; // 0x23
     field public static final int YCBCR_P010 = 54; // 0x36
-    field @FlaggedApi("android.media.codec.p210_format_support") public static final int YCBCR_P210 = 60; // 0x3c
+    field public static final int YCBCR_P210 = 60; // 0x3c
   }
 
   @FlaggedApi("android.hardware.flags.luts_api") public final class LutProperties {
@@ -26222,7 +26227,7 @@ package android.media {
     field public static final int COLOR_FormatYUV444Flexible = 2135181448; // 0x7f444888
     field @Deprecated public static final int COLOR_FormatYUV444Interleaved = 29; // 0x1d
     field public static final int COLOR_FormatYUVP010 = 54; // 0x36
-    field @FlaggedApi("android.media.codec.p210_format_support") public static final int COLOR_FormatYUVP210 = 60; // 0x3c
+    field public static final int COLOR_FormatYUVP210 = 60; // 0x3c
     field @Deprecated public static final int COLOR_QCOM_FormatYUV420SemiPlanar = 2141391872; // 0x7fa30c00
     field @Deprecated public static final int COLOR_TI_FormatYUV420PackedSemiPlanar = 2130706688; // 0x7f000100
     field public static final String FEATURE_AdaptivePlayback = "adaptive-playback";
@@ -56645,9 +56650,11 @@ package android.view {
     method @NonNull public android.view.SurfaceControlViewHost.LayoutParams getLayoutParams();
     method @Nullable public android.view.SurfaceControlViewHost.SurfacePackage getSurfacePackage();
     method @Nullable public android.view.View getView();
+    method @FlaggedApi("com.android.window.flags.verified_transparent_region_for_tpl") public boolean isVerifiedRegionInputDispatchEnabled();
     method public void relayout(@NonNull android.view.SurfaceControlViewHost.LayoutParams);
     method public void relayout(int, int);
     method public void release();
+    method @FlaggedApi("com.android.window.flags.verified_transparent_region_for_tpl") public void setVerifiedRegionInputDispatchEnabled(boolean);
     method public void setView(@NonNull android.view.View, @NonNull android.view.SurfaceControlViewHost.LayoutParams);
     method public void setView(@NonNull android.view.View, int, int);
     method @Deprecated public boolean transferTouchGestureToHost();
@@ -66206,6 +66213,7 @@ package android.window {
     field @NonNull public static final android.os.Parcelable.Creator<android.window.TrustedPresentationThresholds> CREATOR;
     field @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public static final int SIGNAL_MODE_STRICT_OCCLUSION = 1; // 0x1
     field @FlaggedApi("com.android.window.flags.trusted_presentation_strict_occlusion") public static final int SIGNAL_MODE_TRUSTED_PRESENTATION = 0; // 0x0
+    field @FlaggedApi("com.android.window.flags.verified_transparent_region_for_tpl") public static final int SIGNAL_MODE_VERIFIED_TRANSPARENT_REGION = 2; // 0x2
   }
 
 }

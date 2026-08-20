@@ -22,7 +22,7 @@ import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.biometrics.UdfpsController.UdfpsOverlayController
+import com.android.systemui.auth.biometrics.fingerprint.udfps.controller.UdfpsController.UdfpsOverlayController
 import com.android.systemui.statusbar.commandline.CommandRegistry
 import com.android.systemui.util.mockito.any
 import junit.framework.Assert.assertEquals

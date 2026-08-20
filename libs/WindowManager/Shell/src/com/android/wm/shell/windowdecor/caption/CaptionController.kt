@@ -84,8 +84,6 @@ abstract class CaptionController<T>(
     private var windowDecorationViewHolder: WindowDecorationViewHolder<*>? = null
     protected lateinit var captionLayoutResult: CaptionRelayoutResult
     private lateinit var decorWindowContext: Context
-    private val windowDecorationInsetsOwner = Binder()
-    private var windowDecorationInsets: WindowDecorationInsets? = null
     protected lateinit var display: Display
 
     /**
@@ -459,32 +457,6 @@ abstract class CaptionController<T>(
             isCaptionVisible
         }
 
-    /** Adds caption inset source to a WCT */
-    fun addCaptionInset(wct: WindowContainerTransaction) {
-        if (!this::captionLayoutResult.isInitialized) {
-            return
-        }
-        val captionHeight = getCaptionHeight()
-        if (captionHeight == 0 || !isVisibleInRecentLayout()) {
-            return
-        }
-
-        val captionInsets = Rect(0, 0, 0, captionHeight)
-        val newInsets =
-            WindowDecorationInsets(
-                token = taskInfo.token,
-                owner = windowDecorationInsetsOwner,
-                frame = captionInsets,
-                boundingRects = emptyList(),
-                insetsBoundingRects = emptyList(),
-                flags = 0,
-                shouldAddCaptionInset = true,
-            )
-        if (newInsets != windowDecorationInsets) {
-            windowDecorationInsets = newInsets.apply { update(wct) }
-        }
-    }
-
     private fun calculateCaptionInsets(
         params: RelayoutParams,
         elements: List<OccludingElement>,
@@ -581,8 +553,6 @@ abstract class CaptionController<T>(
             name = "CaptionController#releaseViews",
         ) {
             mainControllerScope.cancel()
-            windowDecorationInsets?.remove(wct)
-            windowDecorationInsets = null
             windowDecorationViewHolder = null
 
             val viewHost = captionViewHost ?: return false

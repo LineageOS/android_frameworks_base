@@ -3714,7 +3714,10 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         for (int i = 0; i < count; ++i) {
             final ChangeInfo info = sortedTargets.get(i);
             final WindowContainer target = info.mContainer;
-            final WindowContainerToken token = Flags.transitMixpatcherBase()
+            final boolean forceRemoteToken = Flags.transitMixpatcherBase()
+                    || (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()
+                            && target.asActivityRecord() != null);
+            final WindowContainerToken token = forceRemoteToken
                     ? target.getOrCreateRemoteToken().toWindowContainerToken()
                     : (target.mRemoteToken != null
                             ? target.mRemoteToken.toWindowContainerToken() : null);
@@ -3733,10 +3736,8 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 }
             }
             change.setMode(info.getTransitMode(target));
-            info.mReadyMode = change.getMode();
             change.setStartAbsBounds(info.mAbsoluteBounds);
             change.setFlags(info.getChangeFlags(target));
-            info.mReadyFlags = change.getFlags();
             change.setDisplayId(info.mDisplayId, getDisplayId(target));
 
             // Add FLAGS_IS_OCCLUDED to preventing from visible-translucent change which belows
@@ -4522,14 +4523,6 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
         /** Snapshot surface and luma, if relevant. */
         SurfaceControl mSnapshot;
         float mSnapshotLuma;
-
-        /** The mode which is set when the transition is ready. */
-        @TransitionInfo.TransitionMode
-        int mReadyMode;
-
-        /** The flags which is set when the transition is ready. */
-        @TransitionInfo.ChangeFlags
-        int mReadyFlags;
 
         ChangeInfo(@NonNull WindowContainer origState) {
             mContainer = origState;

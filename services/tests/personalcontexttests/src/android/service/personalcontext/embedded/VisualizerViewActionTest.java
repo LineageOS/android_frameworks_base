@@ -64,10 +64,8 @@ public class VisualizerViewActionTest {
         assertThat(action.shouldCloseSessionOnTriggered()).isFalse();
 
         final VisualizerViewAction unparceled = ParcelUtils.roundTripThroughParcel(action);
-        assertThat(unparceled.getEgressInsight()).isEqualTo(insight);
-        assertThat(unparceled.getAttributionInsight()).isNull();
-        assertThat(unparceled.getFeedbackRequest()).isNull();
-        assertThat(unparceled.shouldCloseSessionOnTriggered()).isFalse();
+        assertThat(unparceled).isEqualTo(action);
+        assertThat(unparceled.hashCode()).isEqualTo(action.hashCode());
     }
 
     @Test
@@ -89,10 +87,8 @@ public class VisualizerViewActionTest {
         assertThat(action.shouldCloseSessionOnTriggered()).isFalse();
 
         final VisualizerViewAction unparceled = ParcelUtils.roundTripThroughParcel(action);
-        assertThat(unparceled.getAttributionInsight()).isEqualTo(insight);
-        assertThat(unparceled.getEgressInsight()).isNull();
-        assertThat(unparceled.getFeedbackRequest()).isNull();
-        assertThat(unparceled.shouldCloseSessionOnTriggered()).isFalse();
+        assertThat(unparceled).isEqualTo(action);
+        assertThat(unparceled.hashCode()).isEqualTo(action.hashCode());
     }
 
     @Test
@@ -112,20 +108,17 @@ public class VisualizerViewActionTest {
                 new VisualizerViewAction.Builder().setFeedbackRequest(request).build();
 
         assertThat(action.getFeedbackRequest()).isNotNull();
+        assertThat(action.getFeedbackRequest()).isEqualTo(request);
         assertThat(action.getFeedbackRequest().getSource()).isEqualTo(source);
         assertThat(action.getFeedbackRequest().getProperties())
                 .isEqualTo(FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
         assertThat(action.getEgressInsight()).isNull();
         assertThat(action.getAttributionInsight()).isNull();
         assertThat(action.shouldCloseSessionOnTriggered()).isFalse();
+
         final VisualizerViewAction unparceled = ParcelUtils.roundTripThroughParcel(action);
-        assertThat(unparceled.getFeedbackRequest()).isNotNull();
-        assertThat(unparceled.getFeedbackRequest().getSource()).isEqualTo(source);
-        assertThat(unparceled.getFeedbackRequest().getProperties())
-                .isEqualTo(FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
-        assertThat(unparceled.getEgressInsight()).isNull();
-        assertThat(unparceled.getAttributionInsight()).isNull();
-        assertThat(unparceled.shouldCloseSessionOnTriggered()).isFalse();
+        assertThat(unparceled).isEqualTo(action);
+        assertThat(unparceled.hashCode()).isEqualTo(action.hashCode());
     }
 
     @Test
@@ -146,11 +139,8 @@ public class VisualizerViewActionTest {
         assertThat(action.getFeedbackRequest()).isNull();
 
         final VisualizerViewAction unparceled = ParcelUtils.roundTripThroughParcel(action);
-        assertThat(unparceled).isNotNull();
-        assertThat(unparceled.shouldCloseSessionOnTriggered()).isTrue();
-        assertThat(unparceled.getEgressInsight()).isNull();
-        assertThat(unparceled.getAttributionInsight()).isNull();
-        assertThat(unparceled.getFeedbackRequest()).isNull();
+        assertThat(unparceled).isEqualTo(action);
+        assertThat(unparceled.hashCode()).isEqualTo(action.hashCode());
     }
 
     @Test
@@ -166,8 +156,8 @@ public class VisualizerViewActionTest {
         assertThat(action.shouldCloseSessionOnTriggered()).isTrue();
 
         final VisualizerViewAction unparceled = ParcelUtils.roundTripThroughParcel(action);
-        assertThat(unparceled.getEgressInsight()).isEqualTo(egressInsight);
-        assertThat(unparceled.shouldCloseSessionOnTriggered()).isTrue();
+        assertThat(unparceled).isEqualTo(action);
+        assertThat(unparceled.hashCode()).isEqualTo(action.hashCode());
     }
 
     @Test
@@ -320,5 +310,79 @@ public class VisualizerViewActionTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> VisualizerViewAction.attach(context, mRemoteViews, viewId, null, null));
+    }
+
+    @Test
+    public void testEqualsAndHashCode() {
+        final ContextInsight insight1 = new BundleInsight.Builder().build();
+        final ContextInsight insight2 = new BundleInsight.Builder().build();
+
+        final android.app.personalcontext.insight.ContextInsight source =
+                new android.app.personalcontext.insight.BundleInsight.Builder().build();
+        final FeedbackRequest feedback1 =
+                new FeedbackRequest(source, FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE);
+        final FeedbackRequest feedback2 =
+                new FeedbackRequest(source, FeedbackRequest.FEEDBACK_PROPERTY_NEGATIVE);
+
+        final VisualizerViewAction egress1 =
+                new VisualizerViewAction.Builder().setEgressInsight(insight1).build();
+        final VisualizerViewAction egress1Same =
+                new VisualizerViewAction.Builder().setEgressInsight(insight1).build();
+        final VisualizerViewAction egress1WithDismiss =
+                new VisualizerViewAction.Builder()
+                        .setEgressInsight(insight1)
+                        .setShouldCloseSessionOnTriggered(true)
+                        .build();
+        final VisualizerViewAction egress2 =
+                new VisualizerViewAction.Builder().setEgressInsight(insight2).build();
+
+        final VisualizerViewAction dismiss =
+                new VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build();
+        final VisualizerViewAction dismissSame =
+                new VisualizerViewAction.Builder().setShouldCloseSessionOnTriggered(true).build();
+
+        final VisualizerViewAction feedbackAction1 =
+                new VisualizerViewAction.Builder().setFeedbackRequest(feedback1).build();
+        final VisualizerViewAction feedbackAction1Same =
+                new VisualizerViewAction.Builder().setFeedbackRequest(feedback1).build();
+        final VisualizerViewAction feedbackAction2 =
+                new VisualizerViewAction.Builder().setFeedbackRequest(feedback2).build();
+
+        // Reflexivity & Symmetry
+        assertThat(egress1).isEqualTo(egress1);
+        assertThat(egress1).isEqualTo(egress1Same);
+        assertThat(egress1Same).isEqualTo(egress1);
+        assertThat(egress1.hashCode()).isEqualTo(egress1Same.hashCode());
+
+        assertThat(dismiss).isEqualTo(dismissSame);
+        assertThat(dismiss.hashCode()).isEqualTo(dismissSame.hashCode());
+
+        assertThat(feedbackAction1).isEqualTo(feedbackAction1Same);
+        assertThat(feedbackAction1.hashCode()).isEqualTo(feedbackAction1Same.hashCode());
+
+        // Inequality across dismiss values (shouldCloseSessionOnTriggered: false vs true)
+        assertThat(egress1).isNotEqualTo(egress1WithDismiss);
+
+        // Inequality across different insights and configurations
+        assertThat(egress1).isNotEqualTo(egress2);
+        assertThat(egress1).isNotEqualTo(dismiss);
+        assertThat(egress1).isNotEqualTo(feedbackAction1);
+        assertThat(feedbackAction1).isNotEqualTo(feedbackAction2);
+        assertThat(egress1).isNotEqualTo(null);
+        assertThat(egress1).isNotEqualTo("not_an_action");
+    }
+
+    @Test
+    public void testToString() {
+        final ContextInsight insight = new BundleInsight.Builder().build();
+        final VisualizerViewAction action =
+                new VisualizerViewAction.Builder()
+                        .setEgressInsight(insight)
+                        .setShouldCloseSessionOnTriggered(true)
+                        .build();
+
+        final String str = action.toString();
+        assertThat(str).contains("VisualizerViewAction");
+        assertThat(str).contains("mShouldCloseSessionOnTriggered=true");
     }
 }

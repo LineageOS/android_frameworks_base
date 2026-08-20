@@ -1171,9 +1171,6 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             }
         }
         mLatencyTracker.onActionStart(LatencyTracker.ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_MENU);
-        // App sometimes draws before the insets from WindowDecoration#relayout have
-        // been added, so they must be added here
-        decoration.addCaptionInset(wct);
         final IBinder transition = mDesktopTasksController.moveTaskToDefaultDeskAndActivate(
                 taskId, wct, source, /* remoteTransition= */ null);
         if (transition == null) {

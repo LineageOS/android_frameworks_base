@@ -27,13 +27,13 @@ import android.content.ServiceConnection;
 import android.os.IBinder;
 import android.os.ParcelUuid;
 import android.os.RemoteException;
+import android.service.personalcontext.embedded.IInsightSurfaceClient;
 import android.service.personalcontext.embedded.IInsightVisualizer;
 import android.service.personalcontext.embedded.IVisualizationEventCallback;
 import android.service.personalcontext.embedded.IVisualizerViewHost;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
-import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
 
@@ -45,6 +45,7 @@ import com.android.server.personalcontext.component.Renderer;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -67,6 +68,14 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
 
     private final Map<UUID, InsightSurfaceClientInfo> mRegisteredClients =
             new ConcurrentHashMap<>();
+    /**
+     * Component IDs of clients that registered before the visualizer view host service connected.
+     *
+     * <p>We delay sending them the {@link IInsightSurfaceClient#onRegistered()} callback until the
+     * visualizer view host service connects so that clients don't send hints before we're ready to
+     * render visualizations.</p>
+     */
+    private final Set<UUID> mPendingOnRegisteredClients = new HashSet<>();
     private final Map<UUID, SessionRecord> mVisualizerSessions = new ConcurrentHashMap<>();
     private IVisualizerViewHost mVisualizerViewHost;
     private boolean mVisualizerViewHostBound;
@@ -140,8 +149,12 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
                 public void onServiceConnected(ComponentName name, IBinder service) {
                     mExecutorService.execute(
                             () -> {
-                                mVisualizerViewHost = IVisualizerViewHost.Stub.asInterface(service);
                                 logDebug("Connected to visualizer view host service");
+                                mVisualizerViewHost = IVisualizerViewHost.Stub.asInterface(service);
+
+                                // Send onRegistered callbacks to clients that registered before the
+                                // host connection was ready.
+                                notifyPendingRegisteredClients();
                             });
                 }
 
@@ -197,10 +210,10 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
             Slog.w(TAG, "Not registered!");
             return;
         }
+        unbindVisualizerHostInternal();
         for (UUID id : new ArrayList<>(mRegisteredClients.keySet())) {
             unregisterInsightSurfaceClientInternal(id);
         }
-        unbindVisualizerHostInternal();
         mIsRegistered = false;
     }
 
@@ -213,6 +226,7 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
                 mContext.getString(R.string.config_personalContextVisualizerHostService);
         if (componentNameStr.isEmpty()) {
             Slog.w(TAG, "No visualizer view host service configured");
+            unbindVisualizerHostInternal();
             return;
         }
         final ComponentName componentName = ComponentName.unflattenFromString(componentNameStr);
@@ -222,13 +236,17 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
             mVisualizerViewHostBound =
                     mContext.bindService(
                             intent, mVisualizerHostConnection, Context.BIND_AUTO_CREATE);
-            logDebug(
-                    TextUtils.formatSimple(
-                            "Binding to visualizer view host: %s result=%s",
-                            componentNameStr, mVisualizerViewHostBound));
+            if (mVisualizerViewHostBound) {
+                logDebug("Bound to visualizer view host: " + componentNameStr);
+            } else {
+                Slog.e(TAG, "bindService to visualizer view host service returned false");
+            }
         } catch (Exception e) {
             Slog.e(TAG, "Failed binding to visualizer view host service", e);
             mVisualizerViewHostBound = false;
+        }
+        if (!mVisualizerViewHostBound) {
+            unbindVisualizerHostInternal();
         }
     }
 
@@ -238,6 +256,25 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
             mVisualizerViewHostBound = false;
             mVisualizerViewHost = null;
         }
+
+        // Send onRegistered callbacks to clients that registered before the visualizer view host
+        // service connected. Hitting this code path means something went wrong with connecting to
+        // the visualizer view host service, such as bindService failing. However, we should still
+        // send onRegistered because the client and understander may still be producing
+        // visualizations using the legacy flow, which should work regardless of this renderer's
+        // state. If the understander utilizes the surface-based rendering flow, we will return an
+        // error to the client in renderInternal.
+        notifyPendingRegisteredClients();
+    }
+
+    private void notifyPendingRegisteredClients() {
+        for (UUID clientId : mPendingOnRegisteredClients) {
+            final InsightSurfaceClientInfo client = mRegisteredClients.get(clientId);
+            if (client != null) {
+                client.onRegistered();
+            }
+        }
+        mPendingOnRegisteredClients.clear();
     }
 
     /** Register an insight surface client. */
@@ -248,9 +285,14 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
     private void registerInsightSurfaceClientInternal(InsightSurfaceClientInfo clientInfo) {
         logDebug("registering insight surface client, id=" + clientInfo.getId());
         mRegisteredClients.put(clientInfo.getId(), clientInfo);
-        if (!mVisualizerViewHostBound || mVisualizerViewHost == null) {
-            Slog.i(TAG, "Visualizer host not connected, re-binding on client registration");
-            bindVisualizerHostInternal();
+        if (mVisualizerViewHost != null) {
+            clientInfo.onRegistered();
+        } else {
+            mPendingOnRegisteredClients.add(clientInfo.getId());
+            if (!mVisualizerViewHostBound) {
+                Slog.i(TAG, "Visualizer host not connected, re-binding on client registration");
+                bindVisualizerHostInternal();
+            }
         }
         try {
             clientInfo
@@ -280,6 +322,7 @@ public class SurfaceEmbeddedInsightRenderer implements Renderer {
 
     private void unregisterInsightSurfaceClientInternal(UUID id) {
         logDebug("unregistering insight surface client, id=" + id);
+        mPendingOnRegisteredClients.remove(id);
         final InsightSurfaceClientInfo clientInfo = mRegisteredClients.remove(id);
         if (clientInfo == null) {
             Slog.w(TAG, "client not found for id=" + id);

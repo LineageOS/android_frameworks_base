@@ -30,6 +30,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.model.EventClickAction
+import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.agenticon.ui.model.WhisperBackground
@@ -249,6 +250,48 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         assertThat(custom.backgroundDrawable).isNotNull()
     }
 
+    /** Regression test for b/546074830. */
+    @Test
+    fun loadBackground_bitmap_lightAccentColor_returnsCustomWithBlackText() = kosmos.runTest {
+        val lightPink = AndroidColor.rgb(0xff, 0xb8, 0xd5)
+        val bitmap = createSolidBitmap(lightPink)
+        val icon = Icon.createWithBitmap(bitmap)
+        fakeShortWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Light Pink Background",
+                appPackageName = context.packageName,
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isInstanceOf(WhisperBackground.Custom::class.java)
+        val custom = result as WhisperBackground.Custom
+        assertThat(custom.textColor).isEqualTo(Color.Black)
+        assertThat(custom.backgroundDrawable).isNotNull()
+    }
+
+    /** Regression test for b/546074830. */
+    @Test
+    fun loadBackground_bitmap_darkAccentColor_returnsCustomWithWhiteText() = kosmos.runTest {
+        val darkPink = AndroidColor.rgb(0x71, 0x45, 0x59)
+        val bitmap = createSolidBitmap(darkPink)
+        val icon = Icon.createWithBitmap(bitmap)
+        fakeShortWhisperSceneInteractor.background =
+            UntrustedIconModel(
+                icon = icon,
+                contentDescription = "Dark Pink Background",
+                appPackageName = context.packageName,
+            )
+
+        val result = underTest.loadBackground(context, DIMENSIONS)
+
+        assertThat(result).isInstanceOf(WhisperBackground.Custom::class.java)
+        val custom = result as WhisperBackground.Custom
+        assertThat(custom.textColor).isEqualTo(Color.White)
+        assertThat(custom.backgroundDrawable).isNotNull()
+    }
+
     @Test
     fun loadBackground_resource_lightBackground_returnsCustomWithBlackText() = kosmos.runTest {
         // This drawable has a hard-coded color background (as opposed to being based on dynamic
@@ -295,6 +338,15 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
 
         verify(activityStarter, never())
             .postStartActivityDismissingKeyguard(eq(clickIntent), eq<Intent?>(null))
+    }
+
+    @Test
+    fun dismiss_callsInteractorDismiss() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
+
+        underTest.dismiss()
+
+        assertThat(fakeShortWhisperSceneInteractor.mainContent).isNull()
     }
 
     private fun createSolidBitmap(color: Int): Bitmap {

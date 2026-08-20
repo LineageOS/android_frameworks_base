@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Pantaila pizteko baimena ematen die aplikazioei."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"erabili hardware biometrikoa"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Autentifikatzeko hardware biometrikoa erabiltzeko baimena ematen die aplikazioei."</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"kudeatu hatz-marken hardwarea"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Aztarna digitalaren txantiloiak gehitzeko eta ezabatzeko metodoei dei egiteko baimena ematen die aplikazioei."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"erabili hatz-marken hardwarea"</string>
@@ -2219,7 +2223,7 @@
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Jakinarazpenen edukia ezkutatuta egongo da"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Widgetak eta lasterbideak kendu egingo dira"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"%1$s atzitzeko baimena eman diezun AA bidezko agenteek eta zerbitzuek bertako datuak atzitzen jarraituko dute"</string>
-    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Gehitu aplikazioen blokeoa"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Gehitu blokeoa"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Baliteke argazkiak beste aplikazio batzuetan agertzea"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Argazkiak atzi ditzaketen aplikazioak"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Baliteke fitxategiak beste aplikazio batzuetan agertzea"</string>
@@ -2229,7 +2233,7 @@
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Ikusi guztiak"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Egin aurrera"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Orain, aplikazio bat baino gehiago blokea ditzakezu aldi berean"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> blokeatuta dago. Aplikazioaren blokeoa bizkor kudeatzeko, joan Ezarpenak atalera. Segurtasun handiagoa izateko, aplikazioetarako sarbidea muga dezakezu, sistema biometrikoak soilik eskatuta."</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> blokeatuta dago. Aplikazioen blokeoa bizkor kudeatzeko, joan Ezarpenak atalera. Segurtasun handiagoa izateko, aplikazioetarako sarbidea muga dezakezu, sistema biometrikoak soilik eskatuta."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Laneko aplikazioak berraktibatu?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Berraktibatu"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Larrialdia"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Itsatsi da <xliff:g id="DEVICE_NAME">%1$s</xliff:g> gailutik"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Itsatsi da <xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g> gailutik"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Dendaren egoera aldatu da"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Aplikazio-denda hau jada ez dago erregistratuta Android-en. &lt;a href=%1$s&gt;Lortu informazio gehiago&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Gogoan izan"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Gailuan aplikazioak instalatzeko eta kudeatzeko baimena du aplikazioak "<annotation id="settings_link">"Ezarpenak"</annotation>" atalean egunera dezakezu hobespena."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Itxi"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Orain, aplikazio-denda erregistratu bat da aplikazio hau"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Aplikazio-denda Android-en erregistratuta dago eta gailuan aplikazioak instalatu eta kudeatu ahal ditu"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Aplikazioari buruzko iritziak, eta haren deskarga eta eguneratzeak garatzaileak (%1$s) kudeatzen ditu."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Aplikazioari buruzko iritziak, eta haren deskarga eta eguneratzeak garatzaileak kudeatzen ditu."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Lortu erregistratutako aplikazio-dendei buruzko informazio gehiago&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Ikusi dendaren baldintzak, gidalerroak eta laguntza-zerbitzua"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Ados"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Segurtasuna eta pribatutasuna"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Laguntza proaktiboa ezarpenaren datuak"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Laguntza proaktiboa aktibatuta dago; beraz, aplikazioetako datuak <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> zerbitzuarekin partekatzen dira iradokizunak jasotzeko"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ez erakutsi berriro"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Gailuarteko fidagarritasuna"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Gailuarteko fidagarritasun-agentea"</string>
 </resources>

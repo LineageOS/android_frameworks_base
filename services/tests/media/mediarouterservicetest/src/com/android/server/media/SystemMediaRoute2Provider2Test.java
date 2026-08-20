@@ -1132,6 +1132,27 @@ public class SystemMediaRoute2Provider2Test {
         assertThat(routeIncluded).isTrue();
     }
 
+    @Test
+    public void updateSystemMediaRoutesFromProxy_withPrivilegedRoute_preservesDeviceType() {
+        MediaRoute2Info sourceRoute =
+                new MediaRoute2Info.Builder("route_speaker", "Speaker A")
+                        .addFeature("sample_feature")
+                        .setType(MediaRoute2Info.TYPE_REMOTE_SPEAKER)
+                        .setRoutingType(ROUTING_TYPE_AUDIO_PROJECTION)
+                        .build();
+        updateProxyRoutes(sourceRoute);
+        scanFor(ROUTING_TYPE_AUDIO_PROJECTION);
+
+        MediaRoute2Info proxyRoute =
+                mProvider.getProviderInfo().getRoutes().stream()
+                        .filter(r -> r.getOriginalId().contains("route_speaker"))
+                        .findFirst()
+                        .orElseThrow();
+
+        assertThat(proxyRoute.getType()).isEqualTo(MediaRoute2Info.TYPE_REMOTE_SPEAKER);
+        assertThat(proxyRoute.getRoutingType()).isEqualTo(ROUTING_TYPE_AUDIO_PROJECTION);
+    }
+
     private MediaRoute2Info createRoute(String id, int type) {
         return new MediaRoute2Info.Builder(id, "Route Name")
                 .setType(type)

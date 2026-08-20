@@ -19,6 +19,7 @@ import android.view.animation.PathInterpolator
 import com.android.app.animation.Interpolators
 import com.android.app.tracing.coroutines.TrackTracer
 import com.android.keyguard.logging.ScrimLogger
+import com.android.systemui.Flags.doubleTapToSleep
 import com.android.systemui.shade.TouchLogger
 import com.android.systemui.statusbar.LightRevealEffect.Companion.getPercentPastThreshold
 import com.android.systemui.util.getColorWithAlpha
@@ -339,6 +340,9 @@ constructor(
             if (field != value) {
                 field = value
 
+                if (doubleTapToSleep()) {
+                    startColorAlpha = 0f
+                }
                 revealEffect.setRevealAmountOnScrim(revealAmount, this)
                 scrimLogger?.d(TAG, "revealEffect", "$value on $logString")
                 invalidate()
@@ -511,5 +515,18 @@ constructor(
                 getColorWithAlpha(revealGradientEndColor, revealGradientEndColorAlpha),
                 PorterDuff.Mode.MULTIPLY,
             )
+    }
+}
+
+data class DoubleTapReveal(val delegate: LightRevealEffect) : LightRevealEffect {
+    override fun setRevealAmountOnScrim(amount: Float, scrim: LightRevealScrim) {
+        delegate.setRevealAmountOnScrim(amount, scrim)
+        // Fade the center of the circle to black earlier so we aren't left with a
+        // tiny little bright circle at the end of the animation.
+        // We start fading at amount = 0.5 and become fully black at amount = 0.1.
+        val startColorFade = ((0.5f - amount) / (0.5f - 0.1f)).coerceIn(0f, 1f)
+        // Start color alpha overlays a black color over the entire scrim
+        // and thus dims the transparent middle of the circle.
+        scrim.startColorAlpha = startColorFade
     }
 }

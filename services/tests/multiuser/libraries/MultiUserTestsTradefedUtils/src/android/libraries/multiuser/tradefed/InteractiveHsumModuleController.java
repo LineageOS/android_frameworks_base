@@ -22,7 +22,10 @@ import com.android.tradefed.log.LogUtil.CLog;
 /**
  * Controller that only executes tests when the device is {@code HSUM} (Headless System User Mode)
  * and the system user can be switched to.
+ *
+ * @deprecated use {@link HsuAsLoginModuleController} instead.
  */
+@Deprecated
 public final class InteractiveHsumModuleController extends BaseHsumModuleController {
 
     @Override

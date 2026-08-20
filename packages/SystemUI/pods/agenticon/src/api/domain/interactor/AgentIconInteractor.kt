@@ -77,4 +77,7 @@ interface AgentIconInteractor {
      * setting is disabled).
      */
     fun goBackToDefaultState(reason: String = "")
+
+    /** Dismisses the current whisper and transitions to the appropriate scene. */
+    fun dismissWhisper()
 }

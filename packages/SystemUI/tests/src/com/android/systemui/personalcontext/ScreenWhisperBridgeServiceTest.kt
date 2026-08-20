@@ -84,8 +84,9 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val title = "Test Whisper Title"
         val icon = Icon.createWithBitmap(Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888))
         val displayDetails = InsightDisplayDetails.Builder(title, icon).build()
-        val displayInsight = DisplayInsight.Builder(displayDetails).build()
-        val wrapper = ContextInsightWrapper(displayInsight)
+        val promptInsight = PromptInsight.Builder(displayDetails).build()
+        val whisperInsight = ScreenWhisperInsight.Builder(promptInsight).build()
+        val wrapper = ContextInsightWrapper(whisperInsight)
 
         binder.showWhisper(wrapper, bridgeCallback)
         kosmos.testScope.runCurrent()
@@ -96,30 +97,6 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.mainContent!!.text).isEqualTo(title)
         assertThat(event.mainContent!!.leadingIcons).hasSize(1)
         assertThat(event.mainContent!!.leadingIcons.first().icon).isEqualTo(icon)
-
-        // Verify click invokes bridgeCallback
-        assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
-        (event.clickAction as EventClickAction.Callback).callback.invoke()
-        verify(bridgeCallback).onWhisperClicked(wrapper)
-    }
-
-    @Test
-    fun showWhisper_noOptionalFields_publishesWithoutDefaults() = kosmos.runTest {
-        val binder = underTest.onBind(null) as IScreenWhisperBridge
-        val title = "Title Only"
-        val displayDetails = InsightDisplayDetails.Builder(title).build()
-        val displayInsight = DisplayInsight.Builder(displayDetails).build()
-        val wrapper = ContextInsightWrapper(displayInsight)
-
-        binder.showWhisper(wrapper, bridgeCallback)
-        kosmos.testScope.runCurrent()
-
-        val eventCaptor = argumentCaptor<AgentContextualEventModel>()
-        verify(agentIconInteractor).publishContextualEvent(eventCaptor.capture())
-        val event = eventCaptor.firstValue
-        assertThat(event.mainContent!!.text).isEqualTo(title)
-        assertThat(event.mainContent!!.leadingIcons).isEmpty()
-        assertThat(event.contentDescription).isNull()
 
         // Verify click invokes bridgeCallback
         assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
@@ -134,12 +111,13 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val icon = Icon.createWithBitmap(Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888))
         val displayDetails = InsightDisplayDetails.Builder(title, icon).build()
         val displayInsight = DisplayInsight.Builder(displayDetails).build()
-        val wrapper = ContextInsightWrapper(displayInsight)
+        val autofillInsight = ScreenWhisperAutofillInsight.Builder(displayInsight).build()
+        val wrapper = ContextInsightWrapper(autofillInsight)
         val autofillId = AutofillId(1)
         val activityToken = Binder()
         val taskId = 42
 
-        binder.showRemoteAutofill(wrapper, autofillId, activityToken, taskId)
+        binder.showRemoteAutofill(wrapper, autofillId, activityToken, taskId, bridgeCallback)
         kosmos.testScope.runCurrent()
 
         val eventCaptor = argumentCaptor<AgentContextualEventModel>()
@@ -149,11 +127,11 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         assertThat(event.mainContent!!.leadingIcons).hasSize(1)
         assertThat(event.mainContent!!.leadingIcons.first().icon).isEqualTo(icon)
 
-        // Verify click action callback triggers autofillRemoteApp
+        // Verify click action callback triggers bridgeCallback.onWhisperClicked
         assertThat(event.clickAction).isInstanceOf(EventClickAction.Callback::class.java)
         val callback = (event.clickAction as EventClickAction.Callback).callback
         callback.invoke()
-        verify(autofillManager).autofillRemoteApp(autofillId, title, activityToken, taskId)
+        verify(bridgeCallback).onWhisperClicked(wrapper)
     }
 
     @Test
@@ -168,8 +146,9 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         val binder = service.onBind(null) as IScreenWhisperBridge
         val title = "Test Whisper Title"
         val displayDetails = InsightDisplayDetails.Builder(title).build()
-        val displayInsight = DisplayInsight.Builder(displayDetails).build()
-        val wrapper = ContextInsightWrapper(displayInsight)
+        val promptInsight = PromptInsight.Builder(displayDetails).build()
+        val whisperInsight = ScreenWhisperInsight.Builder(promptInsight).build()
+        val wrapper = ContextInsightWrapper(whisperInsight)
 
         binder.showWhisper(wrapper, bridgeCallback)
         kosmos.testScope.runCurrent()
@@ -203,7 +182,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
             val autofillInsight = ScreenWhisperAutofillInsight.Builder(promptInsight).build()
             val wrapper = ContextInsightWrapper(autofillInsight)
 
-            binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42)
+            binder.showRemoteAutofill(wrapper, AutofillId(1), Binder(), 42, bridgeCallback)
             kosmos.testScope.runCurrent()
 
             val eventCaptor = argumentCaptor<AgentContextualEventModel>()

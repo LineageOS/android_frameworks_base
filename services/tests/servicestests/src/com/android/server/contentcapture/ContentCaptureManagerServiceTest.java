@@ -20,6 +20,7 @@ import static android.Manifest.permission.SET_CONTENT_PROTECTION_ALLOWLIST;
 import static android.view.contentcapture.ContentCaptureSession.VERSION_1;
 import static android.view.contentcapture.ContentCaptureSession.VERSION_2;
 import static android.view.contentcapture.flags.Flags.FLAG_CCAPI_NEXT_ENABLED;
+import static android.view.contentcapture.flags.Flags.FLAG_REMOVE_CCAPI_VERSION_DEBUG_PROPERTY;
 import static android.view.contentprotection.flags.Flags.FLAG_SET_CONTENT_PROTECTION_ALLOWLIST_ENABLED;
 import static android.view.contentprotection.flags.Flags.FLAG_TRY_CALLBACK_ON_CALLING_USER_ENABLED;
 
@@ -64,6 +65,8 @@ import android.view.contentcapture.IContentCaptureOptionsCallback;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.UiDevice;
 
 import com.android.server.LocalServices;
 import com.android.server.contentprotection.ContentProtectionAllowlistManager;
@@ -269,11 +272,53 @@ public class ContentCaptureManagerServiceTest {
     @Test
     @DisableFlags(FLAG_CCAPI_NEXT_ENABLED)
     public void getContentCaptureVersion_flagDisabled_returnsVersion1() {
+        mContentCaptureManagerService.mGlobalContentCaptureOptions.setWhitelist(
+                USER_ID, ImmutableList.of(PACKAGE_NAME), /* components= */ null);
+
         ContentCaptureOptions options = mContentCaptureManagerService.mGlobalContentCaptureOptions
                 .getOptions(USER_ID, PACKAGE_NAME);
-        assertThat(options != null ? options.getContentCaptureVersion(COMPONENT_NAME)
-                : VERSION_1)
+        assertThat(options.getContentCaptureVersion(COMPONENT_NAME))
                 .isEqualTo(VERSION_1);
+    }
+
+    @Test
+    @DisableFlags(FLAG_REMOVE_CCAPI_VERSION_DEBUG_PROPERTY)
+    @EnableFlags(FLAG_CCAPI_NEXT_ENABLED)
+    public void getOptions_debugPropertyFlagDisabled_usesDebugProperty() throws Exception {
+        setSystemProperty("debug.contentcapture.version", "2");
+        try {
+            mContentCaptureManagerService.mGlobalContentCaptureOptions.setWhitelist(
+                    USER_ID, ImmutableList.of(PACKAGE_NAME), /* components= */ null);
+
+            ContentCaptureOptions options = mContentCaptureManagerService
+                    .mGlobalContentCaptureOptions.getOptions(USER_ID, PACKAGE_NAME);
+
+            assertThat(options.getContentCaptureVersion(COMPONENT_NAME)).isEqualTo(VERSION_2);
+        } finally {
+            setSystemProperty("debug.contentcapture.version", "\"\"");
+        }
+    }
+
+    @Test
+    @EnableFlags({FLAG_REMOVE_CCAPI_VERSION_DEBUG_PROPERTY, FLAG_CCAPI_NEXT_ENABLED})
+    public void getOptions_debugPropertyFlagEnabled_ignoresDebugProperty() throws Exception {
+        setSystemProperty("debug.contentcapture.version", "2");
+        try {
+            mContentCaptureManagerService.mGlobalContentCaptureOptions.setWhitelist(
+                    USER_ID, ImmutableList.of(PACKAGE_NAME), /* components= */ null);
+
+            ContentCaptureOptions options = mContentCaptureManagerService
+                    .mGlobalContentCaptureOptions.getOptions(USER_ID, PACKAGE_NAME);
+
+            assertThat(options.getContentCaptureVersion(COMPONENT_NAME)).isEqualTo(VERSION_1);
+        } finally {
+            setSystemProperty("debug.contentcapture.version", "\"\"");
+        }
+    }
+
+    private void setSystemProperty(String key, String value) throws Exception {
+        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                .executeShellCommand("setprop " + key + " " + value);
     }
 
     @Test

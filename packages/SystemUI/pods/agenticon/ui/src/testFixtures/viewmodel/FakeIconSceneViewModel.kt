@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.ui.model.AgentIconLocation
 
 class FakeIconSceneViewModel : IconSceneViewModel {
     override var icon: UntrustedIconModel? by mutableStateOf(null)
@@ -31,7 +32,7 @@ class FakeIconSceneViewModel : IconSceneViewModel {
     override var iconAnimatedAtLeastOnce by mutableStateOf(false)
         private set
 
-    override fun onIconAnimated(forIcon: UntrustedIconModel?) {
+    override fun onIconAnimated(forIcon: UntrustedIconModel?, location: AgentIconLocation) {
         iconAnimatedAtLeastOnce = true
     }
 

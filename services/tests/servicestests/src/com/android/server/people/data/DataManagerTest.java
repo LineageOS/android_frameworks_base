@@ -87,6 +87,8 @@ import android.telecom.TelecomManager;
 import android.telephony.TelephonyManager;
 import android.text.format.DateUtils;
 import android.util.Range;
+import android.app.backup.BackupRestoreEventLogger;
+import java.util.List;
 
 import com.android.internal.app.ChooserActivity;
 import com.android.internal.content.PackageMonitor;
@@ -136,6 +138,9 @@ public final class DataManagerTest {
     private static final long MILLIS_PER_MINUTE = 1000L * 60L;
     private static final String GENERIC_KEY = "key";
     private static final String CUSTOM_KEY = "custom";
+    private static final String CONVERSATIONS_BACKUP_KEY = "people_conversation_infos";
+    private static final String ERROR_WRITE_EXCEPTION = "write_exception";
+    private static final String ERROR_READ_EXCEPTION = "read_exception";
 
     @Mock
     private Context mContext;
@@ -1309,16 +1314,98 @@ public final class DataManagerTest {
         IntentFilter intentFilter = new IntentFilter(Intent.ACTION_SEND, "image/jpg");
 
         mDataManager.reportShareTargetEvent(appTargetEvent, intentFilter);
-        byte[] payload = mDataManager.getBackupPayload(USER_ID_PRIMARY);
+        byte[] payload = mDataManager.getBackupPayload(USER_ID_PRIMARY, null);
 
         DataManager dataManager = new DataManager(mContext, mInjector, mLooper.getLooper());
         dataManager.onUserUnlocked(USER_ID_PRIMARY);
-        dataManager.restore(USER_ID_PRIMARY, payload);
+        dataManager.restore(USER_ID_PRIMARY, payload, null);
         ConversationInfo conversationInfo = dataManager.getPackage(TEST_PKG_NAME, USER_ID_PRIMARY)
                 .getConversationStore()
                 .getConversation(TEST_SHORTCUT_ID);
         assertNotNull(conversationInfo);
         assertEquals(conversationInfo.getShortcutId(), TEST_SHORTCUT_ID);
+    }
+
+    @Test
+    public void testBackupAndRestoration_withLogger()
+            throws IntentFilter.MalformedMimeTypeException {
+        BackupRestoreEventLogger backupLogger =
+            new BackupRestoreEventLogger(0 /* OperationType.BACKUP */);
+        mDataManager.onUserUnlocked(USER_ID_PRIMARY);
+        ShortcutInfo shortcut = buildShortcutInfo(TEST_PKG_NAME, USER_ID_PRIMARY, TEST_SHORTCUT_ID,
+                null);
+        AppTarget appTarget = new AppTarget.Builder(new AppTargetId(TEST_SHORTCUT_ID), shortcut)
+                .build();
+        AppTargetEvent appTargetEvent =
+                new AppTargetEvent.Builder(appTarget, AppTargetEvent.ACTION_LAUNCH)
+                        .setLaunchLocation(ChooserActivity.LAUNCH_LOCATION_DIRECT_SHARE)
+                        .build();
+        IntentFilter intentFilter = new IntentFilter(Intent.ACTION_SEND, "image/jpg");
+
+        mDataManager.reportShareTargetEvent(appTargetEvent, intentFilter);
+        byte[] payload = mDataManager.getBackupPayload(USER_ID_PRIMARY, backupLogger);
+
+        List<BackupRestoreEventLogger.DataTypeResult> backupResults =
+            backupLogger.getLoggingResults();
+        assertEquals(1, backupResults.size());
+        assertEquals(CONVERSATIONS_BACKUP_KEY, backupResults.get(0).getDataType());
+        assertEquals(1, backupResults.get(0).getSuccessCount());
+
+        DataManager dataManager = new DataManager(mContext, mInjector, mLooper.getLooper());
+        dataManager.onUserUnlocked(USER_ID_PRIMARY);
+
+        BackupRestoreEventLogger restoreLogger =
+            new BackupRestoreEventLogger(1 /* OperationType.RESTORE */);
+        dataManager.restore(USER_ID_PRIMARY, payload, restoreLogger);
+
+        List<BackupRestoreEventLogger.DataTypeResult> restoreResults =
+            restoreLogger.getLoggingResults();
+        assertEquals(1, restoreResults.size());
+        assertEquals(CONVERSATIONS_BACKUP_KEY, restoreResults.get(0).getDataType());
+        assertEquals(1, restoreResults.get(0).getSuccessCount());
+
+        ConversationInfo conversationInfo = dataManager.getPackage(TEST_PKG_NAME, USER_ID_PRIMARY)
+                .getConversationStore()
+                .getConversation(TEST_SHORTCUT_ID);
+        assertNotNull(conversationInfo);
+        assertEquals(conversationInfo.getShortcutId(), TEST_SHORTCUT_ID);
+    }
+
+    @Test
+    public void testBackupFailure_withLogger() {
+        BackupRestoreEventLogger backupLogger =
+            new BackupRestoreEventLogger(0 /* OperationType.BACKUP */);
+        mDataManager.onUserUnlocked(USER_ID_PRIMARY);
+
+        char[] chars = new char[66000];
+        Arrays.fill(chars, 'a');
+        String longPkgName = new String(chars);
+
+        mDataManager.getUserDataForTesting(USER_ID_PRIMARY).getOrCreatePackageData(longPkgName);
+
+        mDataManager.getBackupPayload(USER_ID_PRIMARY, backupLogger);
+
+        List<BackupRestoreEventLogger.DataTypeResult> backupResults = backupLogger.getLoggingResults();
+        assertEquals(1, backupResults.size());
+        assertEquals(CONVERSATIONS_BACKUP_KEY, backupResults.get(0).getDataType());
+        assertEquals(1, backupResults.get(0).getFailCount());
+        assertEquals(1, (int) backupResults.get(0).getErrors().get(ERROR_WRITE_EXCEPTION));
+    }
+
+    @Test
+    public void testRestoreFailure_withLogger() {
+        BackupRestoreEventLogger restoreLogger =
+            new BackupRestoreEventLogger(1 /* OperationType.RESTORE */);
+        mDataManager.onUserUnlocked(USER_ID_PRIMARY);
+
+        byte[] malformedPayload = new byte[] { 0 };
+        mDataManager.restore(USER_ID_PRIMARY, malformedPayload, restoreLogger);
+
+        List<BackupRestoreEventLogger.DataTypeResult> restoreResults = restoreLogger.getLoggingResults();
+        assertEquals(1, restoreResults.size());
+        assertEquals(CONVERSATIONS_BACKUP_KEY, restoreResults.get(0).getDataType());
+        assertEquals(1, restoreResults.get(0).getFailCount());
+        assertEquals(1, (int) restoreResults.get(0).getErrors().get(ERROR_READ_EXCEPTION));
     }
 
     @Test

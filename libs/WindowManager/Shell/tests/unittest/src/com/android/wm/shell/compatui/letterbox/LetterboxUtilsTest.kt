@@ -16,10 +16,14 @@
 
 package com.android.wm.shell.compatui.letterbox
 
+import android.graphics.Point
 import android.graphics.Rect
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.compatui.letterbox.LetterboxUtils.Maps.runOnFilteredItem
 import com.android.wm.shell.compatui.letterbox.LetterboxUtils.Maps.runOnItem
@@ -147,6 +151,28 @@ class LetterboxUtilsTest : ShellTestCase() {
             r.invoke(Rect(0, 0, 0, 0))
             r.verifySetVisibility(expectedVisibility = false)
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `offsetToActivityCoordinates offsets rect when flag enabled`() {
+        val taskBounds = Rect(1000, 500, 3000, 1500)
+        val activityBounds = Rect(1500, 600, 2500, 1400)
+        val activityOffset =
+            Point(activityBounds.left - taskBounds.left, activityBounds.top - taskBounds.top)
+        val result = activityBounds.offsetToActivityCoordinates(activityOffset)
+        assertEquals(Rect(1000, 500, 2000, 1300), result)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `offsetToActivityCoordinates returns same rect when flag disabled`() {
+        val taskBounds = Rect(1000, 500, 3000, 1500)
+        val activityBounds = Rect(1500, 600, 2500, 1400)
+        val activityOffset =
+            Point(activityBounds.left - taskBounds.left, activityBounds.top - taskBounds.top)
+        val result = activityBounds.offsetToActivityCoordinates(activityOffset)
+        assertEquals(activityBounds, result)
     }
 
     /** Runs a test scenario providing a Robot. */

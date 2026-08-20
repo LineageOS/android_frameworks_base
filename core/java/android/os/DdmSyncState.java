@@ -27,6 +27,7 @@ import java.util.Arrays;
  * The state is static so it can be accessed from HELO handler.
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DdmSyncState {
 
     @Hide

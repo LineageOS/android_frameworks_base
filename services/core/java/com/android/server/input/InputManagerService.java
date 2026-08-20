@@ -706,10 +706,16 @@ public class InputManagerService extends IInputManager.Stub
         }
 
         IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_ALIAS_CHANGED);
+        filter.addAction(Intent.ACTION_SHUTDOWN);
         mContext.registerReceiver(new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
-                reloadDeviceAliases();
+                final String action = intent.getAction();
+                if (BluetoothDevice.ACTION_ALIAS_CHANGED.equals(action)) {
+                    reloadDeviceAliases();
+                } else if (Intent.ACTION_SHUTDOWN.equals(action)) {
+                    mKeyboardBacklightController.onShutdown();
+                }
             }
         }, filter, null, mHandler);
 
@@ -5005,6 +5011,7 @@ public class InputManagerService extends IInputManager.Stub
         default void onInteractiveChanged(boolean isInteractive) {}
         default void notifyUserActivity() {}
         default void systemRunning() {}
+        default void onShutdown() {}
         default void dump(PrintWriter pw) {}
     }
 }

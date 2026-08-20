@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Copyright 2025 Google Inc. All Rights Reserved. -->
-<configuration description="Multiuser Integration Tests">
+<configuration description="Multiuser Integration Tests for devices where the HSU hosts a login screen">
     <option name="test-suite-tag" value="apct" />
     <option name="test-suite-tag" value="apct-instrumentation" />
 
-    <object type="module_controller" class="android.libraries.multiuser.tradefed.InteractiveHsumModuleController"/>
+    <object type="module_controller" class="android.libraries.multiuser.tradefed.HsuAsLoginModuleController"/>
 
     <target_preparer class="com.android.tradefed.targetprep.suite.SuiteApkInstaller">
         <option name="test-file-name" value="InteractiveHsumIntegrationTests.apk" />

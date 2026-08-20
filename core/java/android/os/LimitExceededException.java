@@ -19,6 +19,7 @@ package android.os;
 import android.annotation.NonNull;
 
 /** Indicates that the app has exceeded a limit set by the System. */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class LimitExceededException extends IllegalStateException {
 
     /**

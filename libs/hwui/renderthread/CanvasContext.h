@@ -187,7 +187,6 @@ public:
     // IFrameCallback, Choreographer-driven frame callback entry point
     virtual void doFrame() override;
     virtual std::chrono::nanoseconds getExpectedDuration() override;
-    virtual int64_t getPendingVsyncId() override { return mPendingVsyncId; }
     void prepareAndDraw(RenderNode* node);
 
     void buildLayer(RenderNode* node);

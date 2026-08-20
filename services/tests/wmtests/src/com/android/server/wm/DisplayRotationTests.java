@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.app.AppOpsManager.OP_NONE;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_NOSENSOR;
@@ -26,7 +27,6 @@ import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT;
 import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY;
 import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_CLOSED;
 import static android.view.Display.DEFAULT_DISPLAY;
-import static android.view.DisplayCutout.NO_CUTOUT;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_DEFAULT;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_DISABLED;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_ENABLED;
@@ -56,7 +56,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.clearInvocations;
 
-import android.app.WindowConfiguration;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -71,18 +70,19 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.hardware.devicestate.DeviceState;
 import android.hardware.devicestate.DeviceStateManager;
+import android.hardware.input.InputSensorInfo;
 import android.os.Handler;
 import android.os.IBinder;
-import android.os.PowerManagerInternal;
 import android.os.SystemClock;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
+import android.testing.DexmakerShareClassLoaderRule;
 import android.view.Display;
 import android.view.DisplayAddress;
-import android.view.DisplayInfo;
 import android.view.IRotationWatcher;
+import android.view.IWindow;
 import android.view.IWindowManager;
 import android.view.InsetsState;
 import android.view.Surface;
@@ -101,20 +101,17 @@ import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.statusbar.StatusBarManagerInternal;
 import com.android.server.testutils.OffsettableClock;
 import com.android.server.testutils.TestHandler;
-import com.android.server.wm.DisplayContent.FixedRotationTransitionListener;
 import com.android.window.flags.Flags;
 
 import org.junit.After;
-import org.junit.AfterClass;
 import org.junit.Before;
-import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -130,7 +127,22 @@ import java.util.function.IntConsumer;
  */
 @SmallTest
 @Presubmit
+@RunWith(WindowTestRunner.class)
 public class DisplayRotationTests {
+    @Rule(order = 0)
+    public final DexmakerShareClassLoaderRule mDexmakerShareClassLoaderRule =
+            new DexmakerShareClassLoaderRule();
+
+    @Rule(order = 1)
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    @Rule(order = 2)
+    public final SystemServicesTestRule mSystemServicesTestRule = new SystemServicesTestRule();
+
+    @WindowTestRunner.MethodWrapperRule
+    public final WindowManagerGlobalLockRule mLockRule =
+            new WindowManagerGlobalLockRule(mSystemServicesTestRule);
+
     private static final long UI_HANDLER_WAIT_TIMEOUT_MS = 50;
     private static final DeviceState DEFAULT_DEVICE_STATE = new DeviceState(
             new DeviceState.Configuration.Builder(0, "DEFAULT").build());
@@ -138,32 +150,27 @@ public class DisplayRotationTests {
             new DeviceState.Configuration.Builder(1, "FOLDED").setPhysicalProperties(
                     Set.of(PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_CLOSED,
                             PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)).build());
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
-    private StatusBarManagerInternal mPreviousStatusBarManagerInternal;
     private static final OffsettableClock sClock = new OffsettableClock.Stopped();
-    private static final RootWindowContainer sMockRoot = mock(RootWindowContainer.class);
-    private static TestHandler sHandler;
     private static long sCurrentUptimeMillis = 10_000;
 
-    private static WindowManagerService sMockWm;
-    private static AppCompatCameraPolicy sMockAppCompatCameraPolicy;
-    private DisplayContent mMockDisplayContent;
-    private DisplayRotationReversionController mMockDisplayRotationReversionController;
-    private DisplayPolicy mMockDisplayPolicy;
-    private DisplayAddress mMockDisplayAddress;
-    private Context mMockContext;
-    private Resources mMockRes;
-    private SensorManager mMockSensorManager;
+    private TestHandler mHandler;
+    private WindowManagerService mWmService;
+    private DisplayContent mDisplayContent;
+    private Display mDisplay;
+    @Mock private DisplayPolicy mMockDisplayPolicy;
+    @Mock private DisplayAddress mMockDisplayAddress;
+    @Mock private Context mMockContext;
+    @Mock private Resources mMockRes;
+    @Mock private SensorManager mMockSensorManager;
+    @Mock private Sensor mMockHingeAngleSensor;
+    @Mock private DisplayWindowSettings mMockDisplayWindowSettings;
+    @Mock private ContentResolver mMockResolver;
+    @Mock private StatusBarManagerInternal mMockStatusBarManagerInternal;
+    @Mock private DeviceStateManager mMockDeviceStateManager;
+    @Mock private DeviceStateController mMockDeviceStateController;
     private Sensor mFakeOrientationSensor;
-    private Sensor mFakeHingeAngleSensor;
-    private DisplayWindowSettings mMockDisplayWindowSettings;
-    private ContentResolver mMockResolver;
     private FakeSettingsProvider mFakeSettingsProvider;
-    private StatusBarManagerInternal mMockStatusBarManagerInternal;
-    private DeviceStateManager mMockDeviceStateManager;
+    private TransitionController mTransitionController;
 
     // Fields below are callbacks captured from test target.
     private ContentObserver mShowRotationSuggestionsObserver;
@@ -175,46 +182,62 @@ public class DisplayRotationTests {
             SensorEventListener.class);
 
     private DisplayRotationBuilder mBuilder;
-
-    private DeviceStateController mDeviceStateController;
     private TestDisplayRotation mTarget;
     @Nullable
     private DisplayRotationImmersiveAppCompatPolicy mDisplayRotationImmersiveAppCompatPolicyMock;
 
-    @BeforeClass
-    public static void setUpOnce() {
-        sMockWm = mock(WindowManagerService.class);
-        sMockWm.mPowerManagerInternal = mock(PowerManagerInternal.class);
-        sMockWm.mPolicy = mock(WindowManagerPolicy.class);
-        sMockAppCompatCameraPolicy = mock(AppCompatCameraPolicy.class);
-        sMockRoot.mDeviceStateAutoRotateSettingController = null;
-        sHandler = new TestHandler(null, sClock);
-
-        final WindowManagerService.H wmHandler = mock(WindowManagerService.H.class);
-        when(wmHandler.getLooper()).thenReturn(sHandler.getLooper());
-        AppCompatCameraPolicy mockAppCompatCameraPolicy = sMockAppCompatCameraPolicy;
-        doReturn("").when(mockAppCompatCameraPolicy)
-                .getSummaryForDisplayRotationHistoryRecord(any());
-        WindowTestsBase.setFieldValue(sMockWm, "mAppCompatCameraPolicy",
-                sMockAppCompatCameraPolicy);
-        WindowTestsBase.setFieldValue(sMockWm, "mRoot", sMockRoot);
-        WindowTestsBase.setFieldValue(sMockWm, "mH", wmHandler);
-
-        final ActivityTaskManagerService mockAtms = mock(ActivityTaskManagerService.class);
-        WindowTestsBase.setFieldValue(sMockWm, "mAtmService", mockAtms);
-        mockAtms.mChainTracker = mock(ActionChain.Tracker.class);
-        sMockWm.mDisplayEnabled = true;
-    }
-
-    @AfterClass
-    public static void tearDownOnce() {
-        sMockWm = null;
-        // Make sure the fake settings are cleared after the last test method.
-        FakeSettingsProvider.clearSettingsProvider();
-    }
-
     @Before
     public void setUp() {
+        MockitoAnnotations.initMocks(this);
+
+        mWmService = mSystemServicesTestRule.getWindowManagerService();
+        mDisplayContent = mWmService.getDefaultDisplayContentLocked();
+
+        mDisplay = mDisplayContent.getDisplay();
+        spyOn(mDisplay);
+        setIsDefaultDisplay(true);
+        setDisplayType(Display.TYPE_INTERNAL);
+
+        mTransitionController = mWmService.mAtmService.getTransitionController();
+        spyOn(mTransitionController);
+        setIsTransitionFlushing(true);
+
+        setIsFoldable(false);
+        setIsLaptop(false);
+
+        when(mMockDisplayPolicy.getStatusBarManagerInternal()).thenReturn(
+                mMockStatusBarManagerInternal);
+
+        when(mMockContext.getResources()).thenReturn((mMockRes));
+
+        when(mMockContext.getSystemService(SensorManager.class))
+                .thenReturn(mMockSensorManager);
+        when(mMockContext.getSystemService(Context.SENSOR_SERVICE))
+                .thenReturn(mMockSensorManager);
+
+        mFakeOrientationSensor = createSensor(Sensor.TYPE_DEVICE_ORIENTATION);
+        when(mMockSensorManager.getSensorList(Sensor.TYPE_DEVICE_ORIENTATION)).thenReturn(
+                Collections.singletonList(mFakeOrientationSensor));
+
+        when(mMockSensorManager.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)).thenReturn(
+                mMockHingeAngleSensor);
+
+        when(mMockContext.getContentResolver()).thenReturn(mMockResolver);
+        mFakeSettingsProvider = new FakeSettingsProvider();
+        when(mMockResolver.acquireProvider(Settings.AUTHORITY))
+                .thenReturn(mFakeSettingsProvider.getIContentProvider());
+
+        when(mMockContext.getSystemService(eq(DeviceStateManager.class)))
+                .thenReturn(mMockDeviceStateManager);
+
+        mHandler = new TestHandler(null, sClock);
+        final WindowManagerService.H wmHandler = mWmService.mH;
+        spyOn(wmHandler);
+        when(wmHandler.getLooper()).thenReturn(mHandler.getLooper());
+
+        mWmService.mAtmService.mChainTracker = mock(ActionChain.Tracker.class);
+        mWmService.mRoot.mDeviceStateAutoRotateSettingController = null;
+
         FakeSettingsProvider.clearSettingsProvider();
 
         mDisplayRotationImmersiveAppCompatPolicyMock = null;
@@ -223,7 +246,8 @@ public class DisplayRotationTests {
 
     @After
     public void tearDown() {
-        sMockRoot.mDeviceStateAutoRotateSettingController = null;
+        mWmService.mRoot.mDeviceStateAutoRotateSettingController = null;
+        FakeSettingsProvider.clearSettingsProvider();
     }
 
     // ================================
@@ -246,14 +270,16 @@ public class DisplayRotationTests {
 
     @Test
     public void testPersistsUserRotation_LockRotation_NonDefaultDisplay() throws Exception {
-        mBuilder.setIsDefaultDisplay(false).build();
+        setIsDefaultDisplay(false);
+        setDisplayType(Display.TYPE_INTERNAL);
+        mBuilder.build();
 
         freezeRotation(Surface.ROTATION_180);
 
         assertEquals(WindowManagerPolicy.USER_ROTATION_LOCKED, mTarget.getUserRotationMode());
         assertEquals(Surface.ROTATION_180, mTarget.getUserRotation());
 
-        verify(mMockDisplayWindowSettings).setUserRotation(mMockDisplayContent,
+        verify(mMockDisplayWindowSettings).setUserRotation(mDisplayContent,
                 WindowManagerPolicy.USER_ROTATION_LOCKED, Surface.ROTATION_180);
     }
 
@@ -262,7 +288,7 @@ public class DisplayRotationTests {
             throws Exception {
         final DeviceStateAutoRotateSettingController mockDeviceStateAutoRotateSettingController =
                 mock(DeviceStateAutoRotateSettingController.class);
-        sMockRoot.mDeviceStateAutoRotateSettingController =
+        mWmService.mRoot.mDeviceStateAutoRotateSettingController =
                 mockDeviceStateAutoRotateSettingController;
         mBuilder.build();
 
@@ -280,7 +306,7 @@ public class DisplayRotationTests {
             throws Exception {
         final DeviceStateAutoRotateSettingController mockDeviceStateAutoRotateSettingController =
                 mock(DeviceStateAutoRotateSettingController.class);
-        sMockRoot.mDeviceStateAutoRotateSettingController =
+        mWmService.mRoot.mDeviceStateAutoRotateSettingController =
                 mockDeviceStateAutoRotateSettingController;
         mBuilder.build();
 
@@ -298,7 +324,7 @@ public class DisplayRotationTests {
             throws Exception {
         final DeviceStateAutoRotateSettingController mockDeviceStateAutoRotateSettingController =
                 mock(DeviceStateAutoRotateSettingController.class);
-        sMockRoot.mDeviceStateAutoRotateSettingController =
+        mWmService.mRoot.mDeviceStateAutoRotateSettingController =
                 mockDeviceStateAutoRotateSettingController;
         mBuilder.build();
         mTarget.setRotation(Surface.ROTATION_90);
@@ -333,7 +359,7 @@ public class DisplayRotationTests {
             throws Exception {
         final DeviceStateAutoRotateSettingController mockDeviceStateAutoRotateSettingController =
                 mock(DeviceStateAutoRotateSettingController.class);
-        sMockRoot.mDeviceStateAutoRotateSettingController =
+        mWmService.mRoot.mDeviceStateAutoRotateSettingController =
                 mockDeviceStateAutoRotateSettingController;
         mBuilder.build();
 
@@ -381,8 +407,9 @@ public class DisplayRotationTests {
 
     @Test
     public void testUserRotationSystemProperty_NonDefault_InternalDisplay() throws Exception {
-        mBuilder.setIsDefaultDisplay(false).build();
-        when(mMockDisplayContent.getDisplay().getType()).thenReturn(Display.TYPE_INTERNAL);
+        setIsDefaultDisplay(false);
+        setDisplayType(Display.TYPE_INTERNAL);
+        mBuilder.build();
         spyOn(mTarget);
         when(mTarget.getDemoUserRotationOverride()).thenReturn(Surface.ROTATION_90);
 
@@ -396,8 +423,9 @@ public class DisplayRotationTests {
 
     @Test
     public void testUserRotationSystemProperty_NonDefault_ExternalDisplay() throws Exception {
-        mBuilder.setIsDefaultDisplay(false).build();
-        when(mMockDisplayContent.getDisplay().getType()).thenReturn(Display.TYPE_EXTERNAL);
+        setIsDefaultDisplay(false);
+        setDisplayType(Display.TYPE_EXTERNAL);
+        mBuilder.build();
         spyOn(mTarget);
         when(mTarget.getDemoUserRotationOverride()).thenReturn(Surface.ROTATION_90);
 
@@ -411,8 +439,9 @@ public class DisplayRotationTests {
 
     @Test
     public void testUserRotationSystemProperty_NonDefault_OverlayDisplay() throws Exception {
-        mBuilder.setIsDefaultDisplay(false).build();
-        when(mMockDisplayContent.getDisplay().getType()).thenReturn(Display.TYPE_OVERLAY);
+        setIsDefaultDisplay(false);
+        setDisplayType(Display.TYPE_OVERLAY);
+        mBuilder.build();
         spyOn(mTarget);
         when(mTarget.getDemoUserRotationOverride()).thenReturn(Surface.ROTATION_90);
 
@@ -426,10 +455,11 @@ public class DisplayRotationTests {
 
     @Test
     public void testUserRotationSystemProperty_NonDefault_VirtualDisplay() throws Exception {
-        mBuilder.setIsDefaultDisplay(false).build();
-        when(mMockDisplayContent.getDisplay().getType()).thenReturn(Display.TYPE_VIRTUAL);
+        setIsDefaultDisplay(false);
+        setDisplayType(Display.TYPE_VIRTUAL);
+        mBuilder.build();
         final var packageName = "abc";
-        when(mMockDisplayContent.getDisplay().getOwnerPackageName()).thenReturn(packageName);
+        doReturn(packageName).when(mDisplay).getOwnerPackageName();
         spyOn(mTarget);
         when(mTarget.getDemoUserRotationOverride()).thenReturn(Surface.ROTATION_90);
 
@@ -466,13 +496,15 @@ public class DisplayRotationTests {
 
     @Test
     public void testPersistsUserRotation_UnlockRotation_NonDefaultDisplay() throws Exception {
-        mBuilder.setIsDefaultDisplay(false).build();
+        setIsDefaultDisplay(false);
+        setDisplayType(Display.TYPE_INTERNAL);
+        mBuilder.build();
 
         thawRotation();
 
         assertEquals(WindowManagerPolicy.USER_ROTATION_FREE, mTarget.getUserRotationMode());
 
-        verify(mMockDisplayWindowSettings).setUserRotation(same(mMockDisplayContent),
+        verify(mMockDisplayWindowSettings).setUserRotation(same(mDisplayContent),
                 eq(WindowManagerPolicy.USER_ROTATION_FREE), anyInt());
     }
 
@@ -482,19 +514,19 @@ public class DisplayRotationTests {
 
         mTarget.setFixedToUserRotation(FIXED_TO_USER_ROTATION_ENABLED);
 
-        verify(mMockDisplayWindowSettings).setFixedToUserRotation(mMockDisplayContent,
+        verify(mMockDisplayWindowSettings).setFixedToUserRotation(mDisplayContent,
                 FIXED_TO_USER_ROTATION_ENABLED);
 
         reset(mMockDisplayWindowSettings);
         mTarget.setFixedToUserRotation(FIXED_TO_USER_ROTATION_DISABLED);
 
-        verify(mMockDisplayWindowSettings).setFixedToUserRotation(mMockDisplayContent,
+        verify(mMockDisplayWindowSettings).setFixedToUserRotation(mDisplayContent,
                 FIXED_TO_USER_ROTATION_DISABLED);
 
         reset(mMockDisplayWindowSettings);
         mTarget.setFixedToUserRotation(FIXED_TO_USER_ROTATION_DEFAULT);
 
-        verify(mMockDisplayWindowSettings).setFixedToUserRotation(mMockDisplayContent,
+        verify(mMockDisplayWindowSettings).setFixedToUserRotation(mDisplayContent,
                 FIXED_TO_USER_ROTATION_DEFAULT);
     }
 
@@ -775,15 +807,9 @@ public class DisplayRotationTests {
         return createSensorEvent(mFakeOrientationSensor, rotation);
     }
 
-    private SensorEvent createSensorEvent(Sensor sensor, int value) throws Exception {
-        final Constructor<SensorEvent> constructor =
-                SensorEvent.class.getDeclaredConstructor(int.class);
-        constructor.setAccessible(true);
-        final SensorEvent event = constructor.newInstance(1);
-        event.sensor = sensor;
-        event.values[0] = value;
-        event.timestamp = SystemClock.elapsedRealtimeNanos();
-        return event;
+    private SensorEvent createSensorEvent(Sensor sensor, int value) {
+        return new SensorEvent(sensor, 0 /* accuracy */, SystemClock.elapsedRealtimeNanos(),
+                new float[]{value});
     }
 
     @Test
@@ -806,7 +832,7 @@ public class DisplayRotationTests {
         mBuilder.build();
         configureDisplayRotation(SCREEN_ORIENTATION_PORTRAIT, false, false);
 
-        when(mDeviceStateController.shouldReverseRotationDirectionAroundZAxis(mMockDisplayContent))
+        when(mMockDeviceStateController.shouldReverseRotationDirectionAroundZAxis(mDisplayContent))
                 .thenReturn(true);
 
         thawRotation();
@@ -833,7 +859,7 @@ public class DisplayRotationTests {
     @Test
     public void testFreezeRotation_reverseRotationDirectionAroundZAxis_yes() throws Exception {
         mBuilder.build();
-        when(mDeviceStateController.shouldReverseRotationDirectionAroundZAxis(mMockDisplayContent))
+        when(mMockDeviceStateController.shouldReverseRotationDirectionAroundZAxis(mDisplayContent))
                 .thenReturn(true);
 
         freezeRotation(Surface.ROTATION_90);
@@ -843,7 +869,7 @@ public class DisplayRotationTests {
     @Test
     public void testFreezeRotation_reverseRotationDirectionAroundZAxis_no() throws Exception {
         mBuilder.build();
-        when(mDeviceStateController.shouldReverseRotationDirectionAroundZAxis(mMockDisplayContent))
+        when(mMockDeviceStateController.shouldReverseRotationDirectionAroundZAxis(mDisplayContent))
                 .thenReturn(false);
 
         freezeRotation(Surface.ROTATION_90);
@@ -853,6 +879,7 @@ public class DisplayRotationTests {
     @Test
     public void testUpdateRotationUnchecked_sendNewInsetsStateWithRotation() throws Exception {
         mBuilder.build();
+        setIsTransitionFlushing(false);
         configureDisplayRotation(SCREEN_ORIENTATION_PORTRAIT, false, false);
         thawRotation();
 
@@ -870,7 +897,7 @@ public class DisplayRotationTests {
         // Verify that requestChangeTransition was called with the new InsetsState
         final ArgumentCaptor<TransitionRequestInfo.DisplayChange> displayChangeCaptor =
                 ArgumentCaptor.forClass(TransitionRequestInfo.DisplayChange.class);
-        verify(mMockDisplayContent).requestChangeTransition(anyInt(), displayChangeCaptor.capture(),
+        verify(mDisplayContent).requestChangeTransition(anyInt(), displayChangeCaptor.capture(),
                 any());
 
         assertNotNull(displayChangeCaptor.getValue().getEndInsetsState());
@@ -882,6 +909,7 @@ public class DisplayRotationTests {
     @EnableFlags(com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY)
     public void testUpdateRotationUnchecked_modesetMultiDisplay() throws Exception {
         mBuilder.build();
+        setIsTransitionFlushing(false);
         configureDisplayRotation(SCREEN_ORIENTATION_PORTRAIT, false, false);
         thawRotation();
 
@@ -890,7 +918,7 @@ public class DisplayRotationTests {
         // Prepare DisplayAreaInfo
         final WindowContainerToken token = mock(WindowContainerToken.class);
         final DisplayAreaInfo displayAreaInfo = new DisplayAreaInfo(token, DEFAULT_DISPLAY, 0);
-        doReturn(displayAreaInfo).when(mMockDisplayContent).getDisplayAreaInfo();
+        doReturn(displayAreaInfo).when(mDisplayContent).getDisplayAreaInfo();
 
         // Stub computeScreenConfiguration to simulate real behavior of updating configuration
         org.mockito.Mockito.doAnswer(invocation -> {
@@ -899,7 +927,7 @@ public class DisplayRotationTests {
             config.windowConfiguration.setRotation(rotation);
             config.windowConfiguration.setDisplayRotation(rotation);
             return new android.view.DisplayInfo();
-        }).when(mMockDisplayContent).computeScreenConfiguration(any(), anyInt());
+        }).when(mDisplayContent).computeScreenConfiguration(any(), anyInt());
 
         // Set current rotation and target rotation for orientation
         mTarget.setRotation(Surface.ROTATION_0);
@@ -913,7 +941,7 @@ public class DisplayRotationTests {
         // Verify that requestChangeTransition was called with the new InsetsState
         final ArgumentCaptor<TransitionRequestInfo.DisplayChange> displayChangeCaptor =
                 ArgumentCaptor.forClass(TransitionRequestInfo.DisplayChange.class);
-        verify(mMockDisplayContent).requestChangeTransition(anyInt(), displayChangeCaptor.capture(),
+        verify(mDisplayContent).requestChangeTransition(anyInt(), displayChangeCaptor.capture(),
                 any());
 
         assertNotNull(displayChangeCaptor.getValue().getEndInsetsState());
@@ -923,25 +951,19 @@ public class DisplayRotationTests {
     }
 
     private InsetsState setupInsetsStateForShellTransitions() throws Exception {
-        // Enable shell transitions
-        final TransitionController mockTransitionController = mock(TransitionController.class);
-        final Field transitionControllerField = WindowContainer.class
-                .getDeclaredField("mTransitionController");
-        transitionControllerField.setAccessible(true);
-        transitionControllerField.set(mMockDisplayContent, mockTransitionController);
-        when(mMockDisplayContent.getLastHasContent()).thenReturn(true);
-        when(mMockDisplayContent.inTransition()).thenReturn(false);
-        when(mMockDisplayPolicy.isScreenOnFully()).thenReturn(true);
+        doReturn(true).when(mDisplayContent).getLastHasContent();
+        doReturn(false).when(mDisplayContent).inTransition();
+        doReturn(true).when(mMockDisplayPolicy).isScreenOnFully();
 
         final ActionChain mockChain = mock(ActionChain.class);
-        when(sMockWm.mAtmService.mChainTracker.startTransit(anyString())).thenReturn(mockChain);
+        doReturn(mockChain).when(mWmService.mAtmService.mChainTracker).startTransit(anyString());
         when(mockChain.isCollecting()).thenReturn(false);
 
         // Prepare end InsetsState
         final InsetsState endInsetsState = new InsetsState();
         endInsetsState.setDisplayFrame(new Rect(0, 0, 100, 100));
-        doReturn(endInsetsState).when(mMockDisplayContent).getInsetsStateForRotation(anyInt());
-        doNothing().when(mMockDisplayContent).requestChangeTransition(anyInt(), any(), any());
+        doReturn(endInsetsState).when(mDisplayContent).getInsetsStateForRotation(anyInt());
+        doNothing().when(mDisplayContent).requestChangeTransition(anyInt(), any(), any());
 
         return endInsetsState;
     }
@@ -965,11 +987,11 @@ public class DisplayRotationTests {
 
         enableOrientationSensor();
 
-        clearInvocations(sMockWm);
+        clearInvocations(mWmService);
         mOrientationSensorListener.onSensorChanged(createSensorEvent(Surface.ROTATION_90));
         assertTrue(waitForUiHandler());
 
-        verify(sMockWm).updateRotation(false, false);
+        verify(mWmService).updateRotation(false, false);
     }
 
     @Test
@@ -1012,14 +1034,14 @@ public class DisplayRotationTests {
         when(mDisplayRotationImmersiveAppCompatPolicyMock.isRotationLockEnforced(
                 Surface.ROTATION_90)).thenReturn(false);
 
-        clearInvocations(sMockWm);
+        clearInvocations(mWmService);
         // And then ActivityRecord.setRequestedOrientation calls onSetRequestedOrientation.
         mTarget.onSetRequestedOrientation();
 
         // onSetRequestedOrientation should lead to a second call to
         // mOrientationListener.onProposedRotationChanged
         // but now, instead of notifying mMockStatusBarManagerInternal, it calls updateRotation:
-        verify(sMockWm).updateRotation(false, false);
+        verify(mWmService).updateRotation(false, false);
     }
 
     @Test
@@ -1211,7 +1233,7 @@ public class DisplayRotationTests {
                 receivedRotation[0] = rotation;
             }
         };
-        final RotationWatcherController controller = new RotationWatcherController(sMockWm) {
+        final RotationWatcherController controller = new RotationWatcherController(mWmService) {
             final WindowContainer<?> mContainer = mock(WindowContainer.class);
 
             @Override
@@ -1235,6 +1257,7 @@ public class DisplayRotationTests {
     // ====================================================
     @Test
     public void testUpdatesRotationWhenSensorUpdates_RotationLocked_HalfFolded() throws Exception {
+        setIsFoldable(true);
         mBuilder.setSupportHalfFoldAutoRotateOverride(true);
         mBuilder.build();
         configureDisplayRotation(SCREEN_ORIENTATION_LANDSCAPE, false, false);
@@ -1250,11 +1273,11 @@ public class DisplayRotationTests {
         assertEquals(Surface.ROTATION_270, mTarget.rotationForOrientation(
                 SCREEN_ORIENTATION_UNSPECIFIED, Surface.ROTATION_0));
 
-        clearInvocations(sMockWm);
+        clearInvocations(mWmService);
         // ... until half-fold
         mTarget.foldStateChanged(DeviceStateController.DeviceStateEnum.HALF_FOLDED);
         assertTrue(waitForUiHandler());
-        verify(sMockWm).updateRotation(false, false);
+        verify(mWmService).updateRotation(false, false);
         assertTrue(waitForUiHandler());
         assertEquals(Surface.ROTATION_0, mTarget.rotationForOrientation(
                 SCREEN_ORIENTATION_UNSPECIFIED, Surface.ROTATION_0));
@@ -1262,7 +1285,7 @@ public class DisplayRotationTests {
         // ... then transition back to flat
         mTarget.foldStateChanged(DeviceStateController.DeviceStateEnum.OPEN);
         assertTrue(waitForUiHandler());
-        verify(sMockWm, atLeast(1)).updateRotation(false, false);
+        verify(mWmService, atLeast(1)).updateRotation(false, false);
         assertTrue(waitForUiHandler());
         assertEquals(Surface.ROTATION_270, mTarget.rotationForOrientation(
                 SCREEN_ORIENTATION_UNSPECIFIED, Surface.ROTATION_0));
@@ -1270,7 +1293,7 @@ public class DisplayRotationTests {
 
     @Test
     public void sensorRotation_locked_halfFolded_configOff_rotationUnchanged() throws Exception {
-        mBuilder.setIsFoldable(true);
+        setIsFoldable(true);
         mBuilder.setSupportHalfFoldAutoRotateOverride(false);
         mBuilder.build();
         configureDisplayRotation(SCREEN_ORIENTATION_LANDSCAPE, false, false);
@@ -1286,11 +1309,11 @@ public class DisplayRotationTests {
         assertEquals(Surface.ROTATION_270, mTarget.rotationForOrientation(
                 SCREEN_ORIENTATION_UNSPECIFIED, Surface.ROTATION_0));
 
-        clearInvocations(sMockWm);
+        clearInvocations(mWmService);
         // ... half-fold -> still no rotation
         mTarget.foldStateChanged(DeviceStateController.DeviceStateEnum.HALF_FOLDED);
         assertTrue(waitForUiHandler());
-        verify(sMockWm).updateRotation(false, false);
+        verify(mWmService).updateRotation(false, false);
         assertTrue(waitForUiHandler());
         assertEquals(Surface.ROTATION_270, mTarget.rotationForOrientation(
                 SCREEN_ORIENTATION_UNSPECIFIED, Surface.ROTATION_0));
@@ -1389,7 +1412,9 @@ public class DisplayRotationTests {
 
     @Test
     public void testReturnsUserRotation_NonDefaultDisplay() throws Exception {
-        mBuilder.setIsDefaultDisplay(false).build();
+        setIsDefaultDisplay(false);
+        setDisplayType(Display.TYPE_INTERNAL);
+        mBuilder.build();
         configureDisplayRotation(SCREEN_ORIENTATION_LANDSCAPE, false, false);
 
         freezeRotation(Surface.ROTATION_90);
@@ -1402,15 +1427,15 @@ public class DisplayRotationTests {
     public void testShouldRotateSeamlessly() throws Exception {
         mBuilder.build();
 
-        final WindowState win = mock(WindowState.class);
-        win.mToken = win.mActivityRecord = mock(ActivityRecord.class);
+
         final WindowManager.LayoutParams attrs = new WindowManager.LayoutParams();
         attrs.rotationAnimation = WindowManager.LayoutParams.ROTATION_ANIMATION_SEAMLESS;
+        final WindowState win = createWindowState(mWmService, attrs);
+        win.mToken = win.mActivityRecord = mock(ActivityRecord.class);
 
-        WindowTestsBase.setFieldValue(win, "mAttrs", attrs);
         doReturn(true).when(mMockDisplayPolicy).navigationBarCanMove();
         doReturn(win).when(mMockDisplayPolicy).getTopFullscreenOpaqueWindow();
-        mMockDisplayContent.mCurrentFocus = win;
+        mDisplayContent.mCurrentFocus = win;
         // This should not affect the condition of shouldRotateSeamlessly.
         mTarget.mUpsideDownRotation = Surface.ROTATION_90;
 
@@ -1433,8 +1458,8 @@ public class DisplayRotationTests {
 
     @Test
     public void testSensorRotationAfterDisplayChangeBeforeTimeout_ignoresSensor() throws Exception {
-        mBuilder.setIsFoldable(true)
-                .setPauseRotationWhenUnfolding(true)
+        setIsFoldable(true);
+        mBuilder.setPauseRotationWhenUnfolding(true)
                 .setDisplaySwitchRotationBlockTimeMs(1000)
                 .build();
         configureDisplayRotation(SCREEN_ORIENTATION_PORTRAIT, false, false);
@@ -1451,8 +1476,8 @@ public class DisplayRotationTests {
 
     @Test
     public void testSensorRotationAfterDisplayChangeAfterTimeout_usesSensor() throws Exception {
-        mBuilder.setIsFoldable(true)
-                .setPauseRotationWhenUnfolding(true)
+        setIsFoldable(true);
+        mBuilder.setPauseRotationWhenUnfolding(true)
                 .setDisplaySwitchRotationBlockTimeMs(1000)
                 .build();
         configureDisplayRotation(SCREEN_ORIENTATION_PORTRAIT, false, false);
@@ -1469,8 +1494,8 @@ public class DisplayRotationTests {
 
     @Test
     public void testSensorRotationAfterHingeEventBeforeTimeout_ignoresSensor() throws Exception {
-        mBuilder.setIsFoldable(true)
-                .setPauseRotationWhenUnfolding(true)
+        setIsFoldable(true);
+        mBuilder.setPauseRotationWhenUnfolding(true)
                 .setMaxHingeAngle(165)
                 .setHingeAngleRotationBlockTimeMs(400)
                 .build();
@@ -1489,8 +1514,8 @@ public class DisplayRotationTests {
     @Test
     public void testSensorRotationAfterHingeEventBeforeTimeoutFlagDisabled_usesSensorData()
             throws Exception {
-        mBuilder.setIsFoldable(true)
-                .setPauseRotationWhenUnfolding(false)
+        setIsFoldable(true);
+        mBuilder.setPauseRotationWhenUnfolding(false)
                 .setMaxHingeAngle(165)
                 .setHingeAngleRotationBlockTimeMs(400)
                 .build();
@@ -1508,8 +1533,8 @@ public class DisplayRotationTests {
 
     @Test
     public void testSensorRotationAfterHingeEventAfterTimeout_usesSensorData() throws Exception {
-        mBuilder.setIsFoldable(true)
-                .setPauseRotationWhenUnfolding(true)
+        setIsFoldable(true);
+        mBuilder.setPauseRotationWhenUnfolding(true)
                 .setMaxHingeAngle(165)
                 .setHingeAngleRotationBlockTimeMs(400)
                 .build();
@@ -1528,8 +1553,8 @@ public class DisplayRotationTests {
 
     @Test
     public void testSensorRotationAfterLargeHingeEventBeforeTimeout_usesSensor() throws Exception {
-        mBuilder.setIsFoldable(true)
-                .setPauseRotationWhenUnfolding(true)
+        setIsFoldable(true);
+        mBuilder.setPauseRotationWhenUnfolding(true)
                 .setMaxHingeAngle(165)
                 .setHingeAngleRotationBlockTimeMs(400)
                 .build();
@@ -1584,7 +1609,7 @@ public class DisplayRotationTests {
     @Test
     public void testIsFixedToUserRotation_displayShouldNotRotateWithContent() throws Exception {
         mBuilder.build();
-        when(mMockDisplayContent.shouldRotateWithContent()).thenReturn(false);
+        doReturn(false).when(mDisplayContent).shouldRotateWithContent();
 
         assertFalse("Display rotation should respect app requested orientation if"
                 + " the display does not rotate with content.", mTarget.isFixedToUserRotation());
@@ -1604,7 +1629,7 @@ public class DisplayRotationTests {
     // ====================================================
     @Test
     public void testUpdatesRotationWhenSensorUpdatesInLaptopStates() throws Exception {
-        mBuilder.setIsLaptop(true);
+        setIsLaptop(true);
         mBuilder.build();
         configureDisplayRotation(SCREEN_ORIENTATION_LANDSCAPE, false, false);
 
@@ -1627,9 +1652,9 @@ public class DisplayRotationTests {
 
     @Test
     public void testUpdateRotationOnlyInSlateState() throws Exception {
-        WindowTestsBase.setFieldValue(sMockWm, "mIsPc", true);
+        mWmService.setIsPc(true);
 
-        mBuilder.setIsLaptop(true);
+        setIsLaptop(true);
         mBuilder.build();
         configureDisplayRotation(SCREEN_ORIENTATION_LANDSCAPE, false, false);
 
@@ -1657,16 +1682,14 @@ public class DisplayRotationTests {
         mOrientationSensorListener.onSensorChanged(createSensorEvent(Surface.ROTATION_90));
         assertEquals(Surface.ROTATION_0, mTarget.rotationForOrientation(
                 SCREEN_ORIENTATION_UNSPECIFIED, Surface.ROTATION_0));
-
-        WindowTestsBase.setFieldValue(sMockWm, "mIsPc", false);
     }
 
     @Test
     @EnableFlags(Flags.FLAG_FORCE_LAPTOP_MODE_LANDSCAPE_ROTATION)
     public void testLaptopModeForcesLandscapeOnPc() throws Exception {
-        WindowTestsBase.setFieldValue(sMockWm, "mIsPc", true);
+        mWmService.setIsPc(true);
 
-        mBuilder.setIsLaptop(true);
+        setIsLaptop(true);
         mBuilder.build();
         configureDisplayRotation(SCREEN_ORIENTATION_LANDSCAPE, true, true);
 
@@ -1685,14 +1708,12 @@ public class DisplayRotationTests {
         assertEquals(mTarget.mLandscapeRotation, mTarget.getUserRotation());
         assertEquals(mTarget.mLandscapeRotation, mTarget.rotationForOrientation(
                 SCREEN_ORIENTATION_UNSPECIFIED, mTarget.mLandscapeRotation));
-
-        WindowTestsBase.setFieldValue(sMockWm, "mIsPc", false);
     }
 
 
     @Test
     public void testRestoreSettings_updatesLaptopMode() throws Exception {
-        mBuilder.setIsLaptop(true);
+        setIsLaptop(true);
         mBuilder.build();
         configureDisplayRotation(SCREEN_ORIENTATION_LANDSCAPE, false, false);
 
@@ -1711,36 +1732,54 @@ public class DisplayRotationTests {
 
     @Test
     public void testUseDefaultSettingsProvider_ExternalDisplay_ReturnsFalse() throws Exception {
-        mBuilder.setIsDefaultDisplay(true).build();
-        when(mMockDisplayContent.getDisplay().getType()).thenReturn(Display.TYPE_EXTERNAL);
-        final DisplayInfo externalDisplayInfo = new DisplayInfo();
-        externalDisplayInfo.type = Display.TYPE_EXTERNAL;
-        when(mMockDisplayContent.getDisplayInfo()).thenReturn(externalDisplayInfo);
+        setIsDefaultDisplay(true);
+        setDisplayType(Display.TYPE_EXTERNAL);
+        mBuilder.build();
 
         assertFalse(mTarget.useDefaultSettingsProvider());
+    }
+
+    private void setIsDefaultDisplay(boolean isDefaultDisplay) {
+        mDisplayContent.isDefaultDisplay = isDefaultDisplay;
+    }
+
+    private void setDisplayType(int displayType) {
+        doReturn(displayType).when(mDisplay).getType();
+        mDisplayContent.getDisplayInfo().type = displayType;
+    }
+
+    private void setIsFoldable(boolean isFoldable) {
+        when(mMockDeviceStateController.isFoldable()).thenReturn(isFoldable);
+    }
+
+    private void setIsLaptop(boolean isLaptop) {
+        when(mMockDeviceStateController.isLaptop()).thenReturn(isLaptop);
+    }
+
+    private void setIsTransitionFlushing(boolean isFlushing) {
+        doReturn(isFlushing).when(mTransitionController).isFlushing();
     }
 
     private DeviceStateAutoRotateSettingController createDeviceStateAutoRotateDependencies(
             boolean isFoldable, boolean autoRotateEnabled, boolean isDeviceStateConfigNonEmpty) {
         // init
-        final Context context = mock(Context.class);
+        final Context context = mWmService.mContext;
         final Resources resources = mock(Resources.class);
         final DeviceStateController deviceStateController = mock(DeviceStateController.class);
-        final ContentResolver resolver = mock(ContentResolver.class);
         final DeviceStateManager deviceStateManager = mock(DeviceStateManager.class);
         // setup context
-        when(context.getContentResolver()).thenReturn(resolver);
-        when(context.getResources()).thenReturn(resources);
-        when(context.getSystemService(eq(DeviceStateManager.class))).thenReturn(deviceStateManager);
-        WindowTestsBase.setFieldValue(sMockWm, "mContext", context);
+        doReturn(resources).when(context).getResources();
+        doReturn(deviceStateManager).when(context).getSystemService(eq(DeviceStateManager.class));
+        doReturn(mMockResolver).when(context).getContentResolver();
 
         setDeviceTypeFoldable(isFoldable, deviceStateManager, resources);
         setAutoRotateEnabled(autoRotateEnabled, resources);
         setDeviceStateAutoRotateConfig(isDeviceStateConfigNonEmpty, resources);
 
         return DisplayRotation.createDeviceStateAutoRotateDependencies(context,
-                deviceStateController, sMockWm);
+                deviceStateController, mWmService);
     }
+
     private void setAutoRotateEnabled(boolean isEnabled, Resources mockResources) {
         when(mockResources.getBoolean(R.bool.config_supportAutoRotation)).thenReturn(isEnabled);
     }
@@ -1799,7 +1838,7 @@ public class DisplayRotationTests {
     private void moveTimeForward(long timeMillis) {
         sCurrentUptimeMillis += timeMillis;
         sClock.fastForward(timeMillis);
-        sHandler.timeAdvance();
+        mHandler.timeAdvance();
     }
 
     /**
@@ -1837,7 +1876,7 @@ public class DisplayRotationTests {
     private void sendHingeAngleEvent(int hingeAngle) {
         mHingeAngleSensorListenerCaptor.getAllValues().forEach(sensorEventListener -> {
             try {
-                sensorEventListener.onSensorChanged(createSensorEvent(mFakeHingeAngleSensor,
+                sensorEventListener.onSensorChanged(createSensorEvent(mMockHingeAngleSensor,
                         hingeAngle));
             } catch (Exception e) {
                 throw new RuntimeException(e);
@@ -1872,8 +1911,43 @@ public class DisplayRotationTests {
         }
     }
 
+    private Sensor createSensor(int type) {
+        String stringType = type == Sensor.TYPE_DEVICE_ORIENTATION
+                ? Sensor.STRING_TYPE_DEVICE_ORIENTATION
+                : Sensor.STRING_TYPE_HINGE_ANGLE;
+
+        InputSensorInfo info = new InputSensorInfo(
+                "Mock " + stringType + "/" + type, // name
+                "Mock Vendor", // vendor
+                1, // version
+                -1, // handle
+                type, // type
+                10f, // maxRange
+                1f, // resolution
+                1f, // power
+                1000, // minDelay
+                0, // fifoReservedEventCount
+                0, // fifoMaxEventCount
+                stringType, // stringType
+                "", // requiredPermission
+                1000000000, // maxDelay
+                0, // flags
+                -1 // id
+        );
+        return new Sensor(info);
+    }
+
+    private WindowState createWindowState(WindowManagerService service,
+            WindowManager.LayoutParams attrs) {
+        Session session = WindowTestsBase.createTestSession(service.mAtmService);
+        WindowToken token = new WindowToken.Builder(service, mock(IBinder.class), 0).build();
+        token.mDisplayContent = mock(DisplayContent.class);
+
+        return new WindowState(service, session, mock(IWindow.class), token, null, OP_NONE,
+                attrs, 0, 0, false);
+    }
+
     private class DisplayRotationBuilder {
-        private boolean mIsDefaultDisplay = true;
         private boolean mSupportAutoRotation = true;
         private boolean mPauseRotationWhenUnfolding = false;
         private boolean mSupportHalfFoldAutoRotateOverride = false;
@@ -1885,13 +1959,6 @@ public class DisplayRotationTests {
         private int mCarDockRotation;
         private int mDeskDockRotation;
         private int mUndockedHdmiRotation;
-        private boolean mIsFoldable;
-        private boolean mIsLaptop;
-
-        private DisplayRotationBuilder setIsDefaultDisplay(boolean isDefaultDisplay) {
-            mIsDefaultDisplay = isDefaultDisplay;
-            return this;
-        }
 
         public DisplayRotationBuilder setPauseRotationWhenUnfolding(
                 boolean pauseRotationWhenUnfolding) {
@@ -1941,22 +2008,9 @@ public class DisplayRotationTests {
             return this;
         }
 
-        private DisplayRotationBuilder setIsFoldable(boolean value) {
-            mIsFoldable = value;
-            return this;
-        }
-
-        private DisplayRotationBuilder setIsLaptop(boolean value) {
-            mIsLaptop = value;
-            return this;
-        }
-
         private DisplayRotationBuilder setSupportHalfFoldAutoRotateOverride(
                 boolean supportHalfFoldAutoRotateOverride) {
             mSupportHalfFoldAutoRotateOverride = supportHalfFoldAutoRotateOverride;
-            if (supportHalfFoldAutoRotateOverride) {
-                mIsFoldable = true;
-            }
             return this;
         }
 
@@ -1993,40 +2047,6 @@ public class DisplayRotationTests {
             }
         }
 
-        private Sensor createSensor(int type) throws Exception {
-            Constructor<Sensor> constr = Sensor.class.getDeclaredConstructor();
-            constr.setAccessible(true);
-            Sensor sensor = constr.newInstance();
-
-            setSensorType(sensor, type);
-            setSensorField(sensor, "mName", "Mock " + sensor.getStringType() + "/" + type);
-            setSensorField(sensor, "mVendor", "Mock Vendor");
-            setSensorField(sensor, "mVersion", 1);
-            setSensorField(sensor, "mHandle", -1);
-            setSensorField(sensor, "mMaxRange", 10);
-            setSensorField(sensor, "mResolution", 1);
-            setSensorField(sensor, "mPower", 1);
-            setSensorField(sensor, "mMinDelay", 1000);
-            setSensorField(sensor, "mMaxDelay", 1000000000);
-            setSensorField(sensor, "mFlags", 0);
-            setSensorField(sensor, "mId", -1);
-
-            return sensor;
-        }
-
-        private void setSensorType(Sensor sensor, int type) throws Exception {
-            Method setter = Sensor.class.getDeclaredMethod("setType", Integer.TYPE);
-            setter.setAccessible(true);
-            setter.invoke(sensor, type);
-        }
-
-        private void setSensorField(Sensor sensor, String fieldName, Object value)
-                throws Exception {
-            Field field = Sensor.class.getDeclaredField(fieldName);
-            field.setAccessible(true);
-            field.set(sensor, value);
-        }
-
         private int convertRotationToDegrees(@Surface.Rotation int rotation) {
             switch (rotation) {
                 case Surface.ROTATION_0:
@@ -2043,48 +2063,16 @@ public class DisplayRotationTests {
         }
 
         private void build() throws Exception {
-            mMockContext = mock(Context.class);
+            configMockParams();
 
-            mMockDisplayContent = mock(DisplayContent.class);
-            final Display mockDisplay = mock(Display.class);
-            when(mockDisplay.getType()).thenReturn(Display.TYPE_INTERNAL);
-            when(mMockDisplayContent.getDisplay()).thenReturn(mockDisplay);
-            final DisplayInfo displayInfo = new DisplayInfo();
-            displayInfo.type = Display.TYPE_INTERNAL;
-            when(mMockDisplayContent.getDisplayInfo()).thenReturn(displayInfo);
-            when(mMockDisplayContent.getDisplayId()).thenReturn(DEFAULT_DISPLAY);
-            mMockDisplayContent.isDefaultDisplay = mIsDefaultDisplay;
-            when(mMockDisplayContent.calculateDisplayCutoutForRotation(anyInt()))
-                    .thenReturn(NO_CUTOUT);
-            when(mMockDisplayContent.getDefaultTaskDisplayArea())
-                    .thenReturn(mock(TaskDisplayArea.class));
-            when(mMockDisplayContent.getWindowConfiguration())
-                    .thenReturn(new WindowConfiguration());
-            when(mMockDisplayContent.shouldRotateWithContent()).thenReturn(true);
+            mTarget = new TestDisplayRotation(mDisplayContent, mMockDisplayAddress,
+                    mMockDisplayPolicy, mMockDisplayWindowSettings, mMockContext,
+                    mMockDeviceStateController);
 
-            Field field = DisplayContent.class
-                    .getDeclaredField("mFixedRotationTransitionListener");
-            field.setAccessible(true);
-            field.set(mMockDisplayContent, mock(FixedRotationTransitionListener.class));
+            verifySetup();
+        }
 
-            field = WindowContainer.class.getDeclaredField("mTransitionController");
-            field.setAccessible(true);
-            final TransitionController transitionController = mock(TransitionController.class);
-            // Disable transition.
-            when(transitionController.isFlushing()).thenReturn(true);
-            field.set(mMockDisplayContent, transitionController);
-
-            field = DisplayContent.class.getDeclaredField("mRemoteDisplayChangeController");
-            field.setAccessible(true);
-            field.set(mMockDisplayContent, mock(RemoteDisplayChangeController.class));
-
-            mMockDisplayPolicy = mock(DisplayPolicy.class);
-            mMockStatusBarManagerInternal = mock(StatusBarManagerInternal.class);
-            when(mMockDisplayPolicy.getStatusBarManagerInternal()).thenReturn(
-                    mMockStatusBarManagerInternal);
-
-            mMockRes = mock(Resources.class);
-            when(mMockContext.getResources()).thenReturn((mMockRes));
+        private void configMockParams() {
             when(mMockRes.getBoolean(com.android.internal.R.bool
                     .config_windowManagerPauseRotationWhenUnfolding))
                     .thenReturn(mPauseRotationWhenUnfolding);
@@ -2107,53 +2095,14 @@ public class DisplayRotationTests {
                     .thenReturn(convertRotationToDegrees(mDeskDockRotation));
             when(mMockRes.getInteger(com.android.internal.R.integer.config_undockedHdmiRotation))
                     .thenReturn(convertRotationToDegrees(mUndockedHdmiRotation));
-
-            mMockSensorManager = mock(SensorManager.class);
-            when(mMockContext.getSystemService(SensorManager.class))
-                    .thenReturn(mMockSensorManager);
-            when(mMockContext.getSystemService(Context.SENSOR_SERVICE))
-                    .thenReturn(mMockSensorManager);
-            mFakeOrientationSensor = createSensor(Sensor.TYPE_DEVICE_ORIENTATION);
-            when(mMockSensorManager.getSensorList(Sensor.TYPE_DEVICE_ORIENTATION)).thenReturn(
-                    Collections.singletonList(mFakeOrientationSensor));
-            mFakeHingeAngleSensor = mock(Sensor.class);
-            when(mMockSensorManager.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)).thenReturn(
-                    mFakeHingeAngleSensor);
-
-            when(mMockContext.getResources().getBoolean(
+            when(mMockRes.getBoolean(
                     com.android.internal.R.bool.config_windowManagerHalfFoldAutoRotateOverride))
                     .thenReturn(mSupportHalfFoldAutoRotateOverride);
+        }
 
-            mMockDisplayRotationReversionController =
-                    mock(DisplayRotationReversionController.class);
-            when(mMockDisplayContent.getRotationReversionController())
-                    .thenReturn(mMockDisplayRotationReversionController);
-
-            mMockResolver = mock(ContentResolver.class);
-            when(mMockContext.getContentResolver()).thenReturn(mMockResolver);
-            mFakeSettingsProvider = new FakeSettingsProvider();
-            when(mMockResolver.acquireProvider(Settings.AUTHORITY))
-                    .thenReturn(mFakeSettingsProvider.getIContentProvider());
-
-            mMockDisplayAddress = mock(DisplayAddress.class);
-
-            mMockDisplayWindowSettings = mock(DisplayWindowSettings.class);
-
-            mMockDeviceStateManager = mock(DeviceStateManager.class);
-            when(mMockContext.getSystemService(eq(DeviceStateManager.class)))
-                    .thenReturn(mMockDeviceStateManager);
-
-            mDeviceStateController = mock(DeviceStateController.class);
-            when(mDeviceStateController.isFoldable()).thenReturn(mIsFoldable);
-            when(mDeviceStateController.isLaptop()).thenReturn(mIsLaptop);
-            mTarget = new TestDisplayRotation(mMockDisplayContent, mMockDisplayAddress,
-                    mMockDisplayPolicy, mMockDisplayWindowSettings, mMockContext,
-                    mDeviceStateController);
-
-            reset(sMockWm);
-
+        private void verifySetup() {
             verify(mMockSensorManager, atLeast(0)).registerListener(
-                    mHingeAngleSensorListenerCaptor.capture(), eq(mFakeHingeAngleSensor), anyInt(),
+                    mHingeAngleSensorListenerCaptor.capture(), eq(mMockHingeAngleSensor), anyInt(),
                     any());
 
             captureObservers();
@@ -2166,7 +2115,7 @@ public class DisplayRotationTests {
         TestDisplayRotation(DisplayContent dc, DisplayAddress address, DisplayPolicy policy,
                 DisplayWindowSettings displayWindowSettings, Context context,
                 DeviceStateController deviceStateController) {
-            super(sMockWm, dc, address, policy, displayWindowSettings, context, new Object(),
+            super(mWmService, dc, address, policy, displayWindowSettings, context, new Object(),
                     deviceStateController, mock(DisplayRotationCoordinator.class));
         }
 
@@ -2185,7 +2134,7 @@ public class DisplayRotationTests {
 
         @Override
         Handler getHandler() {
-            return sHandler;
+            return mHandler;
         }
 
         @Override

@@ -1623,10 +1623,13 @@ final class KeyGestureController {
                     invokeGesture(
                             KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
                             displayId);
-            case SimpleCustomizationAction.TYPE_VOICE_ASSIST ->
+            case SimpleCustomizationAction.TYPE_VOICE_ASSIST -> {
+                    // TODO(b/544612930): Unify this with the assistant launch logic in
+                    // PhoneWindowManager.
                     invokeGesture(
-                            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_VOICE_ASSISTANT_POEM,
                             displayId);
+            }
             case SimpleCustomizationAction.TYPE_CLOSE_WINDOW ->
                     invokeGesture(KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK, displayId);
             case SimpleCustomizationAction.TYPE_FORWARD,

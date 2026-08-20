@@ -16,6 +16,13 @@
 
 package com.android.systemui.qs.tiles.dialog
 
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.BaseAdapter
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.TextView
 import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -24,18 +31,22 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.R
 import com.android.internal.app.MediaRouteChooserContentManager
 import com.android.internal.app.MediaRouteControllerContentManager
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.qs.tiles.impl.mediaroute.mediaRouteChooserContentManager
 import com.android.systemui.qs.tiles.impl.mediaroute.mediaRouteControllerContentManager
 import com.android.systemui.testKosmos
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
@@ -112,5 +123,105 @@ class CastDetailsContentTest : SysuiTestCase() {
         composeRule.waitForIdle()
 
         verify(controllerContentManager).onDisconnectButtonClick()
+    }
+
+    @Test
+    fun customizeView_multipleItems_configuresFocusAndBackgrounds() {
+        viewModel.stub { on { shouldShowChooserDialog() } doReturn true }
+        var boundListView: ListView? = null
+        val testAdapter = createTestAdapter(itemCount = 3)
+        chooserContentManager.stub {
+            on { bindViews(any()) } doAnswer
+                { invocation ->
+                    val container = invocation.getArgument<View>(0)
+                    val listView = container.findViewById<ListView>(R.id.media_route_list)
+                    listView.adapter = testAdapter
+                    boundListView = listView
+                    null
+                }
+        }
+
+        val contentReady = CompletableDeferred<Unit>()
+        composeRule.setContent {
+            LookaheadScope {
+                CastDetailsContent(viewModel, onContentReady = { contentReady.complete(Unit) })
+            }
+        }
+        while (!contentReady.isCompleted) {
+            composeRule.waitForIdle()
+        }
+
+        val listView = boundListView!!
+        assertThat(listView.itemsCanFocus).isTrue()
+        assertThat(listView.childCount).isEqualTo(3)
+
+        for (i in 0 until listView.childCount) {
+            val child = listView.getChildAt(i) as LinearLayout
+            assertThat(child.isFocusable).isTrue()
+            assertThat(child.defaultFocusHighlightEnabled).isFalse()
+            assertThat(child.background).isNull()
+
+            val entry = child.getChildAt(0) as LinearLayout
+            assertThat(entry.background).isNotNull()
+        }
+    }
+
+    @Test
+    fun clickOnChildItem_forwardsToPerformItemClick() {
+        viewModel.stub { on { shouldShowChooserDialog() } doReturn true }
+        var boundListView: ListView? = null
+        val testAdapter = createTestAdapter(itemCount = 2)
+        val mockItemClickListener = mock<AdapterView.OnItemClickListener>()
+        chooserContentManager.stub {
+            on { bindViews(any()) } doAnswer
+                { invocation ->
+                    val container = invocation.getArgument<View>(0)
+                    val listView = container.findViewById<ListView>(R.id.media_route_list)
+                    listView.adapter = testAdapter
+                    listView.onItemClickListener = mockItemClickListener
+                    boundListView = listView
+                    null
+                }
+        }
+
+        val contentReady = CompletableDeferred<Unit>()
+        composeRule.setContent {
+            LookaheadScope {
+                CastDetailsContent(viewModel, onContentReady = { contentReady.complete(Unit) })
+            }
+        }
+        while (!contentReady.isCompleted) {
+            composeRule.waitForIdle()
+        }
+
+        val listView = boundListView!!
+        val child = listView.getChildAt(0) as LinearLayout
+        composeRule.runOnUiThread { child.performClick() }
+        composeRule.waitForIdle()
+
+        verify(mockItemClickListener).onItemClick(eq(listView), eq(child), eq(0), eq(0L))
+    }
+
+    private fun createTestAdapter(itemCount: Int): BaseAdapter {
+        return object : BaseAdapter() {
+            override fun getCount(): Int = itemCount
+
+            override fun getItem(position: Int): Any = "Device $position"
+
+            override fun getItemId(position: Int): Long = position.toLong()
+
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val root =
+                    LinearLayout(parent.context).apply {
+                        val entry =
+                            LinearLayout(parent.context).apply {
+                                addView(TextView(parent.context).apply { id = R.id.text1 })
+                                addView(TextView(parent.context).apply { id = R.id.text2 })
+                            }
+                        addView(entry)
+                    }
+                return root
+            }
+        }
     }
 }

@@ -668,19 +668,6 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
-    fun testDecor_onClickToDesktop_addsCaptionInsets() {
-        val windowDecorationActions = createDefaultWindowActions()
-        val decor = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FULLSCREEN)
-
-        windowDecorationActions.onToDesktop(
-            decor.taskInfo.taskId,
-            DesktopModeTransitionSource.APP_HANDLE_MENU_BUTTON,
-        )
-
-        verify(decor).addCaptionInset(any())
-    }
-
-    @Test
     fun testDecor_onClickToFullscreen_isFreeform_movesToFullscreen() {
         val windowDecorationActions = createDefaultWindowActions()
         val decor = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)

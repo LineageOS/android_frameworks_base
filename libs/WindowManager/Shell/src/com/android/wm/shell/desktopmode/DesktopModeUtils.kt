@@ -189,7 +189,7 @@ fun calculateInitialBounds(
  */
 fun calculateMaximizeBounds(displayLayout: DisplayLayout, taskInfo: RunningTaskInfo): Rect {
     val stableBounds = Rect()
-    if (taskInfo.displayId == Display.DEFAULT_DISPLAY) {
+    if (taskInfo.displayId == Display.DEFAULT_DISPLAY || Flags.hide3buttonNavOnExternalDisplay()) {
         displayLayout.getStableBounds(stableBounds)
     } else {
         displayLayout.getStableBoundsForDesktopMode(stableBounds)
@@ -299,7 +299,7 @@ fun calculateAspectRatio(taskInfo: TaskInfo): Float {
 /** Returns whether the task is maximized. */
 fun isTaskMaximized(taskInfo: RunningTaskInfo, displayLayout: DisplayLayout): Boolean {
     val stableBounds = Rect()
-    if (taskInfo.displayId == Display.DEFAULT_DISPLAY) {
+    if (taskInfo.displayId == Display.DEFAULT_DISPLAY || Flags.hide3buttonNavOnExternalDisplay()) {
         displayLayout.getStableBounds(stableBounds)
     } else {
         displayLayout.getStableBoundsForDesktopMode(stableBounds)
@@ -324,7 +324,7 @@ fun areTaskBoundsStableBounds(
         return false
     }
     val stableBounds = Rect()
-    if (displayId == Display.DEFAULT_DISPLAY) {
+    if (displayId == Display.DEFAULT_DISPLAY || Flags.hide3buttonNavOnExternalDisplay()) {
         displayLayout.getStableBounds(stableBounds)
     } else {
         displayLayout.getStableBoundsForDesktopMode(stableBounds)

@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Uygulamaya ekranı açma izni verir."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"biyometrik donanım kullan"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Uygulamanın kimlik doğrulama için biyometrik donanım kullanmasına izin verir"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"parmak izi donanımını yönetme"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Uygulamanın, kullanılacak parmak izi şablonlarını ekleme ve silme yöntemlerini başlatmasına izin verir."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"parmak izi donanımını kullanma"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazından yapıştırdı"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> uygulaması <xliff:g id="DEVICE_NAME">%2$s</xliff:g> kaynağından yapıştırdı"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Mağaza durumu değişti"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Bu uygulama mağazası artık Android\'e kayıtlı değil. &lt;a href=%1$s&gt;Daha fazla bilgi edinin&lt;/a&gt;."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Unutmayın"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Bu uygulamanın, cihazınıza uygulama yükleme ve cihazınızdaki uygulamaları yönetme izni var. Tercihinizi "<annotation id="settings_link">"ayarlardan"</annotation>" güncelleyebilirsiniz"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Kapat"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Bu uygulama artık kayıtlı bir uygulama mağazası"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Bu uygulama mağazası Android\'e kayıtlı ve cihazınıza uygulama yükleyebilir ve cihazınızdaki uygulamaları yönetebilir"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"Tüm uygulama yorumları, indirme ve güncelleme işlemleri %1$s adlı geliştirici tarafından yönetilir."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"Tüm uygulama yorumları, indirme ve güncelleme işlemleri geliştirici tarafından yönetilir."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"Kayıtlı uygulama mağazaları hakkında &lt;a href=%1$s&gt;daha fazla bilgi&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Mağaza şartlarını, politikalarını ve destek bilgilerini göster"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Anladım"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Güvenlik ve gizlilik"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Proaktif Yardım verileri"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktif Yardım açık. Uygulamalarınızdaki veriler, öneriler için <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ile paylaşılıyor"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Tekrar gösterme"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Cihazlar Arası Güven"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Cihazlar arası güven aracısı"</string>
 </resources>

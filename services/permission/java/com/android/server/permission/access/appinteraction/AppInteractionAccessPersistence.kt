@@ -100,7 +100,7 @@ class AppInteractionAccessPersistence {
                 else ->
                     Slog.w(
                         LOG_TAG,
-                        "Ignoring unknown tag $name when parsing app interaction access state",
+                        "Ignoring unknown tag $tagName when parsing app interaction access state",
                     )
             }
         }

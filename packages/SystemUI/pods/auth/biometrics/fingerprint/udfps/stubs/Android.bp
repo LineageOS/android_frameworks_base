@@ -22,7 +22,9 @@ java_library {
     defaults: ["sysui_main"],
     static_libs: [
         // go/keep-sorted start
+        "BiometricsSharedLib",
         "SystemUICustomizationLib",
+        "SystemUILogLib",
         "com.android.systemui.auth.biometrics.fingerprint.udfps_api",
         "kotlinx_coroutines",
         // go/keep-sorted end
@@ -36,6 +38,7 @@ java_library {
     static_libs: [
         // go/keep-sorted start
         "SystemUICustomizationLib",
+        "SystemUILogLib",
         "com.android.systemui.auth.biometrics.fingerprint.udfps.stubs_main",
         "com.android.systemui.auth.biometrics.fingerprint.udfps_api",
         "kotlinx_coroutines",

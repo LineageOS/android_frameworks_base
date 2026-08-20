@@ -3481,6 +3481,7 @@ public class DevicePolicyManagerTest extends DpmTestBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ALLOW_DEVICE_CONTROLLER_REBOOT)
     public void testReboot() throws Exception {
         mContext.callerPermissions.add(permission.MANAGE_DEVICE_ADMINS);
         mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
@@ -3529,6 +3530,64 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                 () -> dpm.reboot(admin1));
 
         // Set current call state of device to idle.
+        when(getServices().telephonyManager.getCallState())
+                .thenReturn(TelephonyManager.CALL_STATE_IDLE);
+        dpm.reboot(admin1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_DEVICE_CONTROLLER_REBOOT)
+    public void testReboot_deviceController() throws Exception {
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_POLICY_REBOOT);
+
+        // In this test, change the caller user to "system".
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+
+        // Set current call state of device to ringing.
+        when(getServices().telephonyManager.getCallState())
+                .thenReturn(TelephonyManager.CALL_STATE_RINGING);
+        assertExpectException(
+                IllegalStateException.class,
+                /* messageRegex= */ ONGOING_CALL_MSG,
+                () -> dpm.reboot(null));
+
+        // Set current call state of device to dialing/active.
+        when(getServices().telephonyManager.getCallState())
+                .thenReturn(TelephonyManager.CALL_STATE_OFFHOOK);
+        assertExpectException(
+                IllegalStateException.class,
+                /* messageRegex= */ ONGOING_CALL_MSG,
+                () -> dpm.reboot(null));
+
+        // Set current call state of device to idle.
+        when(getServices().telephonyManager.getCallState())
+                .thenReturn(TelephonyManager.CALL_STATE_IDLE);
+
+        // Caller has MANAGE_DEVICE_POLICY_REBOOT, which is held by Device Controller.
+        dpm.reboot(null);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALLOW_DEVICE_CONTROLLER_REBOOT)
+    public void testReboot_flagDisabled() throws Exception {
+        mContext.callerPermissions.add(permission.MANAGE_DEVICE_ADMINS);
+        mContext.callerPermissions.add(permission.MANAGE_PROFILE_AND_DEVICE_OWNERS);
+
+        // In this test, change the caller user to "system".
+        mContext.binder.callingUid = DpmMockContext.CALLER_SYSTEM_USER_UID;
+
+        // Make sure admin1 is installed on system user.
+        setUpPackageManagerForAdmin(admin1, DpmMockContext.CALLER_SYSTEM_USER_UID);
+
+        // Set admin1 as DO.
+        dpm.setActiveAdmin(admin1, false);
+        assertThat(dpm.setDeviceOwner(admin1, UserHandle.USER_SYSTEM)).isTrue();
+
+        assertExpectException(
+                NullPointerException.class,
+                /* messageRegex= */ "ComponentName is null",
+                () -> dpm.reboot(null));
+
         when(getServices().telephonyManager.getCallState())
                 .thenReturn(TelephonyManager.CALL_STATE_IDLE);
         dpm.reboot(admin1);

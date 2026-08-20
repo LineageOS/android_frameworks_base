@@ -352,6 +352,9 @@ public class HeadsUpManagerImpl
 
         // TODO(449675584): we should re-use an existing entry here, if there is one
         HeadsUpEntry headsUpEntry = createHeadsUpEntry(adapter);
+        if (isFromUserOpenAction) {
+            headsUpEntry.setImmediatelyTouchable();
+        }
 
         mLogger.logShowNotificationRequest(adapter, isFromUserOpenAction);
 
@@ -466,7 +469,9 @@ public class HeadsUpManagerImpl
     @Override
     public boolean shouldSwallowClick(@NonNull String key) {
         HeadsUpManagerImpl.HeadsUpEntry entry = getHeadsUpEntry(key);
-        return entry != null && mSystemClock.elapsedRealtime() < entry.mPostTime;
+        // Swallow clicks during the initial grace period to avoid accidental clicks when
+        // a heads-up notification first appears.
+        return entry != null && mSystemClock.elapsedRealtime() < entry.mEarliestTouchTime;
     }
 
     @Override
@@ -1376,6 +1381,12 @@ public class HeadsUpManagerImpl
      * of AvalancheController that take it as param.
      */
     public class HeadsUpEntry implements Comparable<HeadsUpEntry>, HeadsUpRowRepository {
+        /**
+         * The timestamp when this entry becomes clickable. Set once on creation to enforce
+         * an initial grace period without being extended by subsequent updates.
+         */
+        public long mEarliestTouchTime;
+
         /** The notification entry that this HUN represents. */
         @NonNull public final AlertingAdapter mEntry;
         /** The runnable to be called which will remove this HUN from the alerting state. */
@@ -1424,7 +1435,8 @@ public class HeadsUpManagerImpl
             mEntry = Objects.requireNonNull(entry);
             mRemoveRunnable = createRemoveRunnable(entry);
 
-            mPostTime = calculatePostTime();
+            mPostTime = mSystemClock.elapsedRealtime();
+            mEarliestTouchTime = mPostTime + mTouchAcceptanceDelay;
             updateEntry(true /* updatePostTime */, "init");
         }
 
@@ -1509,7 +1521,13 @@ public class HeadsUpManagerImpl
                 }
 
                 if (updatePostTime) {
-                    mPostTime = Math.max(mPostTime, now);
+                    long newPostTime = Math.max(mPostTime, now);
+                    if (mPaused && newPostTime > mPostTime) {
+                        // When paused (e.g. hovered), advance pause time to prevent live updates
+                        // from inflating the auto-dismiss timer when unpaused.
+                        mPauseTime = newPostTime;
+                    }
+                    mPostTime = newPostTime;
                 }
             };
             mAvalancheController.update(this, runnable, "updateEntry reason:"
@@ -1559,6 +1577,14 @@ public class HeadsUpManagerImpl
                 extended = true;
                 updateEntry(false, "extendPulse()");
             }
+        }
+
+        /**
+         * Disables the initial touch acceptance delay. This should be used for HUNs
+         * that the user explicitly opened (e.g., from a chip).
+         */
+        public void setImmediatelyTouchable() {
+            mEarliestTouchTime = mPostTime;
         }
 
         /**
@@ -1817,15 +1843,6 @@ public class HeadsUpManagerImpl
             };
         }
 
-        /**
-         * Calculate what the post time of a notification is at some current time.
-         *
-         * @return the post time
-         */
-        private long calculatePostTime() {
-            // The actual post time will be just after the heads-up really slided in
-            return mSystemClock.elapsedRealtime() + mTouchAcceptanceDelay;
-        }
 
         /**
          * Get user-preferred or default timeout duration. The larger one will be returned.

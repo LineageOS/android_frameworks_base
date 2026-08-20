@@ -71,7 +71,7 @@ constructor(
                 sensorManager.registerListener(
                     listener,
                     accelerometer,
-                    PostureDetectionAlgorithm.SENSOR_SAMPLING_PERIOD_US.inWholeMicroseconds.toInt(),
+                    algorithm.config.samplingPeriod.inWholeMicroseconds.toInt(),
                     bgHandler,
                 )
 

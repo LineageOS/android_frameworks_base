@@ -133,6 +133,7 @@ public class InsetsAnimationThreadControlRunner implements InsetsAnimationContro
             Trace.asyncTraceBegin(Trace.TRACE_TAG_VIEW,
                     "InsetsAsyncAnimation: " + WindowInsets.Type.toString(types), types);
             listener.onReady(mControl, types);
+            InsetsAnimationThread.keepAlive(mControl.getDurationMs());
         });
     }
 

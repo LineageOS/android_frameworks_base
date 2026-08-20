@@ -459,6 +459,17 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FrameworksCoreTests_android_credentials_selection",
+    base: "FrameworksCoreTests",
+    test_suites: [
+        "automotive-tests",
+        "device-platinum-tests",
+        "device-tests",
+    ],
+    include_filters: ["android.credentials.selection.GetCredentialProviderDataTest"],
+}
+
+test_module_config {
     name: "FrameworksCoreTests_util_data_charset",
     base: "FrameworksCoreTests",
     test_suites: [

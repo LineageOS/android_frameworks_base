@@ -33,7 +33,6 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.util.ArrayMap;
-import android.util.IntArray;
 import android.util.Slog;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoParseException;
@@ -48,7 +47,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 import java.util.function.LongSupplier;
 
 /**
@@ -71,12 +70,14 @@ final class ComputerControlPeripheralNotificationController implements
             mActiveAgentNotificationMap = new ArrayMap<>();
 
     private final Context mContext;
+    private final IntSupplier mCallingUserIdSupplier;
 
     ComputerControlPeripheralNotificationController(
             @NonNull Context context,
             @NonNull CompanionDeviceManager companionDeviceManager) {
         this(context, companionDeviceManager, BackgroundThread.getHandler(),
-                SystemClock::uptimeMillis);
+                SystemClock::uptimeMillis,
+                () -> Binder.getCallingUserHandle().getIdentifier());
     }
 
     @VisibleForTesting
@@ -84,11 +85,13 @@ final class ComputerControlPeripheralNotificationController implements
             @NonNull Context context,
             @NonNull CompanionDeviceManager companionDeviceManager,
             @NonNull Handler handler,
-            @NonNull LongSupplier clock) {
+            @NonNull LongSupplier clock,
+            @NonNull IntSupplier callingUserIdSupplier) {
         mContext = context;
         mCompanionDeviceManager = companionDeviceManager;
         mPendingAgentNotificationMap = new BoundedShortLivedMap<>(handler, clock,
                 MAX_PENDING_NOTIFICATIONS, ENTRY_TTL_MS);
+        mCallingUserIdSupplier = callingUserIdSupplier;
     }
 
     @Override
@@ -98,6 +101,7 @@ final class ComputerControlPeripheralNotificationController implements
             final ProtoInputStream proto = new ProtoInputStream(message);
             String agentPackageName = null;
             int sessionState = ComputerControlCrossDevicePayloadProto.UNKNOWN;
+            int userId = UserHandle.USER_SYSTEM;
 
             while (proto.nextField() != ProtoInputStream.NO_MORE_FIELDS) {
                 switch (proto.getFieldNumber()) {
@@ -113,12 +117,18 @@ final class ComputerControlPeripheralNotificationController implements
                                 ComputerControlCrossDevicePayloadProto
                                         .SESSION_STATE);
                         break;
+                    case (int) ComputerControlCrossDevicePayloadProto
+                            .USER_ID:
+                        userId = proto.readInt(
+                                ComputerControlCrossDevicePayloadProto
+                                        .USER_ID);
+                        break;
                     default:
                         Slog.w(TAG, "onMessageReceived: Encountered unknown proto field");
                 }
             }
 
-            handleNotificationState(associationId, sessionState, agentPackageName);
+            handleNotificationState(associationId, sessionState, agentPackageName, userId);
         } catch (IOException | ProtoParseException e) {
             Slog.w(TAG, "Failed to parse incoming x-device proto", e);
         }
@@ -144,7 +154,7 @@ final class ComputerControlPeripheralNotificationController implements
             }
         }
         for (int i = 0; i < activeKeys.size(); i++) {
-            makeNotificationDismissibleForUser(activeKeys.get(i));
+            makeNotificationDismissible(activeKeys.get(i));
         }
     }
 
@@ -152,7 +162,7 @@ final class ComputerControlPeripheralNotificationController implements
             @NonNull ComputerControlNotificationParams params,
             @NonNull AttributionSource attributionSource) {
         Slog.i(TAG, "setComputerControlPeripheralNotification called");
-        final int userId = Binder.getCallingUserHandle().getIdentifier();
+        final int userId = mCallingUserIdSupplier.getAsInt();
         final String packageName = attributionSource.getPackageName();
         if (packageName == null) {
             Slog.w(TAG, "setComputerControlPeripheralNotification called with null packageName");
@@ -189,62 +199,21 @@ final class ComputerControlPeripheralNotificationController implements
     }
 
     private void handleNotificationState(int associationId, int sessionState,
-            @Nullable String agentPackageName) {
-        Slog.v(TAG, "handleNotificationState called: associationId=" + associationId
-                + ", sessionState=" + sessionState + ", agentPackageName=" + agentPackageName);
+            @Nullable String agentPackageName, int userId) {
         if (agentPackageName == null) {
-            Slog.e(TAG, "handleNotificationState: Agent packageName is null");
+            Slog.w(TAG, "handleNotificationState: Agent package name is not present in payload");
             return;
         }
 
+        final NotificationKey key = new NotificationKey(agentPackageName, associationId, userId);
         if (sessionState == ComputerControlCrossDevicePayloadProto.CLOSED) {
-            makeNotificationDismissible(associationId, agentPackageName);
-            return;
-        }
-
-        if (sessionState == ComputerControlCrossDevicePayloadProto.ACTIVE) {
-            showNotification(associationId, agentPackageName);
+            makeNotificationDismissible(key);
+        } else if (sessionState == ComputerControlCrossDevicePayloadProto.ACTIVE) {
+            showNotification(key);
         }
     }
 
-    private void showNotification(int associationId, @NonNull String agentPackageName) {
-        performForEveryMatchingUser(associationId, agentPackageName,
-                this::showNotificationForUser);
-    }
-
-    private void makeNotificationDismissible(int associationId, @NonNull String agentPackageName) {
-        performForEveryMatchingUser(associationId, agentPackageName,
-                this::makeNotificationDismissibleForUser);
-    }
-
-    private void performForEveryMatchingUser(int associationId, @NonNull String agentPackageName,
-            @NonNull Consumer<NotificationKey> consumer) {
-        final IntArray userIds = new IntArray();
-        final List<NotificationKey> keys = mPendingAgentNotificationMap.keys();
-        for (int i = 0; i < keys.size(); i++) {
-            final NotificationKey key = keys.get(i);
-            if (key.associationId() == associationId
-                    && key.packageName().equals(agentPackageName)) {
-                userIds.add(key.userId());
-            }
-        }
-        synchronized (mActiveAgentNotificationMap) {
-            for (int i = 0; i < mActiveAgentNotificationMap.size(); i++) {
-                final NotificationKey key = mActiveAgentNotificationMap.keyAt(i);
-                if (key.associationId() == associationId
-                        && key.packageName().equals(agentPackageName)
-                        && userIds.indexOf(key.userId()) < 0) {
-                    userIds.add(key.userId());
-                }
-            }
-        }
-        for (int i = 0; i < userIds.size(); i++) {
-            final int userId = userIds.get(i);
-            consumer.accept(new NotificationKey(agentPackageName, associationId, userId));
-        }
-    }
-
-    private void showNotificationForUser(@NonNull NotificationKey key) {
+    private void showNotification(@NonNull NotificationKey key) {
         ComputerControlNotificationParams notificationParams =
                 mPendingAgentNotificationMap.remove(key);
         if (notificationParams != null) {
@@ -258,30 +227,31 @@ final class ComputerControlPeripheralNotificationController implements
             }
         }
         if (notificationParams == null) {
-            Slog.e(TAG, "showNotificationForUser: Found no notification for agent package "
+            Slog.e(TAG, "showNotification: Found no notification for agent package "
                     + key.packageName() + ", associationId " + key.associationId() + ", userId "
                     + key.userId());
             return;
         }
 
-        Slog.v(TAG, "showNotificationForUser: Posting notification for agent package "
-                + key.packageName() + ", associationId " + key.associationId() + ", userId "
-                + key.userId());
-        final Context agentContext = Binder.withCleanCallingIdentity(
-                () -> mContext.createContextAsUser(UserHandle.of(key.userId()), /* flags= */ 0));
-        if (agentContext == null) {
-            Slog.e(TAG, "showNotificationForUser: Cannot create context for agent's userId "
-                    + key.userId());
+        Slog.v(TAG, "showNotification: Posting notification for agent package " + key.packageName()
+                + ", associationId " + key.associationId() + ", userId " + key.userId());
+        final Context agentContext;
+        try {
+            agentContext = Binder.withCleanCallingIdentity(
+                    () -> mContext.createContextAsUser(UserHandle.of(key.userId()),
+                                    /* flags= */ 0));
+        } catch (RuntimeException e) {
+            Slog.e(TAG, "showNotification: Failed to create context for agent's userId "
+                    + key.userId(), e);
             return;
         }
         final NotificationManager notificationManager = agentContext.getSystemService(
                 NotificationManager.class);
         if (notificationManager == null) {
-            Slog.e(TAG, "showNotificationForUser: NotificationManager is null for userId "
-                    + key.userId());
+            Slog.e(TAG, "showNotification: NotificationManager is null for userId " + key.userId());
             return;
         }
-        Notification notification = notificationParams.getNotification();
+        final Notification notification = notificationParams.getNotification();
         notification.flags |= FLAG_COMPUTER_CONTROL;
         notificationManager.notifyAsPackage(key.packageName,
                 notificationParams.getNotificationTag(),
@@ -289,22 +259,22 @@ final class ComputerControlPeripheralNotificationController implements
                 notification);
     }
 
-    private void makeNotificationDismissibleForUser(@NonNull NotificationKey key) {
+    private void makeNotificationDismissible(@NonNull NotificationKey key) {
         final ComputerControlNotificationParams notificationParams;
         synchronized (mActiveAgentNotificationMap) {
             notificationParams = mActiveAgentNotificationMap.remove(key);
         }
         if (notificationParams == null) {
             Slog.e(TAG,
-                    "makeNotificationDismissibleForUser: Found no notification for agent package "
+                    "makeNotificationDismissible: Found no notification for agent package "
                             + key.packageName() + ", associationId " + key.associationId()
                             + ", userId " + key.userId());
             return;
         }
 
         Slog.v(TAG,
-                "makeNotificationDismissibleForUser: Making notification dismissible for agent "
-                        + "package " + key.packageName() + ", associationId " + key.associationId()
+                "makeNotificationDismissible: Making notification dismissible for agent package "
+                        + key.packageName() + ", associationId " + key.associationId()
                         + ", userId " + key.userId());
         LocalServices.getService(NotificationManagerInternal.class)
                 .removeComputerControlFlagFromNotification(key.packageName(),

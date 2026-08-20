@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"画面をオンにすることをアプリに許可します。"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"生体認証ハードウェアの使用"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"生体認証ハードウェアを認証に使用することをアプリに許可します"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"指紋認証ハードウェアの管理"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"使用する指紋テンプレートの追加や削除を行う方法の呼び出しをアプリに許可します。"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"指紋認証ハードウェアの使用"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> から貼り付けました"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> から <xliff:g id="APP_NAME">%1$s</xliff:g> に貼り付けました"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ストアのステータスが変更されました"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"このアプリストアは Android の登録済みアプリストアではなくなりました。&lt;a href=%1$s&gt;詳細&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"留意点"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"このアプリには、デバイスにアプリをインストールして管理する権限があります。この設定は、"<annotation id="settings_link">"設定"</annotation>"で変更できます"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"閉じる"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"このアプリは登録済みアプリストアになりました"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"このアプリストアは Android に登録されており、デバイスにアプリをインストールして管理できます"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"アプリのレビュー、ダウンロード、更新はデベロッパー（%1$s）が管理します。"</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"アプリのレビュー、ダウンロード、更新はデベロッパーが管理します。"</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"登録済みアプリストアの&lt;a href=%1$s&gt;詳細&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ストアの利用規約、ポリシー、サポート"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"セキュリティとプライバシー"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"先回りアシストのデータ"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"先回りアシストが ON になっています。アプリのデータは、提案のために <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> と共有されます"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"次回から表示しない"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"クロスデバイス トラスト"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"クロスデバイス信頼エージェント"</string>
 </resources>

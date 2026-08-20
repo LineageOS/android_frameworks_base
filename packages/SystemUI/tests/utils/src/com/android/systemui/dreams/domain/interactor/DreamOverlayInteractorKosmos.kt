@@ -16,10 +16,12 @@
 
 package com.android.systemui.dreams.domain.interactor
 
+import android.content.res.mainResources
 import com.android.internal.logging.uiEventLogger
 import com.android.systemui.communal.domain.interactor.communalInteractor
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
 import com.android.systemui.communal.domain.interactor.communalSettingsInteractor
+import com.android.systemui.doze.util.burnInHelperWrapper
 import com.android.systemui.dreams.SystemDialogsCloser
 import com.android.systemui.dreams.dreamOverlayStateController
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
@@ -47,6 +49,8 @@ val Kosmos.dreamOverlayInteractor by Fixture {
         communalSettingsInteractor = communalSettingsInteractor,
         systemDialogsCloser = systemDialogsCloser,
         powerInteractor = powerInteractor,
+        burnInHelperWrapper = burnInHelperWrapper,
+        resources = mainResources,
         backgroundScope = applicationCoroutineScope,
         bgDispatcher = testDispatcher,
     )

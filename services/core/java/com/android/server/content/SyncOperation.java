@@ -16,6 +16,8 @@
 
 package com.android.server.content;
 
+import static android.text.TextUtils.trimToSize;
+
 import android.accounts.Account;
 import android.annotation.Hide;
 import android.app.job.JobInfo;
@@ -176,18 +178,13 @@ public class SyncOperation {
             int reason, int source, Bundle extras, boolean allowParallelSyncs,
             boolean isPeriodic, int sourcePeriodicId, long periodMillis,
             long flexMillis, @SyncExemption int syncExemptionFlag, boolean validateExtras) {
-        this(info, owningUid, owningPackage, reason, source, extras, allowParallelSyncs,
-                isPeriodic, sourcePeriodicId, periodMillis, flexMillis, syncExemptionFlag);
-        if (validateExtras
-                && android.content.flags.Flags.syncoperationEnforceBundleSanitization()) {
-            try {
-                this.mImmutableExtras = sanitizeAndCheckSyncExtras(extras, owningPackage);
-            } catch (IllegalArgumentException e) {
-                Slog.e(TAG, "Invalid extras " + safeExtrasToString(extras)
-                        + " for SyncOperation: " + e.getMessage());
-                throw e;
-            }
-        }
+        this(info, owningUid, owningPackage, reason, source,
+                (validateExtras
+                        && android.content.flags.Flags.syncoperationEnforceBundleSanitization())
+                        ? sanitizeAndCheckSyncExtras(extras, owningPackage)
+                        : extras,
+                allowParallelSyncs, isPeriodic, sourcePeriodicId, periodMillis,
+                flexMillis, syncExemptionFlag);
     }
 
     /* Get a one off sync operation instance from a periodic sync. */
@@ -671,9 +668,9 @@ public class SyncOperation {
                 String s = (String) value;
                 if (s.length() > MAX_SYNC_EXTRA_STRING_LENGTH) {
                     Slog.w(TAG, "Truncating String extra " + key + " for " + owningPackage);
-                    s = s.substring(0, MAX_SYNC_EXTRA_STRING_LENGTH);
                 }
-                sanitizedExtras.putString(key, s);
+                sanitizedExtras.putString(key,
+                        trimToSize(s, MAX_SYNC_EXTRA_STRING_LENGTH));
             } else if (value instanceof String[]) {
                 String[] arr = (String[]) value;
                 if (arr.length > MAX_SYNC_EXTRA_ARRAY_LENGTH) {
@@ -685,10 +682,8 @@ public class SyncOperation {
                     String s = arr[i];
                     if ((s != null) && (s.length() > MAX_SYNC_EXTRA_STRING_LENGTH)) {
                         Slog.w(TAG, "Truncating String extra " + key + " for " + owningPackage);
-                        sanitizedArr[i] = s.substring(0, MAX_SYNC_EXTRA_STRING_LENGTH);
-                    } else {
-                        sanitizedArr[i] = s;
                     }
+                    sanitizedArr[i] = trimToSize(s, MAX_SYNC_EXTRA_STRING_LENGTH);
                 }
                 sanitizedExtras.putStringArray(key, sanitizedArr);
             } else if (value instanceof int[])  {

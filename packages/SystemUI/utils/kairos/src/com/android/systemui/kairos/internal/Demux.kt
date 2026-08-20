@@ -50,7 +50,7 @@ internal class DemuxNode<W, K, A>(
             }
         }
 
-    override fun schedule(logIndent: Int, evalScope: EvalScope) =
+    override fun schedule(logIndent: Int, evalScope: EvalScope) {
         logDuration(logIndent, { "DemuxNode.schedule" }) {
             val upstreamResult =
                 logDuration({ "upstream.getPushEvent" }) {
@@ -64,6 +64,7 @@ internal class DemuxNode<W, K, A>(
                 }
             }
         }
+    }
 
     override fun adjustDirectUpstream(scheduler: Scheduler, oldDepth: Int, newDepth: Int) {
         branchNodeByKey.forEach { _, branchNode ->
@@ -174,6 +175,9 @@ internal class DemuxNode<W, K, A>(
         override val depthTracker: DepthTracker
             get() = upstreamConnection.depthTracker
 
+        override val isMarkedForEvaluation: Boolean
+            get() = upstreamConnection.schedulerUpstream.isMarkedForEvaluation
+
         fun updateBranchEpoch(evalScope: EvalScope) {
             branchEpoch = evalScope.epoch
         }
@@ -226,9 +230,9 @@ internal class DemuxNode<W, K, A>(
     }
 }
 
-internal fun <K, A> demuxImpl(
+internal inline fun <K, A> demuxImpl(
     nameData: NameData,
-    upstream: EvalScope.() -> EventsImpl<Map<K, A>>,
+    crossinline upstream: EvalScope.() -> EventsImpl<Map<K, A>>,
     numKeys: Int?,
 ): DemuxImpl<K, A> =
     DemuxImpl(
@@ -260,15 +264,16 @@ internal class DemuxActivator<W, K, A>(
     fun activate(
         evalScope: EvalScope,
         lifecycle: DemuxLifecycle<K, A>,
-    ): Pair<DemuxNode<W, K, A>, (() -> Unit)?>? {
+    ): Triple<DemuxNode<W, K, A>, EvalStatus, (() -> Unit)?>? {
         val demux = DemuxNode(nameData, storeFactory.create(numKeys), lifecycle, this)
-        return upstream.activate(evalScope, demux)?.let { (conn, needsEval, postWork) ->
+        return upstream.activate(evalScope, demux)?.let { (conn, evalStatus, postWork) ->
             demux.apply {
                 upstreamConnection = conn
-                if (needsEval) {
+                if (evalStatus == EvalStatus.HasResult) {
                     updateEpoch(evalScope)
                 }
-            } to postWork
+            }
+            Triple(demux, evalStatus, postWork)
         }
     }
 
@@ -280,11 +285,11 @@ internal class DemuxImpl<in K, out A>(
     private val dmux: DemuxLifecycle<K, A>,
 ) {
     fun eventsForKey(key: K): EventsImpl<A> = EventsImplCheap { downstream ->
-        dmux.activate(evalScope = this, key)?.let { (branchNode, postWork) ->
+        dmux.activate(evalScope = this, key)?.let { (branchNode, evalStatus, postWork) ->
             branchNode.addDownstream(downstream)
             ActivationResult(
                 connection = NodeConnection(branchNode, branchNode),
-                needsEval = branchNode.hasCurrentValue(0, evalScope = this),
+                evalStatus = evalStatus,
                 followUpWork = postWork,
             )
         }
@@ -307,14 +312,21 @@ internal class DemuxLifecycle<K, A>(
     fun activate(
         evalScope: EvalScope,
         key: K,
-    ): Pair<DemuxNode<*, K, A>.BranchNode, (() -> Unit)?>? =
+    ): Triple<DemuxNode<*, K, A>.BranchNode, EvalStatus, (() -> Unit)?>? =
         when (val state = lifecycleState) {
             is DemuxLifecycleState.Dead -> {
                 null
             }
 
             is DemuxLifecycleState.Active -> {
-                state.node.getAndMaybeAddDownstream(evalScope, key) to null
+                val branch = state.node.getAndMaybeAddDownstream(evalScope, key)
+                val status =
+                    when {
+                        branch.hasCurrentValue(0, evalScope) -> EvalStatus.HasResult
+                        branch.isMarkedForEvaluation -> EvalStatus.Pending
+                        else -> EvalStatus.None
+                    }
+                Triple(branch, status, null)
             }
 
             is DemuxLifecycleState.Inactive -> {
@@ -333,8 +345,15 @@ internal class DemuxLifecycle<K, A>(
                                 DemuxLifecycleState.Active(result.first)
                             }
                     }
-                    ?.let { (node, postWork) ->
-                        node.getAndMaybeAddDownstream(evalScope, key) to postWork
+                    ?.let { (node, evalStatus, postWork) ->
+                        val branch = node.getAndMaybeAddDownstream(evalScope, key)
+                        val status =
+                            when {
+                                branch.hasCurrentValue(0, evalScope) -> EvalStatus.HasResult
+                                evalStatus == EvalStatus.Pending -> EvalStatus.Pending
+                                else -> EvalStatus.None
+                            }
+                        Triple(branch, status, postWork)
                     }
             }
         }

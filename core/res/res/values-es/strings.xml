@@ -699,6 +699,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Permite que la aplicación active la pantalla."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"usar hardware biométrico"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Permite que la aplicación utilice el hardware biométrico para realizar la autenticación"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"gestionar lector de huellas digitales"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Permite que la aplicación invoque métodos para añadir y eliminar plantillas de huellas digitales y utilizarlas."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"usar lectores de huellas digitales"</string>
@@ -2191,9 +2195,9 @@
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Dejar de pausar aplicación"</string>
     <string name="app_lock_feature_label" msgid="5968670905558721666">"Acceso protegido a apps"</string>
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Añadir método de desbloqueo de pantalla"</string>
-    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Tu método de desbloqueo de pantalla puede ser un PIN, un patrón o una contraseña. Lo usarás para desbloquear tu dispositivo y acceder a aplicaciones bloqueadas."</string>
+    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Tu método de desbloqueo de pantalla puede ser un PIN, un patrón o una contraseña. Lo usarás para desbloquear tu dispositivo y acceder a aplicaciones protegidas."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Primero, añade un método de desbloqueo de pantalla"</string>
-    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> está bloqueada"</string>
+    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> está protegida"</string>
     <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"No se puede proteger el acceso a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Se ha quitado el acceso protegido a aplicaciones"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"El acceso protegido a aplicaciones se añadirá a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
@@ -2203,7 +2207,7 @@
     <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"<xliff:g id="APP1">%1$s</xliff:g>, <xliff:g id="APP2">%2$s</xliff:g> y <xliff:g id="APP3">%3$s</xliff:g> están protegidas con el acceso protegido a aplicaciones"</string>
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{{app1}, {app2}, {app3} y # aplicación más están protegidas con el acceso protegido a aplicaciones}many{{app1}, {app2}, {app3} y # aplicaciones más están protegidas con el acceso protegido a aplicaciones}other{{app1}, {app2}, {app3} y # aplicaciones más están protegidas con el acceso protegido a aplicaciones}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Para acceder a la aplicación en esta pantalla, primero debes demostrar que eres tú en tu otro dispositivo"</string>
-    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"¿Añadir bloqueo de aplicación a <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"¿Proteger acceso a la aplicación <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Por tu seguridad, solo tú puedes acceder a esta aplicación con tu PIN"</string>
     <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"Por tu seguridad, solo tú puedes acceder a esta aplicación con tu patrón"</string>
     <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"Por tu seguridad, solo tú puedes acceder a esta aplicación con tu contraseña"</string>
@@ -2216,13 +2220,13 @@
     <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Por tu seguridad, solo tú puedes acceder a esta aplicación con Desbloqueo con huella digital, Desbloqueo facial o tu PIN"</string>
     <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Por tu seguridad, solo tú puedes acceder a esta aplicación con Desbloqueo con huella digital, Desbloqueo facial o tu patrón"</string>
     <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Por tu seguridad, solo tú puedes acceder a esta aplicación con Desbloqueo con huella digital, Desbloqueo facial o tu contraseña"</string>
-    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Con el bloqueo de aplicaciones"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Con el acceso protegido a aplicaciones:"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"El contenido de las notificaciones se ocultará"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Se quitarán los widgets y los accesos directos"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Los agentes y servicios de IA a los que hayas permitido el acceso a %1$s aún podrán acceder a sus datos"</string>
-    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Añadir bloqueo de app"</string>
-    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Tus fotos pueden seguir apareciendo en otras apps"</string>
-    <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Apps con acceso a tus fotos"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Añadir protección"</string>
+    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Tus fotos pueden seguir apareciendo en otras aplicaciones"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Aplicaciones con acceso a tus fotos"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Tus archivos pueden seguir apareciendo en otras apps"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Apps con acceso a tus archivos"</string>
     <string name="app_lock_permission_review_dialog_title_messages" msgid="4581796875253576995">"Tus mensajes pueden seguir apareciendo en otras aplicaciones"</string>
@@ -2787,26 +2791,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Pegado de <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> ha pegado contenido de <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Estado de la tienda cambiado"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Esta tienda de aplicaciones ya no está registrada en Android. &lt;a href=%1$s&gt;Más información&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Importante"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Esta aplicación tiene permiso para instalar y gestionar aplicaciones en tu dispositivo. Puedes cambiar tus preferencias en "<annotation id="settings_link">"Ajustes"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Cerrar"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"Esta aplicación ahora es una tienda de aplicaciones registrada"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"Esta tienda de aplicaciones está registrada en Android y puede instalar y gestionar aplicaciones en tu dispositivo"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"El desarrollador, %1$s, gestiona las reseñas, las descargas y las actualizaciones de la aplicación."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"El desarrollador gestiona las reseñas, las descargas y las actualizaciones de la aplicación."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;Más información&lt;/a&gt; sobre las tiendas de aplicaciones registradas"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Ver términos, políticas y asistencia de la tienda"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entendido"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Seguridad y privacidad"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Datos de Asistencia Proactiva"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Asistencia Proactiva está activada, por lo que los datos de tus aplicaciones se comparten con <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> para ofrecerte sugerencias"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"No volver a mostrar"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"Confianza multidispositivo"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agente de confianza multidispositivo"</string>
 </resources>

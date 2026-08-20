@@ -17,15 +17,22 @@
 package com.android.systemui.communal.posturing.dagger
 
 import android.content.Context
+import android.service.dreams.Flags.communalPosturingInteractorRemoveSlidingWindow
+import com.android.systemui.communal.posturing.data.repository.PostureConfig
 import com.android.systemui.communal.posturing.data.repository.PostureDetectionAlgorithm
 import com.android.systemui.communal.posturing.data.repository.PosturingRepository
 import com.android.systemui.communal.posturing.data.repository.PosturingRepositoryImpl
+import com.android.systemui.communal.posturing.domain.interactor.LegacyPosturingInteractorImpl
+import com.android.systemui.communal.posturing.domain.interactor.PosturingInteractor
+import com.android.systemui.communal.posturing.domain.interactor.PosturingInteractorImpl
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.res.R
 import dagger.Module
 import dagger.Provides
 import javax.inject.Named
 import javax.inject.Provider
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** Module providing a reference implementation of the posturing signal. */
 @Module
@@ -35,9 +42,39 @@ interface PosturingModule {
         @SysUISingleton
         @Provides
         fun providePosturingRepository(
-            implProvider: Provider<PosturingRepositoryImpl>,
+            implProvider: Provider<PosturingRepositoryImpl>
         ): PosturingRepository {
             return implProvider.get()
+        }
+
+        @SysUISingleton
+        @Provides
+        fun providePosturingInteractor(
+            legacy: Provider<LegacyPosturingInteractorImpl>,
+            instant: Provider<PosturingInteractorImpl>,
+        ): PosturingInteractor {
+            return if (communalPosturingInteractorRemoveSlidingWindow()) {
+                instant.get()
+            } else {
+                legacy.get()
+            }
+        }
+
+        @Provides
+        fun providePostureConfig(
+            @Named(PostureDetectionAlgorithm.POSTURE_DETECTION_FLAT_ANGLE_TH)
+            flatAngleThreshold: Int,
+            @Named(PostureDetectionAlgorithm.POSTURE_DETECTION_UPRIGHT_ANGLE_TH)
+            uprightAngleThreshold: Int,
+        ): PostureConfig {
+            val useSlidingWindowRemoval = communalPosturingInteractorRemoveSlidingWindow()
+            return PostureConfig(
+                useSlidingWindowRemoval = useSlidingWindowRemoval,
+                sampleWindowDuration = if (useSlidingWindowRemoval) 5.seconds else 500.milliseconds,
+                samplingPeriod = if (useSlidingWindowRemoval) 100.milliseconds else 20.milliseconds,
+                flatAngleThreshold = flatAngleThreshold,
+                uprightAngleThreshold = uprightAngleThreshold,
+            )
         }
 
         @Provides

@@ -16,7 +16,7 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
-import android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT
+import android.app.WallpaperColors.HINT_SUPPORTS_DARK_THEME
 import android.content.Context
 import android.graphics.ImageDecoder
 import android.graphics.Rect
@@ -96,6 +96,7 @@ constructor(
                 // Hardware bitmaps aren't supported by [WallpaperColors], so always use software
                 // bitmaps here. See b/540820485.
                 allocator = ImageDecoder.ALLOCATOR_SOFTWARE,
+                preferMonochromeIfAdaptive = false,
             ) ?: return WhisperBackground.Default
         return withContext(uiBackgroundCoroutineContext) {
             val wallpaperColors =
@@ -108,10 +109,10 @@ constructor(
 
             if (wallpaperColors != null) {
                 val contrastingTextColor =
-                    if ((wallpaperColors.colorHints and HINT_SUPPORTS_DARK_TEXT) != 0) {
-                        Color.Black
-                    } else {
+                    if ((wallpaperColors.colorHints and HINT_SUPPORTS_DARK_THEME) != 0) {
                         Color.White
+                    } else {
+                        Color.Black
                     }
                 WhisperBackground.Custom(drawable, contrastingTextColor)
             } else {
@@ -128,6 +129,16 @@ constructor(
         icon: UntrustedIconModel,
         dimensions: ImageLoaderDimensions,
     ): Drawable? {
-        return icon.loadDrawable(context, imageLoader, uiBackgroundCoroutineContext, dimensions)
+        return icon.loadDrawable(
+            context = context,
+            imageLoader = imageLoader,
+            coroutineContext = uiBackgroundCoroutineContext,
+            dimensions = dimensions,
+            preferMonochromeIfAdaptive = false,
+        )
+    }
+
+    override fun dismiss() {
+        interactor.dismiss()
     }
 }

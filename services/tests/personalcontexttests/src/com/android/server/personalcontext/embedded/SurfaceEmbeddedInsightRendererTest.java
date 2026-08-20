@@ -16,6 +16,8 @@
 
 package com.android.server.personalcontext.embedded;
 
+import static android.service.personalcontext.embedded.InsightSurfaceSessionException.ERROR_FAILED_TO_CREATE_SESSION;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -23,6 +25,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,6 +57,7 @@ import com.android.server.personalcontext.util.TestExecutorUtil;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -86,6 +90,94 @@ public class SurfaceEmbeddedInsightRendererTest {
         final InsightSurfaceClientInfo client = createClient();
         mRenderer.registerInsightSurfaceClient(client);
         assertThat(mRenderer.getClients()).containsExactly(client);
+    }
+
+    @Test
+    public void testRegisterInsightSurfaceClient_whenHostConnected_callsOnRegistered()
+            throws Exception {
+        final IVisualizerViewHost mockHostService = mock(IVisualizerViewHost.class);
+        bindVisualizerViewHost(mockHostService);
+        final IInsightSurfaceClient mockClientBinder = mock(IInsightSurfaceClient.class);
+        final InsightSurfaceClientInfo client =
+                createMockClient(UUID.randomUUID(), mockClientBinder);
+
+        mRenderer.registerInsightSurfaceClient(client);
+
+        assertThat(mRenderer.getClients()).containsExactly(client);
+        verify(mockClientBinder).onRegistered();
+    }
+
+    @Test
+    public void testRegisterInsightSurfaceClient_whenHostNotConnected_defersOnRegistered()
+            throws Exception {
+        final IInsightSurfaceClient mockClientBinder = mock(IInsightSurfaceClient.class);
+        final InsightSurfaceClientInfo client =
+                createMockClient(UUID.randomUUID(), mockClientBinder);
+
+        // Capture the ServiceConnection and return true from bindService to simulate an in-flight
+        // asynchronous binding without immediately triggering onServiceConnected.
+        final ArgumentCaptor<ServiceConnection> connectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        when(mContext.bindService(any(), connectionCaptor.capture(), anyInt())).thenReturn(true);
+
+        mRenderer.registerInsightSurfaceClient(client);
+
+        assertThat(mRenderer.getClients()).containsExactly(client);
+        verify(mockClientBinder, never()).onRegistered();
+
+        // Simulate the host service successfully connecting.
+        final IVisualizerViewHost mockHostService = mock(IVisualizerViewHost.class);
+        final IBinder serviceBinder = mock(IBinder.class);
+        when(serviceBinder.queryLocalInterface(any())).thenReturn(mockHostService);
+        connectionCaptor
+                .getValue()
+                .onServiceConnected(FAKE_VISUALIZER_HOST, serviceBinder);
+
+        verify(mockClientBinder).onRegistered();
+    }
+
+    @Test
+    public void testRegisterInsightSurfaceClient_whenUnregistered_callsOnRegistered()
+            throws Exception {
+        final IInsightSurfaceClient mockClientBinder = mock(IInsightSurfaceClient.class);
+        final InsightSurfaceClientInfo client =
+                createMockClient(UUID.randomUUID(), mockClientBinder);
+
+        // Capture and return true for bindService to simulate an in-flight background binding,
+        // and initialize the renderer lifecycle.
+        final ArgumentCaptor<ServiceConnection> connectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        when(mContext.bindService(any(), connectionCaptor.capture(), anyInt())).thenReturn(true);
+        mRenderer.onRegistered();
+
+        // Register the client while the host connection is in-flight.
+        mRenderer.registerInsightSurfaceClient(client);
+
+        assertThat(mRenderer.getClients()).containsExactly(client);
+        verify(mockClientBinder, never()).onRegistered();
+
+        // Trigger teardown from the Personal Context Engine. Since mIsRegistered is true,
+        // onUnregisteredInternal will invoke unbindVisualizerHostInternal and release all pending
+        // clients.
+        mRenderer.onUnregistered();
+
+        verify(mockClientBinder).onRegistered();
+    }
+
+    @Test
+    public void testRender_whenHostNotConnected_callsOnVisualizationError() throws RemoteException {
+        final IInsightSurfaceClient mockClientBinder = mock(IInsightSurfaceClient.class);
+        final InsightSurfaceClientInfo client =
+                createMockClient(UUID.randomUUID(), mockClientBinder);
+        mRenderer.registerInsightSurfaceClient(client);
+        final IInsightVisualizer mockBinder = mock(IInsightVisualizer.class);
+        final Set<ContextHint> hints = Set.of(new BundleHint.Builder().build());
+
+        mRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), null, null, mockBinder),
+                new EmbeddedContextSurface(mRenderer.getComponentId(), client.getId(), hints));
+
+        verify(mockClientBinder).onVisualizationError(eq(ERROR_FAILED_TO_CREATE_SESSION));
     }
 
     @Test
@@ -194,6 +286,12 @@ public class SurfaceEmbeddedInsightRendererTest {
     private InsightSurfaceClientInfo createClient() {
         return createClient(
                 UUID.randomUUID(), IInsightSurfaceClient.Stub.asInterface(new Binder()));
+    }
+
+    private InsightSurfaceClientInfo createMockClient(
+            UUID clientId, IInsightSurfaceClient mockClient) {
+        when(mockClient.asBinder()).thenReturn(mock(IBinder.class));
+        return createClient(clientId, mockClient);
     }
 
     private InsightSurfaceClientInfo createClient(UUID clientId, IInsightSurfaceClient client) {

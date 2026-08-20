@@ -34,11 +34,15 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
+import android.app.backup.BackupRestoreEventLogger;
 
 /** The data associated with a user profile. */
 class UserData {
 
     private static final String TAG = UserData.class.getSimpleName();
+    private static final String CONVERSATIONS_BACKUP_KEY = "people_conversation_infos";
+    private static final String ERROR_WRITE_EXCEPTION = "write_exception";
+    private static final String ERROR_READ_EXCEPTION = "read_exception";
 
     private static final int CONVERSATIONS_END_TOKEN = -1;
 
@@ -140,7 +144,7 @@ class UserData {
     }
 
     @Nullable
-    byte[] getBackupPayload() {
+    byte[] getBackupPayload(@Nullable BackupRestoreEventLogger logger) {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(baos);
         for (PackageData packageData : mPackageDataMap.values()) {
@@ -150,8 +154,14 @@ class UserData {
                 out.writeInt(conversationsBackupPayload.length);
                 out.write(conversationsBackupPayload);
                 out.writeUTF(packageData.getPackageName());
+                if (logger != null) {
+                    logger.logItemsBackedUp(CONVERSATIONS_BACKUP_KEY, 1);
+                }
             } catch (IOException e) {
                 Slog.e(TAG, "Failed to write conversations to backup payload.", e);
+                if (logger != null) {
+                    logger.logItemsBackupFailed(CONVERSATIONS_BACKUP_KEY, 1, ERROR_WRITE_EXCEPTION);
+                }
                 return null;
             }
         }
@@ -159,12 +169,15 @@ class UserData {
             out.writeInt(CONVERSATIONS_END_TOKEN);
         } catch (IOException e) {
             Slog.e(TAG, "Failed to write conversations end token to backup payload.", e);
+            if (logger != null) {
+                logger.logItemsBackupFailed(CONVERSATIONS_BACKUP_KEY, 1, ERROR_WRITE_EXCEPTION);
+            }
             return null;
         }
         return baos.toByteArray();
     }
 
-    void restore(@NonNull byte[] payload) {
+    void restore(@NonNull byte[] payload, @Nullable BackupRestoreEventLogger logger) {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(payload));
         try {
             for (int conversationsPayloadSize = in.readInt();
@@ -175,9 +188,15 @@ class UserData {
                 String packageName = in.readUTF();
                 getOrCreatePackageData(packageName).getConversationStore().restore(
                         conversationsPayload);
+                if (logger != null) {
+                    logger.logItemsRestored(CONVERSATIONS_BACKUP_KEY, 1);
+                }
             }
         } catch (IOException e) {
             Slog.e(TAG, "Failed to restore conversations from backup payload.", e);
+            if (logger != null) {
+                logger.logItemsRestoreFailed(CONVERSATIONS_BACKUP_KEY, 1, ERROR_READ_EXCEPTION);
+            }
         }
     }
 

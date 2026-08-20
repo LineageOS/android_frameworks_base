@@ -199,11 +199,6 @@
     <item msgid="6419996398343291862">"បិទ"</item>
     <item msgid="5908720590832378783">"បើក"</item>
   </string-array>
-  <string-array name="tile_states_desktopeffects">
-    <item msgid="6253480000354287321">"មិនមានទេ"</item>
-    <item msgid="6641673879029894995">"បិទ"</item>
-    <item msgid="5806682401126108403">"បើក"</item>
-  </string-array>
   <string-array name="tile_states_battery_charging">
     <item msgid="7997022271404074195">"មិនអាចប្រើបាន"</item>
     <item msgid="9200787142547749446">"បិទ"</item>

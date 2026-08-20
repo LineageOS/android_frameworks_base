@@ -33,7 +33,6 @@ import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_
 import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_BUGGY;
 import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_MIN_BUCKET;
 import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_UNDEFINED;
-import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_USER_FLAG_INTERACTION;
 import static android.app.usage.UsageStatsManager.REASON_SUB_USAGE_EXEMPTED_SYNC_SCHEDULED_NON_DOZE;
 import static android.app.usage.UsageStatsManager.REASON_SUB_USAGE_MOVE_TO_FOREGROUND;
 import static android.app.usage.UsageStatsManager.REASON_SUB_USAGE_SYNC_ADAPTER;
@@ -1482,7 +1481,6 @@ public class AppStandbyControllerTests {
     }
 
     @Test
-    @Ignore("b/540413805")
     public void testPredictionRaiseFromRestrictedTimeout_highBucket() throws Exception {
         reportEvent(mController, USER_INTERACTION, mInjector.mElapsedRealtime, PACKAGE_1);
 
@@ -1490,6 +1488,7 @@ public class AppStandbyControllerTests {
         mInjector.mElapsedRealtime += RESTRICTED_THRESHOLD * 4;
         mController.checkIdleStates(USER_ID);
         waitAndAssertBucket(STANDBY_BUCKET_RESTRICTED, PACKAGE_1);
+        assertEquals(REASON_MAIN_TIMEOUT, getStandbyBucketReason(PACKAGE_1));
 
         // Since the app timed out into RESTRICTED, prediction should be able to remove from the
         // bucket.
@@ -1497,6 +1496,7 @@ public class AppStandbyControllerTests {
         mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_ACTIVE,
                 REASON_MAIN_PREDICTED);
         waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
+        assertEquals(REASON_MAIN_PREDICTED, getStandbyBucketReason(PACKAGE_1));
     }
 
     @Test
@@ -1764,7 +1764,6 @@ public class AppStandbyControllerTests {
     }
 
     @Test
-    @Ignore("b/540413805")
     public void testRestrictApp_MainReason() throws Exception {
         mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_ACTIVE,
                 REASON_MAIN_DEFAULT);
@@ -1773,11 +1772,12 @@ public class AppStandbyControllerTests {
         mController.restrictApp(PACKAGE_1, USER_ID, REASON_MAIN_PREDICTED, 0);
         // Call should be ignored.
         waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
+        assertEquals(REASON_MAIN_DEFAULT, getStandbyBucketReason(PACKAGE_1));
 
-        mController.restrictApp(PACKAGE_1, USER_ID, REASON_MAIN_FORCED_BY_USER,
-                REASON_SUB_FORCED_USER_FLAG_INTERACTION);
+        mController.restrictApp(PACKAGE_1, USER_ID, REASON_MAIN_FORCED_BY_USER, 0);
         // Call should go through
         waitAndAssertBucket(STANDBY_BUCKET_RESTRICTED, PACKAGE_1);
+        assertEquals(REASON_MAIN_FORCED_BY_USER, getStandbyBucketReason(PACKAGE_1));
     }
 
     @Test

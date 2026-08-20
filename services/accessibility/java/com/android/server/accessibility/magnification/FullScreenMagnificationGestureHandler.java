@@ -853,6 +853,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
         private static final int MESSAGE_ON_TRIPLE_TAP_AND_HOLD = 1;
         private static final int MESSAGE_TRANSITION_TO_DELEGATING_STATE = 2;
         private static final int MESSAGE_TRANSITION_TO_PANNINGSCALING_STATE = 3;
+        private static final int MESSAGE_ON_TRIPLE_TAP = 4;
 
         final int mLongTapMinDelay;
         final int mSwipeMinDistance;
@@ -864,6 +865,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
         private MotionEvent mPreLastDown;
         private MotionEvent mLastUp;
         private MotionEvent mPreLastUp;
+        private MotionEvent mPendingTripleTapEvent;
 
         private PointF mFirstPointerDownLocation = new PointF(Float.NaN, Float.NaN);
         private PointF mSecondPointerDownLocation = new PointF(Float.NaN, Float.NaN);
@@ -899,6 +901,13 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                     transitToPanningScalingStateAndClear();
                 }
                 break;
+                case MESSAGE_ON_TRIPLE_TAP: {
+                    if (mPendingTripleTapEvent != null) {
+                        onTripleTap(mPendingTripleTapEvent);
+                        clearPendingTripleTapEvent();
+                    }
+                }
+                break;
                 default: {
                     throw new IllegalArgumentException("Unknown message type: " + type);
                 }
@@ -913,6 +922,11 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                 case MotionEvent.ACTION_DOWN: {
                     mLastDetectingDownEventTime = event.getDownTime();
                     mHandler.removeMessages(MESSAGE_TRANSITION_TO_DELEGATING_STATE);
+                    if (mHandler.hasMessages(MESSAGE_ON_TRIPLE_TAP)) {
+                        mHandler.removeMessages(MESSAGE_ON_TRIPLE_TAP);
+                        transitionToDelegatingStateAndClear();
+                        return;
+                    }
 
                     mFirstPointerDownLocation.set(event.getX(), event.getY());
 
@@ -931,7 +945,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                         // Delegate taps performed over the PIN pad to avoid delay and
                         // ignore triple-tap.
                         transitionToDelegatingStateAndClear();
-                    } else if (isMultiTapTriggered(/* taps */ 2)) {
+                    } else if (isMultiTapTriggered(/* numTaps= */ 2)) {
                         // 3tap and hold
                         afterLongTapTimeoutTransitionToDraggingState(event);
                     } else if (isTapOutOfDistanceSlop()) {
@@ -972,7 +986,7 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                         // For convenience, viewport dragging takes precedence
                         // over insta-delegating on 3tap&swipe
                         // (which is a rare combo to be used aside from magnification)
-                        if (isMultiTapTriggered(2 /* taps */) && event.getPointerCount() == 1) {
+                        if (isMultiTapTriggered(/* numTaps= */ 2) && event.getPointerCount() == 1) {
                             transitionToViewportDraggingStateAndClear(event);
                         } else if (isActivated() && event.getPointerCount() == 2) {
                             if (mOverscrollHandler != null
@@ -1028,9 +1042,16 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
                         // Delegate completed taps performed over the PIN pad while magnified to
                         // avoid delay and zoom-out.
                         transitionToDelegatingStateAndClear();
-                    } else if (isMultiTapTriggered(3 /* taps */)) {
-                        onTripleTap(/* up */ event);
-
+                    } else if (isMultiTapTriggered(/* numTaps= */ 3)) {
+                        if (Flags.enableMagnificationSkipTripleTapOnFourthTap()
+                                && !mShortcutTriggered) {
+                            clearPendingTripleTapEvent();
+                            mPendingTripleTapEvent = MotionEvent.obtain(event);
+                            mHandler.sendEmptyMessageDelayed(MESSAGE_ON_TRIPLE_TAP,
+                                    mMultiTapMaxDelay);
+                        } else {
+                            onTripleTap(/* up= */ event);
+                        }
                     } else if (
                             // Possible to be false on: 3tap&drag -> scale -> PTR_UP -> UP
                             isFingerDown()
@@ -1151,6 +1172,15 @@ public class FullScreenMagnificationGestureHandler extends MagnificationGestureH
             mHandler.removeMessages(MESSAGE_ON_TRIPLE_TAP_AND_HOLD);
             mHandler.removeMessages(MESSAGE_TRANSITION_TO_DELEGATING_STATE);
             mHandler.removeMessages(MESSAGE_TRANSITION_TO_PANNINGSCALING_STATE);
+            mHandler.removeMessages(MESSAGE_ON_TRIPLE_TAP);
+            clearPendingTripleTapEvent();
+        }
+
+        private void clearPendingTripleTapEvent() {
+            if (mPendingTripleTapEvent != null) {
+                mPendingTripleTapEvent.recycle();
+                mPendingTripleTapEvent = null;
+            }
         }
 
         protected void cacheDelayedMotionEvent(MotionEvent event, MotionEvent rawEvent,

@@ -126,11 +126,9 @@
             </RelativeLayout>
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical"
+                style="@style/ButtonContainer"
                 android:layout_marginTop="16dp"
+                android:layout_marginBottom="12dp"
                 android:importantForAccessibility="no">
 
                 <!-- Do NOT change the IDs of the buttons: they are referenced in CTS tests. -->
@@ -142,7 +140,6 @@
 
                 <Button
                     android:id="@+id/btn_negative"
-                    android:layout_marginBottom="12dp"
                     style="@style/NegativeButton"
                     android:text="@string/consent_no" />
 

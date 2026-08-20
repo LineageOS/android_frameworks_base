@@ -2969,7 +2969,9 @@ public class VibratorManagerServiceTest {
         vibration.waitForEnd();
         // Unmute is attempted and fails, which ends the ducking session.
         verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
-        assertFalse(service.isVibrating(1));
+        // We need to wait for vibration thread to catch the exception from unmute() and call
+        // setExternalControl(false).
+        assertTrue(waitUntil(s -> !s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
     }
 
     @Test

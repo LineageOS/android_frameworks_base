@@ -57,8 +57,12 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ez dago instalatuta"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Arazoren bat izan da"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Aplikazio-denda instalatu nahi duzu?"</string>
+    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
+    <skip />
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Aplikazio-denda Android-en erregistratuta dago"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Denda instalatzen baduzu, gailuan aplikazioak instalatu eta kudeatu ahal izango ditu"</string>
+    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
+    <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Aplikazioaren berrikuspenak, deskargak eta eguneratzeak garatzaileak (<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>) kudeatzen ditu"</string>
     <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
     <skip />

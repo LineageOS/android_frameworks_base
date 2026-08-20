@@ -15,6 +15,7 @@
  */
 package com.android.systemui.shared.clocks
 
+import android.app.customization.clock.ClockManager
 import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
@@ -42,6 +43,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -53,6 +55,9 @@ import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
@@ -77,6 +82,7 @@ class ClockRegistryTest : SysuiTestCase() {
     @Mock private lateinit var mockThumbnail: Drawable
     @Mock private lateinit var mockContentResolver: ContentResolver
     @Mock private lateinit var mockThreadAssert: ThreadAssert
+    @Mock private lateinit var mockClockManager: ClockManager
     private lateinit var fakeDefaultProvider: FakeClockPlugin
     private lateinit var pluginListener: PluginListener<ClockProviderPlugin>
     private lateinit var registry: ClockRegistry
@@ -193,6 +199,8 @@ class ClockRegistryTest : SysuiTestCase() {
         fakeDefaultProvider =
             FakeClockPlugin().addClock(DEFAULT_CLOCK_ID, { mockDefaultClock }, { pickerConfig })
         whenever(mockContext.contentResolver).thenReturn(mockContentResolver)
+        whenever(mockContext.getSystemService(ClockManager::class.java))
+            .thenReturn(mockClockManager)
         whenever(mockClock.eventListeners).thenReturn(ClockEventListeners())
 
         val captor = argumentCaptor<PluginListener<ClockProviderPlugin>>()
@@ -610,4 +618,77 @@ class ClockRegistryTest : SysuiTestCase() {
         scheduler.runCurrent()
         assertEquals(2, listChangeCallCount)
     }
+
+    @Test
+    fun mutateSetting_changesClockManager() =
+        runTest(scheduler) {
+            val clockId = "DIGITAL_CLOCK_FLEX"
+            val packageName = "com.android.systemui.clocks.flex"
+            val className = "com.android.systemui.clocks.flex.FlexClockProvider"
+            val lifecycle = FakeLifecycle(ComponentName(packageName, className))
+            pluginListener.onPluginAttached(lifecycle)
+
+            registry.mutateSetting { it.copy(clockId = clockId) }
+            scheduler.runCurrent()
+
+            verify(mockClockManager)
+                .setClock(
+                    argThat {
+                        id == clockId && componentName == ComponentName(packageName, className)
+                    },
+                    anyOrNull(),
+                    any(),
+                )
+        }
+
+    @Test
+    fun mutateSetting_unknownClock_changesClockManager() =
+        runTest(scheduler) {
+            registry.mutateSetting { it.copy(clockId = "WEIRD_CLOCK") }
+            scheduler.runCurrent()
+
+            verify(mockClockManager)
+                .setClock(
+                    argThat {
+                        id == "WEIRD_CLOCK" &&
+                            componentName ==
+                                ComponentName(
+                                    "UNKNOWN_CLOCK_PACKAGE_NAME",
+                                    "UNKNOWN_CLOCK_CLASS_NAME",
+                                )
+                    },
+                    anyOrNull(),
+                    any(),
+                )
+        }
+
+    @Test
+    fun mutateSetting_noClockId_changesClockManagerWithDefaultClock() =
+        runTest(scheduler) {
+            registry.mutateSetting { it.copy(clockId = null) }
+            scheduler.runCurrent()
+
+            verify(mockClockManager)
+                .setClock(
+                    argThat {
+                        id == "DEFAULT" &&
+                            componentName ==
+                                ComponentName(
+                                    "UNKNOWN_CLOCK_PACKAGE_NAME",
+                                    "UNKNOWN_CLOCK_CLASS_NAME",
+                                )
+                    },
+                    anyOrNull(),
+                    any(),
+                )
+        }
+
+    @Test
+    fun mutateSetting_doesNotChangeClockManagerForAtlas() =
+        runTest(scheduler) {
+            registry.mutateSetting { it.copy(clockId = "DIGITAL_CLOCK_ATLAS") }
+            scheduler.runCurrent()
+
+            verify(mockClockManager, never()).setClock(any(), anyOrNull(), any())
+        }
 }

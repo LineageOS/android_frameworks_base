@@ -1781,7 +1781,7 @@ public class WindowManagerService extends IWindowManager.Stub
 
             if (type == TYPE_PRIVATE_PRESENTATION
                     && !mPresentationController.canPresent(null /*win*/, displayContent, type,
-                    callingUid)) {
+                    callingPid, callingUid)) {
                 ProtoLog.w(WM_ERROR,
                         "Attempted to add private presentation window to a non-private display.  "
                                 + "Aborting.");
@@ -1790,7 +1790,7 @@ public class WindowManagerService extends IWindowManager.Stub
 
             if (type == TYPE_PRESENTATION
                     && !mPresentationController.canPresent(null /*win*/, displayContent, type,
-                    callingUid)) {
+                    callingPid, callingUid)) {
                 ProtoLog.w(WM_ERROR,
                         "Attempted to add presentation window to a non-suitable display.  "
                                 + "Aborting.");
@@ -8508,6 +8508,13 @@ public class WindowManagerService extends IWindowManager.Stub
             }
         }
 
+        @Override
+        public IBinder getFocusedWindowToken(int displayId) {
+            synchronized (mGlobalLock) {
+                return mAccessibilityController.getFocusedWindowToken(displayId);
+            }
+        }
+
         // TODO (b/229837707): Delete this method after changing the solution.
         @Override
         public IBinder getFocusedWindowTokenFromWindowStates() {
@@ -8515,6 +8522,20 @@ public class WindowManagerService extends IWindowManager.Stub
                 final WindowState windowState = getFocusedWindowLocked();
                 if (windowState != null) {
                     return windowState.mClient.asBinder();
+                }
+                return null;
+            }
+        }
+
+        @Override
+        public IBinder getFocusedWindowTokenFromWindowStates(int displayId) {
+            synchronized (mGlobalLock) {
+                final DisplayContent dc = mRoot.getDisplayContent(displayId);
+                if (dc != null) {
+                    final WindowState windowState = dc.mCurrentFocus;
+                    if (windowState != null) {
+                        return windowState.mClient.asBinder();
+                    }
                 }
                 return null;
             }

@@ -330,4 +330,27 @@
    <string name="keyguard_face_successful_unlock" product="default">Unlocked by face</string>
    <!-- Message shown when non-bypass face authentication succeeds. [CHAR LIMIT=60] -->
    <string name="keyguard_face_successful_unlock" product="desktop">Unlocked with face</string>
+
+    <!-- Content for a dialog shown when the system requires the user to re-enroll their fingerprint. [CHAR LIMIT=NONE] -->
+    <string name="fingerprint_re_enroll_dialog_content" product="default">To set up Fingerprint Unlock again, your current fingerprint images and models will be deleted.\n\nAfter they\’re deleted, you\’ll need to set up Fingerprint Unlock again to use your fingerprint to unlock your phone or verify it\’s you.</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop">To set up Fingerprint Unlock again, your current fingerprint images and models will be deleted.\n\nAfter they\’re deleted, you\’ll need to set up Fingerprint Unlock again to use your fingerprint to unlock your device or verify it\’s you.</string>
+    <!-- Content for a dialog shown when the system requires the user to re-enroll their fingerprint (singular). [CHAR LIMIT=NONE] -->
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default">To set up Fingerprint Unlock again, your current fingerprint images and model will be deleted.\n\nAfter they\’re deleted, you\’ll need to set up Fingerprint Unlock again to use your fingerprint to unlock your phone or verify it\’s you.</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop">To set up Fingerprint Unlock again, your current fingerprint images and model will be deleted.\n\nAfter they\’re deleted, you\’ll need to set up Fingerprint Unlock again to use your fingerprint to unlock your device or verify it\’s you.</string>
+
+    <!-- Wallet empty state label. [CHAR LIMIT=NONE] -->
+    <string name="wallet_empty_state_label" product="default">Get set up to make faster, more secure purchases with your phone</string>
+    <string name="wallet_empty_state_label" product="desktop">Get set up to make faster, more secure purchases with your device</string>
+
+    <!-- Message of the dialog to show and control devices from lock screen [CHAR LIMIT=NONE] -->
+    <string name="controls_settings_show_controls_dialog_message" product="default">You can add controls for your external devices to the lock screen.\n\nYour device app may allow you to control some devices without unlocking your phone or tablet.\n\nYou can make changes any time in Settings.</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop">You can add controls for your external devices to the lock screen.\n\nYour device app may allow you to control some devices without unlocking your device.\n\nYou can make changes any time in Settings.</string>
+
+    <!-- Message of the dialog to control certain devices from lock screen without auth [CHAR LIMIT=NONE] -->
+    <string name="controls_settings_trivial_controls_dialog_message" product="default">You can control some devices without unlocking your phone or tablet. Your device app determines which devices can be controlled in this way.</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop">You can control some devices without unlocking your device. Your device app determines which devices can be controlled in this way.</string>
+
+    <!-- Accessibility label for side fingerprint sensor indicator [CHAR LIMIT=NONE] -->
+    <string name="accessibility_side_fingerprint_indicator_label" product="default">Touch the fingerprint sensor. It\u2019s the shorter button on the side of the phone</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop">Touch the fingerprint sensor. It\u2019s a button on the side of the device</string>
 </resources>

@@ -37,6 +37,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.platform.test.annotations.Presubmit;
 import android.util.proto.ProtoOutputStream;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -53,11 +54,12 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.UUID;
 
+@Presubmit
 @RunWith(AndroidJUnit4.class)
 public class ComputerControlPeripheralNotificationControllerTest {
 
     private static final int ASSOCIATION_ID = 1;
-    private static final int USER_ID = UserHandle.myUserId();
+    private static final int USER_ID = 123;
     private static final String PACKAGE_NAME = "com.test.pkg";
     private static final int NOTIFICATION_ID = 123;
     private static final String NOTIFICATION_TAG = "test_tag";
@@ -102,7 +104,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
 
         mCurrentTimeMillis = SystemClock.uptimeMillis();
         mController = new ComputerControlPeripheralNotificationController(
-                mContext, mCompanionDeviceManager, mMockHandler, () -> mCurrentTimeMillis);
+                mContext, mCompanionDeviceManager, mMockHandler,
+                () -> mCurrentTimeMillis, () -> USER_ID);
 
         when(mAttributionSource.getPackageName()).thenReturn(PACKAGE_NAME);
 
@@ -167,6 +170,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
                         .getBytes());
 
+        verify(mContext).createContextAsUser(eq(UserHandle.of(USER_ID)), eq(0));
         verify(mNotificationManager).notifyAsPackage(eq(PACKAGE_NAME), eq(NOTIFICATION_TAG),
                 eq(NOTIFICATION_ID), eq(mNotification));
         assertThat(mController.hasComputerControlPeripheralNotification(
@@ -197,6 +201,27 @@ public class ComputerControlPeripheralNotificationControllerTest {
     }
 
     @Test
+    public void onMessageReceived_createContextThrowsException_doesNothing() {
+        UUID token = UUID.randomUUID();
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
+                .thenReturn(createAssociation());
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+
+        when(mContext.createContextAsUser(any(UserHandle.class), anyInt()))
+                .thenThrow(new RuntimeException("test exception"));
+
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
+                        .getBytes());
+
+        verify(mNotificationManager, never())
+                .notifyAsPackage(anyString(), anyString(), anyInt(), any());
+        // Ensure that the key remains untouched.
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+    }
+
+    @Test
     public void onMessageReceived_nullPackageName_doesNothing() {
         UUID token = UUID.randomUUID();
         when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
@@ -206,12 +231,44 @@ public class ComputerControlPeripheralNotificationControllerTest {
         final ProtoOutputStream proto = new ProtoOutputStream();
         proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE,
                 ComputerControlCrossDevicePayloadProto.ACTIVE);
+        proto.write(ComputerControlCrossDevicePayloadProto.USER_ID, USER_ID);
         mController.onMessageReceived(ASSOCIATION_ID, proto.getBytes());
 
         verify(mNotificationManager, never())
                 .notifyAsPackage(anyString(), anyString(), anyInt(), any());
+        // Ensure that the key remains untouched.
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+    }
+
+    @Test
+    public void onMessageReceived_missingUserId_defaultsToSystemUser() {
+        // Re-initialize controller for this test to pretend the calling user was USER_SYSTEM (0)
+        // so that the pending notification is inserted with userId = 0.
+        mController = new ComputerControlPeripheralNotificationController(
+                mContext, mCompanionDeviceManager, mMockHandler, () -> mCurrentTimeMillis,
+                () -> UserHandle.USER_SYSTEM);
+
+        UUID token = UUID.randomUUID();
+        when(mCompanionDeviceManager.getAssociationByAssociationToken(token))
+                .thenReturn(createAssociation());
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource);
+
+        final ProtoOutputStream proto = new ProtoOutputStream();
+        proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE,
+                ComputerControlCrossDevicePayloadProto.ACTIVE);
+        proto.write(ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME,
+                PACKAGE_NAME);
+        // Omitted USER_ID intentionally, should default to USER_SYSTEM (0)
+        mController.onMessageReceived(ASSOCIATION_ID, proto.getBytes());
+
+        verify(mContext).createContextAsUser(eq(UserHandle.of(UserHandle.USER_SYSTEM)), eq(0));
+        verify(mNotificationManager).notifyAsPackage(eq(PACKAGE_NAME), eq(NOTIFICATION_TAG),
+                eq(NOTIFICATION_ID), eq(mNotification));
+
+        // Assert we check against USER_SYSTEM.
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, UserHandle.USER_SYSTEM, ASSOCIATION_ID)).isTrue();
     }
 
     @Test
@@ -229,6 +286,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 .notifyAsPackage(anyString(), anyString(), anyInt(), any());
         verify(mNotificationManagerInternal, never())
                 .removeComputerControlFlagFromNotification(anyString(), anyInt(), anyInt());
+        // Ensure that the key remains untouched.
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
     }
@@ -318,6 +376,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 PACKAGE_NAME);
         activeProto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE,
                 ComputerControlCrossDevicePayloadProto.ACTIVE);
+        activeProto.write(ComputerControlCrossDevicePayloadProto.USER_ID, USER_ID);
         mController.onMessageReceived(ASSOCIATION_ID, activeProto.getBytes());
 
         mController.onAgentConnectionStopped(ASSOCIATION_ID);
@@ -354,6 +413,7 @@ public class ComputerControlPeripheralNotificationControllerTest {
         proto.write(ComputerControlCrossDevicePayloadProto.PERIPHERAL_AGENT_PACKAGE_NAME,
                 PACKAGE_NAME);
         proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE, state);
+        proto.write(ComputerControlCrossDevicePayloadProto.USER_ID, USER_ID);
         return proto;
     }
 }

@@ -127,6 +127,48 @@ class NightDisplayTileTest : SysuiTestCase() {
         Truth.assertThat(state.icon).isEqualTo(createExpectedIcon(R.drawable.qs_nightlight_icon_on))
     }
 
+    @Test
+    fun testIsAvailable_whenNightLightButtonNotNextToSlider_returnsTrue() {
+        mContext.orCreateTestableResources.addOverride(
+            com.android.internal.R.bool.config_nightDisplayAvailable,
+            true,
+        )
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_qsShowNightLightButtonNextToBrightnessSlider,
+            false,
+        )
+
+        Truth.assertThat(mTile.isAvailable).isTrue()
+    }
+
+    @Test
+    fun testIsAvailable_whenNightLightButtonNextToSlider_returnsFalse() {
+        mContext.orCreateTestableResources.addOverride(
+            com.android.internal.R.bool.config_nightDisplayAvailable,
+            true,
+        )
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_qsShowNightLightButtonNextToBrightnessSlider,
+            true,
+        )
+
+        Truth.assertThat(mTile.isAvailable).isFalse()
+    }
+
+    @Test
+    fun testIsAvailable_whenNightDisplayNotAvailable_returnsFalse() {
+        mContext.orCreateTestableResources.addOverride(
+            com.android.internal.R.bool.config_nightDisplayAvailable,
+            false,
+        )
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_qsShowNightLightButtonNextToBrightnessSlider,
+            false,
+        )
+
+        Truth.assertThat(mTile.isAvailable).isFalse()
+    }
+
     private fun createExpectedIcon(resId: Int): QSTile.Icon {
         return DrawableIconWithRes(mContext.getDrawable(resId), resId)
     }

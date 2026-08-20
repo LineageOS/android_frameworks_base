@@ -25,6 +25,14 @@
         },
         {
             "name": "CtsPackageManagerHostTestCases_cts_readablesettingsfieldstest"
+        },
+        {
+            "name": "FrameworksCoreTests",
+            "options": [
+                {
+                    "include-filter": "android.provider.PeopleContractInternalTest"
+                }
+            ]
         }
     ],
     "postsubmit": [

@@ -207,7 +207,7 @@ public class ClipDescription implements Parcelable {
     private boolean mIsStyledText;
     private final ArrayMap<String, Float> mEntityConfidence = new ArrayMap<>();
     private int mClassificationStatus = CLASSIFICATION_NOT_COMPLETE;
-    private boolean mContainsContentUri;
+    private boolean mHasContentUri;
     private boolean mIsRemoteClipboard;
     private boolean mExcludedFromRemoteClipboard;
     private String mSourceDeviceName;
@@ -233,6 +233,7 @@ public class ClipDescription implements Parcelable {
         mLabel = o.mLabel;
         mMimeTypes = new ArrayList<String>(o.mMimeTypes);
         mTimeStamp = o.mTimeStamp;
+        mHasContentUri = o.mHasContentUri;
         mIsRemoteClipboard = o.mIsRemoteClipboard;
         mExcludedFromRemoteClipboard = o.mExcludedFromRemoteClipboard;
         mSourceDeviceName = o.mSourceDeviceName;
@@ -495,9 +496,9 @@ public class ClipDescription implements Parcelable {
      * {@link android.content.ContentResolver#SCHEME_CONTENT} scheme. Returns false if it does not,
      * or if there is no associated clip data.
      */
-    @Hide
-    public boolean containsContentUri() {
-        return mContainsContentUri;
+    @FlaggedApi(android.content.flags.Flags.FLAG_CLIP_DESCRIPTION_HAS_CONTENT_URI)
+    public boolean hasContentUri() {
+        return mHasContentUri;
     }
 
     /**
@@ -506,8 +507,8 @@ public class ClipDescription implements Parcelable {
      * this description is associated with clip data or when an item is added to the associated clip
      * data.
      */
-    void setContainsContentUri(boolean containsContentUri) {
-        mContainsContentUri = containsContentUri;
+    void setHasContentUri(boolean hasContentUri) {
+        mHasContentUri = hasContentUri;
     }
 
     /**
@@ -666,7 +667,7 @@ public class ClipDescription implements Parcelable {
         dest.writeBoolean(mIsStyledText);
         dest.writeInt(mClassificationStatus);
         dest.writeBundle(confidencesToBundle());
-        dest.writeBoolean(mContainsContentUri);
+        dest.writeBoolean(mHasContentUri);
         dest.writeBoolean(mIsRemoteClipboard);
         dest.writeBoolean(mExcludedFromRemoteClipboard);
         dest.writeString(mSourceDeviceName);
@@ -695,7 +696,7 @@ public class ClipDescription implements Parcelable {
         mIsStyledText = in.readBoolean();
         mClassificationStatus = in.readInt();
         readBundleToConfidences(in.readBundle());
-        mContainsContentUri = in.readBoolean();
+        mHasContentUri = in.readBoolean();
         mIsRemoteClipboard = in.readBoolean();
         mExcludedFromRemoteClipboard = in.readBoolean();
         mSourceDeviceName = in.readString();

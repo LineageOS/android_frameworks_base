@@ -262,8 +262,11 @@ constructor(
     }
 
     /** Notifies that the lockscreen has been double tapped. */
-    fun onDoubleTap() {
+    fun onDoubleTap(x: Float? = null, y: Float? = null) {
         if (isDoubleTapHandlingEnabled.value) {
+            if (x != null && y != null) {
+                repository.setLastDoubleTapToSleepPosition(Point(x.roundToInt(), y.roundToInt()))
+            }
             Log.d(TAG, "going to sleep due to double tap")
             powerManager.goToSleep(
                 systemClock.uptimeMillis(),
@@ -301,11 +304,10 @@ constructor(
 
     private fun scheduleAutomaticMenuHiding() {
         cancelAutomaticMenuHiding()
-        delayedHideMenuJob =
-            scope.launch {
-                delay(timeOutMs())
-                hideMenu()
-            }
+        delayedHideMenuJob = scope.launch {
+            delay(timeOutMs())
+            hideMenu()
+        }
     }
 
     /** Updates application state to ask to hide the menu. */

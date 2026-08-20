@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"به برنامه اجازه می‌دهد صفحه‌نمایش را روشن کند."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"استفاده از سخت‌افزار بیومتریک"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"به برنامه امکان می‌دهد از سخت‌افزار بیومتریک برای اصالت‌سنجی استفاده کند"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"مدیریت سخت‌افزار اثر انگشت"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"به برنامه امکان می‌دهد روش‌هایی را برای افزودن و حذف الگوهای اثر انگشت جهت استفاده، فعال کند."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"استفاده از سخت‌افزار اثر انگشت"</string>
@@ -2167,7 +2171,7 @@
     <string name="promotional_notification_channel_label" msgid="7414844730492860233">"عرضه‌های ترویجی"</string>
     <string name="social_notification_channel_label" msgid="106520267132019945">"اجتماعی"</string>
     <string name="news_notification_channel_label" msgid="4299937455247883311">"اخبار"</string>
-    <string name="recs_notification_channel_label" msgid="4731685669194175453">"پیشنهادی"</string>
+    <string name="recs_notification_channel_label" msgid="4731685669194175453">"پیشنهادشده"</string>
     <string name="importance_from_user" msgid="2782756722448800447">"شما اهمیت این اعلان‌ها را تنظیم می‌کنید."</string>
     <string name="importance_from_person" msgid="4235804979664465383">"به دلیل افراد درگیر مهم است."</string>
     <string name="notification_history_title_placeholder" msgid="7748630986182249599">"اعلان برنامه سفارشی"</string>
@@ -2177,8 +2181,8 @@
     <string name="language_selection_title" msgid="52674936078683285">"افزودن زبان"</string>
     <string name="country_selection_title" msgid="5221495687299014379">"اولویت‌های منطقه"</string>
     <string name="search_language_hint" msgid="7004225294308793583">"نام زبان را تایپ کنید"</string>
-    <string name="language_picker_section_suggested" msgid="6556199184638990447">"پیشنهادی"</string>
-    <string name="language_picker_regions_section_suggested" msgid="6080131515268225316">"پیشنهادی"</string>
+    <string name="language_picker_section_suggested" msgid="6556199184638990447">"پیشنهادشده"</string>
+    <string name="language_picker_regions_section_suggested" msgid="6080131515268225316">"پیشنهادشده"</string>
     <string name="language_picker_section_suggested_bilingual" msgid="5932198319583556613">"زبان‌های پیشنهادشده"</string>
     <string name="region_picker_section_suggested_bilingual" msgid="704607569328224133">"مناطق پیشنهادی"</string>
     <string name="language_picker_section_all" msgid="1985809075777564284">"همه زبان‌ها"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"از <xliff:g id="DEVICE_NAME">%1$s</xliff:g> جای‌گذاری شد"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> از <xliff:g id="DEVICE_NAME">%2$s</xliff:g> جای‌گذاری کرد"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"وضعیت فروشگاه تغییر کرده است"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"‏این فروشگاه برنامه‌ها ثبت با Android را ازدست داده است. &lt;a href=%1$s&gt;بیشتر بدانید&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"به‌خاطر داشته باشید"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"این برنامه اجازه دارد برنامه‌ها را در دستگاهتان نصب و مدیریت کند. می‌توانید اولویتتان را در "<annotation id="settings_link">"تنظیمات"</annotation>" به‌روز کنید"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"بستن"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"این برنامه اکنون یک فروشگاه برنامه‌های ثبت‌شده است"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"‏این فروشگاه برنامه‌ها با Android ثبت شده است و می‌تواند برنامه‌ها را در دستگاهتان نصب و مدیریت کند"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"‏هرگونه بازبینی، بارگیری، و به‌روزرسانی برنامه توسط توسعه‌دهنده (%1$s) مدیریت می‌شود."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"هرگونه بازبینی، بارگیری، و به‌روزرسانی برنامه توسط توسعه‌دهنده مدیریت می‌شود."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"‏درباره فروشگاه‌های برنامه‌های ثبت‌شده &lt;a href=%1$s&gt;بیشتر بدانید&lt;/a&gt;"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"دیدن شرایط، خط‌مشی‌ها، و پشتیبانی فروشگاه"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"متوجهم"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"امنیت و حریم خصوصی"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"داده‌های «دستیاری پیش‌کنشی»"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"«دستیاری پیش‌کنشی» روشن است، داده‌های برنامه‌هایتان برای ارائه پیشنهاد با <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> هم‌رسانی می‌شوند"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"دیگر نشان داده نشود"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"معتبر بین‌دستگاهی"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"عامل معتبر بین‌دستگاهی"</string>
 </resources>

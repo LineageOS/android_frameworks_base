@@ -17,7 +17,7 @@
 package com.android.systemui.screenshot
 
 import android.app.assist.AssistContent
-import com.android.systemui.screenshot.ui.viewmodel.ActionButtonAppearance
+import com.android.systemui.screenshot.ui.viewmodel.ActionButton
 import com.android.systemui.screenshot.ui.viewmodel.PreviewAction
 import com.android.systemui.screenshot.ui.viewmodel.ScreenshotViewModel
 import dagger.assisted.Assisted
@@ -91,9 +91,9 @@ constructor(
             }
         }
 
-        fun provideActionButton(appearance: ActionButtonAppearance, onClick: () -> Unit): Int {
+        fun provideActionButton(action: ActionButton): Int {
             if (screenshotId == currentScreenshotId) {
-                return viewModel.addAction(appearance, onClick)
+                return viewModel.addAction(action)
             }
             return BUTTON_UNINITIALIZED
         }

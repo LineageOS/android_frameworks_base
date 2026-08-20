@@ -16,9 +16,13 @@
 
 package com.android.wm.shell.compatui.letterbox.lifecycle
 
+import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
+import android.view.SurfaceControl
 import android.window.TransitionInfo.Change
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.compatui.letterbox.config.LetterboxDependenciesHelper
 import com.android.wm.shell.compatui.letterbox.state.LetterboxTaskInfoRepository
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_APP_COMPAT
@@ -57,6 +61,13 @@ class ActivityLetterboxLifecycleEventFactory(
                     Rect(absBounds).apply { offset(-taskBoundsAbs.left, -taskBoundsAbs.top) }
                 }
 
+            var activityLeash: SurfaceControl? = null
+            var activityToken: IBinder? = null
+            if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+                activityLeash = change.leash
+                activityToken = change.container?.asBinder()
+            }
+
             return LetterboxLifecycleEvent(
                 type = change.asLetterboxLifecycleEventType(),
                 taskId = taskId,
@@ -64,6 +75,9 @@ class ActivityLetterboxLifecycleEventFactory(
                 letterboxBounds = letterboxBounds,
                 taskLeash = taskItem.containerLeash,
                 containerToken = taskItem.containerToken,
+                activityToken = activityToken,
+                activityOffset = Point(change.endRelOffset),
+                activityLeash = activityLeash,
                 isTranslucent = change.isTranslucent(),
                 supportsInput = letterboxDependenciesHelper.shouldSupportInputSurface(change),
                 mainWindowHasRoundedCorners = change.mainWindowHasRoundedCorners(),

@@ -19,9 +19,12 @@ package android.app.personalcontext.destination;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.personalcontext.insight.ContextInsight;
+import android.app.personalcontext.insight.ScreenWhisperInsight;
 
 /**
  * Destination spec for insights that will be rendered in the whisper.
+ *
+ * <p>This destination expects a single {@link ScreenWhisperInsight}.
  */
 @Hide
 public final class ScreenWhisperDestinationSpec extends DestinationSpec {
@@ -32,13 +35,12 @@ public final class ScreenWhisperDestinationSpec extends DestinationSpec {
     }
 
     /**
-     * Validates a {@link ContextInsight}.
-     * @return {@code true} if the insight is valid for this kind of destination.
+     * Validates that the given insight is a {@link ScreenWhisperInsight}.
+     *
+     * @return {@code true} if the insight complies with the screen whisper specification
      */
     @Override
     public boolean validate(@NonNull ContextInsight insight) {
-        // TODO(b/510874345): Implement validation for Screen Whisper insights.
-        // For now, accept any insight.
-        return true;
+        return insight instanceof ScreenWhisperInsight;
     }
 }

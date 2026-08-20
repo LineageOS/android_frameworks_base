@@ -358,6 +358,7 @@ public class PipBoundsState implements PipDisplayLayoutState.DisplayIdListener {
         clearReentryState();
         setHasUserResizedPip(false);
         setHasUserMovedPip(false);
+        setStashed(STASH_TYPE_NONE);
         final ComponentName oldComponentName = mLastPipComponentName;
         mLastPipComponentName = lastPipComponentName;
         for (OnPipComponentChangedListener listener : mOnPipComponentChangedListeners) {

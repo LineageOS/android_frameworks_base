@@ -193,14 +193,27 @@ public class HubEndpoint {
             MessageQueue queue, DataFlowJniCallback callback, long hubId, long endpointId);
 
     /**
+     * Calculates the size of the data flow region in bytes.
+     *
+     * @param elementSize The size of each data element in bytes.
+     * @param alignment The alignment of each data element in bytes.
+     * @param minElementCount The minimum number of elements in the data flow.
+     * @param maxElementCount The maximum number of elements in the data flow.
+     * @return The size of the data flow region in bytes.
+     */
+    private static native int[] native_calculateDataFlowConfig(
+            int elementSize, int alignment, int minElementCount, int maxElementCount);
+
+    /**
      * @param nativeHandle The native handle created in native_init.
      * @param regionId The ID of the shared data region.
      * @param regionSize The size of the shared data region in bytes.
      * @param regionFd The file descriptor of the shared data region.
      * @param elementSize The size of each data element in bytes.
      * @param alignment The alignment of each data element in bytes.
-     * @param minElementCount The minimum number of elements in the data flow.
-     * @param maxElementCount The maximum number of elements in the data flow.
+     * @param blockCapacity The capacity of each data block.
+     * @param minBlockCount The minimum number of blocks.
+     * @param maxBlockCount The maximum number of blocks.
      * @return An int array comprised of [metadataOffset, wakingFds, nonWakingFds, halAckFds] of the
      *     new data flow.
      */
@@ -211,8 +224,9 @@ public class HubEndpoint {
             int regionFd,
             int elementSize,
             int alignment,
-            int minElementCount,
-            int maxElementCount);
+            int blockCapacity,
+            int minBlockCount,
+            int maxBlockCount);
 
     private static final int NATIVE_CREATE_DATA_FLOW_INFO_ARRAY_SIZE = 4;
 
@@ -1077,20 +1091,29 @@ public class HubEndpoint {
         DataFlowSource ret = null;
         DataFlowInfo info = new DataFlowInfo();
         try (CloseableDataFlowInfo closeableInfo = new CloseableDataFlowInfo(info)) {
+            int minElementCount = isFixedSize ? minCapacity / elementSize : minCapacity;
+            int maxElementCount = isFixedSize ? maxCapacity / elementSize : maxCapacity;
+
+            int[] configValues =
+                    native_calculateDataFlowConfig(
+                            elementSize, elementAlignment, minElementCount, maxElementCount);
+            if (configValues == null || configValues.length < 4) {
+                throw new IllegalArgumentException("Failed to calculate data flow config.");
+            }
+            int minRequiredBytes = configValues[0];
+            int blockCapacity = configValues[1];
+            int minBlockCount = configValues[2];
+            int maxBlockCount = configValues[3];
+
             // TODO(b/460528144): Support re-using of existing shared data regions
             SharedDataRegionRequirements req = new SharedDataRegionRequirements();
-            req.sizeBytes = maxCapacity;
+            req.sizeBytes = Math.max(maxCapacity, minRequiredBytes);
             req.targetHubIds = targetHubIds.stream().mapToLong(Long::longValue).toArray();
             req.permissions = new String[0];
 
             region = mServiceToken.allocateSharedDataRegion(req);
             info.region = region;
             info.debugName = mPendingHubEndpointInfo.getName();
-            int minElementCount = isFixedSize ? minCapacity / elementSize : minCapacity;
-            int maxElementCount = isFixedSize ? maxCapacity / elementSize : maxCapacity;
-            if (!isFixedSize) {
-                elementSize = -1;
-            }
 
             int[] dataFlowValues;
             synchronized (mNativeLock) {
@@ -1105,8 +1128,9 @@ public class HubEndpoint {
                                 region.sharedMemory.detachFd(),
                                 elementSize,
                                 elementAlignment,
-                                minElementCount,
-                                maxElementCount);
+                                blockCapacity,
+                                minBlockCount,
+                                maxBlockCount);
                 // The region fd should be cleared before sending the data flow registration
                 // request.
                 info.region.sharedMemory = null;

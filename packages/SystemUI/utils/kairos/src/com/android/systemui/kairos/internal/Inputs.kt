@@ -41,6 +41,9 @@ internal class InputNode<A>(
     override val depthTracker: DepthTracker
         get() = InputTracker
 
+    override val isMarkedForEvaluation: Boolean
+        get() = false
+
     override fun hasCurrentValue(logIndent: Int, evalScope: EvalScope): Boolean =
         epoch == evalScope.epoch
 
@@ -105,13 +108,21 @@ internal fun <A> InputNode<A>.activated(): EventsImpl<A> {
         addDownstreamAndActivateIfNeeded(downstream, evalScope = this)
         ActivationResult(
             connection = connection,
-            needsEval = input.hasCurrentValue(0, evalScope = this),
+            evalStatus =
+                if (input.hasCurrentValue(0, evalScope = this)) {
+                    EvalStatus.HasResult
+                } else {
+                    EvalStatus.None
+                },
             followUpWork = null,
         )
     }
 }
 
 internal data object AlwaysNode : PushNode<Unit> {
+
+    override val isMarkedForEvaluation: Boolean
+        get() = false
 
     override val depthTracker
         get() = InputTracker

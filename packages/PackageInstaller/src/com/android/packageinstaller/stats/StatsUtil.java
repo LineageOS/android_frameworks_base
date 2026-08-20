@@ -50,4 +50,21 @@ public class StatsUtil {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PiaInstallStage {}
 
+    public static final int ACTION_UNSPECIFIED = 0;
+    public static final int ACTION_NEGATIVE = 1;
+    public static final int ACTION_NEUTRAL = 2;
+    public static final int ACTION_POSITIVE = 3;
+    public static final int ACTION_DISMISSED = 4;
+
+    @IntDef(
+            value = {
+                    ACTION_UNSPECIFIED,
+                    ACTION_NEGATIVE,
+                    ACTION_NEUTRAL,
+                    ACTION_POSITIVE,
+                    ACTION_DISMISSED
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface PiaDialogAction {}
+
 }

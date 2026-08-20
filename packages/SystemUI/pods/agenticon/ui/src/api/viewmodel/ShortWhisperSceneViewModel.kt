@@ -61,4 +61,7 @@ interface ShortWhisperSceneViewModel {
         icon: UntrustedIconModel,
         dimensions: ImageLoaderDimensions,
     ): Drawable?
+
+    /** Dismisses any current whisper. */
+    fun dismiss()
 }

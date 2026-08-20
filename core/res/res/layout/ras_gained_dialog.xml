@@ -18,105 +18,126 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:orientation="vertical">
 
-    <!-- Top Icon (Info Outline) -->
-    <ImageView
-        android:id="@+id/ras_dialog_icon"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="16dp"
-        android:src="@android:drawable/ic_info_outline"
-        android:tint="?android:attr/colorAccent" />
-
-    <!-- Title -->
-    <TextView
-        android:id="@+id/ras_dialog_title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="24dp"
-        android:text="@string/ras_gained_dialog_title"
-        android:textSize="24sp"
-        android:lineHeight="32sp"
-        android:textColor="?android:attr/textColorPrimary"
-        android:fontFamily="sans-serif"
-        android:gravity="center" />
-
-    <!-- Item 1: Storefront icon + Registered Status Text -->
-    <LinearLayout
+    <!-- Scrollable Content Area -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="24dp"
-        android:gravity="center_vertical">
+        android:layout_weight="1"
+        android:scrollbars="vertical"
+        android:requiresFadingEdge="vertical"
+        android:fadingEdgeLength="24dp"
+        android:clipToPadding="false">
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="16dp"
-            android:src="@drawable/ic_storefront"
-            android:tint="?android:attr/textColorSecondary" />
-
-        <TextView
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/ras_gained_detail_registered"
-            android:textSize="14sp"
-            android:lineHeight="20sp"
-            android:textColor="?android:attr/textColorSecondary" />
-    </LinearLayout>
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="8dp">
 
-    <!-- Item 2: Info icon + Developer Managed Text -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginBottom="24dp"
-        android:gravity="center_vertical">
+            <!-- Top Icon (Info Outline) -->
+            <ImageView
+                android:id="@+id/ras_dialog_icon"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="16dp"
+                android:src="@android:drawable/ic_info_outline"
+                android:tint="?android:attr/colorAccent" />
 
-        <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="16dp"
-            android:src="@android:drawable/ic_info_outline"
-            android:tint="?android:attr/textColorSecondary" />
+            <!-- Title -->
+            <TextView
+                android:id="@+id/ras_dialog_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="24dp"
+                android:text="@string/ras_gained_dialog_title"
+                android:textSize="24sp"
+                android:lineHeight="32sp"
+                android:textColor="?android:attr/textColorPrimary"
+                android:fontFamily="sans-serif"
+                android:gravity="center" />
 
-        <TextView
-            android:id="@+id/ras_dialog_developer_message"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/ras_gained_detail_developer"
-            android:textSize="14sp"
-            android:lineHeight="20sp"
-            android:textColor="?android:attr/textColorSecondary" />
-    </LinearLayout>
+            <!-- Item 1: Storefront icon + Registered Status Text -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="24dp"
+                android:gravity="center_vertical">
 
-    <!-- Item 3: Learn more about registered app stores link -->
-    <TextView
-        android:id="@+id/ras_dialog_learn_more_message"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="20dp"
-        android:text="@string/ras_gained_detail_learn_more"
-        android:textSize="14sp"
-        android:lineHeight="20sp"
-        android:textColor="?android:attr/textColorSecondary" />
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="16dp"
+                    android:src="@drawable/ic_storefront"
+                    android:tint="?android:attr/textColorSecondary" />
 
-    <!-- Item 4: See store terms, policies & support link -->
-    <TextView
-        android:id="@+id/ras_dialog_terms_message"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp"
-        android:text="@string/ras_gained_detail_terms"
-        android:textSize="14sp"
-        android:lineHeight="20sp"
-        android:textColor="?android:attr/textColorSecondary" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/ras_gained_detail_registered"
+                    android:textSize="14sp"
+                    android:lineHeight="20sp"
+                    android:textColor="?android:attr/textColorSecondary" />
+            </LinearLayout>
+
+            <!-- Item 2: Info icon + Developer Managed Text -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="24dp"
+                android:gravity="center_vertical">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="16dp"
+                    android:src="@android:drawable/ic_info_outline"
+                    android:tint="?android:attr/textColorSecondary" />
+
+                <TextView
+                    android:id="@+id/ras_dialog_developer_message"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/ras_gained_detail_developer"
+                    android:textSize="14sp"
+                    android:lineHeight="20sp"
+                    android:textColor="?android:attr/textColorSecondary" />
+            </LinearLayout>
+
+            <!-- Item 3: Learn more about registered app stores link -->
+            <TextView
+                android:id="@+id/ras_dialog_learn_more_message"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                android:text="@string/ras_gained_detail_learn_more"
+                android:textSize="14sp"
+                android:lineHeight="20sp"
+                android:textColor="?android:attr/textColorSecondary" />
+
+            <!-- Item 4: See store terms, policies & support link -->
+            <TextView
+                android:id="@+id/ras_dialog_terms_message"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/ras_gained_detail_terms"
+                android:textSize="14sp"
+                android:lineHeight="20sp"
+                android:textColor="?android:attr/textColorSecondary" />
+
+        </LinearLayout>
+    </ScrollView>
 
     <!-- Bottom Action Button (Right-aligned) -->
     <Button
@@ -124,6 +145,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="24dp"
         android:text="@string/ras_dialog_button_got_it"
         android:textColor="?android:attr/colorAccent"
         android:background="@drawable/ras_dialog_button_outline"
@@ -131,6 +155,6 @@
         android:paddingEnd="16dp"
         android:paddingTop="10dp"
         android:paddingBottom="10dp"
-        android:minHeight="40dp" />
+        android:minHeight="48dp" />
 
 </LinearLayout>

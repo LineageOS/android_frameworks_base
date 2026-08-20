@@ -72,6 +72,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PRINTING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILES;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_QUERY_SYSTEM_UPDATES;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_REBOOT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESET_PASSWORD;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RESTRICT_PRIVATE_DNS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS;
@@ -184,6 +185,9 @@ public class PermissionChecker implements IPermissionChecker {
         CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING, null);
         CROSS_USER_PERMISSIONS.put(SET_TIME, null);
         CROSS_USER_PERMISSIONS.put(SET_TIME_ZONE, null);
+        if (Flags.allowDeviceControllerReboot()) {
+            CROSS_USER_PERMISSIONS.put(MANAGE_DEVICE_POLICY_REBOOT, null);
+        }
 
         // The permissions are all critical for securing data within the current user and
         // therefore are protected with MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL for
@@ -410,6 +414,9 @@ public class PermissionChecker implements IPermissionChecker {
             DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_CELLULAR_DATA_USAGE);
         }
         DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_NETWORK_LOGGING);
+        if (Flags.allowDeviceControllerReboot()) {
+            DEVICE_OWNER_PERMISSIONS.add(MANAGE_DEVICE_POLICY_REBOOT);
+        }
     }
 
     private static final List<String> FINANCED_DEVICE_OWNER_PERMISSIONS =

@@ -19,10 +19,12 @@ package com.android.systemui.keyguard.data.repository
 import com.android.keyguard.ClockEventController
 import com.android.systemui.keyguard.shared.model.ClockSize
 import com.android.systemui.keyguard.shared.model.ClockSizeSetting
+import com.android.systemui.plugins.keyguard.VPointF
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockId
 import com.android.systemui.shared.clocks.DEFAULT_CLOCK_ID
 import com.android.systemui.util.mockito.mock
+import com.android.systemui.util.mockito.whenever
 import dagger.Binds
 import dagger.Module
 import kotlinx.coroutines.flow.Flow
@@ -50,7 +52,14 @@ class FakeKeyguardClockRepository() : KeyguardClockRepository {
     private val _currentClock: MutableStateFlow<ClockController?> = MutableStateFlow(null)
     override val currentClock = _currentClock
 
-    override val clockEventController: ClockEventController = mock()
+    private val _smallClockMaxSize = MutableStateFlow(VPointF.ZERO)
+    private val _largeClockMaxSize = MutableStateFlow(VPointF.ZERO)
+
+    override val clockEventController: ClockEventController =
+        mock<ClockEventController>().apply {
+            whenever(smallClockMaxSize).thenReturn(_smallClockMaxSize)
+            whenever(largeClockMaxSize).thenReturn(_largeClockMaxSize)
+        }
 
     override fun setClockSize(size: ClockSize) {
         _clockSize.value = size

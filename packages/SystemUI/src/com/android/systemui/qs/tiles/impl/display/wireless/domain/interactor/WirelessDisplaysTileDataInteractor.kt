@@ -17,15 +17,13 @@
 package com.android.systemui.qs.tiles.impl.display.wireless.domain.interactor
 
 import android.os.UserHandle
-import androidx.compose.runtime.snapshotFlow
 import com.android.app.displaylib.wireless.domain.WirelessDisplaysInteractor
+import com.android.app.displaylib.wireless.shared.model.WirelessDisplayConnectionStatus.CONNECTED
 import com.android.app.displaylib.wireless.shared.model.WirelessDisplaysUiType
-import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.wireless.shared.WirelessConnectedDisplays
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
 import com.android.systemui.qs.tiles.impl.display.wireless.domain.model.WirelessDisplaysTileModel
-import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -35,18 +33,20 @@ import kotlinx.coroutines.flow.onStart
 
 class WirelessDisplaysTileDataInteractor
 @Inject
-constructor(
-    private val interactor: WirelessDisplaysInteractor,
-    @param:Background private val snapshotFlowBuilder: SnapshotFlowBuilder,
-) : QSTileDataInteractor<WirelessDisplaysTileModel> {
+constructor(private val interactor: WirelessDisplaysInteractor) :
+    QSTileDataInteractor<WirelessDisplaysTileModel> {
 
     override fun tileData(
         user: UserHandle,
         triggers: Flow<DataUpdateTrigger>,
     ): Flow<WirelessDisplaysTileModel> {
-        return snapshotFlowBuilder
-            .snapshotFlow { interactor.isAnyWirelessDisplayConnected }
-            .map { WirelessDisplaysTileModel(isAnyWirelessDisplayConnected = it) }
+        return interactor.availableWirelessDisplays
+            .map { displays ->
+                WirelessDisplaysTileModel(
+                    isAnyWirelessDisplayConnected =
+                        displays.any { it.connectionStatus == CONNECTED }
+                )
+            }
             .onStart { interactor.registerVisibleUi(WirelessDisplaysUiType.MINIMAL) }
             .onCompletion { interactor.unregisterVisibleUi(WirelessDisplaysUiType.MINIMAL) }
     }

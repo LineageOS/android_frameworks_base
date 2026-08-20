@@ -24,6 +24,7 @@ import android.app.assist.ActivityId;
 import android.app.personalcontext.IOpCallback;
 import android.app.personalcontext.builtin.IScreenWhisperBridge;
 import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback;
+import android.app.personalcontext.destination.RemoteAutofillDestinationSpec;
 import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
 import android.app.personalcontext.insight.ContextInsightWrapper;
 import android.content.ComponentName;
@@ -34,17 +35,22 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.RemoteException;
+import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.DisplayInsight;
 import android.service.personalcontext.insight.InsightActionDetails;
 import android.service.personalcontext.insight.PromptInsight;
+import android.service.personalcontext.insight.ScreenWhisperAutofillInsight;
 import android.service.personalcontext.insight.ScreenWhisperInsight;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
 import android.view.autofill.AutofillId;
+import android.view.autofill.AutofillValue;
+import android.view.autofill.IAutoFillManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -142,6 +148,11 @@ public final class ScreenWhisperRenderer
         final ContextInsight insight = params.getInsight();
         if (contextSurface.getDestination().getDestinationSpec().getClass()
                 .equals(ScreenWhisperDestinationSpec.class)) {
+            if (!ScreenWhisperDestinationSpec.INSTANCE.validate(
+                    HintConversionUtils.toApp(insight))) {
+                Slog.w(TAG, "Dropping invalid Screen Whisper insight: " + insight);
+                return;
+            }
             final IScreenWhisperBridgeCallback clickCallback =
                     new IScreenWhisperBridgeCallback.Stub() {
                         @Override
@@ -165,6 +176,20 @@ public final class ScreenWhisperRenderer
                         }
                     });
         } else if (contextSurface instanceof RemoteAutofillSurface autofillSurface) {
+            if (!RemoteAutofillDestinationSpec.INSTANCE.validate(
+                    HintConversionUtils.toApp(insight))) {
+                Slog.w(TAG, "Dropping invalid Remote Autofill insight: " + insight);
+                return;
+            }
+            final IScreenWhisperBridgeCallback clickCallback =
+                    new IScreenWhisperBridgeCallback.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public void onWhisperClicked(ContextInsightWrapper clickedInsight) {
+                            ScreenWhisperRenderer.this.onWhisperClicked(
+                                    insight, contextSurface);
+                        }
+                    };
             runWithScopedBinder(
                     (binder, opCallback) -> {
                         try {
@@ -173,7 +198,8 @@ public final class ScreenWhisperRenderer
                                     new ContextInsightWrapper(HintConversionUtils.toApp(insight)),
                                     autofillSurface.getAutofillId(),
                                     activityId.getToken(),
-                                    activityId.getTaskId());
+                                    activityId.getTaskId(),
+                                    clickCallback);
                         } catch (RemoteException e) {
                             Slog.e(TAG, "Failed to call showRemoteAutofill", e);
                         } finally {
@@ -205,6 +231,8 @@ public final class ScreenWhisperRenderer
         ContextInsight targetInsight = insight;
         if (insight instanceof ScreenWhisperInsight whisperInsight) {
             targetInsight = whisperInsight.getChildInsight();
+        } else if (insight instanceof ScreenWhisperAutofillInsight autofillInsight) {
+            targetInsight = autofillInsight.getChildInsight();
         }
 
         if (targetInsight instanceof PromptInsight promptInsight) {
@@ -246,6 +274,24 @@ public final class ScreenWhisperRenderer
                             options.toBundle());
                 } catch (PendingIntent.CanceledException e) {
                     Slog.e(TAG, "Failed to send pending intent", e);
+                }
+            }
+        } else if (targetInsight instanceof DisplayInsight displayInsight) {
+            if (contextSurface instanceof RemoteAutofillSurface autofillSurface) {
+                final IAutoFillManager autoFillManager = IAutoFillManager.Stub.asInterface(
+                        ServiceManager.getService(Context.AUTOFILL_SERVICE));
+                if (autoFillManager != null) {
+                    try {
+                        final ActivityId activityId = autofillSurface.getActivityId();
+                        autoFillManager.autofillRemoteApp(
+                                activityId.getToken(),
+                                activityId.getTaskId(),
+                                autofillSurface.getAutofillId(),
+                                AutofillValue.forText(displayInsight.getDetails().getTitle()),
+                                getUserHandle().getIdentifier());
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to autofill remote app", e);
+                    }
                 }
             }
         }

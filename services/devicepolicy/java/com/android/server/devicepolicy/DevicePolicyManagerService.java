@@ -53,6 +53,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_STATUS_BAR;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_STORAGE_LIMIT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USER_SECURITY_LOGGING;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_REBOOT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIPE_DATA;
 import static android.Manifest.permission.MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE;
 import static android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS;
@@ -394,6 +395,7 @@ import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DateTime;
 import android.app.admin.policy.DeviceRadioState;
 import android.app.admin.policy.Reporting;
+import android.app.admin.policy.SystemPolicies;
 import android.app.backup.IBackupManager;
 import android.app.role.OnRoleHoldersChangedListener;
 import android.app.role.RoleManager;
@@ -15249,6 +15251,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     public void setSecureSetting(ComponentName who, String setting, String value) {
         Objects.requireNonNull(who, "ComponentName is null");
         final CallerIdentity caller = getCallerIdentity(who);
+        if (Flags.policyStreamliningFirstUseHints()
+                && Settings.Secure.SKIP_FIRST_USE_HINTS.equals(setting)) {
+            setFirstUseHintsPolicy(caller, value);
+            return;
+        }
         Preconditions.checkCallAuthorization(
                 mDeviceAdmins.isProfileOwner(caller) || mDeviceAdmins.isDefaultDeviceOwner(caller));
 
@@ -18037,10 +18044,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Override
-    public void reboot(ComponentName admin) {
-        Objects.requireNonNull(admin, "ComponentName is null");
+    public void reboot(@Nullable ComponentName admin) {
         final CallerIdentity caller = getCallerIdentity(admin);
-        Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller));
+        if (Flags.allowDeviceControllerReboot()) {
+            Preconditions.checkCallAuthorization(
+                    mPermissions.hasPermission(MANAGE_DEVICE_POLICY_REBOOT, caller));
+        } else {
+            Objects.requireNonNull(admin, "ComponentName is null");
+            Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller));
+        }
         checkCanExecuteOrThrowUnsafe(DevicePolicyManager.OPERATION_REBOOT);
         mInjector.binderWithCleanCallingIdentity(() -> {
             // Make sure there are no ongoing calls on the device.
@@ -25399,6 +25411,26 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         } else {
             setPolicy(caller, id.getId(), scope, PolicyValueTransport.integerField(trueValue));
         }
+    }
+
+    /**
+     * Helper method to route legacy {@link Settings.Secure#SKIP_FIRST_USE_HINTS} updates to the
+     * streamlined {@link SystemPolicies#FIRST_USE_HINTS} policy in DevicePolicyEngine.
+     *
+     * <p>A setting value of "0" (show hints) maps to
+     * {@link SystemPolicies#FIRST_USE_HINTS_ENABLED}, while any other value (such as "1", skip
+     * hints) maps to {@link SystemPolicies#FIRST_USE_HINTS_DISABLED}.
+     */
+    private void setFirstUseHintsPolicy(CallerIdentity caller, String value) {
+        final int policyValue =
+                "0".equals(value)
+                        ? SystemPolicies.FIRST_USE_HINTS_ENABLED
+                        : SystemPolicies.FIRST_USE_HINTS_DISABLED;
+        setPolicy(
+                caller,
+                SystemPolicies.FIRST_USE_HINTS.getId(),
+                POLICY_SCOPE_USER,
+                PolicyValueTransport.integerField(policyValue));
     }
 
 

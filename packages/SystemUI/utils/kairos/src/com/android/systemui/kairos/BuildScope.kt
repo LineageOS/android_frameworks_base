@@ -1176,7 +1176,9 @@ internal fun <A : Any?, B> BuildScope.applyLatestSpec(
     val (events, result) =
         applyLatestSpecForKey(
             nameData + "applyLatestSpecForKey",
-            events.mapCheap { spec -> singletonMap(Unit, Maybe.present(spec)) },
+            events.mapCheap(nameData + "singletonMap") { spec ->
+                singletonMap(Unit, Maybe.present(spec))
+            },
             initialSpecs = singletonMap(Unit, initialSpec),
             numKeys = 1,
         )

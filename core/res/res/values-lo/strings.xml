@@ -698,6 +698,10 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"ອະນຸຍາດໃຫ້ແອັບເປີດໜ້າຈໍໄດ້."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"ໃຊ້ຮາດແວຊີວະມິຕິ"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"ອະນຸຍາດໃຫ້ແອັບນຳໃຊ້ຮາດແວຊີວະມິຕິສຳລັບການພິສູດຢືນຢັນ"</string>
+    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
+    <skip />
+    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
+    <skip />
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"ຈັດ​ການ​ຮາດ​ແວ​ລາຍ​ນີ້ວ​ມື"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"ອະ​ນຸ​ຍາດ​ໃຫ້​ແອັບ​ເຮັດ​ໃຫ້​ວິ​ທີ​ການ​ຕ່າງໆ​ເພີ່ມ ແລະ​ລຶບ​ແມ່​ແບບ​ລາຍ​ນີ້ວ​ມື​ສຳ​ລັບ​ການ​ໃຊ້."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"ໃຊ້​ຮາດ​ແວ​ລາຍ​ນີ້ວ​ມື"</string>
@@ -2786,26 +2790,21 @@
     <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"ວາງຈາກ <xliff:g id="DEVICE_NAME">%1$s</xliff:g> ແລ້ວ"</string>
     <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"ວາງ <xliff:g id="APP_NAME">%1$s</xliff:g> ຈາກ <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ແລ້ວ"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ປ່ຽນສະຖານະຮ້ານຄ້າແລ້ວ"</string>
-    <!-- no translation found for ras_lost_dialog_message (4483047268411285105) -->
-    <skip />
+    <string name="ras_lost_dialog_message" msgid="4483047268411285105">"App Store ນີ້ບໍ່ໄດ້ລົງທະບຽນກັບ Android ອີກຕໍ່ໄປ. &lt;a href=%1$s&gt;ສຶກສາເພີ່ມເຕີມ&lt;/a&gt;"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ຂໍ້ຄວນຈື່"</string>
-    <!-- no translation found for ras_lost_detail_permission (4647153747796911344) -->
-    <skip />
+    <string name="ras_lost_detail_permission" msgid="4647153747796911344">"ແອັບນີ້ໄດ້ຮັບການອະນຸຍາດໃຫ້ຕິດຕັ້ງ ແລະ ຈັດການແອັບຢູ່ອຸປະກອນຂອງທ່ານ. ທ່ານສາມາດອັບເດດຄ່າກຳນົດຂອງທ່ານໄດ້ໃນ "<annotation id="settings_link">"ການຕັ້ງຄ່າ"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ປິດ"</string>
     <string name="ras_gained_dialog_title" msgid="9073994846175809375">"ຕອນນີ້ App Store ນີ້ເປັນ App Store ທີ່ລົງທະບຽນແລ້ວ"</string>
     <string name="ras_gained_detail_registered" msgid="2103955040136686714">"App Store ນີ້ລົງທະບຽນກັບ Android ແລ້ວ ແລະ ສາມາດຕິດຕັ້ງ ແລະ ຈັດການແອັບຢູ່ອຸປະກອນຂອງທ່ານໄດ້"</string>
     <string name="ras_gained_detail_developer" msgid="7091704935206399760">"ຄຳຕິຊົມ, ການດາວໂຫຼດ ແລະ ການອັບເດດແອັບໃດກໍຕາມຈະຈັດການໂດຍນັກພັດທະນາ, %1$s."</string>
     <string name="ras_gained_detail_developer_generic" msgid="118057759583989699">"ຄຳຕິຊົມ, ການດາວໂຫຼດ ແລະ ການອັບເດດແອັບໃດກໍຕາມຈະຈັດການໂດຍນັກພັດທະນາ."</string>
-    <!-- no translation found for ras_gained_detail_learn_more (5915291346809102775) -->
-    <skip />
+    <string name="ras_gained_detail_learn_more" msgid="5915291346809102775">"&lt;a href=%1$s&gt;ສຶກສາເພີ່ມເຕີມ&lt;/a&gt; ກ່ຽວກັບ App Store ທີ່ລົງທະບຽນໄວ້"</string>
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ເບິ່ງຂໍ້ກຳນົດ, ນະໂຍບາຍ ແລະ ການຊ່ວຍເຫຼືອຂອງຮ້ານຄ້າ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ເຂົ້າໃຈແລ້ວ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ຄວາມປອດໄພ ແລະ ຄວາມເປັນສ່ວນຕົວ"</string>
     <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ຂໍ້ມູນການຊ່ວຍເຫຼືອແບບອັດຕະໂນມັດ"</string>
     <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ການຊ່ວຍເຫຼືອແບບອັດຕະໂນມັດເປີດຢູ່, ລະບົບຈະແບ່ງປັນຂໍ້ມູນຈາກແອັບຂອງທ່ານກັບ <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ເພື່ອໃຫ້ການແນະນຳ"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ບໍ່ຕ້ອງສະແດງອີກ"</string>
-    <!-- no translation found for cross_device_trust_title (1529536332528805913) -->
-    <skip />
-    <!-- no translation found for cross_device_trust_summary (1056357265098044705) -->
-    <skip />
+    <string name="cross_device_trust_title" msgid="1529536332528805913">"ຄວາມໜ້າເຊື່ອຖືຂ້າມອຸປະກອນ"</string>
+    <string name="cross_device_trust_summary" msgid="1056357265098044705">"ຕົວແທນທີ່ເຊື່ອຖືໄດ້ແບບຂ້າມອຸປະກອນ"</string>
 </resources>

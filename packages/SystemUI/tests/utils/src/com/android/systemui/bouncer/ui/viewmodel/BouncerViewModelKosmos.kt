@@ -155,6 +155,7 @@ val Kosmos.passwordBouncerViewModelFactory by Fixture {
                 inputMethodInteractor = inputMethodInteractor,
                 selectedUserInteractor = selectedUserInteractor,
                 bouncerLogger = bouncerLogger,
+                accessibilityInteractor = accessibilityInteractor,
                 isInputEnabled = isInputEnabled,
                 onIntentionalUserInput = onIntentionalUserInput,
                 bouncerHapticPlayer = bouncerHapticPlayer,
