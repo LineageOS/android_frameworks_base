@@ -330,6 +330,14 @@ prebuilt_etc_host {
     src: ":ravenwood-api-stats-gen",
     filename: "ravenwood-api-stats.csv",
     sub_dir: "ravenwood",
+    dist: {
+        targets: [
+            "ravenwood-tests",
+            "droidcore",
+        ],
+        dir: "ravenwood",
+        dest: "ravenwood-api-stats.csv",
+    },
 }
 
 // On Ravenwood, we now use Mockito 5 throughout.
