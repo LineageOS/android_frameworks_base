@@ -72,11 +72,11 @@ import com.android.systemui.statusbar.StatusBarState.SHADE_LOCKED
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.NotificationEntryBuilder
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
-import com.android.systemui.statusbar.notification.interruption.PeekOldWhenSuppressor.Companion.MAX_HUN_WHEN_AGE_MS
 import com.android.systemui.statusbar.notification.interruption.NotificationInterruptEvent.FSI_SUPPRESSED_NO_HUN_OR_KEYGUARD
 import com.android.systemui.statusbar.notification.interruption.NotificationInterruptEvent.FSI_SUPPRESSED_SUPPRESSIVE_BUBBLE_METADATA
 import com.android.systemui.statusbar.notification.interruption.NotificationInterruptEvent.FSI_SUPPRESSED_SUPPRESSIVE_GROUP_ALERT_BEHAVIOR
 import com.android.systemui.statusbar.notification.interruption.NotificationInterruptEvent.HUN_SUPPRESSED_OLD_WHEN
+import com.android.systemui.statusbar.notification.interruption.PeekOldWhenSuppressor.Companion.MAX_HUN_WHEN_AGE_MS
 import com.android.systemui.statusbar.policy.FakeDeviceProvisionedController
 import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.android.systemui.util.FakeEventLog
@@ -143,7 +143,6 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
     protected val notificationManager: NotificationManager = mock()
     protected val deviceProvisioningRepository = kosmos.fakeDeviceProvisioningRepository
     protected abstract val provider: VisualInterruptionDecisionProvider
-
 
     @Before
     fun setUp() {
@@ -343,7 +342,6 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
         assertNoEventsLogged()
     }
 
-
     @Test
     fun testShouldPulse() {
         ensurePulseState()
@@ -401,7 +399,6 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
         assertShouldNotHeadsUp(buildPulseEntry())
         assertNoEventsLogged()
     }
-
 
     private fun withPeekAndPulseEntry(
         extendEntry: EntryBuilder.() -> Unit,
@@ -536,7 +533,6 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
         assertShouldNotBubble(buildBubbleEntry { canBubble = false })
         assertNoEventsLogged()
     }
-
 
     @Test
     fun testShouldNotBubble_appSuspended() {
@@ -810,7 +806,7 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
         var currentUserSetup: Boolean = true,
     )
 
-    protected fun setState(state: State): Unit =
+    protected fun setState(state: State): Unit {
         state.run {
             hunSettingEnabled?.let {
                 val newSetting = if (it) HEADS_UP_ON else HEADS_UP_OFF
@@ -846,6 +842,7 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
             deviceProvisionedController.deviceProvisioned = deviceProvisioned
             deviceProvisionedController.isCurrentUserSetup = currentUserSetup
         }
+    }
 
     protected fun ensureState(block: State.() -> Unit) =
         State()
@@ -975,8 +972,6 @@ abstract class VisualInterruptionDecisionProviderTestBase : SysuiTestCase() {
         ensureDeviceNotProvisionedFsiState(extendState)
         block()
     }
-
-
 
     protected fun assertShouldHeadsUp(entry: NotificationEntry) =
         provider.makeAndLogHeadsUpDecision(entry).let {
