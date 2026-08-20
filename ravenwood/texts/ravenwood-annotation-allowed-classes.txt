@@ -65,6 +65,7 @@ android.app.AuthenticationRequiredException
 android.app.BackgroundServiceStartNotAllowedException
 android.app.BroadcastOptions
 android.app.ClientTransactionHandler
+android.app.ComponentCaller
 android.app.ComponentOptions
 android.app.ConfigurationChangedListenerController
 android.app.ContextImpl
@@ -856,9 +857,11 @@ android.view.KeyEvent
 android.view.MotionEvent
 android.view.MotionPredictor
 android.view.PointerIcon
+android.view.SearchEvent
 android.view.SurfaceControl
 android.view.SurfaceControlRegistry
 android.view.ViewFrameInfo
+android.view.ViewProtoLogGroups
 android.view.WindowManager
 android.view.accessibility.AccessibilityManager
 android.view.accessibility.AccessibilityNodeIdManager
