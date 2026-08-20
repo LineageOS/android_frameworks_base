@@ -1306,8 +1306,7 @@ public final class PermissionManager {
         // Lazily initialize the usage helper
         initializeUsageHelper();
         boolean includeMicrophoneUsage = !micMuted;
-        return mUsageHelper.getOpUsageDataForIndicatorsByDevice(includeMicrophoneUsage,
-                VirtualDeviceManager.PERSISTENT_DEVICE_ID_DEFAULT);
+        return mUsageHelper.getOpUsageDataForAllDevices(includeMicrophoneUsage);
     }
 
     /**
