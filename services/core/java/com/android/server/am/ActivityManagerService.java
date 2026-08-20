@@ -629,6 +629,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
@@ -1562,7 +1563,27 @@ public class ActivityManagerService extends IActivityManager.Stub
      */
     @CompositeRWLock({"this", "mProcLock"})
     final FgsTempAllowList<FgsTempAllowListItem> mFgsStartTempAllowList =
-            new FgsTempAllowList();
+            new FgsTempAllowList<>();
+
+    /**
+     * The temp-allowlist specifically for boot-completed broadcasts to avoid masking
+     * other specific temporary allowlist entries (e.g. incoming calls).
+     */
+    @CompositeRWLock({"this", "mProcLock"})
+    final FgsTempAllowList<FgsTempAllowListItem> mFgsBootCompletedStartTempAllowList =
+            new FgsTempAllowList<>();
+
+    /**
+     * Note: Other boot-related reason codes (such as REASON_PRE_BOOT_COMPLETED and
+     * REASON_LOCKED_BOOT_COMPLETED) are not separated here because
+     * {@link ActiveServices#shouldAllowBootCompletedStart} specifically restricts FGS types
+     * only when the reason is strictly {@link PowerExemptionManager#REASON_BOOT_COMPLETED}.
+     */
+    private static boolean isBootCompletedReason(
+            @PowerExemptionManager.ReasonCode int reasonCode) {
+        return Flags.fgsBootCompletedAllowlistSeparation()
+                && reasonCode == PowerExemptionManager.REASON_BOOT_COMPLETED;
+    }
 
     static final FgsTempAllowListItem FAKE_TEMP_ALLOW_LIST_ITEM = new FgsTempAllowListItem(
             Long.MAX_VALUE, REASON_SYSTEM_ALLOW_LISTED, "", INVALID_UID);
@@ -7591,7 +7612,12 @@ public class ActivityManagerService extends IActivityManager.Stub
             return FAKE_TEMP_ALLOW_LIST_ITEM;
         }
         final Pair<Long, FgsTempAllowListItem> entry = mFgsStartTempAllowList.get(uid);
-        return entry == null ? null : entry.second;
+        if (entry != null) {
+            return entry.second;
+        }
+        final Pair<Long, FgsTempAllowListItem> bootEntry =
+                mFgsBootCompletedStartTempAllowList.get(uid);
+        return bootEntry != null ? bootEntry.second : null;
     }
 
     private static class GetBackgroundStartPrivilegesFunctor implements Consumer<ProcessRecord> {
@@ -12556,21 +12582,27 @@ public class ActivityManagerService extends IActivityManager.Stub
                 }
                 pw.decreaseIndent();
             }
-            pw.println("mFgsStartTempAllowList:");
             final long currentTimeNow = System.currentTimeMillis();
             final long tempAllowlistCurrentTime = SystemClock.uptimeMillis();
+            BiConsumer<Integer, Pair<Long, FgsTempAllowListItem>> dumpFgsTempAllowList =
+                    (uid, entry) -> {
+                        pw.print(UserHandle.formatUid(uid) + ": ");
+                        entry.second.dump(pw);
+                        pw.print(" expiration=");
+                        // Convert entry.mExpirationTime, which is an elapsed time since boot,
+                        // to a time since epoch (i.e. System.currentTimeMillis()-based time.)
+                        final long expirationInCurrentTime =
+                                currentTimeNow - tempAllowlistCurrentTime + entry.first;
+                        TimeUtils.dumpTimeWithDelta(pw, expirationInCurrentTime, currentTimeNow);
+                        pw.println();
+                    };
+            pw.println("mFgsStartTempAllowList:");
             pw.increaseIndent();
-            mFgsStartTempAllowList.forEach((uid, entry) -> {
-                pw.print(UserHandle.formatUid(uid) + ": ");
-                entry.second.dump(pw);
-                pw.print(" expiration=");
-                // Convert entry.mExpirationTime, which is an elapsed time since boot,
-                // to a time since epoch (i.e. System.currentTimeMillis()-based time.)
-                final long expirationInCurrentTime =
-                        currentTimeNow - tempAllowlistCurrentTime + entry.first;
-                TimeUtils.dumpTimeWithDelta(pw, expirationInCurrentTime, currentTimeNow);
-                pw.println();
-            });
+            mFgsStartTempAllowList.forEach(dumpFgsTempAllowList);
+            pw.decreaseIndent();
+            pw.println("mFgsBootCompletedStartTempAllowList:");
+            pw.increaseIndent();
+            mFgsBootCompletedStartTempAllowList.forEach(dumpFgsTempAllowList);
             pw.decreaseIndent();
 
             if (!mProcessList.mAppsInBackgroundRestricted.isEmpty()) {
@@ -17355,8 +17387,13 @@ public class ActivityManagerService extends IActivityManager.Stub
             mUiHandler.obtainMessage(PUSH_TEMP_ALLOWLIST_UI_MSG).sendToTarget();
 
             if (type == TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED) {
-                mFgsStartTempAllowList.add(targetUid, duration,
-                        new FgsTempAllowListItem(duration, reasonCode, reason, callingUid));
+                final FgsTempAllowListItem item =
+                        new FgsTempAllowListItem(duration, reasonCode, reason, callingUid);
+                if (isBootCompletedReason(reasonCode)) {
+                    mFgsBootCompletedStartTempAllowList.add(targetUid, duration, item);
+                } else {
+                    mFgsStartTempAllowList.add(targetUid, duration, item);
+                }
             }
         }
     }
@@ -18516,12 +18553,17 @@ public class ActivityManagerService extends IActivityManager.Stub
                         if (type == TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED) {
                             // Note, the device idle temp-allowlist are by app-ids, but here
                             // mFgsStartTempAllowList contains UIDs.
-                            mFgsStartTempAllowList.add(changingUid, durationMs,
+                            final FgsTempAllowList<FgsTempAllowListItem> targetList =
+                                    isBootCompletedReason(reasonCode)
+                                            ? mFgsBootCompletedStartTempAllowList
+                                            : mFgsStartTempAllowList;
+                            targetList.add(changingUid, durationMs,
                                     new FgsTempAllowListItem(durationMs, reasonCode, reason,
                                     callingUid));
                         }
                     } else {
                         mFgsStartTempAllowList.removeUid(changingUid);
+                        mFgsBootCompletedStartTempAllowList.removeUid(changingUid);
                     }
                     setUidTempAllowlistStateLSP(changingUid, adding);
                 }
