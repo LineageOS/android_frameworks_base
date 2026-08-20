@@ -333,12 +333,65 @@ class AppFunctionManagerInternalTest {
         assertThat(result).containsExactly(HOLDER_PACKAGE_1)
     }
 
+    @Test
+    fun getAgentPackageNames_shellPackageInHolders_filtersOutShell() {
+        val pkg1 = PackageInfo().apply { packageName = HOLDER_PACKAGE_1 }
+        val shellPkg = PackageInfo().apply { packageName = SHELL_PACKAGE_NAME }
+        doReturn(listOf(pkg1, shellPkg)).`when`(mockPackageManager).getPackagesHoldingPermissions(
+            eq(arrayOf(Manifest.permission.EXECUTE_APP_FUNCTIONS)), anyInt())
 
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlistedAgent(eq(HOLDER_PACKAGE_1), anyInt())
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlistedAgent(eq(SHELL_PACKAGE_NAME), anyInt())
+
+        val result = service.getAgentPackageNames(0)
+
+        assertThat(result).containsExactly(HOLDER_PACKAGE_1)
+    }
+
+    @Test
+    fun getTargetPackageNamesForAgent_shellPackage_returnsNull() {
+        val result = service.getTargetPackageNamesForAgent(SHELL_PACKAGE_NAME, 0)
+
+        assertThat(result).isNull()
+    }
+
+    @Test
+    fun getAgentPackageNamesForTarget_shellPackageInHolders_filtersOutShell() {
+        doReturn(true).`when`(mockPackageUtils).hasAppFunctions(eq(TARGET_PACKAGE_1), anyInt())
+
+        val pkg1 = PackageInfo().apply { packageName = HOLDER_PACKAGE_1 }
+        val shellPkg = PackageInfo().apply { packageName = SHELL_PACKAGE_NAME }
+        doReturn(listOf(pkg1, shellPkg)).`when`(mockPackageManager).getPackagesHoldingPermissions(
+            eq(arrayOf(Manifest.permission.EXECUTE_APP_FUNCTIONS)), anyInt())
+
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlistedAgent(eq(HOLDER_PACKAGE_1), anyInt())
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlistedAgent(eq(SHELL_PACKAGE_NAME), anyInt())
+
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlisted(eq(HOLDER_PACKAGE_1), eq(TARGET_PACKAGE_1), anyInt())
+        doReturn(CompletableFuture.completedFuture(true))
+            .`when`(mockAllowlistReader)
+            .isAllowlisted(eq(SHELL_PACKAGE_NAME), eq(TARGET_PACKAGE_1), anyInt())
+
+        val result = service.getAgentPackageNamesForTarget(TARGET_PACKAGE_1, 0)
+
+        assertThat(result).containsExactly(HOLDER_PACKAGE_1)
+    }
 
     companion object {
         private const val HOLDER_PACKAGE_1 = "com.example.holder1"
         private const val HOLDER_PACKAGE_2 = "com.example.holder2"
         private const val TARGET_PACKAGE_1 = "com.example.target1"
         private const val TARGET_PACKAGE_2 = "com.example.target2"
+        private const val SHELL_PACKAGE_NAME = "com.android.shell"
     }
 }
