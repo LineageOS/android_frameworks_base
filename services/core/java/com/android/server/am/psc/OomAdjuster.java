@@ -77,11 +77,13 @@ import static android.os.Process.THREAD_PRIORITY_TOP_APP_BOOST;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.CPU_TIME_REASONS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.CUR_CAPABILITY_FLAGS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.CUR_OOM_SCORE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.CUR_PROCESS_GROUP;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.CUR_PROC_STATE;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.IMPLICIT_CPU_TIME_REASONS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.PID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.PREV_CAPABILITY_FLAGS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.PREV_OOM_SCORE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.PREV_PROCESS_GROUP;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.PREV_PROC_STATE;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.REASON;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.SEQ_ID;
@@ -2306,6 +2308,20 @@ public abstract class OomAdjuster {
         }
     }
 
+    static int schedGroupToThreadGroup(@SchedGroup int schedGroup) {
+        return switch (schedGroup) {
+            case SCHED_GROUP_BACKGROUND -> THREAD_GROUP_BACKGROUND;
+            case SCHED_GROUP_TOP_APP, SCHED_GROUP_TOP_APP_BOUND -> THREAD_GROUP_TOP_APP;
+            case SCHED_GROUP_RESTRICTED -> THREAD_GROUP_RESTRICTED;
+            case SCHED_GROUP_FOREGROUND_WINDOW -> THREAD_GROUP_FOREGROUND_WINDOW;
+            case SCHED_GROUP_DEFAULT -> THREAD_GROUP_DEFAULT;
+            default -> {
+                Slog.w(TAG, "Unknown sched group: " + schedGroup);
+                yield THREAD_GROUP_DEFAULT;
+            }
+        };
+    }
+
     /** Applies the computed oomadj, procstate and sched group values and freezes them in set* */
     @GuardedBy({"mServiceLock", "mProcLock"})
     protected boolean applyResultsLSP(ProcessRecordInternal state, boolean doingAll, long now,
@@ -2317,39 +2333,21 @@ public abstract class OomAdjuster {
         int changes = 0;
         applyOomAdjLSP(state, isBatchingOomAdj);
         final @SchedGroup int curSchedGroup = state.getCurrentSchedulingGroup();
+        final @SchedGroup int oldSchedGroup = state.getSetSchedGroup();
         if (state.getWaitingToKill() != null && !state.getReceivers().isReceivingBroadcast()
                 && ActivityManager.isProcStateBackground(state.getCurProcState())
                 && !state.getHasStartedServices()) {
             state.killLocked(state.getWaitingToKill(), ApplicationExitInfo.REASON_USER_REQUESTED,
                     ApplicationExitInfo.SUBREASON_REMOVE_TASK, true);
             success = false;
-        } else if (state.getSetSchedGroup() != curSchedGroup) {
-            int oldSchedGroup = state.getSetSchedGroup();
+        } else if (oldSchedGroup != curSchedGroup) {
             state.setSetSchedGroup(curSchedGroup);
             if (reportDebugMsgs) {
                 String msg = "Setting sched group of " + state.processName
                         + " to " + curSchedGroup + ": " + state.getAdjType();
                 reportOomAdjMessageLocked(TAG, msg);
             }
-            int processGroup;
-            switch (curSchedGroup) {
-                case SCHED_GROUP_BACKGROUND:
-                    processGroup = THREAD_GROUP_BACKGROUND;
-                    break;
-                case SCHED_GROUP_TOP_APP:
-                case SCHED_GROUP_TOP_APP_BOUND:
-                    processGroup = THREAD_GROUP_TOP_APP;
-                    break;
-                case SCHED_GROUP_RESTRICTED:
-                    processGroup = THREAD_GROUP_RESTRICTED;
-                    break;
-                case SCHED_GROUP_FOREGROUND_WINDOW:
-                    processGroup = THREAD_GROUP_FOREGROUND_WINDOW;
-                    break;
-                default:
-                    processGroup = THREAD_GROUP_DEFAULT;
-                    break;
-            }
+            int processGroup = schedGroupToThreadGroup(curSchedGroup);
             setAppAndChildProcessGroup(state, processGroup);
             try {
                 final int renderThreadTid = state.getRenderThreadTid();
@@ -2426,7 +2424,8 @@ public abstract class OomAdjuster {
         }
 
         if (oldOomAdj != state.getCurAdj() || oldProcState != state.getCurProcState()
-                || oldCapability != state.getCurCapability()) {
+                || oldCapability != state.getCurCapability()
+                || oldSchedGroup != curSchedGroup) {
             PerfettoTrace.instant(PROC_STATE_CATEGORY, "process_state_changed")
                     .usingProcessNamedTrack(PROC_STATE_TRACK_NAME.hashCode(), PROC_STATE_TRACK_NAME)
                     .beginProto()
@@ -2444,6 +2443,12 @@ public abstract class OomAdjuster {
                     .addField(SEQ_ID, mAdjSeq)
                     .addField(CPU_TIME_REASONS, state.getCurCpuTimeReasons())
                     .addField(IMPLICIT_CPU_TIME_REASONS, state.getCurImplicitCpuTimeReasons())
+                    .addField(PREV_PROCESS_GROUP,
+                            Process.processGroupToTrackEventProto(
+                                    schedGroupToThreadGroup(oldSchedGroup)))
+                    .addField(CUR_PROCESS_GROUP,
+                            Process.processGroupToTrackEventProto(
+                                    schedGroupToThreadGroup(curSchedGroup)))
                     .endNested()
                     .endProto()
                     .emit();

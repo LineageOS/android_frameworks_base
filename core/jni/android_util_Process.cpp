@@ -314,8 +314,7 @@ static void setProcessGroupInternal(JNIEnv* env, int uid, int pid, jint grp)
         signalExceptionForGroupError(env, errno ? errno : EPERM, pid);
 }
 
-void android_os_Process_setProcessGroup(JNIEnv* env, jobject clazz, int pid, jint grp)
-{
+void android_os_Process_nativeSetProcessGroup(JNIEnv* env, jobject clazz, int pid, jint grp) {
     ALOGV("%s pid=%d grp=%" PRId32, __func__, pid, grp);
     const int uid = uid_from_pid(pid);
     if (uid < 0) {
@@ -325,13 +324,11 @@ void android_os_Process_setProcessGroup(JNIEnv* env, jobject clazz, int pid, jin
     setProcessGroupInternal(env, uid, pid, grp);
 }
 
-void android_os_Process_setProcessGroupWithUid(JNIEnv* env, jobject clazz,
-                                               int uid, int pid, jint grp)
-{
+void android_os_Process_nativeSetProcessGroupWithUid(JNIEnv* env, jobject clazz, int uid, int pid,
+                                                     jint grp) {
     ALOGV("%s uid=%d pid=%d grp=%" PRId32, __func__, uid, pid, grp);
     setProcessGroupInternal(env, uid, pid, grp);
 }
-
 
 void android_os_Process_setProcessFrozen(
         JNIEnv *env, jobject clazz, jint pid, jint uid, jboolean freeze)
@@ -1445,8 +1442,8 @@ static const JNINativeMethod methods[] = {
         {"getThreadScheduler", "(I)I", (void*)android_os_Process_getThreadScheduler},
         {"setThreadGroup", "(II)V", (void*)android_os_Process_setThreadGroup},
         {"setThreadGroupAndCpuset", "(II)V", (void*)android_os_Process_setThreadGroupAndCpuset},
-        {"setProcessGroup", "(II)V", (void*)android_os_Process_setProcessGroup},
-        {"setProcessGroup", "(III)V", (void*)android_os_Process_setProcessGroupWithUid},
+        {"nativeSetProcessGroup", "(II)V", (void*)android_os_Process_nativeSetProcessGroup},
+        {"nativeSetProcessGroup", "(III)V", (void*)android_os_Process_nativeSetProcessGroupWithUid},
         {"getProcessGroup", "(I)I", (void*)android_os_Process_getProcessGroup},
         {"createProcessGroup", "(II)I", (void*)android_os_Process_createProcessGroup},
         {"createProcessGroup", "(III)I", (void*)android_os_Process_createProcessGroupWithActualUid},

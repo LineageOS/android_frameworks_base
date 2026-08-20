@@ -781,6 +781,23 @@ message AndroidProcessStateChangedEvent {
 
   // Bitfield to represent boolean freeze policy states.
   optional int32 freeze_policy_flags = 13;
+
+  // Current kernel process group (android.os.Process.THREAD_GROUP_*).
+  optional ProcessGroup cur_process_group = 14;
+
+  // Previous kernel process group (android.os.Process.THREAD_GROUP_*).
+  optional ProcessGroup prev_process_group = 15;
+}
+
+message AndroidProcessGroupChangedEvent {
+  // Uid of the package of the process changing group (if available).
+  optional int32 uid = 1;
+
+  // Pid of the process changing group.
+  optional int32 pid = 2;
+
+  // Current kernel process group (android.os.Process.THREAD_GROUP_*).
+  optional ProcessGroup cur_process_group = 3;
 }
 
 message AndroidServiceStateChangedEvent {
@@ -959,7 +976,7 @@ message AndroidSelfBroadcastEvent {
 
 message FrameworksBaseTrackEvent {
   // Usable range: [2004, 2006], [2008, 2099]
-  // Next id: 2022
+  // Next id: 2023
   extend perfetto.protos.TrackEvent {
     optional AndroidMessageQueue message_queue = 2004;
     optional AndroidBitmap bitmap = 2005;
@@ -978,5 +995,6 @@ message FrameworksBaseTrackEvent {
     optional AndroidProcStateSummaryEvent proc_state_summary_event = 2019;
     optional AndroidProcStateUpdateEvent proc_state_update_event = 2020;
     optional AndroidSelfBroadcastEvent self_broadcast_event = 2021;
+    optional AndroidProcessGroupChangedEvent process_group_changed_event = 2022;
   }
 }
