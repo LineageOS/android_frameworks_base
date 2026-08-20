@@ -34,6 +34,7 @@ import org.junit.runner.RunWith;
 import java.util.Arrays;
 
 /** Unit tests for {@link ScoredNetwork}. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class ScoredNetworkTest {
 

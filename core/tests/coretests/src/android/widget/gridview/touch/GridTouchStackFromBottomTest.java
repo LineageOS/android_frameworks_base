@@ -24,6 +24,7 @@ import android.widget.gridview.GridStackFromBottom;
 
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class GridTouchStackFromBottomTest extends ActivityInstrumentationTestCase<GridStackFromBottom> {
     private GridStackFromBottom mActivity;
     private GridView mGridView;

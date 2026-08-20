@@ -63,6 +63,7 @@ import org.mockito.Mockito;
  * {@link android.widget.cts.TextViewReceiveContentTest}. This class tests some internal
  * implementation details, e.g. fallback to the keyboard image API.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @MediumTest
 @RunWith(AndroidJUnit4.class)
 public class TextViewReceiveContentTest {

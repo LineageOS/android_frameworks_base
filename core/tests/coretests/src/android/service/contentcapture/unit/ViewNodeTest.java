@@ -42,6 +42,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 
 import java.util.Locale;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @AppModeFull(reason = "unit test")
 @RunWith(MockitoJUnitRunner.class)
 public class ViewNodeTest {

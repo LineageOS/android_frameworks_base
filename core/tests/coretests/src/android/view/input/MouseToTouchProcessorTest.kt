@@ -63,6 +63,7 @@ import org.mockito.kotlin.mock
  * Build/Install/Run:
  * atest FrameworksCoreTests:MouseToTouchProcessorTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 class MouseToTouchProcessorTest {

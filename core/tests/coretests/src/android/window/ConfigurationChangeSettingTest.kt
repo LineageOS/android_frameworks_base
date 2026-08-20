@@ -47,6 +47,7 @@ import org.mockito.kotlin.verify
  * Build/Install/Run:
  * atest FrameworksCoreTests:ConfigurationChangeSettingTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 @RunWith(AndroidJUnit4::class)

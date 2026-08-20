@@ -51,6 +51,7 @@ import java.util.Set;
  * Run with:
  * atest FrameworksCoreTests:VirtualDisplayConfigTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class VirtualDisplayConfigTest {

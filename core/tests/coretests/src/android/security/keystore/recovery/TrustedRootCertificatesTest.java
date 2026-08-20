@@ -29,6 +29,7 @@ import org.junit.runner.RunWith;
 import java.security.cert.X509Certificate;
 import java.util.Map;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class TrustedRootCertificatesTest {

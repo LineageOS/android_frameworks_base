@@ -29,6 +29,7 @@ import junit.framework.TestCase;
 import java.util.Map.Entry;
 import java.util.Set;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class ContentProviderOperationTest extends TestCase {
     private final static Uri sTestUri1 = Uri.parse("content://authority/blah");

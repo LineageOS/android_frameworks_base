@@ -56,6 +56,7 @@ import java.util.WeakHashMap;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:android.view.SurfaceControlRegistryTests
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class SurfaceControlRegistryTests {

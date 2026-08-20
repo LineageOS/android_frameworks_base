@@ -81,6 +81,7 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * TextViewTest tests {@link TextView}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class TextViewContextMenuTest {
     private static final String INTENT_ACTION_MOCK_ACTION_TEXT_CLASSIFICATION =

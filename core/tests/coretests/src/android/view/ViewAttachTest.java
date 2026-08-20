@@ -26,6 +26,7 @@ import androidx.test.filters.LargeTest;
 
 import com.android.frameworks.coretests.R;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class ViewAttachTest extends
         ActivityInstrumentationTestCase2<ViewAttachTestActivity> {

@@ -125,6 +125,7 @@ import java.util.function.Function;
 /**
  * Tests for RemoteViews.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

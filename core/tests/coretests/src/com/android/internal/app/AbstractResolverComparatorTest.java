@@ -36,6 +36,7 @@ import org.junit.Test;
 
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class AbstractResolverComparatorTest {
 
     @Test

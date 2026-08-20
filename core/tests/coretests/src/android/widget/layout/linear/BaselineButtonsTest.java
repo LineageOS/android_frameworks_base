@@ -25,6 +25,7 @@ import androidx.test.filters.MediumTest;
 
 import com.android.frameworks.coretests.R;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class BaselineButtonsTest extends ActivityInstrumentationTestCase<BaselineButtons> {
     private View mCurrentTime;
     private View mTotalTime;

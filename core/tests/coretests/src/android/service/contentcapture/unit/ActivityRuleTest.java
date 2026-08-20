@@ -34,6 +34,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(JUnit4.class)
 @AppModeFull(reason = "unit test")
 public final class ActivityRuleTest {

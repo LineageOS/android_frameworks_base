@@ -77,6 +77,7 @@ import java.util.StringJoiner;
 /**
  * Unit Tests for {@link com.android.internal.accessibility.util.ShortcutUtils}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(TestParameterInjector.class)
 public class ShortcutUtilsTest {
     private static final Set<String> ONE_COMPONENT = Set.of(

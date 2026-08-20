@@ -36,6 +36,7 @@ import java.util.Random;
  * Streamlined behavioral unit tests for stateful ContentCaptureSingleBufferMemoryManager.
  * Bypasses all internal header or pointer reads, asserting strictly via the public API.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class ContentCaptureSingleBufferMemoryManagerTest {
 

@@ -21,6 +21,7 @@ import android.widget.GridView;
 
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class GridSingleColumnTest extends ActivityInstrumentationTestCase<GridSingleColumn> {
     private GridSingleColumn mActivity;
     private GridView mGridView;

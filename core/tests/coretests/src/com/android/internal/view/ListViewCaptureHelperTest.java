@@ -24,6 +24,7 @@ import android.widget.BaseAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListViewCaptureHelperTest
         extends AbsCaptureHelperTest<ListView, ListViewCaptureHelper> {
 

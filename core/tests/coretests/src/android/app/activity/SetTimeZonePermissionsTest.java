@@ -24,6 +24,7 @@ import androidx.test.filters.LargeTest;
 
 import java.util.TimeZone;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class SetTimeZonePermissionsTest extends AndroidTestCase {
 
     private String[] mZones;

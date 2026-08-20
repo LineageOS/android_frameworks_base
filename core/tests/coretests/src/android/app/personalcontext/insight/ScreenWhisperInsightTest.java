@@ -37,6 +37,7 @@ import org.junit.runners.Parameterized;
 import java.util.List;
 import java.util.UUID;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(Parameterized.class)
 public class ScreenWhisperInsightTest {

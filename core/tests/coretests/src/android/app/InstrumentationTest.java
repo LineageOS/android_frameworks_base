@@ -51,6 +51,7 @@ import com.google.errorprone.annotations.FormatString;
 
 import org.junit.Test;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public final class InstrumentationTest {
 

@@ -32,6 +32,7 @@ import org.junit.Test;
 
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class NotificationProgressModelTest {
 

@@ -156,6 +156,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:ViewRootImplTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

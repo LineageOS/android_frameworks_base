@@ -27,6 +27,7 @@ import android.widget.scroll.ButtonsWithTallTextViewInBetween;
 
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ButtonsWithTallTextViewInBetweenTest
         extends ActivityInstrumentationTestCase<ButtonsWithTallTextViewInBetween> {
 

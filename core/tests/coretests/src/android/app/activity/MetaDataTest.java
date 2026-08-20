@@ -40,6 +40,7 @@ import java.io.IOException;
 /**
  * Tests for meta-data associated with application components.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class MetaDataTest extends AndroidTestCase {
 
     private void checkMetaData(ComponentName cn, PackageItemInfo ci)

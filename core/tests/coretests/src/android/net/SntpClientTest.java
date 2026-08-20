@@ -52,6 +52,7 @@ import java.util.Arrays;
 import java.util.Random;
 import java.util.function.Supplier;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class SntpClientTest {

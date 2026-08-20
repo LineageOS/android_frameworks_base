@@ -26,6 +26,7 @@ import android.widget.scroll.ShortButtons;
 import androidx.test.filters.LargeTest;
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ShortButtonsTest extends ActivityInstrumentationTestCase<ShortButtons> {
 
     private ScrollView mScrollView;

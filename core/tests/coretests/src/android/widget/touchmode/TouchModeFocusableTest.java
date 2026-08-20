@@ -30,6 +30,7 @@ import androidx.test.filters.MediumTest;
 /**
  * Some views, like edit texts, can keep and gain focus even when in touch mode.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class TouchModeFocusableTest extends ActivityInstrumentationTestCase<LLEditTextThenButton> {
     private EditText mEditText;
     private Button mButton;

@@ -28,6 +28,7 @@ import androidx.test.filters.MediumTest;
 /**
  * Tests setting the selection in touch mode
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class GridTouchSetSelectionTest extends ActivityInstrumentationTestCase<GridSimple> {
     private GridSimple mActivity;
     private GridView mGridView;

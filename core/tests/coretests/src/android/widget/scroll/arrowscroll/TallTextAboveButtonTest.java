@@ -24,6 +24,7 @@ import android.widget.scroll.TallTextAboveButton;
 
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class TallTextAboveButtonTest extends ActivityInstrumentationTestCase<TallTextAboveButton> {
     private ScrollView mScrollView;
     private TextView mTopText;

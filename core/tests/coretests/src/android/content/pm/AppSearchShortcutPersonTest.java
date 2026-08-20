@@ -23,6 +23,7 @@ import android.platform.test.annotations.Presubmit;
 
 import org.junit.Test;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 public class AppSearchShortcutPersonTest {
 

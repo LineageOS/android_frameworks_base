@@ -54,6 +54,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(Parameterized.class)
 @SmallTest
 public class LockPatternViewTest {

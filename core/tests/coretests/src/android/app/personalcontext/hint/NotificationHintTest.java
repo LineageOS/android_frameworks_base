@@ -41,6 +41,7 @@ import org.junit.runners.Parameterized;
 
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(Parameterized.class)
 public class NotificationHintTest {

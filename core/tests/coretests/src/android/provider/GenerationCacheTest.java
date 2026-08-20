@@ -32,6 +32,7 @@ import org.junit.runner.RunWith;
  * Note: Tested APIs are public and annotated with {@link android.annotation.Hide}
  * to allow compile-time access from platform tests while remaining hidden from SDK.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class GenerationCacheTest {

@@ -51,6 +51,7 @@ import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4::class)
 class ChooserListAdapterTest {
     private val packageManager =

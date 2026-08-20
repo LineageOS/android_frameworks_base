@@ -36,6 +36,7 @@ import androidx.test.filters.Suppress;
 import java.util.Iterator;
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ActivityManagerTest extends AndroidTestCase {
 
     protected Context mContext;

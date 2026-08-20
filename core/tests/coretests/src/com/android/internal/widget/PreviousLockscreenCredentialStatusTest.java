@@ -32,6 +32,7 @@ import org.junit.runner.RunWith;
 import java.time.Duration;
 import java.time.Instant;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

@@ -55,6 +55,7 @@ import platform.test.runner.parameterized.Parameters;
 
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(ParameterizedAndroidJunit4.class)
 @Presubmit
 public class NotificationActionTest {

@@ -21,6 +21,7 @@ import android.widget.GridView;
 
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class GridInHorizontalTest extends ActivityInstrumentationTestCase<GridInHorizontal> {
 
     private GridInHorizontal mActivity;

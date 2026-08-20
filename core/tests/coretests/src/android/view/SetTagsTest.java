@@ -26,6 +26,7 @@ import com.android.frameworks.coretests.R;
 /**
  * Exercises {@link android.view.View}'s tags property.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class SetTagsTest extends ActivityInstrumentationTestCase2<Disabled> {
     private Button mView;
 

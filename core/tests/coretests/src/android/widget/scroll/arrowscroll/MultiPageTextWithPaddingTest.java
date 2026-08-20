@@ -25,6 +25,7 @@ import androidx.test.filters.LargeTest;
 import androidx.test.filters.MediumTest;
 import androidx.test.filters.Suppress;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress // Flaky
 public class MultiPageTextWithPaddingTest extends
         ActivityInstrumentationTestCase<MultiPageTextWithPadding> {

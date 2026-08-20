@@ -84,6 +84,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * we're using {@link AppLockPermissionReviewActivityTest} that extends
  * {@link AppLockPermissionReviewActivity} for testing.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(TestParameterInjector.class)
 @EnableFlags({Flags.FLAG_APP_LOCK_CORE})
 public class AppLockPermissionReviewActivityTest {

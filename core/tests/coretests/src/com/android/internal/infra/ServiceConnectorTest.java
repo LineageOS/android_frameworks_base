@@ -55,6 +55,7 @@ import java.util.concurrent.TimeoutException;
 /**
  * Unit tests for {@link ServiceConnector}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class ServiceConnectorTest {
 

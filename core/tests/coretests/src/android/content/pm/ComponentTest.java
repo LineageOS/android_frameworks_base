@@ -48,6 +48,7 @@ import java.util.List;
  * package settings file to get written out by the PackageManagerService.  Better, more unit-y test
  * would fix this.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress  // Failing.
 @Presubmit
 public class ComponentTest extends AndroidTestCase {

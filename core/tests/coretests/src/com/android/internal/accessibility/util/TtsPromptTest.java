@@ -51,6 +51,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /** Unit tests for TtsPrompt. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class TtsPromptTest {
 

@@ -42,6 +42,7 @@ import org.junit.runner.RunWith;
 /**
  * Test class for {@link SnapshotDrawerUtils}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class SnapshotDrawerUtilsTest {

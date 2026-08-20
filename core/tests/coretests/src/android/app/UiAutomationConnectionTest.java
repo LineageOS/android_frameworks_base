@@ -43,6 +43,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 
 import java.lang.reflect.Field;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(MockitoJUnitRunner.class)
 public final class UiAutomationConnectionTest {
 

@@ -75,6 +75,7 @@ import java.util.List;
  * <p>Run with: {@code atest
  * FrameworksCoreTests:android.view.contentcapture.MainContentCaptureSessionTest}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidTestingRunner.class)
 @SmallTest
 @TestableLooper.RunWithLooper

@@ -23,6 +23,7 @@ import com.android.frameworks.coretests.R;
 /**
  * Listener tests for ObjectAnimator.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ObjectAnimatorEventsTest extends EventsTest {
 
     @Override

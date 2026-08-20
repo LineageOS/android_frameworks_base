@@ -48,6 +48,7 @@ import java.util.Map;
 import java.util.Objects;
 
 // TODO(b/353625893): update old tests to use new infra like those with "inputDeviceCustomized".
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @Presubmit

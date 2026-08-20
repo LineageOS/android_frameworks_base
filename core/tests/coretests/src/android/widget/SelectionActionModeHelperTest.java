@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 @RunWith(JUnit4.class)
 public final class SelectionActionModeHelperTest {

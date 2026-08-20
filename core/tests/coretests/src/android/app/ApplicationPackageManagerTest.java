@@ -82,6 +82,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @LargeTest
 @RunWith(AndroidJUnit4.class)

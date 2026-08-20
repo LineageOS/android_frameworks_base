@@ -35,6 +35,7 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class ConnectivityBlobStoreTest {

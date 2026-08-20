@@ -25,6 +25,7 @@ import androidx.test.filters.MediumTest;
 /**
  * Basic tests of setting & clearing the selection
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListSetSelectionTest extends ActivityInstrumentationTestCase2<ListSimple> {
     private ListSimple mActivity;
     private ListView mListView;

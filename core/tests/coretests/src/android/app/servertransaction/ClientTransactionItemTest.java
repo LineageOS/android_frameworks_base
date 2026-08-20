@@ -67,6 +67,7 @@ import org.mockito.junit.MockitoRule;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:ClientTransactionItemTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

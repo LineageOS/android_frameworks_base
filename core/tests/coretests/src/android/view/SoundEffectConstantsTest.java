@@ -31,6 +31,7 @@ import org.junit.runner.RunWith;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:SoundEffectConstantsTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class SoundEffectConstantsTest {

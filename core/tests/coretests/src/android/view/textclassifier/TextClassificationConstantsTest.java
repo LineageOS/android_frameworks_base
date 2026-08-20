@@ -30,6 +30,7 @@ import org.junit.runner.RunWith;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class TextClassificationConstantsTest {

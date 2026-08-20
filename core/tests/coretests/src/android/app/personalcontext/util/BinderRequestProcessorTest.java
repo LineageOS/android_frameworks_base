@@ -38,6 +38,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.UUID;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class BinderRequestProcessorTest {

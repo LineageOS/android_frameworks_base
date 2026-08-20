@@ -29,6 +29,7 @@ import org.junit.Test;
 import java.util.HashMap;
 import java.util.concurrent.TimeUnit;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class AutoCancelTest {
 
     @Rule

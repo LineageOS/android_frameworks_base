@@ -36,6 +36,7 @@ import androidx.test.filters.MediumTest;
  * when taking focus to best select the internal row to show as selected.
  *
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class FocusChangeWithInterestingRectHintTest extends ActivityInstrumentationTestCase<AdjacentVerticalRectLists> {
 
     private InternalSelectionView mLeftColumn;

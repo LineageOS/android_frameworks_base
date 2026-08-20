@@ -83,6 +83,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * <p>Build/Install/Run:
  * atest FrameworksCoreTests:WindowOnBackInvokedDispatcherTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

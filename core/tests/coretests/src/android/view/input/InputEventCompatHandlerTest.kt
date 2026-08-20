@@ -31,6 +31,7 @@ import org.mockito.kotlin.whenever
 /**
  * Tests for [InputEventCompatHandler].
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 class InputEventCompatHandlerTest {

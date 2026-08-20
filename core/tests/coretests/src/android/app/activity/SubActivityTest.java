@@ -20,6 +20,7 @@ import android.content.ComponentName;
 
 import androidx.test.filters.Suppress;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress
 public class SubActivityTest extends ActivityTestsBase {
 

@@ -36,6 +36,7 @@ import org.junit.Test
  * Build/Install/Run:
  * atest FrameworksCoreTests:StylusButtonCompatibilityTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 class StylusButtonCompatibilityTest {

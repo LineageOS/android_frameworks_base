@@ -39,6 +39,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 
+@android.platform.test.annotations.DisabledOnRavenwood
 class ChooserManagerTest {
     @get:Rule
     val mSetFlagsRule: SetFlagsRule = SetFlagsRule()

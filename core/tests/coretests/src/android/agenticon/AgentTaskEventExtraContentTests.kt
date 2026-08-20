@@ -36,6 +36,7 @@ import org.junit.Test
 import org.junit.function.ThrowingRunnable
 import org.junit.runner.RunWith
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4::class)
 @SmallTest
 class AgentTaskEventExtraContentTests {

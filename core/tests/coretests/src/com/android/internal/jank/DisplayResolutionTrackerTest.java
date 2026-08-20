@@ -33,6 +33,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class DisplayResolutionTrackerTest {
     private static final DisplayInfo SD = makeDisplayInfo(800, 600);

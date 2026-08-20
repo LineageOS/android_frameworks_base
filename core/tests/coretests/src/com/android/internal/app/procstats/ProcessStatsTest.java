@@ -40,6 +40,7 @@ import org.mockito.junit.MockitoRule;
 import java.util.concurrent.TimeUnit;
 
 /** Provides test cases for ProcessStats. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public final class ProcessStatsTest {

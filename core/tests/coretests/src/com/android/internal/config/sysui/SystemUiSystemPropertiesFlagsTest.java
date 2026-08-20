@@ -28,6 +28,7 @@ import junit.framework.TestCase;
 import java.util.HashMap;
 import java.util.Map;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class SystemUiSystemPropertiesFlagsTest extends TestCase {
 

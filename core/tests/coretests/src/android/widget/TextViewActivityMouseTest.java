@@ -59,6 +59,7 @@ import org.junit.runner.RunWith;
 /**
  * Tests mouse interaction of the TextView widget from an Activity
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @MediumTest
 public class TextViewActivityMouseTest {

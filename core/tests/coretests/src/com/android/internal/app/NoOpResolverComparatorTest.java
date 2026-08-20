@@ -35,6 +35,7 @@ import java.util.Collections;
 import java.util.List;
 
 /** Unit tests for the behavior of {@link NoOpResolverComparator}. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class NoOpResolverComparatorTest {
 

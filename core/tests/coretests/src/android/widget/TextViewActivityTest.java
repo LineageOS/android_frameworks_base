@@ -110,6 +110,7 @@ import java.util.Objects;
 /**
  * Tests the TextView widget from an Activity
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @MediumTest
 public class TextViewActivityTest {

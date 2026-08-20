@@ -66,6 +66,7 @@ import java.util.function.Supplier;
 /**
  * Tests for internal APIs/behaviors of {@link View} and {@link InputConnection}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @MediumTest
 @RunWith(AndroidJUnit4.class)
 public class ViewInputConnectionTest {

@@ -47,6 +47,7 @@ import java.util.concurrent.Executor;
 /**
  * Test class for {@link AppLockManager}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class AppLockManagerTest {

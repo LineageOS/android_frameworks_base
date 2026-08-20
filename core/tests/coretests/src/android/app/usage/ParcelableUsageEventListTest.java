@@ -41,6 +41,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @LargeTest
 public class ParcelableUsageEventListTest {

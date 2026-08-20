@@ -35,6 +35,7 @@ import androidx.test.filters.Suppress;
  *     -e class android.provider.SearchRecentSuggestionsProviderTest
  *     com.android.frameworktest.tests/android.test.InstrumentationTestRunner
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @MediumTest
 public class SearchRecentSuggestionsProviderTest extends ProviderTestCase2<TestProvider> {
 

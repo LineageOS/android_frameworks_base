@@ -29,6 +29,7 @@ import org.junit.Test;
  * Tests for {@link AnrLatencyTracekr.java}.
  *
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class AnrLatencyTrackerTests {
 
     private AnrLatencyTracker mLatencyTracker;

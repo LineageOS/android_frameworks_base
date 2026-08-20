@@ -16,6 +16,7 @@
 
 package android.widget.listview;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListInVerticalTest extends ListUnspecifiedMeasure<ListInVertical> {
     public ListInVerticalTest() {
         super(ListInVertical.class);

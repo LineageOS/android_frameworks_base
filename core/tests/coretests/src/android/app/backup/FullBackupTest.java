@@ -59,6 +59,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 @RunWith(AndroidJUnit4.class)
 public class FullBackupTest {

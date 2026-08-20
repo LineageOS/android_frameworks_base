@@ -24,6 +24,7 @@ import androidx.test.filters.SmallTest;
 import java.io.IOException;
 import java.io.InputStream;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class AssetTest extends AndroidTestCase {
     private AssetManager mAssets;
 

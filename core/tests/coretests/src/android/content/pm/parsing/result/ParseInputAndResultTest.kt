@@ -35,6 +35,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 import java.io.IOException
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 class ParseInputAndResultTest {
 

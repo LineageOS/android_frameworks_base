@@ -52,6 +52,7 @@ import org.mockito.junit.MockitoRule;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:WindowTokenClientControllerTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 public class WindowTokenClientControllerTest {

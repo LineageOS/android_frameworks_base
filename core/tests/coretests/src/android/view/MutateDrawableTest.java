@@ -20,6 +20,7 @@ import android.test.ActivityInstrumentationTestCase2;
 
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class MutateDrawableTest extends ActivityInstrumentationTestCase2<MutateDrawable> {
     private View mFirstButton;
     private View mSecondButton;

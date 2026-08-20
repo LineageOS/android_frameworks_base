@@ -76,6 +76,7 @@ import org.junit.runner.RunWith;
  *    <li>Add tests for Autofill requests with the {@code FLAG_MANUAL_REQUEST} flag.
  * </ol>
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class AssistStructureTest {
 

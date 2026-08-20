@@ -50,6 +50,7 @@ import org.junit.Test;
  * Build/Install/Run:
  *  atest WmTests:WindowLayoutTests
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 public class WindowLayoutTests {

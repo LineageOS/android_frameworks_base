@@ -66,6 +66,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @DeviceFilter.MediumType
 @RunWith(Parameterized.class)
 public class ChooserActivityWorkProfileTest {

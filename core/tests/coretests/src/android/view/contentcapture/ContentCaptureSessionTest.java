@@ -50,6 +50,7 @@ import java.util.Map;
  * <p>To run it:
  * {@code atest FrameworksCoreTests:android.view.contentcapture.ContentCaptureSessionTest}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(MockitoJUnitRunner.class)
 public class ContentCaptureSessionTest {
     @Rule

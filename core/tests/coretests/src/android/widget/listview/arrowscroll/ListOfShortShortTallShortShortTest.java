@@ -25,6 +25,7 @@ import android.widget.listview.ListOfShortShortTallShortShort;
 import androidx.test.filters.MediumTest;
 import androidx.test.filters.Suppress;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListOfShortShortTallShortShortTest extends ActivityInstrumentationTestCase2<ListOfShortShortTallShortShort> {
     private ListView mListView;
     private ListUtil mListUtil;

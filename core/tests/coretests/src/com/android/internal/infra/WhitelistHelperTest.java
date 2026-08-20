@@ -34,6 +34,7 @@ import org.mockito.junit.MockitoJUnitRunner;
  * {@code atest FrameworksCoreTests:com.android.internal.infra.WhitelistHelperTest}
  */
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(MockitoJUnitRunner.class)
 public class WhitelistHelperTest {
     private WhitelistHelper mWhitelistHelper = new WhitelistHelper();

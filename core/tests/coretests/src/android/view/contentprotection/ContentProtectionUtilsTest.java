@@ -38,6 +38,7 @@ import org.junit.runner.RunWith;
  * <p>Run with: {@code atest
  * FrameworksCoreTests:android.view.contentprotection.ContentProtectionUtilsTest}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class ContentProtectionUtilsTest {

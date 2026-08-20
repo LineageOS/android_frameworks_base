@@ -37,6 +37,7 @@ import org.mockito.MockitoAnnotations;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class LifecycleStateTrackerTest {
 

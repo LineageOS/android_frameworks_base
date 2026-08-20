@@ -32,6 +32,7 @@ import androidx.test.filters.MediumTest;
  *   -e class com.android.unit_tests.SearchManagerTest \
  *   com.android.unit_tests/android.test.InstrumentationTestRunner
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class SearchManagerTest extends ActivityInstrumentationTestCase2<LocalActivity> {
 
     private ComponentName SEARCHABLE_ACTIVITY =

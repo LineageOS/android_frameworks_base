@@ -35,6 +35,7 @@ import org.junit.Test;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class ViewRootSurfaceCallbackTest implements SurfaceHolder.Callback2 {
     private static final String TAG = ViewRootSurfaceCallbackTest.class.getSimpleName();

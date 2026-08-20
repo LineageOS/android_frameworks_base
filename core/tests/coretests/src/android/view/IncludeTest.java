@@ -22,6 +22,7 @@ import androidx.test.filters.MediumTest;
 
 import com.android.frameworks.coretests.R;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class IncludeTest extends ActivityInstrumentationTestCase<Include> {
     public IncludeTest() {
         super("com.android.frameworks.coretests", Include.class);

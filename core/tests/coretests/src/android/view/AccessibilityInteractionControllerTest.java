@@ -60,6 +60,7 @@ import org.mockito.Mockito;
 import java.util.List;
 import java.util.concurrent.TimeoutException;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class AccessibilityInteractionControllerTest {
     static final long TIMEOUT_DEFAULT = 10000; // 10 seconds

@@ -36,6 +36,7 @@ import org.junit.Test;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class StateListAnimatorTest {
 

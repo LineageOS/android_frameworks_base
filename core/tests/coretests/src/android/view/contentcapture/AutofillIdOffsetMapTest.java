@@ -33,6 +33,7 @@ import java.util.Random;
 /**
  * Unit test for {@link AutofillIdOffsetMap}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(JUnit4.class)
 @SmallTest
 public class AutofillIdOffsetMapTest {

@@ -28,6 +28,7 @@ import org.junit.runner.RunWith;
 /**
  * Tests for {@link android.content.pm.LauncherActivityInfo}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class LauncherActivityInfoTest {

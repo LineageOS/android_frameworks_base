@@ -78,6 +78,7 @@ import java.util.function.Consumer;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:DisplayManagerGlobalTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

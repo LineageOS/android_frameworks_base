@@ -57,6 +57,7 @@ import java.util.List;
  * Build/Install/Run:
  * atest frameworks/base/core/tests/coretests/src/android/content/pm/CrossProfileAppsTest.java
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(MockitoJUnitRunner.class)
 public class CrossProfileAppsTest {

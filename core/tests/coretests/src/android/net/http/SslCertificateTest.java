@@ -25,6 +25,7 @@ import java.io.ByteArrayInputStream;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class SslCertificateTest extends TestCase {
 
     /**

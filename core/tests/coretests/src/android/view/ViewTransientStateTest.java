@@ -27,6 +27,7 @@ import com.android.frameworks.coretests.R;
 /**
  * Exercise set View's transient state
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ViewTransientStateTest extends ActivityInstrumentationTestCase<ViewTransientState> {
 
     View mP1;

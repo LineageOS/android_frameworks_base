@@ -32,6 +32,7 @@ import org.junit.Test;
 
 import java.util.Arrays;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class DecorViewTest {
 
     private Context mContext;

@@ -49,6 +49,7 @@ import org.junit.runner.RunWith;
  *  Build/Install/Run:
  *   atest FrameworksCoreTests:ContextWrapperTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

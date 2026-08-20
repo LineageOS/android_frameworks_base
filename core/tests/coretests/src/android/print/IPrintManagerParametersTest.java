@@ -57,6 +57,7 @@ import java.util.List;
 /**
  * tests feeding all possible parameters to the IPrintManager Binder.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class IPrintManagerParametersTest extends BasePrintTest {
 

@@ -33,6 +33,7 @@ import androidx.test.filters.MediumTest;
  * When in touch mode and hitting the d-pad, we should leave touch mode and the
  * top most focusable gets focus.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class TouchModeFocusChangeTest extends ActivityInstrumentationTestCase<LLOfButtons1> {
     private LLOfButtons1 mActivity;
     private Button mFirstButton;

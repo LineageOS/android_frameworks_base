@@ -73,6 +73,7 @@ import org.mockito.junit.MockitoRule;
 import java.util.Random;
 import java.util.concurrent.Executor;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(MockitoJUnitRunner.class)
 public class BiometricPromptTest {

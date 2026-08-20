@@ -85,6 +85,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(ParameterizedAndroidJunit4.class)
 @UsesFlags(android.app.Flags.class)
 @SmallTest

@@ -45,6 +45,7 @@ import org.mockito.MockitoAnnotations;
 /**
  * Tests for {@link FoldLockSettingsObserver}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public final class FoldLockSettingsObserverTest {

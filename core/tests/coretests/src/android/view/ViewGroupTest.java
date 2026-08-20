@@ -50,6 +50,7 @@ import java.util.List;
  * Build/Install/Run:
  *     atest FrameworksCoreTests:ViewGroupTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 public class ViewGroupTest {

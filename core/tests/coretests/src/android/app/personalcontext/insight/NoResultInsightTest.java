@@ -29,6 +29,7 @@ import org.junit.runners.Parameterized;
 
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(Parameterized.class)
 public class NoResultInsightTest {
     @Parameterized.Parameters(name = "{0}")

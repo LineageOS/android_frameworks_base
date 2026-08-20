@@ -32,6 +32,7 @@ import junit.framework.Assert;
 
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress // Failing.
 public class ListViewTest extends InstrumentationTestCase {
 

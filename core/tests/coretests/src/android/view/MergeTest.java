@@ -20,6 +20,7 @@ import android.test.ActivityInstrumentationTestCase;
 
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class MergeTest extends ActivityInstrumentationTestCase<Merge> {
     public MergeTest() {
         super("com.android.frameworks.coretests", Merge.class);

@@ -60,6 +60,7 @@ import java.util.function.Supplier;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:ServiceTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @MediumTest
 public class ServiceTest extends TestCase {
     private static final String ACTION_SERVICE_STARTED = RemoteService.class.getName() + "_STARTED";

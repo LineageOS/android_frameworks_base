@@ -35,6 +35,7 @@ import javax.net.ssl.SSLSessionContext;
 import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class SSLSessionCacheTest extends TestCase {
 
     public void testInstall_compatibleContext() throws Exception {

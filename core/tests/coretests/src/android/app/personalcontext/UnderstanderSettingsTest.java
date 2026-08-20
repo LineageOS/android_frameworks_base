@@ -39,6 +39,7 @@ import org.junit.runner.RunWith;
 import java.util.List;
 
 /** Tests for {@link UnderstanderSettings}. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @EnableFlags(Flags.FLAG_PUBLIC_APIS)

@@ -28,6 +28,7 @@ import com.android.frameworks.coretests.R;
  * {@link android.widget.layout.table.HorizontalGravity} is
  * setup to exercise tables in which cells use horizontal gravity.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class HorizontalGravityTest extends ActivityInstrumentationTestCase<HorizontalGravity> {
     private View mReference;
     private View mCenter;

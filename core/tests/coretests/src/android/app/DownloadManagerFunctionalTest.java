@@ -35,6 +35,7 @@ import java.util.concurrent.TimeoutException;
 /**
  * Integration tests of the DownloadManager API.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class DownloadManagerFunctionalTest extends DownloadManagerBaseTest {
     private static final String TAG = "DownloadManagerFunctionalTest";
     private final static String CACHE_DIR =

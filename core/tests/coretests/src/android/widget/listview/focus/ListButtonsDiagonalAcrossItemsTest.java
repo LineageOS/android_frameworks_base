@@ -30,6 +30,7 @@ import androidx.test.filters.MediumTest;
  * Test that ListView will override default behavior of focus searching to
  * make sure going right and left doesn't change selection
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListButtonsDiagonalAcrossItemsTest extends ActivityInstrumentationTestCase<ListButtonsDiagonalAcrossItems> {
 
     private Button mLeftButton;

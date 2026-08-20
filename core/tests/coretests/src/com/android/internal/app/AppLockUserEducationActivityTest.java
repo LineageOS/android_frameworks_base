@@ -67,6 +67,7 @@ import org.mockito.MockitoAnnotations;
  * {@link TestAppLockUserEducationActivity} that extends {@link AppLockUserEducationActivity} for
  * testing.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(TestParameterInjector.class)
 @EnableFlags({Flags.FLAG_APP_LOCK_CORE})
 public class AppLockUserEducationActivityTest {

@@ -29,6 +29,7 @@ import androidx.test.filters.MediumTest;
  * TODO: extract base test case that launches {@link ListOfInternalSelectionViews} with
  * bundle params.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ScrollingThroughListOfFocusablesTest extends InstrumentationTestCase {
 
     Rect mTempRect = new Rect();

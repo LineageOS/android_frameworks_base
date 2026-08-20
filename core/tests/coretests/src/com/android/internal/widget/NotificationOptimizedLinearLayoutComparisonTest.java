@@ -48,6 +48,7 @@ import java.util.List;
  * Tests the consistency of {@link NotificationOptimizedLinearLayout}'s onMeasure and onLayout
  * implementations with the behavior of the standard Android LinearLayout.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 @RunWith(AndroidJUnit4.class)
 @Presubmit

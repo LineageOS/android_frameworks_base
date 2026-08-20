@@ -43,6 +43,7 @@ import java.util.UUID;
 
 import javax.crypto.spec.SecretKeySpec;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(Parameterized.class)
 public class PublishedContextHintTest {

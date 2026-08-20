@@ -30,6 +30,7 @@ import org.junit.runner.RunWith;
 
 import java.util.Random;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class RecyclerViewCaptureHelperTest
         extends AbsCaptureHelperTest<ViewGroup, RecyclerViewCaptureHelper> {

@@ -26,6 +26,7 @@ import junit.framework.TestCase;
 
 import java.util.Collection;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class MetricsReaderTest extends TestCase {
     private static final int FULL_N = 10;

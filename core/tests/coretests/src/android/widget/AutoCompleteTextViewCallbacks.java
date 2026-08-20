@@ -22,6 +22,7 @@ import android.test.ActivityInstrumentationTestCase2;
 import androidx.test.filters.FlakyTest;
 
 // TODO: tests fail intermittently. Add back MediumTest annotation when fixed
+@android.platform.test.annotations.DisabledOnRavenwood
 public class AutoCompleteTextViewCallbacks
         extends ActivityInstrumentationTestCase2<AutoCompleteTextViewSimple> {
 

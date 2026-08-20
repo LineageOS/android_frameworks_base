@@ -30,6 +30,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 // TODO(b/147877945): Add missing tests.
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class PermissionCheckerTest {
     private static final String INTERACT_ACROSS_PROFILES_PERMISSION =

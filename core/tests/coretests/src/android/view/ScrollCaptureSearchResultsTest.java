@@ -51,6 +51,7 @@ import java.util.function.Consumer;
 /**
  * Tests of {@link ScrollCaptureSearchResults}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

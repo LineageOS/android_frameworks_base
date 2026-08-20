@@ -76,6 +76,7 @@ import org.junit.runner.RunWith;
  * Contains additional tests that cannot be included in CTS because they require
  * system permissions.  See also the CTS version of VirtualDisplayTest.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 @RunWith(AndroidJUnit4.class)
 public class VirtualDisplayTest {

@@ -62,6 +62,7 @@ import java.util.Objects;
  *
  * <p>Build/Install/Run: atest FrameworksCoreTests:DesktopExperienceFlagsTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 @RunWith(ParameterizedAndroidJunit4.class)
