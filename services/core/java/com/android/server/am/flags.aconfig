@@ -3,6 +3,16 @@ container: "system"
 
 
 flag {
+    name: "disable_unfreeze_temporarily_for_delayed_freezer"
+    namespace: "backstage_power"
+    description: "Disable unfreezeTemporarily for TEMPORARY_ALLOW_LIST_TYPE_APP_FREEZING_DELAYED"
+    bug: "278940896"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "bfgs_managed_network_access"
     namespace: "backstage_power"
     description: "Restrict network access for certain applications in BFGS process state"
