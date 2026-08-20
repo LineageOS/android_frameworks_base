@@ -62,6 +62,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import android.app.backup.BackupRestoreEventLogger;
 
 /**
  * A service that manages the people and conversations provided by apps.
@@ -515,13 +516,15 @@ public class PeopleService extends SystemService {
 
         @Nullable
         @Override
-        public byte[] getBackupPayload(@UserIdInt int userId) {
-            return getDataManager().getBackupPayload(userId);
+        public byte[] getBackupPayload(@UserIdInt int userId,
+            @Nullable BackupRestoreEventLogger logger) {
+            return getDataManager().getBackupPayload(userId, logger);
         }
 
         @Override
-        public void restore(@UserIdInt int userId, @NonNull byte[] payload) {
-            getDataManager().restore(userId, payload);
+        public void restore(@UserIdInt int userId, @NonNull byte[] payload,
+            @Nullable BackupRestoreEventLogger logger) {
+            getDataManager().restore(userId, payload, logger);
         }
 
         @Override
