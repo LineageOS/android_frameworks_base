@@ -16,6 +16,10 @@
 
 package com.android.wm.shell.common.pip;
 
+import static com.android.wm.shell.common.pip.PipBoundsState.STASH_TYPE_LEFT;
+import static com.android.wm.shell.common.pip.PipBoundsState.STASH_TYPE_NONE;
+import static com.android.wm.shell.common.pip.PipBoundsState.STASH_TYPE_RIGHT;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -183,6 +187,30 @@ public class PipBoundsStateTest extends ShellTestCase {
         mPipBoundsState.setLastPipComponentName(mTestComponentName2);
 
         assertNull(mPipBoundsState.getReentryState());
+    }
+
+    @Test
+    public void testSetLastPipComponentName_changed_resetsStashedState() {
+        // Set initial stashed state to left for component 1.
+        mPipBoundsState.setLastPipComponentName(mTestComponentName1);
+        mPipBoundsState.setStashed(STASH_TYPE_LEFT);
+
+        mPipBoundsState.setLastPipComponentName(mTestComponentName2);
+
+        // Verify stashed state is reset to STASH_TYPE_NONE when component changes.
+        assertEquals(STASH_TYPE_NONE, mPipBoundsState.getStashedState());
+    }
+
+    @Test
+    public void testSetLastPipComponentName_cleared_resetsStashedState() {
+        // Set initial stashed state to right for component 1.
+        mPipBoundsState.setLastPipComponentName(mTestComponentName1);
+        mPipBoundsState.setStashed(STASH_TYPE_RIGHT);
+
+        mPipBoundsState.setLastPipComponentName(null);
+
+        // Verify stashed state is reset to STASH_TYPE_NONE when component is cleared.
+        assertEquals(STASH_TYPE_NONE, mPipBoundsState.getStashedState());
     }
 
     @Test

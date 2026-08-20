@@ -310,7 +310,11 @@ public class PipBoundsAlgorithm implements PipDisplayLayoutState.DisplayIdListen
             snapToMovementBoundsEdge(stackBounds, mPipDisplayLayoutState.getDisplayLayout());
             return;
         }
-        mSnapAlgorithm.applySnapFraction(stackBounds, getMovementBounds(stackBounds), snapFraction);
+        mSnapAlgorithm.applySnapFraction(stackBounds, getMovementBounds(stackBounds),
+                snapFraction, mPipBoundsState.getStashedState(),
+                mPipBoundsState.getStashOffset(),
+                mPipDisplayLayoutState.getDisplayBounds(),
+                mPipDisplayLayoutState.getDisplayLayout().stableInsets());
     }
 
     /**
