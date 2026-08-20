@@ -2308,7 +2308,11 @@ public abstract class OomAdjuster {
         }
     }
 
-    static int schedGroupToThreadGroup(@SchedGroup int schedGroup) {
+    /**
+     * Converts a scheduling group constant ({@code SCHED_GROUP_*}) to the corresponding
+     * kernel thread/process group constant ({@code THREAD_GROUP_*}).
+     */
+    public static int schedGroupToThreadGroup(@SchedGroup int schedGroup) {
         return switch (schedGroup) {
             case SCHED_GROUP_BACKGROUND -> THREAD_GROUP_BACKGROUND;
             case SCHED_GROUP_TOP_APP, SCHED_GROUP_TOP_APP_BOUND -> THREAD_GROUP_TOP_APP;

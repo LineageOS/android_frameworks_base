@@ -20,6 +20,7 @@ import android.app.ActivityManager;
 import android.internal.perfetto.protos.TracePacketOuterClass.TracePacket;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Process;
 import android.os.SystemClock;
 import android.tracing.perfetto.DataSource;
 import android.tracing.perfetto.DataSourceInstance;
@@ -34,6 +35,7 @@ import com.android.internal.FrameworksBaseTracePacketOuterClass.AndroidProcessSt
 import com.android.internal.FrameworksBaseTracePacketOuterClass.FrameworksBaseTracePacket;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.am.psc.OomAdjuster;
 
 import java.util.List;
 
@@ -132,6 +134,10 @@ public final class ProcessStateDataSource
             os.write(AndroidProcessStateSnapshot.Record.START_SEQ_ID, pr.getStartSeq());
             os.write(AndroidProcessStateSnapshot.Record.START_TIME_MS,
                     pr.getStartElapsedTime());
+            os.write(AndroidProcessStateSnapshot.Record.PROCESS_GROUP,
+                    Process.processGroupToTrackEventProto(
+                            OomAdjuster.schedGroupToThreadGroup(
+                                    pr.getCurrentSchedulingGroup())));
             os.end(t);
         }
         return os;

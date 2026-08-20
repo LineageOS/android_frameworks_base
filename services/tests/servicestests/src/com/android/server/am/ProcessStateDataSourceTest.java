@@ -35,9 +35,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.FrameworksBaseCommonLite;
+import com.android.internal.FrameworksBaseCommonLite.ProcessGroup;
 import com.android.internal.FrameworksBaseTracePacketLite.AndroidFreezerStateSnapshot;
 import com.android.internal.FrameworksBaseTracePacketLite.AndroidProcessStateSnapshot;
 import com.android.internal.FrameworksBaseTracePacketOuterClass.FrameworksBaseTracePacket;
+import com.android.server.am.psc.Constants;
 import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -133,7 +135,8 @@ public class ProcessStateDataSourceTest {
     @Test
     public void testWriteProcessStateSnapshotToTrace_writesCorrectProto() throws Exception {
         ProcessRecord app = createProcessRecord("test.package", 10001, 1234,
-                ActivityManager.PROCESS_STATE_TOP, 0, 1, 9876L, 54321L);
+                ActivityManager.PROCESS_STATE_TOP, 0, 1, Constants.SCHED_GROUP_TOP_APP,
+                9876L, 54321L);
 
         final ProtoOutputStream os;
         synchronized (mAms.mProcLock) {
@@ -155,6 +158,7 @@ public class ProcessStateDataSourceTest {
         Truth.assertThat(record.getProcessName()).isEqualTo("test.package");
         Truth.assertThat(record.getStartSeqId()).isEqualTo(9876L);
         Truth.assertThat(record.getStartTimeMs()).isEqualTo(54321L);
+        Truth.assertThat(record.getProcessGroup()).isEqualTo(ProcessGroup.PROCESS_GROUP_TOP_APP);
     }
 
     @Test
@@ -347,16 +351,25 @@ public class ProcessStateDataSourceTest {
 
     private ProcessRecord createProcessRecord(String pkgName, int uid, int pid,
             int procState, int oomAdj, int capability) {
-        return createProcessRecord(pkgName, uid, pid, procState, oomAdj, capability, 0L, 0L);
+        return createProcessRecord(pkgName, uid, pid, procState, oomAdj, capability,
+                Constants.SCHED_GROUP_DEFAULT, 0L, 0L);
+    }
+
+    private ProcessRecord createProcessRecord(String pkgName, int uid, int pid,
+            int procState, int oomAdj, int capability, int schedGroup) {
+        return createProcessRecord(pkgName, uid, pid, procState, oomAdj, capability,
+                schedGroup, 0L, 0L);
     }
 
     private ProcessRecord createProcessRecord(String pkgName, int uid, int pid,
             int procState, int oomAdj, int capability, long startSeq) {
-        return createProcessRecord(pkgName, uid, pid, procState, oomAdj, capability, startSeq, 0L);
+        return createProcessRecord(pkgName, uid, pid, procState, oomAdj, capability,
+                Constants.SCHED_GROUP_DEFAULT, startSeq, 0L);
     }
 
     private ProcessRecord createProcessRecord(String pkgName, int uid, int pid,
-            int procState, int oomAdj, int capability, long startSeq, long startElapsedTime) {
+            int procState, int oomAdj, int capability, int schedGroup,
+            long startSeq, long startElapsedTime) {
         ApplicationInfo appInfo = new ApplicationInfo();
         appInfo.packageName = pkgName;
         appInfo.uid = uid;
@@ -372,6 +385,8 @@ public class ProcessStateDataSourceTest {
             setFieldValue(ProcessRecord.class.getSuperclass(), app, "mSetAdj", oomAdj);
             setFieldValue(ProcessRecord.class.getSuperclass(), app, "mCurCapability", capability);
             setFieldValue(ProcessRecord.class.getSuperclass(), app, "mSetCapability", capability);
+            setFieldValue(ProcessRecord.class.getSuperclass(), app, "mCurSchedGroup", schedGroup);
+            setFieldValue(ProcessRecord.class.getSuperclass(), app, "mSetSchedGroup", schedGroup);
         }
         return app;
     }
