@@ -261,7 +261,9 @@ object WindowDecorationTestHelper {
             for (vh in viewHosts) {
                 val rootView = vh.viewHostAdapter.viewHost?.view ?: continue
                 val lp = rootView.layoutParams as? LayoutParams ?: continue
-                if (!lp.title.contains(taskId.toString())) continue
+                if (!lp.title.contains(taskId.toString()) && !lp.title.startsWith("Caption of ")) {
+                    continue
+                }
                 val view = rootView.findViewById<View>(id) ?: continue
                 return view
             }

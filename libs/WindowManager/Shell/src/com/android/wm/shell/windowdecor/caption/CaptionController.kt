@@ -104,6 +104,7 @@ abstract class CaptionController<T>(
     protected var isCaptionVisible = false
     var hasGlobalFocus = false
     var setExcludeLayerJob: Job? = null
+    private var captionWindowTitle: String = "Caption of Task=${taskInfo.taskId}"
 
     /**
      * Whether this class is receiving a gesture started inside the root view through
@@ -177,6 +178,25 @@ abstract class CaptionController<T>(
      * recents).
      */
     abstract fun shouldExcludeCaptionFromTaskSnapshot(): Boolean
+
+    /** Sets the application display name used for accessibility descriptions. */
+    fun setCaptionAppName(appName: CharSequence) {
+        captionWindowTitle = "Caption of $appName"
+        if (!this::captionLayoutResult.isInitialized) {
+            return
+        }
+        val lp = captionLayoutResult.layoutParams ?: return
+        val viewHost = captionViewHost ?: return
+        val viewHolder = windowDecorationViewHolder ?: return
+        lp.title = captionWindowTitle
+        viewHost.updateViewAsync(
+            taskInfo.token,
+            viewHolder.rootView,
+            lp,
+            taskInfo.configuration,
+            captionLayoutResult.touchableRegion,
+        )
+    }
 
     /**
      * Called by [WindowDecoration2] to trigger a new relayout to update the caption and its views.
@@ -269,6 +289,14 @@ abstract class CaptionController<T>(
                     insetsOwner = insetsOwner,
                 )
 
+            val layoutParams: WindowManager.LayoutParams =
+                WindowManager.LayoutParams(
+                    captionWidth,
+                    captionHeight,
+                    WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR,
+                    0,
+                    PixelFormat.TRANSPARENT,
+                )
             traceSection(
                 traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
                 name = "CaptionController#relayout-updateViewHost",
@@ -283,6 +311,7 @@ abstract class CaptionController<T>(
                     captionHeight,
                     startT,
                     touchableRegion,
+                    layoutParams,
                 )
                 val matrix = Matrix().apply { setTranslate(captionX.toFloat(), 0f) }
                 viewHost.setWindowMatrix(matrix)
@@ -298,6 +327,8 @@ abstract class CaptionController<T>(
                     customizableCaptionRegion = customizableCaptionRegion,
                     isCaptionVisible = shouldShowCaptionProtected(params.shouldForceShowCaption),
                     captionInsets = newInsets,
+                    layoutParams = layoutParams,
+                    touchableRegion = touchableRegion,
                 )
             if (creatingNewViewHolder) {
                 updateViewHolder()
@@ -317,6 +348,7 @@ abstract class CaptionController<T>(
         captionHeight: Int,
         startT: SurfaceControl.Transaction,
         touchableRegion: Region?,
+        layoutParams: WindowManager.LayoutParams,
     ) =
         traceSection(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
@@ -337,7 +369,7 @@ abstract class CaptionController<T>(
             )
             // TODO (b/458497344): See if we can get around not using this to unblock
             // touch inputs getting consumed by the ViewHost's RootView
-            val flags =
+            val captionFlags =
                 if (shouldShowCaptionProtected(params.shouldForceShowCaption)) {
                     if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
                         0
@@ -348,19 +380,12 @@ abstract class CaptionController<T>(
                     WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 }
-            val lp =
-                WindowManager.LayoutParams(
-                        captionWidth,
-                        captionHeight,
-                        WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR,
-                        flags,
-                        PixelFormat.TRANSPARENT,
-                    )
-                    .apply {
-                        title = "Caption of Task=$taskId"
-                        setTrustedOverlay()
-                        inputFeatures = params.inputFeatures
-                    }
+            layoutParams.apply {
+                flags = captionFlags
+                title = captionWindowTitle
+                setTrustedOverlay()
+                inputFeatures = params.inputFeatures
+            }
             if (params.asyncViewHost) {
                 require(!params.applyStartTransactionOnDraw) {
                     "Cannot use sync draw tx with async relayout"
@@ -368,7 +393,7 @@ abstract class CaptionController<T>(
                 viewHost.updateViewAsync(
                     taskInfo.token,
                     view,
-                    lp,
+                    layoutParams,
                     taskInfo.configuration,
                     touchableRegion,
                 )
@@ -379,7 +404,7 @@ abstract class CaptionController<T>(
                 viewHost.updateView(
                     taskInfo.token,
                     view,
-                    lp,
+                    layoutParams,
                     taskInfo.configuration,
                     touchableRegion,
                     startT,
@@ -406,7 +431,7 @@ abstract class CaptionController<T>(
                 viewHost.updateView(
                     taskInfo.token,
                     view,
-                    lp,
+                    layoutParams,
                     taskInfo.configuration,
                     touchableRegion,
                     if (params.applyStartTransactionOnDraw) startT else null,
@@ -651,6 +676,10 @@ abstract class CaptionController<T>(
         val isCaptionVisible: Boolean,
         // The recalculated insets for the caption.
         val captionInsets: WindowDecorationInsets? = null,
+        // The layout params for the caption
+        val layoutParams: WindowManager.LayoutParams? = null,
+        // The touchable region for the caption
+        val touchableRegion: Region? = null,
     )
 
     /** The type of caption added by this controller. */

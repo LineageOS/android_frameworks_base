@@ -793,6 +793,7 @@ class FullscreenHeaderController(
             val (name, icon) = taskResourceLoader.getNameAndHeaderIcon(taskInfo)
             viewHolder.setAppName(name)
             viewHolder.setAppIcon(icon)
+            setCaptionAppName(name)
             notifyCaptionStateChanged()
         }
         return fullscreenHeaderViewHolder

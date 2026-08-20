@@ -90,6 +90,7 @@ class AppPinnedController(
                 viewHolder = it
                 taskResourceLoader.getNameAndHeaderIcon(taskInfo) { name, _ ->
                     viewHolder.setAppName(name)
+                    setCaptionAppName(name)
                 }
             }
     }
