@@ -623,7 +623,7 @@ public class DisplayManagerServiceTest {
             when(mMockDisplayDeviceConfig.getHighAmbientBrightnessThresholds()).thenReturn(
                     new float[0]);
             when(mMockDisplayDeviceConfig.getBrightnessAnimationConfigData()).thenReturn(
-                    BrightnessAnimationConfigData.loadDefaultValues());
+                    BrightnessAnimationConfigData.loadDefaultValues(0));
             when(mMockDisplayDeviceConfig.getAutoBrightnessConfigData())
                     .thenReturn(AutoBrightnessConfigData.loadDefaultValues(
                             DisplayConfigSourceReason.REASON_DISPLAY_MISSING));

@@ -273,14 +273,30 @@ fun createBrightnessAnimationConfigData(
     decreaseMaxMillis: Long = 3000L,
     increaseMaxMillis: Long = 2000L,
     decreaseMaxIdleMillis: Long = 5000L,
-    increaseMaxIdleMillis: Long = 4000L
+    increaseMaxIdleMillis: Long = 4000L,
+    ratesNormalReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE),
+    ratesIdleReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE),
+    durationsNormalReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE),
+    durationsIdleReason: DisplayConfigSourceReason = DisplayConfigSourceReason(
+        DisplayConfigSourceReason.SOURCE_UNKNOWN, DisplayConfigSourceReason.REASON_NONE)
 ): BrightnessAnimationConfigData {
     return BrightnessAnimationConfigData(
         BrightnessAnimationConfigData.RampRates(
-            fastDecrease, fastIncrease, slowDecrease, slowIncrease, slowDecreaseIdle, slowIncreaseIdle
+            fastDecrease, ratesNormalReason,
+            fastIncrease, ratesNormalReason,
+            slowDecrease, ratesNormalReason,
+            slowIncrease, ratesNormalReason,
+            slowDecreaseIdle, ratesIdleReason,
+            slowIncreaseIdle, ratesIdleReason
         ),
         BrightnessAnimationConfigData.RampDurations(
-            decreaseMaxMillis, increaseMaxMillis, decreaseMaxIdleMillis, increaseMaxIdleMillis
+            decreaseMaxMillis, durationsNormalReason,
+            increaseMaxMillis, durationsNormalReason,
+            decreaseMaxIdleMillis, durationsIdleReason,
+            increaseMaxIdleMillis, durationsIdleReason
         )
     )
 }
