@@ -14,7 +14,6 @@ import com.android.systemui.Flags.blackScreenOnSceneContainerStartFix
 import com.android.systemui.keyguard.ui.viewmodel.AuthRippleScrimViewModel
 import com.android.systemui.scene.shared.model.SceneContainerConfig
 import com.android.systemui.scene.shared.model.SceneDataSourceDelegator
-import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.Overlay
 import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
@@ -60,8 +59,7 @@ class SceneWindowRootView(context: Context, attrs: AttributeSet?) : WindowRootVi
     ) {
         this.composeCoroutineContext = composeCoroutineContext
         if (blackScreenOnSceneContainerStartFix()) {
-            val isInitiallyVisible = containerConfig.initialSceneKey != Scenes.Gone
-            super.setVisibility(if (isInitiallyVisible) View.VISIBLE else View.INVISIBLE)
+            super.setVisibility(View.INVISIBLE)
         }
         setLayoutInsetsController(layoutInsetController)
         SceneWindowRootViewBinder.bind(
