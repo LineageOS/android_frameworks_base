@@ -349,6 +349,16 @@ flag {
 }
 
 flag {
+    name: "multiple_request_preparer_fix"
+    namespace: "accessibility"
+    description: "Corrects timing behavior when one request involves multiple request preparers."
+    bug: "490502811"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "new_shortcut_lifecycle"
     namespace: "accessibility"
     description: "Enables the new shortcut-driven lifecycle for AccessibilityServices."
