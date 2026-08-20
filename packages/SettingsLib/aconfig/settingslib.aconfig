@@ -304,3 +304,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_bluetooth_device_type_icon"
+    namespace: "bluetooth"
+    description: "Gates whether to display specific Bluetooth device type icons (e.g. speaker, car) based on device metadata or BluetoothClass"
+    bug: "548603278"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
