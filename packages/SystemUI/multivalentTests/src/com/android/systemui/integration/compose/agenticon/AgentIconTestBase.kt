@@ -94,7 +94,7 @@ open class AgentIconTestBase : IntegrationTestBase() {
     protected suspend fun Kosmos.setAgentTask(
         clickAction: PendingIntent? = null,
         event: AgentTaskEventModel? = null,
-        async: Boolean = false,
+        async: Boolean = true,
     ) {
         val newTaskState =
             AgentTaskStateModel(
