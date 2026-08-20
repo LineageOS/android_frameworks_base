@@ -490,8 +490,9 @@ public class ComponentResolver extends ComponentResolverLocked implements
      * <em>NOTE:</em> There is one exception. For security reasons, the setup wizard is
      * allowed to obtain any priority on any action.
      */
-    private void adjustPriority(@NonNull Computer computer, List<ParsedActivity> systemActivities,
-            ParsedActivity activity, ParsedIntentInfo intentInfo, String setupWizardPackage) {
+    private void adjustPriority(@NonNull Computer computer,
+            @Nullable List<ParsedActivity> systemActivities, ParsedActivity activity,
+            ParsedIntentInfo intentInfo, @Nullable String setupWizardPackage) {
         // nothing to do; priority is fine as-is
         IntentFilter intentFilter = intentInfo.getIntentFilter();
         if (intentFilter.getPriority() <= 0) {
@@ -891,7 +892,7 @@ public class ComponentResolver extends ComponentResolverLocked implements
             return !equalLists(oldTypes, newTypes);
         }
 
-        private boolean equalLists(List<String> first, List<String> second) {
+        private boolean equalLists(@Nullable List<String> first, @Nullable List<String> second) {
             if (first == null) {
                 return second == null;
             } else if (second == null) {
@@ -1023,7 +1024,7 @@ public class ComponentResolver extends ComponentResolverLocked implements
         }
 
         protected void addActivity(@NonNull Computer computer, ParsedActivity a, String type,
-                List<Pair<ParsedActivity, ParsedIntentInfo>> newIntents) {
+                @Nullable List<Pair<ParsedActivity, ParsedIntentInfo>> newIntents) {
             mActivities.put(a.getComponentName(), a);
             if (DEBUG_SHOW_INFO) {
                 Log.v(TAG, "  " + type + ":");
@@ -1565,7 +1566,8 @@ public class ComponentResolver extends ComponentResolverLocked implements
         }
 
         List<ResolveInfo> queryIntentForPackage(@NonNull Computer computer, Intent intent,
-                String resolvedType, long flags, List<ParsedService> packageServices, int userId) {
+                String resolvedType, long flags, @Nullable List<ParsedService> packageServices,
+                int userId) {
             if (!mUserManager.exists(userId)) return null;
             if (packageServices == null) {
                 return Collections.emptyList();
