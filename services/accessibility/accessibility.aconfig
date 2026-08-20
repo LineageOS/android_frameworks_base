@@ -91,6 +91,13 @@ flag {
 }
 
 flag {
+    name: "enable_magnification_skip_triple_tap_on_fourth_tap"
+    namespace: "accessibility"
+    description: "Whether to ignore the magnification triple-tap shortcut if a fourth tap is detected within the double-tap timeout."
+    bug: "542449224"
+}
+
+flag {
     name: "enable_magnification_skip_triple_tap_on_ime_and_panel"
     namespace: "accessibility"
     description: "Whether to disable the triple-tap magnification shortcut when touches occur over the software keyboard or the magnification settings panel to reduce mistriggers."

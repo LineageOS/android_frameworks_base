@@ -457,12 +457,15 @@ public class WindowMagnificationGestureHandler extends MagnificationGestureHandl
         private final MagnificationGesturesObserver mGesturesObserver;
 
         DetectingState(@UiContext Context context) {
+            boolean cancelOnExtraTap = Flags.enableMagnificationSkipTripleTapOnFourthTap()
+                    && mDetectSingleFingerTripleTap;
             final MultiTap multiTap = new MultiTap(context,
                     mDetectSingleFingerTripleTap ? 3 : 1,
                     mDetectSingleFingerTripleTap
                             ? MagnificationGestureMatcher.GESTURE_TRIPLE_TAP
                             : MagnificationGestureMatcher.GESTURE_SINGLE_TAP,
                     MagnificationGestureMatcher.getMagnificationMultiTapTimeout(mContext),
+                    /* cancelOnExtraTap= */ cancelOnExtraTap,
                     null);
             final MultiTapAndHold multiTapAndHold = new MultiTapAndHold(context,
                     mDetectSingleFingerTripleTap ? 3 : 1,
