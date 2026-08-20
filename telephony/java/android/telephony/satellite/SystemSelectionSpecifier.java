@@ -227,7 +227,7 @@ public final class SystemSelectionSpecifier implements Parcelable {
             out.writeInt(0);
         }
 
-        out.writeTypedArray(mSatelliteInfos.toArray(new SatelliteInfo[0]), flags);
+        out.writeTypedList(mSatelliteInfos, flags);
 
         if (mTagIds != null) {
             out.writeInt(mTagIds.length);
@@ -407,7 +407,7 @@ public final class SystemSelectionSpecifier implements Parcelable {
     }
 
     private void readFromParcel(Parcel in) {
-        mMccMnc = in.readString();
+        mMccMnc = in.readString8();
 
         int numBands = in.readInt();
         mBands = new int[numBands];
@@ -426,7 +426,7 @@ public final class SystemSelectionSpecifier implements Parcelable {
         }
 
         mSatelliteInfos = new ArrayList<>();
-        in.readList(mSatelliteInfos, SatelliteInfo.class.getClassLoader(), SatelliteInfo.class);
+        in.readTypedList(mSatelliteInfos,  SatelliteInfo.CREATOR);
 
         int numTagIds = in.readInt();
         mTagIds = new int[numTagIds];
@@ -436,13 +436,7 @@ public final class SystemSelectionSpecifier implements Parcelable {
             }
         }
 
-        mIccId = in.readString();
-        int numMccMncs = in.readInt();
-        mMccMncs = new String[numMccMncs];
-        if (numMccMncs > 0) {
-            for (int i = 0; i < numMccMncs; i++) {
-                mMccMncs[i] = in.readString();
-            }
-        }
+        mIccId = in.readString8();
+        mMccMncs = in.createString8Array();
     }
 }
