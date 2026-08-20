@@ -17,11 +17,16 @@
 package com.android.wm.shell.compatui.letterbox.lifecycle
 
 import android.content.res.Configuration
+import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.compatui.letterbox.config.LetterboxDependenciesHelper
 import com.android.wm.shell.compatui.letterbox.state.LetterboxTaskInfoRepository
@@ -185,6 +190,68 @@ class ActivityLetterboxLifecycleEventFactoryTest : ShellTestCase() {
                 inputChange { activityTransitionInfo { taskId = 10 } }
                 validateCanHandle { canHandle -> assertTrue(canHandle) }
                 validateCreateLifecycleEvent { event -> assertNull(event) }
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Read activityToken and activityLeash and activityOffset from container in Change when flag enabled`() {
+        runTestScenario { r ->
+            testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
+                val testLeash = mock<SurfaceControl>()
+                val testToken = mock<WindowContainerToken>()
+                val testActivityLeash = mock<SurfaceControl>()
+                val testActivityToken = mock<WindowContainerToken>()
+                val testActivityBinder = mock<IBinder>()
+                doReturn(testActivityBinder).`when`(testActivityToken).asBinder()
+                inputChange {
+                    activityTransitionInfo { taskId = 10 }
+                    token { testActivityToken }
+                    leash { testActivityLeash }
+                    endRelOffset = Point(10, 20)
+                }
+                r.addToTaskRepository(
+                    10,
+                    LetterboxTaskInfoState(testToken, testLeash, configuration = Configuration()),
+                )
+                validateCreateLifecycleEvent { event ->
+                    assertNotNull(event)
+                    assertEquals(testActivityBinder, event.activityToken)
+                    assertEquals(testActivityLeash, event.activityLeash)
+                    assertEquals(Point(10, 20), event.activityOffset)
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `activityToken and activityLeash are null in Event when flag disabled`() {
+        runTestScenario { r ->
+            testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
+                val testLeash = mock<SurfaceControl>()
+                val testToken = mock<WindowContainerToken>()
+                val testActivityLeash = mock<SurfaceControl>()
+                val testActivityToken = mock<WindowContainerToken>()
+                val testActivityBinder = mock<IBinder>()
+                doReturn(testActivityBinder).`when`(testActivityToken).asBinder()
+                inputChange {
+                    activityTransitionInfo { taskId = 10 }
+                    token { testActivityToken }
+                    leash { testActivityLeash }
+                    endRelOffset = Point(10, 20)
+                }
+                r.addToTaskRepository(
+                    10,
+                    LetterboxTaskInfoState(testToken, testLeash, configuration = Configuration()),
+                )
+                validateCreateLifecycleEvent { event ->
+                    assertNotNull(event)
+                    assertNull(event.activityToken)
+                    assertNull(event.activityLeash)
+                    assertEquals(Point(10, 20), event.activityOffset)
+                }
             }
         }
     }

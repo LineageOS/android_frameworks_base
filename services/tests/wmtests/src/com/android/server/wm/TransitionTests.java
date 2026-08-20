@@ -234,6 +234,61 @@ public class TransitionTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    @DisableFlags(Flags.FLAG_TRANSIT_MIXPATCHER_BASE)
+    public void testCreateInfo_Activity_containerToken_flagEnabled() {
+        final Task theTask = createTask(mDisplayContent);
+        final ActivityRecord activity = createActivityRecord(theTask);
+        // Verify mRemoteToken is not initialized upfront
+        assertNull(activity.mRemoteToken);
+
+        final ArrayMap<WindowContainer, Transition.ChangeInfo> changes = new ArrayMap<>();
+        changes.put(activity,
+                new Transition.ChangeInfo(activity, false /* vis */, true /* exChg */));
+        fillChangeMap(changes, activity);
+        activity.setVisibleRequested(true);
+
+        final ArraySet<WindowContainer> participants =
+                new ArraySet<>(new WindowContainer[]{activity});
+        final ArrayList<Transition.ChangeInfo> targets =
+                Transition.calculateTargets(participants, changes);
+        final TransitionInfo info =
+                Transition.calculateTransitionInfo(TRANSIT_OPEN, 0 /* flags */, targets, mMockT);
+
+        assertEquals(1, info.getChanges().size());
+        final TransitionInfo.Change change = info.getChanges().get(0);
+        assertNotNull(change.getContainer());
+        assertEquals(activity.mRemoteToken.toWindowContainerToken(), change.getContainer());
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING,
+            Flags.FLAG_TRANSIT_MIXPATCHER_BASE})
+    public void testCreateInfo_Activity_containerToken_flagDisabled() {
+        final Task theTask = createTask(mDisplayContent);
+        final ActivityRecord activity = createActivityRecord(theTask);
+        // Verify mRemoteToken is not initialized upfront
+        assertNull(activity.mRemoteToken);
+
+        final ArrayMap<WindowContainer, Transition.ChangeInfo> changes = new ArrayMap<>();
+        changes.put(activity,
+                new Transition.ChangeInfo(activity, false /* vis */, true /* exChg */));
+        fillChangeMap(changes, activity);
+        activity.setVisibleRequested(true);
+
+        final ArraySet<WindowContainer> participants =
+                new ArraySet<>(new WindowContainer[]{activity});
+        final ArrayList<Transition.ChangeInfo> targets =
+                Transition.calculateTargets(participants, changes);
+        final TransitionInfo info =
+                Transition.calculateTransitionInfo(TRANSIT_OPEN, 0 /* flags */, targets, mMockT);
+
+        assertEquals(1, info.getChanges().size());
+        final TransitionInfo.Change change = info.getChanges().get(0);
+        assertNull(change.getContainer());
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
     public void testCreateInfo_Activity() {
         final Task theTask = createTask(mDisplayContent);
