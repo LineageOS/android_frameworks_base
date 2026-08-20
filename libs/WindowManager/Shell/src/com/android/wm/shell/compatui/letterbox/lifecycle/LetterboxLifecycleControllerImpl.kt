@@ -57,6 +57,7 @@ class LetterboxLifecycleControllerImpl(
                         startTransaction,
                         event.taskBounds,
                         activityBounds,
+                        event.activityOffset,
                     )
                 }
             }

@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.compatui.letterbox.roundedcorners
 
+import android.graphics.Point
 import android.graphics.Rect
 import android.view.SurfaceControl
 import android.window.WindowContainerToken
@@ -25,6 +26,7 @@ import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.compatui.letterbox.LetterboxController
 import com.android.wm.shell.compatui.letterbox.LetterboxKey
 import com.android.wm.shell.compatui.letterbox.LetterboxUtils.Maps.runOnItem
+import com.android.wm.shell.compatui.letterbox.offsetToActivityCoordinates
 import com.android.wm.shell.compatui.letterbox.state.LetterboxTaskInfoRepository
 import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_APP_COMPAT
@@ -93,10 +95,14 @@ constructor(
         transaction: SurfaceControl.Transaction,
         taskBounds: Rect,
         activityBounds: Rect,
+        activityOffset: Point,
     ) {
         roundedCornersMap.runOnItem(
             key.taskId,
-            onFound = { item -> item.updateSurfaceBounds(activityBounds) },
+            onFound = { item ->
+                val offsetBounds = activityBounds.offsetToActivityCoordinates(activityOffset)
+                item.updateSurfaceBounds(offsetBounds)
+            },
         )
     }
 
