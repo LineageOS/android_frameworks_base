@@ -583,7 +583,7 @@ public class PackageUserStateImpl extends WatchableImpl implements PackageUserSt
     }
 
     public @NonNull PackageUserStateImpl setSharedLibraryOverlayPaths(
-            @NonNull ArrayMap<String, OverlayPaths> value) {
+            @Nullable ArrayMap<String, OverlayPaths> value) {
         if (value == null) {
             return this;
         }
@@ -649,7 +649,7 @@ public class PackageUserStateImpl extends WatchableImpl implements PackageUserSt
      * Suspending package to suspend params
      */
     public @NonNull PackageUserStateImpl setSuspendParams(
-            @NonNull ArrayMap<UserPackage, SuspendParams> value) {
+            @Nullable ArrayMap<UserPackage, SuspendParams> value) {
         if (value == null) {
             return this;
         }
@@ -664,7 +664,7 @@ public class PackageUserStateImpl extends WatchableImpl implements PackageUserSt
     }
 
     public @NonNull PackageUserStateImpl setComponentLabelIconOverrideMap(
-            @NonNull ArrayMap<ComponentName, Pair<String, Integer>> value) {
+            @Nullable ArrayMap<ComponentName, Pair<String, Integer>> value) {
         if (value == null) {
             return this;
         }
