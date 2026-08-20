@@ -95,13 +95,6 @@
 
     <!-- Accessibility description of the PIN password view. [CHAR_LIMIT=none] -->
     <string name="keyguard_accessibility_pin_area">PIN area</string>
-    <!-- Accessibility state description for the number of digits entered in the PIN view. [CHAR_LIMIT=none] -->
-    <string name="keyguard_accessibility_pin_entered_digits">
-        {count, plural,
-            =1 {1 digit}
-            other {# digits}
-        }
-    </string>
     <!-- Accessibility description of the normal password view. [CHAR_LIMIT=none] -->
     <string name="keyguard_accessibility_password">Device password</string>
 
