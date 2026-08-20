@@ -221,8 +221,8 @@ public class PermissionManagerService extends IPermissionManager.Stub {
 
     @Override
     @PackageManager.PermissionResult
-    public int checkPermission(String packageName, String permissionName, String persistentDeviceId,
-            @UserIdInt int userId) {
+    public int checkPermission(String packageName, @Nullable String permissionName,
+            String persistentDeviceId, @UserIdInt int userId) {
         // Not using Objects.requireNonNull() here for compatibility reasons.
         if (packageName == null || permissionName == null) {
             return PackageManager.PERMISSION_DENIED;
@@ -338,7 +338,7 @@ public class PermissionManagerService extends IPermissionManager.Stub {
         }
     }
 
-    private boolean checkAutoRevokeAccess(AndroidPackage pkg, int callingUid) {
+    private boolean checkAutoRevokeAccess(@Nullable AndroidPackage pkg, int callingUid) {
         final boolean isCallerPrivileged = mContext.checkCallingOrSelfPermission(
                 Manifest.permission.WHITELIST_AUTO_REVOKE_PERMISSIONS)
                 == PackageManager.PERMISSION_GRANTED;
@@ -641,7 +641,8 @@ public class PermissionManagerService extends IPermissionManager.Stub {
         }
 
         @Override
-        public void setHotwordDetectionServiceProvider(HotwordDetectionServiceProvider provider) {
+        public void setHotwordDetectionServiceProvider(
+                @Nullable HotwordDetectionServiceProvider provider) {
             mHotwordDetectionServiceProvider = provider;
         }
 
@@ -756,7 +757,7 @@ public class PermissionManagerService extends IPermissionManager.Stub {
 
         @Override
         public void onPackageUninstalled(@NonNull String packageName, int appId,
-                @NonNull PackageState packageState, @Nullable AndroidPackage pkg,
+                @Nullable PackageState packageState, @Nullable AndroidPackage pkg,
                 @NonNull List<AndroidPackage> sharedUserPkgs, @CanBeALL @UserIdInt int userId) {
             if (userId != UserHandle.USER_ALL) {
                 final int[] userIds = getAllUserIds();

@@ -191,8 +191,8 @@ public final class LegacyPermission {
     }
 
     @Hide
-    public boolean dump(@NonNull PrintWriter pw, @NonNull String packageName,
-            @NonNull Set<String> permissionNames, boolean readEnforced, boolean printedSomething,
+    public boolean dump(@NonNull PrintWriter pw, @Nullable String packageName,
+            @Nullable Set<String> permissionNames, boolean readEnforced, boolean printedSomething,
             @NonNull DumpState dumpState) {
         if (packageName != null && !packageName.equals(mPermissionInfo.packageName)) {
             return false;
