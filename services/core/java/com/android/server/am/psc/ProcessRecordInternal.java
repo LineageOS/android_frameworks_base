@@ -87,6 +87,9 @@ public abstract class ProcessRecordInternal {
         /**
          * Called when mCurSchedGroup changes.
          *
+         * TODO(b/549435765): Remove this method after {@link Flags#encapsulateCurSchedGroup()}
+         *                    is enabled.
+         *
          * @param curSchedGroup The new mCurSchedGroup value.
          */
         void onCurrentSchedulingGroupChanged(@SchedGroup int curSchedGroup);
@@ -1079,11 +1082,16 @@ public abstract class ProcessRecordInternal {
         mCurImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_NONE;
     }
 
-    /** Sets the current scheduling group for this process, and notifies the observer. */
+    /**
+     * Sets the current scheduling group for this process, and notifies the observer if
+     * {@link Flags#encapsulateCurSchedGroup()} is not enabled.
+     */
     @GuardedBy({"mServiceLock", "mProcLock"})
     void setCurrentSchedulingGroup(@SchedGroup int curSchedGroup) {
         mCurSchedGroup = curSchedGroup;
-        mObserver.onCurrentSchedulingGroupChanged(mCurSchedGroup);
+        if (!Flags.encapsulateCurSchedGroup()) {
+            mObserver.onCurrentSchedulingGroupChanged(mCurSchedGroup);
+        }
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})

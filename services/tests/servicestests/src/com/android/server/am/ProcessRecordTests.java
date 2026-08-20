@@ -20,16 +20,21 @@ import static android.testing.DexmakerShareClassLoaderRule.runWithDexmakerShareC
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
+import static com.android.server.am.psc.Constants.SCHED_GROUP_TOP_APP;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 import android.app.ActivityManager;
 import android.app.AnrTypes;
@@ -52,6 +57,7 @@ import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.wm.ActivityTaskManagerService;
+import com.android.server.wm.WindowProcessController;
 
 import org.junit.AfterClass;
 import org.junit.Before;
@@ -363,5 +369,25 @@ public class ProcessRecordTests {
 
         // Under enabled flag but system parent, should return isolatedUid (fallback)
         assertEquals(isolatedUid, prIsolatedSystemParent.getCgroupUid());
+    }
+
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_ENCAPSULATE_CUR_SCHED_GROUP)
+    public void onSchedGroupUpdated_flagEnabled_updatesWindowProcessController() {
+        final WindowProcessController wpc = spy(mProcessRecord.getWindowProcessController());
+        setFieldValue(ProcessRecord.class, mProcessRecord, "mWindowProcessController", wpc);
+
+        mProcessRecord.onSchedGroupUpdated(SCHED_GROUP_TOP_APP);
+        verify(wpc).setCurrentSchedulingGroup(SCHED_GROUP_TOP_APP);
+    }
+
+    @Test
+    @DisableFlags(com.android.server.am.Flags.FLAG_ENCAPSULATE_CUR_SCHED_GROUP)
+    public void onSchedGroupUpdated_flagDisabled_doesNotUpdateWindowProcessController() {
+        final WindowProcessController wpc = spy(mProcessRecord.getWindowProcessController());
+        setFieldValue(ProcessRecord.class, mProcessRecord, "mWindowProcessController", wpc);
+
+        mProcessRecord.onSchedGroupUpdated(SCHED_GROUP_TOP_APP);
+        verify(wpc, never()).setCurrentSchedulingGroup(anyInt());
     }
 }

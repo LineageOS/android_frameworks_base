@@ -471,6 +471,14 @@ public abstract class OomAdjuster {
         void onProcessGroupUpdated(ProcessRecordInternal app, int group);
 
         /**
+         * Notifies when the scheduling group for an application process has been updated.
+         *
+         * @param app The application process whose scheduling group changed.
+         * @param newSchedGroup The new scheduling group.
+         */
+        void onSchedGroupChanged(@NonNull ProcessRecordInternal app, @SchedGroup int newSchedGroup);
+
+        /**
          * Notifies when a process's state has changed. This is triggered when there are
          * updates to the process's activities, foreground services, or other state attributes.
          *
@@ -2347,6 +2355,9 @@ public abstract class OomAdjuster {
             success = false;
         } else if (oldSchedGroup != curSchedGroup) {
             state.setSetSchedGroup(curSchedGroup);
+            if (Flags.encapsulateCurSchedGroup()) {
+                mCallback.onSchedGroupChanged(state, curSchedGroup);
+            }
             if (reportDebugMsgs) {
                 String msg = "Setting sched group of " + state.processName
                         + " to " + curSchedGroup + ": " + state.getAdjType();
