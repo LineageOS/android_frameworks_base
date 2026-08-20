@@ -325,3 +325,10 @@ flag {
     bug: "446835662"
 }
 
+
+flag {
+    namespace: "digital_wellbeing"
+    name: "activity_start_from_recents_interceptor_speedbumps"
+    description: "Guard platform changes for activity start from recents speedbump interceptor"
+    bug: "490962910"
+}
