@@ -52,6 +52,7 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.data.repository.fakeFocusedDisplayRepository
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
+import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.testKosmos
@@ -465,6 +466,75 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
+    fun scale_shadeExpansion_midTransition_mapsToInterpolatedScale() = kosmos.runTest {
+        enableSingleShade()
+        val homeTask =
+            mock<android.app.ActivityManager.RunningTaskInfo> {
+                on { activityType } doReturn android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+            }
+        fakeFocusedDisplayRepository.setGlobalTask(homeTask)
+        runCurrent()
+
+        val result =
+            underTest.calculateBackgroundBlur(
+                changeSceneTransition(
+                    fromScene = Scenes.Lockscreen,
+                    toScene = Scenes.Shade,
+                    progressValue = 0.5f,
+                ),
+                aodBlurRadius = 0f,
+            )
+        assertThat(result?.scale).isEqualTo(0.975f)
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP, FLAG_DUAL_SHADE)
+    fun scale_dualShadeExpansion_homeFocused_mapsToLauncherScale() = kosmos.runTest {
+        enableDualShade()
+        val homeTask =
+            mock<android.app.ActivityManager.RunningTaskInfo> {
+                on { activityType } doReturn android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+            }
+        fakeFocusedDisplayRepository.setGlobalTask(homeTask)
+        runCurrent()
+
+        val result =
+            underTest.calculateBackgroundBlur(
+                sceneToOverlayTransition(
+                    fromScene = Scenes.Lockscreen,
+                    overlay = Overlays.NotificationsShade,
+                    progress = 1f,
+                ),
+                aodBlurRadius = 0f,
+            )
+        assertThat(result?.scale).isEqualTo(0.95f)
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP, FLAG_DUAL_SHADE)
+    fun scale_dualShadeExpansion_midTransition_mapsToInterpolatedScale() = kosmos.runTest {
+        enableDualShade()
+        val homeTask =
+            mock<android.app.ActivityManager.RunningTaskInfo> {
+                on { activityType } doReturn android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+            }
+        fakeFocusedDisplayRepository.setGlobalTask(homeTask)
+        runCurrent()
+
+        val result =
+            underTest.calculateBackgroundBlur(
+                sceneToOverlayTransition(
+                    fromScene = Scenes.Lockscreen,
+                    overlay = Overlays.NotificationsShade,
+                    progress = 0.5f,
+                ),
+                aodBlurRadius = 0f,
+            )
+        assertThat(result?.scale).isEqualTo(0.975f)
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
     @DisableFlags(FLAG_DUAL_SHADE)
     fun scale_shadeExpansion_splitShadeEnabled_mapsToZeroZoom() = kosmos.runTest {
         enableSplitShade()
@@ -574,6 +644,30 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
         val result =
             underTest.calculateBackgroundBlur(Idle(Scenes.Lockscreen), aodBlurRadius = aodBlur)
         assertThat(result?.radius).isEqualTo(aodBlur)
+        assertThat(result?.scale).isEqualTo(1f)
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
+    fun calculateBlur_finishedOnAmbientAod_scaleRemainsOne() = kosmos.runTest {
+        enableSingleShade()
+        fakeWallpaperRepository.setWallpaperSupportsAmbientMode(true)
+        runCurrent()
+
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.AOD,
+            testScope = testScope,
+        )
+        runCurrent()
+
+        val result =
+            underTest.calculateBackgroundBlur(
+                Idle(Scenes.Lockscreen),
+                aodBlurRadius = blurConfig.maxBlurRadiusPx / 2,
+            )
+        assertThat(result?.radius).isEqualTo(blurConfig.maxBlurRadiusPx / 2)
+        assertThat(result?.scale).isEqualTo(1f)
     }
 
     @Test
