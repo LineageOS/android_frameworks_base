@@ -25,3 +25,9 @@ filegroup {
     srcs: ["sort-annotation-allowlist.py"],
     visibility: [":__subpackages__"],
 }
+
+filegroup {
+    name: "ravenwood-api-stats-generator-script",
+    srcs: ["ravenwood-api-stats-generator.py"],
+    visibility: [":__subpackages__"],
+}

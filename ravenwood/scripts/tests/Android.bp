@@ -37,3 +37,16 @@ python_test_host {
         unit_test: true,
     },
 }
+
+python_test_host {
+    name: "ravenwood-api-stats-generator-test",
+    srcs: [
+        "ravenwood-api-stats-generator_test.py",
+        ":ravenwood-api-stats-generator-script",
+    ],
+    main: "ravenwood-api-stats-generator_test.py",
+    test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
+}
