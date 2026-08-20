@@ -126,8 +126,8 @@ public final class ComputerControlUtils {
                         != DevicePolicyManager.NEARBY_STREAMING_DISABLED;
             }
 
-            // TODO: b/445856399 - Support managed profiles. For now they are blocked.
-            if (userManager.isManagedProfile(userId)) {
+            // TODO: b/445856399 - Support profiles. For now they are blocked.
+            if (userManager.isProfile(userId)) {
                 return false;
             }
 

@@ -314,7 +314,7 @@ public class ComputerControlSessionProcessorTest {
 
         when(mUserManager.getUserInfo(anyInt())).thenReturn(
                 new UserInfo(CALLING_USER_ID, "name", 0));
-        when(mUserManager.isManagedProfile(anyInt())).thenReturn(false);
+        when(mUserManager.isProfile(anyInt())).thenReturn(false);
 
         when(mDevicePolicyManager.isOrganizationOwnedDeviceWithManagedProfile()).thenReturn(false);
         when(mDevicePolicyManagerInternal.getDeviceOwnerComponent(anyBoolean())).thenReturn(null);
@@ -661,7 +661,7 @@ public class ComputerControlSessionProcessorTest {
 
     @Test
     public void validateParams_managedProfile_throwsSecurityException() {
-        when(mUserManager.isManagedProfile(CALLING_USER_ID)).thenReturn(true);
+        when(mUserManager.isProfile(CALLING_USER_ID)).thenReturn(true);
 
         assertThrows(SecurityException.class, () ->
                 mProcessor.processNewSessionRequest(
