@@ -16,6 +16,8 @@
 
 package com.android.server.personalcontext;
 
+import static android.app.personalcontext.PersonalContextManager.createAttributionActivityIntent;
+
 import static java.util.Collections.emptySet;
 
 import android.annotation.Hide;
@@ -27,6 +29,7 @@ import android.app.ActivityOptions;
 import android.app.BroadcastOptions;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
+import android.app.personalcontext.understander.AttributionRequest;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
 import android.app.role.RoleManager;
@@ -76,6 +79,7 @@ import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.hint.TextClassificationHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.InsightConversionUtils;
 import android.service.personalcontext.insight.PromptInsight;
 import android.service.personalcontext.insight.PromptRequest;
 import android.service.personalcontext.insight.PublishedContextInsight;
@@ -1332,6 +1336,9 @@ public class PersonalContextManagerService extends SystemService {
                                 + " when reporting insight event");
                 return;
             }
+            if (event.getEventType() == InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED) {
+                launchAttributionActivity(event.getContextInsight(), userId);
+            }
             understander.handleEvent(originatingPackageName, event);
         } else {
             final Refiner refiner =
@@ -1557,6 +1564,16 @@ public class PersonalContextManagerService extends SystemService {
                         type);
         intent.setPackage(systemUiPackage);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivityAsUser(intent, UserHandle.of(userId));
+    }
+
+    private void launchAttributionActivity(ContextInsight insight, int userId) {
+        final Intent intent =
+                createAttributionActivityIntent(
+                        new AttributionRequest(InsightConversionUtils.toApp(insight)))
+                        .setPackage(getContext().getString(
+                                com.android.internal.R.string.config_systemUi))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getContext().startActivityAsUser(intent, UserHandle.of(userId));
     }
 

@@ -47,6 +47,7 @@ import android.Manifest;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.understander.AttributionRequest;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
 import android.app.role.RoleManager;
@@ -1820,8 +1821,8 @@ public class PersonalContextManagerServiceTest {
 
     @Test
     @EnableFlags({
-        Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
-        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS
+            Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
+            Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS
     })
     public void testRequestUnderstanderEnabled_permissionsDenied_throwsSecurityException() {
         mService.onUserStarting(mUser1);
@@ -2155,6 +2156,45 @@ public class PersonalContextManagerServiceTest {
         public List<Intent> getStartedIntents() {
             return mStartedIntents;
         }
+    }
+
+    @Test
+    public void testReportEvent_userAttributionRequested_launchesAttributionActivity() {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        UUID componentId = UUID.randomUUID();
+        Understander mockUnderstander = mock(Understander.class);
+        when(mockUnderstander.getComponentId()).thenReturn(componentId);
+        mService.getComponentManagerForUser(USER_ID_1).register(mockUnderstander);
+
+        ContextInsight insight =
+                new BundleInsight.Builder().setDataBundle(new Bundle()).build()
+                        .attachPublisherInfo(componentId);
+        InsightEvent event = new InsightEvent(
+                InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+                insight,
+                System.currentTimeMillis());
+
+        mBinderService.reportEvent(mMetadataUser1, /* parentInsightWrapper= */ null, event);
+
+        List<Intent> startedIntents = mContext.getStartedIntents();
+        assertThat(startedIntents).hasSize(1);
+        Intent intent = startedIntents.get(0);
+        assertThat(intent.getAction()).isEqualTo(
+                android.app.personalcontext.PersonalContextManager
+                        .ACTION_SHOW_PERSONAL_CONTEXT_ATTRIBUTION);
+        assertThat(intent.getPackage()).isEqualTo(
+                mContext.getString(com.android.internal.R.string.config_systemUi));
+        assertThat(intent.getFlags()).isEqualTo(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        AttributionRequest extraRequest = intent.getParcelableExtra(
+                android.app.personalcontext.PersonalContextManager
+                        .EXTRA_ATTRIBUTION_REQUEST,
+                AttributionRequest.class);
+        assertThat(extraRequest).isNotNull();
+        assertThat(extraRequest.getSource()).isNotNull();
+        verify(mockUnderstander).handleEvent(eq(mMetadataUser1.getPackageName()), eq(event));
     }
 
     private void setUpUnderstanderSettingsMock() {
