@@ -38,7 +38,7 @@ import android.os.Handler;
 import android.os.PowerManagerInternal;
 import android.platform.test.annotations.Presubmit;
 import android.view.Choreographer;
-import android.view.Choreographer.FrameCallback;
+import android.view.Choreographer.VsyncCallback;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
 import android.view.animation.Animation;
@@ -224,7 +224,7 @@ public class SurfaceAnimationRunnerTest {
     private static final class NoOpFrameCallbackProvider implements AnimationFrameCallbackProvider {
 
         @Override
-        public void postFrameCallback(FrameCallback callback) {
+        public void postVsyncCallback(VsyncCallback callback) {
         }
 
         @Override

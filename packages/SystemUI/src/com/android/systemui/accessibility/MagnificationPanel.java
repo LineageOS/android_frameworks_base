@@ -336,7 +336,7 @@ class MagnificationPanel implements MagnificationGestureDetector.OnGestureListen
     }
 
     private void moveButton(int offsetX, int offsetY) {
-        mSfVsyncFrameProvider.postFrameCallback(l -> {
+        mSfVsyncFrameProvider.postVsyncCallback(l -> {
             mParams.x += offsetX;
             mParams.y += offsetY;
             updateButtonViewLayoutIfNeeded();

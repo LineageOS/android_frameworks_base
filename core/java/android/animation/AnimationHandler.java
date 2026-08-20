@@ -106,12 +106,12 @@ public class AnimationHandler {
      */
     private long mEndAnimationFrameVsyncId;
 
-    private final Choreographer.FrameCallback mFrameCallback = new Choreographer.FrameCallback() {
+    private final Choreographer.VsyncCallback mFrameCallback = new Choreographer.VsyncCallback() {
         @Override
-        public void doFrame(long frameTimeNanos) {
-            doAnimationFrame(frameTimeNanos / TimeUtils.NANOS_PER_MS);
+        public void onVsync(Choreographer.FrameData data) {
+            doAnimationFrame(data.getFrameTimeNanos() / TimeUtils.NANOS_PER_MS);
             if (mAnimationCallbacks.size() > 0) {
-                getProvider().postFrameCallback(this);
+                getProvider().postVsyncCallback(this);
             }
         }
     };
@@ -317,7 +317,7 @@ public class AnimationHandler {
      */
     public void addAnimationFrameCallback(final AnimationFrameCallback callback, long delay) {
         if (mAnimationCallbacks.size() == 0) {
-            getProvider().postFrameCallback(mFrameCallback);
+            getProvider().postVsyncCallback(mFrameCallback);
         }
         if (!mAnimationCallbacks.contains(callback)) {
             mAnimationCallbacks.add(callback);
@@ -369,7 +369,7 @@ public class AnimationHandler {
         }
         final Choreographer choreographer = Choreographer.getInstance();
         mLastAnimationFrameVsyncId = choreographer.getVsyncId();
-        getProvider().postFrameCallback(frame -> {
+        getProvider().postVsyncCallback(frame -> {
             mEndAnimationFrameVsyncId = choreographer.getVsyncId();
             // The animation listeners can only get vsyncId of last animation frame in this frame
             // by getLastAnimationFrameVsyncId(currentVsyncId).
@@ -490,8 +490,8 @@ public class AnimationHandler {
         final Choreographer mChoreographer = Choreographer.getInstance();
 
         @Override
-        public void postFrameCallback(Choreographer.FrameCallback callback) {
-            mChoreographer.postFrameCallback(callback);
+        public void postVsyncCallback(Choreographer.VsyncCallback callback) {
+            mChoreographer.postVsyncCallback(callback);
         }
 
         @Override
@@ -540,7 +540,7 @@ public class AnimationHandler {
      */
     @Hide
     public interface AnimationFrameCallbackProvider {
-        void postFrameCallback(Choreographer.FrameCallback callback);
+        void postVsyncCallback(Choreographer.VsyncCallback callback);
         long getFrameDelay();
         void setFrameDelay(long delay);
     }
