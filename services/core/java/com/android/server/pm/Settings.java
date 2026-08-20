@@ -103,6 +103,7 @@ import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.logging.EventLogTags;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.pm.parsing.pkg.AndroidPackageInternal;
 import com.android.internal.pm.pkg.component.ParsedComponent;
@@ -161,6 +162,7 @@ import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 import org.xmlpull.v1.XmlSerializer;
 
+import java.io.ByteArrayOutputStream;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileInputStream;
@@ -187,7 +189,9 @@ import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Holds information about dynamic settings.
@@ -432,8 +436,26 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     /** The top level directory in configfs for sdcardfs to push the package->uid,userId mappings */
     private final File mKernelMappingFilename;
 
-    // Lock for user package restrictions operations.
+    // Lock for settings (packages.xml) write operations.
+    private final Object mSettingsWriteLock = new Object();
+    private final AtomicLong mSettingsWriteSequence = new AtomicLong(0);
+    @GuardedBy("mSettingsWriteLock")
+    private long mLastCommittedSettingsSequence = 0;
+
+    // Lock for package list (packages.list) write operations.
+    private final Object mPackageListWriteLock = new Object();
+    private final AtomicLong mPackageListWriteSequence = new AtomicLong(0);
+    @GuardedBy("mPackageListWriteLock")
+    private long mLastCommittedPackageListSequence = 0;
+
+    // Lock for user package restrictions memory queue operations.
     private final Object mPackageRestrictionsLock = new Object();
+
+    // Dedicated lock for user package restrictions physical disk write operations.
+    private final Object mPackageRestrictionsWriteLock = new Object();
+    private final AtomicLong mPackageRestrictionsWriteSequence = new AtomicLong(0);
+    @GuardedBy("mPackageRestrictionsWriteLock")
+    private final SparseLongArray mLastCommittedPackageRestrictionsSequence = new SparseLongArray();
 
     // Pending write operations.
     @GuardedBy("mPackageRestrictionsLock")
@@ -1713,11 +1735,11 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     }
 
     // Default version is writing restrictions asynchronously.
-    void writeAllUsersPackageRestrictionsLPr() {
-        writeAllUsersPackageRestrictionsLPr(/*sync=*/false);
+    void writeAllUsersPackageRestrictions() {
+        writeAllUsersPackageRestrictions(/*sync=*/false);
     }
 
-    void writeAllUsersPackageRestrictionsLPr(boolean sync) {
+    void writeAllUsersPackageRestrictions(boolean sync) {
         List<UserInfo> users = getAllUsers(UserManagerService.getInstance());
         if (users == null) return;
 
@@ -1734,10 +1756,22 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         }
     }
 
-    void writeAllRuntimePermissionsLPr() {
+    void writeAllUsersPackageRestrictionsLPr() {
+        writeAllUsersPackageRestrictions();
+    }
+
+    void writeAllUsersPackageRestrictionsLPr(boolean sync) {
+        writeAllUsersPackageRestrictions(sync);
+    }
+
+    void writeAllRuntimePermissions() {
         for (int userId : UserManagerService.getInstance().getUserIds()) {
             mRuntimePermissionsPersistence.writeStateForUserAsync(userId);
         }
+    }
+
+    void writeAllRuntimePermissionsLPr() {
+        writeAllRuntimePermissions();
     }
 
     boolean isPermissionUpgradeNeeded(int userId) {
@@ -2477,9 +2511,234 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         }
     }
 
+    @GuardedBy("mLock")
+    private void writePackageRestrictionsToSerializerLPr(TypedXmlSerializer serializer,
+            int userId) throws IOException {
+        serializer.startDocument(null, true);
+        serializer.setFeature(
+                "http://xmlpull.org/v1/doc/features.html#indent-output",
+                true);
+
+        serializer.startTag(null, TAG_PACKAGE_RESTRICTIONS);
+
+        for (final PackageSetting pkg : mPackages.values()) {
+            final PackageUserStateInternal ustate = pkg.readUserState(userId);
+            if (DEBUG_MU) {
+                Log.v(TAG, "  pkg=" + pkg.getPackageName()
+                        + ", installed=" + ustate.isInstalled()
+                        + ", state=" + ustate.getEnabledState());
+            }
+
+            serializer.startTag(null, TAG_PACKAGE);
+            serializer.attribute(null, ATTR_NAME, pkg.getPackageName());
+            if (ustate.getCeDataInode() != 0) {
+                serializer.attributeLong(null, ATTR_CE_DATA_INODE,
+                        ustate.getCeDataInode());
+            }
+            if (ustate.getDeDataInode() != 0) {
+                serializer.attributeLong(null, ATTR_DE_DATA_INODE,
+                        ustate.getDeDataInode());
+            }
+            if (ustate.getPccCeDataInode() != 0) {
+                serializer.attributeLong(null, ATTR_PCC_CE_DATA_INODE,
+                        ustate.getPccCeDataInode());
+            }
+            if (ustate.getPccDeDataInode() != 0) {
+                serializer.attributeLong(null, ATTR_PCC_DE_DATA_INODE,
+                        ustate.getPccDeDataInode());
+            }
+            if (!ustate.isInstalled()) {
+                serializer.attributeBoolean(null, ATTR_INSTALLED, false);
+            }
+            if (ustate.isStopped()) {
+                serializer.attributeBoolean(null, ATTR_STOPPED, true);
+            }
+            if (ustate.isNotLaunched()) {
+                serializer.attributeBoolean(null, ATTR_NOT_LAUNCHED, true);
+            }
+            if (ustate.isHidden()) {
+                serializer.attributeBoolean(null, ATTR_HIDDEN, true);
+            }
+            if (ustate.getDistractionFlags() != 0) {
+                serializer.attributeInt(null, ATTR_DISTRACTION_FLAGS,
+                        ustate.getDistractionFlags());
+            }
+            if (ustate.isSuspended()) {
+                serializer.attributeBoolean(null, ATTR_SUSPENDED, true);
+            }
+            if (ustate.isAppLockEnabled()) {
+                serializer.attributeBoolean(null, ATTR_APP_LOCK_ENABLED, true);
+            }
+            if (ustate.isInstantApp()) {
+                serializer.attributeBoolean(null, ATTR_INSTANT_APP, true);
+            }
+            if (ustate.isVirtualPreload()) {
+                serializer.attributeBoolean(null, ATTR_VIRTUAL_PRELOAD, true);
+            }
+            if (ustate.getEnabledState() != COMPONENT_ENABLED_STATE_DEFAULT) {
+                serializer.attributeInt(null, ATTR_ENABLED, ustate.getEnabledState());
+            }
+            if (ustate.getLastDisableAppCaller() != null) {
+                serializer.attribute(null, ATTR_ENABLED_CALLER,
+                        ustate.getLastDisableAppCaller());
+            }
+            if (ustate.getInstallReason() != PackageManager.INSTALL_REASON_UNKNOWN) {
+                serializer.attributeInt(null, ATTR_INSTALL_REASON,
+                        ustate.getInstallReason());
+            }
+            serializer.attributeLongHex(null, ATTR_FIRST_INSTALL_TIME,
+                    ustate.getFirstInstallTimeMillis());
+            if (ustate.getUninstallReason()
+                    != PackageManager.UNINSTALL_REASON_UNKNOWN) {
+                serializer.attributeInt(null, ATTR_UNINSTALL_REASON,
+                        ustate.getUninstallReason());
+            }
+            if (ustate.getHarmfulAppWarning() != null) {
+                serializer.attribute(null, ATTR_HARMFUL_APP_WARNING,
+                        ustate.getHarmfulAppWarning());
+            }
+            if (ustate.getSplashScreenTheme() != null) {
+                serializer.attribute(null, ATTR_SPLASH_SCREEN_THEME,
+                        ustate.getSplashScreenTheme());
+            }
+            if (ustate.getMinAspectRatio()
+                    != PackageManager.USER_MIN_ASPECT_RATIO_UNSET) {
+                serializer.attributeInt(null, ATTR_MIN_ASPECT_RATIO,
+                        ustate.getMinAspectRatio());
+            }
+            if (ustate.getVirtualGamepadUserOption()
+                    != PackageManager.VIRTUAL_GAMEPAD_USER_OPTION_UNSET) {
+                serializer.attributeInt(null, ATTR_VIRTUAL_GAMEPAD_USER_OPTION,
+                        ustate.getVirtualGamepadUserOption());
+            }
+            if (ustate.getPersonalContextMode()
+                    != PackageManager.PERSONAL_CONTEXT_MODE_UNSET) {
+                serializer.attributeInt(null, ATTR_PERSONAL_CONTEXT_MODE,
+                        ustate.getPersonalContextMode());
+            }
+            if (ustate.isSuspended()) {
+                for (int i = 0; i < ustate.getSuspendParams().size(); i++) {
+                    final UserPackage suspendingPackage =
+                            ustate.getSuspendParams().keyAt(i);
+                    serializer.startTag(null, TAG_SUSPEND_PARAMS);
+                    serializer.attribute(null, ATTR_SUSPENDING_PACKAGE,
+                            suspendingPackage.packageName);
+                    if (crossUserSuspensionEnabledRo()) {
+                        serializer.attributeInt(null, ATTR_SUSPENDING_USER,
+                                suspendingPackage.userId);
+                    }
+                    final SuspendParams params =
+                            ustate.getSuspendParams().valueAt(i);
+                    if (params != null) {
+                        params.saveToXml(serializer);
+                    }
+                    serializer.endTag(null, TAG_SUSPEND_PARAMS);
+                }
+            }
+            final ArraySet<String> enabledComponents = ustate.getEnabledComponents();
+            if (enabledComponents != null && enabledComponents.size() > 0) {
+                serializer.startTag(null, TAG_ENABLED_COMPONENTS);
+                for (int i = 0; i < enabledComponents.size(); i++) {
+                    serializer.startTag(null, TAG_ITEM);
+                    serializer.attribute(null, ATTR_NAME,
+                            enabledComponents.valueAt(i));
+                    serializer.endTag(null, TAG_ITEM);
+                }
+                serializer.endTag(null, TAG_ENABLED_COMPONENTS);
+            }
+            final ArraySet<String> disabledComponents =
+                    ustate.getDisabledComponents();
+            if (disabledComponents != null && disabledComponents.size() > 0) {
+                serializer.startTag(null, TAG_DISABLED_COMPONENTS);
+                for (int i = 0; i < disabledComponents.size(); i++) {
+                    serializer.startTag(null, TAG_ITEM);
+                    serializer.attribute(null, ATTR_NAME,
+                            disabledComponents.valueAt(i));
+                    serializer.endTag(null, TAG_ITEM);
+                }
+                serializer.endTag(null, TAG_DISABLED_COMPONENTS);
+            }
+            writeArchiveStateLPr(serializer, ustate.getArchiveState());
+
+            serializer.endTag(null, TAG_PACKAGE);
+        }
+
+        writePreferredActivitiesLPr(serializer, userId, true);
+        writePersistentPreferredActivitiesLPr(serializer, userId);
+        writeCrossProfileIntentFiltersLPr(serializer, userId);
+        writeDefaultAppsLPr(serializer, userId);
+        writeBlockUninstallPackagesLPr(serializer, userId);
+
+        serializer.endTag(null, TAG_PACKAGE_RESTRICTIONS);
+
+        serializer.endDocument();
+    }
+
     void writePackageRestrictions(int userId, long startTime, boolean sync) {
         if (DEBUG_MU) {
             Log.i(TAG, "Writing package restrictions for user=" + userId);
+        }
+
+        if (Flags.offloadSettingsWrite()) {
+            if (!sync) {
+                synchronized (mPackageRestrictionsLock) {
+                    int pending = mPendingAsyncPackageRestrictionsWrites.get(userId, 0) - 1;
+                    if (pending < 0) {
+                        Log.i(TAG, "Cancel writing package restrictions for user=" + userId);
+                        return;
+                    }
+                    mPendingAsyncPackageRestrictionsWrites.put(userId, pending);
+                }
+            }
+
+            final ByteArrayOutputStream baos = new ByteArrayOutputStream(16 * 1024);
+            final long sequence;
+            synchronized (mLock) {
+                try {
+                    final TypedXmlSerializer serializer = Xml.resolveSerializer(baos);
+                    writePackageRestrictionsToSerializerLPr(serializer, userId);
+                } catch (IOException e) {
+                    Slog.wtf(PackageManagerService.TAG,
+                            "Unable to write package manager package restrictions, "
+                                    + " current changes will be lost at reboot", e);
+                    return;
+                }
+                sequence = mPackageRestrictionsWriteSequence.incrementAndGet();
+            }
+
+            synchronized (mPackageRestrictionsWriteLock) {
+                if (sequence < mLastCommittedPackageRestrictionsSequence.get(userId, 0)) {
+                    Log.d(TAG, "Skipping obsolete package restrictions write sequence " + sequence
+                            + " for user=" + userId);
+                    return;
+                }
+                try (ResilientAtomicFile atomicFile = getUserPackagesStateFile(userId)) {
+                    FileOutputStream str = null;
+                    try {
+                        str = atomicFile.startWrite();
+                        baos.writeTo(str);
+                        atomicFile.finishWrite(str);
+                        mLastCommittedPackageRestrictionsSequence.put(userId, sequence);
+
+                        if (DEBUG_MU) {
+                            Log.i(TAG, "New package restrictions successfully written for user="
+                                    + userId + ": " + atomicFile);
+                        }
+
+                        EventLogTags.writeCommitSysConfigFile(
+                                "package-user-" + userId,
+                                SystemClock.uptimeMillis() - startTime);
+                    } catch (IOException e) {
+                        Slog.wtf(PackageManagerService.TAG,
+                                "Unable to write package manager package restrictions, "
+                                        + " current changes will be lost at reboot", e);
+                        if (str != null) {
+                            atomicFile.failWrite(str);
+                        }
+                    }
+                }
+            }
+            return;
         }
 
         FileOutputStream str = null;
@@ -2497,7 +2756,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
 
                     try {
                         str = atomicFile.startWrite();
-                    } catch (java.io.IOException e) {
+                    } catch (IOException e) {
                         Slog.wtf(PackageManagerService.TAG,
                                 "Unable to write package manager package restrictions, "
                                         + " current changes will be lost at reboot", e);
@@ -2507,166 +2766,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
 
                 synchronized (mLock) {
                     final TypedXmlSerializer serializer = Xml.resolveSerializer(str);
-                    serializer.startDocument(null, true);
-                    serializer.setFeature("http://xmlpull.org/v1/doc/features.html#indent-output",
-                            true);
-
-                    serializer.startTag(null, TAG_PACKAGE_RESTRICTIONS);
-
-                    if (DEBUG_MU) {
-                        Slogf.i(TAG, "Writing %s (%d packages)", atomicFile,
-                                mPackages.values().size());
-                    }
-                    for (final PackageSetting pkg : mPackages.values()) {
-                        final PackageUserStateInternal ustate = pkg.readUserState(userId);
-                        if (DEBUG_MU) {
-                            Log.v(TAG, "  pkg=" + pkg.getPackageName()
-                                    + ", installed=" + ustate.isInstalled()
-                                    + ", state=" + ustate.getEnabledState());
-                        }
-
-                        serializer.startTag(null, TAG_PACKAGE);
-                        serializer.attribute(null, ATTR_NAME, pkg.getPackageName());
-                        if (ustate.getCeDataInode() != 0) {
-                            serializer.attributeLong(null, ATTR_CE_DATA_INODE,
-                                    ustate.getCeDataInode());
-                        }
-                        if (ustate.getDeDataInode() != 0) {
-                            serializer.attributeLong(null, ATTR_DE_DATA_INODE,
-                                    ustate.getDeDataInode());
-                        }
-                        if (ustate.getPccCeDataInode() != 0) {
-                            serializer.attributeLong(null, ATTR_PCC_CE_DATA_INODE,
-                                    ustate.getPccCeDataInode());
-                        }
-                        if (ustate.getPccDeDataInode() != 0) {
-                            serializer.attributeLong(null, ATTR_PCC_DE_DATA_INODE,
-                                    ustate.getPccDeDataInode());
-                        }
-                        if (!ustate.isInstalled()) {
-                            serializer.attributeBoolean(null, ATTR_INSTALLED, false);
-                        }
-                        if (ustate.isStopped()) {
-                            serializer.attributeBoolean(null, ATTR_STOPPED, true);
-                        }
-                        if (ustate.isNotLaunched()) {
-                            serializer.attributeBoolean(null, ATTR_NOT_LAUNCHED, true);
-                        }
-                        if (ustate.isHidden()) {
-                            serializer.attributeBoolean(null, ATTR_HIDDEN, true);
-                        }
-                        if (ustate.getDistractionFlags() != 0) {
-                            serializer.attributeInt(null, ATTR_DISTRACTION_FLAGS,
-                                    ustate.getDistractionFlags());
-                        }
-                        if (ustate.isSuspended()) {
-                            serializer.attributeBoolean(null, ATTR_SUSPENDED, true);
-                        }
-                        if (ustate.isAppLockEnabled()) {
-                            serializer.attributeBoolean(null, ATTR_APP_LOCK_ENABLED, true);
-                        }
-                        if (ustate.isInstantApp()) {
-                            serializer.attributeBoolean(null, ATTR_INSTANT_APP, true);
-                        }
-                        if (ustate.isVirtualPreload()) {
-                            serializer.attributeBoolean(null, ATTR_VIRTUAL_PRELOAD, true);
-                        }
-                        if (ustate.getEnabledState() != COMPONENT_ENABLED_STATE_DEFAULT) {
-                            serializer.attributeInt(null, ATTR_ENABLED, ustate.getEnabledState());
-                        }
-                        if (ustate.getLastDisableAppCaller() != null) {
-                            serializer.attribute(null, ATTR_ENABLED_CALLER,
-                                    ustate.getLastDisableAppCaller());
-                        }
-                        if (ustate.getInstallReason() != PackageManager.INSTALL_REASON_UNKNOWN) {
-                            serializer.attributeInt(null, ATTR_INSTALL_REASON,
-                                    ustate.getInstallReason());
-                        }
-                        serializer.attributeLongHex(null, ATTR_FIRST_INSTALL_TIME,
-                                ustate.getFirstInstallTimeMillis());
-                        if (ustate.getUninstallReason()
-                                != PackageManager.UNINSTALL_REASON_UNKNOWN) {
-                            serializer.attributeInt(null, ATTR_UNINSTALL_REASON,
-                                    ustate.getUninstallReason());
-                        }
-                        if (ustate.getHarmfulAppWarning() != null) {
-                            serializer.attribute(null, ATTR_HARMFUL_APP_WARNING,
-                                    ustate.getHarmfulAppWarning());
-                        }
-                        if (ustate.getSplashScreenTheme() != null) {
-                            serializer.attribute(null, ATTR_SPLASH_SCREEN_THEME,
-                                    ustate.getSplashScreenTheme());
-                        }
-                        if (ustate.getMinAspectRatio()
-                                != PackageManager.USER_MIN_ASPECT_RATIO_UNSET) {
-                            serializer.attributeInt(null, ATTR_MIN_ASPECT_RATIO,
-                                    ustate.getMinAspectRatio());
-                        }
-                        if (ustate.getVirtualGamepadUserOption()
-                                != PackageManager.VIRTUAL_GAMEPAD_USER_OPTION_UNSET) {
-                            serializer.attributeInt(null, ATTR_VIRTUAL_GAMEPAD_USER_OPTION,
-                                    ustate.getVirtualGamepadUserOption());
-                        }
-                        if (ustate.getPersonalContextMode()
-                                != PackageManager.PERSONAL_CONTEXT_MODE_UNSET) {
-                            serializer.attributeInt(null, ATTR_PERSONAL_CONTEXT_MODE,
-                                    ustate.getPersonalContextMode());
-                        }
-                        if (ustate.isSuspended()) {
-                            for (int i = 0; i < ustate.getSuspendParams().size(); i++) {
-                                final UserPackage suspendingPackage =
-                                        ustate.getSuspendParams().keyAt(i);
-                                serializer.startTag(null, TAG_SUSPEND_PARAMS);
-                                serializer.attribute(null, ATTR_SUSPENDING_PACKAGE,
-                                        suspendingPackage.packageName);
-                                if (crossUserSuspensionEnabledRo()) {
-                                    serializer.attributeInt(null, ATTR_SUSPENDING_USER,
-                                            suspendingPackage.userId);
-                                }
-                                final SuspendParams params =
-                                        ustate.getSuspendParams().valueAt(i);
-                                if (params != null) {
-                                    params.saveToXml(serializer);
-                                }
-                                serializer.endTag(null, TAG_SUSPEND_PARAMS);
-                            }
-                        }
-                        final ArraySet<String> enabledComponents = ustate.getEnabledComponents();
-                        if (enabledComponents != null && enabledComponents.size() > 0) {
-                            serializer.startTag(null, TAG_ENABLED_COMPONENTS);
-                            for (int i = 0; i < enabledComponents.size(); i++) {
-                                serializer.startTag(null, TAG_ITEM);
-                                serializer.attribute(null, ATTR_NAME,
-                                        enabledComponents.valueAt(i));
-                                serializer.endTag(null, TAG_ITEM);
-                            }
-                            serializer.endTag(null, TAG_ENABLED_COMPONENTS);
-                        }
-                        final ArraySet<String> disabledComponents = ustate.getDisabledComponents();
-                        if (disabledComponents != null && disabledComponents.size() > 0) {
-                            serializer.startTag(null, TAG_DISABLED_COMPONENTS);
-                            for (int i = 0; i < disabledComponents.size(); i++) {
-                                serializer.startTag(null, TAG_ITEM);
-                                serializer.attribute(null, ATTR_NAME,
-                                        disabledComponents.valueAt(i));
-                                serializer.endTag(null, TAG_ITEM);
-                            }
-                            serializer.endTag(null, TAG_DISABLED_COMPONENTS);
-                        }
-                        writeArchiveStateLPr(serializer, ustate.getArchiveState());
-
-                        serializer.endTag(null, TAG_PACKAGE);
-                    }
-
-                    writePreferredActivitiesLPr(serializer, userId, true);
-                    writePersistentPreferredActivitiesLPr(serializer, userId);
-                    writeCrossProfileIntentFiltersLPr(serializer, userId);
-                    writeDefaultAppsLPr(serializer, userId);
-                    writeBlockUninstallPackagesLPr(serializer, userId);
-
-                    serializer.endTag(null, TAG_PACKAGE_RESTRICTIONS);
-
-                    serializer.endDocument();
+                    writePackageRestrictionsToSerializerLPr(serializer, userId);
                 }
 
                 atomicFile.finishWrite(str);
@@ -2676,12 +2776,12 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                             + ": " + atomicFile);
                 }
 
-                com.android.internal.logging.EventLogTags.writeCommitSysConfigFile(
+                EventLogTags.writeCommitSysConfigFile(
                         "package-user-" + userId, SystemClock.uptimeMillis() - startTime);
 
                 // Done, all is good!
                 return;
-            } catch (java.io.IOException e) {
+            } catch (IOException e) {
                 Slog.wtf(PackageManagerService.TAG,
                         "Unable to write package manager package restrictions, "
                                 + " current changes will be lost at reboot", e);
@@ -2870,7 +2970,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                             + mStoppedPackagesFilename);
                     mStoppedPackagesFilename.delete();
                 }
-            } catch (java.io.IOException e) {
+            } catch (IOException e) {
                 // We'll try for the normal settings file.
             }
         }
@@ -2946,7 +3046,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
             Slog.wtf(PackageManagerService.TAG, "Error reading package manager stopped packages",
                     e);
 
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             mReadMessages.append("Error reading: " + e.toString());
             PackageManagerService.reportSettingsProblem(Log.ERROR,
                     "Error reading stopped packages: " + e);
@@ -2956,7 +3056,104 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         }
     }
 
+    @GuardedBy("mLock")
+    private void writeSettingsToSerializerLPr(TypedXmlSerializer serializer,
+            Computer computer) throws IOException {
+        final ArrayList<Signature> writtenSignatures = new ArrayList<>();
+        serializer.startDocument(null, true);
+        serializer.setFeature(
+                "http://xmlpull.org/v1/doc/features.html#indent-output",
+                true);
+
+        serializer.startTag(null, "packages");
+
+        for (int i = 0; i < mVersion.size(); i++) {
+            final String volumeUuid = mVersion.keyAt(i);
+            final VersionInfo ver = mVersion.valueAt(i);
+
+            serializer.startTag(null, TAG_VERSION);
+            XmlUtils.writeStringAttribute(serializer, ATTR_VOLUME_UUID,
+                    volumeUuid);
+            serializer.attributeInt(null, ATTR_SDK_VERSION, ver.sdkVersion);
+            serializer.attributeInt(null, ATTR_SDK_VERSION_FULL,
+                    ver.sdkVersionFull);
+            serializer.attributeInt(null, ATTR_DATABASE_VERSION,
+                    ver.databaseVersion);
+            XmlUtils.writeStringAttribute(serializer, ATTR_BUILD_FINGERPRINT,
+                    ver.buildFingerprint);
+            XmlUtils.writeStringAttribute(serializer, ATTR_FINGERPRINT,
+                    ver.fingerprint);
+            serializer.endTag(null, TAG_VERSION);
+        }
+
+        if (mVerifierDeviceIdentity != null) {
+            serializer.startTag(null, "verifier");
+            serializer.attribute(null, "device",
+                    mVerifierDeviceIdentity.toString());
+            serializer.endTag(null, "verifier");
+        }
+
+        serializer.startTag(null, "permission-trees");
+        mPermissions.writePermissionTrees(serializer);
+        serializer.endTag(null, "permission-trees");
+
+        serializer.startTag(null, "permissions");
+        mPermissions.writePermissions(serializer);
+        serializer.endTag(null, "permissions");
+
+        for (final PackageSetting pkg : mPackages.values()) {
+            if (pkg.getPkg() != null && pkg.getPkg().isApex()) {
+                // Don't persist APEX which doesn't have a valid app id and will
+                // fail to load
+                continue;
+            }
+            writePackageLPr(serializer, writtenSignatures, pkg);
+        }
+
+        for (final PackageSetting pkg : mDisabledSysPackages.values()) {
+            if (pkg.getPkg() != null && pkg.getPkg().isApex()) {
+                // Don't persist APEX which doesn't have a valid app id and will
+                // fail to load
+                continue;
+            }
+            writeDisabledSysPackageLPr(serializer, pkg);
+        }
+
+        for (final SharedUserSetting usr : mSharedUsers.values()) {
+            serializer.startTag(null, "shared-user");
+            serializer.attribute(null, ATTR_NAME, usr.name);
+            serializer.attributeInt(null, "userId", usr.mAppId);
+            usr.signatures.writeXml(serializer, "sigs", writtenSignatures);
+            serializer.endTag(null, "shared-user");
+        }
+
+        if (mRenamedPackages.size() > 0) {
+            for (Map.Entry<String, String> e : mRenamedPackages.entrySet()) {
+                serializer.startTag(null, "renamed-package");
+                serializer.attribute(null, "new", e.getKey());
+                serializer.attribute(null, "old", e.getValue());
+                serializer.endTag(null, "renamed-package");
+            }
+        }
+
+        mDomainVerificationManager.writeSettings(computer, serializer,
+                false /* includeSignatures */, UserHandle.USER_ALL);
+
+        mKeySetManagerService.writeKeySetManagerServiceLPr(serializer);
+
+        serializer.endTag(null, "packages");
+
+        serializer.endDocument();
+    }
+
+    @SuppressWarnings("GuardedBy")
     void writeLPr(@NonNull Computer computer, boolean sync) {
+        writeLPr(() -> computer, sync, /*preWriteHookLocked=*/null);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    void writeLPr(@NonNull Supplier<Computer> computerSupplier, boolean sync,
+            @Nullable Runnable preWriteHookLocked) {
         //Debug.startMethodTracing("/data/system/packageprof", 8 * 1024 * 1024);
 
         final long startTime = SystemClock.uptimeMillis();
@@ -2968,113 +3165,113 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         invalidatePackageCache(
                 PackageMetrics.INVALIDATION_REASON_WRITE_SETTINGS);
 
-        ArrayList<Signature> writtenSignatures = new ArrayList<>();
+        FileOutputStream str = null;
 
-        try (ResilientAtomicFile atomicFile = getSettingsFile()) {
-            FileOutputStream str = null;
-            try {
-                str = atomicFile.startWrite();
+        if (Flags.offloadSettingsWrite()) {
+            final ByteArrayOutputStream baos = new ByteArrayOutputStream(64 * 1024);
+            final StringBuilder packageListSb;
+            final long writeSequence;
+            final long packageListSequence;
 
-                final TypedXmlSerializer serializer = Xml.resolveSerializer(str);
-                serializer.startDocument(null, true);
-                serializer.setFeature("http://xmlpull.org/v1/doc/features.html#indent-output",
-                        true);
-
-                serializer.startTag(null, "packages");
-
-                for (int i = 0; i < mVersion.size(); i++) {
-                    final String volumeUuid = mVersion.keyAt(i);
-                    final VersionInfo ver = mVersion.valueAt(i);
-
-                    serializer.startTag(null, TAG_VERSION);
-                    XmlUtils.writeStringAttribute(serializer, ATTR_VOLUME_UUID, volumeUuid);
-                    serializer.attributeInt(null, ATTR_SDK_VERSION, ver.sdkVersion);
-                    serializer.attributeInt(null, ATTR_SDK_VERSION_FULL, ver.sdkVersionFull);
-                    serializer.attributeInt(null, ATTR_DATABASE_VERSION, ver.databaseVersion);
-                    XmlUtils.writeStringAttribute(serializer, ATTR_BUILD_FINGERPRINT,
-                            ver.buildFingerprint);
-                    XmlUtils.writeStringAttribute(serializer, ATTR_FINGERPRINT, ver.fingerprint);
-                    serializer.endTag(null, TAG_VERSION);
+            synchronized (mLock) {
+                if (preWriteHookLocked != null) {
+                    preWriteHookLocked.run();
                 }
-
-                if (mVerifierDeviceIdentity != null) {
-                    serializer.startTag(null, "verifier");
-                    serializer.attribute(null, "device", mVerifierDeviceIdentity.toString());
-                    serializer.endTag(null, "verifier");
+                final Computer computer = computerSupplier.get();
+                try {
+                    final TypedXmlSerializer serializer = Xml.resolveSerializer(baos);
+                    writeSettingsToSerializerLPr(serializer, computer);
+                } catch (IOException e) {
+                    Slog.wtf(PackageManagerService.TAG,
+                            "Unable to write package manager settings, "
+                            + "current changes will be lost at reboot", e);
+                    return;
                 }
-
-                serializer.startTag(null, "permission-trees");
-                mPermissions.writePermissionTrees(serializer);
-                serializer.endTag(null, "permission-trees");
-
-                serializer.startTag(null, "permissions");
-                mPermissions.writePermissions(serializer);
-                serializer.endTag(null, "permissions");
-
-                for (final PackageSetting pkg : mPackages.values()) {
-                    if (pkg.getPkg() != null && pkg.getPkg().isApex()) {
-                        // Don't persist APEX which doesn't have a valid app id and will fail to
-                        // load
-                        continue;
-                    }
-                    writePackageLPr(serializer, writtenSignatures, pkg);
-                }
-
-                for (final PackageSetting pkg : mDisabledSysPackages.values()) {
-                    if (pkg.getPkg() != null && pkg.getPkg().isApex()) {
-                        // Don't persist APEX which doesn't have a valid app id and will fail to
-                        // load
-                        continue;
-                    }
-                    writeDisabledSysPackageLPr(serializer, pkg);
-                }
-
-                for (final SharedUserSetting usr : mSharedUsers.values()) {
-                    serializer.startTag(null, "shared-user");
-                    serializer.attribute(null, ATTR_NAME, usr.name);
-                    serializer.attributeInt(null, "userId", usr.mAppId);
-                    usr.signatures.writeXml(serializer, "sigs", writtenSignatures);
-                    serializer.endTag(null, "shared-user");
-                }
-
-                if (mRenamedPackages.size() > 0) {
-                    for (Map.Entry<String, String> e : mRenamedPackages.entrySet()) {
-                        serializer.startTag(null, "renamed-package");
-                        serializer.attribute(null, "new", e.getKey());
-                        serializer.attribute(null, "old", e.getValue());
-                        serializer.endTag(null, "renamed-package");
-                    }
-                }
-
-                mDomainVerificationManager.writeSettings(computer, serializer,
-                        false /* includeSignatures */, UserHandle.USER_ALL);
-
-                mKeySetManagerService.writeKeySetManagerServiceLPr(serializer);
-
-                serializer.endTag(null, "packages");
-
-                serializer.endDocument();
-
-                atomicFile.finishWrite(str);
 
                 writeKernelMappingLPr();
-                writePackageListLPr();
-                writeAllUsersPackageRestrictionsLPr(sync);
-                writeAllRuntimePermissionsLPr();
-                com.android.internal.logging.EventLogTags.writeCommitSysConfigFile(
-                        "package", SystemClock.uptimeMillis() - startTime);
-                return;
 
-            } catch (java.io.IOException e) {
-                Slog.wtf(PackageManagerService.TAG, "Unable to write package manager settings, "
-                        + "current changes will be lost at reboot", e);
-                if (str != null) {
-                    atomicFile.failWrite(str);
+                // Extract packages.list buffer under the same continuous mLock session
+                final List<UserInfo> users = getActiveUsers(UserManagerService.getInstance());
+                int[] userIds = new int[users.size()];
+                for (int i = 0; i < userIds.length; i++) {
+                    userIds[i] = users.get(i).id;
+                }
+                packageListSb = buildPackageListLPr(userIds);
+
+                writeSequence = mSettingsWriteSequence.incrementAndGet();
+                packageListSequence = mPackageListWriteSequence.incrementAndGet();
+            }
+
+            // Offload disk fsync outside of mLock under mSettingsWriteLock
+            synchronized (mSettingsWriteLock) {
+                if (writeSequence >= mLastCommittedSettingsSequence) {
+                    try (ResilientAtomicFile settingsFile = getSettingsFile()) {
+                        try {
+                            str = settingsFile.startWrite();
+                            baos.writeTo(str);
+                            settingsFile.finishWrite(str);
+                            mLastCommittedSettingsSequence = writeSequence;
+                        } catch (IOException e) {
+                            Slog.wtf(PackageManagerService.TAG,
+                                    "Unable to finish write package manager settings", e);
+                            if (str != null) {
+                                settingsFile.failWrite(str);
+                            }
+                            return;
+                        }
+                    }
+                } else {
+                    Log.d(TAG, "Skipping obsolete settings write sequence " + writeSequence
+                            + " (current: " + mLastCommittedSettingsSequence + ")");
+                }
+            }
+
+            // Offload packages.list disk write outside of mLock under mPackageListWriteLock
+            synchronized (mPackageListWriteLock) {
+                if (packageListSequence >= mLastCommittedPackageListSequence) {
+                    writePackageListToFile(packageListSb);
+                    mLastCommittedPackageListSequence = packageListSequence;
+                } else {
+                    Log.d(TAG, "Skipping obsolete package list write sequence "
+                            + packageListSequence
+                            + " (current: " + mLastCommittedPackageListSequence + ")");
+                }
+            }
+
+            writeAllUsersPackageRestrictions(sync);
+            writeAllRuntimePermissions();
+            EventLogTags.writeCommitSysConfigFile(
+                    "package", SystemClock.uptimeMillis() - startTime);
+            return;
+        } else {
+            // Legacy behavior: entire write occurs under caller's mLock
+            final Computer computer = computerSupplier.get();
+            try (ResilientAtomicFile legacyFile = getSettingsFile()) {
+                try {
+                    str = legacyFile.startWrite();
+
+                    final TypedXmlSerializer serializer = Xml.resolveSerializer(str);
+                    writeSettingsToSerializerLPr(serializer, computer);
+
+                    legacyFile.finishWrite(str);
+
+                    writeKernelMappingLPr();
+                    writePackageListLPr();
+                    writeAllUsersPackageRestrictions(sync);
+                    writeAllRuntimePermissions();
+                    EventLogTags.writeCommitSysConfigFile(
+                            "package", SystemClock.uptimeMillis() - startTime);
+                    return;
+                } catch (IOException e) {
+                    Slog.wtf(PackageManagerService.TAG,
+                            "Unable to write package manager settings, "
+                            + "current changes will be lost at reboot", e);
+                    if (str != null) {
+                        legacyFile.failWrite(str);
+                    }
                 }
             }
         }
-
-        //Debug.stopMethodTracing();
     }
 
     private void writeKernelRemoveUserLPr(int userId) {
@@ -3180,23 +3377,121 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     }
 
     void writePackageListLPr(int creatingUserId) {
-        String filename = mPackageListFilename.getAbsolutePath();
-        String ctx = SELinux.fileSelabelLookup(filename);
+        writePackageListLPrInternal(creatingUserId);
+    }
+
+    @GuardedBy("mLock")
+    private StringBuilder buildPackageListLPr(int[] userIds) {
+        final StringBuilder sb =
+                new StringBuilder(Math.max(16, mPackages.size() * 150));
+        for (final PackageSetting ps : mPackages.values()) {
+            if (ps.getPkg() == null) {
+                if (!"android".equals(ps.getPackageName())) {
+                    Slog.w(TAG, "Skipping " + ps + " due to missing metadata");
+                }
+                continue;
+            }
+            if (ps.getPkg().isApex()) {
+                // Don't persist APEX which doesn't have a valid app id and will cause
+                // parsing error in libpackagelistparser
+                continue;
+            }
+
+            // TODO(b/135203078): This doesn't handle multiple users
+            final File dataDir =
+                    PackageInfoUtils.getDataDir(ps, UserHandle.USER_SYSTEM);
+            final String dataPath =
+                    dataDir == null ? "null" : dataDir.getAbsolutePath();
+
+            final boolean isDebug = ps.getPkg().isDebuggable();
+            final IntArray gids = new IntArray();
+            for (final int userId : userIds) {
+                final int[] userGids = mPermissionDataProvider.getGidsForUid(
+                        UserHandle.getUid(userId, ps.getAppId()));
+                if (userGids != null) {
+                    gids.addAll(userGids);
+                }
+            }
+
+            // Avoid any application that has a space in its path.
+            if (dataPath.indexOf(' ') >= 0) {
+                continue;
+            }
+
+            sb.append(ps.getPkg().getPackageName());
+            sb.append(" ");
+            sb.append(ps.getPkg().getUid());
+            sb.append(isDebug ? " 1 " : " 0 ");
+            sb.append(dataPath);
+            sb.append(" ");
+            sb.append(ps.getSeInfo());
+            sb.append(" ");
+            final int gidsSize = gids.size();
+            if (gids.size() > 0) {
+                sb.append(gids.get(0));
+                for (int i = 1; i < gidsSize; i++) {
+                    sb.append(",");
+                    sb.append(gids.get(i));
+                }
+            } else {
+                sb.append("none");
+            }
+            sb.append(" ");
+            sb.append(ps.getPkg().isProfileableByShell() ? "1" : "0");
+            sb.append(" ");
+            sb.append(ps.getPkg().getLongVersionCode());
+            sb.append(" ");
+            sb.append(ps.getPkg().isProfileable() ? "1" : "0");
+            sb.append(" ");
+            if (ps.isSystem()) {
+                sb.append("@system");
+            } else if (ps.isProduct()) {
+                sb.append("@product");
+            } else if (ps.getInstallSource().mInstallerPackageName != null
+                    && !ps.getInstallSource().mInstallerPackageName.isEmpty()) {
+                sb.append(ps.getInstallSource().mInstallerPackageName);
+            } else {
+                sb.append("@null");
+            }
+            sb.append("\n");
+        }
+        return sb;
+    }
+
+    private void writePackageListToFile(StringBuilder sb) {
+        final String filename = mPackageListFilename.getAbsolutePath();
+        final String ctx = SELinux.fileSelabelLookup(filename);
         if (ctx == null) {
-            Slog.wtf(TAG, "Failed to get SELinux context for " +
-                mPackageListFilename.getAbsolutePath());
+            Slog.wtf(TAG, "Failed to get SELinux context for "
+                    + mPackageListFilename.getAbsolutePath());
         }
 
         if (!SELinux.setFSCreateContext(ctx)) {
             Slog.wtf(TAG, "Failed to set packages.list SELinux context");
         }
         try {
-            writePackageListLPrInternal(creatingUserId);
+            File tempFile = new File(mPackageListFilename.getAbsolutePath() + ".tmp");
+            JournaledFile journal = new JournaledFile(mPackageListFilename, tempFile);
+
+            final File writeTarget = journal.chooseForWrite();
+            try (FileOutputStream fstr = new FileOutputStream(writeTarget);
+                 BufferedWriter writer = new BufferedWriter(
+                         new OutputStreamWriter(fstr, StandardCharsets.UTF_8))) {
+                FileUtils.setPermissions(fstr.getFD(), 0640, SYSTEM_UID, PACKAGE_INFO_GID);
+                writer.append(sb);
+                writer.flush();
+                FileUtils.sync(fstr);
+                journal.commit();
+            } catch (Exception e) {
+                Slog.wtf(TAG, "Failed to write packages.list", e);
+                journal.rollback();
+            }
         } finally {
             SELinux.setFSCreateContext(null);
         }
     }
 
+    @SuppressWarnings("GuardedBy")
     private void writePackageListLPrInternal(int creatingUserId) {
         // Only derive GIDs for active users (not dying)
         final List<UserInfo> users = getActiveUsers(UserManagerService.getInstance());
@@ -3208,119 +3503,32 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
             userIds = ArrayUtils.appendInt(userIds, creatingUserId);
         }
 
-        // Write package list file now, use a JournaledFile.
-        File tempFile = new File(mPackageListFilename.getAbsolutePath() + ".tmp");
-        JournaledFile journal = new JournaledFile(mPackageListFilename, tempFile);
-
-        final File writeTarget = journal.chooseForWrite();
-        FileOutputStream fstr;
-        BufferedWriter writer = null;
-        try {
-            fstr = new FileOutputStream(writeTarget);
-            writer = new BufferedWriter(new OutputStreamWriter(fstr, Charset.defaultCharset()));
-            FileUtils.setPermissions(fstr.getFD(), 0640, SYSTEM_UID, PACKAGE_INFO_GID);
-
-            StringBuilder sb = new StringBuilder();
-            for (final PackageSetting ps : mPackages.values()) {
-                if (ps.getPkg() == null) {
-                    if (!"android".equals(ps.getPackageName())) {
-                        Slog.w(TAG, "Skipping " + ps + " due to missing metadata");
-                    }
-                    continue;
-                }
-                if (ps.getPkg().isApex()) {
-                    // Don't persist APEX which doesn't have a valid app id and will cause parsing
-                    // error in libpackagelistparser
-                    continue;
-                }
-
-                // TODO(b/135203078): This doesn't handle multiple users
-                final File dataDir = PackageInfoUtils.getDataDir(ps, UserHandle.USER_SYSTEM);
-                final String dataPath = dataDir == null ? "null" : dataDir.getAbsolutePath();
-
-                final boolean isDebug = ps.getPkg().isDebuggable();
-                final IntArray gids = new IntArray();
-                for (final int userId : userIds) {
-                    gids.addAll(mPermissionDataProvider.getGidsForUid(UserHandle.getUid(userId,
-                            ps.getAppId())));
-                }
-
-                // Avoid any application that has a space in its path.
-                if (dataPath.indexOf(' ') >= 0)
-                    continue;
-
-                // we store on each line the following information for now:
-                //
-                // pkgName    - package name
-                // userId     - application-specific user id
-                // debugFlag  - 0 or 1 if the package is debuggable.
-                // dataPath   - path to package's data path
-                // seinfo     - seinfo label for the app (assigned at install time)
-                // gids       - supplementary gids this app launches with
-                // profileableFromShellFlag  - 0 or 1 if the package is profileable from shell.
-                // longVersionCode - integer version of the package.
-                // profileable - 0 or 1 if the package is profileable by the platform.
-                // packageInstaller - the package that installed this app, or @system, @product or
-                //                    @null.
-                //
-                // NOTE: We prefer not to expose all ApplicationInfo flags for now.
-                //
-                // DO NOT MODIFY THIS FORMAT UNLESS YOU CAN ALSO MODIFY ITS USERS
-                // FROM NATIVE CODE. AT THE MOMENT, LOOK AT THE FOLLOWING SOURCES:
-                //   system/core/libpackagelistparser
-                //
-                sb.setLength(0);
-                sb.append(ps.getPkg().getPackageName());
-                sb.append(" ");
-                sb.append(ps.getPkg().getUid());
-                sb.append(isDebug ? " 1 " : " 0 ");
-                sb.append(dataPath);
-                sb.append(" ");
-                sb.append(ps.getSeInfo());
-                sb.append(" ");
-                final int gidsSize = gids.size();
-                if (gids.size() > 0) {
-                    sb.append(gids.get(0));
-                    for (int i = 1; i < gidsSize; i++) {
-                        sb.append(",");
-                        sb.append(gids.get(i));
-                    }
-                } else {
-                    sb.append("none");
-                }
-                sb.append(" ");
-                sb.append(ps.getPkg().isProfileableByShell() ? "1" : "0");
-                sb.append(" ");
-                sb.append(ps.getPkg().getLongVersionCode());
-                sb.append(" ");
-                sb.append(ps.getPkg().isProfileable() ? "1" : "0");
-                sb.append(" ");
-                if (ps.isSystem()) {
-                    sb.append("@system");
-                } else if (ps.isProduct()) {
-                    sb.append("@product");
-                } else if (ps.getInstallSource().mInstallerPackageName != null
-                           && !ps.getInstallSource().mInstallerPackageName.isEmpty()) {
-                    sb.append(ps.getInstallSource().mInstallerPackageName);
-                } else {
-                    sb.append("@null");
-                }
-                sb.append("\n");
-                writer.append(sb);
+        if (Flags.offloadSettingsWrite()) {
+            final StringBuilder sb;
+            final long sequence;
+            synchronized (mLock) {
+                sb = buildPackageListLPr(userIds);
+                sequence = mPackageListWriteSequence.incrementAndGet();
             }
-            writer.flush();
-            FileUtils.sync(fstr);
-            writer.close();
-            journal.commit();
-        } catch (Exception e) {
-            Slog.wtf(TAG, "Failed to write packages.list", e);
-            IoUtils.closeQuietly(writer);
-            journal.rollback();
+
+            synchronized (mPackageListWriteLock) {
+                if (sequence >= mLastCommittedPackageListSequence) {
+                    writePackageListToFile(sb);
+                    mLastCommittedPackageListSequence = sequence;
+                } else {
+                    Log.d(TAG, "Skipping obsolete package list write sequence " + sequence
+                            + " (current: " + mLastCommittedPackageListSequence + ")");
+                }
+            }
+        } else {
+            // Legacy behavior: write directly under caller's mLock
+            final StringBuilder sb = buildPackageListLPr(userIds);
+            writePackageListToFile(sb);
         }
     }
 
     void writeDisabledSysPackageLPr(TypedXmlSerializer serializer, final PackageSetting pkg)
-            throws java.io.IOException {
+            throws IOException {
         serializer.startTag(null, "updated-package");
         serializer.attribute(null, ATTR_NAME, pkg.getPackageName());
         if (pkg.getRealName() != null) {
@@ -3379,7 +3587,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
 
     void writePackageLPr(TypedXmlSerializer serializer, ArrayList<Signature> writtenSignatures,
             PackageSetting pkg)
-            throws java.io.IOException {
+            throws IOException {
         serializer.startTag(null, "package");
         serializer.attribute(null, ATTR_NAME, pkg.getPackageName());
         if (pkg.getRealName() != null) {
@@ -5141,7 +5349,15 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         if (mVerifierDeviceIdentity == null) {
             mVerifierDeviceIdentity = VerifierDeviceIdentity.generate();
 
-            writeLPr(computer, /*sync=*/false);
+            if (Flags.offloadSettingsWrite()) {
+                if (mHandler != null) {
+                    mHandler.post(() -> writeLPr(computer, /*sync=*/false));
+                } else {
+                    writeLPr(computer, /*sync=*/false);
+                }
+            } else {
+                writeLPr(computer, /*sync=*/false);
+            }
         }
 
         return mVerifierDeviceIdentity;
