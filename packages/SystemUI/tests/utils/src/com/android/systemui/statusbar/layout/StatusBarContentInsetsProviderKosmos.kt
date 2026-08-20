@@ -18,25 +18,25 @@ package com.android.systemui.statusbar.layout
 
 import android.content.applicationContext
 import android.view.Display
-import com.android.systemui.SysUICutoutProvider
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.commandline.commandRegistry
 import com.android.systemui.statusbar.policy.configurationController
 import com.android.systemui.statusbar.policy.fake
+import com.android.systemui.sysUICutoutProvider
 import org.mockito.kotlin.mock
 
-val Kosmos.mockStatusBarContentInsetsProvider by
-    Kosmos.Fixture { mock<StatusBarContentInsetsProvider>() }
+val Kosmos.mockStatusBarContentInsetsProvider by Kosmos.Fixture {
+    mock<StatusBarContentInsetsProvider>()
+}
 
-val Kosmos.statusBarContentInsetsProvider by
-    Kosmos.Fixture {
-        StatusBarContentInsetsProviderImpl(
-            applicationContext,
-            configurationController.fake,
-            dumpManager,
-            commandRegistry,
-            mock<SysUICutoutProvider>(),
-            Display.DEFAULT_DISPLAY,
-        )
-    }
+val Kosmos.statusBarContentInsetsProvider by Kosmos.Fixture {
+    StatusBarContentInsetsProviderImpl(
+        applicationContext,
+        configurationController.fake,
+        dumpManager,
+        commandRegistry,
+        sysUICutoutProvider,
+        Display.DEFAULT_DISPLAY,
+    )
+}

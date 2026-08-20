@@ -440,6 +440,7 @@ constructor(
 }
 
 interface StatusBarContentInsetsChangedListener {
+    /** IMPORTANT: This will NOT be invoked on 90 <-> 270 rotation changes. See b/549143900. */
     fun onStatusBarContentInsetsChanged()
 }
 
