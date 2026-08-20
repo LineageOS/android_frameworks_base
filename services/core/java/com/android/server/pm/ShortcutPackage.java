@@ -172,7 +172,7 @@ class ShortcutPackage extends ShortcutPackageItem {
     private long mLastReportedTime;
 
     private ShortcutPackage(ShortcutUser shortcutUser,
-            int packageUserId, String packageName, ShortcutPackageInfo spi) {
+            int packageUserId, String packageName, @Nullable ShortcutPackageInfo spi) {
         super(shortcutUser, packageUserId, packageName,
                 spi != null ? spi : ShortcutPackageInfo.newEmpty());
 
@@ -803,7 +803,7 @@ class ShortcutPackage extends ShortcutPackageItem {
     private void filter(@NonNull final List<ShortcutInfo> result,
             @Nullable final Predicate<ShortcutInfo> query, final int cloneFlag,
             @Nullable final String callingLauncher,
-            @NonNull final ArraySet<String> pinnedByCallerSet,
+            @Nullable final ArraySet<String> pinnedByCallerSet,
             final boolean getPinnedByAnyLauncher, @NonNull final ShortcutInfo si) {
         // Need to adjust PINNED flag depending on the caller.
         // Basically if the caller is a launcher (callingLauncher != null) and the launcher
@@ -1207,7 +1207,7 @@ class ShortcutPackage extends ShortcutPackageItem {
         return true;
     }
 
-    private boolean publishManifestShortcuts(List<ShortcutInfo> newManifestShortcutList) {
+    private boolean publishManifestShortcuts(@Nullable List<ShortcutInfo> newManifestShortcutList) {
         if (ShortcutService.DEBUG || ShortcutService.DEBUG_REBOOT) {
             Slog.d(TAG, String.format(
                     "Package %s: publishing manifest shortcuts", getPackageName()));
