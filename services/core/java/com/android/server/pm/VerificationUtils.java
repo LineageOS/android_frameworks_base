@@ -119,7 +119,7 @@ final class VerificationUtils {
 
     private static void processVerificationResponse(int verificationId,
             PackageVerificationState state, int verificationResult, String failureReason,
-            PackageManagerService pms) {
+            @Nullable PackageManagerService pms) {
         if (!state.isVerificationComplete()) {
             return;
         }

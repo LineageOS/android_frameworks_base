@@ -19,11 +19,10 @@ package com.android.server.pm;
 import static com.android.server.pm.CrossProfileIntentFilter.FLAG_IS_PACKAGE_FOR_FILTER;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.IntentFilter;
-
 import com.android.server.utils.Snappable;
 import com.android.server.utils.SnapshotCache;
-
 import java.util.List;
 
 /**
@@ -57,7 +56,7 @@ class CrossProfileIntentResolver
     }
 
     // Take the snapshot of F
-    protected CrossProfileIntentFilter snapshot(CrossProfileIntentFilter f) {
+    protected CrossProfileIntentFilter snapshot(@Nullable CrossProfileIntentFilter f) {
         return (f == null) ? null : f.snapshot();
     }
 

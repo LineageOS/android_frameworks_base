@@ -77,7 +77,7 @@ public final class DefaultCrossProfileResolver extends CrossProfileResolver {
     @Override
     public List<CrossProfileDomainInfo> resolveIntent(Computer computer, Intent intent,
             String resolvedType, int userId, int targetUserId,
-            long flags, String pkgName, List<CrossProfileIntentFilter> matchingFilters,
+            long flags, @Nullable String pkgName, List<CrossProfileIntentFilter> matchingFilters,
             boolean hasNonNegativePriorityResult,
             Function<String, PackageStateInternal> pkgSettingFunction) {
 

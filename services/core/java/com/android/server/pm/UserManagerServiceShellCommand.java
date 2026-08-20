@@ -161,7 +161,7 @@ public class UserManagerServiceShellCommand extends ShellCommand {
     }
 
     @Override
-    public int onCommand(String cmd) {
+    public int onCommand(@Nullable String cmd) {
         if (cmd == null) {
             return handleDefaultCommands(null);
         }

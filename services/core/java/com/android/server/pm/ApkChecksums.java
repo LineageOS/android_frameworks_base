@@ -635,7 +635,7 @@ public class ApkChecksums {
         return set;
     }
 
-    private static Signature isTrusted(Signature[] signatures, Set<Signature> trusted) {
+    private static Signature isTrusted(@Nullable Signature[] signatures, Set<Signature> trusted) {
         if (signatures == null) {
             return null;
         }

@@ -323,7 +323,7 @@ public class UserJourneyLogger {
      * and EVENT_STATE_ERROR
      */
     @VisibleForTesting
-    public void logUserLifecycleEventOccurred(UserJourneySession session,
+    public void logUserLifecycleEventOccurred(@Nullable UserJourneySession session,
             @UserIdInt int targetUserId, @UserLifecycleEvent int event,
             @UserLifecycleEventState int state, @UserJourneyErrorCode int errorCode) {
         if (session == null) {

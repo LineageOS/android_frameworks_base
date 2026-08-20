@@ -18,6 +18,7 @@ package com.android.server.pm;
 
 import static com.android.server.pm.PackageManagerServiceUtils.logCriticalInfo;
 
+import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.UserInfo;
 import android.os.Environment;
@@ -34,12 +35,10 @@ import android.system.OsConstants;
 import android.util.Log;
 import android.util.Slog;
 import android.util.SparseArray;
-
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
 import com.android.server.utils.Slogf;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -90,7 +89,7 @@ class UserDataPreparer {
         }
     }
 
-    private void prepareUserDataLI(String volumeUuid, UserInfo userInfo, int flags,
+    private void prepareUserDataLI(@Nullable String volumeUuid, UserInfo userInfo, int flags,
             boolean allowRecover) {
         final int userId = userInfo.id;
         final int userSerial = userInfo.serialNumber;
