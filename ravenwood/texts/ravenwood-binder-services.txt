@@ -141,6 +141,7 @@ powerstats,android.os.IPowerStatsService
 print,android.print.IPrintManager
 procstats,com.android.internal.app.procstats.IProcessStats
 profiling_service,android.os.IProfilingService
+protolog,com.android.internal.protolog.IProtoLogConfigurationService
 protolog_configuration,com.android.internal.protolog.IProtoLogConfigurationService
 ranging,android.ranging.IRangingAdapter
 reboot_readiness,android.scheduling.IRebootReadinessManager

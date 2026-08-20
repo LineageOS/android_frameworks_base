@@ -39,14 +39,14 @@ Run these commands to enable protologs (in logcat) for WM Core ([list of all cor
 ```shell
 # Note: prior to 25Q2, you may need to use:
 #   adb shell dumpsys activity service SystemUIService WMShell protolog enable-text TAG
-adb shell cmd protolog_configuration logcat enable <group>
-adb shell cmd protolog_configuration logcat disable <group>
+adb shell cmd protolog logcat enable <group>
+adb shell cmd protolog logcat disable <group>
 ```
 
 Use these commands to print protolog groups and their status:
 ```shell
-adb shell cmd protolog_configuration groups list
-adb shell cmd protolog_configuration groups status <group>
+adb shell cmd protolog groups list
+adb shell cmd protolog groups status <group>
 ```
 
 ### R8 optimizations & ProtoLog
