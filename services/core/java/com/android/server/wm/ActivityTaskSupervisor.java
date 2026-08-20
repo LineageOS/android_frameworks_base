@@ -88,6 +88,7 @@ import static com.android.server.wm.Task.FLAG_FORCE_HIDDEN_FOR_PINNED_TASK;
 import static com.android.server.wm.Task.REPARENT_KEEP_ROOT_TASK_AT_FRONT;
 import static com.android.server.wm.Task.TAG_CLEANUP;
 import static com.android.server.wm.WindowContainer.POSITION_TOP;
+import static com.android.wm.shell.Flags.enablePipOnAnyAppSwitch;
 
 import android.Manifest;
 import android.annotation.NonNull;
@@ -2992,6 +2993,22 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
                             attachedTask.getTaskInfo(),
                             attachedTask.mCallingPackage,
                             activityOptions);
+            // Starting a PiP Task from Recents/Overview, make sure it's collected.
+            final boolean isStartingPipTaskFromRecents = enablePipOnAnyAppSwitch()
+                    && attachedTask != null
+                    && attachedTask.getWindowingMode() == WINDOWING_MODE_PINNED;
+            ActionChain chain = null;
+            boolean newTransition = false;
+            if (isStartingPipTaskFromRecents) {
+                chain = mService.mChainTracker.startTransit("startPipTaskFromRecents");
+                if (!chain.isCollecting()) {
+                    chain.attachTransition(
+                            attachedTask.mTransitionController.createTransition(TRANSIT_TO_FRONT));
+                    newTransition = true;
+                }
+                chain.collect(attachedTask);
+            }
+
             mService.deferWindowLayout();
             try {
                 if (shouldIntercept) {
@@ -3007,7 +3024,14 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
                     throw new IllegalArgumentException(
                             "startActivityFromRecents: Task " + taskId + " not found.");
                 }
-
+                if (newTransition) {
+                    final ActivityOptions originalOpts = options == null
+                            ? null : options.getOriginalOptions();
+                    task.mTransitionController.requestStartTransition(chain.getTransition(),
+                            task,
+                            originalOpts != null ? originalOpts.getRemoteTransition() : null,
+                            null /* displayChange */);
+                }
 
                 if (task.getRootTask() != null
                         && task.getRootTask().getWindowingMode() == WINDOWING_MODE_MULTI_WINDOW) {

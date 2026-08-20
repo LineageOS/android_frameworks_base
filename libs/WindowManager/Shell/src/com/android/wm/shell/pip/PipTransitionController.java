@@ -17,7 +17,6 @@
 package com.android.wm.shell.pip;
 
 import static android.app.WindowConfiguration.ROTATION_UNDEFINED;
-import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.WindowManager.TRANSIT_PIP;
 
@@ -303,15 +302,6 @@ public abstract class PipTransitionController implements Transitions.TransitionH
             entry.getValue().execute(
                     () -> entry.getKey().onPipTransitionCanceled(direction));
         }
-    }
-
-    /**
-     * The windowing mode to restore to when resizing out of PIP direction. Defaults to undefined
-     * and can be overridden to restore to an alternate windowing mode.
-     */
-    public int getOutPipWindowingMode() {
-        // By default, simply reset the windowing mode to undefined.
-        return WINDOWING_MODE_UNDEFINED;
     }
 
     protected void setBoundsStateForEntry(ComponentName componentName,

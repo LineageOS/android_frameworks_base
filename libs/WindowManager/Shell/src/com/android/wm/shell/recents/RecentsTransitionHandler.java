@@ -20,6 +20,7 @@ import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.WindowManager.KEYGUARD_VISIBILITY_TRANSIT_FLAGS;
@@ -36,6 +37,7 @@ import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
 import static com.android.window.flags.Flags.enableRectMaximizedWindows;
 import static com.android.wm.shell.Flags.addOneOffHandlerLeashes;
+import static com.android.wm.shell.Flags.enablePipOnAnyAppSwitch;
 import static com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_ANIMATING;
 import static com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING;
 import static com.android.wm.shell.shared.ShellSharedConstants.KEY_EXTRA_SHELL_CAN_HAND_OFF_ANIMATION;
@@ -1439,10 +1441,17 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                         // Check if the changing app is moving to top and fullscreen. This handles
                         // the case where we moved from desktop to recents and launching a desktop
                         // task in fullscreen.
-                        if ((change.getFlags() & FLAG_MOVED_TO_TOP) != 0
+                        boolean isOpeningTask = (change.getFlags() & FLAG_MOVED_TO_TOP) != 0
                                 && taskInfo != null
-                                && taskInfo.getWindowingMode()
-                                == WINDOWING_MODE_FULLSCREEN) {
+                                && taskInfo.getWindowingMode() == WINDOWING_MODE_FULLSCREEN;
+                        if (enablePipOnAnyAppSwitch()
+                                && taskInfo != null
+                                && taskInfo.getWindowingMode() == WINDOWING_MODE_PINNED) {
+                            // Support moving a Task from PiP to full-screen mode when it's
+                            // selected from Overview or QuickSwitch.
+                            isOpeningTask = true;
+                        }
+                        if (isOpeningTask) {
                             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                                     "[%d]   Moving task to fullscreen", mInstanceId);
                             if (openingTasks == null) {
@@ -1476,10 +1485,12 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
 
                 hasTaskChanges |= hasInterestingTaskChanges;
             }
-            if (hasChangingApp && foundRecentsClosing) {
+            if (!enablePipOnAnyAppSwitch() && hasChangingApp && foundRecentsClosing) {
                 // This happens when a visible app is expanding (usually PiP). In this case,
                 // that transition probably has a special-purpose animation, so finish recents
                 // now and let it do its animation (since recents is going to be occluded).
+                // In case that enablePipOnAnyAppSwitch is enabled, the Task in PiP mode is brought
+                // TO_FRONT, and we explicitly bypass this path to allow Recents to finish.
                 refuseMerge(startT, () -> {
                     sendCancelWithSnapshots();
                     mExecutor.executeDelayed(
@@ -2020,7 +2031,11 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                 // The general case: committing to recents, going home, or switching tasks.
                 cleanUpTasksOnFinish(wct, t, sendUserLeaveHint);
 
-                if (mPipTransaction != null && sendUserLeaveHint) {
+                // mPipTransaction gets set only on swipe-to-enter-pip gesture
+                // TODO(b/549273441) Set mPipTransaction upon Quick Switch gesture.
+                if ((mPipTransaction != null
+                        || (enablePipOnAnyAppSwitch() && mPipTask != null))
+                        && sendUserLeaveHint) {
                     SurfaceControl pipLeash = null;
                     TransitionInfo.Change pipChange = null;
                     if (mPipTask != null) {
@@ -2064,7 +2079,9 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                                 mPipTransaction, mPipTask, mPipTaskId);
                     } else {
                         t.show(pipLeash);
-                        PictureInPictureSurfaceTransaction.apply(mPipTransaction, pipLeash, t);
+                        if (mPipTransaction != null) {
+                            PictureInPictureSurfaceTransaction.apply(mPipTransaction, pipLeash, t);
+                        }
                         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
                                 "RecentsController.finishInner: PiP transaction %s merged",
                                 mPipTransaction);

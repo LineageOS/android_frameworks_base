@@ -23,6 +23,7 @@ import static android.view.Display.INVALID_DISPLAY;
 
 import static com.android.launcher3.Flags.enableLaterIsLockedCheck;
 import static com.android.window.flags.Flags.trampolineLaunchTaskCleanup;
+import static com.android.wm.shell.Flags.enablePipOnAnyAppSwitch;
 import static com.android.wm.shell.Flags.enableShellTopTaskTracking;
 import static com.android.wm.shell.desktopmode.DesktopWallpaperActivity.isWallpaperTask;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_RECENT_TASKS;
@@ -661,8 +662,10 @@ public class RecentTasksController implements TaskStackListenerCallback,
      */
     private boolean excludeTaskFromGeneratedList(TaskInfo taskInfo) {
         if (taskInfo.getWindowingMode() == WINDOWING_MODE_PINNED) {
-            // We don't current send pinned tasks as a part of recent or running tasks
-            return true;
+            // Include the task in Recent if the flag is on, and it entered PiP from a
+            // single Activity Task.
+            return !enablePipOnAnyAppSwitch()
+                    || taskInfo.lastParentTaskIdBeforePip != INVALID_TASK_ID;
         }
         if (isWallpaperTask(taskInfo)) {
             // Don't add the fullscreen wallpaper task as an entry in grouped tasks

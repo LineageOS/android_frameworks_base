@@ -22,6 +22,7 @@ import static android.view.Display.INVALID_DISPLAY;
 import static android.view.Surface.ROTATION_0;
 import static android.view.Surface.ROTATION_270;
 import static android.view.Surface.ROTATION_90;
+import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY;
 
 import static com.android.wm.shell.pip2.phone.transition.PipTransitionUtils.getChangeByToken;
@@ -48,6 +49,7 @@ import android.window.WindowContainerTransaction;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.pip.PipBoundsAlgorithm;
 import com.android.wm.shell.common.pip.PipBoundsState;
@@ -135,12 +137,19 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
         mContext = context;
     }
 
+    @Nullable
     @Override
     public WindowContainerTransaction handleRequest(@NonNull IBinder transition,
             @NonNull TransitionRequestInfo request) {
         ActivityManager.RunningTaskInfo taskInfo = request.getTriggerTask();
         if (taskInfo == null) {
             return null;
+        }
+
+        // Starting a PiP Task from Recents.
+        if (isExitPipFromRecents(request)) {
+            mExitViaExpandTransition = transition;
+            return mPipScheduler.getExitPipViaExpandTransaction();
         }
 
         // Launching the task while it's in PiP on another display
@@ -172,6 +181,22 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
                 && taskInfo.displayId != mPipDisplayLayoutState.getDisplayId();
     }
 
+    /**
+     * @return {@code true} if the given request represents a TO_FRONT transition from Recents
+     * for a Task previously in PiP mode.
+     */
+    private boolean isExitPipFromRecents(@NonNull TransitionRequestInfo request) {
+        if (!Flags.enablePipOnAnyAppSwitch()
+                || !mPipTransitionState.isInPip()
+                || mPipTransitionState.getPipTaskInfo() == null) {
+            return false;
+        }
+        final ActivityManager.RunningTaskInfo task = request.getTriggerTask();
+        return request.getType() == TRANSIT_TO_FRONT
+                && task != null
+                && task.getTaskId() == mPipTransitionState.getPipTaskInfo().taskId;
+    }
+
     @Override
     public boolean startAnimation(@NonNull IBinder transition,
             @NonNull TransitionInfo info,
@@ -199,6 +224,24 @@ public class PipExpandHandler implements Transitions.TransitionHandler,
             @NonNull SurfaceControl.Transaction t, @NonNull IBinder mergeTarget,
             @NonNull Transitions.TransitionFinishCallback finishCallback) {
         end();
+    }
+
+    @Override
+    public void onTransitionConsumed(@NonNull IBinder transition, boolean aborted,
+            @Nullable SurfaceControl.Transaction finishT) {
+        if (Flags.enablePipOnAnyAppSwitch()) {
+            saveReentryState();
+            mPipTransitionState.setState(isExitViaExpandTransition(transition)
+                    ? PipTransitionState.EXITED_PIP : PipTransitionState.UNDEFINED);
+            mExitViaExpandTransition = null;
+        }
+    }
+
+    /**
+     * @return true if given transition token is the same as an ongoing mExitViaExpandTransition's
+     */
+    public boolean isExitViaExpandTransition(@NonNull IBinder transition) {
+        return mExitViaExpandTransition == transition;
     }
 
     /**
