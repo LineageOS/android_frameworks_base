@@ -16,7 +16,7 @@
 
 package com.android.systemui.agenticon.ui.viewmodel
 
-import android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT
+import android.app.WallpaperColors.HINT_SUPPORTS_DARK_THEME
 import android.content.Context
 import android.graphics.ImageDecoder
 import android.graphics.Rect
@@ -109,10 +109,10 @@ constructor(
 
             if (wallpaperColors != null) {
                 val contrastingTextColor =
-                    if ((wallpaperColors.colorHints and HINT_SUPPORTS_DARK_TEXT) != 0) {
-                        Color.Black
-                    } else {
+                    if ((wallpaperColors.colorHints and HINT_SUPPORTS_DARK_THEME) != 0) {
                         Color.White
+                    } else {
+                        Color.Black
                     }
                 WhisperBackground.Custom(drawable, contrastingTextColor)
             } else {
