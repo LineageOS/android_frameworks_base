@@ -380,6 +380,11 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         }
     }
 
+    @Override
+    public void onUserSwitching(@Nullable TargetUser from, @NonNull TargetUser to) {
+        mComputerControlSessionProcessor.onUserSwitchingTo(to);
+    }
+
     // Called when the global lockdown state changes, i.e. lockdown is considered active if any user
     // is in lockdown mode, and inactive if no users are in lockdown mode.
     void onLockdownChanged(boolean lockdownActive) {

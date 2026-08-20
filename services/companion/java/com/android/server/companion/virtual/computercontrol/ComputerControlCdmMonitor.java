@@ -26,6 +26,9 @@ import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.DeviceId;
 import android.companion.DevicePresenceEvent;
+import android.companion.IOnAssociationsChangedListener;
+import android.companion.IOnMessageReceivedListener;
+import android.companion.IOnTransportsChangedListener;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.util.ArraySet;
@@ -33,8 +36,8 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.os.BackgroundThread;
 import com.android.internal.util.ArrayUtils;
+import com.android.server.companion.CompanionDeviceManagerServiceInternal;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -58,12 +61,36 @@ class ComputerControlCdmMonitor {
     private final LongSupplier mClock;
     private final Handler mHandler;
     private final CompanionDeviceManager mCompanionDeviceManager;
+    private final CompanionDeviceManagerServiceInternal mCompanionDeviceManagerInternal;
     private final int mUserId;
     private final ArraySet<Listener> mListeners = new ArraySet<>();
     private final ArraySet<Integer> mAttachedTransports = new ArraySet<>();
     // Mapping of associationId -> list of pending payloads
     private final SparseArray<BoundedShortLivedQueue<byte[]>> mPendingMessages =
             new SparseArray<>();
+    @SuppressWarnings("MissingPermissionAnnotation")
+    private final IOnAssociationsChangedListener mAssociationListener =
+            new IOnAssociationsChangedListener.Stub() {
+                @Override
+                public void onAssociationsChanged(List<AssociationInfo> associations) {
+                    mHandler.post(() -> updateAssociations(associations));
+                }
+            };
+    private final IOnTransportsChangedListener mTransportListener =
+            new IOnTransportsChangedListener.Stub() {
+                @Override
+                public void onTransportsChanged(List<AssociationInfo> associations) {
+                    mHandler.post(() -> updateTransports(associations));
+                }
+            };
+    private final IOnMessageReceivedListener mMessageListener =
+            new IOnMessageReceivedListener.Stub() {
+                @Override
+                public void onMessageReceived(int associationId, byte[] data) {
+                    mHandler.post(() -> onMessageReceivedCallback(associationId, data));
+                }
+            };
+    private boolean mStopped = false;
 
     interface Listener {
         void onMessageReceived(int associationId, byte[] message);
@@ -71,20 +98,28 @@ class ComputerControlCdmMonitor {
         void onAgentConnectionStopped(int associationId);
     }
 
-    ComputerControlCdmMonitor(
-            @NonNull CompanionDeviceManager companionDeviceManager, int userId) {
-        this(BackgroundThread.getHandler(), SystemClock::uptimeMillis, companionDeviceManager,
-                userId);
+    ComputerControlCdmMonitor(@NonNull Handler handler,
+            @NonNull CompanionDeviceManager companionDeviceManager,
+            @NonNull CompanionDeviceManagerServiceInternal companionDeviceManagerInternal,
+            int userId) {
+        this(handler, SystemClock::uptimeMillis, companionDeviceManager,
+                companionDeviceManagerInternal, userId);
     }
 
     @VisibleForTesting
     ComputerControlCdmMonitor(@NonNull Handler handler, @NonNull LongSupplier clock,
             @NonNull CompanionDeviceManager companionDeviceManager,
+            @NonNull CompanionDeviceManagerServiceInternal companionDeviceManagerInternal,
             int userId) {
         mHandler = Objects.requireNonNull(handler);
         mClock = clock;
         mCompanionDeviceManager = Objects.requireNonNull(companionDeviceManager);
+        mCompanionDeviceManagerInternal = Objects.requireNonNull(companionDeviceManagerInternal);
         mUserId = userId;
+    }
+
+    int getUserId() {
+        return mUserId;
     }
 
     /**
@@ -99,17 +134,41 @@ class ComputerControlCdmMonitor {
      */
     void start() {
         mHandler.post(() -> {
-            mCompanionDeviceManager.addOnAssociationsChangedListener(mHandler::post,
-                    this::updateAssociations, mUserId);
+            Slog.d(TAG, "Start monitoring for user " + mUserId);
+            mCompanionDeviceManagerInternal.addOnAssociationsChangedListener(mAssociationListener,
+                    mUserId);
             updateAssociations(mCompanionDeviceManager.getAllAssociations(mUserId));
 
-            mCompanionDeviceManager.addOnMessageReceivedListener(
-                    mHandler::post,
-                    MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD,
-                    this::onMessageReceivedCallback);
+            mCompanionDeviceManagerInternal.addOnMessageReceivedListener(
+                    MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD, mMessageListener);
 
-            mCompanionDeviceManager.addOnTransportsChangedListener(
-                    mHandler::post, this::updateTransports);
+            mCompanionDeviceManagerInternal.addOnTransportsChangedListener(mTransportListener);
+        });
+    }
+
+    /**
+     * Stop monitoring for connections and release all CDM resources and listeners.
+     * Do not call this method more than once. Create a new instance of the class instead.
+     */
+    void stop() {
+        mHandler.post(() -> {
+            Slog.d(TAG, "Stop monitoring for user " + mUserId);
+            mListeners.clear();
+
+            mCompanionDeviceManagerInternal.removeOnAssociationsChangedListener(
+                    mAssociationListener, mUserId);
+            mCompanionDeviceManagerInternal.removeOnMessageReceivedListener(
+                    MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD, mMessageListener);
+            mCompanionDeviceManagerInternal.removeOnTransportsChangedListener(mTransportListener);
+
+            for (int i = 0; i < mPendingMessages.size(); i++) {
+                mPendingMessages.valueAt(i).destroy();
+            }
+            mPendingMessages.clear();
+            mAttachedTransports.clear();
+
+            updateAssociations(List.of());
+            mStopped = true;
         });
     }
 
@@ -136,6 +195,10 @@ class ComputerControlCdmMonitor {
      */
     private void sendPayload(int associationId, @NonNull byte[] payload) {
         postIfNeeded(() -> {
+            if (mStopped) {
+                return;
+            }
+
             final boolean transportReady = mAttachedTransports.contains(associationId)
                     || mCompanionDeviceManager.isSystemDataTransportAttached(associationId);
 
@@ -160,6 +223,10 @@ class ComputerControlCdmMonitor {
     }
 
     private void updateTransports(List<AssociationInfo> associations) {
+        if (mStopped) {
+            return;
+        }
+
         final ArraySet<Integer> newAttachedTransports = new ArraySet<>();
         if (associations != null) {
             Slog.i(TAG, "updateTransports called for " + associations.size() + " associations");
@@ -201,18 +268,20 @@ class ComputerControlCdmMonitor {
     }
 
     private void onMessageReceivedCallback(int associationId, byte[] message) {
+        if (mStopped) {
+            return;
+        }
+
         Slog.v(TAG, "onMessageReceivedCallback for associationId " + associationId);
 
         boolean isAgent = false;
         final List<AssociationInfo> associations =
                 mCompanionDeviceManager.getAllAssociations(mUserId);
-        if (associations != null) {
-            for (int i = 0; i < associations.size(); i++) {
-                final AssociationInfo info = associations.get(i);
-                if (info.getId() == associationId) {
-                    isAgent = isCrossDeviceAgent(info);
-                    break;
-                }
+        for (int i = 0; i < associations.size(); i++) {
+            final AssociationInfo info = associations.get(i);
+            if (info.getId() == associationId) {
+                isAgent = isCrossDeviceAgent(info);
+                break;
             }
         }
 
@@ -227,6 +296,10 @@ class ComputerControlCdmMonitor {
     }
 
     private void updateAssociations(List<AssociationInfo> associationList) {
+        if (mStopped) {
+            return;
+        }
+
         final List<AssociationInfo> toSubscribe = new ArrayList<>();
         if (associationList != null) {
             for (int i = 0; i < associationList.size(); i++) {
@@ -265,14 +338,17 @@ class ComputerControlCdmMonitor {
     }
 
     private void handlePresenceEvent(DevicePresenceEvent event) {
+        if (mStopped) {
+            return;
+        }
+
         Slog.v(TAG, "handlePresenceEvent: " + event);
 
         switch (event.getEvent()) {
-            case DevicePresenceEvent.EVENT_BT_CONNECTED ->
-                    onConnected(event.getAssociationId());
+            case DevicePresenceEvent.EVENT_BT_CONNECTED -> onConnected(event.getAssociationId());
             case DevicePresenceEvent.EVENT_BT_DISCONNECTED,
-                 DevicePresenceEvent.EVENT_ASSOCIATION_REMOVED ->
-                    onDisconnected(event.getAssociationId());
+                 DevicePresenceEvent.EVENT_ASSOCIATION_REMOVED -> onDisconnected(
+                    event.getAssociationId());
         }
     }
 
@@ -317,7 +393,7 @@ class ComputerControlCdmMonitor {
         }
     }
 
-    private boolean isCrossDeviceAgent(@NonNull AssociationInfo association) {
+    private boolean isCrossDeviceAgent(@Nullable AssociationInfo association) {
         return association != null
                 && association.isTrusted()
                 && ArrayUtils.contains(

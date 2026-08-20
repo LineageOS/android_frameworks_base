@@ -83,6 +83,8 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
+import com.android.server.SystemService.TargetUser;
+import com.android.server.companion.CompanionDeviceManagerServiceInternal;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils;
 import com.android.server.notification.NotificationManagerInternal;
@@ -164,8 +166,12 @@ public final class ComputerControlSessionProcessor {
 
     @Nullable
     private AuthenticationPolicyManager mAuthenticationPolicyManager;
+
+    private final Object mCdmMonitorLock = new Object();
+    @GuardedBy("mCdmMonitorLock")
     @Nullable
     private ComputerControlCdmMonitor mCdmMonitor;
+
     @Nullable
     private ComputerControlPeripheralNotificationController mPeripheralNotificationController;
 
@@ -265,21 +271,34 @@ public final class ComputerControlSessionProcessor {
         if (mCompanionDeviceManager == null || !Flags.computerControlCrossDeviceNotifications()) {
             return;
         }
-        // TODO(b/522271783): Handle user switches.
-        mCdmMonitor = new ComputerControlCdmMonitor(mCompanionDeviceManager, mContext.getUserId());
-
-        if (!isWatch) {
-            final ComputerControlCrossDeviceHostController hostController =
-                    new ComputerControlCrossDeviceHostController(mCdmMonitor, this);
-            addSessionStateListener(hostController);
-        }
 
         mPeripheralNotificationController =
                 new ComputerControlPeripheralNotificationController(
                         mContext, mCompanionDeviceManager);
-        mCdmMonitor.addListener(mPeripheralNotificationController);
 
-        mCdmMonitor.start();
+        initializeCdmMonitorForUser(mContext.getUserId());
+
+        if (!isWatch) {
+            final ComputerControlCrossDeviceHostController hostController =
+                    new ComputerControlCrossDeviceHostController(
+                            (deviceId, bytes) -> {
+                                final ComputerControlCdmMonitor monitor;
+                                synchronized (mCdmMonitorLock) {
+                                    monitor = mCdmMonitor;
+                                }
+                                if (monitor != null) {
+                                    monitor.sendPayload(deviceId, bytes);
+                                    return;
+                                }
+                                Slog.e(TAG, "No CDM monitor found for sending payload");
+                            }, this::getCrossDeviceAuthenticatedMessage);
+            addSessionStateListener(hostController);
+        }
+    }
+
+    /** Perform tasks (if any) when a new user switch happens. */
+    public void onUserSwitchingTo(@NonNull TargetUser to) {
+        initializeCdmMonitorForUser(to.getUserIdentifier());
     }
 
     /**
@@ -330,8 +349,35 @@ public final class ComputerControlSessionProcessor {
                 token, params, attributionSource, clientToken);
     }
 
+    private void initializeCdmMonitorForUser(int userId) {
+        if (mCompanionDeviceManager == null || !Flags.computerControlCrossDeviceNotifications()) {
+            return;
+        }
+
+        synchronized (mCdmMonitorLock) {
+            if (mCdmMonitor != null) {
+                // Nothing to do if we're already monitoring CDM associations for this user.
+                if (userId == mCdmMonitor.getUserId()) {
+                    return;
+                }
+
+                // Stop monitoring CDM associations for the previous user.
+                mCdmMonitor.stop();
+            }
+
+            mCdmMonitor = new ComputerControlCdmMonitor(
+                    BackgroundThread.getHandler(), mCompanionDeviceManager,
+                    LocalServices.getService(CompanionDeviceManagerServiceInternal.class), userId);
+            if (mPeripheralNotificationController != null) {
+                mCdmMonitor.addListener(mPeripheralNotificationController);
+            }
+            mCdmMonitor.start();
+        }
+    }
+
     @Nullable
-    CrossDeviceAuthenticatedMessage getCrossDeviceAuthenticatedMessage(int virtualDeviceId) {
+    private CrossDeviceAuthenticatedMessage getCrossDeviceAuthenticatedMessage(
+            int virtualDeviceId) {
         ComputerControlSessionImpl session = findSession(virtualDeviceId);
         return session != null ? session.getCrossDeviceAuthenticatedMessage() : null;
     }
@@ -1091,9 +1137,9 @@ public final class ComputerControlSessionProcessor {
         }
         synchronized (mSessionLifecycleListeners) { /* no-op */ }
         synchronized (mHandlerThreadLock) { /* no-op */ }
+        synchronized (mCdmMonitorLock) { /* no-op */ }
         mComputerControlPackageManager.monitor();
     }
-
 
     /**
      * Returns the session associated with the provided displayId, or {@code null} if not found.
