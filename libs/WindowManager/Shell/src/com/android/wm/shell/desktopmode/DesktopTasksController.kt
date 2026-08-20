@@ -2617,6 +2617,10 @@ class DesktopTasksController(
                 minimizeMultiActivityRunnable =
                     minimizeMultiActivityPipTask(wct = wct, deskId = deskId, task = taskInfo)
             }
+            desktopModeUiEventLogger.log(
+                taskInfo,
+                DesktopUiEventEnum.DESKTOP_WINDOWING_MINIMIZE_TO_PIP,
+            )
             val transition = freeformTaskTransitionStarter.startPipTransition(wct)
             minimizeMultiActivityRunnable?.invoke(transition)
         } else {
