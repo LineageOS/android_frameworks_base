@@ -27,6 +27,7 @@ import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
 import com.android.server.wm.flicker.helpers.StartMediaProjectionAppHelper
 import org.junit.After
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -50,6 +51,10 @@ abstract class StartScreenRecordingAppSelectorFromQS() : TestScenarioBase() {
 
     @Before
     fun setup() {
+        // On desktop devices, the "Screen capture" QS tile and pre-capture UI are used instead of
+        // the "Screen record" QS tile and dialog. Since the pre-capture UI does not support the app
+        // selector dialog, skip this test when that UI is enabled.
+        Assume.assumeFalse(mediaProjectionAppHelper.isComposeUI)
         QuickSettingsController.get().addAsFirstTile(SCREEN_RECORD_TILE_NAME)
         testApp.enterDesktopMode(wmHelper, device)
         openScreenRecorder()
