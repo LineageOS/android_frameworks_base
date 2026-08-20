@@ -40,7 +40,6 @@ import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
 import android.view.WindowInsets;
 
-import com.android.internal.policy.ScreenDecorationsUtils;
 import com.android.wm.shell.common.DisplayInsetsController;
 import com.android.wm.shell.shared.split.SplitScreenConstants.SplitPosition;
 import com.android.wm.shell.splitscreen.SplitScreen;
@@ -104,9 +103,7 @@ public class SplitTaskUnfoldAnimator implements UnfoldTaskAnimator,
         mShellController = shellController;
         mUnfoldBackgroundController = unfoldBackgroundController;
         mSplitScreenController = splitScreenController;
-        mWindowCornerRadiusPx =
-                getSplitInnerCornerRadius(
-                        context, () -> ScreenDecorationsUtils.getWindowCornerRadius(context));
+        mWindowCornerRadiusPx = getSplitInnerCornerRadius(context);
     }
 
     /** Initializes the animator, this should be called only once */
@@ -119,9 +116,7 @@ public class SplitTaskUnfoldAnimator implements UnfoldTaskAnimator,
     @Override
     public void onConfigurationChanged(Configuration newConfiguration) {
         Trace.beginSection("SplitTaskUnfoldAnimator#onConfigurationChanged");
-        mWindowCornerRadiusPx =
-                getSplitInnerCornerRadius(
-                        mContext, () -> ScreenDecorationsUtils.getWindowCornerRadius(mContext));
+        mWindowCornerRadiusPx = getSplitInnerCornerRadius(mContext);
         Trace.endSection();
     }
 

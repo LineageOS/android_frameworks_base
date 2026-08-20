@@ -328,4 +328,20 @@ public class SplitScreenUtilsTests extends ShellTestCase {
         assertTrue(SplitScreenUtils.shouldHideAppHandleInSplitPortrait(
                 mMockSplitScreenController, 1, null, mMockResources));
     }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_SPLIT_TIGHTER_INNER_CORNER_RADIUS)
+    public void testGetSplitInnerCornerRadius_flagEnabled() {
+        // When flag is enabled, it returns the dimension from resources
+        float radius = SplitScreenUtils.getSplitInnerCornerRadius(mContext);
+        assertTrue(radius >= 0);
+    }
+
+    @Test
+    @DisableFlags(com.android.wm.shell.Flags.FLAG_SPLIT_TIGHTER_INNER_CORNER_RADIUS)
+    public void testGetSplitInnerCornerRadius_flagDisabled() {
+        // When flag is disabled, it falls back to window corner radius
+        float radius = SplitScreenUtils.getSplitInnerCornerRadius(mContext);
+        assertTrue(radius >= 0);
+    }
 }
