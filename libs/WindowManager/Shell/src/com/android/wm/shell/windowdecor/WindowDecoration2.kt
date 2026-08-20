@@ -148,6 +148,11 @@ abstract class WindowDecoration2<T>(
     /** Sets the [TaskDragResizer] which allows task to be drag-resized. */
     var taskDragResizer: TaskDragResizer? = null
 
+    /** Whether border settings are currently applied to [taskSurface]. */
+    private var hasBorderApplied = false
+    /** Whether box shadow settings are currently applied to [taskSurface]. */
+    private var hasBoxShadowApplied = false
+
     protected var isKeyguardVisibleAndOccluded = false
     protected var isStatusBarVisible =
         displayController
@@ -611,27 +616,39 @@ abstract class WindowDecoration2<T>(
             // When leaving freeform to fullscreen, we must clear any existing border and box
             // shadow settings from the task surface before returning early so they do not persist
             // in fullscreen.
-            startT.setBorderSettings(taskSurface, BorderSettings())
-            finishT.setBorderSettings(taskSurface, BorderSettings())
-            startT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
-            finishT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
+            if (hasBorderApplied) {
+                startT.setBorderSettings(taskSurface, BorderSettings())
+                finishT.setBorderSettings(taskSurface, BorderSettings())
+                hasBorderApplied = false
+            }
+            if (hasBoxShadowApplied) {
+                startT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
+                finishT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
+                hasBoxShadowApplied = false
+            }
             return
         }
 
-        if (borderSettings != null && borderSettings.strokeWidth > 0) {
+        val hasBorder = borderSettings != null && borderSettings.strokeWidth > 0
+        if (hasBorder) {
             startT.setBorderSettings(taskSurface, borderSettings)
             finishT.setBorderSettings(taskSurface, borderSettings)
-        } else {
+            hasBorderApplied = true
+        } else if (hasBorderApplied) {
             startT.setBorderSettings(taskSurface, BorderSettings())
             finishT.setBorderSettings(taskSurface, BorderSettings())
+            hasBorderApplied = false
         }
 
-        if (boxShadowSettings != null && boxShadowSettings.boxShadows.isNotEmpty()) {
+        val hasBoxShadow = boxShadowSettings != null && boxShadowSettings.boxShadows.isNotEmpty()
+        if (hasBoxShadow) {
             startT.setBoxShadowSettings(taskSurface, boxShadowSettings)
             finishT.setBoxShadowSettings(taskSurface, boxShadowSettings)
-        } else {
+            hasBoxShadowApplied = true
+        } else if (hasBoxShadowApplied) {
             startT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
             finishT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
+            hasBoxShadowApplied = false
         }
 
         if (shadowRadius != INVALID_SHADOW_RADIUS) {

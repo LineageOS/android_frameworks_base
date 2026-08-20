@@ -37,6 +37,7 @@ import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.StubTransaction
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
+import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestHandler
 import com.android.wm.shell.common.DisplayController
@@ -63,6 +64,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.whenever
 
 /**
@@ -202,6 +204,27 @@ class WindowDecoration2Tests : ShellTestCase() {
         testScope.runTest {
             val taskInfo = createFreeformTask().apply { isVisible = true }
             TestWindowDecoration(taskInfo).use {
+                // First relayout with valid border and box shadow settings.
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        hasGlobalFocus = true,
+                        displayExclusionRegion = Region.obtain(),
+                        isCaptionVisible = false,
+                        boxShadowSettingsIds = intArrayOf(R.style.BoxShadowParamsKeyFocused),
+                        borderSettingsId = R.style.BorderSettingsFocusedDark,
+                        inSyncWithTransition = true,
+                        shouldUpdateTaskSurfaceOutline = true,
+                    ),
+                    StubTransaction(),
+                    StubTransaction(),
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+
+                // Second relayout with null/invalid border and box shadow settings;
+                // should clear them.
                 val mockStartT = spy(StubTransaction())
                 val mockFinishT = spy(StubTransaction())
                 it.relayout(
@@ -226,6 +249,33 @@ class WindowDecoration2Tests : ShellTestCase() {
                     .setBoxShadowSettings(eq(mockSurfaceControl), argThat { boxShadows.isEmpty() })
                 verify(mockStartT)
                     .setBorderSettings(eq(mockSurfaceControl), argThat { strokeWidth == 0.0f })
+
+                // Third relayout with null/invalid settings; should not redundantly clear border
+                // or box shadow.
+                val mockStartT2 = spy(StubTransaction())
+                val mockFinishT2 = spy(StubTransaction())
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        hasGlobalFocus = true,
+                        displayExclusionRegion = Region.obtain(),
+                        isCaptionVisible = false,
+                        boxShadowSettingsIds = null,
+                        shadowRadiusId = android.content.res.Resources.ID_NULL,
+                        inSyncWithTransition = true,
+                        shouldUpdateTaskSurfaceOutline = true,
+                    ),
+                    mockStartT2,
+                    mockFinishT2,
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+
+                verify(mockStartT2, never()).setBoxShadowSettings(any(), any())
+                verify(mockStartT2, never()).setBorderSettings(any(), any())
+                verify(mockFinishT2, never()).setBoxShadowSettings(any(), any())
+                verify(mockFinishT2, never()).setBorderSettings(any(), any())
             }
         }
 
@@ -235,6 +285,26 @@ class WindowDecoration2Tests : ShellTestCase() {
         testScope.runTest {
             val taskInfo = createFreeformTask().apply { isVisible = true }
             TestWindowDecoration(taskInfo).use {
+                // First relayout in freeform mode with valid border and box shadow settings.
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        hasGlobalFocus = true,
+                        displayExclusionRegion = Region.obtain(),
+                        isCaptionVisible = false,
+                        boxShadowSettingsIds = intArrayOf(R.style.BoxShadowParamsKeyFocused),
+                        borderSettingsId = R.style.BorderSettingsFocusedDark,
+                        inSyncWithTransition = true,
+                        shouldUpdateTaskSurfaceOutline = true,
+                    ),
+                    StubTransaction(),
+                    StubTransaction(),
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+
+                // Second relayout transitioning to fullscreen; should clear border and box shadow.
                 val mockStartT = spy(StubTransaction())
                 val mockFinishT = spy(StubTransaction())
                 it.relayout(
@@ -261,6 +331,61 @@ class WindowDecoration2Tests : ShellTestCase() {
                     .setBoxShadowSettings(eq(mockSurfaceControl), argThat { boxShadows.isEmpty() })
                 verify(mockFinishT)
                     .setBorderSettings(eq(mockSurfaceControl), argThat { strokeWidth == 0.0f })
+
+                // Third relayout in fullscreen; should not redundantly clear border or box shadow.
+                val mockStartT2 = spy(StubTransaction())
+                val mockFinishT2 = spy(StubTransaction())
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        hasGlobalFocus = true,
+                        displayExclusionRegion = Region.obtain(),
+                        isCaptionVisible = false,
+                        inSyncWithTransition = true,
+                        shouldUpdateTaskSurfaceOutline = false,
+                    ),
+                    mockStartT2,
+                    mockFinishT2,
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+
+                verify(mockStartT2, never()).setBoxShadowSettings(any(), any())
+                verify(mockStartT2, never()).setBorderSettings(any(), any())
+                verify(mockFinishT2, never()).setBoxShadowSettings(any(), any())
+                verify(mockFinishT2, never()).setBorderSettings(any(), any())
+            }
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun relayout_fullscreenTask_doesNotSetBorderOrBoxShadow() =
+        testScope.runTest {
+            val taskInfo = createFreeformTask().apply { isVisible = true }
+            TestWindowDecoration(taskInfo).use {
+                val mockStartT = spy(StubTransaction())
+                val mockFinishT = spy(StubTransaction())
+                it.relayout(
+                    WindowDecoration2.RelayoutParams(
+                        runningTaskInfo = taskInfo,
+                        captionType = CaptionController.CaptionType.APP_HEADER,
+                        hasGlobalFocus = true,
+                        displayExclusionRegion = Region.obtain(),
+                        isCaptionVisible = false,
+                        inSyncWithTransition = true,
+                        shouldUpdateTaskSurfaceOutline = false,
+                    ),
+                    mockStartT,
+                    mockFinishT,
+                    WindowContainerTransaction(),
+                    mockTaskSurface,
+                )
+
+                verify(mockStartT, never()).setBoxShadowSettings(any(), any())
+                verify(mockStartT, never()).setBorderSettings(any(), any())
+                verify(mockFinishT, never()).setBoxShadowSettings(any(), any())
+                verify(mockFinishT, never()).setBorderSettings(any(), any())
             }
         }
 
