@@ -98,17 +98,6 @@ class StoreTest {
         assertThat(value).isEqualTo("value1")
     }
 
-    /** Tests that an admin policy value can be explicitly set to null. */
-    @Test
-    fun putAdminPolicy_nullValue_storesNullValue() {
-        store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1, null)
-
-        assertThat(store.getAdminPolicy<String>(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1)).isNull()
-        val policies = store.getAdminPoliciesAsMap<String>(SCOPE_USER_10, POLICY_KEY_1)
-        assertThat(policies).containsKey(ENFORCING_ADMIN_1)
-        assertThat(policies[ENFORCING_ADMIN_1]).isNull()
-    }
-
     /** Tests that setting a policy value for an admin overwrites the previous value. */
     @Test
     fun putAdminPolicy_overwritesExistingValue() {
@@ -151,25 +140,34 @@ class StoreTest {
         assertThat(admins).isEmpty()
     }
 
-    /** Tests removing an admin policy when it is the only policy, pruning the scope. */
+    /**
+     * Tests removing an admin policy by setting null value when it is the only policy, pruning the
+     * policy key and scope.
+     */
     @Test
-    fun removeAdminPolicy_removesValueAndPrunesScope() {
+    fun putAdminPolicy_nullValue_removesValueAndPrunesScope() {
         store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1, "value1")
         assertThat(store.getUsersWithPolicies()).containsExactly(SCOPE_USER_10)
+        assertThat(store.getPoliciesForScope(SCOPE_USER_10)).containsExactly(POLICY_KEY_1)
 
-        store.removeAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1)
+        store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1, null)
 
         assertThat(store.getAdminPolicy<String>(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1)).isNull()
         assertThat(store.getUsersWithPolicies()).isEmpty()
+        assertThat(store.getPoliciesForScope(SCOPE_USER_10)).isEmpty()
+        assertThat(store.getAdminPoliciesAsMap<String>(SCOPE_USER_10, POLICY_KEY_1)).isEmpty()
     }
 
-    /** Tests removing an admin policy when multiple admins set the policy, retaining others. */
+    /**
+     * Tests removing an admin policy by setting null value when multiple admins set the policy,
+     * retaining others.
+     */
     @Test
-    fun removeAdminPolicy_multipleAdminsOnPolicy_removesOnlyTargetAdmin() {
+    fun putAdminPolicy_nullValue_multipleAdminsOnPolicy_removesOnlyTargetAdmin() {
         store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1, "val1")
         store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_2, "val2")
 
-        store.removeAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1)
+        store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1, null)
 
         assertThat(store.getAdminPolicy<String>(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1)).isNull()
         assertThat(store.getAdminPolicy<String>(SCOPE_USER_10, POLICY_KEY_1, ADMIN_2))
@@ -178,28 +176,36 @@ class StoreTest {
     }
 
     /**
-     * Tests removing an admin policy when other policies exist on the scope, retaining other keys.
+     * Tests removing an admin policy by setting null value when other policies exist on the scope,
+     * retaining other keys and pruning the policy key from getPoliciesForScope.
      */
     @Test
-    fun removeAdminPolicy_multiplePoliciesOnScope_removesOnlyTargetPolicy() {
+    fun putAdminPolicy_nullValue_multiplePoliciesOnScope_removesOnlyTargetPolicy() {
         store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1, "val1")
         store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_2, ADMIN_1, "val2")
+        assertThat(store.getPoliciesForScope(SCOPE_USER_10))
+            .containsExactly(POLICY_KEY_1, POLICY_KEY_2)
 
-        store.removeAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1)
+        store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1, null)
 
         assertThat(store.getPoliciesForScope(SCOPE_USER_10)).containsExactly(POLICY_KEY_2)
         assertThat(store.getUsersWithPolicies()).containsExactly(SCOPE_USER_10)
+
+        store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_2, ADMIN_1, null)
+
+        assertThat(store.getPoliciesForScope(SCOPE_USER_10)).isEmpty()
+        assertThat(store.getUsersWithPolicies()).isEmpty()
     }
 
-    /** Tests that removing a non-existent scope, policy, or admin does nothing. */
+    /** Tests that setting null value for a non-existent scope, policy, or admin does nothing. */
     @Test
-    fun removeAdminPolicy_nonExistentScopeOrPolicyOrAdmin_doesNothing() {
-        store.removeAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1)
+    fun putAdminPolicy_nullValue_nonExistentScopeOrPolicyOrAdmin_doesNothing() {
+        store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1, null)
 
         store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1, "val1")
 
-        store.removeAdminPolicy(SCOPE_USER_10, POLICY_KEY_2, ADMIN_1)
-        store.removeAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_2)
+        store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_2, ADMIN_1, null)
+        store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, ADMIN_2, null)
 
         assertThat(store.getAdminPolicy<String>(SCOPE_USER_10, POLICY_KEY_1, ADMIN_1))
             .isEqualTo("val1")
@@ -502,15 +508,6 @@ class StoreTest {
         }
         assertThrows(NullPointerException::class.java) {
             store.putAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, null!!, "val")
-        }
-        assertThrows(NullPointerException::class.java) {
-            store.removeAdminPolicy(null!!, POLICY_KEY_1, ADMIN_1)
-        }
-        assertThrows(NullPointerException::class.java) {
-            store.removeAdminPolicy(SCOPE_USER_10, null!!, ADMIN_1)
-        }
-        assertThrows(NullPointerException::class.java) {
-            store.removeAdminPolicy(SCOPE_USER_10, POLICY_KEY_1, null!!)
         }
         assertThrows(NullPointerException::class.java) {
             store.getAdminPolicy<String>(null!!, POLICY_KEY_1, ADMIN_1)
