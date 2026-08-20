@@ -88,9 +88,13 @@ class TvPipMenuEduTextLayer extends FrameLayout {
                 R.dimen.pip2_menu_edu_text_view_height);
         final int marqueeRepeatLimit = mContext.getResources()
                 .getInteger(R.integer.pip_edu_text_scroll_times);
+        final int horizontalMargin = mContext.getResources().getDimensionPixelSize(
+                R.dimen.pip2_menu_edu_text_start_end_offset);
 
-        mEduTextView.setLayoutParams(
-                new LayoutParams(MATCH_PARENT, eduTextHeight, BOTTOM | CENTER));
+        final LayoutParams lp = new LayoutParams(MATCH_PARENT, eduTextHeight, BOTTOM | CENTER);
+        lp.setMarginStart(horizontalMargin);
+        lp.setMarginEnd(horizontalMargin);
+        mEduTextView.setLayoutParams(lp);
         mEduTextView.setGravity(CENTER);
         mEduTextView.setClickable(false);
         mEduTextView.setText(createEduTextString());

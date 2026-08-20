@@ -58,5 +58,6 @@
     <dimen name="pip2_menu_edu_text_view_height">38dp</dimen>
     <dimen name="pip2_menu_edu_text_home_icon">10sp</dimen>
     <dimen name="pip2_menu_edu_text_home_icon_outline">18sp</dimen>
+    <dimen name="pip2_menu_edu_text_start_end_offset">5dp</dimen>
 </resources>
 
