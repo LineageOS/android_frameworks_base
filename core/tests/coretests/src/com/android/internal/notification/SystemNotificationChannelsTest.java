@@ -16,12 +16,14 @@
 
 package com.android.internal.notification;
 
+import static android.app.supervision.flags.Flags.enableSupervisionManagerPolicyApis;
 import static com.android.internal.notification.SystemNotificationChannels.ABUSIVE_BACKGROUND_APPS;
 import static com.android.internal.notification.SystemNotificationChannels.ACCESSIBILITY_HEARING_DEVICE;
 import static com.android.internal.notification.SystemNotificationChannels.ACCESSIBILITY_MAGNIFICATION;
 import static com.android.internal.notification.SystemNotificationChannels.ACCESSIBILITY_SECURITY_POLICY;
 import static com.android.internal.notification.SystemNotificationChannels.ACCOUNT;
 import static com.android.internal.notification.SystemNotificationChannels.ALERTS;
+import static com.android.internal.notification.SystemNotificationChannels.BACKGROUND_USER_SOUND;
 import static com.android.internal.notification.SystemNotificationChannels.CAR_MODE;
 import static com.android.internal.notification.SystemNotificationChannels.DEVELOPER;
 import static com.android.internal.notification.SystemNotificationChannels.DEVELOPER_IMPORTANT;
@@ -32,10 +34,12 @@ import static com.android.internal.notification.SystemNotificationChannels.NETWO
 import static com.android.internal.notification.SystemNotificationChannels.NETWORK_AVAILABLE;
 import static com.android.internal.notification.SystemNotificationChannels.NETWORK_STATUS;
 import static com.android.internal.notification.SystemNotificationChannels.OBSOLETE_DO_NOT_DISTURB;
+import static com.android.internal.notification.SystemNotificationChannels.PARENTAL_CONTROLS;
 import static com.android.internal.notification.SystemNotificationChannels.PHYSICAL_KEYBOARD;
 import static com.android.internal.notification.SystemNotificationChannels.RETAIL_MODE;
 import static com.android.internal.notification.SystemNotificationChannels.SECURITY;
 import static com.android.internal.notification.SystemNotificationChannels.SYSTEM_CHANGES;
+import static com.android.internal.notification.SystemNotificationChannels.TIME;
 import static com.android.internal.notification.SystemNotificationChannels.UPDATES;
 import static com.android.internal.notification.SystemNotificationChannels.USB;
 import static com.android.internal.notification.SystemNotificationChannels.VPN;
@@ -60,6 +64,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
@@ -86,13 +91,19 @@ public class SystemNotificationChannelsTest {
 
         verify(mNm).createNotificationChannels(createdChannelsCaptor.capture());
         List<NotificationChannel> createdChannels = createdChannelsCaptor.getValue();
+        List<String> expectedChannels = new ArrayList<>(List.of(
+                PHYSICAL_KEYBOARD, SECURITY, CAR_MODE, ACCOUNT, DEVELOPER,
+                DEVELOPER_IMPORTANT, UPDATES, NETWORK_STATUS, NETWORK_ALERTS,
+                NETWORK_AVAILABLE, VPN, TIME, DEVICE_ADMIN, ALERTS, RETAIL_MODE, USB,
+                FOREGROUND_SERVICE, HEAVY_WEIGHT_APP, SYSTEM_CHANGES,
+                ACCESSIBILITY_MAGNIFICATION, ACCESSIBILITY_HEARING_DEVICE,
+                ACCESSIBILITY_SECURITY_POLICY, ABUSIVE_BACKGROUND_APPS,
+                BACKGROUND_USER_SOUND));
+        if (enableSupervisionManagerPolicyApis()) {
+            expectedChannels.add(PARENTAL_CONTROLS);
+        }
         assertThat(createdChannels.stream().map(NotificationChannel::getId).toList())
-                .containsExactly(PHYSICAL_KEYBOARD, SECURITY, CAR_MODE, ACCOUNT, DEVELOPER,
-                        DEVELOPER_IMPORTANT, UPDATES, NETWORK_STATUS, NETWORK_ALERTS,
-                        NETWORK_AVAILABLE, VPN, DEVICE_ADMIN, ALERTS, RETAIL_MODE, USB,
-                        FOREGROUND_SERVICE, HEAVY_WEIGHT_APP, SYSTEM_CHANGES,
-                        ACCESSIBILITY_MAGNIFICATION, ACCESSIBILITY_HEARING_DEVICE,
-                        ACCESSIBILITY_SECURITY_POLICY, ABUSIVE_BACKGROUND_APPS);
+                .containsExactlyElementsIn(expectedChannels);
     }
 
     @Test

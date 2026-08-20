@@ -6528,6 +6528,7 @@
   <java-symbol type="string" name="bg_user_sound_notification_button_switch_user" />
   <java-symbol type="string" name="bg_user_sound_notification_button_mute" />
   <java-symbol type="string" name="bg_user_sound_notification_message" />
+  <java-symbol type="string" name="notification_channel_background_user_sound" />
 
   <!-- Keyboard Shortcut default category names. -->
   <java-symbol type="string" name="keyboard_shortcut_group_applications_browser" />
