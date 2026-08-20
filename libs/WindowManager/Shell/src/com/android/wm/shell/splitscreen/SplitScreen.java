@@ -93,8 +93,7 @@ public interface SplitScreen {
          */
         default boolean onRequestEnterSplitSelect(ActivityManager.RunningTaskInfo taskInfo,
                 int splitPosition, Rect taskBounds, boolean startRecents,
-                @Nullable WindowContainerTransaction withRecentsWct,
-                boolean skipHomeRevealAnimation) {
+                @Nullable WindowContainerTransaction withRecentsWct) {
             return false;
         }
     }

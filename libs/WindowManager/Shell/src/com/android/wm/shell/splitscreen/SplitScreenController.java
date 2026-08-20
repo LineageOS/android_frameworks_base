@@ -24,9 +24,9 @@ import static android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.wm.shell.Flags.resolveTrampolineDestinationPackages;
 import static com.android.wm.shell.Flags.enable2x1Split;
 import static com.android.wm.shell.Flags.enableShellModes;
-import static com.android.wm.shell.Flags.resolveTrampolineDestinationPackages;
 import static com.android.wm.shell.common.MultiInstanceHelper.getComponent;
 import static com.android.wm.shell.common.MultiInstanceHelper.getShortcutComponent;
 import static com.android.wm.shell.common.split.SplitScreenUtils.isValidToSplit;
@@ -98,6 +98,7 @@ import com.android.wm.shell.common.RemoteCallable;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.common.SingleInstanceRemoteListener;
 import com.android.wm.shell.common.SyncTransactionQueue;
+import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.common.split.SplitScreenUtils;
 import com.android.wm.shell.common.split.SplitState;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
@@ -105,7 +106,6 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.draganddrop.DragAndDropController;
 import com.android.wm.shell.draganddrop.SplitDragPolicy;
-import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities;
 import com.android.wm.shell.packageupdate.PackageUpdateController;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.recents.RecentTasksController;
@@ -701,29 +701,16 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
      * @param taskBounds current freeform bounds of the task entering split
      * @param startRecents whether this request should start a recents transition
      * @param withRecentsWct a wct so include in the recents transition
-     * @param skipHomeRevealAnimation whether Launcher should skip running home reveal animation
      * @return true if request was handled
      */
     public boolean requestEnterSplitSelect(ActivityManager.RunningTaskInfo taskInfo,
             int splitPosition, Rect taskBounds, boolean startRecents,
-            @Nullable WindowContainerTransaction withRecentsWct,
-            boolean skipHomeRevealAnimation) {
+            @Nullable WindowContainerTransaction withRecentsWct) {
         if (!startRecents && withRecentsWct != null) {
             throw new IllegalArgumentException("Must be starting recents to include a wct");
         }
         return mStageCoordinator.requestEnterSplitSelect(taskInfo, splitPosition, taskBounds,
-                startRecents, withRecentsWct, skipHomeRevealAnimation);
-    }
-
-    /**
-     * See {@link #requestEnterSplitSelect(ActivityManager.RunningTaskInfo, int, Rect, boolean,
-     * WindowContainerTransaction, boolean)}
-     */
-    public boolean requestEnterSplitSelect(ActivityManager.RunningTaskInfo taskInfo,
-            int splitPosition, Rect taskBounds, boolean startRecents,
-            @Nullable WindowContainerTransaction withRecentsWct) {
-        return requestEnterSplitSelect(taskInfo, splitPosition, taskBounds, startRecents,
-                withRecentsWct, false /* skipHomeRevealAnimation */);
+                startRecents, withRecentsWct);
     }
 
     /**
@@ -1462,12 +1449,11 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
                     public boolean onRequestEnterSplitSelect(
                             ActivityManager.RunningTaskInfo taskInfo, int splitPosition,
                             Rect taskBounds, boolean startRecents,
-                            @Nullable WindowContainerTransaction withRecentsWct,
-                            boolean skipHomeRevealAnimation) {
+                            @Nullable WindowContainerTransaction withRecentsWct) {
                         AtomicBoolean result = new AtomicBoolean(false);
                         mSelectListener.call(l -> {
                             l.onRequestSplitSelect(taskInfo, splitPosition, taskBounds,
-                                    startRecents, withRecentsWct, skipHomeRevealAnimation);
+                                    startRecents, withRecentsWct);
                             // Set to true only if the request got executed
                             result.set(true);
                         });
