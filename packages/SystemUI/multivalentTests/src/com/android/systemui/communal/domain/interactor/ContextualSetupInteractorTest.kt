@@ -23,6 +23,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.communal.contextualSetupDefinitionFactory
 import com.android.systemui.communal.contextualSetupRepository
 import com.android.systemui.communal.data.repository.SetupState
+import com.android.systemui.communal.domain.definition.ContextualSetupDefinition
 import com.android.systemui.communal.domain.definition.SetupTarget
 import com.android.systemui.communal.fake
 import com.android.systemui.dump.dumpManager
@@ -31,7 +32,9 @@ import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import java.io.PrintWriter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,12 +81,47 @@ class ContextualSetupInteractorTest : SysuiTestCase() {
 
     @Test
     fun launchRequest_doesNotEmitWhenTargetIsNull() = kosmos.runTest {
-        val launchRequest by collectLastValue(underTest.launchRequest)
-
         definition1.fake.target = null
+        val interactor =
+            ContextualSetupInteractor(
+                repository = repository,
+                definitions = setOf(definition1),
+                dumpManager = kosmos.dumpManager,
+            )
+        interactor.init()
+        val launchRequest by collectLastValue(interactor.launchRequest)
+
         definition1.fake.setIsReady(true)
 
         assertThat(launchRequest).isNull()
+    }
+
+    @Test
+    fun launchRequest_doesNotSubscribeToIsReady_whenTargetIsNull() = kosmos.runTest {
+        var isReadySubscribed = false
+        val customDefinition =
+            object : ContextualSetupDefinition {
+                override val id = "custom"
+                override val target = null
+                override val isReady = flow {
+                    isReadySubscribed = true
+                    emit(true)
+                }
+
+                override fun dump(pw: PrintWriter, args: Array<out String>) {}
+            }
+        val interactor =
+            ContextualSetupInteractor(
+                repository = repository,
+                definitions = setOf(customDefinition),
+                dumpManager = kosmos.dumpManager,
+            )
+        interactor.init()
+
+        val launchRequest by collectLastValue(interactor.launchRequest)
+
+        assertThat(launchRequest).isNull()
+        assertThat(isReadySubscribed).isFalse()
     }
 
     @Test

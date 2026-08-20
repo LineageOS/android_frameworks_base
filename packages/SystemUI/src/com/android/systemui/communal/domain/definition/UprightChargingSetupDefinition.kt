@@ -64,7 +64,7 @@ constructor(
         contextualSetupRepo
             .setupState(id)
             .combine(commonConditions.allMet) { state, commonMet ->
-                state is SetupState.NotStarted && commonMet
+                target != null && state is SetupState.NotStarted && commonMet
             }
             .distinctUntilChanged()
             .flatMapLatest { preconditionsMet ->

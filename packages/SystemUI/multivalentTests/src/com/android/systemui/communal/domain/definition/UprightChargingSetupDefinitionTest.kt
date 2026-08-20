@@ -140,4 +140,22 @@ class UprightChargingSetupDefinitionTest : SysuiTestCase() {
         )
         assertThat(isReady).isFalse()
     }
+
+    @Test
+    fun isReady_targetIsNull_isFalse() = kosmos.runTest {
+        val definitionNoTarget =
+            UprightChargingSetupDefinition(
+                commonConditions = commonPreconditions,
+                uprightChargingInteractor = uprightChargingInteractor,
+                contextualSetupRepo = contextualSetupRepo,
+                resources = context.resources,
+            )
+        val isReady by collectLastValue(definitionNoTarget.isReady)
+
+        contextualSetupRepo.setSetupState(definitionNoTarget.id, SetupState.NotStarted)
+        commonPreconditions.setAllMet(true)
+        setTriggered(true)
+
+        assertThat(isReady).isFalse()
+    }
 }
