@@ -1033,6 +1033,13 @@ flag {
 }
 
 flag {
+    name: "enable_pip_no_resize_cursor"
+    namespace: "lse_desktop_experience"
+    description: "Enable no-resize cursors for PiP window drag resizing in desktop mode."
+    bug: "512718739"
+}
+
+flag {
     name: "enable_position_aware_status_bar_hover"
     namespace: "lse_desktop_experience"
     description: "Enables position-aware status bar hover events for targeted window header reveal."
