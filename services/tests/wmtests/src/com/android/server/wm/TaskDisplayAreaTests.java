@@ -41,6 +41,7 @@ import static com.android.server.wm.ActivityRecord.State.RESUMED;
 import static com.android.server.wm.ActivityTaskSupervisor.ON_TOP;
 import static com.android.server.wm.WindowContainer.POSITION_TOP;
 import static com.android.window.flags.Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION;
+import static com.android.window.flags.Flags.FLAG_PREVENT_SECONDARY_HOME_MOVING_DISPLAY_TO_TOP;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -341,6 +342,58 @@ public class TaskDisplayAreaTests extends WindowTestsBase {
         // on the top.
         assertEquals("The testing DisplayContent should not be moved to top with task",
                 mWm.mRoot.getChildCount() - 2, mWm.mRoot.mChildren.indexOf(mDisplayContent));
+    }
+
+    @Test
+    @EnableFlags(FLAG_PREVENT_SECONDARY_HOME_MOVING_DISPLAY_TO_TOP)
+    public void testMovingSecondaryHomeRootTask_doesNotMoveDisplayToTop() {
+        final DisplayContent secondDisplay = createNewDisplay();
+        spyOn(secondDisplay);
+        doReturn(true).when(secondDisplay).isTrusted();
+        secondDisplay.mDontMoveToTop = false;
+
+        final Task homeRootTask = createTask(secondDisplay, WINDOWING_MODE_FULLSCREEN,
+                ACTIVITY_TYPE_HOME);
+        final Task task = createTaskInRootTask(homeRootTask, 0 /* userId */);
+
+        // Add another display at top.
+        mWm.mRoot.positionChildAt(WindowContainer.POSITION_TOP, createNewDisplay(),
+                false /* includingParents */);
+
+        final int originalIndex = mWm.mRoot.mChildren.indexOf(secondDisplay);
+
+        // Move the home task of secondDisplay to top.
+        homeRootTask.positionChildAt(WindowContainer.POSITION_TOP, task,
+                true /* includingParents */);
+
+        // Verify secondDisplay did not move to the top of RootWindowContainer.
+        assertEquals("The secondary DisplayContent should not be moved to top with home task",
+                originalIndex, mWm.mRoot.mChildren.indexOf(secondDisplay));
+    }
+
+    @Test
+    @DisableFlags(FLAG_PREVENT_SECONDARY_HOME_MOVING_DISPLAY_TO_TOP)
+    public void testMovingSecondaryHomeRootTask_flagDisabled_movesDisplayToTop() {
+        final DisplayContent secondDisplay = createNewDisplay();
+        spyOn(secondDisplay);
+        doReturn(true).when(secondDisplay).isTrusted();
+        secondDisplay.mDontMoveToTop = false;
+
+        final Task homeRootTask = createTask(secondDisplay, WINDOWING_MODE_FULLSCREEN,
+                ACTIVITY_TYPE_HOME);
+        final Task task = createTaskInRootTask(homeRootTask, 0 /* userId */);
+
+        // Add another display at top.
+        mWm.mRoot.positionChildAt(WindowContainer.POSITION_TOP, createNewDisplay(),
+                false /* includingParents */);
+
+        // Move the home task of secondDisplay to top.
+        homeRootTask.positionChildAt(WindowContainer.POSITION_TOP, task,
+                true /* includingParents */);
+
+        // Verify secondDisplay moved to top when flag is disabled.
+        assertEquals("The secondary DisplayContent should be moved to top with home task",
+                mWm.mRoot.getChildCount() - 1, mWm.mRoot.mChildren.indexOf(secondDisplay));
     }
 
     @Test
