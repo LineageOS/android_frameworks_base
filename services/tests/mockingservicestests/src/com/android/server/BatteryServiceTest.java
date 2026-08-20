@@ -27,6 +27,7 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -51,6 +52,7 @@ import android.os.IBatteryStateListener;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -63,7 +65,6 @@ import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.R;
 import com.android.internal.app.IBatteryStats;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
-import com.android.modules.utils.testing.TestableSystemProperties;
 import com.android.server.am.BatteryStatsService;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
@@ -102,11 +103,11 @@ public class BatteryServiceTest {
     private static final int HANDLER_IDLE_TIME_MS = 5000;
     private static final long TEST_BATTERY_TIME_REMAINING_ESTIMATE_MS = 3600000L;
     @Rule
-    public final ExtendedMockitoRule extendedMockitoRule = new ExtendedMockitoRule.Builder(this)
+    public final ExtendedMockitoRule mExtendedMockitoRule = new ExtendedMockitoRule.Builder(this)
+            .mockStatic(SystemProperties.class)
             .mockStatic(ActivityManager.class)
             .mockStatic(BatteryStatsService.class)
             .mockStatic(Settings.System.class)
-            .addStaticMockFixtures(TestableSystemProperties::new)
             .build();
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -147,6 +148,7 @@ public class BatteryServiceTest {
 
         doNothing().when(mIBatteryStatsMock).setBatteryState(anyInt(), anyInt(), anyInt(), anyInt(),
                 anyInt(), anyInt(), anyInt(), anyInt(), anyLong());
+        doNothing().when(() -> SystemProperties.set(anyString(), anyString()));
         doNothing().when(() -> ActivityManager.broadcastStickyIntent(any(),
                 eq(new String[]{mSystemUiPackage}), eq(AppOpsManager.OP_NONE),
                 eq(BatteryService.BATTERY_CHANGED_OPTIONS), eq(UserHandle.USER_ALL)));
