@@ -35,7 +35,7 @@ import com.android.systemui.kairos.util.NameData
 import com.android.systemui.kairos.util.NameTag
 import com.android.systemui.kairos.util.NameTaggingDisabled
 import com.android.systemui.kairos.util.forceInit
-import com.android.systemui.kairos.util.nameTag
+import com.android.systemui.kairos.util.operatorName
 import com.android.systemui.kairos.util.plus
 import com.android.systemui.kairos.util.toMaybe
 import com.android.systemui.kairos.util.toNameData
@@ -159,7 +159,7 @@ fun <A> deferredEvents(block: KairosScope.() -> Events<A>): Events<A> = deferInl
  * @see mapNotNull
  */
 fun <A, B> Events<A>.mapMaybe(transform: TransactionScope.(A) -> Maybe<B>): Events<B> =
-    mapMaybe(nameTag("Events.mapMaybe").toNameData("Events.mapMaybe"), transform)
+    mapMaybe(operatorName("Events.mapMaybe"), transform)
 
 internal fun <A, B> Events<A>.mapMaybe(
     nameData: NameData,
@@ -178,7 +178,7 @@ internal fun <A, B> Events<A>.mapMaybe(
  * @see mapMaybe
  */
 fun <A, B> Events<A>.mapNotNull(transform: TransactionScope.(A) -> B?): Events<B> =
-    mapNotNull(nameTag("Events.mapNotNull").toNameData("Events.mapNotNull"), transform)
+    mapNotNull(operatorName("Events.mapNotNull"), transform)
 
 internal fun <A, B> Events<A>.mapNotNull(
     nameData: NameData,
@@ -192,7 +192,7 @@ internal fun <A, B> Events<A>.mapNotNull(
  * @sample com.android.systemui.kairos.KairosSamples.mapEvents
  */
 fun <A, B> Events<A>.map(transform: TransactionScope.(A) -> B): Events<B> {
-    return map(nameTag("Events.map").toNameData("Events.map"), transform)
+    return map(operatorName("Events.map"), transform)
 }
 
 internal fun <A, B> Events<A>.map(
@@ -242,7 +242,7 @@ internal fun <A, B> Events<A>.mapCheap(
  * [BuildScope.toSharedFlow] or [BuildScope.observe].
  */
 fun <A> Events<A>.onEach(action: TransactionScope.(A) -> Unit): Events<A> =
-    onEach(nameTag("Events.onEach").toNameData("Events.onEach"), action)
+    onEach(operatorName("Events.onEach"), action)
 
 internal fun <A> Events<A>.onEach(
     nameData: NameData,
@@ -262,7 +262,7 @@ internal fun <A> Events<A>.onEach(
  * ```
  */
 fun <A, B> Events<Pair<A, B>>.unzip(): Pair<Events<A>, Events<B>> =
-    unzip(nameTag("Events.unzip").toNameData("Events.unzip"))
+    unzip(operatorName("Events.unzip"))
 
 internal fun <A, B> Events<Pair<A, B>>.unzip(nameData: NameData): Pair<Events<A>, Events<B>> {
     val lefts = map(nameData + "getFirst") { it.first }
@@ -471,7 +471,7 @@ internal class EventsInit<out A>(val init: Init<EventsImpl<A>>) : Events<A>() {
 internal val <A> Events<A>.init: Init<EventsImpl<A>>
     get() =
         when (this) {
-            is EmptyEvents -> constInit(nameTag("neverEvents").toNameData("neverEvents"), neverImpl)
+            is EmptyEvents -> constInit(operatorName("neverEvents"), neverImpl)
             is EventsInit -> init
             is EventsLoop -> init
             is CoalescingMutableEvents<*, A> -> constInit(nameData, impl.activated())

@@ -23,9 +23,8 @@ import com.android.systemui.kairos.internal.zipStateList
 import com.android.systemui.kairos.internal.zipStateMap
 import com.android.systemui.kairos.internal.zipStates
 import com.android.systemui.kairos.util.NameData
-import com.android.systemui.kairos.util.nameTag
+import com.android.systemui.kairos.util.operatorName
 import com.android.systemui.kairos.util.plus
-import com.android.systemui.kairos.util.toNameData
 
 /**
  * Returns a [State] whose value is generated with [transform] by combining the current values of
@@ -35,7 +34,7 @@ import com.android.systemui.kairos.util.toNameData
  */
 @JvmName(name = "stateCombine")
 fun <A, B, C> State<A>.combine(other: State<B>, transform: KairosScope.(A, B) -> C): State<C> =
-    combine(nameTag("State.combine").toNameData("State.combine"), other, transform)
+    combine(operatorName("State.combine"), other, transform)
 
 internal fun <A, B, C> State<A>.combine(
     nameData: NameData,
@@ -49,7 +48,7 @@ internal fun <A, B, C> State<A>.combine(
  * @see State.combine
  */
 fun <A> Iterable<State<A>>.combine(): State<List<A>> =
-    combine(nameTag("Iterable<State>.combineToList").toNameData("Iterable<State>.combineToList"))
+    combine(operatorName("Iterable<State>.combineToList"))
 
 internal fun <A> Iterable<State<A>>.combine(nameData: NameData): State<List<A>> =
     StateInit(
@@ -65,7 +64,7 @@ internal fun <A> Iterable<State<A>>.combine(nameData: NameData): State<List<A>> 
  * @see State.combine
  */
 fun <K, A> Map<K, State<A>>.combine(): State<Map<K, A>> =
-    combine(nameTag("Map<K, State>.combine").toNameData("Map<K, State>.combine"))
+    combine(operatorName("Map<K, State>.combine"))
 
 internal fun <K, A> Map<K, State<A>>.combine(nameData: NameData): State<Map<K, A>> =
     StateInit(
@@ -85,7 +84,7 @@ internal fun <K, A> Map<K, State<A>>.combine(nameData: NameData): State<Map<K, A
  * @see State.combine
  */
 fun <A, B> Iterable<State<A>>.combine(transform: KairosScope.(List<A>) -> B): State<B> =
-    combine(nameTag("Iterable<State>.combine").toNameData("Iterable<State>.combine"), transform)
+    combine(operatorName("Iterable<State>.combine"), transform)
 
 internal fun <A, B> Iterable<State<A>>.combine(
     nameData: NameData,
@@ -98,7 +97,7 @@ internal fun <A, B> Iterable<State<A>>.combine(
  * @see State.combine
  */
 fun <A> combine(vararg states: State<A>): State<List<A>> =
-    combine(nameTag("combineVarArgToList").toNameData("combineVarArgToList"), *states)
+    combine(operatorName("combineVarArgToList"), *states)
 
 internal fun <A> combine(nameData: NameData, vararg states: State<A>): State<List<A>> =
     states.asIterable().combine(nameData)
@@ -110,7 +109,7 @@ internal fun <A> combine(nameData: NameData, vararg states: State<A>): State<Lis
  * @see State.combine
  */
 fun <A, B> combine(vararg states: State<A>, transform: KairosScope.(List<A>) -> B): State<B> =
-    combine(nameTag("combineVarArg").toNameData("combineVarArg"), *states, transform = transform)
+    combine(operatorName("combineVarArg"), *states, transform = transform)
 
 internal fun <A, B> combine(
     nameData: NameData,
@@ -128,7 +127,7 @@ fun <A, B, Z> combine(
     stateA: State<A>,
     stateB: State<B>,
     transform: KairosScope.(A, B) -> Z,
-): State<Z> = combine(nameTag("combine2").toNameData("combine2"), stateA, stateB, transform)
+): State<Z> = combine(operatorName("combine2"), stateA, stateB, transform)
 
 internal fun <A, B, Z> combine(
     nameData: NameData,
@@ -153,7 +152,7 @@ fun <A, B, C, Z> combine(
     stateB: State<B>,
     stateC: State<C>,
     transform: KairosScope.(A, B, C) -> Z,
-): State<Z> = combine(nameTag("combine3").toNameData("combine3"), stateA, stateB, stateC, transform)
+): State<Z> = combine(operatorName("combine3"), stateA, stateB, stateC, transform)
 
 internal fun <A, B, C, Z> combine(
     nameData: NameData,
@@ -182,8 +181,7 @@ fun <A, B, C, D, Z> combine(
     stateC: State<C>,
     stateD: State<D>,
     transform: KairosScope.(A, B, C, D) -> Z,
-): State<Z> =
-    combine(nameTag("combine4").toNameData("combine4"), stateA, stateB, stateC, stateD, transform)
+): State<Z> = combine(operatorName("combine4"), stateA, stateB, stateC, stateD, transform)
 
 internal fun <A, B, C, D, Z> combine(
     nameData: NameData,
@@ -214,16 +212,7 @@ fun <A, B, C, D, E, Z> combine(
     stateD: State<D>,
     stateE: State<E>,
     transform: KairosScope.(A, B, C, D, E) -> Z,
-): State<Z> =
-    combine(
-        nameTag("combine5").toNameData("combine5"),
-        stateA,
-        stateB,
-        stateC,
-        stateD,
-        stateE,
-        transform,
-    )
+): State<Z> = combine(operatorName("combine5"), stateA, stateB, stateC, stateD, stateE, transform)
 
 internal fun <A, B, C, D, E, Z> combine(
     nameData: NameData,
@@ -262,16 +251,7 @@ fun <A, B, C, D, E, F, Z> combine(
     stateF: State<F>,
     transform: KairosScope.(A, B, C, D, E, F) -> Z,
 ): State<Z> =
-    combine(
-        nameTag("combine6").toNameData("combine6"),
-        stateA,
-        stateB,
-        stateC,
-        stateD,
-        stateE,
-        stateF,
-        transform,
-    )
+    combine(operatorName("combine6"), stateA, stateB, stateC, stateD, stateE, stateF, transform)
 
 internal fun <A, B, C, D, E, F, Z> combine(
     nameData: NameData,
@@ -316,7 +296,7 @@ fun <A, B, C, D, E, F, G, Z> combine(
     transform: KairosScope.(A, B, C, D, E, F, G) -> Z,
 ): State<Z> =
     combine(
-        nameTag("combine7").toNameData("combine7"),
+        operatorName("combine7"),
         stateA,
         stateB,
         stateC,

@@ -33,12 +33,16 @@ internal val TaggingEnabled: Boolean =
 sealed interface NameTag
 
 /** Returns a [NameTag] with a lazy [name]. */
+@Suppress("NOTHING_TO_INLINE")
 inline fun nameTag(noinline name: () -> String): NameTag =
     if (TaggingEnabled) PartialNameTag(name) else NameTaggingDisabled
 
 /** Returns a [NameTag] containing [name]. */
+@Suppress("NOTHING_TO_INLINE")
 inline fun nameTag(name: String): NameTag =
     if (TaggingEnabled) PartialNameTag { name } else NameTaggingDisabled
+
+internal fun operatorName(name: String) = nameTag(name).toNameData(name)
 
 /** Returns a new [NameTag] containing a name lazily transformed by [block]. */
 fun NameTag.map(block: (String) -> String): NameTag =
