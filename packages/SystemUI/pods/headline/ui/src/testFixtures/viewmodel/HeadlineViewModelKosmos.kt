@@ -18,5 +18,6 @@ package com.android.systemui.headline.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.mutableHeadlineViewModelImpl: MutableHeadlineViewModelImpl by
-    Kosmos.Fixture { MutableHeadlineViewModelImpl() }
+val Kosmos.mutableHeadlineViewModelImpl: MutableHeadlineViewModel by Kosmos.Fixture {
+    MutableHeadlineViewModelImpl()
+}
