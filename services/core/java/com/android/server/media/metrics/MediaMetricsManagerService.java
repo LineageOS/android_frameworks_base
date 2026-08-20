@@ -44,6 +44,7 @@ import android.util.Size;
 import android.util.Slog;
 import android.util.StatsEvent;
 import android.util.StatsLog;
+import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.SystemService;
@@ -92,6 +93,12 @@ public final class MediaMetricsManagerService extends SystemService {
     private static final String mMetricsId = MediaMetrics.Name.METRICS_MANAGER;
 
     private static final String FAILED_TO_GET = "failed_to_get";
+
+    private static final int EXPERIMENTS_FIELD_NUMBER = 1;
+    private static final long EXPERIMENTS_FIELD_ID =
+            ProtoOutputStream.FIELD_COUNT_REPEATED
+                    | ProtoOutputStream.FIELD_TYPE_INT64
+                    | EXPERIMENTS_FIELD_NUMBER;
 
     private static final MediaItemInfo EMPTY_MEDIA_ITEM_INFO = new MediaItemInfo.Builder().build();
     private static final Pattern PATTERN_KNOWN_EDITING_LIBRARY_NAMES =
@@ -262,7 +269,7 @@ public final class MediaMetricsManagerService extends SystemService {
                             .writeInt(metrics.contentType)
                             .writeString(metrics.playerName)
                             .writeString(metrics.playerVersion)
-                            .writeByteArray(new byte[0]) // TODO: write experiments proto
+                            .writeByteArray(serializeExperimentIds(metrics.experimentIds))
                             .writeInt(metrics.videoFramesPlayed)
                             .writeInt(metrics.videoFramesDropped)
                             .writeInt(metrics.audioUnderrunCount)
@@ -1128,5 +1135,16 @@ public final class MediaMetricsManagerService extends SystemService {
             case 960 -> Enums.FRAMERATE_960;
             default -> Enums.FRAMERATE_UNKNOWN;
         };
+    }
+
+    private static byte[] serializeExperimentIds(long[] experimentIds) {
+        if (experimentIds == null || experimentIds.length == 0) {
+            return new byte[0];
+        }
+        ProtoOutputStream proto = new ProtoOutputStream();
+        for (long id : experimentIds) {
+            proto.write(EXPERIMENTS_FIELD_ID, id);
+        }
+        return proto.getBytes();
     }
 }
