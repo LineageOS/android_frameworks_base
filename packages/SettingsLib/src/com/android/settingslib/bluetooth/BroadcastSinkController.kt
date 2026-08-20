@@ -1148,9 +1148,9 @@ constructor(
                     Thread(
                         {
                             android.os.Process.setThreadPriority(
-                                android.os.Process.THREAD_PRIORITY_URGENT_AUDIO
+                                android.os.Process.THREAD_PRIORITY_DEFAULT
                             )
-                            val buffer = ByteArray(1024)
+                            val buffer = ByteArray(2048)
                             Log.d(TAG, "registerAudioPolicy(): Start reading sink")
                             try {
                                 while (!Thread.currentThread().isInterrupted) {
