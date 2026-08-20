@@ -312,27 +312,23 @@ constructor(
     )
 
     val sidePaddingConfig: Flow<SidePaddingConfig> =
-        combine(
-                shadeModeInteractor.shadeModeFlow,
-                configurationInteractor.onAnyConfigurationChange,
-            ) { shadeMode, _ ->
-                with(context.resources) {
-                    val orientation = configuration.orientation
-                    val baseSidePaddings =
-                        getDimensionPixelSize(
-                            when (shadeMode) {
-                                ShadeMode.Single -> R.dimen.notification_side_paddings_single
-                                ShadeMode.Dual -> R.dimen.notification_side_paddings_dual
-                                ShadeMode.Split -> R.dimen.notification_side_paddings_split
-                            }
-                        )
-                    SidePaddingConfig(
-                        basePadding = baseSidePaddings,
-                        alignToInnerQqsTiles =
-                            shadeMode is ShadeMode.Single &&
-                                orientation == Configuration.ORIENTATION_LANDSCAPE,
+        combine(shadeModeInteractor.shadeModeFlow, configurationInteractor.configurationValues) {
+                shadeMode,
+                config ->
+                val baseSidePaddings =
+                    context.resources.getDimensionPixelSize(
+                        when (shadeMode) {
+                            ShadeMode.Single -> R.dimen.notification_side_paddings_single
+                            ShadeMode.Dual -> R.dimen.notification_side_paddings_dual
+                            ShadeMode.Split -> R.dimen.notification_side_paddings_split
+                        }
                     )
-                }
+                SidePaddingConfig(
+                    basePadding = baseSidePaddings,
+                    alignToInnerQqsTiles =
+                        shadeMode is ShadeMode.Single &&
+                            config.orientation == Configuration.ORIENTATION_LANDSCAPE,
+                )
             }
             .distinctUntilChanged()
             .dumpWhileCollecting("sidePaddingsConfig")
