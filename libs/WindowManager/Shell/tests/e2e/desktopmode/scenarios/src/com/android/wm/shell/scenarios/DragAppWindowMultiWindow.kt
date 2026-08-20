@@ -60,7 +60,6 @@ abstract class DragAppWindowMultiWindow : DragAppWindowScenarioTestBase() {
             endY = startY + 150,
             wmHelper,
             device,
-            steps = 10,
         )
         val finalBounds = wmHelper.getWindowRegion(mailAppHelper).bounds
         assertWindowMovedRightAndDown(initialBounds, finalBounds)
