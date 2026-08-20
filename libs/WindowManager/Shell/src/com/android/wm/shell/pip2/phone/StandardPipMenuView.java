@@ -163,6 +163,8 @@ public class StandardPipMenuView extends PipMenuView {
                 }
             });
 
+            mMenuContainer.setVisibility(hasOverlayActions() ? View.GONE : View.VISIBLE);
+            mDismissButton.setVisibility(View.VISIBLE);
             Trace.beginAsyncSection(TRACE_SECTION_NAME_SHOW_MENU, TRACE_COOKIE_SHOW_MENU);
             if (withDelay) {
                 notifyMenuStateChangeStart(menuState, resizeMenuOnShow, () -> {
@@ -191,6 +193,9 @@ public class StandardPipMenuView extends PipMenuView {
         mMenuContainer.setAlpha(0f);
         mSettingsButton.setAlpha(0f);
         mDismissButton.setAlpha(0f);
+        mMenuContainer.setVisibility(View.GONE);
+        mSettingsButton.setVisibility(View.GONE);
+        mDismissButton.setVisibility(View.GONE);
     }
 
     @Override
@@ -220,6 +225,9 @@ public class StandardPipMenuView extends PipMenuView {
                         mMenuContainer.setAlpha(0f);
                         mSettingsButton.setAlpha(0f);
                         mDismissButton.setAlpha(0f);
+                        mMenuContainer.setVisibility(View.GONE);
+                        mSettingsButton.setVisibility(View.GONE);
+                        mDismissButton.setVisibility(View.GONE);
                     } else {
                         setVisibility(GONE);
                     }

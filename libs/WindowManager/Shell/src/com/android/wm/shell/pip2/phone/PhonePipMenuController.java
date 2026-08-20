@@ -112,6 +112,11 @@ public class PhonePipMenuController implements PipMenuController,
          * Called when the PIP requested to show the menu.
          */
         void onPipShowMenu();
+
+        /**
+         * Called when overlay actions change.
+         */
+        default void onOverlayActionsChanged(boolean hasOverlayActions) {}
     }
 
     private final Context mContext;
@@ -633,6 +638,7 @@ public class PhonePipMenuController implements PipMenuController,
         if (mPipMenuView != null) {
             final boolean hasOverlayActions = hasOverlayActions();
             mPipMenuView.onOverlayActionsChanged(hasOverlayActions);
+            setShellRootAccessibilityWindow();
             if (hasOverlayActions) {
                 updateMenuBounds(mPipBoundsState.getBounds());
             }
@@ -644,6 +650,7 @@ public class PhonePipMenuController implements PipMenuController,
                     settingsButton.setVisibility(View.VISIBLE);
                 }
             }
+            mListeners.forEach(l -> l.onOverlayActionsChanged(hasOverlayActions));
         }
     }
 
@@ -754,6 +761,11 @@ public class PhonePipMenuController implements PipMenuController,
     }
 
     private void setShellRootAccessibilityWindow() {
+        if (hasOverlayActions()) {
+            mSystemWindows.setShellRootAccessibilityWindow(0, SHELL_ROOT_LAYER_PIP,
+                    mPipMenuView);
+            return;
+        }
         switch (mMenuState) {
             case MENU_STATE_NONE:
                 mSystemWindows.setShellRootAccessibilityWindow(0, SHELL_ROOT_LAYER_PIP, null);
