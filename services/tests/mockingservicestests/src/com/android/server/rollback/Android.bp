@@ -32,6 +32,7 @@ android_test {
         "androidx.test.runner",
         "flag-junit",
         "mockito-target-extended-minus-junit4",
+        "modules-utils-testable-system-properties",
         "services.core",
         "service-crashrecovery-pre-jarjar",
         "truth",
