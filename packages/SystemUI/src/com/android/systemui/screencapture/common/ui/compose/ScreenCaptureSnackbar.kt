@@ -81,7 +81,7 @@ fun ScreenCaptureSnackbar(
                 LoadingIcon(
                     icon = icon,
                     tint = MaterialTheme.colorScheme.inverseSurface,
-                    modifier = modifier.size(16.dp),
+                    modifier = Modifier.size(16.dp),
                 )
             }
         }

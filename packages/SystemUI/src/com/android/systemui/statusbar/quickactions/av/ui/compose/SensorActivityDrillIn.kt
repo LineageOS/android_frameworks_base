@@ -74,7 +74,6 @@ fun SensorActivityDrillIn(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top),
-            modifier = modifier,
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

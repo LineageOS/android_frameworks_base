@@ -1931,13 +1931,13 @@ private fun Umo(
                 viewModelFactory = viewModel.mediaViewModelFactory,
                 presentationStyle = MediaPresentationStyle.Large,
                 behavior = viewModel.mediaUiBehavior,
-                modifier = modifier.background(MaterialTheme.colorScheme.primary, cornerShape),
+                modifier = Modifier.background(MaterialTheme.colorScheme.primary, cornerShape),
                 onDismissed = { viewModel.mediaCarouselInteractorLazy.get().onSwipeToDismiss() },
                 location = Media.Location.COMMUNAL_HUB,
                 cornerShape = cornerShape,
             )
         } else {
-            UmoLegacy(viewModel, modifier)
+            UmoLegacy(viewModel)
         }
     }
 }
