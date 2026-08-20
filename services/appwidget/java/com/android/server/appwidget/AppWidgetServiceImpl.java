@@ -370,10 +370,9 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
     // and package events, as well as various internal events within
     // AppWidgetService.
     private CallbackHandler mCallbackHandler;
-    // Map of user id to the next app widget id (monotonically increasing integer)
-    // that can be allocated for a new app widget.
+    // Manages next app widget id sequences per user.
     // See {@link AppWidgetHost#allocateAppWidgetId}.
-    private final SparseIntArray mNextAppWidgetIds = new SparseIntArray();
+    private final AppWidgetIdGenerator mIdGenerator = new AppWidgetIdGenerator();
     // Indicates whether the device is running in safe mode.
     private boolean mSafeMode;
     // Load time validation of maximum memory can be used in widget bitmaps.
@@ -1580,11 +1579,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
 
             ensureGroupStateLoadedLocked(userId);
 
-            if (mNextAppWidgetIds.indexOfKey(userId) < 0) {
-                mNextAppWidgetIds.put(userId, AppWidgetManager.INVALID_APPWIDGET_ID + 1);
-            }
-
-            final int appWidgetId = incrementAndGetAppWidgetIdLocked(userId);
+            final int appWidgetId = mIdGenerator.incrementAndGet(userId);
 
             // NOTE: The lookup is enforcing security across users by making
             // sure the caller can only access hosts it owns.
@@ -2909,44 +2904,6 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 });
     }
 
-    /**
-     * Increment the counter of widget ids and return the new id.
-     *
-     * <p>Typically called by {@link #allocateAppWidgetId} when a instance of widget is created,
-     * either as a result of being pinned by launcher or added during a restore.
-     *
-     * <p>Note: A widget id is a monotonically increasing integer that uniquely identifies the
-     * widget instance.
-     *
-     * <p>TODO: Revisit this method and determine whether we need to alter the widget id during the
-     * restore since widget id mismatch potentially leads to some issues in the past.
-     */
-    private int incrementAndGetAppWidgetIdLocked(int userId) {
-        final int appWidgetId = peekNextAppWidgetIdLocked(userId) + 1;
-        mNextAppWidgetIds.put(userId, appWidgetId);
-        return appWidgetId;
-    }
-
-    /**
-     * Called by {@link #readProfileStateFromFileLocked} when widgets/providers/hosts are loaded
-     * from disk, which ensures mNextAppWidgetIds is larger than any existing widget id for given
-     * user.
-     */
-    private void setMinAppWidgetIdLocked(int userId, int minWidgetId) {
-        final int nextAppWidgetId = peekNextAppWidgetIdLocked(userId);
-        if (nextAppWidgetId < minWidgetId) {
-            mNextAppWidgetIds.put(userId, minWidgetId);
-        }
-    }
-
-    private int peekNextAppWidgetIdLocked(int userId) {
-        if (mNextAppWidgetIds.indexOfKey(userId) < 0) {
-            return AppWidgetManager.INVALID_APPWIDGET_ID + 1;
-        } else {
-            return mNextAppWidgetIds.get(userId);
-        }
-    }
-
     private Host lookupOrAddHostLocked(HostId id) {
         Host host = lookupHostLocked(id);
         if (host != null) {
@@ -4259,6 +4216,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             mHosts.clear();
             mPackagesWithBindWidgetPermission.clear();
             mLoadedUserIds.clear();
+            mIdGenerator.clear();
             onWidgetsClearedLocked();
         }
     }
@@ -4547,7 +4505,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                     } else if ("g".equals(tag)) {
                         Widget widget = new Widget();
                         widget.appWidgetId = parser.getAttributeIntHex(null, "id");
-                        setMinAppWidgetIdLocked(userId, widget.appWidgetId + 1);
+                        mIdGenerator.setMinAppWidgetId(userId, widget.appWidgetId + 1);
 
                         // restored ID is allowed to be absent
                         widget.restoredId = parser.getAttributeIntHex(null, "rid", 0);
@@ -4727,10 +4685,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
             }
 
             // Remove the widget id counter.
-            final int nextIdIndex = mNextAppWidgetIds.indexOfKey(userId);
-            if (nextIdIndex >= 0) {
-                mNextAppWidgetIds.removeAt(nextIdIndex);
-            }
+            mIdGenerator.clearForUser(userId);
 
             // Save state if removing a profile changed the group state.
             // Nothing will be saved if the group parent was removed.
@@ -6854,7 +6809,7 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
                             Widget id = findRestoredWidgetLocked(restoredId, host, p);
                             if (id == null) {
                                 id = new Widget();
-                                id.appWidgetId = incrementAndGetAppWidgetIdLocked(userId);
+                                id.appWidgetId = mIdGenerator.incrementAndGet(userId);
                                 id.restoredId = restoredId;
                                 id.options = parseWidgetIdOptions(parser);
                                 id.host = host;
