@@ -20,6 +20,7 @@ import android.content.res.Configuration
 import android.graphics.Insets
 import android.graphics.Rect
 import android.os.Binder
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.Gravity
 import android.view.ViewGroup
@@ -30,6 +31,7 @@ import android.view.WindowMetrics
 import android.view.windowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags as SysUiFlags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.brightness.dialog.ui.viewmodel.brightnessDialogViewModelFactory
 import com.android.systemui.brightness.ui.viewmodel.brightnessSliderViewModelFactory
@@ -73,7 +75,33 @@ class BrightnessSystemUiDialogTest : SysuiTestCase() {
     }
 
     @Test
-    fun beforeCreate_setsBaseWindowParameters() {
+    @EnableFlags(SysUiFlags.FLAG_BRIGHTNESS_DIALOG_NOT_FOCUSABLE)
+    fun beforeCreate_flagEnabled_setsNotFocusableFlag() {
+        val dialogDelegate = createDelegate()
+        dialogDelegate.beforeCreate(mockDialog, null)
+
+        verify(mockDialog).setShowForAllUsers(true)
+        verify(mockWindow).addPrivateFlags(WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY)
+        verify(mockWindow)
+            .addFlags(
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                    WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+            )
+        verify(mockWindow).clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        verify(mockWindow).setBackgroundDrawableResource(android.R.color.transparent)
+
+        assertThat(layoutParams.title)
+            .isEqualTo(mContext.getString(R.string.brightness_dialog_title))
+        assertThat(dialogDelegate.getHeight(mockDialog))
+            .isEqualTo(ViewGroup.LayoutParams.WRAP_CONTENT)
+        assertThat(dialogDelegate.shouldStashTaskbar(mockDialog)).isFalse()
+    }
+
+    @Test
+    @DisableFlags(SysUiFlags.FLAG_BRIGHTNESS_DIALOG_NOT_FOCUSABLE)
+    fun beforeCreate_flagDisabled_doesNotSetNotFocusableFlag() {
         val dialogDelegate = createDelegate()
         dialogDelegate.beforeCreate(mockDialog, null)
 
