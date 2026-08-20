@@ -769,6 +769,11 @@ public final class CompanionDeviceManager {
      * recommended to do when an association is no longer relevant to avoid unnecessary battery
      * and/or data drain resulting from special privileges that the association provides</p>
      *
+     * <p>If this API is used to associate with a Bluetooth device, initiating Bluetooth bonding
+     * (e.g. via {@link BluetoothDevice#createBond()}) within 10 minutes of the association being
+     * approved allows the device to skip the Bluetooth pairing confirmation dialog (if its
+     * pairing variant is {@link BluetoothDevice#PAIRING_VARIANT_CONSENT}).</p>
+     *
      * <p>Calling this API requires a uses-feature
      * {@link PackageManager#FEATURE_COMPANION_DEVICE_SETUP} declaration in the manifest</p>
      **
@@ -780,6 +785,7 @@ public final class CompanionDeviceManager {
      * @see #getMyAssociations()
      * @see #disassociate(int)
      * @see #associate(AssociationRequest, Executor, Callback)
+     * @see BluetoothDevice#createBond()
      */
     @UserHandleAware
     @RequiresPermission(anyOf = {
@@ -840,6 +846,11 @@ public final class CompanionDeviceManager {
      * to cancel your own Bluetooth discovery before calling this api, otherwise the callback
      * may fail to return the desired device.</p>
      *
+     * <p>If this API is used to associate with a Bluetooth device, initiating Bluetooth bonding
+     * (e.g. via {@link BluetoothDevice#createBond()}) within 10 minutes of the association being
+     * approved allows the device to skip the Bluetooth pairing confirmation dialog (if its
+     * pairing variant is {@link BluetoothDevice#PAIRING_VARIANT_CONSENT}).</p>
+     *
      * <p>Calling this API requires a uses-feature
      * {@link PackageManager#FEATURE_COMPANION_DEVICE_SETUP} declaration in the manifest</p>
      **
@@ -851,6 +862,7 @@ public final class CompanionDeviceManager {
      * @see #getMyAssociations()
      * @see #disassociate(int)
      * @see BluetoothAdapter#cancelDiscovery()
+     * @see BluetoothDevice#createBond()
      */
     @UserHandleAware
     @RequiresPermission(anyOf = {
