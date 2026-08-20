@@ -89,6 +89,14 @@ public class StatsBootstrapAtomService extends IStatsBootstrapAtomService.Stub {
                 }
                 return true;
             }
+            // dm_verity_fec_reported atom (from Vold)
+            case 1422 -> {
+                if (Binder.getCallingUid() != 0) {
+                    Slog.e(TAG, "Atom ID 1422 sent from non-root app.");
+                    return false;
+                }
+                return true;
+            }
         }
         return false;
     }
