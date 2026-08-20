@@ -102,9 +102,9 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     private static final Duration MAX_LENGTH_DURATION =
             Duration.ofSeconds(Long.MAX_VALUE, 999999999L);
 
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule setFlagsRule = new SetFlagsRule();
     @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+    public final CheckFlagsRule checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Before
     public void setUp() {
