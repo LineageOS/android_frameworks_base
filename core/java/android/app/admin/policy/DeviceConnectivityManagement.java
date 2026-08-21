@@ -34,6 +34,7 @@ import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_CELLULAR_DA
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_USER_CONFIGURED_VPN;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_DIRECT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_LOCAL_ONLY_HOTSPOT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL;
@@ -433,6 +434,58 @@ public class DeviceConnectivityManagement {
         public static final PolicyIdentifier<Integer> WIFI_NETWORK_SELECTION =
                 new PolicyIdentifier<>("WIFI_NETWORK_SELECTION");
 
+        /** Wi-Fi Direct is allowed. */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_DIRECT)
+        public static final int WIFI_DIRECT_ALLOWED = 1;
+
+        /** Wi-Fi Direct is disallowed. */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_DIRECT)
+        public static final int WIFI_DIRECT_DISALLOWED = 2;
+
+        /**
+         * Possible values of {@link WIFI_DIRECT}.
+         *
+         * <p>This policy shares internal state with {@link
+         * android.os.UserManager#DISALLOW_WIFI_DIRECT}. Using both simultaneously will cause
+         * undefined behavior.
+         */
+        @Hide
+        @Retention(RetentionPolicy.SOURCE)
+        @IntDef(
+                prefix = {"WIFI_DIRECT_"},
+                value = {
+                    WIFI_DIRECT_ALLOWED,
+                    WIFI_DIRECT_DISALLOWED,
+                })
+        public @interface WifiDirectValue {}
+
+        /** Policy that controls whether Wi-Fi Direct is allowed or disallowed. */
+        @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_DIRECT)
+        @NonNull
+        @EnumPolicyDefinition(
+                base =
+                        @PolicyDefinition(
+                                allowedScopes = {POLICY_SCOPE_DEVICE},
+                                affectedResource = RESOURCE_DEVICE_WIDE,
+                                requiredPermission = MANAGE_DEVICE_POLICY_WIFI,
+                                requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                                allowedDpcTypes =
+                                        @AllowedDpcTypes(
+                                                deviceOwner = ALLOWED,
+                                                managedProfileOwnerOfOrganizationOwnedDevice =
+                                                        ALLOWED,
+                                                managedProfileOwnerOfPersonalOwnedDevice =
+                                                        DISALLOWED,
+                                                fullUserProfileOwner = DISALLOWED),
+                                allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+                intDef = WifiDirectValue.class,
+                defaultValue = WIFI_DIRECT_ALLOWED,
+                resolutionMechanism =
+                        @EnumResolutionMechanism(
+                                mostRestrictive = {WIFI_DIRECT_DISALLOWED, WIFI_DIRECT_ALLOWED}))
+        public static final PolicyIdentifier<Integer> WIFI_DIRECT =
+                new PolicyIdentifier<>("WIFI_DIRECT");
+
         /** Wi-Fi tethering can use any security level. */
         @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_TETHERING_MINIMUM_SECURITY_LEVEL)
         public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY = 1;
@@ -631,7 +684,6 @@ public class DeviceConnectivityManagement {
     public static final PolicyIdentifier<Integer> NETWORK_RESET =
             new PolicyIdentifier<>("NETWORK_RESET");
 
-
     /** Bluetooth sharing is disallowed. */
     @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_BLUETOOTH_SHARING)
     public static final int BLUETOOTH_SHARING_DISALLOWED = 1;
@@ -685,5 +737,4 @@ public class DeviceConnectivityManagement {
                             }))
     public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
             new PolicyIdentifier<>("BLUETOOTH_SHARING");
-
 }

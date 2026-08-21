@@ -741,6 +741,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_wifi_direct"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the WIFI_DIRECT API."
+  bug: "491048428"
+}
+
+flag {
   name: "wipe_device_when_user_cannot_be_removed"
   namespace: "enterprise"
   description: "Wipe the device instead of the user when the latter cannot be removed."
