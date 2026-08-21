@@ -19,6 +19,7 @@ package android.app.personalcontext;
 import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.ParcelUuid;
+import android.app.personalcontext.IUnderstanderCallback;
 import android.app.personalcontext.PersonalContextManagerMetadata;
 import android.app.personalcontext.RenderToken;
 import android.app.personalcontext.Token;
@@ -141,4 +142,14 @@ interface IPersonalContextManager {
 
     @RequiresNoPermission
     List<ComponentName> getEnabledUnderstanders(in PersonalContextManagerMetadata metadata);
+
+    @RequiresNoPermission
+    void registerUnderstanderCallback(
+            in PersonalContextManagerMetadata metadata,
+            in IUnderstanderCallback callback);
+
+    @RequiresNoPermission
+    void unregisterUnderstanderCallback(
+            in PersonalContextManagerMetadata metadata,
+            in IUnderstanderCallback callback);
 }
