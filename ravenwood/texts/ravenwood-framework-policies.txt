@@ -8,6 +8,15 @@
 rename com/.*/nano/   devicenano/
 rename android/.*/nano/   devicenano/
 
+# Sample method call trace log.
+# - "package", "class" and "method" level logging works too.
+# - Use $RAVENWOOD_METHOD_TRACE_LOG to control the log level:
+#   - 0: No logging
+#   - 1: Enter log only
+#   - 2: Enter + exit log
+#   - 3: Enter + exit log w/ stacktrace
+s com.android.server.LocalServices.removeAllServicesForTest log
+
 # StatsD auto-generated
 class com.android.internal.util.FrameworkStatsLog keepclass  # no-pta
 
