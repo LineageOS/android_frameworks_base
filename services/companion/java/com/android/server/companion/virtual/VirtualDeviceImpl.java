@@ -85,6 +85,7 @@ import android.hardware.display.IVirtualDisplayCallback;
 import android.hardware.display.VirtualDisplayConfig;
 import android.hardware.input.AidlVirtualKeyboardConfig;
 import android.hardware.input.BaseVirtualInputDeviceConfig;
+import android.hardware.input.BaseVirtualTouchDeviceConfig;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
@@ -92,9 +93,6 @@ import android.hardware.input.IVirtualNavigationTouchpad;
 import android.hardware.input.IVirtualRotaryEncoder;
 import android.hardware.input.IVirtualStylus;
 import android.hardware.input.IVirtualTouchscreen;
-import android.hardware.input.VirtualNavigationTouchpadConfig;
-import android.hardware.input.VirtualStylusConfig;
-import android.hardware.input.VirtualTouchscreenConfig;
 import android.media.AudioManager;
 import android.media.audiopolicy.AudioMix;
 import android.media.permission.ClearCallingIdentityContext;
@@ -1287,34 +1285,37 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
     }
 
     @Override // Binder call
-    public IVirtualTouchscreen createVirtualTouchscreen(@NonNull VirtualTouchscreenConfig config,
-            @NonNull IBinder deviceToken) {
+    public IVirtualTouchscreen createVirtualTouchscreen(
+            @NonNull BaseVirtualTouchDeviceConfig config, @NonNull IBinder deviceToken) {
         checkCallerIsDeviceOwner();
         Objects.requireNonNull(config);
+        Objects.requireNonNull(config.baseConfig);
         Objects.requireNonNull(deviceToken);
-        checkVirtualInputDeviceDisplayIdAssociation(config.getAssociatedDisplayId());
+        checkVirtualInputDeviceDisplayIdAssociation(config.baseConfig.associatedDisplayId);
         return Binder.withCleanCallingIdentity(() ->
                 mInputController.createTouchscreen(deviceToken, config));
     }
 
     @Override // Binder call
     public IVirtualNavigationTouchpad createVirtualNavigationTouchpad(
-            @NonNull VirtualNavigationTouchpadConfig config, @NonNull IBinder deviceToken) {
+            @NonNull BaseVirtualTouchDeviceConfig config, @NonNull IBinder deviceToken) {
         checkCallerIsDeviceOwner();
         Objects.requireNonNull(config);
+        Objects.requireNonNull(config.baseConfig);
         Objects.requireNonNull(deviceToken);
-        checkVirtualInputDeviceDisplayIdAssociation(config.getAssociatedDisplayId());
+        checkVirtualInputDeviceDisplayIdAssociation(config.baseConfig.associatedDisplayId);
         return Binder.withCleanCallingIdentity(() ->
                 mInputController.createNavigationTouchpad(deviceToken, config));
     }
 
     @Override // Binder call
-    public IVirtualStylus createVirtualStylus(@NonNull VirtualStylusConfig config,
-            @NonNull IBinder deviceToken) {
+    public IVirtualStylus createVirtualStylus(
+            @NonNull BaseVirtualTouchDeviceConfig config, @NonNull IBinder deviceToken) {
         checkCallerIsDeviceOwner();
         Objects.requireNonNull(config);
+        Objects.requireNonNull(config.baseConfig);
         Objects.requireNonNull(deviceToken);
-        checkVirtualInputDeviceDisplayIdAssociation(config.getAssociatedDisplayId());
+        checkVirtualInputDeviceDisplayIdAssociation(config.baseConfig.associatedDisplayId);
         return Binder.withCleanCallingIdentity(() ->
                 mInputController.createStylus(deviceToken, config));
     }

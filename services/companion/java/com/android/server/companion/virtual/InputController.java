@@ -22,6 +22,7 @@ import android.content.AttributionSource;
 import android.content.Context;
 import android.hardware.input.AidlVirtualKeyboardConfig;
 import android.hardware.input.BaseVirtualInputDeviceConfig;
+import android.hardware.input.BaseVirtualTouchDeviceConfig;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
@@ -30,10 +31,6 @@ import android.hardware.input.IVirtualRotaryEncoder;
 import android.hardware.input.IVirtualStylus;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.InputManager;
-import android.hardware.input.VirtualInputDeviceConfig;
-import android.hardware.input.VirtualNavigationTouchpadConfig;
-import android.hardware.input.VirtualStylusConfig;
-import android.hardware.input.VirtualTouchscreenConfig;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.ArrayMap;
@@ -117,31 +114,31 @@ final class InputController {
     }
 
     IVirtualTouchscreen createTouchscreen(@NonNull IBinder token,
-            @NonNull VirtualTouchscreenConfig config) throws RemoteException {
+            @NonNull BaseVirtualTouchDeviceConfig config) throws RemoteException {
         IVirtualTouchscreen device = mInputManagerInternal.createVirtualTouchscreen(token, config);
         Counter.logIncrementWithUid("virtual_devices.value_virtual_touchscreen_created_count",
                 mAttributionSource.getUid());
-        addDevice(token, device.getInputDeviceId(), config);
+        addDevice(token, device.getInputDeviceId(), config.baseConfig, "touchscreen");
         return device;
     }
 
     IVirtualNavigationTouchpad createNavigationTouchpad(@NonNull IBinder token,
-            @NonNull VirtualNavigationTouchpadConfig config) throws RemoteException {
+            @NonNull BaseVirtualTouchDeviceConfig config) throws RemoteException {
         IVirtualNavigationTouchpad device =
                 mInputManagerInternal.createVirtualNavigationTouchpad(token, config);
         Counter.logIncrementWithUid(
                 "virtual_devices.value_virtual_navigationtouchpad_created_count",
                 mAttributionSource.getUid());
-        addDevice(token, device.getInputDeviceId(), config);
+        addDevice(token, device.getInputDeviceId(), config.baseConfig, "navigationTouchpad");
         return device;
     }
 
-    IVirtualStylus createStylus(@NonNull IBinder token, @NonNull VirtualStylusConfig config)
-            throws RemoteException {
+    IVirtualStylus createStylus(@NonNull IBinder token,
+            @NonNull BaseVirtualTouchDeviceConfig config) throws RemoteException {
         IVirtualStylus device = mInputManagerInternal.createVirtualStylus(token, config);
         Counter.logIncrementWithUid("virtual_devices.value_virtual_stylus_created_count",
                 mAttributionSource.getUid());
-        addDevice(token, device.getInputDeviceId(), config);
+        addDevice(token, device.getInputDeviceId(), config.baseConfig, "stylus");
         return device;
     }
 
@@ -180,14 +177,6 @@ final class InputController {
         }
     }
 
-    // TODO(b/448395394): remove once all devices are refactored with AIDL.
-    private void addDevice(IBinder token, int deviceId, VirtualInputDeviceConfig config) {
-        synchronized (mLock) {
-            mInputDevices.put(token, new VirtualInputDevice(deviceId, config));
-        }
-    }
-
-    // TODO(b/448395394): use method for all devices once refactored with AIDL.
     private void addDevice(
             IBinder token, int deviceId, BaseVirtualInputDeviceConfig config, String type) {
         synchronized (mLock) {
@@ -245,15 +234,6 @@ final class InputController {
         private final int mDisplayId;
         private final String mType;
 
-        // TODO(b/448395394): remove constructor once all devices are refactored with AIDL.
-        VirtualInputDevice(int deviceId, VirtualInputDeviceConfig config) {
-            mDeviceId = deviceId;
-            mName = config.getInputDeviceName();
-            mDisplayId = config.getAssociatedDisplayId();
-            mType = getTypeFromConfig(config);
-        }
-
-        // TODO(b/448395394): use constructor for all devices once refactored with AIDL.
         VirtualInputDevice(int deviceId, BaseVirtualInputDeviceConfig config, String type) {
             if (config == null) {
                 throw new IllegalArgumentException("Missing baseConfig in AIDL structural payload");
@@ -272,18 +252,6 @@ final class InputController {
                     + " inputDeviceId=" + mDeviceId
                     + " associatedDisplayId=" + mDisplayId
                     + " type=" + mType + ")";
-        }
-
-        private String getTypeFromConfig(VirtualInputDeviceConfig config) {
-            if (config instanceof VirtualTouchscreenConfig) {
-                return "touchscreen";
-            } else if (config instanceof VirtualNavigationTouchpadConfig) {
-                return "navigationTouchpad";
-            } else if (config instanceof VirtualStylusConfig) {
-                return "stylus";
-            } else {
-                return "unknown";
-            }
         }
     }
 }

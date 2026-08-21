@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -27,38 +28,39 @@ import android.os.Parcelable;
  */
 @SystemApi
 public final class VirtualStylusConfig extends VirtualTouchDeviceConfig implements Parcelable {
+    @Hide
+    public VirtualStylusConfig(@NonNull BaseVirtualTouchDeviceConfig touchConfig) {
+        super(touchConfig);
+    }
 
     private VirtualStylusConfig(@NonNull Builder builder) {
         super(builder);
     }
 
-    private VirtualStylusConfig(@NonNull Parcel in) {
-        super(in);
-    }
-
     @Override
     public int describeContents() {
-        return 0;
+        return getAidlConfig().describeContents();
     }
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        super.writeToParcel(dest, flags);
+        getAidlConfig().writeToParcel(dest, flags);
     }
 
     @NonNull
-    public static final Creator<VirtualStylusConfig> CREATOR =
-            new Creator<>() {
-                @Override
-                public VirtualStylusConfig createFromParcel(Parcel in) {
-                    return new VirtualStylusConfig(in);
-                }
+    public static final Creator<VirtualStylusConfig> CREATOR = new Creator<>() {
+        @Override
+        public VirtualStylusConfig createFromParcel(Parcel in) {
+            BaseVirtualTouchDeviceConfig touchConfig =
+                    BaseVirtualTouchDeviceConfig.CREATOR.createFromParcel(in);
+            return new VirtualStylusConfig(touchConfig);
+        }
 
-                @Override
-                public VirtualStylusConfig[] newArray(int size) {
-                    return new VirtualStylusConfig[size];
-                }
-            };
+        @Override
+        public VirtualStylusConfig[] newArray(int size) {
+            return new VirtualStylusConfig[size];
+        }
+    };
 
     /**
      * Builder for creating a {@link VirtualStylusConfig}.
@@ -77,7 +79,7 @@ public final class VirtualStylusConfig extends VirtualTouchDeviceConfig implemen
          * @param screenHeight The height of the targeted screen.
          */
         public Builder(@IntRange(from = 1) int screenWidth,
-                @IntRange(from = 1) int screenHeight) {
+                       @IntRange(from = 1) int screenHeight) {
             super(screenWidth, screenHeight);
         }
 

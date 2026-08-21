@@ -458,7 +458,8 @@ public class VirtualDeviceInternal {
         try {
             final IBinder token = new Binder(
                     "android.hardware.input.VirtualTouchscreen:" + config.getInputDeviceName());
-            IVirtualTouchscreen device = mVirtualDevice.createVirtualTouchscreen(config, token);
+            IVirtualTouchscreen device = mVirtualDevice.createVirtualTouchscreen(
+                    config.getAidlConfig(), token);
             return new VirtualTouchscreen(config, device);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
@@ -470,7 +471,8 @@ public class VirtualDeviceInternal {
         try {
             final IBinder token = new Binder(
                     "android.hardware.input.VirtualStylus:" + config.getInputDeviceName());
-            IVirtualStylus device = mVirtualDevice.createVirtualStylus(config, token);
+            IVirtualStylus device = mVirtualDevice.createVirtualStylus(
+                    config.getAidlConfig(), token);
             return new VirtualStylus(config, device);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
@@ -498,7 +500,7 @@ public class VirtualDeviceInternal {
                     "android.hardware.input.VirtualNavigationTouchpad:"
                             + config.getInputDeviceName());
             IVirtualNavigationTouchpad device = mVirtualDevice.createVirtualNavigationTouchpad(
-                    config, token);
+                    config.getAidlConfig(), token);
             return new VirtualNavigationTouchpad(config, device);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();

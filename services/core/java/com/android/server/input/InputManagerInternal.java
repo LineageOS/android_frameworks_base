@@ -25,6 +25,7 @@ import android.hardware.display.DisplayTopologyGraph;
 import android.hardware.display.DisplayViewport;
 import android.hardware.input.AidlVirtualKeyboardConfig;
 import android.hardware.input.BaseVirtualInputDeviceConfig;
+import android.hardware.input.BaseVirtualTouchDeviceConfig;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
@@ -34,10 +35,7 @@ import android.hardware.input.IVirtualStylus;
 import android.hardware.input.IVirtualTouchpad;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.KeyGestureEvent;
-import android.hardware.input.VirtualNavigationTouchpadConfig;
-import android.hardware.input.VirtualStylusConfig;
 import android.hardware.input.VirtualTouchpadConfig;
-import android.hardware.input.VirtualTouchscreenConfig;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.SparseBooleanArray;
@@ -429,8 +427,8 @@ public abstract class InputManagerInternal {
      * @return the new virtual input device, or {@code null} if the creation failed.
      */
     @NonNull
-    public abstract IVirtualTouchscreen createVirtualTouchscreen(@NonNull IBinder token,
-            @NonNull VirtualTouchscreenConfig config);
+    public abstract IVirtualTouchscreen createVirtualTouchscreen(
+            @NonNull IBinder token, @NonNull BaseVirtualTouchDeviceConfig config);
 
     /**
      * Creates a new virtual navigation touchpad.
@@ -441,7 +439,7 @@ public abstract class InputManagerInternal {
      */
     @NonNull
     public abstract IVirtualNavigationTouchpad createVirtualNavigationTouchpad(
-            @NonNull IBinder token, @NonNull VirtualNavigationTouchpadConfig config);
+            @NonNull IBinder token, @NonNull BaseVirtualTouchDeviceConfig config);
 
     /**
      * Creates a new virtual dpad.
@@ -462,8 +460,8 @@ public abstract class InputManagerInternal {
      * @return the new virtual input device, or {@code null} if the creation failed.
      */
     @NonNull
-    public abstract IVirtualStylus createVirtualStylus(@NonNull IBinder token,
-            @NonNull VirtualStylusConfig config);
+    public abstract IVirtualStylus createVirtualStylus(
+            @NonNull IBinder token, @NonNull BaseVirtualTouchDeviceConfig config);
 
     /**
      * Creates a new virtual rotary encoder.

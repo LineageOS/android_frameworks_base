@@ -1323,29 +1323,31 @@ public class VirtualDeviceManagerServiceTest {
     @Test
     public void createVirtualTouchscreen_noDisplay_failsSecurityException() {
         assertThrows(SecurityException.class,
-                () -> mDeviceImpl.createVirtualTouchscreen(TOUCHSCREEN_CONFIG, BINDER));
+                () -> mDeviceImpl.createVirtualTouchscreen(
+                        TOUCHSCREEN_CONFIG.getAidlConfig(), BINDER));
     }
 
     @Test
     public void createVirtualTouchscreen_untrustedDisplay_failsSecurityException() {
         addVirtualDisplay(mDeviceImpl, DISPLAY_ID_1);
         assertThrows(SecurityException.class,
-                () -> mDeviceImpl.createVirtualTouchscreen(TOUCHSCREEN_CONFIG, BINDER));
+                () -> mDeviceImpl.createVirtualTouchscreen(
+                        TOUCHSCREEN_CONFIG.getAidlConfig(), BINDER));
     }
 
     @Test
     public void createVirtualNavigationTouchpad_noDisplay_failsSecurityException() {
         assertThrows(SecurityException.class,
-                () -> mDeviceImpl.createVirtualNavigationTouchpad(NAVIGATION_TOUCHPAD_CONFIG,
-                        BINDER));
+                () -> mDeviceImpl.createVirtualNavigationTouchpad(
+                        NAVIGATION_TOUCHPAD_CONFIG.getAidlConfig(), BINDER));
     }
 
     @Test
     public void createVirtualNavigationTouchpad_untrustedDisplay_failsSecurityException() {
         addVirtualDisplay(mDeviceImpl, DISPLAY_ID_1);
         assertThrows(SecurityException.class,
-                () -> mDeviceImpl.createVirtualNavigationTouchpad(NAVIGATION_TOUCHPAD_CONFIG,
-                        BINDER));
+                () -> mDeviceImpl.createVirtualNavigationTouchpad(
+                        NAVIGATION_TOUCHPAD_CONFIG.getAidlConfig(), BINDER));
     }
 
     @Test

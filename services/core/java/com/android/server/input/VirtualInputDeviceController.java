@@ -47,7 +47,6 @@ import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.InputManager.InputDeviceListener;
 import android.hardware.input.InputManagerGlobal;
-import android.hardware.input.ViewBehaviorConfig;
 import android.hardware.input.VirtualGamepad;
 import android.hardware.input.VirtualGamepadMotionEvent;
 import android.hardware.input.VirtualKeyEvent;
@@ -165,19 +164,12 @@ class VirtualInputDeviceController {
 
     IVirtualDpad createDpad(@NonNull String deviceName, int vendorId, int productId,
             @NonNull IBinder deviceToken, int displayId,
-            @Nullable AidlViewBehaviorConfig aidlViewBehaviorConfig) {
+            @Nullable AidlViewBehaviorConfig viewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_DPAD);
         try {
-            // TODO(b/448395394): Pass an aidlViewBehavior into createDeviceInternal after all
-            // input devices are refactored to use AIDL
-            ViewBehaviorConfig javaViewBehavior = null;
-            if (aidlViewBehaviorConfig != null) {
-                javaViewBehavior = new ViewBehaviorConfig(aidlViewBehaviorConfig);
-            }
-
             final InputDeviceDescriptor device = createDeviceInternal(
                     InputDeviceDescriptor.TYPE_DPAD, deviceName, vendorId, productId, deviceToken,
-                    displayId, phys, javaViewBehavior,
+                    displayId, phys, viewBehaviorConfig,
                     () -> mNativeWrapper.openUinputDpad(deviceName, vendorId, productId, phys));
             return new VirtualDpadDevice(device);
         } catch (DeviceCreationException e) {
@@ -188,21 +180,13 @@ class VirtualInputDeviceController {
     IVirtualKeyboard createKeyboard(@NonNull String deviceName, int vendorId, int productId,
                                     @NonNull IBinder deviceToken, int displayId,
                                     @NonNull String languageTag, @NonNull String layoutType,
-                                    @Nullable AidlViewBehaviorConfig aidlViewBehaviorConfig) {
+                                    @Nullable AidlViewBehaviorConfig viewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_KEYBOARD);
         mService.addKeyboardLayoutAssociation(phys, languageTag, layoutType);
         try {
-
-            // TODO(b/448395394): Pass an aidlViewBehavior into createDeviceInternal after all
-            // input devices are refactored to use AIDL
-            ViewBehaviorConfig javaViewBehavior = null;
-            if (aidlViewBehaviorConfig != null) {
-                javaViewBehavior = new ViewBehaviorConfig(aidlViewBehaviorConfig);
-            }
-
             final InputDeviceDescriptor device = createDeviceInternal(
                     InputDeviceDescriptor.TYPE_KEYBOARD, deviceName, vendorId,
-                    productId, deviceToken, displayId, phys, javaViewBehavior,
+                    productId, deviceToken, displayId, phys, viewBehaviorConfig,
                     () -> mNativeWrapper.openUinputKeyboard(deviceName, vendorId, productId, phys));
             device.addCleanupTask(() -> mService.removeKeyboardLayoutAssociation(phys));
             return new VirtualKeyboardDevice(device);
@@ -245,20 +229,12 @@ class VirtualInputDeviceController {
 
     IVirtualMouse createMouse(@NonNull String deviceName, int vendorId, int productId,
             @NonNull IBinder deviceToken, int displayId,
-            @Nullable AidlViewBehaviorConfig aidlViewBehaviorConfig) {
+            @Nullable AidlViewBehaviorConfig viewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_MOUSE);
-
-        // TODO(b/448395394): Pass an aidlViewBehavior into createDeviceInternal after all
-        // input devices are refactored to use AIDL
-        ViewBehaviorConfig javaViewBehavior = null;
-        if (aidlViewBehaviorConfig != null) {
-            javaViewBehavior = new ViewBehaviorConfig(aidlViewBehaviorConfig);
-        }
-
         try {
             final InputDeviceDescriptor device = createDeviceInternal(
                     InputDeviceDescriptor.TYPE_MOUSE, deviceName, vendorId, productId, deviceToken,
-                    displayId, phys, javaViewBehavior,
+                    displayId, phys, viewBehaviorConfig,
                     () -> mNativeWrapper.openUinputMouse(deviceName, vendorId, productId, phys));
             return new VirtualMouseDevice(device);
         } catch (DeviceCreationException e) {
@@ -268,7 +244,7 @@ class VirtualInputDeviceController {
 
     IVirtualTouchscreen createTouchscreen(@NonNull String deviceName, int vendorId, int productId,
             @NonNull IBinder deviceToken, int displayId, int height, int width,
-            @Nullable ViewBehaviorConfig viewBehaviorConfig) {
+            @Nullable AidlViewBehaviorConfig viewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_TOUCHSCREEN);
         try {
             final InputDeviceDescriptor device = createDeviceInternal(
@@ -284,7 +260,7 @@ class VirtualInputDeviceController {
 
     IVirtualNavigationTouchpad createNavigationTouchpad(@NonNull String deviceName, int vendorId,
             int productId, @NonNull IBinder deviceToken, int displayId, int height, int width,
-            @Nullable ViewBehaviorConfig viewBehaviorConfig) {
+            @Nullable AidlViewBehaviorConfig viewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_NAVIGATION_TOUCHPAD);
         try {
             final InputDeviceDescriptor device = createDeviceInternal(
@@ -300,7 +276,7 @@ class VirtualInputDeviceController {
 
     IVirtualStylus createStylus(@NonNull String deviceName, int vendorId, int productId,
             @NonNull IBinder deviceToken, int displayId, int height, int width,
-            @Nullable ViewBehaviorConfig viewBehaviorConfig) {
+            @Nullable AidlViewBehaviorConfig viewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_STYLUS);
         try {
             final InputDeviceDescriptor device = createDeviceInternal(
@@ -316,23 +292,14 @@ class VirtualInputDeviceController {
 
     IVirtualRotaryEncoder createRotaryEncoder(@NonNull String deviceName, int vendorId,
             int productId, @NonNull IBinder deviceToken, int displayId,
-            @Nullable AidlViewBehaviorConfig aidlViewBehaviorConfig) {
+            @Nullable AidlViewBehaviorConfig viewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_ROTARY_ENCODER);
-
-        // TODO(b/448395394): Pass an aidlViewBehavior into createDeviceInternal after all
-        // input devices are refactored to use AIDL
-        ViewBehaviorConfig javaViewBehavior = null;
-        if (aidlViewBehaviorConfig != null) {
-            javaViewBehavior = new ViewBehaviorConfig(aidlViewBehaviorConfig);
-        }
-
         try {
-            final InputDeviceDescriptor device =
-                    createDeviceInternal(InputDeviceDescriptor.TYPE_ROTARY_ENCODER, deviceName,
-                            vendorId, productId, deviceToken, displayId, phys, javaViewBehavior,
-                            ()
-                                    -> mNativeWrapper.openUinputRotaryEncoder(
-                                            deviceName, vendorId, productId, phys));
+            final InputDeviceDescriptor device = createDeviceInternal(
+                    InputDeviceDescriptor.TYPE_ROTARY_ENCODER, deviceName,
+                    vendorId, productId, deviceToken, displayId, phys, viewBehaviorConfig,
+                    () -> mNativeWrapper.openUinputRotaryEncoder(deviceName, vendorId, productId,
+                            phys));
             return new VirtualRotaryEncoderDevice(device);
         } catch (DeviceCreationException e) {
             throw new IllegalArgumentException(e);
@@ -405,7 +372,7 @@ class VirtualInputDeviceController {
     }
 
     private void setDeviceConfiguration(@NonNull String phys, @Nullable String deviceType,
-            @Nullable ViewBehaviorConfig viewBehaviorConfig) {
+            @Nullable AidlViewBehaviorConfig viewBehaviorConfig) {
         if (deviceType == null && viewBehaviorConfig == null) {
             return;
         }
@@ -970,7 +937,7 @@ class VirtualInputDeviceController {
 
     private InputDeviceDescriptor createDeviceInternal(@InputDeviceDescriptor.Type int type,
             String deviceName, int vendorId, int productId, IBinder deviceToken, int displayId,
-            String phys, ViewBehaviorConfig viewBehaviorConfig,
+            String phys, AidlViewBehaviorConfig viewBehaviorConfig,
             Supplier<Long> deviceOpener) throws DeviceCreationException {
         if (!mThreadVerifier.isValidThread()) {
             throw new IllegalStateException(
