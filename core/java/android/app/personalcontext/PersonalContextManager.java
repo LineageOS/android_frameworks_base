@@ -1009,7 +1009,8 @@ public final class PersonalContextManager {
         final ResultReceiver receiver = promptResponse.getPromptRequest().getResultReceiver();
         final Bundle bundle = new Bundle();
         if (promptResponse.getContextInsight() != null) {
-            bundle.putParcelable(EXTRA_PROMPT_CHOSEN_INSIGHT,
+            bundle.putParcelable(
+                    EXTRA_PROMPT_CHOSEN_INSIGHT,
                     new ContextInsightWrapper(promptResponse.getContextInsight()));
         }
         receiver.send(0, bundle);
