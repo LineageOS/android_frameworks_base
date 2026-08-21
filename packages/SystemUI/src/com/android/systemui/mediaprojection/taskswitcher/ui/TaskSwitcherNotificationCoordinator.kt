@@ -62,7 +62,10 @@ constructor(
             }
             launch {
                 broadcastDispatcher
-                    .broadcastFlow(IntentFilter(SWITCH_ACTION)) { intent, _ ->
+                    .broadcastFlow(
+                        filter = IntentFilter(SWITCH_ACTION),
+                        flags = Context.RECEIVER_NOT_EXPORTED,
+                    ) { intent, _ ->
                         intent.requireParcelableExtra<RunningTaskInfo>(EXTRA_ACTION_TASK)
                     }
                     .collect { task: RunningTaskInfo ->
@@ -72,7 +75,10 @@ constructor(
             }
             launch {
                 broadcastDispatcher
-                    .broadcastFlow(IntentFilter(GO_BACK_ACTION)) { intent, _ ->
+                    .broadcastFlow(
+                        filter = IntentFilter(GO_BACK_ACTION),
+                        flags = Context.RECEIVER_NOT_EXPORTED,
+                    ) { intent, _ ->
                         intent.requireParcelableExtra<RunningTaskInfo>(EXTRA_ACTION_TASK)
                     }
                     .collect { task ->
@@ -120,7 +126,10 @@ constructor(
         PendingIntent.getBroadcast(
             context,
             /* requestCode= */ 0,
-            Intent(action).apply { putExtra(EXTRA_ACTION_TASK, task) },
+            Intent(action).apply {
+                setPackage(context.packageName)
+                putExtra(EXTRA_ACTION_TASK, task)
+            },
             /* flags= */ PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 

@@ -178,5 +178,11 @@ class TaskSwitcherNotificationCoordinatorTest : SysuiTestCase() {
 
         val actions = notification.value.actions
         assertThat(actions).hasLength(2)
+
+        val switchAction = findSwitchAction(notification.value)
+        assertThat(switchAction.actionIntent.intent.`package`).isEqualTo(context.packageName)
+
+        val goBackAction = findGoBackAction(notification.value)
+        assertThat(goBackAction.actionIntent.intent.`package`).isEqualTo(context.packageName)
     }
 }
