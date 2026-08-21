@@ -207,6 +207,16 @@ flag {
 }
 
 flag {
+  name: "unify_destroy_surface_on_exit"
+  namespace: "windowing_frontend"
+  description: "Simplify the logic to destroy surface on exit animation done"
+  bug: "551717171"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "reduce_lock_on_process_start"
   namespace: "windowing_frontend"
   description: "Avoid acquiring WM lock when initializing process record"

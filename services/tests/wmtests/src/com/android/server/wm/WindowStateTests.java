@@ -1001,6 +1001,13 @@ public class WindowStateTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_UNIFY_DESTROY_SURFACE_ON_EXIT)
+    public void testOnExitAnimationDone_flagDisabled() {
+        testOnExitAnimationDone();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UNIFY_DESTROY_SURFACE_ON_EXIT)
     public void testOnExitAnimationDone() {
         final WindowState parent = newWindowBuilder("parent", TYPE_APPLICATION).build();
         final WindowState child = newWindowBuilder("child", TYPE_APPLICATION_PANEL).setParent(
