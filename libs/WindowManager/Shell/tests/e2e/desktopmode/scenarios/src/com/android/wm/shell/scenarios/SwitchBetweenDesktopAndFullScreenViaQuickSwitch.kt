@@ -23,17 +23,14 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.NavBar
 import android.tools.Rotation
 import android.tools.traces.parsers.WindowManagerStateHelper
-import android.view.Display
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.MailAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
-import com.android.window.flags.Flags
 import com.android.wm.shell.Utils
 import org.junit.After
-import org.junit.Assume
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Rule
@@ -59,11 +56,6 @@ abstract class SwitchBetweenDesktopAndFullScreenViaQuickSwitch(
 
     @Before
     fun setup() {
-        Assume.assumeTrue(
-            Flags.enableFullscreenWindowControls() &&
-                Utils.isInDesktopFirstMode(wmHelper, Display.DEFAULT_DISPLAY)
-        )
-
         // Set up apps
         mailApp.launchViaIntent(
             wmHelper,
