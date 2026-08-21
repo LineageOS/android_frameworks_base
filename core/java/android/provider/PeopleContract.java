@@ -64,14 +64,15 @@ import java.util.Objects;
  * <ol>
  *   <li><b>Query:</b> A client application queries the People Provider with {@link
  *       Persons#CONTENT_URI} or {@link Groups#CONTENT_URI} for person or group records.
- *   <li><b>Cache and fetch:</b> The People Provider immediately returns any locally cached records.
- *       If target records from a specific People Directory are missing or expired, the People
- *       Provider dispatches an asynchronous background query to that directory application's
- *       registered People Directory.
- *   <li><b>Backfill and notify:</b> The People Provider caches the returned records and alerts the
- *       client application via a {@link android.database.ContentObserver} on the notification URI
- *       (see {@link #EXTRA_NOTIFICATION_URI}). The client application then re-queries to retrieve
- *       the complete cached records.
+ *   <li><b>Database lookup and fetch:</b> The People Provider immediately returns any records from
+ *       the local database. If target records from a specific People Directory are missing or
+ *       expired, the People Provider triggers debounced, scheduled background maintenance jobs to
+ *       fetch data from the registered People Directory. Note that these scheduled jobs may not run
+ *       immediately.
+ *   <li><b>Backfill and notify:</b> The People Provider stores the returned records in its local
+ *       database and alerts the client application via a {@link android.database.ContentObserver}
+ *       on the notification URI (see {@link #EXTRA_NOTIFICATION_URI}). The client application then
+ *       re-queries to retrieve the updated records from the local database.
  *   <li><b>Interaction:</b> To start an interaction (such as messaging, audio calling, or video
  *       calling), the client application requests a {@link PendingIntent} from the People Provider
  *       (see {@link #createPeopleInteractionRequest}), which routes the request securely to the
@@ -120,7 +121,7 @@ import java.util.Objects;
  *       </ul>
  *   <li><b>Change Notifications:</b> Call {@link Directory#notifyChange(Context, Uri, Bundle,
  *       CancellationSignal)} whenever a person or group record is added, modified, or removed in
- *       your service so the provider can refresh its cache. Call {@link
+ *       your service so the provider can update its local database. Call {@link
  *       Directory#requestRefresh(Context, CancellationSignal)} after large-scale state changes
  *       (such as completing an account sync or user log-outs).
  *   <li><b>Handling User Interactions:</b> Declare an {@link android.app.Activity} in your manifest
@@ -150,14 +151,16 @@ import java.util.Objects;
  * ({@code insert}, {@code update}, and {@code delete}), are unsupported and will throw an {@link
  * UnsupportedOperationException}.
  *
- * <p><b>Asynchronous backfill mechanism:</b> When a client performs a query, the People Provider
- * returns records from its local cache immediately. If the requested data is missing or expired,
- * the provider initiates an asynchronous background fetching process to backfill data from the
- * target People Directory. Because initial query results may be empty or incomplete while
- * backfilling occurs, <b>it is essential for client applications to register a {@link
- * android.database.ContentObserver}</b> on the URI returned in the cursor's extras under {@link
- * #EXTRA_NOTIFICATION_URI} (or on {@link #CONTENT_NOTIFICATION_URI}). When the background backfill
- * completes, the observer is notified, allowing the client to re-query and display the newly cached
+ * <p><b>Background maintenance mechanism:</b> When a client performs a query, the People Provider
+ * returns records from its local database immediately. If the requested data is missing or expired,
+ * the provider enqueues debounced, scheduled maintenance jobs to backfill data from the target
+ * People Directory into the local database. These scheduled jobs may not run immediately; for
+ * example, global directory syncs and heavy targeted refreshes may be deferred to run when the
+ * device is idle and charging. Because initial query results may be empty or incomplete prior to
+ * maintenance job completion, client applications may register a {@link
+ * android.database.ContentObserver} on the URI returned in the cursor's extras under {@link
+ * #EXTRA_NOTIFICATION_URI} (or on {@link #CONTENT_NOTIFICATION_URI}). When the local database is
+ * updated, the observer is notified, allowing the client to re-query and display the updated
  * records.
  *
  * <h3>Permissions</h3>
@@ -180,8 +183,9 @@ public final class PeopleContract {
      *
      * <p><b>For client applications:</b> Clients can register a {@link
      * android.database.ContentObserver} on this URI to be notified when directory data, person
-     * records, or group records change across any directory. This observer will trigger when
-     * asynchronous backfilling completes or when People Directory applications report updates.
+     * records, or group records change across any directory. This observer will trigger when the
+     * local database changes due to maintenance jobs or when People Directory applications report
+     * updates.
      *
      * <p><b>For People Directory applications:</b> People Directory applications trigger
      * notifications on this URI indirectly by invoking {@link Directory#notifyChange(Context, Uri,
@@ -189,7 +193,7 @@ public final class PeopleContract {
      *
      * <p>Note: People Directory applications should not invoke {@link
      * ContentResolver#notifyChange(Uri, android.database.ContentObserver)} on this URI directly.
-     * Doing so will not update the People Provider cache or propagate changes to client
+     * Doing so will not update the People Provider local database or propagate changes to client
      * applications.
      */
     @NonNull
@@ -202,14 +206,12 @@ public final class PeopleContract {
      *
      * <p>This URI is generated by the People Provider and is unique to each query.
      *
-     * <p><b>For client applications:</b> This URI is critical for ensuring data freshness because
-     * of People Provider's asynchronous backfill mechanism. When a cursor is returned from a query,
-     * clients should extract this URI and register a {@link android.database.ContentObserver} via
-     * {@link ContentResolver#registerContentObserver(Uri, boolean,
-     * android.database.ContentObserver)}. Because initial queries may return partial or empty
-     * cached results while background fetches occur, observing this URI ensures the client is
-     * notified the moment data is backfilled from the People Directory application so that it can
-     * re-query and update the UI.
+     * <p><b>For client applications:</b> Clients can extract this URI when a cursor is returned
+     * from a query and register a {@link android.database.ContentObserver} via {@link
+     * ContentResolver#registerContentObserver(Uri, boolean, android.database.ContentObserver)} to
+     * stay updated on data changes. Because initial queries may return partial or empty results
+     * while background maintenance jobs run, observing this URI allows the client to be notified
+     * when the local database is updated so that it can re-query and update the UI.
      *
      * <p><b>For People Directory applications:</b> People Directory implementations do not use this
      * key.
@@ -383,17 +385,18 @@ public final class PeopleContract {
 
         /**
          * Notifies the People Provider that specific records within a directory have changed,
-         * triggering a cache refresh and notifying observing client applications.
+         * enqueuing a debounced targeted maintenance job to update the local database and notify
+         * observing client applications.
          *
          * <p><b>For People Directory applications:</b> People Directory applications should invoke
          * this method whenever a person or group record is added, updated, or removed. This method
          * must be invoked by the application package that owns the directory provider. Specifying
          * the exact URI and matching query arguments allows the system to efficiently update its
-         * cache and backfill data for interested clients.
+         * local database and backfill data for interested clients.
          *
          * <p><b>For client applications:</b> Clients do not invoke this method. When a People
-         * Directory application calls this method, the system refreshes cache entries and notifies
-         * any {@link android.database.ContentObserver} registered on {@link
+         * Directory application calls this method, the system refreshes local database entries and
+         * notifies any {@link android.database.ContentObserver} registered on {@link
          * #CONTENT_NOTIFICATION_URI} or query-specific notification URIs.
          *
          * @param context The {@link Context} used to access the {@link ContentResolver}.
@@ -425,20 +428,21 @@ public final class PeopleContract {
         }
 
         /**
-         * Requests the system to refresh cached records across all registered People Directories.
+         * Requests the system to refresh records in the local database across all registered People
+         * Directories.
          *
          * <p><b>For People Directory applications:</b> People Directory applications can call this
          * method after significant, large-scale state changes (such as completing an initial
-         * account synchronization or resetting database storage) to prompt the system to rebuild
-         * its directory caches. This method must be invoked by the application package that owns
-         * the directory provider.
+         * account synchronization or resetting database storage) to prompt the system to schedule a
+         * package-level refresh job to rebuild directory records in its local database. This method
+         * must be invoked by the application package that owns the directory provider.
          *
          * <p>This method is an expensive operation and should not be used as a general alternative
          * to {@link #notifyChange(Context, Uri, Bundle, CancellationSignal)} for incremental
          * changes.
          *
          * <p>Note that this request acts as a hint to the system; the exact timing and execution of
-         * cache rebuilding depend on system conditions such as available memory and overall device
+         * database updates depend on system conditions such as available memory and overall device
          * state, and immediate execution is not guaranteed.
          *
          * <p><b>For client applications:</b> Clients do not invoke this method.
@@ -525,10 +529,12 @@ public final class PeopleContract {
         public static final String DISPLAY_NAME = "display_name";
 
         /**
-         * Column name for a content URI pointing to the person's photo or avatar image.
+         * Column name for a URI pointing to the person's photo or avatar image.
          *
-         * <p>People Directory applications are responsible for hosting the photo content URIs. The
-         * Android system do not guarantee the access to the URI.
+         * <p>People Directory applications are responsible for hosting photo URIs. Due to
+         * performance reasons, using {@code content://} URIs is not allowed; standard web URLs
+         * (such as {@code https://}) are strongly recommended instead. The Android system does not
+         * guarantee access to {@code content://} URIs.
          *
          * <p>Type: TEXT
          */
@@ -549,6 +555,7 @@ public final class PeopleContract {
          * <p>Type: INTEGER
          */
         public static final String CAPABILITY = "capability";
+
         /**
          * Indicates whether the person is a known contact or connection in the People Directory
          * application's system.
