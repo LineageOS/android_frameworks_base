@@ -164,7 +164,8 @@ private fun Item(
         },
         onClick = onSelected,
         enabled = enabled,
-        trailingIcon =
+        shape = RoundedCornerShape(50),
+        trailingContent =
             if (selected) {
                 {
                     LoadingIcon(
