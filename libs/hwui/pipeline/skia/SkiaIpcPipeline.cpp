@@ -123,8 +123,7 @@ void SkiaIpcPipeline::renderLayersImpl(const LayerUpdateQueue& layers, bool opaq
         layerCanvas->endRenderTarget();
 
         SkSurface* layerSurface = layerNode->getLayerSurface();
-        mOoprClient->bindSkImage(layerSurface->makeImageSnapshot(),
-                                 {layerNode->getOoprNodeHandle(), kOoprNodeImageIndex_Raw});
+        mOoprClient->bindNodeSurface(layerNode->uniqueId(), layerSurface);
 
         layerNode->getSkiaLayer()->hasRenderedSinceRepaint = false;
     }

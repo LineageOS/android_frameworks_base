@@ -128,10 +128,6 @@ public:
         return mId;
     }
 
-#if HAS_OOPR_INCLUDE
-    OoprBitmapHandle getOoprBitmapHandle() const { return OoprBitmapHandle{.id = mId}; }
-#endif
-
     uint64_t getSourceId() const { return mSourceId; }
     void setSourceId(uint64_t sourceId) { mSourceId = sourceId; }
 
