@@ -2129,12 +2129,13 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static DesktopWindowingEducationTooltipController
-    provideDesktopWindowingEducationTooltipController(
-            Context context,
-            AdditionalSystemViewContainer.Factory additionalSystemViewContainerFactory,
-            DisplayController displayController) {
+            provideDesktopWindowingEducationTooltipController(
+                    Context context,
+                    AdditionalSystemViewContainer.Factory additionalSystemViewContainerFactory,
+                    DisplayController displayController,
+                    ShellController shellController) {
         return new DesktopWindowingEducationTooltipController(
-                context, additionalSystemViewContainerFactory, displayController);
+                context, additionalSystemViewContainerFactory, displayController, shellController);
     }
 
     @WMSingleton
