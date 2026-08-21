@@ -20,12 +20,12 @@ import android.content.applicationContext
 import android.view.accessibility.accessibilityManager
 import com.android.launcher3.icons.IconProvider
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
+import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.deviceEntryUdfpsInteractor
 import com.android.systemui.biometrics.domain.interactor.biometricStatusInteractor
 import com.android.systemui.biometrics.domain.interactor.promptSelectorInteractor
 import com.android.systemui.biometrics.domain.interactor.udfpsOverlayInteractor
 import com.android.systemui.biometrics.udfpsUtils
 import com.android.systemui.biometrics.ui.biometricPromptLogoProvider
-import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.deviceEntryUdfpsInteractor
 import com.android.systemui.display.domain.interactor.displayStateInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
@@ -33,7 +33,7 @@ import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.util.mockito.mock
 
-val Kosmos.promptViewModel by Fixture {
+fun Kosmos.createPromptViewModel(): PromptViewModel =
     PromptViewModel(
         applicationScope = applicationCoroutineScope,
         displayStateInteractor = displayStateInteractor,
@@ -51,6 +51,7 @@ val Kosmos.promptViewModel by Fixture {
         biometricAuthIconViewModelFactory = biometricAuthIconViewModelFactory_biometricPrompt,
         promptLogoProvider = biometricPromptLogoProvider,
     )
-}
+
+val Kosmos.promptViewModel by Fixture { createPromptViewModel() }
 
 val Kosmos.iconProvider by Fixture { mock<IconProvider>() }
