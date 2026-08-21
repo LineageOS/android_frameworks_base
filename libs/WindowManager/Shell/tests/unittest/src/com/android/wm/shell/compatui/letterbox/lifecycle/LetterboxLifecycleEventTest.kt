@@ -16,10 +16,16 @@
 
 package com.android.wm.shell.compatui.letterbox.lifecycle
 
+import android.graphics.Rect
+import android.os.IBinder
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.WindowManager
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.compatui.letterbox.LetterboxKey
 import com.android.wm.shell.compatui.letterbox.lifecycle.LetterboxLifecycleEventType.CLOSE
 import com.android.wm.shell.compatui.letterbox.lifecycle.LetterboxLifecycleEventType.OPEN
 import com.android.wm.shell.util.testLetterboxLifecycleEvent
@@ -28,6 +34,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 /**
  * Tests for [LetterboxLifecycleEvent].
@@ -125,5 +132,35 @@ class LetterboxLifecycleEventTest : ShellTestCase() {
             }
             useChange { change -> assertTrue(change.mainWindowHasRoundedCorners()) }
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `letterboxKey contains activityToken when flag enabled`() {
+        val testBinder = mock<IBinder>()
+        val event =
+            LetterboxLifecycleEvent(
+                displayId = 1,
+                taskId = 2,
+                taskBounds = Rect(0, 0, 100, 100),
+                activityToken = testBinder,
+            )
+        val key = event.letterboxKey()
+        assertEquals(LetterboxKey(displayId = 1, taskId = 2, activityToken = testBinder), key)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `letterboxKey has null activityToken when flag disabled`() {
+        val testBinder = mock<IBinder>()
+        val event =
+            LetterboxLifecycleEvent(
+                displayId = 1,
+                taskId = 2,
+                taskBounds = Rect(0, 0, 100, 100),
+                activityToken = testBinder,
+            )
+        val key = event.letterboxKey()
+        assertEquals(LetterboxKey(displayId = 1, taskId = 2, activityToken = null), key)
     }
 }

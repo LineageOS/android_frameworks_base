@@ -23,6 +23,7 @@ import android.os.IBinder
 import android.view.SurfaceControl
 import android.window.TransitionInfo.Change
 import android.window.WindowContainerToken
+import com.android.window.flags.Flags
 import com.android.wm.shell.compatui.letterbox.LetterboxKey
 import com.android.wm.shell.compatui.letterbox.lifecycle.LetterboxLifecycleEventType.CLOSE
 import com.android.wm.shell.compatui.letterbox.lifecycle.LetterboxLifecycleEventType.NONE
@@ -60,7 +61,16 @@ data class LetterboxLifecycleEvent(
 
 /** Extract the [LetterboxKey] from the [LetterboxLifecycleEvent]. */
 fun LetterboxLifecycleEvent.letterboxKey(): LetterboxKey =
-    LetterboxKey(displayId = displayId, taskId = taskId)
+    LetterboxKey(
+        displayId = displayId,
+        taskId = taskId,
+        activityToken =
+            if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+                activityToken
+            } else {
+                null
+            },
+    )
 
 /** Maps a [TransitionInfo.Change] mode in a [LetterboxLifecycleEventType]. */
 fun Change.asLetterboxLifecycleEventType() =

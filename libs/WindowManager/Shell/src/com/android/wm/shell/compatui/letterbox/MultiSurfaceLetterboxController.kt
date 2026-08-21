@@ -38,7 +38,10 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         @JvmStatic private val TAG = "MultiSurfaceLetterboxController"
     }
 
-    private val letterboxMap = mutableMapOf<Int, LetterboxSurfaces>()
+    // Key is taskId (Int) when appCompatRefactoringUseActivityLeashForLetterboxing is disabled,
+    // and LetterboxKey when enabled.
+    // TODO(b/443245627): Change the key of letterboxMap to LetterboxKey when cleaning up the flag.
+    private val letterboxMap = mutableMapOf<Any, LetterboxSurfaces>()
 
     override fun createLetterboxSurface(
         key: LetterboxKey,
@@ -55,7 +58,7 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
             )
         }
         letterboxMap.runOnItem(
-            key.taskId,
+            key.toMapKey(),
             onMissed = { k, m ->
                 m[k] =
                     LetterboxSurfaces(
@@ -69,11 +72,12 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
     }
 
     override fun destroyLetterboxSurface(key: LetterboxKey, transaction: Transaction) {
+        val mapKey = key.toMapKey()
         letterboxMap.runOnItem(
-            key.taskId,
+            mapKey,
             onFound = { item -> item.forEach { s -> s.remove(transaction) } },
         )
-        letterboxMap.remove(key.taskId)
+        letterboxMap.remove(mapKey)
     }
 
     override fun updateLetterboxSurfaceVisibility(
@@ -82,7 +86,7 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         visible: Boolean,
     ) {
         letterboxMap.runOnItem(
-            key.taskId,
+            key.toMapKey(),
             onFound = { item -> item.forEach { s -> s.setVisibility(transaction, visible) } },
         )
     }
@@ -95,7 +99,7 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         activityOffset: Point,
     ) {
         letterboxMap.runOnItem(
-            key.taskId,
+            key.toMapKey(),
             onFound = { item ->
                 item.updateSurfacesBounds(transaction, taskBounds, activityBounds, activityOffset)
             },

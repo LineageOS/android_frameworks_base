@@ -18,6 +18,7 @@ package com.android.wm.shell.compatui.letterbox
 
 import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
@@ -207,6 +208,22 @@ class LetterboxUtilsTest : ShellTestCase() {
             Point(activityBounds.left - taskBounds.left, activityBounds.top - taskBounds.top)
         val result = activityBounds.offsetToActivityCoordinates(activityOffset)
         assertEquals(activityBounds, result)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `toMapKey returns LetterboxKey when flag enabled`() {
+        val testBinder = mock<IBinder>()
+        val key = LetterboxKey(displayId = 0, taskId = 10, activityToken = testBinder)
+        assertEquals(key, key.toMapKey())
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `toMapKey returns taskId when flag disabled`() {
+        val testBinder = mock<IBinder>()
+        val key = LetterboxKey(displayId = 0, taskId = 10, activityToken = testBinder)
+        assertEquals(10, key.toMapKey())
     }
 
     /** Runs a test scenario providing a Robot. */
