@@ -48,25 +48,29 @@ public abstract class AppFunctionManagerInternal {
      *
      * @param packageName The package name of the {@code EXECUTE_APP_FUNCTIONS} holder.
      * @param userId The user ID for which to query.
+     * @param shouldExcludeSelfTarget Whether to exclude the agent's own package name from the
+     *     returned target list.
      * @return List of installed target application package names that have AppFunctions accessible
      *     by the agent, or {@code null} if the agent is not allowlisted.
      */
     @Nullable
     @WorkerThread
     public abstract List<String> getTargetPackageNamesForAgent(
-            @NonNull String packageName, int userId);
+            @NonNull String packageName, int userId, boolean shouldExcludeSelfTarget);
 
     /**
      * Returns package names of agents that are allowlisted to access the specified target package.
      *
      * @param targetPackageName The package name of the target application.
      * @param userId The user ID for which to query.
+     * @param shouldExcludeSelfAgent Whether to exclude the target application itself from the
+     *     returned agent list.
      * @return List of agent package names that can access the target package, or {@code null}
      *         if the target package is not a valid target app (i.e. has no AppFunctions).
      */
     @Nullable
     @WorkerThread
     public abstract List<String> getAgentPackageNamesForTarget(
-            @NonNull String targetPackageName, int userId);
+            @NonNull String targetPackageName, int userId, boolean shouldExcludeSelfAgent);
 }
 

@@ -105,7 +105,7 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     @Nullable
     @WorkerThread
     public List<String> getTargetPackageNamesForAgent(
-            @NonNull String packageName, int userId) {
+            @NonNull String packageName, int userId, boolean shouldExcludeSelfTarget) {
         Objects.requireNonNull(packageName);
 
         if (SHELL_PACKAGE_NAME.equals(packageName)) {
@@ -154,6 +154,9 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
                 filteredTargetApps = new ArrayList<>(allowlistedTargets);
                 filteredTargetApps.retainAll(appsWithAppFunctions);
             }
+            if (shouldExcludeSelfTarget) {
+                filteredTargetApps.remove(packageName);
+            }
 
             return filteredTargetApps;
         } finally {
@@ -165,7 +168,7 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     @Nullable
     @WorkerThread
     public List<String> getAgentPackageNamesForTarget(
-            @NonNull String targetPackageName, int userId) {
+            @NonNull String targetPackageName, int userId, boolean shouldExcludeSelfAgent) {
         Objects.requireNonNull(targetPackageName);
 
         final long identity = Binder.clearCallingIdentity();
@@ -184,6 +187,9 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
             // 3. Filter agents that can access the target
             List<String> validAgents = new ArrayList<>();
             for (String agentPackageName : allowlistedAgents) {
+                if (shouldExcludeSelfAgent && agentPackageName.equals(targetPackageName)) {
+                    continue;
+                }
                 try {
                     boolean isAllowlisted = mAllowlistReader
                             .isAllowlisted(agentPackageName, targetPackageName, userId)

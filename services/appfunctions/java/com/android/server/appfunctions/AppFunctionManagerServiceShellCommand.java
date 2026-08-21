@@ -980,7 +980,8 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         }
 
         List<String> targets =
-                internalService.getTargetPackageNamesForAgent(agentPackage, userId);
+                internalService.getTargetPackageNamesForAgent(
+                        agentPackage, userId, /* shouldExcludeSelfTarget= */ true);
         if (targets == null) {
             pw.println("null (Agent not allowlisted)");
         } else {
@@ -1023,7 +1024,8 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
         }
 
         List<String> agents =
-                internalService.getAgentPackageNamesForTarget(targetPackage, userId);
+                internalService.getAgentPackageNamesForTarget(
+                        targetPackage, userId, /* shouldExcludeSelfAgent= */ true);
         if (agents == null) {
             pw.println("null (Target not a valid app function host)");
         } else {
