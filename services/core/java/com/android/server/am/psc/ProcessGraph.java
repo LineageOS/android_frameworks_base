@@ -21,7 +21,9 @@ import static android.app.ActivityManager.PROCESS_CAPABILITY_NONE;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
 import static com.android.server.am.psc.Constants.OomAdjust;
+import static com.android.server.am.psc.OomAdjuster.ALL_CPU_TIME_CAPABILITIES;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
+import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_OTHER;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_OTHER;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_NORMAL;
@@ -35,6 +37,7 @@ import android.content.pm.ServiceInfo;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
 import android.os.PerfettoCategories;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.am.Flags;
@@ -55,6 +58,8 @@ import java.util.function.Consumer;
  */
 @RavenwoodKeepWholeClass
 final class ProcessGraph {
+    private static final String TAG = "ProcessGraph";
+
     // Prevent instantiation of this container class.
     private ProcessGraph() {}
 
@@ -650,6 +655,35 @@ final class ProcessGraph {
         void setProcState(@ProcessState int procState) {
             mProcState = procState;
         }
+
+        /**
+         * Sets initial process state, capabilities, and CPU time reasons for an attaching process.
+         *
+         * <p>The initial capability should contain all CPU time capabilities (i.e.
+         * {@link OomAdjuster#ALL_CPU_TIME_CAPABILITIES}) to prevent a freshly attached process
+         * from being frozen before it completes attach. A WTF is logged if any CPU time capability
+         * is missing.
+         *
+         * @param procState The initial process state.
+         * @param capability The initial capability flags.
+         */
+        // LINT.IfChange(ProcessNode_setAttachingProcessStates)
+        @GuardedBy("mProcLock")
+        void setAttachingProcessStates(@ProcessState int procState,
+                @ProcessCapability int capability) {
+            if ((capability & ALL_CPU_TIME_CAPABILITIES) != ALL_CPU_TIME_CAPABILITIES) {
+                Slog.wtf(TAG,
+                        "Attaching process capability must include ALL_CPU_TIME_CAPABILITIES, got: "
+                        + capability);
+                capability |= ALL_CPU_TIME_CAPABILITIES;
+            }
+            mProcState = procState;
+            mCapability = capability;
+            mCpuTimeReasons = CPU_TIME_REASON_OTHER;
+            mImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_OTHER;
+            mHasIntrinsicImplicitCpuTime = true;
+        }
+        // LINT.ThenChange(OomAdjuster.java:setAttachingProcessStatesLSP)
 
         @GuardedBy("mProcLock")
         @ProcStateController.Tracer.InconsistentBehavior int getProcStateInconsistentBehaviors() {

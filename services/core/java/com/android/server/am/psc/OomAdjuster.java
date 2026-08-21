@@ -167,6 +167,7 @@ import com.android.server.am.ActivityManagerServiceDumpProcessesProto;
 import com.android.server.am.Flags;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
+import com.android.server.am.psc.ProcessGraph.ProcessNode;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -2532,15 +2533,19 @@ public abstract class OomAdjuster {
             }
         }
 
+        if (ProcessGraph.isEnabled()) {
+            final ProcessNode node = app.getProcessNode();
+            node.setAttachingProcessStates(initialProcState, initialCapability);
+            // Keep capability parity with ProcessNode#setAttachingProcessStates.
+            initialCapability = node.getCapability();
+        }
+
         app.setCurrentSchedulingGroup(initialSchedGroup);
         app.setCurProcState(initialProcState);
         app.setCurRawProcState(initialProcState);
         app.setCurCapability(initialCapability);
         app.addCurCpuTimeReasons(CPU_TIME_REASON_OTHER);
         app.addCurImplicitCpuTimeReasons(IMPLICIT_CPU_TIME_REASON_OTHER);
-        if (Flags.enableCapabilityControllerComputation()) {
-            app.getProcessNode().setHasIntrinsicImplicitCpuTime(true);
-        }
 
         if (!Flags.setInitialOomScoreAdj()) {
             // Original behavior (flag disabled)
@@ -2562,7 +2567,10 @@ public abstract class OomAdjuster {
         onProcessStateChanged(app, prevProcState);
         onProcessOomAdjChanged(app, prevAdj);
     }
-    // LINT.ThenChange(ProcStateController.java:ProcessEdge_evaluatePendingAttachingProcessPolicy)
+    // LINT.ThenChange(
+    //     ProcStateController.java:ProcessEdge_evaluatePendingAttachingProcessPolicy|
+    //     CapabilityController.java:evaluateSpecialProcessEdge|
+    //     ProcessGraph.java:ProcessNode_setAttachingProcessStates)
 
     private @OomAdjust int getInitialRawAdjForHostingRecord(String hostingType,
             @OomAdjust int prevAdj) {

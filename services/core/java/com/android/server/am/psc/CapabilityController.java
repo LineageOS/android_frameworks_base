@@ -51,7 +51,6 @@ import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_OTHER;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_TRANSMITTED_LEGACY;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
-import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_OTHER;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_TRANSMITTED;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_TRANSMITTED_LEGACY;
 import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRANSMISSION_LEGACY;
@@ -154,29 +153,53 @@ final class CapabilityController {
     static @ProcessCapability int evaluateFilter(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
         edge.clearCpuTimeReasons();
-        // No capability is granted to a non-running process.
-        if (!edge.getTarget().isProcessRunning()) return PROCESS_CAPABILITY_NONE;
         // TODO(b/473696073): Optimize: If all the capabilities that a policy is able to give are
         //  already given by its preceding policies, the policy evaluation can be skipped.
-        return evaluateMaxAdjPolicy(edge)
-                | evaluateForegroundServicePolicy(edge)
+        return evaluateForegroundServicePolicy(edge)
                 | evaluateProcStatePolicy(edge)
                 | evaluateCpuTimePolicy(edge, globalArgs)
                 | evaluateImplicitCpuTimePolicy(edge);
     }
 
-    /** Evaluates a filter based on the process's max oom score (maxAdj). */
-    // LINT.IfChange(evaluateMaxAdjPolicy)
+    /**
+     * Returns true if the target node of the process edge is a non-running, system, or attaching
+     * process that requires special handling.
+     */
+    @GuardedBy("edge.getTarget().mServiceLock")
+    private static boolean isSpecialProcessEdge(@NonNull ProcessEdge edge) {
+        final ProcessNode node = edge.getTarget();
+        return !node.isProcessRunning()
+                || node.getMaxAdj() <= FOREGROUND_APP_ADJ
+                || node.isPendingFinishAttach();
+    }
+
+    /**
+     * Evaluates a filter for special process states (non-running, system, or attaching processes).
+     */
+    // LINT.IfChange(evaluateSpecialProcessEdge)
     @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
-    private static @ProcessCapability int evaluateMaxAdjPolicy(@NonNull ProcessEdge edge) {
-        if (edge.getTarget().getMaxAdj() > FOREGROUND_APP_ADJ) {
+    private static @ProcessCapability int evaluateSpecialProcessEdge(@NonNull ProcessEdge edge) {
+        final ProcessNode node = edge.getTarget();
+        if (!node.isProcessRunning()) {
             return PROCESS_CAPABILITY_NONE;
         }
-        edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
-        return revokeCapabilitiesAboveBfgs(
-                PROCESS_CAPABILITY_ALL, edge.getTarget().getCurProcState());
+        if (node.getMaxAdj() <= FOREGROUND_APP_ADJ) {
+            edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
+            return revokeCapabilitiesAboveBfgs(
+                    PROCESS_CAPABILITY_ALL, node.getCurProcState());
+        }
+        if (node.isPendingFinishAttach()) {
+            edge.addCpuTimeReasons(CPU_TIME_REASON_OTHER);
+            return node.hasForegroundActivities()
+                    ? PROCESS_CAPABILITY_ALL : ALL_CPU_TIME_CAPABILITIES;
+        }
+        return PROCESS_CAPABILITY_NONE;
     }
-    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground)
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_isProcessNotRunning|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_maxAdjBelowForeground|
+    //     OomAdjuster.java:setAttachingProcessStatesLSP
+    // )
 
     /**
      * Revokes capabilities (BFSL and audio control) that are only allowed for process states
@@ -195,9 +218,12 @@ final class CapabilityController {
      * non-short FGS, and other foreground capabilities including location, camera, microphone,
      * and audio control.
      */
-    @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     private static @ProcessCapability int evaluateForegroundServicePolicy(
             @NonNull ProcessEdge edge) {
+        if (isSpecialProcessEdge(edge)) {
+            return evaluateSpecialProcessEdge(edge);
+        }
         final ProcessNode node = edge.getTarget();
         if (!node.hasForegroundServices()) {
             return PROCESS_CAPABILITY_NONE;
@@ -253,8 +279,11 @@ final class CapabilityController {
 
     /** Evaluates process capabilities based on its process state. */
     // LINT.IfChange(evaluateProcStatePolicy)
-    @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     private static @ProcessCapability int evaluateProcStatePolicy(@NonNull ProcessEdge edge) {
+        if (isSpecialProcessEdge(edge)) {
+            return evaluateSpecialProcessEdge(edge);
+        }
         final ProcessNode node = edge.getTarget();
         final @ProcessState int procState = node.getCurProcState();
         final @ProcessCapability int networkCapabilities =
@@ -310,6 +339,9 @@ final class CapabilityController {
     @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     private static @ProcessCapability int evaluateCpuTimePolicy(@NonNull ProcessEdge edge,
             @NonNull GlobalArgs globalArgs) {
+        if (isSpecialProcessEdge(edge)) {
+            return evaluateSpecialProcessEdge(edge);
+        }
         final ProcessNode node = edge.getTarget();
         final long now = globalArgs.getNowMs();
         boolean hasReason = false;
@@ -355,8 +387,11 @@ final class CapabilityController {
     // LINT.ThenChange(OomAdjuster.java:getCpuCapability)
 
     /** Evaluates implicit CPU time capability on the process edge. */
-    @GuardedBy("edge.getTarget().mProcLock")
+    @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     private static @ProcessCapability int evaluateImplicitCpuTimePolicy(@NonNull ProcessEdge edge) {
+        if (isSpecialProcessEdge(edge)) {
+            return evaluateSpecialProcessEdge(edge);
+        }
         return edge.getTarget().hasIntrinsicImplicitCpuTime()
                 ? PROCESS_CAPABILITY_IMPLICIT_CPU_TIME : PROCESS_CAPABILITY_NONE;
     }
@@ -364,22 +399,28 @@ final class CapabilityController {
     /**
      * Evaluates a filter by combining all the policies of a {@link ProviderBindingEdge}.
      */
-    @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    @GuardedBy("edge.getTarget().mServiceLock")
     static @ProcessCapability int evaluateFilter(@NonNull ProviderBindingEdge edge) {
         return evaluateBfslPolicy(edge) | evaluateCpuTimePolicy(edge);
     }
 
     /** Evaluates whether a {@link ProviderBindingEdge} propagates BFSL. */
     // TODO: b/514527466 - Reconsider whether we should propagate BFSL through providers.
-    @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    @GuardedBy("edge.getTarget().mServiceLock")
     private static @ProcessCapability int evaluateBfslPolicy(@NonNull ProviderBindingEdge edge) {
-        return revokeCapabilitiesAboveBfgs(
-                PROCESS_CAPABILITY_BFSL, edge.getTarget().getCurProcState());
+        final ProcessNode target = edge.getTarget();
+        if (target.isPendingFinishAttach()) {
+            return PROCESS_CAPABILITY_NONE;
+        }
+        return revokeCapabilitiesAboveBfgs(PROCESS_CAPABILITY_BFSL, target.getCurProcState());
     }
 
     /** Evaluates whether a {@link ProviderBindingEdge} propagates CPU time capabilities. */
-    private static @ProcessCapability int evaluateCpuTimePolicy(
-            @NonNull ProviderBindingEdge unused) {
+    @GuardedBy("edge.getTarget().mServiceLock")
+    private static @ProcessCapability int evaluateCpuTimePolicy(@NonNull ProviderBindingEdge edge) {
+        if (edge.getTarget().isPendingFinishAttach()) {
+            return PROCESS_CAPABILITY_NONE;
+        }
         // Always propagate CPU time capabilities since
         // ContentProviderConnectionInternal#cpuTimeTransmissionType() always returns
         // CPU_TIME_TRANSMISSION_NORMAL.
@@ -389,7 +430,7 @@ final class CapabilityController {
     /**
      * Evaluates a filter by combining all the policies of a {@link ServiceBindingEdge}.
      */
-    @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    @GuardedBy("edge.getTarget().mServiceLock")
     static @ProcessCapability int evaluateFilter(@NonNull ServiceBindingEdge edge) {
         return evaluateBfslPolicy(edge)
                 | evaluateAudioPolicy(edge)
@@ -399,18 +440,25 @@ final class CapabilityController {
     }
 
     /** Evaluates whether a {@link ServiceBindingEdge} propagates BFSL. */
-    @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    @GuardedBy("edge.getTarget().mServiceLock")
     private static @ProcessCapability int evaluateBfslPolicy(@NonNull ServiceBindingEdge edge) {
-        return revokeCapabilitiesAboveBfgs(
-                PROCESS_CAPABILITY_BFSL, edge.getTarget().getCurProcState());
+        final ProcessNode target = edge.getTarget();
+        if (target.isPendingFinishAttach()) {
+            return PROCESS_CAPABILITY_NONE;
+        }
+        return revokeCapabilitiesAboveBfgs(PROCESS_CAPABILITY_BFSL, target.getCurProcState());
     }
 
     /** Evaluates whether a {@link ServiceBindingEdge} propagates audio control. */
     // LINT.IfChange(evaluateAudioPolicy)
-    @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    @GuardedBy("edge.getTarget().mServiceLock")
     private static @ProcessCapability int evaluateAudioPolicy(@NonNull ServiceBindingEdge edge) {
+        final ProcessNode target = edge.getTarget();
+        if (target.isPendingFinishAttach()) {
+            return PROCESS_CAPABILITY_NONE;
+        }
         return revokeCapabilitiesAboveBfgs(
-                PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL, edge.getTarget().getCurProcState());
+                PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL, target.getCurProcState());
     }
     // LINT.ThenChange(
     //     OomAdjuster.java:getAudioCapabilitiesFromClient|
@@ -418,7 +466,11 @@ final class CapabilityController {
     // )
 
     /** Evaluates whether a {@link ServiceBindingEdge} propagates CPU time capabilities. */
+    @GuardedBy("edge.getTarget().mServiceLock")
     private static @ProcessCapability int evaluateCpuTimePolicy(@NonNull ServiceBindingEdge edge) {
+        if (edge.getTarget().isPendingFinishAttach()) {
+            return PROCESS_CAPABILITY_NONE;
+        }
         // LINT.IfChange(getCpuTimeFilterFromTransmissionType)
         return edge.getCpuTimeTransmissionType() == CPU_TIME_TRANSMISSION_NONE
                 ? PROCESS_CAPABILITY_NONE : ALL_CPU_TIME_CAPABILITIES;
@@ -426,15 +478,19 @@ final class CapabilityController {
     }
 
     /** Evaluates a filter based on BIND_INCLUDE_CAPABILITIES flag. */
-    @GuardedBy(anyOf = {"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
+    @GuardedBy("edge.getTarget().mServiceLock")
     private static @ProcessCapability int evaluateBindIncludeCapabilitiesPolicy(
             @NonNull ServiceBindingEdge edge) {
+        final ProcessNode target = edge.getTarget();
+        if (target.isPendingFinishAttach()) {
+            return PROCESS_CAPABILITY_NONE;
+        }
         final long flags = edge.getFlags();
         if ((flags & Integer.toUnsignedLong(Context.BIND_WAIVE_PRIORITY)) != 0) {
             return PROCESS_CAPABILITY_NONE;
         }
         return revokeCapabilitiesAboveBfgs(
-                getFilterForBindIncludeCapabilities(flags), edge.getTarget().getCurProcState());
+                getFilterForBindIncludeCapabilities(flags), target.getCurProcState());
     }
 
     /**
@@ -459,9 +515,12 @@ final class CapabilityController {
      * Evaluates whether network capabilities are propagated to a job (and its reachables).
      */
     // LINT.IfChange(evaluateNetworkPolicy)
-    @GuardedBy(anyOf = {"edge.getSource().mServiceLock", "edge.getSource().mProcLock"})
+    @GuardedBy("edge.getTarget().mServiceLock")
     private static @ProcessCapability int evaluateNetworkPolicy(
             @NonNull ServiceBindingEdge edge) {
+        if (edge.getTarget().isPendingFinishAttach()) {
+            return PROCESS_CAPABILITY_NONE;
+        }
         if (edge.hasFlags(Context.BIND_WAIVE_PRIORITY)) {
             return PROCESS_CAPABILITY_NONE;
         }
@@ -489,14 +548,6 @@ final class CapabilityController {
     @GuardedBy("edge.getSource().mProcLock")
     static @ProcessCapability int evaluateOutputCapability(@NonNull GraphEdge edge) {
         return edge.getCachedCapabilityFilter() & edge.getSource().getCapability();
-    }
-
-    /** Evaluates capabilities for a newly attaching process. */
-    @VisibleForTesting
-    @GuardedBy(anyOf = {"node.mServiceLock", "node.mProcLock"})
-    static @ProcessCapability int evaluateAttachingProcessCapability(
-            @NonNull ProcessNode node) {
-        return node.hasForegroundActivities() ? PROCESS_CAPABILITY_ALL : ALL_CPU_TIME_CAPABILITIES;
     }
 
     /**
@@ -578,27 +629,19 @@ final class CapabilityController {
     @GuardedBy({"edge.getTarget().mServiceLock", "edge.getTarget().mProcLock"})
     static boolean updateTargetCapability(@NonNull GraphEdge edge) {
         final ProcessNode target = edge.getTarget();
-        final @ProcessCapability int outputCapability;
+        final @ProcessCapability int outputCapability = evaluateOutputCapability(edge);
         final @CpuTimeReasons int outputCpuTimeReasons;
         final @ImplicitCpuTimeReasons int outputImplicitCpuTimeReasons;
 
-        // Incoming edges can be ignored for attaching processes.
-        if (target.isPendingFinishAttach()) {
-            outputCapability = evaluateAttachingProcessCapability(target);
-            outputCpuTimeReasons = CPU_TIME_REASON_OTHER;
-            outputImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_OTHER;
+        if ((outputCapability & PROCESS_CAPABILITY_CPU_TIME) != 0) {
+            outputCpuTimeReasons = edge.getCpuTimeReasons();
         } else {
-            outputCapability = evaluateOutputCapability(edge);
-            if ((outputCapability & PROCESS_CAPABILITY_CPU_TIME) != 0) {
-                outputCpuTimeReasons = edge.getCpuTimeReasons();
-            } else {
-                outputCpuTimeReasons = CPU_TIME_REASON_NONE;
-            }
-            if ((outputCapability & PROCESS_CAPABILITY_IMPLICIT_CPU_TIME) != 0) {
-                outputImplicitCpuTimeReasons = edge.getImplicitCpuTimeReasons();
-            } else {
-                outputImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_NONE;
-            }
+            outputCpuTimeReasons = CPU_TIME_REASON_NONE;
+        }
+        if ((outputCapability & PROCESS_CAPABILITY_IMPLICIT_CPU_TIME) != 0) {
+            outputImplicitCpuTimeReasons = edge.getImplicitCpuTimeReasons();
+        } else {
+            outputImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_NONE;
         }
 
         // Use non-short-circuit OR to ensure all methods are called and output capabilities and

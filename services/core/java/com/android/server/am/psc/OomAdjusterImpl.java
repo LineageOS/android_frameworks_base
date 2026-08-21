@@ -85,7 +85,6 @@ import static com.android.server.am.psc.Constants.SYSTEM_ADJ;
 import static com.android.server.am.psc.Constants.UNKNOWN_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_ADJ;
 import static com.android.server.am.psc.Constants.VISIBLE_APP_MAX_ADJ;
-import static com.android.server.am.psc.OomAdjuster.requiresCpuTimeIntrinsically;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_BACKUP;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_CLIENT_ACT_TREAT_LIKE_ACT;
 import static com.android.server.am.psc.ProcStateController.Tracer.INCONSISTENT_BEHAVIOR_FORCE_IMP;
@@ -1212,7 +1211,9 @@ public class OomAdjusterImpl extends OomAdjuster {
             app.setCurCapability(PROCESS_CAPABILITY_NONE);
             return;
         }
-        // LINT.ThenChange(ProcStateController.java:evaluateProcState_isProcessNotRunning)
+        // LINT.ThenChange(
+        //     ProcStateController.java:evaluateProcState_isProcessNotRunning|
+        //     CapabilityController.java:evaluateSpecialProcessEdge)
 
         app.setAdjTypeCode(ActivityManager.RunningAppProcessInfo.REASON_UNKNOWN);
         app.setAdjSource(null);
@@ -1274,7 +1275,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             return;
         }
         // LINT.ThenChange(
-        //     CapabilityController.java:evaluateMaxAdjPolicy|
+        //     CapabilityController.java:evaluateSpecialProcessEdge|
         //     ProcStateController.java:evaluateProcState_maxAdjBelowForeground|
         //     ProcStateController.java:ProcessEdge_evaluateSystemProcessPolicy|
         //     ProcessGraph.java:ProcessNode_updateHasUi)

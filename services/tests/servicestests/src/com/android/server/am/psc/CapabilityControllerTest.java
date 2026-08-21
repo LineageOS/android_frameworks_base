@@ -62,7 +62,6 @@ import static com.android.server.am.psc.OomAdjusterImpl.Connection.CPU_TIME_TRAN
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
 import android.annotation.NonNull;
@@ -79,7 +78,6 @@ import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.server.am.Flags;
 import com.android.server.am.psc.ProcessGraph.GlobalArgs;
-import com.android.server.am.psc.ProcessGraph.GraphEdge;
 import com.android.server.am.psc.ProcessGraph.GraphNode;
 import com.android.server.am.psc.ProcessGraph.ProcessEdge;
 import com.android.server.am.psc.ProcessGraph.ProcessNode;
@@ -150,7 +148,7 @@ public class CapabilityControllerTest {
     }
 
     @Test
-    public void testEvaluateMaxAdjPolicy_MaxAdjForegroundProcStateBfgs_GrantsAll() {
+    public void testEvaluateSpecialProcessEdge_MaxAdjForegroundProcStateBfgs_GrantsAll() {
         TestProcessNode node = new TestProcessNode.Builder()
                 .withMaxAdj(FOREGROUND_APP_ADJ)
                 .withCurProcState(PROCESS_STATE_BOUND_FOREGROUND_SERVICE)
@@ -162,7 +160,7 @@ public class CapabilityControllerTest {
     }
 
     @Test
-    public void testEvaluateMaxAdjPolicy_MaxAdjForegroundProcStateImpf_RevokesBfslAndAudio() {
+    public void testEvaluateSpecialProcessEdge_MaxAdjForegroundProcStateImpf_RevokesCaps() {
         TestProcessNode node = new TestProcessNode.Builder()
                 .withMaxAdj(FOREGROUND_APP_ADJ)
                 .withCurProcState(PROCESS_STATE_IMPORTANT_FOREGROUND)
@@ -173,6 +171,66 @@ public class CapabilityControllerTest {
                         & ~PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL,
                 edge.evaluateCapabilityFilter(mGlobalArgs));
         FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
+    }
+
+    @Test
+    public void testEvaluateSpecialProcessEdge_AttachingNoForegroundActivities_GrantsAllCpuTime() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .withHasForegroundActivities(false)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).isEqualTo(ALL_CPU_TIME_CAPABILITIES);
+        FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
+    }
+
+    @Test
+    public void testEvaluateSpecialProcessEdge_AttachingWithForegroundActivities_GrantsAll() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .withHasForegroundActivities(true)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).isEqualTo(PROCESS_CAPABILITY_ALL);
+        FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
+    }
+
+    @Test
+    public void testEvaluateSpecialProcessEdge_AttachingSystemProcess_GrantsAll() {
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .withHasForegroundActivities(false)
+                .withMaxAdj(FOREGROUND_APP_ADJ)
+                .withCurProcState(PROCESS_STATE_BOUND_FOREGROUND_SERVICE)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        // When a process is both attaching and a system process, system process logic takes
+        // precedence, yielding PROCESS_CAPABILITY_ALL rather than ALL_CPU_TIME_CAPABILITIES.
+        assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).isEqualTo(PROCESS_CAPABILITY_ALL);
+        FlagAssert.assertThat(edge.getCpuTimeReasons()).hasSet(CPU_TIME_REASON_OTHER);
+    }
+
+    @Test
+    public void testEvaluateSpecialProcessEdge_AttachingProcess_BypassesNormalPolicies() {
+        // Create an attaching process node (without foreground activities) that also satisfies
+        // normal policy conditions (e.g., has a regular non-short FGS).
+        final TestProcessNode node = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .withHasForegroundActivities(false)
+                .withHasForegroundServices(true)
+                .withHasNonShortForegroundServices(true)
+                .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
+                .build();
+        final ProcessEdge edge = new ProcessEdge(node);
+
+        // Capability filter is evaluated by evaluateSpecialProcessEdge, yielding
+        // ALL_CPU_TIME_CAPABILITIES. Note that PROCESS_CAPABILITY_BFSL is NOT granted because
+        // evaluateForegroundServicePolicy is bypassed for special process edges. Similarly, network
+        // capabilities are NOT granted because evaluateProcStatePolicy is bypassed.
+        assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).isEqualTo(ALL_CPU_TIME_CAPABILITIES);
     }
 
     @Test
@@ -595,6 +653,17 @@ public class CapabilityControllerTest {
     }
 
     @Test
+    public void testEvaluateProviderBindingEdge_AttachingTarget_GrantsNoCapabilities() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
+                .build();
+        final TestProviderBindingEdge edge = new TestProviderBindingEdge(source, target);
+        assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).isEqualTo(PROCESS_CAPABILITY_NONE);
+    }
+
+    @Test
     public void testDefaultServiceBindingEdge_FgsTarget_GrantsOnlyBfslAndAudioControl() {
         final TestProcessNode target = new TestProcessNode.Builder()
                 .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
@@ -615,6 +684,19 @@ public class CapabilityControllerTest {
                 .withTarget(target)
                 .build();
         assertEquals(PROCESS_CAPABILITY_NONE, edge.evaluateCapabilityFilter(mGlobalArgs));
+    }
+
+    @Test
+    public void testEvaluateServiceBindingEdge_AttachingTarget_GrantsNoCapabilities() {
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .withCurProcState(PROCESS_STATE_FOREGROUND_SERVICE)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withTarget(target)
+                .withFlags(Context.BIND_INCLUDE_CAPABILITIES)
+                .build();
+        assertThat(edge.evaluateCapabilityFilter(mGlobalArgs)).isEqualTo(PROCESS_CAPABILITY_NONE);
     }
 
     @Test
@@ -790,26 +872,6 @@ public class CapabilityControllerTest {
 
         assertThat(CapabilityController.evaluateOutputCapability(edge)).isEqualTo(
                 PROCESS_CAPABILITY_FOREGROUND_CAMERA);
-    }
-
-    @Test
-    public void testEvaluateAttachingProcessCapability_NoForegroundActivities() {
-        final TestProcessNode node = new TestProcessNode.Builder()
-                .withHasForegroundActivities(false)
-                .build();
-
-        assertThat(CapabilityController.evaluateAttachingProcessCapability(node)).isEqualTo(
-                ALL_CPU_TIME_CAPABILITIES);
-    }
-
-    @Test
-    public void testEvaluateAttachingProcessCapability_WithForegroundActivities() {
-        final TestProcessNode node = new TestProcessNode.Builder()
-                .withHasForegroundActivities(true)
-                .build();
-
-        assertThat(CapabilityController.evaluateAttachingProcessCapability(node)).isEqualTo(
-                PROCESS_CAPABILITY_ALL);
     }
 
     @Test
