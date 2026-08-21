@@ -27,6 +27,7 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
+import android.view.accessibility.AccessibilityEvent
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.lifecycle.Lifecycle
@@ -103,15 +104,16 @@ object EmbeddedSurfaceViewBinder {
                 }
             }
         surfaceView.clipToOutline = true
-        surfaceView.isFocusable = true
-        surfaceView.isClickable = true
+        surfaceView.isFocusable = false
+        surfaceView.isFocusableInTouchMode = false
+        surfaceView.isClickable = false
         surfaceView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         surfaceView.isAccessibilityHierarchyEmbeddingEnabled = true
 
         fun tryAttachChildSurfacePackage(
             surfacePackage: SurfaceControlViewHost.SurfacePackage?,
-            resolvedWidth: Int,
-            resolvedHeight: Int,
+            resolvedWidth: Int = 0,
+            resolvedHeight: Int = 0,
         ) {
             if (surfacePackage == null || currentPromptView != BiometricPromptView.BIOMETRIC) {
                 if (attachedPackage != null) {
@@ -126,14 +128,29 @@ object EmbeddedSurfaceViewBinder {
             }
 
             val isSurfaceValid = surfaceView.holder.surface.isValid
-            val hasValidSize = surfaceView.width > 0 && surfaceView.height > 0
-            val isSizeMatching =
-                (resolvedWidth <= 0 || surfaceView.width == resolvedWidth) &&
-                    (resolvedHeight <= 0 || surfaceView.height == resolvedHeight)
-
-            if (isSurfaceValid && hasValidSize && isSizeMatching) {
+            if (isSurfaceValid) {
                 surfaceView.setChildSurfacePackage(surfacePackage)
                 attachedPackage = surfacePackage
+                surfaceView.requestLayout()
+                surfaceView.invalidate()
+            }
+        }
+
+        surfaceView.addOnLayoutChangeListener {
+            _,
+            left,
+            top,
+            right,
+            bottom,
+            oldLeft,
+            oldTop,
+            oldRight,
+            oldBottom ->
+            if (activeSurfacePackage != null && attachedPackage !== activeSurfacePackage) {
+                tryAttachChildSurfacePackage(activeSurfacePackage)
+            }
+            if (left != oldLeft || top != oldTop || right != oldRight || bottom != oldBottom) {
+                surfaceView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
             }
         }
 

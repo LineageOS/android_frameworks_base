@@ -22,6 +22,8 @@ import android.graphics.Outline
 import android.hardware.biometrics.Flags.embeddedBpApi
 import android.transition.ChangeBounds
 import android.transition.Fade
+import android.transition.Transition
+import android.transition.TransitionListenerAdapter
 import android.transition.TransitionManager
 import android.transition.TransitionSet
 import android.util.TypedValue
@@ -31,6 +33,7 @@ import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityEvent
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import android.widget.TextView
@@ -90,6 +93,7 @@ object BiometricViewSizeBinder {
         var currentPosition: PromptPosition = PromptPosition.Bottom
         var currentView: BiometricPromptView? = null
         var previousLayoutState: BiometricPromptLayoutState? = null
+        var previousIsDelayed: Boolean? = null
         var previousTopBarrierTop: Int? = null
         panelView.clipToOutline = true
         val panelOutlineProvider =
@@ -207,7 +211,9 @@ object BiometricViewSizeBinder {
                             isDelayed,
                             hasContentView) ->
                         val animate =
-                            previousLayoutState != null && previousLayoutState != currentState
+                            previousLayoutState != null &&
+                                (previousLayoutState != currentState ||
+                                    previousIsDelayed != isDelayed)
                         if (animate && activeGlobalLayoutListener != null) {
                             if (view.viewTreeObserver.isAlive) {
                                 view.viewTreeObserver.removeOnGlobalLayoutListener(
@@ -1067,6 +1073,10 @@ object BiometricViewSizeBinder {
                                                     surfaceView.translationY = 0.0f
                                                     surfaceView.requestLayout()
                                                     surfaceView.invalidate()
+                                                    surfaceView.sendAccessibilityEvent(
+                                                        AccessibilityEvent
+                                                            .TYPE_WINDOW_CONTENT_CHANGED
+                                                    )
                                                 }
                                                 .start()
                                         } else {
@@ -1091,7 +1101,6 @@ object BiometricViewSizeBinder {
                                                         view.findViewById<View>(R.id.indicator),
                                                     )
                                                 }
-
                                             if (isDelayed) {
                                                 promptViews.forEach { promptView ->
                                                     promptView.animate().cancel()
@@ -1170,7 +1179,6 @@ object BiometricViewSizeBinder {
                                         excludeTarget(R.id.indicator, true)
                                     }
                                 }
-
                             val transition =
                                 TransitionSet().apply {
                                     ordering = TransitionSet.ORDERING_TOGETHER
@@ -1180,6 +1188,35 @@ object BiometricViewSizeBinder {
                                     setDuration(duration.toLong())
                                     setInterpolator(DecelerateInterpolator())
                                     excludeTarget(R.id.surface_view, true)
+                                    if (embeddedBpApi() && isEmbedded) {
+                                        addListener(
+                                            object : TransitionListenerAdapter() {
+                                                override fun onTransitionEnd(
+                                                    transition: Transition
+                                                ) {
+                                                    surfaceView?.translationY = 0f
+                                                    surfaceView?.requestLayout()
+                                                    surfaceView?.invalidate()
+                                                    surfaceView?.sendAccessibilityEvent(
+                                                        AccessibilityEvent
+                                                            .TYPE_WINDOW_CONTENT_CHANGED
+                                                    )
+                                                }
+
+                                                override fun onTransitionCancel(
+                                                    transition: Transition
+                                                ) {
+                                                    surfaceView?.translationY = 0f
+                                                    surfaceView?.requestLayout()
+                                                    surfaceView?.invalidate()
+                                                    surfaceView?.sendAccessibilityEvent(
+                                                        AccessibilityEvent
+                                                            .TYPE_WINDOW_CONTENT_CHANGED
+                                                    )
+                                                }
+                                            }
+                                        )
+                                    }
                                 }
                             TransitionManager.beginDelayedTransition(view, transition)
                         }
@@ -1194,6 +1231,7 @@ object BiometricViewSizeBinder {
                         }
 
                         previousLayoutState = currentState
+                        previousIsDelayed = isDelayed
                         currentPosition = currentState.position
                         currentView = currentState.activeView
 
