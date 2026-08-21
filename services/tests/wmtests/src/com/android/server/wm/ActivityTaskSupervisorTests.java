@@ -42,6 +42,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -622,6 +623,75 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
                     anyInt(), anyInt(), any(), any(), eq(task.intent), any(), any(),
                     any(), anyInt(), anyInt(), any(), anyInt(), any(),
                     eq("startActivityFromRecents"), anyBoolean(), any(), anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ACTIVITY_START_FROM_RECENTS_INTERCEPTOR_SPEEDBUMPS)
+    public void testStartActivityFromRecents_speedbumpRestricted_interceptsLaunch() {
+        final Task stack = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        final ActivityRecord activity = stack.getTopNonFinishingActivity();
+        final Task task = activity.getTask();
+        final ActivityStartController startController = mAtm.getActivityStartController();
+        spyOn(startController);
+        doNothing().when(mSupervisor.mService).moveTaskToFrontLocked(eq(null), eq(null), anyInt(),
+                anyInt(), any());
+        doReturn(0).when(startController).startActivityInPackage(anyInt(),
+                anyInt(), anyInt(), any(), any(), any(), any(), any(),
+                any(), anyInt(), anyInt(), any(), anyInt(), any(), any(),
+                anyBoolean(), any(), anyBoolean());
+
+        final PackageManagerInternal pmi = mock(PackageManagerInternal.class);
+        setFieldValue(mAtm, "mPmInternal", pmi);
+        doReturn(android.content.pm.PackageManager.RESTRICTION_CONFIRM_WITH_SPEEDBUMP)
+                .when(pmi).getDistractingPackageRestrictions(eq(activity.packageName), anyInt());
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        doReturn(mockPm).when(mAtm.mContext).getPackageManager();
+        doReturn("com.android.wellbeing").when(mockPm).getWellbeingPackageName();
+        doReturn(10123).when(pmi).getPackageUid(eq(activity.packageName), anyLong(), anyInt());
+
+        SafeActivityOptions safeOptions = SafeActivityOptions.fromBundle(
+                ActivityOptions.makeBasic().toBundle(),
+                Binder.getCallingPid(), Binder.getCallingUid());
+
+        mSupervisor.startActivityFromRecents(DEFAULT_CALLING_PID, DEFAULT_CALLING_UID,
+                activity.getRootTaskId(), safeOptions);
+
+        verify(startController).startActivityInPackage(anyInt(),
+                anyInt(), anyInt(), any(), any(), eq(task.intent), any(), any(),
+                any(), anyInt(), anyInt(), any(), anyInt(), any(),
+                eq("startActivityFromRecents"), anyBoolean(), any(), anyBoolean());
+        verify(mSupervisor.mService, never()).moveTaskToFrontLocked(any(), any(), anyInt(),
+                anyInt(), any());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ACTIVITY_START_FROM_RECENTS_INTERCEPTOR_SPEEDBUMPS)
+    public void testStartActivityFromRecents_speedbump_flagDisabled_noIntercept() {
+        final Task stack = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        final ActivityRecord activity = stack.getTopNonFinishingActivity();
+        final ActivityStartController startController = mAtm.getActivityStartController();
+        spyOn(startController);
+        doNothing().when(mSupervisor.mService).moveTaskToFrontLocked(eq(null), eq(null), anyInt(),
+                anyInt(), any());
+
+        final PackageManagerInternal pmi = mock(PackageManagerInternal.class);
+        setFieldValue(mAtm, "mPmInternal", pmi);
+        doReturn(android.content.pm.PackageManager.RESTRICTION_CONFIRM_WITH_SPEEDBUMP)
+                .when(pmi).getDistractingPackageRestrictions(eq(activity.packageName), anyInt());
+
+        SafeActivityOptions safeOptions = SafeActivityOptions.fromBundle(
+                ActivityOptions.makeBasic().toBundle(),
+                Binder.getCallingPid(), Binder.getCallingUid());
+
+        mSupervisor.startActivityFromRecents(DEFAULT_CALLING_PID, DEFAULT_CALLING_UID,
+                activity.getRootTaskId(), safeOptions);
+
+        verify(mSupervisor.mService).moveTaskToFrontLocked(any(), any(), anyInt(),
+                anyInt(), any());
+        verify(startController, never()).startActivityInPackage(anyInt(),
+                anyInt(), anyInt(), any(), any(), any(), any(), any(),
+                any(), anyInt(), anyInt(), any(), anyInt(), any(),
+                any(), anyBoolean(), any(), anyBoolean());
     }
 
     @Test
