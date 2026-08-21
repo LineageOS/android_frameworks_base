@@ -114,6 +114,9 @@ android.content.IntentFilter
 android.content.OperationApplicationException
 android.content.ReceiverCallNotAllowedException
 android.content.SharedPreferences
+android.content.UndoManager
+android.content.UndoOperation
+android.content.UndoOwner
 android.content.UriMatcher
 android.content.UriRelativeFilter
 android.content.UriRelativeFilterGroup
