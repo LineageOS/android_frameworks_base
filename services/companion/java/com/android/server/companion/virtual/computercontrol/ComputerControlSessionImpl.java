@@ -81,6 +81,7 @@ import android.hardware.input.VirtualKeyEvent;
 import android.hardware.input.VirtualTouchEvent;
 import android.hardware.input.VirtualTouchscreen;
 import android.hardware.input.VirtualTouchscreenConfig;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.CancellationSignal;
@@ -1255,6 +1256,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             }
             return;
         }
+
+        final Uri referrer = new Uri.Builder()
+                .scheme("android-app")
+                .authority(mRequest.ownerPackageName())
+                .build();
+        launchIntent.putExtra(Intent.EXTRA_REFERRER, referrer);
 
         Bundle startActivityOptions = populateLaunchOptions(options);
         if (Flags.fixComputerControlStartActivityIdentity()) {
