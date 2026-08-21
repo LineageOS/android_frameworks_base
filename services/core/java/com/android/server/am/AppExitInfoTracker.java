@@ -1211,6 +1211,7 @@ public final class AppExitInfoTracker {
             info.setPackageUid(app.info.uid);
             info.setDefiningUid(getDefiningUidOrFallback(app));
             info.setProcessName(app.processName);
+            // TODO(b/548268204): Make getConnectionGroup() also guarded by mProcLock.
             info.setConnectionGroup(app.mServices.getConnectionGroup());
             info.setPackageName(app.info.packageName);
             info.setPackageList(app.getProcessPackageNames());
@@ -1221,6 +1222,7 @@ public final class AppExitInfoTracker {
             info.setPss(app.mProfile.getLastPss());
             info.setRss(app.mProfile.getLastRss());
             info.setTimestamp(timestamp);
+            // TODO(b/548268204): Make hasReportedForegroundServices() also guarded by mProcLock.
             info.setHasForegroundServices(app.mServices.hasReportedForegroundServices());
             info.setHasShownUi(app.getHasShownUi());
         }

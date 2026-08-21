@@ -21,6 +21,7 @@ import static android.content.Context.BIND_ABOVE_CLIENT;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
@@ -416,6 +417,24 @@ public class ProcessServiceRecordInternalTest {
         oldPsr.removeRunningService(service);
         assertFalse(oldPsr.hasRunningService(service));
         assertEquals(0, oldPsr.getNumStartedServices());
+    }
+
+    @Test
+    public void sdkSandboxConnections_throwsException() {
+        assertEquals(0, mPsr.numberOfSdkSandboxConnections());
+        assertThrows(ArrayIndexOutOfBoundsException.class,
+                () -> mPsr.getSdkSandboxConnectionInternalAt(0));
+        assertThrows(ArrayIndexOutOfBoundsException.class,
+                () -> mPsr.getSdkSandboxConnectionInternalAt(-1));
+
+        mPsr.addSdkSandboxConnection(createMockConnectionRecord());
+        mPsr.addSdkSandboxConnection(createMockConnectionRecord());
+
+        assertEquals(2, mPsr.numberOfSdkSandboxConnections());
+        assertThrows(ArrayIndexOutOfBoundsException.class,
+                () -> mPsr.getSdkSandboxConnectionInternalAt(-1));
+        assertThrows(ArrayIndexOutOfBoundsException.class,
+                () -> mPsr.getSdkSandboxConnectionInternalAt(2));
     }
 
     /** Creates a new {@link ProcessServiceRecordInternal} instance for testing. */

@@ -170,21 +170,26 @@ public abstract class ProcessRecordInternal {
     public abstract int getApplicationUid();
 
     /** Returns the package name of the application this process belongs to. */
+    @NonNull
     public abstract String getPackageName();
 
     /** Returns whether this process is for an instant app. */
     public abstract boolean isInstantApp();
 
     /** Returns the {@link UidRecordInternal} associated with this process. */
+    @Nullable
     public abstract UidRecordInternal getUidRecord();
 
     /** Returns the internal service-related record for this process. */
+    @NonNull
     public abstract ProcessServiceRecordInternal getServices();
 
     /** Returns the internal content provider related record for this process. */
+    @NonNull
     public abstract ProcessProviderRecordInternal getProviders();
 
     /** Returns the internal broadcast receiver related record for this process. */
+    @NonNull
     public abstract ProcessReceiverRecordInternal getReceivers();
 
     /** Returns the process ID. */
@@ -224,7 +229,7 @@ public abstract class ProcessRecordInternal {
      * @param noisy If true, a log message will be reported.
      */
     @GuardedBy("mServiceLock")
-    public void killLocked(String reason, @ApplicationExitInfo.Reason int reasonCode,
+    public void killLocked(@NonNull String reason, @ApplicationExitInfo.Reason int reasonCode,
             boolean noisy) {
         killLocked(reason, reasonCode, ApplicationExitInfo.SUBREASON_UNKNOWN, noisy, true);
     }
@@ -240,7 +245,7 @@ public abstract class ProcessRecordInternal {
      * @param noisy If true, a log message will be reported.
      */
     @GuardedBy("mServiceLock")
-    public void killLocked(String reason, @ApplicationExitInfo.Reason int reasonCode,
+    public void killLocked(@NonNull String reason, @ApplicationExitInfo.Reason int reasonCode,
             @ApplicationExitInfo.SubReason int subReason, boolean noisy) {
         killLocked(reason, reason, reasonCode, subReason, noisy, true);
     }
@@ -256,7 +261,7 @@ public abstract class ProcessRecordInternal {
      */
     @GuardedBy("mServiceLock")
     public void killLocked(
-            String reason,
+            @NonNull String reason,
             @ApplicationExitInfo.Reason int reasonCode,
             @Nullable ApplicationExitInfo.AnrInfo anrInfo,
             boolean noisy) {
@@ -283,7 +288,7 @@ public abstract class ProcessRecordInternal {
      */
     @GuardedBy("mServiceLock")
     public void killLocked(
-            String reason,
+            @NonNull String reason,
             @ApplicationExitInfo.Reason int reasonCode,
             @ApplicationExitInfo.SubReason int subReason,
             @Nullable ApplicationExitInfo.AnrInfo anrInfo,
@@ -302,7 +307,7 @@ public abstract class ProcessRecordInternal {
      * @param noisy If true, a log message will be reported.
      */
     @GuardedBy("mServiceLock")
-    public void killLocked(String reason, String description,
+    public void killLocked(@NonNull String reason, @NonNull String description,
             @ApplicationExitInfo.Reason int reasonCode,
             @ApplicationExitInfo.SubReason int subReason, boolean noisy) {
         killLocked(reason, description, reasonCode, subReason, noisy, true);
@@ -320,7 +325,7 @@ public abstract class ProcessRecordInternal {
      * @param asyncKPG If true, kills the process group asynchronously.
      */
     @GuardedBy("mServiceLock")
-    public void killLocked(String reason, @ApplicationExitInfo.Reason int reasonCode,
+    public void killLocked(@NonNull String reason, @ApplicationExitInfo.Reason int reasonCode,
             @ApplicationExitInfo.SubReason int subReason, boolean noisy, boolean asyncKPG) {
         killLocked(reason, reason, reasonCode, subReason, noisy, asyncKPG);
     }
@@ -337,8 +342,8 @@ public abstract class ProcessRecordInternal {
      */
     @GuardedBy("mServiceLock")
     public void killLocked(
-            String reason,
-            String description,
+            @NonNull String reason,
+            @NonNull String description,
             @ApplicationExitInfo.Reason int reasonCode,
             @ApplicationExitInfo.SubReason int subReason,
             boolean noisy,
@@ -360,8 +365,8 @@ public abstract class ProcessRecordInternal {
      */
     @GuardedBy("mServiceLock")
     public abstract void killLocked(
-            String reason,
-            String description,
+            @NonNull String reason,
+            @NonNull String description,
             @ApplicationExitInfo.Reason int reasonCode,
             @ApplicationExitInfo.SubReason int subReason,
             @Nullable ApplicationExitInfo.AnrInfo anrInfo,

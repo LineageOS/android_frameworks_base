@@ -52,22 +52,30 @@ public class ProcessServiceRecordInternal {
         void onHasForegroundServicesChanged(boolean hasForegroundServices);
     }
 
+    @NonNull
     private final OomAdjuster.Constants mOomConstants;
+    @NonNull
     private final Observer mObserver;
 
     /** The ActivityManagerService object, which can only be used as a lock object. */
     @SuppressWarnings("unused")
-    private final @NonNull Object mServiceLock;
+    @NonNull
+    private final Object mServiceLock;
 
     /** Last group set by a connection. */
+    @GuardedBy("mServiceLock")
     private int mConnectionGroup;
     /** Last importance set by a connection. */
+    @GuardedBy("mServiceLock")
     private int mConnectionImportance;
     /** Whether any process has bound to this process with the BIND_TREAT_LIKE_ACTIVITY flag. */
+    @GuardedBy("mServiceLock")
     private boolean mTreatLikeActivity;
     /** Whether this process has bound to a service with the BIND_ABOVE_CLIENT flag. */
+    @GuardedBy("mServiceLock")
     private boolean mHasAboveClient;
     /** The number of connections from this process with the BIND_ABOVE_CLIENT flag. */
+    @GuardedBy("mServiceLock")
     private int mBindAboveClientCount;
     /**
      * The number of running services in this process that have been requested to start and are
@@ -87,11 +95,14 @@ public class ProcessServiceRecordInternal {
     @GuardedBy("mServiceLock")
     private int mNumStartedServices;
     /** Whether this process has any client services with activities. */
+    @GuardedBy("mServiceLock")
     private boolean mHasClientActivities;
     /** Do we need to be executing services in the foreground? */
+    @GuardedBy("mServiceLock")
     private boolean mExecServicesFg;
 
     /** Running any services that are foreground? */
+    @GuardedBy("mServiceLock")
     private boolean mHasForegroundServices;
     /**
      * The OR'ed foreground service types that are running on this process.
@@ -99,34 +110,42 @@ public class ProcessServiceRecordInternal {
      * if the process has any TYPE_NONE FGS or not, but {@link #mHasTypeNoneFgs} will be set
      * in that case.
      */
+    @GuardedBy("mServiceLock")
     private int mFgServiceTypes;
     /**
      * Whether the process has any foreground services of TYPE_NONE running.
      * @see #mFgServiceTypes
      */
+    @GuardedBy("mServiceLock")
     private boolean mHasTypeNoneFgs;
 
     /**
      * Running any services that are almost perceptible (started with
      * {@link Context#BIND_ALMOST_PERCEPTIBLE} while the app was on TOP)?
      */
+    @GuardedBy("mServiceLock")
     private boolean mHasTopStartedAlmostPerceptibleServices;
     /**
      * The latest value of
      * {@link ServiceRecordInternal#getLastTopAlmostPerceptibleBindRequestUptimeMs()} among the
      * currently running services.
      */
+    @GuardedBy("mServiceLock")
     private long mLastTopStartedAlmostPerceptibleBindRequestUptimeMs;
 
     /** All ServiceRecord running in this process. */
     @GuardedBy("mServiceLock")
     final ArraySet<ServiceRecordInternal> mServices = new ArraySet<>();
     /** Services that are currently executing code (need to remain foreground). */
+    @GuardedBy("mServiceLock")
     private final ArraySet<ServiceRecordInternal> mExecutingServices = new ArraySet<>();
     /** All outgoing connections from this process. */
+    @GuardedBy("mServiceLock")
     private final ArraySet<ConnectionRecordInternal> mConnections = new ArraySet<>();
     /** All ConnectionRecord this process holds indirectly to SDK sandbox processes. */
-    private @Nullable ArraySet<ConnectionRecordInternal> mSdkSandboxConnections;
+    @GuardedBy("mServiceLock")
+    @Nullable
+    private ArraySet<ConnectionRecordInternal> mSdkSandboxConnections;
 
     protected ProcessServiceRecordInternal(@NonNull OomAdjuster.Constants oomConstants,
             @NonNull Observer observer, @NonNull Object serviceLock) {
@@ -135,40 +154,49 @@ public class ProcessServiceRecordInternal {
         mServiceLock = serviceLock;
     }
 
+    @GuardedBy("mServiceLock")
     public int getConnectionGroup() {
         return mConnectionGroup;
     }
 
+    @GuardedBy("mServiceLock")
     void setConnectionGroup(int connectionGroup) {
         mConnectionGroup = connectionGroup;
     }
 
+    @GuardedBy("mServiceLock")
     public int getConnectionImportance() {
         return mConnectionImportance;
     }
 
+    @GuardedBy("mServiceLock")
     void setConnectionImportance(int connectionImportance) {
         mConnectionImportance = connectionImportance;
     }
 
+    @GuardedBy("mServiceLock")
     public boolean isTreatLikeActivity() {
         return mTreatLikeActivity;
     }
 
+    @GuardedBy("mServiceLock")
     void setTreatLikeActivity(boolean treatLikeActivity) {
         mTreatLikeActivity = treatLikeActivity;
     }
 
     /** Returns whether this process has any connections with the BIND_ABOVE_CLIENT flag. */
+    @GuardedBy("mServiceLock")
     public boolean hasBindAboveClient() {
         return mHasAboveClient;
     }
 
+    @GuardedBy("mServiceLock")
     void setHasAboveClient(boolean hasAboveClient) {
         mHasAboveClient = hasAboveClient;
     }
 
     /** Resets service-related flags when the application record is being cleaned up. */
+    @GuardedBy("mServiceLock")
     void onCleanupApplicationRecord() {
         setTreatLikeActivity(false);
         setHasAboveClient(false);
@@ -177,6 +205,7 @@ public class ProcessServiceRecordInternal {
     }
 
     /** Recalculates and updates the {@link #mHasAboveClient} flag. */
+    @GuardedBy("mServiceLock")
     void updateHasAboveClient() {
         setHasAboveClient(false);
         for (int i = numberOfConnections() - 1; i >= 0; i--) {
@@ -194,25 +223,30 @@ public class ProcessServiceRecordInternal {
      * Sets whether this process has any client services with activities.
      * This method also notifies the registered observer of the change.
      */
+    @GuardedBy("mServiceLock")
     void setHasClientActivities(boolean hasClientActivities) {
         mHasClientActivities = hasClientActivities;
         mObserver.onHasClientActivitiesChanged(hasClientActivities);
     }
 
     /** Returns whether this process has any client services with activities. */
+    @GuardedBy("mServiceLock")
     public boolean hasClientActivities() {
         return mHasClientActivities;
     }
 
+    @GuardedBy("mServiceLock")
     public boolean isExecServicesFg() {
         return mExecServicesFg;
     }
 
+    @GuardedBy("mServiceLock")
     void setExecServicesFg(boolean execServicesFg) {
         mExecServicesFg = execServicesFg;
     }
 
     /** Checks if this process has any foreground services (even timed-out short-FGS) */
+    @GuardedBy("mServiceLock")
     public boolean hasForegroundServices() {
         return mHasForegroundServices;
     }
@@ -221,15 +255,18 @@ public class ProcessServiceRecordInternal {
      * Returns the FGS types, but it doesn't tell if the types include "NONE" or not, use
      * {@link #hasForegroundServices()}
      */
+    @GuardedBy("mServiceLock")
     public int getForegroundServiceTypes() {
         return mHasForegroundServices ? mFgServiceTypes : 0;
     }
 
+    @GuardedBy("mServiceLock")
     public boolean getHasTypeNoneFgs() {
         return mHasTypeNoneFgs;
     }
 
     /** Returns whether the process has any FGS that are NOT a "short" FGS. */
+    @GuardedBy("mServiceLock")
     public boolean hasNonShortForegroundServices() {
         if (!mHasForegroundServices) {
             return false; // Process has no FGS running.
@@ -246,6 +283,7 @@ public class ProcessServiceRecordInternal {
      * Sets the foreground service status and types for this process.
      * This method also notifies the registered observer of the change.
      */
+    @GuardedBy("mServiceLock")
     void setHasForegroundServices(boolean hasForegroundServices, int fgServiceTypes,
             boolean hasTypeNoneFgs) {
         // hasForegroundServices should be the same as "either it has any FGS types, or none types".
@@ -263,18 +301,22 @@ public class ProcessServiceRecordInternal {
         mObserver.onHasForegroundServicesChanged(mHasForegroundServices);
     }
 
+    @GuardedBy("mServiceLock")
     public boolean getHasTopStartedAlmostPerceptibleServices() {
         return mHasTopStartedAlmostPerceptibleServices;
     }
 
+    @GuardedBy("mServiceLock")
     void setHasTopStartedAlmostPerceptibleServices(boolean value) {
         mHasTopStartedAlmostPerceptibleServices = value;
     }
 
+    @GuardedBy("mServiceLock")
     public long getLastTopStartedAlmostPerceptibleBindRequestUptimeMs() {
         return mLastTopStartedAlmostPerceptibleBindRequestUptimeMs;
     }
 
+    @GuardedBy("mServiceLock")
     void setLastTopStartedAlmostPerceptibleBindRequestUptimeMs(long value) {
         mLastTopStartedAlmostPerceptibleBindRequestUptimeMs = value;
     }
@@ -307,6 +349,7 @@ public class ProcessServiceRecordInternal {
      * "almost perceptible" (via {@link Context#BIND_ALMOST_PERCEPTIBLE}) while the app was in
      * the TOP state.
      */
+    @GuardedBy("mServiceLock")
     public boolean hasTopStartedAlmostPerceptibleServices() {
         return mHasTopStartedAlmostPerceptibleServices
                 || (mLastTopStartedAlmostPerceptibleBindRequestUptimeMs > 0
@@ -363,6 +406,7 @@ public class ProcessServiceRecordInternal {
 
     /** Retrieves the {@link ServiceRecordInternal} for a running service at the specified index. */
     @GuardedBy("mServiceLock")
+    @NonNull
     public ServiceRecordInternal getRunningServiceInternalAt(int index) {
         return mServices.valueAt(index);
     }
@@ -502,41 +546,51 @@ public class ProcessServiceRecordInternal {
     }
 
     /** Checks if there are any services currently executing in this process. */
+    @GuardedBy("mServiceLock")
     public boolean hasExecutingServices() {
         return !mExecutingServices.isEmpty();
     }
 
     /** Returns the number of services that are currently executing code in this process. */
+    @GuardedBy("mServiceLock")
     public int numberOfExecutingServices() {
         return mExecutingServices.size();
     }
 
     /** Retrieves the executing service at the specified index. */
+    @GuardedBy("mServiceLock")
+    @NonNull
     protected ServiceRecordInternal getExecutingServiceInternalAt(int index) {
         return mExecutingServices.valueAt(index);
     }
 
     /** Adds a service to the set of services that are currently executing code. */
-    void startExecutingService(ServiceRecordInternal service) {
+    @GuardedBy("mServiceLock")
+    void startExecutingService(@NonNull ServiceRecordInternal service) {
         mExecutingServices.add(service);
     }
 
     /** Removes a service from the set of services that are currently executing code. */
-    void stopExecutingService(ServiceRecordInternal service) {
+    @GuardedBy("mServiceLock")
+    void stopExecutingService(@NonNull ServiceRecordInternal service) {
         mExecutingServices.remove(service);
     }
 
     /** Clears the set of all executing services. */
+    @GuardedBy("mServiceLock")
     void stopAllExecutingServices() {
         mExecutingServices.clear();
     }
 
     /** Returns the number of active connections to services in this process. */
+    @GuardedBy("mServiceLock")
     public int numberOfConnections() {
         return mConnections.size();
     }
 
     /** Retrieves the {@link ConnectionRecordInternal} at the specified index. */
+    @GuardedBy("mServiceLock")
+    @NonNull
     public ConnectionRecordInternal getConnectionInternalAt(int index) {
         return mConnections.valueAt(index);
     }
@@ -545,7 +599,8 @@ public class ProcessServiceRecordInternal {
      * Adds an outgoing connection from this process to a service.
      * This also handles the special logic for connections to services running in an SDK sandbox.
      */
-    void addConnection(ConnectionRecordInternal connection) {
+    @GuardedBy("mServiceLock")
+    void addConnection(@NonNull ConnectionRecordInternal connection) {
         if (mConnections.add(connection)) {
             addSdkSandboxConnectionIfNecessary(connection);
 
@@ -565,7 +620,8 @@ public class ProcessServiceRecordInternal {
      * Removes an outgoing connection from this process.
      * This also handles the necessary cleanup for connections to services in an SDK sandbox.
      */
-    void removeConnection(ConnectionRecordInternal connection) {
+    @GuardedBy("mServiceLock")
+    void removeConnection(@NonNull ConnectionRecordInternal connection) {
         if (mConnections.remove(connection)) {
             removeSdkSandboxConnectionIfNecessary(connection);
 
@@ -591,6 +647,7 @@ public class ProcessServiceRecordInternal {
      * This clears the connection set and performs necessary cleanup for any SDK sandbox
      * connections.
      */
+    @GuardedBy("mServiceLock")
     void removeAllConnections() {
         for (int i = 0, size = mConnections.size(); i < size; i++) {
             removeSdkSandboxConnectionIfNecessary(mConnections.valueAt(i));
@@ -600,14 +657,17 @@ public class ProcessServiceRecordInternal {
         mBindAboveClientCount = 0;
     }
 
-    private void addSdkSandboxConnectionIfNecessary(ConnectionRecordInternal connection) {
+    @GuardedBy("mServiceLock")
+    private void addSdkSandboxConnectionIfNecessary(@NonNull ConnectionRecordInternal connection) {
         final ProcessRecordInternal attributedClient = connection.getAttributedClient();
         if (attributedClient != null && connection.getService().isSdkSandbox) {
             attributedClient.getServices().addSdkSandboxConnection(connection);
         }
     }
 
-    private void removeSdkSandboxConnectionIfNecessary(ConnectionRecordInternal connection) {
+    @GuardedBy("mServiceLock")
+    private void removeSdkSandboxConnectionIfNecessary(
+            @NonNull ConnectionRecordInternal connection) {
         final ProcessRecordInternal attributedClient = connection.getAttributedClient();
         if (attributedClient != null && connection.getService().isSdkSandbox) {
             attributedClient.getServices().removeSdkSandboxConnection(connection);
@@ -615,6 +675,7 @@ public class ProcessServiceRecordInternal {
     }
 
     /** Returns the number of active connections to services within SDK sandbox processes. */
+    @GuardedBy("mServiceLock")
     public int numberOfSdkSandboxConnections() {
         return mSdkSandboxConnections != null ? mSdkSandboxConnections.size() : 0;
     }
@@ -623,12 +684,18 @@ public class ProcessServiceRecordInternal {
      * Retrieves the {@link ConnectionRecordInternal} for an SDK sandbox process at the
      * specified index.
      */
+    @GuardedBy("mServiceLock")
+    @NonNull
     public ConnectionRecordInternal getSdkSandboxConnectionInternalAt(int index) {
-        return mSdkSandboxConnections != null ? mSdkSandboxConnections.valueAt(index) : null;
+        if (index < 0 || index >= numberOfSdkSandboxConnections()) {
+            throw new ArrayIndexOutOfBoundsException(index);
+        }
+        return mSdkSandboxConnections.valueAt(index);
     }
 
     /** Adds a connection record that this process holds indirectly to an SDK sandbox process. */
-    void addSdkSandboxConnection(ConnectionRecordInternal connection) {
+    @GuardedBy("mServiceLock")
+    void addSdkSandboxConnection(@NonNull ConnectionRecordInternal connection) {
         if (mSdkSandboxConnections == null) {
             mSdkSandboxConnections = new ArraySet<>();
         }
@@ -636,20 +703,23 @@ public class ProcessServiceRecordInternal {
     }
 
     /** Removes a connection record to a service running in an SDK sandbox. */
-    void removeSdkSandboxConnection(ConnectionRecordInternal connection) {
+    @GuardedBy("mServiceLock")
+    void removeSdkSandboxConnection(@NonNull ConnectionRecordInternal connection) {
         if (mSdkSandboxConnections != null) {
             mSdkSandboxConnections.remove(connection);
         }
     }
 
     /** Removes all tracked connection records to services running in SDK sandboxes. */
+    @GuardedBy("mServiceLock")
     void removeAllSdkSandboxConnections() {
         if (mSdkSandboxConnections != null) {
             mSdkSandboxConnections.clear();
         }
     }
 
-    protected static boolean isAlmostPerceptible(ServiceRecordInternal record) {
+    @GuardedBy("record.mServiceLock")
+    protected static boolean isAlmostPerceptible(@NonNull ServiceRecordInternal record) {
         if (record.getLastTopAlmostPerceptibleBindRequestUptimeMs() <= 0) {
             return false;
         }
@@ -665,7 +735,9 @@ public class ProcessServiceRecordInternal {
         return false;
     }
 
-    private void verifyBindAboveClient(String op, ProcessRecordInternal processRecordInternal) {
+    @GuardedBy("mServiceLock")
+    private void verifyBindAboveClient(@NonNull String op,
+            @Nullable ProcessRecordInternal processRecordInternal) {
         if ((mBindAboveClientCount > 0) != mHasAboveClient) {
             Slog.wtf(TAG, "hasAboveClient inconsistency during " + op
                     + "! NewCount=" + mBindAboveClientCount
