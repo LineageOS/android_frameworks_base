@@ -3231,9 +3231,25 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     public void shutdown() {
         if (Flags.offloadSettingsWrite()) {
-            // Unconditionally flush synchronously to ensure any in-flight background writes
-            // complete before shutdown.
-            writeSettings(/*sync=*/true);
+            boolean hasPendingWrites;
+            synchronized (mLock) {
+                hasPendingWrites = mSettingsWriteScheduled.get()
+                        || mPackageListWriteScheduled.get()
+                        || mPackageRestrictionsWriteScheduled.get()
+                        || mBackgroundHandler.hasMessages(WRITE_SETTINGS)
+                        || mBackgroundHandler.hasMessages(WRITE_PACKAGE_LIST)
+                        || mBackgroundHandler.hasMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS);
+                if (!hasPendingWrites) {
+                    synchronized (mDirtyUsers) {
+                        hasPendingWrites = !mDirtyUsers.isEmpty();
+                    }
+                }
+            }
+            if (hasPendingWrites) {
+                writeSettings(/*sync=*/true);
+            } else {
+                mSettings.waitForInFlightWrites();
+            }
         } else {
             synchronized (mLock) {
                 boolean hasPendingWrites = mHandler.hasMessages(WRITE_SETTINGS)
