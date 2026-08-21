@@ -38,6 +38,7 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.provider.DeviceConfig;
 import android.view.Gravity;
@@ -259,6 +260,49 @@ public class DividerViewTest extends ShellTestCase {
         assertTrue(
                 "Divider should become interactive after all reasons are cleared",
                 mDividerView.isInteractive());
+    }
+
+    @Test
+    @UiThreadTest
+    @EnableFlags(Flags.FLAG_FIX_SPLIT_DIVIDER_TOUCH_TARGET_HEIGHT)
+    public void testHandleRegionHeight_flagEnabled_usesDisplayDesktopSupport() {
+        when(mSplitLayout.isLeftRightSplit()).thenReturn(false);
+        mDesktopState.setCanEnterDesktopMode(true);
+
+        final int defaultHeight = mContext.getResources().getDimensionPixelSize(
+                R.dimen.split_divider_handle_region_height);
+        final int desktopHeight = mContext.getResources().getDimensionPixelSize(
+                R.dimen.desktop_mode_portrait_split_divider_handle_region_height);
+
+        // When display does NOT support desktop mode (e.g. phone internal screen)
+        mDesktopState.getOverrideDesktopModeSupportPerDisplay().put(
+                mContext.getDisplayId(), false);
+        mDividerView.setup(mSplitLayout, mock(SplitWindowManager.class),
+                mock(SurfaceControlViewHost.class), new InsetsState(), mDesktopState);
+        assertEquals(defaultHeight, mDividerView.getHandleRegionHeight());
+
+        // When display DOES support desktop mode (e.g. external/projected display)
+        mDesktopState.getOverrideDesktopModeSupportPerDisplay().put(
+                mContext.getDisplayId(), true);
+        mDividerView.setup(mSplitLayout, mock(SplitWindowManager.class),
+                mock(SurfaceControlViewHost.class), new InsetsState(), mDesktopState);
+        assertEquals(desktopHeight, mDividerView.getHandleRegionHeight());
+    }
+
+    @Test
+    @UiThreadTest
+    @DisableFlags(Flags.FLAG_FIX_SPLIT_DIVIDER_TOUCH_TARGET_HEIGHT)
+    public void testHandleRegionHeight_flagDisabled_usesCanEnterDesktopMode() {
+        when(mSplitLayout.isLeftRightSplit()).thenReturn(false);
+        final int desktopHeight = mContext.getResources().getDimensionPixelSize(
+                R.dimen.desktop_mode_portrait_split_divider_handle_region_height);
+
+        mDesktopState.setCanEnterDesktopMode(true);
+        mDesktopState.getOverrideDesktopModeSupportPerDisplay().put(
+                mContext.getDisplayId(), false);
+        mDividerView.setup(mSplitLayout, mock(SplitWindowManager.class),
+                mock(SurfaceControlViewHost.class), new InsetsState(), mDesktopState);
+        assertEquals(desktopHeight, mDividerView.getHandleRegionHeight());
     }
 
     private static MotionEvent getMotionEvent(long eventTime, int action, float x, float y) {

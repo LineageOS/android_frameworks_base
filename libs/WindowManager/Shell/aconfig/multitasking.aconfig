@@ -605,3 +605,14 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "fix_split_divider_touch_target_height"
+    namespace: "multitasking"
+    description: "Determines split divider touch target height based on per-display desktop mode support"
+    bug: "446608102"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
