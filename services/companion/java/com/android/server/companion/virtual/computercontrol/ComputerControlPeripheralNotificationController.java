@@ -123,6 +123,10 @@ final class ComputerControlPeripheralNotificationController implements
                                 ComputerControlCrossDevicePayloadProto
                                         .USER_ID);
                         break;
+                    case (int) ComputerControlCrossDevicePayloadProto
+                            .VERSION:
+                        // No need to read version field for now.
+                        break;
                     default:
                         Slog.w(TAG, "onMessageReceived: Encountered unknown proto field");
                 }
