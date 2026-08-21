@@ -22,6 +22,7 @@ import android.graphics.ImageDecoder
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.Color
+import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.ShortWhisperSceneInteractor
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
@@ -46,6 +47,7 @@ class ShortWhisperSceneViewModelImpl
 @Inject
 constructor(
     private val interactor: ShortWhisperSceneInteractor,
+    private val agentIconInteractor: AgentIconInteractor,
     private val agentIconViewModelHelper: AgentIconViewModelHelper,
     private val imageLoader: ImageLoader,
     private val wallpaperColorsWrapper: WallpaperColorsWrapper,
@@ -139,6 +141,6 @@ constructor(
     }
 
     override fun dismiss() {
-        interactor.dismiss()
+        agentIconInteractor.dismissWhisper()
     }
 }

@@ -61,11 +61,12 @@ var Kosmos.iconSceneInteractor: IconSceneInteractor by Kosmos.Fixture {
 
 val Kosmos.fakeIconSceneInteractor by Kosmos.Fixture { FakeIconSceneInteractor() }
 
+val Kosmos.realShortWhisperSceneInteractor by Kosmos.Fixture {
+    ShortWhisperSceneInteractorImpl(repository = shortWhisperSceneRepository)
+}
+
 var Kosmos.shortWhisperSceneInteractor: ShortWhisperSceneInteractor by Kosmos.Fixture {
-    ShortWhisperSceneInteractorImpl(
-        repository = shortWhisperSceneRepository,
-        agentIconInteractor = agentIconInteractor,
-    )
+    realShortWhisperSceneInteractor
 }
 
 val Kosmos.fakeShortWhisperSceneInteractor by Kosmos.Fixture { FakeShortWhisperSceneInteractor() }
