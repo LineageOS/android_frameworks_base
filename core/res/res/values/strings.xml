@@ -7482,6 +7482,8 @@
     <string name="ras_lost_dialog_title">Store status changed</string>
     <!-- Message of the dialog shown when an app store loses its registered status [CHAR LIMIT=NONE] -->
     <string name="ras_lost_dialog_message">This app store is no longer registered with Android. &lt;a href="%1$s"&gt;Learn more&lt;/a&gt;</string>
+    <!-- Message of the dialog shown when an app store loses its registered status when no help URL is configured [CHAR LIMIT=NONE] -->
+    <string name="ras_lost_dialog_message_generic">This app store is no longer registered with Android.</string>
     <!-- Header text for the list of warnings/permissions in the RAS dialog [CHAR LIMIT=30] -->
     <string name="ras_dialog_keep_in_mind_header">Keep in mind</string>
     <!-- Description item indicating the app has permissions to manage apps [CHAR LIMIT=NONE] -->
