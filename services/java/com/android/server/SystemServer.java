@@ -402,6 +402,8 @@ public final class SystemServer implements Dumpable {
             "com.android.things.server.IoTSystemService";
     private static final String CAR_SERVICE_HELPER_SERVICE_CLASS =
             "com.android.internal.car.CarServiceHelperService";
+    private static final String SAFETY_EVALUATOR_MANAGER_SERVICE_CLASS =
+            "com.android.server.safetyevaluator.SafetyEvaluatorManagerService";
 
     /*
      * Implementation class names for services in the {@code SYSTEMSERVERCLASSPATH}
@@ -1532,6 +1534,15 @@ public final class SystemServer implements Dumpable {
         t.traceBegin("StartRemoteProvisioningService");
         mSystemServiceManager.startService(RemoteProvisioningService.class);
         t.traceEnd();
+
+        // By default, AOSP provides no SafetyEvaluatorService, and OEMs must opt-into this feature
+        // via the (experimental) system_ext and defining a default service as a config overlay
+        // string.
+        if (deviceHasConfigString(mSystemContext, R.string.config_defaultSafetyEvaluatorService)) {
+            t.traceBegin("StartSafetyEvaluatorManagerService");
+            mSystemServiceManager.startService(SAFETY_EVALUATOR_MANAGER_SERVICE_CLASS);
+            t.traceEnd();
+        }
 
         // TODO(b/277600174): Start CpuMonitorService on all builds and not just on debuggable
         // builds once the Android JobScheduler starts using this service.
