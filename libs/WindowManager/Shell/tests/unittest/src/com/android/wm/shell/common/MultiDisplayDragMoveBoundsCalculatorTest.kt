@@ -27,6 +27,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.MultiDisplayTestUtil.TestDisplay
 import org.junit.Assert.assertEquals
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -41,13 +42,22 @@ class MultiDisplayDragMoveBoundsCalculatorTest : ShellTestCase() {
 
     private lateinit var resources: TestableResources
     private val ASPECT_RATIO_TOLERANCE = 0.05f
+    private var originalConfiguration: Configuration? = null
 
     @Before
     fun setUp() {
         resources = mContext.getOrCreateTestableResources()
+        originalConfiguration = Configuration(resources.resources.configuration)
         val configuration = Configuration()
         configuration.uiMode = 0
         resources.overrideConfiguration(configuration)
+    }
+
+    @After
+    fun tearDown() {
+        if (originalConfiguration != null) {
+            resources.overrideConfiguration(originalConfiguration)
+        }
     }
 
     @Test
