@@ -357,9 +357,9 @@
          and the notification won't use this much, but is measured with wrap_content -->
     <dimen name="notification_messaging_actions_min_height">196dp</dimen>
 
-    <!-- The height of the fade effect applied to the bottom of the section overlay when close to
-         the notification shelf. -->
-    <dimen name="notification_overlay_shelf_fade_height">60dp</dimen>
+    <!-- The height of the fade effect applied to the edges of the section overlay when close to
+         the notification shelf or HUN. -->
+    <dimen name="notification_overlay_fade_height">60dp</dimen>
 
     <!-- width of ImmersiveModeConfirmation (-1 for match_parent) -->
     <dimen name="immersive_mode_cling_width">-1px</dimen>
