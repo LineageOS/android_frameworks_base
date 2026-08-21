@@ -37,7 +37,7 @@ import java.util.Set;
  * a given resource. The topology depends on the current state of the system (e.g., which users are
  * running) and is updated in response to system events (e.g., when a user is started).
  */
-public class PolicyTopology {
+public class PolicyTopology implements ReadOnlyTopology {
     private static final String TAG = Tag.of(PolicyTopology.class);
 
     /**
@@ -230,6 +230,7 @@ public class PolicyTopology {
      * @return A list of scopes affecting the resource.
      * @throws IllegalArgumentException if the resource is not in the topology.
      */
+    @Override
     @NonNull
     public List<Scope> getAffectingScopes(
             @NonNull Resource resource, @NonNull Collection<PolicyPropagationRule> rules) {
@@ -253,6 +254,7 @@ public class PolicyTopology {
      * @return A list of resources affected by the scope.
      * @throws IllegalArgumentException if the scope is not in the topology.
      */
+    @Override
     @NonNull
     public List<Resource> getAffectedResources(
             @NonNull Scope scope, @NonNull Collection<PolicyPropagationRule> rules) {
@@ -272,6 +274,7 @@ public class PolicyTopology {
      * @param scope The scope to check.
      * @return {@code true} if the topology contains the scope, {@code false} otherwise.
      */
+    @Override
     public boolean containsScope(@NonNull Scope scope) {
         return mGraph.containsLeftNode(scope);
     }
@@ -282,6 +285,7 @@ public class PolicyTopology {
      * @param resource The resource to check.
      * @return {@code true} if the topology contains the resource, {@code false} otherwise.
      */
+    @Override
     public boolean containsResource(@NonNull Resource resource) {
         return mGraph.containsRightNode(resource);
     }
