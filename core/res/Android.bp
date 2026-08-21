@@ -219,6 +219,7 @@ android_app {
         "update_engine_aconfig_declarations",
         "appsearch_aconfig_flags",
         "com.android.media.flags.projection-aconfig",
+        "android.service.autofill.flags-aconfig",
         "android.service.notification.flags-aconfig",
         "android.service.personalcontext.flags-aconfig",
         "surfaceflinger_flags",
