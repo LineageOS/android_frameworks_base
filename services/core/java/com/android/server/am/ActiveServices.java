@@ -3118,7 +3118,7 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
-    private boolean withinFgsDeferRateLimit(ServiceRecord sr, final long now) {
+    private boolean withinFgsDeferRateLimitLocked(ServiceRecord sr, final long now) {
         // If we're still within the service's deferral period, then by definition
         // deferral is not rate limited.
         if (now < sr.fgDisplayTime) {
@@ -3394,7 +3394,7 @@ public final class ActiveServices {
         }
 
         // Did the app have another FGS notification deferred recently?
-        if (withinFgsDeferRateLimit(r, now)) {
+        if (withinFgsDeferRateLimitLocked(r, now)) {
             return true;
         }
 
