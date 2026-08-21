@@ -32,6 +32,7 @@ import android.service.personalcontext.embedded.IVisualizerViewHost
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo
 import android.service.personalcontext.embedded.VisualizerViewAction
 import android.service.personalcontext.hint.ContextHintWrapper
+import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.interaction.InsightEvent
 import android.util.Log
 import android.view.Display
@@ -218,6 +219,7 @@ constructor(
                 )
                 return
             }
+        bindLongClickListeners(inflatedView, clientId, session)
         val layoutResult =
             layoutEngine.computeLayout(
                 view = inflatedView,
@@ -250,6 +252,46 @@ constructor(
         session.scvh.relayout(layoutResult.surfaceWidth, layoutResult.surfaceHeight)
         session.clientInfo.onSizeChanged(layoutResult.surfaceWidth, layoutResult.surfaceHeight)
         session.clientInfo.client.onSurfaceUpdated(session.scvh.surfacePackage)
+    }
+
+    /**
+     * Recursively bind long click listeners for actions specified with {@link
+     * VisualizerViewAction}.
+     *
+     * <p>RemoteViews does not support long click actions by default, we add support for this by
+     * binding the click listeners directly.
+     */
+    private fun bindLongClickListeners(view: View, clientId: UUID, session: ActiveSession) {
+        // RemoteViews binds its actions using this tag.
+        val pendingIntent =
+            view.getTag(com.android.internal.R.id.pending_intent_tag) as? PendingIntent
+        pendingIntent?.intent?.apply {
+            if (!hasExtra(VisualizerViewAction.EXTRA_ON_LONG_CLICK_ACTION)) {
+                return@apply
+            }
+            getParcelableExtra(
+                    VisualizerViewAction.EXTRA_ON_LONG_CLICK_ACTION,
+                    VisualizerViewAction::class.java,
+                )
+                ?.apply {
+                    view.setOnLongClickListener { v ->
+                        Log.d(TAG, "onLongClick triggered on view=${v.id}")
+                        executeVisualizerAction(
+                            clientId,
+                            session.clientInfo,
+                            session.understanderComponentId,
+                            this,
+                            actionType = "long click",
+                        )
+                        true
+                    }
+                }
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                bindLongClickListeners(view.getChildAt(i), clientId, session)
+            }
+        }
     }
 
     /**
@@ -313,73 +355,95 @@ constructor(
                                 VisualizerViewAction::class.java,
                             )
                         if (action != null) {
-                            action.egressInsight?.let { insight ->
-                                val stampedEgressInsight =
-                                    if (understanderComponentId != null) {
-                                        insight.attachPublisherInfo(understanderComponentId)
-                                    } else {
-                                        insight
-                                    }
-                                Log.d(TAG, "Egress action clicked, reporting directly")
-                                clientInfo.onReceiveInsight(stampedEgressInsight)
-                                personalContextManager?.reportInsightEvent(
-                                    stampedEgressInsight,
-                                    InsightEvent.EVENT_USER_EGRESS_REQUESTED,
-                                )
-                            }
-                            action.attributionInsight?.let { insight ->
-                                val stampedAttributionInsight =
-                                    if (understanderComponentId != null) {
-                                        insight.attachPublisherInfo(understanderComponentId)
-                                    } else {
-                                        insight
-                                    }
-                                Log.d(TAG, "Attribution action clicked, reporting directly")
-                                personalContextManager?.reportInsightEvent(
-                                    stampedAttributionInsight,
-                                    InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
-                                )
-                            }
-                            action.feedbackRequest?.let { feedbackRequest ->
-                                Log.d(
-                                    TAG,
-                                    "Feedback action clicked, notifying systemServerCallback",
-                                )
-                                val session = activeSessions[clientId]
-                                try {
-                                    session
-                                        ?.eventCallback
-                                        ?.onFeedbackRequested(ParcelUuid(clientId))
-                                } catch (e: Exception) {
-                                    Log.e(
-                                        TAG,
-                                        "Error notifying systemServerCallback " +
-                                            "onFeedbackRequested for $clientId",
-                                        e,
-                                    )
-                                }
-                            }
-                            if (action.shouldCloseSessionOnTriggered()) {
-                                Log.d(TAG, "Dismiss action clicked, closing session $clientId")
-                                mainExecutor.execute {
-                                    removeAndCleanUpSession(
-                                        clientId,
-                                        reason = "User dismiss action",
-                                        hostInitiated = true,
-                                    )
-                                }
-                            }
+                            executeVisualizerAction(
+                                clientId,
+                                clientInfo,
+                                understanderComponentId,
+                                action,
+                                actionType = "click",
+                            )
                             return true
                         }
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "Error inspecting interaction PendingIntent", e)
+                    Log.e(TAG, "Failed to executeVisualizerAction", e)
                 }
                 // Ignore any default actions not registered with VisualizerViewAction.
                 Log.d(TAG, "Ignoring non-VisualizerViewAction interaction on view ${view.id}")
                 return true
             }
         }
+    }
+
+    private fun executeVisualizerAction(
+        clientId: UUID,
+        clientInfo: InsightSurfaceClientInfo,
+        understanderComponentId: UUID?,
+        action: VisualizerViewAction,
+        actionType: String,
+    ) {
+        action.egressInsight?.apply {
+            clientInfo.onReceiveInsight(
+                reportInsightEvent(
+                    this,
+                    understanderComponentId,
+                    actionType,
+                    InsightEvent.EVENT_USER_EGRESS_REQUESTED,
+                )
+            )
+        }
+        action.attributionInsight?.apply {
+            reportInsightEvent(
+                this,
+                understanderComponentId,
+                actionType,
+                InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+            )
+        }
+        action.feedbackRequest?.let { feedbackRequest ->
+            Log.d(TAG, "Feedback action clicked, notifying systemServerCallback")
+            val session = activeSessions[clientId]
+            try {
+                session?.eventCallback?.onFeedbackRequested(ParcelUuid(clientId))
+            } catch (e: Exception) {
+                Log.e(
+                    TAG,
+                    "Error notifying systemServerCallback " + "onFeedbackRequested for $clientId",
+                    e,
+                )
+            }
+        }
+        if (action.shouldCloseSessionOnTriggered()) {
+            Log.d(TAG, "$actionType: Dismiss action triggered, closing session $clientId")
+            mainExecutor.execute {
+                removeAndCleanUpSession(
+                    clientId,
+                    reason = "User $actionType dismiss action",
+                    hostInitiated = true,
+                )
+            }
+        }
+    }
+
+    /**
+     * Reports an insight event for the given insight and returns a version of the insight with
+     * publisher info attached, if [understanderComponentId] was provided.
+     */
+    private fun reportInsightEvent(
+        insight: ContextInsight,
+        understanderComponentId: UUID?,
+        actionType: String,
+        @InsightEvent.EventType eventType: Int,
+    ): ContextInsight {
+        val stampedInsight =
+            if (understanderComponentId != null) {
+                insight.attachPublisherInfo(understanderComponentId)
+            } else {
+                insight
+            }
+        Log.d(TAG, "$actionType: $eventType event triggered, reporting directly")
+        personalContextManager?.reportInsightEvent(stampedInsight, eventType)
+        return stampedInsight
     }
 
     private fun sendHintsInternal(clientId: UUID, hints: List<ContextHintWrapper>) {
