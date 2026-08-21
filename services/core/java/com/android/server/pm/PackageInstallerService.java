@@ -2402,6 +2402,12 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             return false;
         }
 
+        final int callingUid = Binder.getCallingUid();
+        final Computer snapshot = mPm.snapshotComputer();
+        if (shouldFilterSession(snapshot, callingUid, sessionId)) {
+            return false;
+        }
+
         mSessionsLock.lock();
         try {
             PackageInstallerSession session = mSessions.get(sessionId);
