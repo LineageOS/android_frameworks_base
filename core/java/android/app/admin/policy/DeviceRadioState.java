@@ -28,6 +28,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -90,5 +91,5 @@ public class DeviceRadioState {
                                 MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED
                             }))
     public static final PolicyIdentifier<Integer> MANAGED_ESIM_OUTGOING_TRANSFER =
-            new PolicyIdentifier<>("MANAGED_ESIM_OUTGOING_TRANSFER");
+            new SimplePolicyIdentifier<>("MANAGED_ESIM_OUTGOING_TRANSFER");
 }

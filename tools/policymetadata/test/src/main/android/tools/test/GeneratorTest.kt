@@ -203,14 +203,18 @@ class GeneratorTest {
             )
 
         javaFile.assertContainsPolicy(
-            includes = listOf("android.app.admin.PolicyIdentifier", "java.lang.Integer"),
+            includes =
+                listOf(
+                    "android.app.admin.PolicyIdentifier.SimplePolicyIdentifier",
+                    "java.lang.Integer",
+                ),
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_ENUM_LIST_POLICY"),
             code =
                 """
                   new ListPolicyMetadata<Integer>(
                       /* id= */ MY_TEST_ENUM_LIST_POLICY,
                       /* elementMetadata= */ new EnumPolicyMetadata(
-                          /* id= */ new PolicyIdentifier<Integer>(MY_TEST_ENUM_LIST_POLICY.getId() + "#elements"),
+                          /* id= */ new SimplePolicyIdentifier<Integer>(MY_TEST_ENUM_LIST_POLICY.getId() + "#elements"),
                           /* allowedScopes= */ Set.of(
                               2
                           ),

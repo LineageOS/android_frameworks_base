@@ -32,6 +32,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -121,7 +122,8 @@ public class DateTime {
             intDef = AutoTimeValue.class,
             defaultValue = AUTO_TIME_USER_CHOICE,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
-    public static final PolicyIdentifier<Integer> AUTO_TIME = new PolicyIdentifier<>("AUTO_TIME");
+    public static final PolicyIdentifier<Integer> AUTO_TIME =
+            new SimplePolicyIdentifier<>("AUTO_TIME");
 
     /** The user can choose whether the device's time zone is set automatically or not. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
@@ -203,5 +205,5 @@ public class DateTime {
             defaultValue = AUTO_TIME_ZONE_USER_CHOICE,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> AUTO_TIME_ZONE =
-            new PolicyIdentifier<>("AUTO_TIME_ZONE");
+            new SimplePolicyIdentifier<>("AUTO_TIME_ZONE");
 }

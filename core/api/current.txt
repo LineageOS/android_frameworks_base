@@ -9353,8 +9353,12 @@ package android.app.admin {
     field public static final int PACKAGE_POLICY_BLOCKLIST = 1; // 0x1
   }
 
-  @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class PolicyIdentifier<T> {
-    method @NonNull public static <U> android.app.admin.PolicyIdentifier<U> createForTesting(@NonNull String);
+  @FlaggedApi("android.app.admin.flags.policy_streamlining") public class PolicyIdentifier<T> {
+    method @Deprecated @NonNull public static <U> android.app.admin.PolicyIdentifier<U> createForTesting(@NonNull String);
+  }
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_application_policy") public static final class PolicyIdentifier.SimplePolicyIdentifier<T> extends android.app.admin.PolicyIdentifier<T> {
+    method @NonNull public static <U> android.app.admin.PolicyIdentifier.SimplePolicyIdentifier<U> createForTesting(@NonNull String);
   }
 
   public abstract class PolicyUpdateReceiver extends android.content.BroadcastReceiver {

@@ -1273,3 +1273,12 @@ flag {
   }
 }
 
+flag {
+  name: "policy_streamlining_application_policy"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Add application policy support to policy engine"
+  bug: "521793346"
+}
+
+

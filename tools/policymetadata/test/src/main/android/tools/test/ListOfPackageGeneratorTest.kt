@@ -43,14 +43,17 @@ class ListOfPackageGeneratorTest {
 
         javaFile.assertContainsPolicy(
             includes =
-                listOf("android.app.admin.PolicyIdentifier", "android.app.admin.PackageIdentifier"),
+                listOf(
+                    "android.app.admin.PolicyIdentifier.SimplePolicyIdentifier",
+                    "android.app.admin.PackageIdentifier",
+                ),
             staticImports = listOf("test.package.Parent.PACKAGE_LIST_POLICY"),
             code =
                 """
                     new ListPolicyMetadata<PackageIdentifier>(
                         /* id= */ PACKAGE_LIST_POLICY,
                         /* elementMetadata= */ new PackagePolicyMetadata(
-                            /* id= */ new PolicyIdentifier<PackageIdentifier>(PACKAGE_LIST_POLICY.getId() + "#elements"),
+                            /* id= */ new SimplePolicyIdentifier<PackageIdentifier>(PACKAGE_LIST_POLICY.getId() + "#elements"),
                             /* allowedScopes= */ Set.of(
                                 3
                             ),
@@ -84,14 +87,17 @@ class ListOfPackageGeneratorTest {
 
         javaFile.assertContainsPolicy(
             includes =
-                listOf("android.app.admin.PolicyIdentifier", "android.app.admin.PackageIdentifier"),
+                listOf(
+                    "android.app.admin.PolicyIdentifier.SimplePolicyIdentifier",
+                    "android.app.admin.PackageIdentifier",
+                ),
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_PACKAGE_LIST_POLICY"),
             code =
                 """
                     new ListPolicyMetadata<PackageIdentifier>(
                         /* id= */ MY_TEST_PACKAGE_LIST_POLICY,
                         /* elementMetadata= */ new PackagePolicyMetadata(
-                            /* id= */ new PolicyIdentifier<PackageIdentifier>(MY_TEST_PACKAGE_LIST_POLICY.getId() + "#elements"),
+                            /* id= */ new SimplePolicyIdentifier<PackageIdentifier>(MY_TEST_PACKAGE_LIST_POLICY.getId() + "#elements"),
                             /* allowedScopes= */ Set.of(
                                 2
                             ),
@@ -125,14 +131,17 @@ class ListOfPackageGeneratorTest {
 
         javaFile.assertContainsPolicy(
             includes =
-                listOf("android.app.admin.PolicyIdentifier", "android.app.admin.PackageIdentifier"),
+                listOf(
+                    "android.app.admin.PolicyIdentifier.SimplePolicyIdentifier",
+                    "android.app.admin.PackageIdentifier",
+                ),
             staticImports = listOf("test.package.PolicyContainer.MY_TEST_LIST_POLICY"),
             code =
                 """
                   new ListPolicyMetadata<PackageIdentifier>(
                       /* id= */ MY_TEST_LIST_POLICY,
                       /* elementMetadata= */ new PackagePolicyMetadata(
-                          /* id= */ new PolicyIdentifier<PackageIdentifier>(MY_TEST_LIST_POLICY.getId() + "#elements"),
+                          /* id= */ new SimplePolicyIdentifier<PackageIdentifier>(MY_TEST_LIST_POLICY.getId() + "#elements"),
                           /* allowedScopes= */ Set.of(),
                           /* affectedResource= */ 0,
                           /* requiredPermission= */ null,

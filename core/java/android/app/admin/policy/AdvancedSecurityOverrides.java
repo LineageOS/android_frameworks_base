@@ -42,6 +42,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.app.admin.UnsupportedHardwareException;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
@@ -113,7 +114,8 @@ public class AdvancedSecurityOverrides {
                                 SAFE_BOOT_DISALLOWED,
                                 SAFE_BOOT_ALLOWED,
                             }))
-    public static final PolicyIdentifier<Integer> SAFE_BOOT = new PolicyIdentifier<>("SAFE_BOOT");
+    public static final PolicyIdentifier<Integer> SAFE_BOOT =
+            new SimplePolicyIdentifier<>("SAFE_BOOT");
 
     /** Content protection is not applicable and the user can change it. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_PROTECTION)
@@ -177,7 +179,7 @@ public class AdvancedSecurityOverrides {
                                 CONTENT_PROTECTION_USER_CHOICE
                             }))
     public static final PolicyIdentifier<Integer> CONTENT_PROTECTION =
-            new PolicyIdentifier<>("CONTENT_PROTECTION");
+            new SimplePolicyIdentifier<>("CONTENT_PROTECTION");
 
     /**
      * Enum value for {@link #UNTRUSTED_APPS} indicating that installing apps from untrusted sources
@@ -239,7 +241,7 @@ public class AdvancedSecurityOverrides {
                                 UNTRUSTED_APPS_ALLOWED,
                             }))
     public static final PolicyIdentifier<Integer> UNTRUSTED_APPS =
-            new PolicyIdentifier<>("UNTRUSTED_APPS");
+            new SimplePolicyIdentifier<>("UNTRUSTED_APPS");
 
     /** The user can choose whether the Memory Tagging Extension is enabled or not. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_MEMORY_TAGGING_EXTENSION)
@@ -308,7 +310,7 @@ public class AdvancedSecurityOverrides {
             defaultValue = MEMORY_TAGGING_EXTENSION_USER_CHOICE,
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> MEMORY_TAGGING_EXTENSION =
-            new PolicyIdentifier<>("MEMORY_TAGGING_EXTENSION");
+            new SimplePolicyIdentifier<>("MEMORY_TAGGING_EXTENSION");
 
     /** Application verification is enforced and the user can not turn it off. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
@@ -365,7 +367,7 @@ public class AdvancedSecurityOverrides {
                                 VERIFY_APPS_USER_CHOICE,
                             }))
     public static final PolicyIdentifier<Integer> VERIFY_APPS =
-            new PolicyIdentifier<>("VERIFY_APPS");
+            new SimplePolicyIdentifier<>("VERIFY_APPS");
 
     /** Developer options are disallowed. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_DEVELOPER_OPTIONS)
@@ -421,5 +423,5 @@ public class AdvancedSecurityOverrides {
                                 DEVELOPER_OPTIONS_ALLOWED,
                             }))
     public static final PolicyIdentifier<Integer> DEVELOPER_OPTIONS =
-            new PolicyIdentifier<>("DEVELOPER_OPTIONS");
+            new SimplePolicyIdentifier<>("DEVELOPER_OPTIONS");
 }

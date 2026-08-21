@@ -39,6 +39,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.PolicyIdentifier.SimplePolicyIdentifier;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -108,7 +109,7 @@ public class DataLeakPrevention {
                                 SCREEN_CAPTURE_ALLOWED,
                             }))
     public static final PolicyIdentifier<Integer> SCREEN_CAPTURE =
-            new PolicyIdentifier<>("SCREEN_CAPTURE");
+            new SimplePolicyIdentifier<>("SCREEN_CAPTURE");
 
     /** Assist content is disallowed. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
@@ -160,7 +161,7 @@ public class DataLeakPrevention {
                     @EnumResolutionMechanism(
                             mostRestrictive = {ASSIST_CONTENT_DISALLOWED, ASSIST_CONTENT_ALLOWED}))
     public static final PolicyIdentifier<Integer> ASSIST_CONTENT =
-            new PolicyIdentifier<>("ASSIST_CONTENT");
+            new SimplePolicyIdentifier<>("ASSIST_CONTENT");
 
     /** Content capture is disallowed. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_CONTENT_CAPTURE)
@@ -275,7 +276,7 @@ public class DataLeakPrevention {
                                 UNIVERSAL_CLIPBOARD_ALLOWED
                             }))
     public static final PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD =
-            new PolicyIdentifier<>("UNIVERSAL_CLIPBOARD");
+            new SimplePolicyIdentifier<>("UNIVERSAL_CLIPBOARD");
 
     /** Physical media access is disallowed. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_PHYSICAL_MEDIA_ACCESS)
@@ -340,5 +341,5 @@ public class DataLeakPrevention {
                                 PHYSICAL_MEDIA_ACCESS_ALLOWED
                             }))
     public static final PolicyIdentifier<Integer> PHYSICAL_MEDIA_ACCESS =
-            new PolicyIdentifier<>("PHYSICAL_MEDIA_ACCESS");
+            new SimplePolicyIdentifier<>("PHYSICAL_MEDIA_ACCESS");
 }

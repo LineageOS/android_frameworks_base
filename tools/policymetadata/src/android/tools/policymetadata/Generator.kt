@@ -585,7 +585,7 @@ object Generator {
             CodeBlock.builder()
                 .add(
                     "new \$T(\$L.getId() + \$S)",
-                    ParameterizedTypeName.get(policyIdentifierType, elementType),
+                    ParameterizedTypeName.get(simplePolicyIdentifierType, elementType),
                     this.identifier.fieldName,
                     "#elements",
                 )
@@ -605,7 +605,12 @@ object Generator {
     internal val arrayListOfPolicyMetadataType =
         ParameterizedTypeName.get(arrayListType, policyMetadataType)
 
-    private val policyIdentifierType = ClassName.get("android.app.admin", "PolicyIdentifier")
+    // SimplePolicyIdentifier is a nested class of PolicyIdentifier. Setting PolicyIdentifier as
+    // part of the package name forces JavaPoet to import PolicyIdentifier.SimplePolicyIdentifier
+    // directly and use unqualified SimplePolicyIdentifier in the generated code body instead of
+    // qualifying it as PolicyIdentifier.SimplePolicyIdentifier.
+    private val simplePolicyIdentifierType =
+        ClassName.get("android.app.admin.PolicyIdentifier", "SimplePolicyIdentifier")
     private val mostRestrictiveType =
         ClassName.get(
             "android.app.admin.metadata",
