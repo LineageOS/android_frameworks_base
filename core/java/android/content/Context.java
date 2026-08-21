@@ -887,12 +887,6 @@ public abstract class Context {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PermissionRequestState {}
 
-    @Hide
-    protected static final String CACHE_DIR = "cache";
-
-    @Hide
-    protected static final String CODE_CACHE_DIR = "code_cache";
-
     /**
      * Interface for a single unbind or rebind request within a batch update
      * operation.
@@ -2025,15 +2019,15 @@ public abstract class Context {
 
     /**
      * Gets the {@link #getCacheDir() cache dir}, but without checking if the directory exists.
+     *
+     * Returns {@code null} if not overridden by subclass
      */
     @Hide
     @Nullable
-    public final File getCacheDir(boolean logIssues) {
-        if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
-            throw new UnsupportedOperationException("flag "
-                    + "improve_message_on_invalid_context_storage_access is disabled");
-        }
-        return new File(getDataDir(), CACHE_DIR);
+    @RavenwoodKeep
+    public File getCacheDir(boolean logIssues) {
+        requiresFlagimproveMessageOnInvalidContextStorageAccess();
+        return null;
     }
 
     /**
@@ -2061,15 +2055,24 @@ public abstract class Context {
     /**
      * Gets the {@link #getCodeCacheDir() code cache dir}, but without checking if the directory
      * exists.
+     *
+     * Returns {@code null} if not overridden by subclass
      */
     @Hide
     @Nullable
-    public final File getCodeCacheDir(boolean logIssues) {
+    @RavenwoodKeep
+    public File getCodeCacheDir(boolean logIssues) {
+        requiresFlagimproveMessageOnInvalidContextStorageAccess();
+        return null;
+    }
+
+    @Hide
+    @RavenwoodKeep
+    protected final void requiresFlagimproveMessageOnInvalidContextStorageAccess() {
         if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
             throw new UnsupportedOperationException("flag "
                     + "improve_message_on_invalid_context_storage_access is disabled");
         }
-        return new File(getDataDir(), CODE_CACHE_DIR);
     }
 
     /**

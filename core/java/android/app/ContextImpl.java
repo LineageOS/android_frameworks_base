@@ -246,6 +246,10 @@ class ContextImpl extends Context {
     private static final String XATTR_INODE_CACHE = "user.inode_cache";
     private static final String XATTR_INODE_CODE_CACHE = "user.inode_code_cache";
 
+    private static final String CACHE_DIR = "cache";
+
+    private static final String CODE_CACHE_DIR = "code_cache";
+
     /**
      * Map from package name, to preference name, to cached preferences.
      */
@@ -910,16 +914,27 @@ class ContextImpl extends Context {
                 issueType);
     }
 
-    @RavenwoodKeep(comment = "xattr is ignored")
+    @RavenwoodKeep(comment = "gid, xattr are ignored")
     private File ensurePrivateCacheDirExists(File file, String xattr) {
+        return ensurePrivateCacheDirExists(file, xattr, /* logIssues= */ true);
+    }
+
+    @RavenwoodKeep(comment = "gid, xattr are ignored")
+    private File ensurePrivateCacheDirExists(File file, String xattr, boolean logIssues) {
         final int gid = UserHandle.getCacheAppGid(Process.myUid());
         return ensurePrivateDirExists(file, /* mode= */ 02771, gid, xattr,
-                CONTEXT_ISSUE_STORAGE_ACCESS_CACHE);
+                CONTEXT_ISSUE_STORAGE_ACCESS_CACHE, logIssues);
     }
 
     @RavenwoodRedirect(comment = "gid, xattr are ignored")
     private File ensurePrivateDirExists(File file, int mode, int gid, String xattr,
             @ContextIssueType int issueType) {
+        return ensurePrivateDirExists(file, mode, gid, xattr, issueType, /* logIssues= */ true);
+    }
+
+    @RavenwoodRedirect(comment = "gid, xattr are ignored")
+    private File ensurePrivateDirExists(File file, int mode, int gid, String xattr,
+            @ContextIssueType int issueType, boolean logIssues) {
         if (!file.exists()) {
             final String path = file.getAbsolutePath();
             try {
@@ -932,12 +947,16 @@ class ContextImpl extends Context {
                 if (e.errno == OsConstants.EEXIST) {
                     // We must have raced with someone; that's okay
                 } else {
-                    if (DEBUG || android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
-                        logStorageError(file, issueType, e);
-                    } else {
-                        // NOTE: if you change call below, you'll need to update ContextImplTest as
-                        // well (and run atest FrameworksMockingCoreTests:ContextImplTest to verify)
-                        Log.w(TAG, "Failed to ensure " + file, e);
+                    if (logIssues) {
+                        if (DEBUG || android.app.Flags
+                                .improveMessageOnInvalidContextStorageAccess()) {
+                            logStorageError(file, issueType, e);
+                        } else {
+                            // NOTE: if you change call below, you'll need to update
+                            // ContextImplTest as well (and run atest
+                            // FrameworksMockingCoreTests:ContextImplTest to verify)
+                            Log.w(TAG, "Failed to ensure " + file, e);
+                        }
                     }
                 }
             }
@@ -949,10 +968,12 @@ class ContextImpl extends Context {
                     Memory.pokeLong(value, 0, stat.st_ino, ByteOrder.nativeOrder());
                     Os.setxattr(file.getParentFile().getAbsolutePath(), xattr, value, 0);
                 } catch (ErrnoException e) {
-                    if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
-                        logException(e, "Failed to update %s", xattr);
-                    } else {
-                        Log.w(TAG, "Failed to update " + xattr, e);
+                    if (logIssues) {
+                        if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                            logException(e, "Failed to update %s", xattr);
+                        } else {
+                            Log.w(TAG, "Failed to update " + xattr, e);
+                        }
                     }
                 }
             }
@@ -1082,6 +1103,10 @@ class ContextImpl extends Context {
     @Override
     @RavenwoodKeep
     public File getCacheDir() {
+        if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+            return getCacheDir(/* logIssues= */ true);
+        }
+        // TODO(b/545846587): remove below when flag is archived
         synchronized (mCacheDirLock) {
             if (mCacheDir == null) {
                 mCacheDir = new File(getDataDir(), CACHE_DIR);
@@ -1091,13 +1116,45 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @Hide
+    @Nullable
+    @RavenwoodKeep
+    public File getCacheDir(boolean logIssues) {
+        requiresFlagimproveMessageOnInvalidContextStorageAccess();
+        synchronized (mCacheDirLock) {
+            if (mCacheDir == null) {
+                mCacheDir = new File(getDataDir(), CACHE_DIR);
+            }
+            return ensurePrivateCacheDirExists(mCacheDir, XATTR_INODE_CACHE, logIssues);
+        }
+    }
+
+    @Override
     @RavenwoodKeep
     public File getCodeCacheDir() {
+        if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+            return getCodeCacheDir(/* logIssues= */ true);
+        }
+        // TODO(b/545846587): remove below when flag is archived
         synchronized (mCodeCacheDirLock) {
             if (mCodeCacheDir == null) {
                 mCodeCacheDir = getCodeCacheDirBeforeBind(getDataDir());
             }
             return ensurePrivateCacheDirExists(mCodeCacheDir, XATTR_INODE_CODE_CACHE);
+        }
+    }
+
+    @Override
+    @Hide
+    @Nullable
+    @RavenwoodKeep
+    public File getCodeCacheDir(boolean logIssues) {
+        requiresFlagimproveMessageOnInvalidContextStorageAccess();
+        synchronized (mCodeCacheDirLock) {
+            if (mCodeCacheDir == null) {
+                mCodeCacheDir = getCodeCacheDirBeforeBind(getDataDir());
+            }
+            return ensurePrivateCacheDirExists(mCodeCacheDir, XATTR_INODE_CODE_CACHE, logIssues);
         }
     }
 

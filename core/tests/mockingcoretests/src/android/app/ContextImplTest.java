@@ -99,6 +99,13 @@ public final class ContextImplTest {
     private static final String CONTEXT_IMPL_TAG = "ContextImpl";
     private static final String CONTEXT_IMPL_CLASS_NAME = "android.app.ContextImpl";
 
+    // Must be same as Context's (not worth to expose it and besides, the goal is to simulate what
+    // apps might do)
+    private static final String CACHE_DIR = "cache";
+    private static final String CODE_CACHE_DIR = "code_cache";
+    private static final String XATTR_INODE_CACHE = "user.inode_cache";
+    private static final String XATTR_INODE_CODE_CACHE = "user.inode_code_cache";
+
     @Rule public final Expect expect = Expect.create();
 
     @Rule
@@ -133,7 +140,7 @@ public final class ContextImplTest {
         assumeContextImpl("spied context", mSpiedContext);
 
         // Most tests assume it's set, so it'll be explicitly mocked as null when needed
-        mockContextUserManager(mMockUserManager);
+        mockContextUserManager(mSpiedContext, mMockUserManager);
     }
 
     /**
@@ -185,7 +192,7 @@ public final class ContextImplTest {
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testGetSharedPreferencesPath_logsFailure_noUserManager() throws Exception {
-        mockContextUserManager(null);
+        mockContextUserManager(mSpiedContext, null);
 
         int procUserId = myUserId();
         assertGetSharedPreferencesPathLogsWarning(" (package:%s, procUid:%d, procUserId:%d, "
@@ -254,7 +261,7 @@ public final class ContextImplTest {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetFiles_logsFailure() throws Exception {
+    public void testGetFilesDir_logsFailure() throws Exception {
         mockGetDataDirFailure();
         String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
 
@@ -269,15 +276,40 @@ public final class ContextImplTest {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCache_logsFailure() throws Exception {
-        mockGetDataDirFailure();
+    public void testGetCacheDir_logsFailure() throws Exception {
+        Context cleanContext = mSpiedContext.createPackageContext(mMyPackageName, /* flags= */ 0);
+        spyOn(cleanContext);
+        mockContextUserManager(cleanContext, mMockUserManager);
+        File dataDir = new File("whatever");
+        doReturn(dataDir).when(cleanContext).getDataDir();
+        mockMkdirFailure(dataDir);
         String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
 
-        File cacheDir = mSpiedContext.getCacheDir();
+        File cacheDir = cleanContext.getCacheDir();
 
         assertWithMessage("getCacheDir()").that(cacheDir).isNotNull();
         verifyWarningLogged(mErrornoException, "Failed to ensure %s/cache%s",
-                cacheDir.getParentFile(), msgSuffix);
+                dataDir, msgSuffix);
+        verifyUmLogContextIssueWithAnyCaller(CONTEXT_ISSUE_STORAGE_ACCESS_CACHE,
+                USER_LOCK_LOGGING_STATUS_UNKNOWN);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCodeCacheDir_logsFailure() throws Exception {
+        Context cleanContext = mSpiedContext.createPackageContext(mMyPackageName, /* flags= */ 0);
+        spyOn(cleanContext);
+        mockContextUserManager(cleanContext, mMockUserManager);
+        File dataDir = new File("whatever");
+        doReturn(dataDir).when(cleanContext).getDataDir();
+        mockMkdirFailure(dataDir);
+        String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
+
+        File codeCacheDir = cleanContext.getCodeCacheDir();
+
+        assertWithMessage("getCodeCacheDir()").that(codeCacheDir).isNotNull();
+        verifyWarningLogged(mErrornoException, "Failed to ensure %s/code_cache%s",
+                dataDir, msgSuffix);
         verifyUmLogContextIssueWithAnyCaller(CONTEXT_ISSUE_STORAGE_ACCESS_CACHE,
                 USER_LOCK_LOGGING_STATUS_UNKNOWN);
     }
@@ -299,7 +331,7 @@ public final class ContextImplTest {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetNoBackupFiles_logsFailure() throws Exception {
+    public void testGetNoBackupFilesDir_logsFailure() throws Exception {
         mockGetDataDirFailure();
         String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
 
@@ -314,7 +346,7 @@ public final class ContextImplTest {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCrate_logsFailure() throws Exception {
+    public void testGetCrateDir_logsFailure() throws Exception {
         File dataDir = mockGetDataDirFailure();
         String msgSuffix = getLogWarningSuffix(USER_LOCK_LOGGING_STATUS_UNKNOWN);
 
@@ -458,7 +490,7 @@ public final class ContextImplTest {
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testWarnIfCallingFromSystemProcess_callsUserManager() {
-        mockContextUserManager(mMockUserManager);
+        mockContextUserManager(mSpiedContext, mMockUserManager);
         var callerMethod =
                 new WarnsIfCallingFromSystemProcessCaller(mSpiedContext);
         mockCalledFromSystemProcess();
@@ -471,6 +503,159 @@ public final class ContextImplTest {
         // We cannot use CONTEXT_IMPL_METHOD because we need to use the spy (to mock UserManager),
         // and the "real" caller will be something like java.lang.reflect.Method:-2
         verifyUmLogUserlessContextCallFromSystemProcess(caller);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCacheDir_createsCacheDir() throws Exception {
+        Context cleanContext = mSpiedContext.createPackageContext(mMyPackageName, /* flags= */ 0);
+        File hardcodedCacheDir = getEmptyDir(cleanContext, CACHE_DIR);
+
+        File properCacheDir = cleanContext.getCacheDir();
+
+        assertWithMessage("getCacheDir()").that(properCacheDir).isNotNull();
+        assertWithMessage("path of hardcoded cache dir")
+                .that(hardcodedCacheDir.getAbsolutePath())
+                .isEqualTo(properCacheDir.getAbsolutePath());
+        assertWithMessage("hardcoded cache dir exists after call to getCacheDir()")
+                .that(hardcodedCacheDir.exists())
+                .isTrue();
+        verifyXattrCalledOnProperFile(properCacheDir, XATTR_INODE_CACHE);
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCacheDir_createsCacheDir_flagDisabled() throws Exception {
+        // Behavior with flag enabled should be the same as when it's disabled; since this method
+        // will be removed when the flag is gone, the logic is added in the other one...
+        testGetCacheDir_createsCacheDir();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCacheDir_logIssuesFalse_createsCacheDir() throws Exception {
+        Context cleanContext = mSpiedContext.createPackageContext(mMyPackageName, /* flags= */ 0);
+        File hardcodedCacheDir = getEmptyDir(cleanContext, CACHE_DIR);
+
+        File properCacheDir = cleanContext.getCacheDir(/* logIssues= */ false);
+
+        assertWithMessage("getCacheDir(false)").that(properCacheDir).isNotNull();
+        assertWithMessage("path of hardcoded cache dir")
+                .that(hardcodedCacheDir.getAbsolutePath())
+                .isEqualTo(properCacheDir.getAbsolutePath());
+        assertWithMessage("hardcoded cache dir exists after call to getCacheDir(false)")
+                .that(hardcodedCacheDir.exists())
+                .isTrue();
+        verifyXattrCalledOnProperFile(properCacheDir, XATTR_INODE_CACHE);
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCacheDir_withLogIssues_flagDisabled() throws Exception {
+        assertThrows(UnsupportedOperationException.class,
+                () -> mSpiedContext.getCacheDir(/* logIssues= */ true));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCodeCacheDir_createsCodeCacheDir() throws Exception {
+        Context cleanContext = mSpiedContext.createPackageContext(mMyPackageName, /* flags= */ 0);
+        File hardcodedCodeCacheDir = getEmptyDir(cleanContext, CODE_CACHE_DIR);
+
+        File properCodeCacheDir = cleanContext.getCodeCacheDir();
+
+        assertWithMessage("getCodeCacheDir()").that(properCodeCacheDir).isNotNull();
+        assertWithMessage("path of hardcoded cache dir")
+                .that(hardcodedCodeCacheDir.getAbsolutePath())
+                .isEqualTo(properCodeCacheDir.getAbsolutePath());
+        assertWithMessage("hardcoded cache dir exists after call to getCodeCacheDir()")
+                .that(hardcodedCodeCacheDir.exists())
+                .isTrue();
+        verifyXattrCalledOnProperFile(properCodeCacheDir, XATTR_INODE_CODE_CACHE);
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCodeCacheDir_createsCodeCacheDir_flagDisabled() throws Exception {
+        // Behavior with flag enabled should be the same as when it's disabled; since this method
+        // will be removed when the flag is gone, the logic is added in the other one...
+        testGetCodeCacheDir_createsCodeCacheDir();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCodeCacheDir_logIssuesFalse_createsCodeCacheDir() throws Exception {
+        Context cleanContext = mSpiedContext.createPackageContext(mMyPackageName, /* flags= */ 0);
+        File hardcodedCodeCacheDir = getEmptyDir(cleanContext, CODE_CACHE_DIR);
+
+        File properCodeCacheDir = cleanContext.getCodeCacheDir(/* logIssues= */ false);
+
+        assertWithMessage("getCodeCacheDir(false)").that(properCodeCacheDir).isNotNull();
+        assertWithMessage("path of hardcoded cache dir")
+                .that(hardcodedCodeCacheDir.getAbsolutePath())
+                .isEqualTo(properCodeCacheDir.getAbsolutePath());
+        assertWithMessage("hardcoded cache dir exists after call to getCodeCacheDir(false)")
+                .that(hardcodedCodeCacheDir.exists())
+                .isTrue();
+        verifyXattrCalledOnProperFile(properCodeCacheDir, XATTR_INODE_CODE_CACHE);
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCodeCacheDir_withLogIssues_flagDisabled() throws Exception {
+        assertThrows(UnsupportedOperationException.class,
+                () -> mSpiedContext.getCodeCacheDir(/* logIssues= */ true));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCacheDir_logIssuesFalse_doesNotLogFailure() throws Exception {
+        Context cleanContext = mSpiedContext.createPackageContext(mMyPackageName, /* flags= */ 0);
+        spyOn(cleanContext);
+        File dataDir = new File("whatever");
+        doReturn(dataDir).when(cleanContext).getDataDir();
+        mockMkdirFailure(dataDir);
+
+        File cacheDir = cleanContext.getCacheDir(/* logIssues= */ false);
+
+        assertWithMessage("getCacheDir(false)").that(cacheDir).isNotNull();
+        assertWithMessage("path").that(cacheDir.getAbsolutePath())
+                .isEqualTo(new File(dataDir, CACHE_DIR).getAbsolutePath());
+
+        verify(() -> Os.mkdir(startsWith(dataDir.getAbsolutePath()), anyInt()));
+
+        verifyExceptionNotLogged(mErrornoException);
+        verifyUmLogContextIssueNeverCalled();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
+    public void testGetCodeCacheDir_logIssuesFalse_doesNotLogFailure() throws Exception {
+        Context cleanContext = mSpiedContext.createPackageContext(mMyPackageName, /* flags= */ 0);
+        spyOn(cleanContext);
+        File dataDir = new File("whatever");
+        doReturn(dataDir).when(cleanContext).getDataDir();
+        mockMkdirFailure(dataDir);
+
+        File codeCacheDir = cleanContext.getCodeCacheDir(/* logIssues= */ false);
+
+        assertWithMessage("getCodeCacheDir(false)").that(codeCacheDir).isNotNull();
+        assertWithMessage("path").that(codeCacheDir.getAbsolutePath())
+                .isEqualTo(new File(dataDir, CODE_CACHE_DIR).getAbsolutePath());
+
+        verify(() -> Os.mkdir(startsWith(dataDir.getAbsolutePath()), anyInt()));
+
+        verifyExceptionNotLogged(mErrornoException);
+        verifyUmLogContextIssueNeverCalled();
+    }
+
+    private File getEmptyDir(Context context, String path) {
+        File dir = new File(context.getDataDir(), path);
+        deleteDir(dir);
+        assertWithMessage("context directory %s exists after deleted", path)
+                .that(dir.exists())
+                .isFalse();
+        return dir;
     }
 
     private void verifyLoggedMessageDoesntContainContextMethods(StackTraceWith expectedCaller) {
@@ -497,18 +682,20 @@ public final class ContextImplTest {
         return dir;
     }
 
-    private void mockMkdirFailure(File dirOrParentDir, ErrnoException e) throws ErrnoException {
+
+
+    private void mockMkdirFailure(File dirOrParentDir) throws ErrnoException {
         // NOTE: we could pass the full path, but then the caller would need to know what the child
         // directory is (for example, "shared_prefs"); using the parent is enough for this test
         // purposes.
 
-        doThrow(e).when(
+        doThrow(mErrornoException).when(
                 () -> Os.mkdir(startsWith(dirOrParentDir.getAbsolutePath()), /* mode= */ anyInt()));
     }
 
-    private void mockContextUserManager(@Nullable UserManager mgr) {
-        doReturn(mgr).when(mSpiedContext).getSystemService(UserManager.class);
-        doReturn(mgr).when(mSpiedContext).getSystemService(Context.USER_SERVICE);
+    private void mockContextUserManager(Context context, @Nullable UserManager mgr) {
+        doReturn(mgr).when(context).getSystemService(UserManager.class);
+        doReturn(mgr).when(context).getSystemService(Context.USER_SERVICE);
     }
 
     private void mockUmGetUserLockLoggingStatus(@UserLockLoggingStatus int value) {
@@ -546,7 +733,7 @@ public final class ContextImplTest {
 
     private File mockGetDataDirFailure() throws ErrnoException {
         File dataDir = mockGetDataDir("whatever");
-        mockMkdirFailure(dataDir, mErrornoException);
+        mockMkdirFailure(dataDir);
         return dataDir;
     }
 
@@ -618,6 +805,25 @@ public final class ContextImplTest {
     private void verifyUmLogContextIssueNeverCalled() {
         verify(mMockUserManager, never()).logContextIssue(anyInt(), anyInt(), anyInt(), any(),
                 any());
+    }
+
+    private void verifyXattrCalledOnProperFile(File dir, String file) {
+        assertWithMessage("directory %s exists", dir).that(dir.exists()).isTrue();
+        verify(() -> Os.setxattr(
+                eq(dir.getParentFile().getAbsolutePath()),
+                eq(file),
+                any(),
+                eq(0)));
+    }
+
+    private static void deleteDir(File dir) {
+        File[] files = dir.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                deleteDir(file);
+            }
+        }
+        dir.delete();
     }
 
     private static Context getContextImpl() {
