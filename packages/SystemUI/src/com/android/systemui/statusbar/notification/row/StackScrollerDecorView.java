@@ -126,6 +126,8 @@ public abstract class StackScrollerDecorView extends ExpandableView {
      * @param animate          True if we should fade to new visibility.
      * @param onAnimationEnded Callback to run after visibility updates, takes a boolean as a
      *                         parameter that represents whether the animation was cancelled.
+     *                         NOTE: onAnimationEnded and onContentVisibilityAnimationEnd are
+     *                         invoked in different orders depending on prior state.
      */
     public void setContentVisible(boolean visible, boolean animate,
             Consumer<Boolean> onAnimationEnded) {
@@ -169,6 +171,8 @@ public abstract class StackScrollerDecorView extends ExpandableView {
      * @param animate          True if we should fade to new visibility.
      * @param onAnimationEnded Callback to run after visibility updates, takes a boolean as a
      *                         parameter that represents whether the animation was cancelled.
+     *                         NOTE: onAnimationEnded and onSecondaryVisibilityAnimationEnd are
+     *                         invoked in different orders depending on prior state.
      */
     protected void setSecondaryVisible(boolean visible, boolean animate,
             Consumer<Boolean> onAnimationEnded) {
@@ -176,12 +180,15 @@ public abstract class StackScrollerDecorView extends ExpandableView {
             mSecondaryAnimating = animate;
             mIsSecondaryVisible = visible;
             Consumer<Boolean> onAnimationEndedWrapper = (cancelled) -> {
-                onContentVisibilityAnimationEnd();
+                onSecondaryVisibilityAnimationEnd();
                 if (onAnimationEnded != null) {
                     onAnimationEnded.accept(cancelled);
                 }
             };
             setViewVisible(mSecondaryView, visible, animate, onAnimationEndedWrapper);
+        } else if (onAnimationEnded != null) {
+            // Execute onAnimationEnded immediately if there's no animation to perform.
+            onAnimationEnded.accept(true /* cancelled */);
         }
 
         if (!mSecondaryAnimating) {
@@ -191,8 +198,12 @@ public abstract class StackScrollerDecorView extends ExpandableView {
 
     private void onSecondaryVisibilityAnimationEnd() {
         mSecondaryAnimating = false;
-        // If we were on screen, become GONE to avoid touches
         if (mSecondaryView == null) return;
+        finalizeSecondaryViewVisibilityAfterAnimation();
+    }
+
+    protected void finalizeSecondaryViewVisibilityAfterAnimation() {
+        // If we were on screen, become GONE to avoid touches
         if (getVisibility() != View.GONE
                 && mSecondaryView.getVisibility() != View.GONE
                 && !mIsSecondaryVisible) {
