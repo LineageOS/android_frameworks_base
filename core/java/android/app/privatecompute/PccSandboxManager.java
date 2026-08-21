@@ -298,7 +298,6 @@ public final class PccSandboxManager {
         return false;
     }
 
-    // TODO(b/513168502): Implement rate limiting
     /**
      * Initiates an egress request from a PCC process.
      *
