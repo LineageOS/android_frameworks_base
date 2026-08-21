@@ -43,6 +43,7 @@ import java.util.concurrent.ExecutionException;
  */
 public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     private static final String TAG = AppFunctionManagerInternalImpl.class.getSimpleName();
+    private static final String SHELL_PACKAGE_NAME = "com.android.shell";
 
     private final Context mContext;
     private final AppFunctionAllowlistReader mAllowlistReader;
@@ -76,6 +77,9 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
             List<String> validHolders = new ArrayList<>();
             for (PackageInfo packageInfo : packages) {
                 String packageName = packageInfo.packageName;
+                if (SHELL_PACKAGE_NAME.equals(packageName)) {
+                    continue;
+                }
                 try {
                     boolean isAllowlisted = mAllowlistReader
                             .isAllowlistedAgent(packageName, userId)
@@ -103,6 +107,10 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     public List<String> getTargetPackageNamesForAgent(
             @NonNull String packageName, int userId) {
         Objects.requireNonNull(packageName);
+
+        if (SHELL_PACKAGE_NAME.equals(packageName)) {
+            return null;
+        }
 
         final long identity = Binder.clearCallingIdentity();
         try {
