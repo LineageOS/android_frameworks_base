@@ -989,6 +989,7 @@ systemui_tests_common_static_libs = [
     "androidx.window_window",
     "androidx.window_window-core",
     "animationlib",
+    "com.android.tunable",
     "com.android.wm.shell.bubbles.bubbles_api",
     "com.google.android.material_material-nodeps",
     "com_android_launcher3_flags_lib",
