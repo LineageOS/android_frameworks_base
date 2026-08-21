@@ -25,6 +25,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.IInterface;
@@ -164,9 +165,115 @@ public class AbstractRemoteServiceTest {
         assertThat(request.mFailed).isFalse();
     }
 
+    @Test
+    public void testPermanentService_onBindingDied_unbindsAndAllowsRebind() throws Exception {
+        mService = new TestRemoteService(mTestContext, mNonPccComponentName, mHandler);
+
+        // First connection succeeds
+        mService.scheduleBindAndWait();
+        assertThat(mTestContext.mBindServiceCount).isEqualTo(1);
+        assertThat(mService.isBound()).isTrue();
+        assertThat(mTestContext.mLastConnection).isNotNull();
+
+        // Simulate onBindingDied
+        mTestContext.resetCounts();
+        mTestContext.mLastConnection.onBindingDied(mNonPccComponentName);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        // Should trigger unbindService to clear dead AMS connection record
+        assertThat(mTestContext.mUnbindServiceCalled).isTrue();
+
+        // Subsequent request should be able to cleanly trigger bindService
+        mTestContext.resetCounts();
+        TestPendingRequest request = new TestPendingRequest(mService);
+        mService.runRequestAndWait(request);
+
+        assertThat(mTestContext.mBindServiceCount).isEqualTo(1);
+        assertThat(request.mFailed).isFalse();
+    }
+
+    @Test
+    public void testPermanentService_binderDied_allowsAutomaticReconnect() throws Exception {
+        mService = new TestRemoteService(mTestContext, mNonPccComponentName, mHandler,
+                service -> {});
+
+        // First connection succeeds
+        mService.scheduleBindAndWait();
+        assertThat(mService.isBound()).isTrue();
+        assertThat(mTestContext.mLastConnection).isNotNull();
+
+        // Simulate process crash (binderDied) without unbind
+        mService.binderDied();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        // Service should remain bound (waiting for AMS auto-restart)
+        assertThat(mService.isBound()).isFalse(); // mService is null
+
+        // Simulate AMS delivering onServiceConnected for the restarted process
+        mTestContext.mLastConnection.onServiceConnected(
+                mNonPccComponentName, new Binder());
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        // Should successfully accept the connection (isBound is true)
+        assertThat(mService.isBound()).isTrue();
+    }
+
+    @Test
+    public void testPermanentService_staleOnConnectedAfterUnbind_clearsConnecting()
+            throws Exception {
+        mService = new TestRemoteService(mTestContext, mNonPccComponentName, mHandler);
+
+        // First connection succeeds
+        mService.scheduleBindAndWait();
+        ServiceConnection firstConnection = mTestContext.mLastConnection;
+        assertThat(firstConnection).isNotNull();
+
+        // Simulate onBindingDied which triggers unbindService
+        mTestContext.resetCounts();
+        firstConnection.onBindingDied(mNonPccComponentName);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        assertThat(mTestContext.mUnbindServiceCalled).isTrue();
+
+        // Simulate stale onServiceConnected arriving on the old connection after unbind
+        firstConnection.onServiceConnected(mNonPccComponentName, new Binder());
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        // mConnecting must be false so subsequent client requests can cleanly bind
+        mTestContext.resetCounts();
+        TestPendingRequest request = new TestPendingRequest(mService);
+        mService.runRequestAndWait(request);
+
+        assertThat(mTestContext.mBindServiceCount).isEqualTo(1);
+        assertThat(request.mFailed).isFalse();
+    }
+
+    @Test
+    public void testPermanentService_destroyWhenBoundWithoutService_unbindsServiceConnection()
+            throws Exception {
+        mService = new TestRemoteService(mTestContext, mNonPccComponentName, mHandler);
+
+        // Bind initially
+        mService.scheduleBindAndWait();
+        assertThat(mTestContext.mLastConnection).isNotNull();
+
+        // Simulate binder died (mService becomes null, but mBound remains true)
+        mTestContext.resetCounts();
+        mService.binderDied();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        assertThat(mService.isBound()).isFalse();
+
+        // Destroy the service while mBound is true and mService is null
+        mService.destroy();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        // Verify unbindService was called to purge connection from AMS
+        assertThat(mTestContext.mUnbindServiceCalled).isTrue();
+    }
+
     private static class TestContext extends ContextWrapper {
         private int mBindServiceCount = 0;
         private boolean mUnbindServiceCalled = false;
+        private ServiceConnection mLastConnection;
 
         TestContext(Context base) {
             super(base);
@@ -181,6 +288,7 @@ public class AbstractRemoteServiceTest {
         public boolean bindServiceAsUser(Intent service, ServiceConnection conn, int flags,
                 Handler handler, UserHandle user) {
             mBindServiceCount++;
+            mLastConnection = conn;
             return super.bindServiceAsUser(service, conn, flags, handler, user);
         }
 
@@ -198,10 +306,15 @@ public class AbstractRemoteServiceTest {
                 new CountDownLatch(1);
 
         TestRemoteService(Context context, ComponentName componentName, Handler handler) {
+            this(context, componentName, handler, service -> {
+                service.destroy();
+            });
+        }
+
+        TestRemoteService(Context context, ComponentName componentName, Handler handler,
+                AbstractRemoteService.VultureCallback<TestRemoteService> vultureCallback) {
             super(context, "android.intent.action.BIND_TEST_SERVICE", componentName,
-                    UserHandle.myUserId(), service -> {
-                        service.destroy();
-                    }, handler,
+                    UserHandle.myUserId(), vultureCallback, handler,
                     /* bindingFlags= */ 0, /* verbose= */ true, /* initialCapacity= */ 1);
         }
 
