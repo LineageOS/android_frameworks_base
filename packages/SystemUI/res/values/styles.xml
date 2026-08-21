@@ -654,6 +654,13 @@
         <item name="android:windowContentOverlay">@null</item>
     </style>
 
+    <style name="Theme.SystemUI.Dialog.Alert.Attribution" parent="Theme.SystemUI.Dialog.Alert">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowElevation">0dp</item>
+    </style>
+
     <style name="Theme.SystemUI.Dialog.Alert.PersonalContextConsent">
         <item name="android:buttonCornerRadius">28dp</item>
     </style>
