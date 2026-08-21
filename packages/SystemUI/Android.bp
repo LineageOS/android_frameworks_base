@@ -1057,6 +1057,7 @@ android_library {
         "android.app.smartspace.flags-aconfig-java",
         "android.app.supervision.flags-aconfig-java",
         "android.appwidget.flags-aconfig-java",
+        "android.companion.virtualdevice.flags-aconfig-java",
         "android.hardware.biometrics.flags-aconfig-java",
         "android.hardware.devicestate.feature.flags-aconfig-java",
         "android.hardware.usb.flags-aconfig-java",
