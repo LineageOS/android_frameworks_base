@@ -292,12 +292,14 @@
             android:id="@+id/button_positive"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
             android:text="@string/button_install" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/button_negative"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            style="@style/Widget.PackageInstaller.Material.Button.TextAppearanceLabelLarge"
             android:layout_marginTop="8dp"
             android:text="@string/button_cancel" />
 
