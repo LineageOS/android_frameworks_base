@@ -125,6 +125,7 @@ import android.app.ActivityManager.TaskDescription;
 import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
 import android.app.AppGlobals;
+import android.app.ApplicationExitInfo;
 import android.app.IActivityController;
 import android.app.PictureInPictureParams;
 import android.app.TaskInfo;
@@ -375,6 +376,9 @@ class Task extends TaskFragment {
      * components. This should only be set on a leaf task.
      */
     boolean mKillProcessesOnDestroyed;
+    int mRemovingReasonCode = ApplicationExitInfo.REASON_UNKNOWN;
+    int mRemovingSubReasonCode = ApplicationExitInfo.SUBREASON_UNKNOWN;
+    String mRemovingDescription = null;
 
     /** If original intent did not allow relinquishing task identity, save that information */
     private boolean mNeverRelinquishIdentity = true;

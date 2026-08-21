@@ -67,6 +67,7 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.ConditionVariable;
 import android.os.IBinder;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -1074,5 +1075,37 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
                 .finishUserSwitch(any());
 
         return finishedUserSwitches;
+    }
+
+    @Test
+    public void testRemoveTask_ExitReason() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final Task task = activity.getTask();
+
+        // Case 1: System initiated (callingUid = SYSTEM_UID)
+        mSupervisor.removeTask(task, true /* killProcess */,
+                true /* removeFromRecents */, "testRemoveTask", Process.SYSTEM_UID,
+                Process.INVALID_PID, null);
+        assertEquals(ApplicationExitInfo.REASON_OTHER, task.mRemovingReasonCode);
+        assertEquals(ApplicationExitInfo.SUBREASON_REMOVE_TASK, task.mRemovingSubReasonCode);
+
+        // Case 2: User initiated (callingUid = non-system)
+        final ActivityRecord activity2 = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final Task task2 = activity2.getTask();
+        mSupervisor.removeTask(task2, true /* killProcess */,
+                true /* removeFromRecents */, "testRemoveTask", 10123,
+                Process.INVALID_PID, null);
+        assertEquals(ApplicationExitInfo.REASON_USER_REQUESTED, task2.mRemovingReasonCode);
+        assertEquals(ApplicationExitInfo.SUBREASON_REMOVE_TASK, task2.mRemovingSubReasonCode);
+
+        // Case 3: Recent task trimmed (reason = "recent-task-trimmed", callingUid = non-system)
+        final ActivityRecord activity3 = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final Task task3 = activity3.getTask();
+        mSupervisor.removeTask(task3, true /* killProcess */,
+                true /* removeFromRecents */,
+                ActivityTaskSupervisor.REMOVE_REASON_RECENT_TASK_TRIMMED, 10123,
+                Process.INVALID_PID, null);
+        assertEquals(ApplicationExitInfo.REASON_OTHER, task3.mRemovingReasonCode);
+        assertEquals(ApplicationExitInfo.SUBREASON_REMOVE_TASK, task3.mRemovingSubReasonCode);
     }
 }

@@ -802,6 +802,12 @@ public abstract class ProcessRecordInternal {
     @GuardedBy("mServiceLock")
     private String mWaitingToKill;
 
+    @GuardedBy("mServiceLock")
+    private int mWaitingToKillReasonCode = ApplicationExitInfo.REASON_UNKNOWN;
+
+    @GuardedBy("mServiceLock")
+    private int mWaitingToKillSubReasonCode = ApplicationExitInfo.SUBREASON_UNKNOWN;
+
     /** For managing the LRU list. */
     @CompositeRWLock({"mServiceLock", "mProcLock"})
     private long mLastActivityTime;
@@ -1708,8 +1714,26 @@ public abstract class ProcessRecordInternal {
     }
 
     @GuardedBy("mServiceLock")
-    void setWaitingToKill(@Nullable String waitingToKill) {
+    public int getWaitingToKillReasonCode() {
+        return mWaitingToKillReasonCode;
+    }
+
+    @GuardedBy("mServiceLock")
+    public int getWaitingToKillSubReasonCode() {
+        return mWaitingToKillSubReasonCode;
+    }
+
+    @GuardedBy("mServiceLock")
+    public void setWaitingToKill(@Nullable String waitingToKill) {
+        setWaitingToKill(waitingToKill, ApplicationExitInfo.REASON_UNKNOWN,
+                ApplicationExitInfo.SUBREASON_UNKNOWN);
+    }
+
+    @GuardedBy("mServiceLock")
+    public void setWaitingToKill(@Nullable String waitingToKill, int reasonCode, int subReason) {
         mWaitingToKill = waitingToKill;
+        mWaitingToKillReasonCode = reasonCode;
+        mWaitingToKillSubReasonCode = subReason;
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
