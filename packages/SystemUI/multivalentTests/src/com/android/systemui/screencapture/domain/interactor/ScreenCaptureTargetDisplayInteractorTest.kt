@@ -44,7 +44,7 @@ class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
     private val underTest = kosmos.screenCaptureTargetDisplayInteractor
 
     @Test
-    fun targetDisplay_followsLatestUpdate_cursorWins() =
+    fun targetDisplay_followsLatestUpdate_cursorWins() {
         kosmos.runTest {
             val display1 = display(id = 1)
             val display2 = display(id = 2)
@@ -63,9 +63,10 @@ class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
             )
             assertThat(targetDisplay?.displayId).isEqualTo(display2.displayId)
         }
+    }
 
     @Test
-    fun targetDisplay_followsLatestUpdate_focusWins() =
+    fun targetDisplay_followsLatestUpdate_focusWins() {
         kosmos.runTest {
             val display1 = display(id = 1)
             val display2 = display(id = 2)
@@ -84,9 +85,10 @@ class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
             kosmos.fakeFocusedDisplayRepository.setDisplayId(display1.displayId)
             assertThat(targetDisplay?.displayId).isEqualTo(display1.displayId)
         }
+    }
 
     @Test
-    fun targetDisplay_cursorDisplayIdIsNull_usesFocusedDisplay() =
+    fun targetDisplay_cursorDisplayIdIsNull_usesFocusedDisplay() {
         kosmos.runTest {
             val display1 = display(id = 1)
             val display2 = display(id = 2)
@@ -98,9 +100,10 @@ class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
 
             assertThat(targetDisplay?.displayId).isEqualTo(display2.displayId)
         }
+    }
 
     @Test
-    fun targetDisplay_neitherIdMatches_fallsBackToFirstDisplay() =
+    fun targetDisplay_neitherIdMatches_fallsBackToFirstDisplay() {
         kosmos.runTest {
             val display1 = display(id = 1)
             val display2 = display(id = 2)
@@ -115,9 +118,10 @@ class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
 
             assertThat(targetDisplay?.displayId).isEqualTo(display1.displayId)
         }
+    }
 
     @Test
-    fun targetDisplay_displayRemoved_fallsBackToFirst() =
+    fun targetDisplay_displayRemoved_fallsBackToFirst() {
         kosmos.runTest {
             val display1 = display(id = 1)
             val display2 = display(id = 2)
@@ -134,9 +138,10 @@ class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
             // Should fall back to display 1
             assertThat(targetDisplay?.displayId).isEqualTo(display1.displayId)
         }
+    }
 
     @Test
-    fun targetDisplay_cursorBecomesNull_staysOnLastValidDisplay() =
+    fun targetDisplay_cursorBecomesNull_staysOnLastValidDisplay() {
         kosmos.runTest {
             val display1 = display(id = 1)
             val display2 = display(id = 2)
@@ -159,9 +164,10 @@ class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
             // until a flow in the merge emits a new (distinct) value.
             assertThat(targetDisplay?.displayId).isEqualTo(display2.displayId)
         }
+    }
 
     @Test
-    fun targetDisplay_noDisplays_emitsNothing() =
+    fun targetDisplay_noDisplays_emitsNothing() {
         kosmos.runTest {
             kosmos.displayRepository.removeDisplay(Display.DEFAULT_DISPLAY)
             kosmos.fakeFocusedDisplayRepository.setDisplayId(1)
@@ -170,19 +176,22 @@ class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
 
             assertThat(targetDisplay).isNull()
         }
+    }
 
     @Test
-    fun targetDisplay_hotFlow_preventsRaceConditionOnSubscription() = kosmos.runTest {
-        val display1 = display(id = 1)
-        kosmos.displayRepository.addDisplays(display1)
-        kosmos.fakeMultiDisplayCursorPositionRepository.addCursorPosition(
-            CursorPosition(0f, 0f, display1.displayId)
-        )
+    fun targetDisplay_hotFlow_preventsRaceConditionOnSubscription() {
+        kosmos.runTest {
+            val display1 = display(id = 1)
+            kosmos.displayRepository.addDisplays(display1)
+            kosmos.fakeMultiDisplayCursorPositionRepository.addCursorPosition(
+                CursorPosition(0f, 0f, display1.displayId)
+            )
 
-        testScope.runCurrent()
+            testScope.runCurrent()
 
-        val targetDisplay by collectLastValue(underTest.targetDisplay)
+            val targetDisplay by collectLastValue(underTest.targetDisplay)
 
-        assertThat(targetDisplay?.displayId).isEqualTo(display1.displayId)
+            assertThat(targetDisplay?.displayId).isEqualTo(display1.displayId)
+        }
     }
 }
