@@ -2336,6 +2336,22 @@ public class PreferencesHelper implements RankingConfig {
             pw.println("Restored without uid:");
             dumpPackagePreferencesLocked(pw, prefix, filter, mRestoredWithoutUids, null);
         }
+
+        if (android.app.Flags.enableMiddlewareNotifications()) {
+            pw.println("Middleware Delegations:");
+            dumpMiddleware(pw, prefix, filter);
+        }
+    }
+
+    /**
+     * Dump middleware notification subsystem state and active delegations.
+     */
+    private void dumpMiddleware(PrintWriter pw, String prefix,
+            @NonNull NotificationManagerService.DumpFilter filter) {
+        pw.print(prefix);
+        pw.println("  Delegations: (none)");
+        // TODO(b/529416467): Dump leader-member relationships/delegations, guarded by flag
+        // for PackageManager middleware APIs.
     }
 
     public void dump(ProtoOutputStream proto,
