@@ -1761,7 +1761,7 @@ public final class InputManagerGlobal {
             // process has died and therefore clean up the virtual device.
             final IBinder token = new Binder(
                     "android.hardware.input.VirtualKeyboard:" + config.getInputDeviceName());
-            virtualKeyboard = mIm.createVirtualKeyboard(token, config);
+            virtualKeyboard = mIm.createVirtualKeyboard(token, config.getAidlConfig());
             return new VirtualKeyboard(config, virtualKeyboard);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();

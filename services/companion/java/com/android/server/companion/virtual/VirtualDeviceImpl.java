@@ -83,6 +83,7 @@ import android.hardware.display.DisplayManagerGlobal;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.IVirtualDisplayCallback;
 import android.hardware.display.VirtualDisplayConfig;
+import android.hardware.input.AidlVirtualKeyboardConfig;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
@@ -91,7 +92,6 @@ import android.hardware.input.IVirtualRotaryEncoder;
 import android.hardware.input.IVirtualStylus;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.VirtualDpadConfig;
-import android.hardware.input.VirtualKeyboardConfig;
 import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualNavigationTouchpadConfig;
 import android.hardware.input.VirtualRotaryEncoderConfig;
@@ -1262,16 +1262,17 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
     }
 
     @Override // Binder call
-    public IVirtualKeyboard createVirtualKeyboard(@NonNull VirtualKeyboardConfig config,
+    public IVirtualKeyboard createVirtualKeyboard(@NonNull AidlVirtualKeyboardConfig config,
             @NonNull IBinder deviceToken) {
         checkCallerIsDeviceOwner();
         Objects.requireNonNull(config);
+        Objects.requireNonNull(config.baseConfig);
         Objects.requireNonNull(deviceToken);
-        checkVirtualInputDeviceDisplayIdAssociation(config.getAssociatedDisplayId());
+        checkVirtualInputDeviceDisplayIdAssociation(config.baseConfig.associatedDisplayId);
         IVirtualKeyboard device = Binder.withCleanCallingIdentity(() ->
                 mInputController.createKeyboard(deviceToken, config));
         synchronized (mVirtualDeviceLock) {
-            mLocaleList = LocaleList.forLanguageTags(config.getLanguageTag());
+            mLocaleList = LocaleList.forLanguageTags(config.languageTag);
         }
         return device;
     }

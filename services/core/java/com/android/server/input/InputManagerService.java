@@ -57,6 +57,8 @@ import android.hardware.display.DisplayViewport;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlPeripheralCustomizationData;
+import android.hardware.input.AidlViewBehaviorConfig;
+import android.hardware.input.AidlVirtualKeyboardConfig;
 import android.hardware.input.ButtonCustomizationTrigger;
 import android.hardware.input.HostUsiVersion;
 import android.hardware.input.IInputDeviceBatteryListener;
@@ -93,7 +95,6 @@ import android.hardware.input.TouchCalibration;
 import android.hardware.input.ViewBehaviorConfig;
 import android.hardware.input.VirtualDpadConfig;
 import android.hardware.input.VirtualGamepadConfig;
-import android.hardware.input.VirtualKeyboardConfig;
 import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualNavigationTouchpadConfig;
 import android.hardware.input.VirtualRotaryEncoderConfig;
@@ -229,6 +230,10 @@ public class InputManagerService extends IInputManager.Stub
     private static final int MSG_DELIVER_PENDING_INPUT_DEVICES_CHANGED = 6;
 
     private static final int DEFAULT_VIBRATION_MAGNITUDE = 192;
+
+    // Default ViewBehaviorConfig for virtual input devices
+    private static final AidlViewBehaviorConfig DEFAULT_VIEW_BEHAVIOR =
+            new ViewBehaviorConfig.Builder().build().toAidl();
 
     private final NativeInputManagerService mNative;
 
@@ -1154,10 +1159,12 @@ public class InputManagerService extends IInputManager.Stub
             Manifest.permission.INJECT_EVENTS
     })
     public IVirtualKeyboard createVirtualKeyboard(@NonNull IBinder token,
-            @NonNull VirtualKeyboardConfig config) {
+            @NonNull AidlVirtualKeyboardConfig config) {
         super.createVirtualKeyboard_enforcePermission();
+        Objects.requireNonNull(config.baseConfig);
 
-        checkDisplayAssociationPermission(config.getAssociatedDisplayId(), Binder.getCallingUid());
+        checkDisplayAssociationPermission(config.baseConfig.associatedDisplayId,
+                Binder.getCallingUid());
 
         return createVirtualKeyboardInternal(token, config);
     }
@@ -2091,6 +2098,10 @@ public class InputManagerService extends IInputManager.Stub
         mNative.changeVirtualDevices();
     }
 
+    private static boolean isDefaultViewBehavior(@Nullable AidlViewBehaviorConfig config) {
+        return config == null || DEFAULT_VIEW_BEHAVIOR.equals(config);
+    }
+
     @NonNull
     IVirtualTouchpad createVirtualTouchpadInternal(@NonNull IBinder token,
             @NonNull VirtualTouchpadConfig config) {
@@ -2108,13 +2119,27 @@ public class InputManagerService extends IInputManager.Stub
      */
     @NonNull
     IVirtualKeyboard createVirtualKeyboardInternal(@NonNull IBinder token,
-            @NonNull VirtualKeyboardConfig config) {
-        return mVirtualInputDeviceController.createKeyboard(config.getInputDeviceName(),
-                config.getVendorId(), config.getProductId(), token,
-                config.getAssociatedDisplayId(),
-                config.getLanguageTag(), config.getLayoutType(),
-                android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
-                        ? config.getViewBehaviorConfigOrDefault(/* defaultValue= */ null) : null);
+            @NonNull AidlVirtualKeyboardConfig config) {
+        Objects.requireNonNull(config.baseConfig.inputDeviceName,
+                "Virtual keyboard name cannot be null");
+        Objects.requireNonNull(config.languageTag, "Language tag cannot be null");
+        Objects.requireNonNull(config.layoutType, "Layout type cannot be null");
+
+        final AidlViewBehaviorConfig viewBehavior =
+                (android.companion.virtualdevice.flags.Flags.virtualInputViewBehavior()
+                        && !isDefaultViewBehavior(config.baseConfig.viewBehaviorConfig))
+                        ? new ViewBehaviorConfig(config.baseConfig.viewBehaviorConfig).toAidl()
+                        : null;
+
+        return mVirtualInputDeviceController.createKeyboard(
+                config.baseConfig.inputDeviceName,
+                config.baseConfig.vendorId,
+                config.baseConfig.productId,
+                token,
+                config.baseConfig.associatedDisplayId,
+                config.languageTag,
+                config.layoutType,
+                viewBehavior);
     }
 
     @NonNull
@@ -4356,7 +4381,7 @@ public class InputManagerService extends IInputManager.Stub
 
         ConfigurationOverride(@NonNull ConfigurationOverride other) {
             this(other.mDeviceType, other.mViewBehaviorConfig != null ? new ViewBehaviorConfig(
-                    other.mViewBehaviorConfig) : null);
+                    other.mViewBehaviorConfig.toAidl()) : null);
         }
 
         // Native callback.
@@ -4602,7 +4627,7 @@ public class InputManagerService extends IInputManager.Stub
         @NonNull
         @Override
         public IVirtualKeyboard createVirtualKeyboard(@NonNull IBinder token,
-                @NonNull VirtualKeyboardConfig config) {
+                @NonNull AidlVirtualKeyboardConfig config) {
             return InputManagerService.this.createVirtualKeyboardInternal(token, config);
         }
 

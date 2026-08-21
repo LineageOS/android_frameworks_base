@@ -23,6 +23,7 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.hardware.display.DisplayTopologyGraph;
 import android.hardware.display.DisplayViewport;
+import android.hardware.input.AidlVirtualKeyboardConfig;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualKeyboard;
 import android.hardware.input.IVirtualMouse;
@@ -33,7 +34,6 @@ import android.hardware.input.IVirtualTouchpad;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.KeyGestureEvent;
 import android.hardware.input.VirtualDpadConfig;
-import android.hardware.input.VirtualKeyboardConfig;
 import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualNavigationTouchpadConfig;
 import android.hardware.input.VirtualRotaryEncoderConfig;
@@ -398,7 +398,7 @@ public abstract class InputManagerInternal {
      */
     @NonNull
     public abstract IVirtualKeyboard createVirtualKeyboard(@NonNull IBinder token,
-            @NonNull VirtualKeyboardConfig config);
+            @NonNull AidlVirtualKeyboardConfig config);
 
     /**
      * Creates a new virtual mouse.

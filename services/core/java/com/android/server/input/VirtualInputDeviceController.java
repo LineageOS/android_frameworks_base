@@ -33,6 +33,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.PointF;
 import android.hardware.display.DisplayManagerInternal;
+import android.hardware.input.AidlViewBehaviorConfig;
 import android.hardware.input.AidlVirtualTouchpadButtonEvent;
 import android.hardware.input.IVirtualDpad;
 import android.hardware.input.IVirtualGamepad;
@@ -178,14 +179,23 @@ class VirtualInputDeviceController {
     }
 
     IVirtualKeyboard createKeyboard(@NonNull String deviceName, int vendorId, int productId,
-            @NonNull IBinder deviceToken, int displayId, @NonNull String languageTag,
-            @NonNull String layoutType, @Nullable ViewBehaviorConfig viewBehaviorConfig) {
+                                    @NonNull IBinder deviceToken, int displayId,
+                                    @NonNull String languageTag, @NonNull String layoutType,
+                                    @Nullable AidlViewBehaviorConfig aidlViewBehaviorConfig) {
         final String phys = createPhys(PHYS_TYPE_KEYBOARD);
         mService.addKeyboardLayoutAssociation(phys, languageTag, layoutType);
         try {
+
+            // TODO(b/448395394): Pass an aidlViewBehavior into createDeviceInternal after all
+            // input devices are refactored to use AIDL
+            ViewBehaviorConfig javaViewBehavior = null;
+            if (aidlViewBehaviorConfig != null) {
+                javaViewBehavior = new ViewBehaviorConfig(aidlViewBehaviorConfig);
+            }
+
             final InputDeviceDescriptor device = createDeviceInternal(
                     InputDeviceDescriptor.TYPE_KEYBOARD, deviceName, vendorId,
-                    productId, deviceToken, displayId, phys, viewBehaviorConfig,
+                    productId, deviceToken, displayId, phys, javaViewBehavior,
                     () -> mNativeWrapper.openUinputKeyboard(deviceName, vendorId, productId, phys));
             device.addCleanupTask(() -> mService.removeKeyboardLayoutAssociation(phys));
             return new VirtualKeyboardDevice(device);

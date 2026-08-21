@@ -350,8 +350,11 @@ android.graphics.text.PositionedGlyphs
 android.graphics.text.TextRunShaper
 android.hardware.Sensor
 android.hardware.SensorEvent
+android.hardware.input.AidlViewBehaviorConfig
+android.hardware.input.AidlVirtualKeyboardConfig
 android.hardware.input.AppCustomizationAction
 android.hardware.input.AppLaunchData
+android.hardware.input.BaseVirtualInputDeviceConfig
 android.hardware.input.ButtonCustomizationTrigger
 android.hardware.input.CustomizationAction
 android.hardware.input.CustomizationTrigger
