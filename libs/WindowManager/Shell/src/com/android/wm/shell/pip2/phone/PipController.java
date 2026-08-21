@@ -607,12 +607,18 @@ public class PipController implements ConfigurationChangeListener,
             }
         }
 
-        // The policy is to keep PiP snap fraction invariant.
-        mPipBoundsAlgorithm.getSnapAlgorithm().applySnapFraction(toBounds,
-                mPipBoundsAlgorithm.getMovementBounds(toBounds), savedSnapFraction,
-                mPipBoundsState.getStashedState(), mPipBoundsState.getStashOffset(),
-                mPipDisplayLayoutState.getDisplayBounds(),
-                mPipDisplayLayoutState.getDisplayLayout().stableInsets());
+        // If free-floating is enabled, only snap to edge if PiP is off-screen.
+        if (mPipDesktopState.isFreeFloatingPipEnabled()) {
+            toBounds.offsetTo(mPipBoundsState.getBounds().left, mPipBoundsState.getBounds().top);
+            mPipBoundsAlgorithm.snapToMovementBoundsEdge(toBounds);
+        } else {
+            // The policy is to keep PiP snap fraction invariant.
+            mPipBoundsAlgorithm.getSnapAlgorithm().applySnapFraction(toBounds,
+                    mPipBoundsAlgorithm.getMovementBounds(toBounds), savedSnapFraction,
+                    mPipBoundsState.getStashedState(), mPipBoundsState.getStashOffset(),
+                    mPipDisplayLayoutState.getDisplayBounds(),
+                    mPipDisplayLayoutState.getDisplayLayout().stableInsets());
+        }
 
         // Update internal components to the new bounds.
         mPipBoundsState.setBounds(toBounds);
