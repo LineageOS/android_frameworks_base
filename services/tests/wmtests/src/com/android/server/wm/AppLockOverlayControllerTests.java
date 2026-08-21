@@ -826,6 +826,32 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
+    public void onTaskVisibilityChanged_trampolineLaunch_notifiesRealActivityPackage() {
+        AppLockInternal appLockInternal = LocalServices.getService(AppLockInternal.class);
+        // GIVEN a registered task with realActivity set to the trampoline
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
+        task.realActivity = TEST_COMPONENT_1;
+
+        // Add a target activity of a different package to the task
+        new ActivityBuilder(mAtm).setComponent(TEST_COMPONENT_2).setTask(task).build();
+
+        mAppLockOverlayController.registerTask(task);
+        waitHandlerIdle(mAtm.mH);
+        clearInvocations(appLockInternal);
+
+        // WHEN the task becomes invisible
+        task.setVisibleRequested(false);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN AppLockInternal is notified with both packages
+        ArgumentCaptor<ArrayList<String>> packagesCaptor = ArgumentCaptor.forClass(ArrayList.class);
+        verify(appLockInternal).handleTaskVisibilityChanged(
+                packagesCaptor.capture(), eq(task.mUserId), eq(false));
+        assertThat(packagesCaptor.getValue()).containsExactly(
+                TEST_COMPONENT_1.getPackageName(), TEST_COMPONENT_2.getPackageName());
+    }
+
+    @Test
     public void clearAppLockOverlaySnapshots_nullSnapshot_removesSnapshot() {
         final TaskSnapshotController snapshotController = mWm.mTaskSnapshotController;
         spyOn(snapshotController);
