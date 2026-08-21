@@ -186,6 +186,10 @@ public class CompanionAppBinder {
             mScheduledForRebindingCompanionApplications.remove(new Pair<>(userId, packageName));
         }
 
+        // Cancel any pending rebinds to prevent the service from being resurrected after
+        // the app has been disassociated.
+        Handler.getMain().removeCallbacksAndMessages((userId + "/" + packageName).intern());
+
         if (serviceConnectors == null) {
             Slog.e(TAG, "The package is not bound.");
             return;
@@ -242,9 +246,12 @@ public class CompanionAppBinder {
         }
 
         // Rebinding in 10 seconds.
+        // We attach an interned string token so that unbindCompanionApp() can accurately
+        // locate and cancel this task if the user removes the association before it fires.
         Handler.getMain().postDelayed(() ->
                         onRebindingCompanionApplicationTimeout(userId, packageName,
                                 serviceConnector),
+                (userId + "/" + packageName).intern(),
                 REBIND_TIMEOUT);
     }
 
