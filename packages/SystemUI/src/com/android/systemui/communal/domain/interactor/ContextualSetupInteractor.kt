@@ -31,6 +31,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
  * Orchestrates all registered contextual setup flows, producing a single stream of valid launch
@@ -61,17 +64,21 @@ constructor(
         } else {
             combine(
                     definitions.map { definition ->
-                        combine(repository.setupState(definition.id), definition.isReady) {
-                            state,
-                            isReady ->
-                            if (
-                                state is SetupState.NotStarted &&
-                                    isReady &&
-                                    definition.target != null
-                            ) {
-                                definition
-                            } else {
-                                null
+                        if (definition.target == null) {
+                            flowOf(null)
+                        } else {
+                            repository.setupState(definition.id).flatMapLatest { state ->
+                                if (state is SetupState.NotStarted) {
+                                    definition.isReady.map { isReady ->
+                                        if (isReady) {
+                                            definition
+                                        } else {
+                                            null
+                                        }
+                                    }
+                                } else {
+                                    flowOf(null)
+                                }
                             }
                         }
                     }
