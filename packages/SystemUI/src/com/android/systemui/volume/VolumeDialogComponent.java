@@ -28,6 +28,7 @@ import android.view.WindowManager.LayoutParams;
 import com.android.internal.R;
 import com.android.settingslib.applications.InterestingConfigChanges;
 import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.demomode.DemoMode;
 import com.android.systemui.demomode.DemoModeController;
 import com.android.systemui.keyguard.KeyguardViewMediator;
@@ -37,6 +38,10 @@ import com.android.systemui.plugins.VolumeDialog;
 import com.android.systemui.plugins.VolumeDialogController;
 import com.android.systemui.statusbar.policy.ExtensionController;
 import com.android.systemui.tuner.TunerService;
+import com.android.systemui.util.kotlin.JavaAdapterKt;
+import com.android.systemui.volume.shared.VolumeLogger;
+
+import kotlinx.coroutines.CoroutineScope;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -65,6 +70,7 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
             new Intent(Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS);
 
     protected final Context mContext;
+    private final CoroutineScope mCoroutineScope;
     private final VolumeDialogControllerImpl mController;
     private final InterestingConfigChanges mConfigChanges = new InterestingConfigChanges(
             ActivityInfo.CONFIG_FONT_SCALE | ActivityInfo.CONFIG_LOCALE
@@ -73,10 +79,12 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
     private final ActivityStarter mActivityStarter;
     private VolumeDialog mDialog;
     private VolumePolicy mVolumePolicy;
+    private VolumeLogger mVolumeLogger;
 
     @Inject
     public VolumeDialogComponent(
             Context context,
+            @Application CoroutineScope coroutineScope,
             KeyguardViewMediator keyguardViewMediator,
             ActivityStarter activityStarter,
             VolumeDialogControllerImpl volumeDialogController,
@@ -84,10 +92,13 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
             PluginDependencyProvider pluginDependencyProvider,
             ExtensionController extensionController,
             TunerService tunerService,
+            VolumeLogger volumeLogger,
             VolumeDialog volumeDialog) {
         mContext = context;
+        mCoroutineScope = coroutineScope;
         mKeyguardViewMediator = keyguardViewMediator;
         mActivityStarter = activityStarter;
+        mVolumeLogger = volumeLogger;
         mController = volumeDialogController;
         mController.setUserActivityListener(this);
         // Allow plugins to reference the VolumeDialogController.
@@ -102,7 +113,6 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
                     mDialog = dialog;
                     mDialog.init(LayoutParams.TYPE_VOLUME_OVERLAY, mVolumeDialogCallback);
                 }).build();
-
 
         mDefaultVolumeDownToEnterSilent = mContext.getResources()
                 .getBoolean(R.bool.config_volume_down_to_enter_silent);
@@ -190,6 +200,7 @@ public class VolumeDialogComponent implements VolumeComponent, TunerService.Tuna
 
     @Override
     public void register() {
+        JavaAdapterKt.activate(mCoroutineScope, mVolumeLogger);
         mController.register();
     }
 

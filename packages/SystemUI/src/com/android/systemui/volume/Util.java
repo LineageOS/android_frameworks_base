@@ -23,7 +23,7 @@ import android.view.View;
 /**
  * Static helpers for the volume dialog.
  */
-class Util extends com.android.settingslib.volume.Util {
+public class Util extends com.android.settingslib.volume.Util {
 
     public static String logTag(Class<?> c) {
         final String tag = "vol." + c.getSimpleName();

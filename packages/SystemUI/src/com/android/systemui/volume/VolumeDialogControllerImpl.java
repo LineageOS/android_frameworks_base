@@ -104,7 +104,6 @@ import javax.inject.Inject;
 @SysUISingleton
 public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpable {
     private static final String TAG = Util.logTag(VolumeDialogControllerImpl.class);
-    private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
     private static final int TOUCH_FEEDBACK_TIMEOUT_MS = 1000;
     // We only need one dynamic stream for broadcast because at most two headsets are allowed
@@ -473,7 +472,7 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
     private void onNotifyVisibleW(boolean visible) {
         mVolumeControllerAdapter.notifyVolumeControllerVisible(visible);
         if (!visible) {
-            if (updateActiveStreamW(-1)) {
+            if (updateActiveStreamW(State.NO_ACTIVE_STREAM)) {
                 mCallbacks.onStateChanged(mState);
             }
         }
@@ -572,14 +571,15 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
         return changed;
     }
 
-    private boolean shouldShowUI(String source, int flags) {
+    private boolean shouldShowUI(String source, int invokingStream, int flags) {
         int wakefulness = mWakefulnessLifecycle.getWakefulness();
         mVolumeLogger.shouldShowVolumeDialog(
                 /* source= */ source,
+                /* currentlyActiveStream= */ mState.activeStream,
+                /* invokingStream= */ invokingStream,
                 /* flags = */ flags,
                 /* wakefulness = */ wakefulness,
-                /* deviceInteractive = */ mDeviceInteractive,
-                /* showVolumeDialog = */ mShowVolumeDialog
+                /* deviceInteractive = */ mDeviceInteractive
         );
         return wakefulness != WakefulnessLifecycle.WAKEFULNESS_ASLEEP
                 && wakefulness != WakefulnessLifecycle.WAKEFULNESS_GOING_TO_SLEEP
@@ -588,7 +588,7 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
     }
 
     boolean onVolumeChangedW(int stream, int flags, boolean sendChanges) {
-        final boolean showUI = shouldShowUI("volume_change", flags);
+        final boolean showUI = shouldShowUI("volume_change", stream, flags);
         final boolean fromKey = (flags & AudioManager.FLAG_FROM_KEY) != 0;
         final boolean showVibrateHint = (flags & AudioManager.FLAG_SHOW_VIBRATE_HINT) != 0;
         final boolean showSilentHint = (flags & AudioManager.FLAG_SHOW_SILENT_HINT) != 0;
@@ -620,9 +620,10 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
 
     private boolean updateActiveStreamW(int activeStream) {
         if (activeStream == mState.activeStream) return false;
+        if (activeStream == State.NO_ACTIVE_STREAM) mVolumeLogger.resetVolumeDialogShow();
         mState.activeStream = activeStream;
         Events.writeEvent(Events.EVENT_ACTIVE_STREAM_CHANGED, activeStream);
-        if (D.BUG) Log.d(TAG, "updateActiveStreamW " + activeStream);
+        Slog.d(TAG, "updateActiveStreamW " + activeStream);
         Function1<Throwable, Unit> errorCallback = (ex) -> {
             mVolumeLogger.onAudioSharingAvailabilityRequestedError(
                     "updateActiveStreamW",
@@ -647,7 +648,7 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
         final int dynamicStartIdx = audioSharingVolumeBarAvailable ? DYNAMIC_STREAM_BROADCAST
                 : DYNAMIC_STREAM_REMOTE_START_INDEX;
         final int s = activeStream < dynamicStartIdx ? activeStream : -1;
-        if (D.BUG) Log.d(TAG, "forceVolumeControlStream " + s);
+        Slog.d(TAG, "forceVolumeControlStream " + s);
         mWorker.post(() -> mAudio.forceVolumeControlStream(s));
     }
 
@@ -1466,7 +1467,7 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
         public void onRemoteVolumeChanged(SessionId sessionId, int flags) {
             final int stream = putStream(sessionId, "onRemoteVolumeChanged");
 
-            final boolean showUI = shouldShowUI("media_session_change", flags);
+            final boolean showUI = shouldShowUI("remote_volume_change", stream, flags);
             Slog.d(TAG, "onRemoteVolumeChanged: stream: " + stream + " showui? " + showUI);
             boolean changed = updateActiveStreamW(stream);
             if (showUI) {
@@ -1497,7 +1498,7 @@ public class VolumeDialogControllerImpl implements VolumeDialogController, Dumpa
             }
             mState.states.remove(stream);
             if (mState.activeStream == stream) {
-                updateActiveStreamW(-1);
+                updateActiveStreamW(VolumeDialogController.State.NO_ACTIVE_STREAM);
             }
             mCallbacks.onStateChanged(mState);
         }
