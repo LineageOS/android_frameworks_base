@@ -378,6 +378,56 @@ class PhonePipMenuControllerTest : ShellTestCase() {
         )
     }
 
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun onPipTransitionStateChanged_scheduledBoundsChangeWithDisplayChange_hidesOverlayMenu() {
+        phonePipMenuController.attach(mock())
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows, atLeastOnce())
+            .addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
+        val pipMenuView = viewCaptor.value as StandardPipMenuView
+
+        // Set overlay actions so it is visible
+        val overlayActions = listOf(createRemoteAction("Action1"))
+        phonePipMenuController.setOverlayActions(overlayActions, null)
+
+        // Scheduled bounds change triggers with a display change extra bundle
+        val bundle = Bundle().apply { putBoolean(PipTransition.PIP_IS_DISPLAY_CHANGE, true) }
+        phonePipMenuController.onPipTransitionStateChanged(
+            PipTransitionState.ENTERED_PIP,
+            PipTransitionState.SCHEDULED_BOUNDS_CHANGE,
+            bundle,
+        )
+
+        val overlayMenuView = pipMenuView.findViewById<View>(R.id.pip_overlay_menu)
+        assertTrue(overlayMenuView.visibility == View.GONE)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.app.Flags.FLAG_ENABLE_PIP_OVERLAY_ACTIONS)
+    fun onPipTransitionStateChanged_scheduledBoundsChangeWithoutDisplayChangeOrResize_doesNotHideOverlayMenu() {
+        phonePipMenuController.attach(mock())
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows, atLeastOnce())
+            .addView(viewCaptor.capture(), any(), any(), any(), anyOrNull())
+        val pipMenuView = viewCaptor.value as StandardPipMenuView
+
+        // Set overlay actions so it is visible
+        val overlayActions = listOf(createRemoteAction("Action1"))
+        phonePipMenuController.setOverlayActions(overlayActions, null)
+
+        // Scheduled bounds change triggers with an empty bundle (no resize/display-change info)
+        val bundle = Bundle()
+        phonePipMenuController.onPipTransitionStateChanged(
+            PipTransitionState.ENTERED_PIP,
+            PipTransitionState.SCHEDULED_BOUNDS_CHANGE,
+            bundle,
+        )
+
+        val overlayMenuView = pipMenuView.findViewById<View>(R.id.pip_overlay_menu)
+        assertTrue(overlayMenuView.visibility == View.VISIBLE)
+    }
+
     private fun createRemoteAction(title: String): RemoteAction {
         return RemoteAction(
             Icon.createWithResource(mContext, R.drawable.pip_expand),

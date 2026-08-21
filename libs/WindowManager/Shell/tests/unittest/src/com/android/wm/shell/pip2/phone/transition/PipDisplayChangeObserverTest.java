@@ -115,8 +115,13 @@ public class PipDisplayChangeObserverTest {
         mPipDisplayChangeObserver.onTransitionStarting(transition);
 
         verify(mMockPipTransitionState).setIsDisplayChangeScheduled(false);
+
+        org.mockito.ArgumentCaptor<android.os.Bundle> bundleCaptor =
+                org.mockito.ArgumentCaptor.forClass(android.os.Bundle.class);
         verify(mMockPipTransitionState).setState(
-                eq(PipTransitionState.SCHEDULED_BOUNDS_CHANGE), any());
+                eq(PipTransitionState.SCHEDULED_BOUNDS_CHANGE), bundleCaptor.capture());
+        assertTrue(bundleCaptor.getValue().getBoolean(
+                com.android.wm.shell.pip2.phone.PipTransition.PIP_IS_DISPLAY_CHANGE));
 
         assertNotNull("Transition should remain cached during animation",
                 mPipDisplayChangeObserver.getDisplayChangeTransitions().get(transition));

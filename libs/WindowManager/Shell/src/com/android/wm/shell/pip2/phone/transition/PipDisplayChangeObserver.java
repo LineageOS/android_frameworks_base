@@ -27,6 +27,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.wm.shell.common.pip.PipBoundsState;
+import com.android.wm.shell.pip2.phone.PipTransition;
 import com.android.wm.shell.pip2.phone.PipTransitionState;
 import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.transition.Transitions;
@@ -91,10 +92,10 @@ public class PipDisplayChangeObserver implements Transitions.TransitionObserver 
         final TransitionInfo.Change pipChange = PipTransitionUtils.getPipChange(info);
         if (pipChange == null || !mPipTransitionState.isPipStateIdle()) return;
 
-        // We do not care about the extras in this case - just make sure to send a non-empty one;
-        // since otherwise PipTransitionState might throw an exception.
+        // Send a non-empty extras bundle containing a flag to signal display changes,
+        // so that dependent components (like PhonePipMenuController) can handle layout resizing.
         final Bundle extra = new Bundle();
-        extra.putInt("", 0);
+        extra.putBoolean(PipTransition.PIP_IS_DISPLAY_CHANGE, true);
         // It is safe to advance to PiP bounds changing states, since this display change
         // transition can never start playing while another PiP transition is already playing.
         // This should help us block any interactions with PiP during this period.

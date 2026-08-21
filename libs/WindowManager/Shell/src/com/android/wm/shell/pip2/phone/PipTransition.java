@@ -110,6 +110,7 @@ public class PipTransition extends PipTransitionController implements
     static final String PIP_START_TX = "pip_start_tx";
     static final String PIP_FINISH_TX = "pip_finish_tx";
     static final String PIP_DESTINATION_BOUNDS = "pip_dest_bounds";
+    public static final String PIP_IS_DISPLAY_CHANGE = "pip_is_display_change";
     static final String ANIMATING_BOUNDS_CHANGE_DURATION =
             "animating_bounds_change_duration";
     static final int BOUNDS_CHANGE_JUMPCUT_DURATION = 0;
