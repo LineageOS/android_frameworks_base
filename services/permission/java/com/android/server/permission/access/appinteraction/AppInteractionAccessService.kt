@@ -419,7 +419,11 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             getFilteredPackageState(packageName, userId, methodName) ?: return null
         val targetPackageNames = getTargetsForInteractor(packageName, userId) ?: return null
         val appFunctionSupportedTargets =
-            appFunctionManagerInternal?.getTargetPackageNamesForAgent(packageName, userId)
+            appFunctionManagerInternal?.getTargetPackageNamesForAgent(
+                packageName,
+                userId,
+                /* shouldExcludeSelfTarget= */ true,
+            )
 
         return service.getState {
             packageManagerLocal.withFilteredSnapshot().use { snapshot ->
@@ -467,7 +471,11 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             getFilteredPackageState(packageName, userId, methodName) ?: return null
         val interactorPackageNames = getInteractorsForTarget(packageName, userId) ?: return null
         val appFunctionSupportedInteractors =
-            appFunctionManagerInternal?.getAgentPackageNamesForTarget(packageName, userId)
+            appFunctionManagerInternal?.getAgentPackageNamesForTarget(
+                packageName,
+                userId,
+                /* shouldExcludeSelfAgent= */ true,
+            )
 
         return service.getState {
             packageManagerLocal.withFilteredSnapshot().use { snapshot ->
@@ -678,7 +686,11 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
     private fun getInteractorsForTarget(targetPackageName: String, userId: Int): ArraySet<String>? {
         val appFunctionInteractors =
-            appFunctionManagerInternal?.getAgentPackageNamesForTarget(targetPackageName, userId)
+            appFunctionManagerInternal?.getAgentPackageNamesForTarget(
+                targetPackageName,
+                userId,
+                /* shouldExcludeSelfAgent= */ true,
+            )
         val computerControlInteractors =
             computerControlPackageManager?.getInteractorPackageNamesForTarget(
                 targetPackageName,
@@ -698,7 +710,11 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         userId: Int,
     ): ArraySet<String>? {
         val appFunctionTargets =
-            appFunctionManagerInternal?.getTargetPackageNamesForAgent(interactorPackageName, userId)
+            appFunctionManagerInternal?.getTargetPackageNamesForAgent(
+                interactorPackageName,
+                userId,
+                /* shouldExcludeSelfTarget= */ true,
+            )
         val computerControlTargets =
             computerControlPackageManager?.getTargetPackageNamesForInteractor(
                 interactorPackageName,
@@ -719,7 +735,11 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         userId: Int,
     ): Boolean =
         appFunctionManagerInternal
-            ?.getTargetPackageNamesForAgent(interactorPackageName, userId)
+            ?.getTargetPackageNamesForAgent(
+                interactorPackageName,
+                userId,
+                /* shouldExcludeSelfTarget= */ true,
+            )
             ?.contains(targetPackageName) ?: false
 
     private fun isComputerControlSupported(
