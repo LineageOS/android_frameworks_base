@@ -97,6 +97,7 @@ public class ClipDataEncoderTest {
                         .setLabel("label")
                         .setIsSensitive(true)
                         .setTimestampMs(TIMESTAMP)
+                        .setDeviceName("testDevice")
                         .build();
 
         List<EncodedClipDataItem> items = new ArrayList<>();
@@ -116,6 +117,7 @@ public class ClipDataEncoderTest {
         assertNotNull(decodedDescription);
         assertEquals("label", decodedDescription.getLabel().toString());
         assertEquals(TIMESTAMP, decodedDescription.getTimestamp());
+        assertEquals("testDevice", decodedDescription.getSourceDeviceName());
         assertTrue(decodedDescription.isRemoteClipboard());
         assertTrue(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML));
         assertTrue(decodedDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN));

@@ -92,6 +92,9 @@ public class UniversalClipboardController extends FeatureController {
             CharSequence label = clipDescription != null ? clipDescription.getLabel() : null;
             PersistableBundle extra = clipDescription != null ? clipDescription.getExtras() : null;
 
+            String deviceName =
+                    Settings.Global.getString(
+                            mContext.getContentResolver(), Settings.Global.DEVICE_NAME);
             EncodedClipDescription description =
                     new EncodedClipDescription.Builder()
                             .setLabel(label != null ? label.toString() : null)
@@ -103,6 +106,10 @@ public class UniversalClipboardController extends FeatureController {
                                     clipDescription != null
                                             ? clipDescription.getTimestamp()
                                             : SystemClock.elapsedRealtime())
+                            .setDeviceName(
+                                    (deviceName == null || deviceName.isBlank())
+                                            ? Build.MODEL
+                                            : deviceName)
                             .build();
 
             UniversalClipboardClipChangedMessage clipChangedMessage =

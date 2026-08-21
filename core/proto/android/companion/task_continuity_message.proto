@@ -97,6 +97,7 @@ message EncodedClipDescription {
   string label = 1;
   int64 timestamp_ms = 2;
   bool is_sensitive = 3;
+  string device_name = 4;
 }
 
 message UniversalClipboardClipAccessedMessage {
