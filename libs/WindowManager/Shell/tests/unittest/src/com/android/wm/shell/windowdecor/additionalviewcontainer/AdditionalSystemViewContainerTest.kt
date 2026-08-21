@@ -148,6 +148,59 @@ class AdditionalSystemViewContainerTest : ShellTestCase() {
             )
     }
 
+    @Test
+    fun testCreate_defaultTitle_setsDefaultTitleInLayoutParams() {
+        val flags =
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        viewContainer =
+            AdditionalSystemViewContainer(
+                mockContext,
+                WindowManagerWrapper(mockWindowManager),
+                TASK_ID,
+                X,
+                Y,
+                WIDTH,
+                HEIGHT,
+                flags,
+                R.layout.desktop_mode_window_decor_handle_menu,
+            )
+        verify(mockWindowManager)
+            .addView(
+                eq(mockView),
+                argThat { lp ->
+                    (lp as WindowManager.LayoutParams).title ==
+                        "Additional view container of Task=$TASK_ID"
+                },
+            )
+    }
+
+    @Test
+    fun testCreate_customTitle_setsCustomTitleInLayoutParams() {
+        val flags =
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        val customTitle = "Custom Title for Task=$TASK_ID"
+        viewContainer =
+            AdditionalSystemViewContainer(
+                mockContext,
+                WindowManagerWrapper(mockWindowManager),
+                TASK_ID,
+                X,
+                Y,
+                WIDTH,
+                HEIGHT,
+                flags,
+                R.layout.desktop_mode_window_decor_handle_menu,
+                title = customTitle,
+            )
+        verify(mockWindowManager)
+            .addView(
+                eq(mockView),
+                argThat { lp -> (lp as WindowManager.LayoutParams).title == customTitle },
+            )
+    }
+
     companion object {
         private const val X = 500
         private const val Y = 50

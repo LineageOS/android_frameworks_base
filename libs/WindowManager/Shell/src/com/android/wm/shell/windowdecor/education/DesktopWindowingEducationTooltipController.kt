@@ -202,6 +202,7 @@ class DesktopWindowingEducationTooltipController(
                         WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                 view = tooltipView,
                 ignoreCutouts = true,
+                title = "Desktop Windowing Education Tooltip of Task=$taskId",
             )
     }
 

@@ -43,6 +43,7 @@ class AdditionalSystemViewContainer(
     @WindowInsets.Type.InsetsType forciblyShownTypes: Int = 0,
     ignoreCutouts: Boolean = false,
     override val view: View,
+    title: String? = null,
 ) : AdditionalViewContainer() {
     val lp: WindowManager.LayoutParams =
         WindowManager.LayoutParams(
@@ -55,7 +56,7 @@ class AdditionalSystemViewContainer(
                 PixelFormat.TRANSPARENT,
             )
             .apply {
-                title = "Additional view container of Task=$taskId"
+                this.title = title ?: "Additional view container of Task=$taskId"
                 gravity = Gravity.LEFT or Gravity.TOP
                 setTrustedOverlay()
                 this.forciblyShownTypes = forciblyShownTypes
@@ -77,6 +78,7 @@ class AdditionalSystemViewContainer(
         flags: Int,
         @LayoutRes layoutId: Int,
         ignoreCutouts: Boolean = false,
+        title: String? = null,
     ) : this(
         windowManagerWrapper = windowManagerWrapper,
         taskId = taskId,
@@ -87,6 +89,7 @@ class AdditionalSystemViewContainer(
         flags = flags,
         view = LayoutInflater.from(context).inflate(layoutId, null /* parent */),
         ignoreCutouts = ignoreCutouts,
+        title = title,
     )
 
     constructor(
@@ -99,6 +102,7 @@ class AdditionalSystemViewContainer(
         height: Int,
         flags: Int,
         ignoreCutouts: Boolean = false,
+        title: String? = null,
     ) : this(
         windowManagerWrapper = windowManagerWrapper,
         taskId = taskId,
@@ -109,6 +113,7 @@ class AdditionalSystemViewContainer(
         flags = flags,
         view = View(context),
         ignoreCutouts = ignoreCutouts,
+        title = title,
     )
 
     init {
@@ -161,6 +166,7 @@ class AdditionalSystemViewContainer(
             flags: Int,
             view: View,
             ignoreCutouts: Boolean = false,
+            title: String? = null,
         ): AdditionalSystemViewContainer =
             AdditionalSystemViewContainer(
                 windowManagerWrapper = windowManagerWrapper,
@@ -172,6 +178,7 @@ class AdditionalSystemViewContainer(
                 flags = flags,
                 view = view,
                 ignoreCutouts = ignoreCutouts,
+                title = title,
             )
     }
 }
