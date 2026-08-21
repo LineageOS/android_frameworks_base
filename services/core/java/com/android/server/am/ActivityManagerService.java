@@ -2348,7 +2348,9 @@ public class ActivityManagerService extends IActivityManager.Stub
                                 String persistentDeviceId) {
                             if (op == AppOpsManager.OP_GET_USAGE_STATS && uid >= 0
                                     // Ensure system core components cannot be killed.
-                                    && !UserHandle.isCore(uid)) {
+                                    && !UserHandle.isCore(uid)
+                                    // Ensure instrumented test runners cannot be killed.
+                                    && mInternal.getInstrumentationSourceUid(uid) == INVALID_UID) {
                                 if (mUidObserverController.hasUidObservers(uid)
                                         && !hasUsageStatsPermission(packageName, uid,
                                                 /* callingUid= */ -1, /* noteOperation= */ false)) {
