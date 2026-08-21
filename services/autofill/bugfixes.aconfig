@@ -139,3 +139,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "destroy_augmented_autofill_on_destroy"
+  namespace: "autofill"
+  description: "Destroy mRemoteAugmentedAutofillService in destroyLocked() to prevent memory leaks."
+  bug: "523158745"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

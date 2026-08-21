@@ -986,6 +986,10 @@ final class AutofillManagerServiceImpl
 
         resetExtServiceLocked();
 
+        if (Flags.destroyAugmentedAutofillOnDestroy()) {
+            destroyRemoteAugmentedAutofillServiceLocked();
+        }
+
         final int numSessions = mSessions.size();
         final ArraySet<RemoteFillService> remoteFillServices = new ArraySet<>(numSessions);
         for (int i = 0; i < numSessions; i++) {
@@ -1775,6 +1779,19 @@ final class AutofillManagerServiceImpl
         return mRemoteAugmentedAutofillService;
     }
 
+    @GuardedBy("mLock")
+    private void destroyRemoteAugmentedAutofillServiceLocked() {
+        if (mRemoteAugmentedAutofillService != null) {
+            if (sVerbose) {
+                Slog.v(TAG,
+                        "destroyRemoteAugmentedAutofillServiceLocked(): destroying remote service");
+            }
+            mRemoteAugmentedAutofillService.unbind();
+            mRemoteAugmentedAutofillService = null;
+            mRemoteAugmentedAutofillServiceInfo = null;
+        }
+    }
+
     /**
      * Called when the {@link AutofillManagerService#mAugmentedAutofillResolver}
      * changed (among other places).
@@ -1782,14 +1799,8 @@ final class AutofillManagerServiceImpl
     void updateRemoteAugmentedAutofillService() {
         synchronized (mLock) {
             if (mRemoteAugmentedAutofillService != null) {
-                if (sVerbose) {
-                    Slog.v(TAG, "updateRemoteAugmentedAutofillService(): "
-                            + "destroying old remote service");
-                }
                 forceRemoveForAugmentedOnlySessionsLocked();
-                mRemoteAugmentedAutofillService.unbind();
-                mRemoteAugmentedAutofillService = null;
-                mRemoteAugmentedAutofillServiceInfo = null;
+                destroyRemoteAugmentedAutofillServiceLocked();
                 resetAugmentedAutofillWhitelistLocked();
             }
 
