@@ -4711,6 +4711,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         pw.println(prefix + "isVisible=" + isVisible());
         pw.println(prefix + "keepClearAreas: restricted=" + mKeepClearAreas
                           + ", unrestricted=" + mUnrestrictedKeepClearAreas);
+        pw.println(prefix + "mExclusionRects=" + mExclusionRects);
         if (dumpAll) {
             if (mRequestedVisibleTypes != WindowInsets.Type.defaultVisible()) {
                 pw.println(prefix + "Requested non-default-visibility types: "
