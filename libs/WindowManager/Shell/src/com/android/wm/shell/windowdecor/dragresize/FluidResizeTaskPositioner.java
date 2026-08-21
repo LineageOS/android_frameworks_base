@@ -21,6 +21,7 @@ import static android.view.WindowManager.TRANSIT_CHANGE;
 import static com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW;
 import static com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW;
 import static com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_RESIZE_WINDOW;
+import static com.android.wm.shell.desktopmode.DesktopModeEventLogger.getInputMethodType;
 
 import android.graphics.Point;
 import android.graphics.PointF;
@@ -40,6 +41,8 @@ import com.android.internal.jank.Cuj;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.DisplayController;
+import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod;
+import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.transition.Transitions;
@@ -82,6 +85,8 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
     private final DragPositioningCallback.OnDragPositioningResult mOnDragPositioningResult =
             new DragPositioningCallback.OnDragPositioningResult();
     private final DesktopState mDesktopState;
+    private ResizeTrigger mResizeTrigger;
+    private InputMethod mInputMethod;
     private boolean mHasDragResized;
     private boolean mHasDragPositioningMoved;
     private boolean mIsResizingOrAnimatingResize;
@@ -127,6 +132,19 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
         mRepositionStartPoint.set(x, y);
         mHasDragPositioningMoved = false;
         if (isResizing()) {
+            mResizeTrigger = (mCtrlType == CTRL_TYPE_BOTTOM
+                    || mCtrlType == CTRL_TYPE_TOP
+                    || mCtrlType == CTRL_TYPE_RIGHT
+                    || mCtrlType == CTRL_TYPE_LEFT)
+                    ? ResizeTrigger.EDGE : ResizeTrigger.CORNER;
+            mInputMethod = getInputMethodType(inputMethodType);
+            for (DragPositioningCallbackUtility.DragEventListener listener : mDragEventListeners) {
+                listener.onDragResizeStarted(
+                        mWindowDecoration.getTaskInfo().taskId,
+                        mResizeTrigger,
+                        mInputMethod,
+                        new Rect(mTaskBoundsAtDragStart));
+            }
             // Capture CUJ for re-sizing window in DW mode.
             final InteractionJankMonitor.Configuration.Builder builder =
                     createLongTimeoutJankConfigBuilder(CUJ_DESKTOP_MODE_RESIZE_WINDOW);
