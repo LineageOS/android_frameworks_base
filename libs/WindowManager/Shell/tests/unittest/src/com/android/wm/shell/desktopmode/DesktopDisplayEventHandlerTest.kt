@@ -49,6 +49,7 @@ import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWI
 import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
+import com.android.wm.shell.fullscreen.FullscreenReconnectHandler
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
@@ -99,6 +100,8 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
     @Mock private lateinit var mockDesktopTasksController: DesktopTasksController
     @Mock private lateinit var mockDesktopDisplayModeController: DesktopDisplayModeController
     @Mock private lateinit var mockDesksTransitionObserver: DesksTransitionObserver
+    @Mock private lateinit var mockDisconnectTransitionHandler: DisplayDisconnectTransitionHandler
+    @Mock private lateinit var mockFullscreenReconnectHandler: FullscreenReconnectHandler
 
     @Mock private lateinit var transitions: Transitions
     @Mock private lateinit var keyguardManager: KeyguardManager
@@ -136,7 +139,8 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
                 desktopState,
                 transitions,
                 keyguardManager,
-                null, /* displayDisconnectTransitionHandler */
+                mockDisconnectTransitionHandler,
+                mockFullscreenReconnectHandler,
             )
         shellInit.init()
         verify(displayController)
