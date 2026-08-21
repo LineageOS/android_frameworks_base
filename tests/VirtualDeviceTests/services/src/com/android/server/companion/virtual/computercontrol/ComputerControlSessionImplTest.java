@@ -120,6 +120,7 @@ import android.hardware.input.VirtualKeyboardConfig;
 import android.hardware.input.VirtualTouchEvent;
 import android.hardware.input.VirtualTouchscreen;
 import android.hardware.input.VirtualTouchscreenConfig;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -3945,6 +3946,8 @@ public class ComputerControlSessionImplTest {
         assertThat(intent.getAction()).isEqualTo(Intent.ACTION_MAIN);
         assertThat(intent.getCategories()).containsExactly(Intent.CATEGORY_LAUNCHER);
         assertThat(intent.getComponent()).isEqualTo(new ComponentName(packageName, TARGET_CLASS));
+        assertThat(intent.getParcelableExtra(Intent.EXTRA_REFERRER, Uri.class)).isEqualTo(
+                new Uri.Builder().scheme("android-app").authority(AGENT_PACKAGE).build());
     }
 
     private void waitForIdle() {
