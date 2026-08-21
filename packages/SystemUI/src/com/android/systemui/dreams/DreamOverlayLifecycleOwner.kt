@@ -21,15 +21,20 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import javax.inject.Inject
 
-/**
- * {@link DreamOverlayLifecycleOwner} is a concrete implementation of {@link LifecycleOwner}, which
- * provides access to an associated {@link LifecycleRegistry}.
- */
-class DreamOverlayLifecycleOwner @Inject constructor() : LifecycleOwner {
-    val registry: LifecycleRegistry = LifecycleRegistry(this)
+/** A [LifecycleOwner] that allows updating its current [Lifecycle.State]. */
+interface DreamOverlayLifecycleOwner : LifecycleOwner {
+    var currentState: Lifecycle.State
+}
+
+class DreamOverlayLifecycleOwnerImpl @Inject constructor() : DreamOverlayLifecycleOwner {
+    private val registry = LifecycleRegistry(this)
 
     override val lifecycle: Lifecycle
-        get() {
-            return registry
+        get() = registry
+
+    override var currentState: Lifecycle.State
+        get() = registry.currentState
+        set(value) {
+            registry.currentState = value
         }
 }

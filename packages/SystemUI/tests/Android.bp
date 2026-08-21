@@ -105,6 +105,7 @@ android_library {
         "androidx.compose.ui_ui-test",
         "androidx.compose.ui_ui-test-junit4",
         "androidx.core_core-animation-testing",
+        "androidx.lifecycle_lifecycle-runtime-testing",
         "flag-junit",
         "flag-junit-base",
         "kosmos",

@@ -16,94 +16,58 @@
 
 package com.android.systemui.dreams
 
-import android.content.Context
 import android.service.dreams.DreamOverlayService
 import android.view.WindowManager
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.lifecycleScope
-import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.dreams.domain.interactor.DreamOverlayInteractor
 import com.android.systemui.util.concurrency.DelayableExecutor
 import javax.inject.Inject
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 /**
  * Refactored Unidirectional Data Flow (UDF) implementation of [DreamOverlayServiceLegacy]. This
- * class is a placeholder for the eventual migration of the legacy service to UDF. For now, it will
- * contain the skeleton for the refactored service.
+ * service acts as the thin Android framework entry point and forwards all lifecycle and overlay
+ * events to [SysUiDreamOverlayDelegate].
  */
-@SysUISingleton
 class SysUiDreamOverlayService
 @Inject
-constructor(
-    context: Context,
-    @Main executor: DelayableExecutor,
-    private val dreamOverlayInteractor: DreamOverlayInteractor,
-    private val dreamOverlayCallbackController: DreamOverlayCallbackController,
-    private val wakeGestureMonitor: WakeGestureMonitor,
-    private val dreamOverlayStateController: DreamOverlayStateController,
-) : DreamOverlayService(executor), LifecycleOwner {
-
-    private val lifecycleRegistry = LifecycleRegistry(this)
-
-    override val lifecycle: Lifecycle
-        get() = lifecycleRegistry
-
-    private var dreamJob: Job? = null
+constructor(@Main executor: DelayableExecutor, private val delegate: SysUiDreamOverlayDelegate) :
+    DreamOverlayService(executor), LifecycleOwner by delegate {
 
     override fun onCreate() {
-        lifecycleRegistry.currentState = Lifecycle.State.CREATED
         super.onCreate()
+        delegate.onCreate()
     }
 
     override fun onStartDream(layoutParams: WindowManager.LayoutParams) {
-        dreamOverlayStateController.shouldShowComplications = shouldShowComplications()
-        dreamOverlayCallbackController.onStartDream()
-        dreamJob?.cancel()
-        dreamJob = lifecycleScope.launch {
-            launch {
-                wakeGestureMonitor.wakeUpDetected.collect {
-                    dreamOverlayInteractor.onPickupDetected()
-                }
-            }
-            launch {
-                dreamOverlayInteractor.syncGestureBlockingWithDreamState(isDreamInPreviewMode)
-            }
-            dreamOverlayInteractor.dreamLifecycleState.collect { targetState ->
-                lifecycleRegistry.currentState = targetState
-            }
-        }
+        delegate.onStartDream(
+            layoutParams = layoutParams,
+            isPreviewMode = isDreamInPreviewMode,
+            shouldShowComplications = shouldShowComplications(),
+        )
     }
 
     override fun onEndDream() {
-        dreamJob?.cancel()
-        dreamJob = null
-        lifecycleRegistry.currentState = Lifecycle.State.CREATED
+        delegate.onEndDream()
     }
 
     override fun onWakeRequested() {
-        dreamOverlayInteractor.onWakeRequested()
+        delegate.onWakeRequested()
     }
 
     override fun onWakeUp() {
-        dreamOverlayCallbackController.onWakeUp()
+        delegate.onWakeUp()
     }
 
     override fun onComeToFront() {
-        dreamOverlayInteractor.onComeToFront()
+        delegate.onComeToFront()
     }
 
     override fun triggerDreamSwitcherDialog() {
-        // Called when dream switcher dialog is triggered
+        delegate.triggerDreamSwitcherDialog()
     }
 
     override fun onDestroy() {
-        dreamJob?.cancel()
-        lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
+        delegate.onDestroy()
         super.onDestroy()
     }
 }
