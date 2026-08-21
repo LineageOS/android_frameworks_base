@@ -194,7 +194,6 @@ public final class JobStatus {
             | CONSTRAINT_FLEXIBLE
             | CONSTRAINT_WITHIN_QUOTA;
 
-    // LINT.IfChange(JobStateFlags)
     /** Bit definitions for the return value of {@link #getJobStateFlags()}. */
     @LongDef(prefix = "JOB_STATE_FLAG_", flag = true, value = {
             JOB_STATE_FLAG_HAS_CHARGING_CONSTRAINT,
@@ -251,7 +250,6 @@ public final class JobStatus {
     public static final long JOB_STATE_FLAG_HAS_FLEXIBILITY_CONSTRAINT = 1L << 22;
     public static final long JOB_STATE_FLAG_IS_CONSTRAINT_FLEXIBLE_SATISFIED = 1L << 23;
     public static final long JOB_STATE_FLAG_CAN_APPLY_TRANSPORT_AFFINITIES = 1L << 24;
-    // LINT.ThenChange(/proto/tracing/frameworks_base_track_event.proto:JobStateFlags)
 
     /**
      * Bitmask of flags to clear when a job is scheduled, since they are not meaningful for a
@@ -2882,8 +2880,7 @@ public final class JobStatus {
         tracer = tracer.addField(JOB_ID, getLoggingJobId())
                 .addField(SOURCE_UID, getSourceUid())
                 .addField(PROXY_UID, isProxyJob() ? getUid() : -1)
-                .addField(STANDBY_BUCKET,
-                        JobPerfettoTracer.standbyBucketToProto(getStandbyBucket()))
+                .addField(STANDBY_BUCKET, getStandbyBucket())
                 .addField(PROC_STATE, ActivityManager.processStateAmToProto(procState));
         if (stats != null) {
             tracer = tracer.addIntArrayField(PENDING_REASONS, stats.getReasons())
