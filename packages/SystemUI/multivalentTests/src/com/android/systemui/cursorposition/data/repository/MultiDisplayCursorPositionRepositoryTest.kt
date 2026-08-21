@@ -17,6 +17,8 @@
 package com.android.systemui.cursorposition.data.repository
 
 import android.content.Context
+import android.graphics.PointF
+import android.hardware.input.InputManager
 import android.os.Handler
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -56,6 +58,7 @@ import org.mockito.Mock
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
 import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
@@ -245,19 +248,29 @@ class MultiDisplayCursorPositionRepositoryTest(private val cursorEventSource: In
         assertThat(emittedCursorPosition?.action).isEqualTo(MotionEvent.ACTION_DOWN)
     }
 
-    private fun setUpAndRunTest(block: suspend () -> Unit) =
-        kosmos.runTest {
-            // Add default display before creating cursor repository
-            displayRepository.addDisplays(display(id = DEFAULT_DISPLAY, type = TYPE_INTERNAL))
+    @Test
+    fun getCursorPositionFromInputManagerOnStart() {
+        val mockInputManager = mock<InputManager>()
+        context.addMockSystemService(InputManager::class.java, mockInputManager)
+        whenever(mockInputManager.getCursorPosition(DISPLAY_2)).thenReturn(PointF(x, y))
 
-            backgroundScope.launch {
-                underTest.cursorPositions.collect { emittedCursorPosition = it }
-            }
-            // Run all tasks received by TestHandler to create input monitors
-            testableLooper.processAllMessages()
-
-            block()
+        setUpAndRunTest {
+            addDisplay(id = DISPLAY_2, type = TYPE_EXTERNAL)
+            assertThat(emittedCursorPosition)
+                .isEqualTo(CursorPosition(x, y, DISPLAY_2, SOURCE_MOUSE))
         }
+    }
+
+    private fun setUpAndRunTest(block: suspend () -> Unit) = kosmos.runTest {
+        // Add default display before creating cursor repository
+        displayRepository.addDisplays(display(id = DEFAULT_DISPLAY, type = TYPE_INTERNAL))
+
+        backgroundScope.launch { underTest.cursorPositions.collect { emittedCursorPosition = it } }
+        // Run all tasks received by TestHandler to create input monitors
+        testableLooper.processAllMessages()
+
+        block()
+    }
 
     private suspend fun addDisplay(id: Int, type: Int) {
         displayRepository.addDisplays(display(id = id, type = type))
