@@ -80,7 +80,7 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
 
     protected View mHolderView;
     protected Context mContext;
-    private boolean mHasMultipleFullUsers = false;
+    private boolean mHasMultipleNonProfileUsers = false;
 
     private Drawable mBackgroundStart;
     private Drawable mBackgroundMiddle;
@@ -118,9 +118,9 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
         mTroubleshootingViewModel = troubleshootingViewModel;
         JavaAdapterKt.collectFlow(
                 coroutineScope,
-                userRepository.getHasMultipleFullUsers(),
-                hasMultipleFullUsers -> {
-                    mHasMultipleFullUsers = hasMultipleFullUsers;
+                userRepository.getHasMultipleNonProfileUsers(),
+                hasMultipleNonProfileUsers -> {
+                    mHasMultipleNonProfileUsers = hasMultipleNonProfileUsers;
                     notifyDataSetChanged();
                 }
         );
@@ -218,13 +218,13 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
 
             viewHolder.onBind(
                     mWifiEntries.get(position),
-                    mHasMultipleFullUsers,
+                    mHasMultipleNonProfileUsers,
                     troubleshootingState,
                     mTroubleshootingClickListener
             );
         } else {
             viewHolder.onBind(
-                    mWifiEntries.get(position), mHasMultipleFullUsers);
+                    mWifiEntries.get(position), mHasMultipleNonProfileUsers);
         }
 
         if (mIsInDetailsView) {
@@ -362,21 +362,21 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
 
         void onBind(
                 @NonNull WifiEntry wifiEntry,
-                boolean hasMultipleFullUsers,
+                boolean hasMultipleNonProfileUsers,
                 EntryState troubleshootingState,
                 WifiTroubleshootingClickListener listener) {
             setTroubleshootingEntry(wifiEntry, troubleshootingState, listener);
-            onBind(wifiEntry, hasMultipleFullUsers);
+            onBind(wifiEntry, hasMultipleNonProfileUsers);
         }
 
         void onBind(
                 @NonNull WifiEntry wifiEntry,
-                boolean hasMultipleFullUsers
+                boolean hasMultipleNonProfileUsers
         ) {
             mWifiIcon.setImageDrawable(getWifiDrawable(wifiEntry));
             setWifiNetworkLayout(wifiEntry.getTitle(),
                     Html.fromHtml(wifiEntry.getSummary(false), Html.FROM_HTML_MODE_LEGACY));
-            updateEndIcons(wifiEntry, hasMultipleFullUsers);
+            updateEndIcons(wifiEntry, hasMultipleNonProfileUsers);
 
             if (mInternetDetailsContentController.canHsuForgetNetwork(wifiEntry)) {
                 mWifiForgetLayout.setVisibility(View.VISIBLE);
@@ -535,10 +535,10 @@ public class InternetAdapter extends RecyclerView.Adapter<InternetAdapter.Intern
             return shared.get();
         }
 
-        void updateEndIcons(@NonNull WifiEntry wifiEntry, boolean hasMultipleFullUsers) {
+        void updateEndIcons(@NonNull WifiEntry wifiEntry, boolean hasMultipleNonProfileUsers) {
             boolean isConnected = wifiEntry.getConnectedState()
                     != WifiEntry.CONNECTED_STATE_DISCONNECTED;
-            boolean isShared = QsWifiConfig.isEnabled() && hasMultipleFullUsers
+            boolean isShared = QsWifiConfig.isEnabled() && hasMultipleNonProfileUsers
                     && wifiEntry.isSharedWithOtherUsers();
             boolean isSecured =
                     (wifiEntry.getSecurity() != WifiEntry.SECURITY_NONE)
