@@ -124,6 +124,7 @@ import androidx.asynclayoutinflater.view.AsyncLayoutInflater;
 import androidx.core.app.NotificationManagerCompat;
 
 import com.android.internal.app.IBatteryStats;
+import com.android.internal.app.IVoiceInteractionManagerService;
 import com.android.internal.appwidget.IAppWidgetService;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.statusbar.IStatusBarService;
@@ -892,4 +893,13 @@ public class FrameworkServicesModule {
     static PersonalContextManager providePersonalContextManager(Context context) {
         return context.getSystemService(PersonalContextManager.class);
     }
+
+    @Provides
+    @Singleton
+    @Nullable
+    static IVoiceInteractionManagerService provideIVoiceInteractionManagerService() {
+        return IVoiceInteractionManagerService.Stub.asInterface(
+                ServiceManager.getService(Context.VOICE_INTERACTION_MANAGER_SERVICE));
+    }
 }
+
