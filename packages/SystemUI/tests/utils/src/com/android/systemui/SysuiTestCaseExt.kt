@@ -67,3 +67,6 @@ fun <T : Any> SysuiTestCase.runOnMainThreadAndWaitForIdleSync(f: () -> T): T {
     waitForIdleSync()
     return result
 }
+
+/** The name of the @Test method being executed. */
+val Kosmos.testMethodName: String by Kosmos.Fixture { testCase.mTestName.methodName }
