@@ -81,14 +81,15 @@ class ActionButtonViewBinder @Inject constructor() {
         if (hasText) {
             iconParams.marginStart = iconView.dpToPx(R.dimen.overlay_action_chip_padding_start)
             iconParams.marginEnd = iconView.dpToPx(R.dimen.overlay_action_chip_spacing)
-            textParams.marginStart = 0
             textParams.marginEnd = textView.dpToPx(R.dimen.overlay_action_chip_padding_end)
         } else {
             val paddingHorizontal =
                 iconView.dpToPx(R.dimen.overlay_action_chip_icon_only_padding_horizontal)
             iconParams.marginStart = paddingHorizontal
             iconParams.marginEnd = paddingHorizontal
+            textParams.marginEnd = 0
         }
+        textParams.marginStart = 0
         iconView.layoutParams = iconParams
         textView.layoutParams = textParams
     }
