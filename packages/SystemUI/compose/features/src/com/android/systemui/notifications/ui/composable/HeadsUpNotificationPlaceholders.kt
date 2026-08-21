@@ -320,9 +320,13 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                     modifier =
                         Modifier.padding(
                                 horizontal =
-                                    dimensionResource(
-                                        id = R.dimen.notification_side_paddings_single
-                                    )
+                                    if (Flags.unifiedShadeDimensions()) {
+                                        ShadeDimens.Notifications.contentPaddingHorizontal
+                                    } else {
+                                        dimensionResource(
+                                            id = R.dimen.notification_side_paddings_single
+                                        )
+                                    }
                             )
                             .updateTimeout { currentMediaAlertVm }
                             .onPlaced { coords: LayoutCoordinates ->
