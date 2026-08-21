@@ -6486,6 +6486,8 @@
     <string-array name="config_angleGlobalDenyList">
         <item>net.kishonti.gfxbench</item>
         <item>net.kishonti.gfxbench.vulkan.v50005.corporate</item>
+        <item>net.kishonti.gfxbench.vulkan.v50100.corporate</item>
+        <item>net.kishonti.gfxbench.v50105.corporate</item>
     </string-array>
 
     <!-- The list of packages to automatically opt in to refresh rate suppressing by small area
