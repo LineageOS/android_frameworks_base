@@ -8414,6 +8414,139 @@ public class DisplayManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
+    @SuppressWarnings("GuardedBy")
+    public void testNonRefreshRateEventNotBlockedByDeferredRREvent_WhenAppIsReady()
+            throws Exception {
+        // Setup DMS and a callback record
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        registerDefaultDisplays(mDisplayManager);
+        IDisplayManagerCallback mockCallback = mock(IDisplayManagerCallback.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockCallback.asBinder()).thenReturn(mockBinder);
+        mDisplayManager.windowManagerAndInputReady();
+
+        DisplayManagerService.CallbackRecord callbackRecord =
+                mDisplayManager.new CallbackRecord(
+                        CALLBACK_RECORD_PID, CALLBACK_RECORD_UID, mockCallback, -1L,
+                        ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
+
+        // App is ready (not cached, not frozen) but sleeping (importance 325)
+        callbackRecord.setImportance(ActivityManager.RunningAppProcessInfo.IMPORTANCE_TOP_SLEEPING);
+
+        // Act 1: Send RR event - should be deferred into pending list
+        int rrEvent = DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED;
+        callbackRecord.notifyDisplayEventAsync(Display.DEFAULT_DISPLAY, rrEvent);
+
+        // Verify: Not transmitted, queued in pending
+        verify(mockCallback, never()).onDisplayEvent(anyInt(), anyInt());
+        assertThat(callbackRecord.mPendingDisplayEvents).hasSize(1);
+
+        // Act 2: Send non-RR event on default display
+        int basicEvent = DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED;
+        callbackRecord.notifyDisplayEventAsync(Display.DEFAULT_DISPLAY, basicEvent);
+
+        // Verify: Non-RR event IS transmitted immediately and not blocked by deferred RR event
+        verify(mockCallback).onDisplayEvent(Display.DEFAULT_DISPLAY, basicEvent);
+        // Verify: RR event is still pending
+        assertThat(callbackRecord.mPendingDisplayEvents).hasSize(1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
+    @SuppressWarnings("GuardedBy")
+    public void testSnapshotNotBlockedByDeferredRREvent_WhenAppIsReady()
+            throws Exception {
+        // Setup DMS and a callback record
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        registerDefaultDisplays(mDisplayManager);
+        IDisplayManagerCallback mockCallback = mock(IDisplayManagerCallback.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockCallback.asBinder()).thenReturn(mockBinder);
+        mDisplayManager.windowManagerAndInputReady();
+
+        DisplayManagerService.CallbackRecord callbackRecord =
+                mDisplayManager.new CallbackRecord(
+                        CALLBACK_RECORD_PID, CALLBACK_RECORD_UID, mockCallback, -1L,
+                        ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
+
+        // App is ready but sleeping (importance 325)
+        callbackRecord.setImportance(ActivityManager.RunningAppProcessInfo.IMPORTANCE_TOP_SLEEPING);
+
+        // Act 1: Send RR event - deferred
+        callbackRecord.notifyDisplayEventAsync(Display.DEFAULT_DISPLAY,
+                DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED);
+        assertThat(callbackRecord.mPendingDisplayEvents).hasSize(1);
+
+        // Act 2: Send snapshot event
+        int[] connected = new int[]{Display.DEFAULT_DISPLAY};
+        int[] added = new int[]{Display.DEFAULT_DISPLAY};
+        DisplayManagerService.CallbackRecord.PendingSnapshotEvent snapshotEvent =
+                new DisplayManagerService.CallbackRecord.PendingSnapshotEvent(connected, added);
+        callbackRecord.notifyDisplaySnapshotAsync(snapshotEvent);
+
+        // Verify: Snapshot event is transmitted immediately
+        verify(mockCallback).onDisplaySnapshot(connected, added);
+        assertThat(callbackRecord.mPendingDisplayEvents).hasSize(1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
+    @SuppressWarnings("GuardedBy")
+    public void testPendingDisplayEventOrderPreserved_WhenAppWasCachedOrFrozen()
+            throws Exception {
+        // Setup DMS and a callback record
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        registerDefaultDisplays(mDisplayManager);
+        IDisplayManagerCallback mockCallback = mock(IDisplayManagerCallback.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockCallback.asBinder()).thenReturn(mockBinder);
+        mDisplayManager.windowManagerAndInputReady();
+
+        // Create an additional fake display device
+        FakeDisplayDevice displayDevice = createFakeDisplayDevice(mDisplayManager);
+        LogicalDisplay display = mDisplayManager.getLogicalDisplayMapper()
+                .getDisplayLocked(displayDevice);
+        int secondaryDisplayId = display.getDisplayIdLocked();
+
+        DisplayManagerService.CallbackRecord callbackRecord =
+                mDisplayManager.new CallbackRecord(
+                        CALLBACK_RECORD_PID, CALLBACK_RECORD_UID, mockCallback, -1L,
+                        ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHED);
+
+        // Make it cached (not ready)
+        callbackRecord.setCached(true);
+
+        // Act 1: Display Added while cached -> queued
+        callbackRecord.notifyDisplayEventAsync(secondaryDisplayId,
+                DisplayManagerGlobal.EVENT_DISPLAY_ADDED);
+        verify(mockCallback, never()).onDisplayEvent(anyInt(), anyInt());
+        assertThat(callbackRecord.mPendingDisplayEvents).hasSize(1);
+
+        // Act 2: App becomes uncached (ready), but dispatchPending hasn't run yet
+        callbackRecord.setCached(false);
+
+        // Act 3: Display Removed arrives
+        callbackRecord.notifyDisplayEventAsync(secondaryDisplayId,
+                DisplayManagerGlobal.EVENT_DISPLAY_REMOVED);
+
+        // Verify: Removed event is queued to preserve order with Added event
+        verify(mockCallback, never()).onDisplayEvent(anyInt(), anyInt());
+        assertThat(callbackRecord.mPendingDisplayEvents).hasSize(2);
+
+        // Act 4: dispatchPending runs
+        callbackRecord.dispatchPending();
+
+        // Verify: Events are delivered in strict order: ADDED then REMOVED
+        InOrder inOrder = inOrder(mockCallback);
+        inOrder.verify(mockCallback).onDisplayEvent(secondaryDisplayId,
+                DisplayManagerGlobal.EVENT_DISPLAY_ADDED);
+        inOrder.verify(mockCallback).onDisplayEvent(secondaryDisplayId,
+                DisplayManagerGlobal.EVENT_DISPLAY_REMOVED);
+        assertThat(callbackRecord.mPendingDisplayEvents).isEmpty();
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
     @SuppressWarnings("GuardedBy")
     public void testPendingCombinedEvent_RRDiscarded_OthersDispatched_WithFlagsDisabled()
