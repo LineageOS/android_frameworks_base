@@ -4938,6 +4938,9 @@
     <!-- Placeholder text to show when no devices have been found. [CHAR LIMIT=50] -->
     <string name="media_route_chooser_searching">Searching for devices\u2026</string>
 
+    <!-- Text outlining what will happen when the user selects a device to cast their screen to. [CHAR LIMIT=200] -->
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring">While casting, your screen and device audio will be shared, except for sensitive notifications. Be mindful of displaying personal info.</string>
+
     <!-- Button to access extended settings.  [CHAR LIMIT=30] -->
     <string name="media_route_chooser_extended_settings">Settings</string>
 
