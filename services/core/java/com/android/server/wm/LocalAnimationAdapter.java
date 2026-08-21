@@ -23,6 +23,8 @@ import android.annotation.ColorInt;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.SystemClock;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.proto.ProtoOutputStream;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
@@ -36,9 +38,11 @@ import java.io.PrintWriter;
  * Animation that can be executed without holding the window manager lock. See
  * {@link SurfaceAnimationRunner}.
  */
+@TrackedType(entryPointProto = LOCAL)
 class LocalAnimationAdapter implements AnimationAdapter {
 
     @NonNull
+    @TrackedField(proto = ANIMATION_SPEC)
     private final AnimationSpec mSpec;
 
     @NonNull
@@ -102,6 +106,7 @@ class LocalAnimationAdapter implements AnimationAdapter {
     /**
      * Describes how to apply an animation.
      */
+    @TrackedType(isPolymorphic = true)
     interface AnimationSpec {
 
         /**

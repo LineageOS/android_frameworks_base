@@ -37,6 +37,7 @@ import android.graphics.Rect;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.tracing.changelogging.TrackedField;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 import android.util.proto.WireTypeMismatchException;
@@ -68,6 +69,7 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
      * former?
      */
     @NonNull
+    @TrackedField(proto = BOUNDS)
     private final Rect mBounds = new Rect();
 
     /**
@@ -77,6 +79,7 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
      * features such as a max aspect ratio.
      */
     @Nullable
+    @TrackedField(proto = APP_BOUNDS)
     private Rect mAppBounds;
 
     /**
@@ -84,6 +87,7 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
      * {@link WindowManager#getMaximumWindowMetrics()}.
      */
     @NonNull
+    @TrackedField(proto = MAX_BOUNDS)
     private final Rect mMaxBounds = new Rect();
 
     /**
@@ -107,6 +111,7 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
 
     /** The current windowing mode of the configuration. */
     @WindowingMode
+    @TrackedField(proto = WINDOWING_MODE)
     private int mWindowingMode = WINDOWING_MODE_UNDEFINED;
 
     /** Windowing mode is currently not defined. */
@@ -135,6 +140,7 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
 
     /** The current activity type of the configuration. */
     @ActivityType
+    @TrackedField(proto = ACTIVITY_TYPE)
     private int mActivityType = ACTIVITY_TYPE_UNDEFINED;
 
     /** Activity type is currently not defined. */

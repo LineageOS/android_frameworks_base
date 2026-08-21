@@ -35,6 +35,7 @@ import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.tracing.changelogging.TrackedField;
 import android.util.proto.ProtoOutputStream;
 import android.view.WindowInsets.Type.InsetsType;
 
@@ -149,12 +150,15 @@ public class InsetsSource implements Parcelable {
     private final int mId;
 
     @InsetsType
+    @TrackedField(proto = TYPE_NUMBER)
     private final int mType;
 
     /** Frame of the source in screen coordinate space */
     @NonNull
+    @TrackedField(proto = FRAME)
     private final Rect mFrame;
     @Nullable
+    @TrackedField(proto = VISIBLE_FRAME)
     private Rect mVisibleFrame;
     @Nullable
     private Rect[] mBoundingRects;
@@ -164,8 +168,10 @@ public class InsetsSource implements Parcelable {
     // If not null, this will be used to calculate insets based on the container bounds the insets
     // source attached to, and all other frame, including side hints will be ignored.
     @Nullable
+    @TrackedField(proto = ATTACHED_INSETS)
     private Insets mAttachedInsets;
 
+    @TrackedField(proto = VISIBLE)
     private boolean mVisible;
 
     /**

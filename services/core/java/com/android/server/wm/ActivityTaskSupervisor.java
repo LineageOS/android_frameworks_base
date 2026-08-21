@@ -54,6 +54,7 @@ import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_FOCUS;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_STATES;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_WINDOW_TRANSITIONS;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.RootWindowContainerProto.KEYGUARD_CONTROLLER;
 import static com.android.server.wm.ActivityRecord.State.PAUSED;
 import static com.android.server.wm.ActivityRecord.State.PAUSING;
 import static com.android.server.wm.ActivityRecord.State.RESTARTING_PROCESS;
@@ -147,6 +148,7 @@ import android.os.UserManager;
 import android.os.WorkSource;
 import android.permission.PermissionManager;
 import android.provider.MediaStore;
+import android.tracing.changelogging.TrackedField;
 import android.util.ArrayMap;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -429,6 +431,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
      */
     boolean mAppVisibilitiesChangedSinceLastPause;
 
+    @TrackedField(proto = KEYGUARD_CONTROLLER)
     private KeyguardController mKeyguardController;
 
     private PowerManager mPowerManager;

@@ -156,6 +156,8 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.service.voice.IVoiceInteractionSession;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.DisplayMetrics;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
@@ -204,6 +206,7 @@ import java.util.function.Predicate;
  * can also be an entity that showing in the Recents Screen for a job that user interacted with.
  * A {@link Task} can also contain other {@link Task}s.
  */
+@TrackedType(entryPointProto = TASK, parentProto = TASK_FRAGMENT)
 class Task extends TaskFragment {
     private static final String TAG = TAG_WITH_CLASS_NAME ? "Task" : TAG_ATM;
     private static final String TAG_RECENTS = TAG + POSTFIX_RECENTS;
@@ -304,6 +307,7 @@ class Task extends TaskFragment {
 
     int mCurrentUser;
 
+    @TrackedField(proto = AFFINITY)
     String affinity;        // The affinity name for this task, or null; may change identity.
     String rootAffinity;    // Initial base affinity, or null; does not change from initial root.
     String mWindowLayoutAffinity; // Launch param affinity of this task or null. Used when saving
@@ -412,6 +416,7 @@ class Task extends TaskFragment {
     // Last non-fullscreen bounds the task was launched in or resized to.
     // The information is persisted and used to determine the appropriate root task to launch the
     // task into on restore.
+    @TrackedField(proto = LAST_NON_FULLSCREEN_BOUNDS)
     Rect mLastNonFullscreenBounds = null;
 
     // A surface that is used by TaskFragmentOrganizer to place content on top of own activities and
@@ -434,9 +439,12 @@ class Task extends TaskFragment {
     int mFreeResizeVisibleAreaRatio;
 
     /* Unique identifier for this task. */
+    @TrackedField(proto = TaskProto.ID)
     final int mTaskId;
     // An optional name for this task
-    @Nullable String mName;
+    @Nullable
+    @TrackedField(proto = TASK_NAME)
+    String mName;
     /* User for which this task was created. */
     // TODO: Make final
     int mUserId;
@@ -452,6 +460,7 @@ class Task extends TaskFragment {
 
     // Resize mode of the task. See {@link ActivityInfo#resizeMode}
     // Based on the {@link ActivityInfo#resizeMode} of the root activity.
+    @TrackedField(proto = RESIZE_MODE)
     int mResizeMode;
 
     // Whether or not this task and its activities support PiP. Based on the

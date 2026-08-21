@@ -23,6 +23,7 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 
 import android.annotation.NonNull;
 import android.graphics.Rect;
+import android.tracing.changelogging.TrackedField;
 import android.util.proto.ProtoOutputStream;
 
 import java.io.PrintWriter;
@@ -38,16 +39,19 @@ public class WindowFrames {
     /**
      * The frame to be referenced while applying gravity and MATCH_PARENT.
      */
+    @TrackedField(proto = PARENT_FRAME)
     public final Rect mParentFrame = new Rect();
 
     /**
      * The bounds that the window should fit.
      */
+    @TrackedField(proto = DISPLAY_FRAME)
     public final Rect mDisplayFrame = new Rect();
 
     /**
      * "Real" frame that the application sees, in display coordinate space.
      */
+    @TrackedField(proto = FRAME)
     final Rect mFrame = new Rect();
 
     /**
@@ -70,6 +74,7 @@ public class WindowFrames {
 
     // Frame that is scaled to the application's coordinate space when in
     // screen size compatibility mode.
+    @TrackedField(proto = COMPAT_FRAME)
     final Rect mCompatFrame = new Rect();
 
     /**

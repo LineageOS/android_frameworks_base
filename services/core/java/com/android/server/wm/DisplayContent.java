@@ -211,6 +211,8 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.WorkSource;
 import android.provider.Settings;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.ArraySet;
 import android.util.DisplayMetrics;
 import android.util.DisplayUtils;
@@ -300,6 +302,7 @@ import java.util.function.Predicate;
  * Utility class for keeping track of the WindowStates and other pertinent contents of a
  * particular Display.
  */
+@TrackedType(entryPointProto = DISPLAY_CONTENT, parentProto = ROOT_DISPLAY_AREA)
 class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.DisplayContentInfo {
     private static final String TAG = TAG_WITH_CLASS_NAME ? "DisplayContent" : TAG_WM;
 
@@ -329,6 +332,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
      * Bitmask of flags (e.g. VISUALS_ON, AUDIO_ON).
      */
     @EngagementModeFlags
+    @TrackedField(proto = ENGAGEMENT_MODE)
     private int mEngagementMode = DEFAULT_ENGAGEMENT_MODE;
 
     @IntDef(prefix = { "FORCE_SCALING_MODE_" }, value = {
@@ -362,6 +366,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
      *
      * @see DisplayInfo#displayId
      */
+    @TrackedField(proto = ID)
     final int mDisplayId;
 
     /**
@@ -412,6 +417,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
     /**
      * The default per Display minimal size of tasks. Calculated at construction.
      */
+    @TrackedField(proto = MIN_SIZE_OF_RESIZEABLE_TASK_DP)
     int mMinSizeOfResizeableTaskDp = -1;
 
     @VisibleForTesting
@@ -485,6 +491,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
      * but can be set from Settings or via shell command "adb shell wm density".
      * @see WindowManagerService#setForcedDisplayDensityForUser(int, int, int)
      */
+    @TrackedField(proto = DPI)
     int mBaseDisplayDensity = 0;
 
     /**
@@ -506,6 +513,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
      */
     boolean mDisplayScalingDisabled;
     final Display mDisplay;
+    @TrackedField(proto = DISPLAY_INFO)
     private final DisplayInfo mDisplayInfo = new DisplayInfo();
 
     /**
@@ -517,9 +525,12 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
     private final DisplayMetrics mDisplayMetrics = new DisplayMetrics();
     @NonNull
+    @TrackedField(proto = DISPLAY_POLICY)
     private final DisplayPolicy mDisplayPolicy;
+    @TrackedField(proto = DISPLAY_ROTATION)
     private final DisplayRotation mDisplayRotation;
 
+    @TrackedField(proto = DISPLAY_FRAMES)
     DisplayFrames mDisplayFrames;
     final DeferredDisplayUpdater mDisplayUpdater;
 
@@ -625,6 +636,8 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
      * Window that is currently interacting with the user. This window is responsible for receiving
      * key events and pointer events from the user.
      */
+    @TrackedField(transform = TrackedField.Transform.IDENTITY_HASH,
+            proto = {CURRENT_FOCUS_IDENTIFIER, HASH_CODE})
     WindowState mCurrentFocus = null;
 
     /**
@@ -701,6 +714,8 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
      * @see WindowState#canBeImeLayeringTarget
      */
     @Nullable
+    @TrackedField(transform = TrackedField.Transform.IDENTITY_HASH,
+            proto = {INPUT_METHOD_LAYERING_TARGET_IDENTIFIER, HASH_CODE})
     private WindowState mImeLayeringTarget;
 
     /**
@@ -781,10 +796,13 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
 
     private final PointerEventDispatcher mPointerEventDispatcher;
 
+    @TrackedField(proto = INSETS_STATE_CONTROLLER)
     private final InsetsStateController mInsetsStateController;
+    @TrackedField(proto = DisplayContentProto.INSETS_POLICY)
     private final InsetsPolicy mInsetsPolicy;
 
     final SparseArray<ShellRoot> mShellRoots = new SparseArray<>();
+    @TrackedField(proto = REMOTE_INSETS_CONTROL_TARGET)
     RemoteInsetsControlTarget mRemoteInsetsControlTarget = null;
     private final IBinder.DeathRecipient mRemoteInsetsDeath =
             () -> {
@@ -801,6 +819,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
     /** All tokens used to put activities on this display to sleep (including mOffToken) */
     final ArrayList<RootWindowContainer.SleepToken> mAllSleepTokens = new ArrayList<>();
 
+    @TrackedField(proto = IS_SLEEPING)
     private boolean mSleeping;
 
     /** We started the process of removing the display from the system. */
@@ -7707,13 +7726,16 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         }
     }
 
+    @TrackedType(identityHashProto = {IDENTIFIER, HASH_CODE})
     class RemoteInsetsControlTarget implements InsetsControlTarget {
         private final IDisplayWindowInsetsController mRemoteInsetsController;
         private final boolean mCanShowTransient;
 
         /** The actual requested visible inset types for this display */
+        @TrackedField(proto = REQUESTED_VISIBLE_TYPES)
         private @InsetsType int mRequestedVisibleTypes = WindowInsets.Type.defaultVisible();
 
+        @TrackedField(proto = ANIMATING_TYPES)
         private @InsetsType int mAnimatingTypes = 0;
 
         /** The component name of the top focused window on this display */

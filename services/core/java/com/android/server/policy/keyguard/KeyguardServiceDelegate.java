@@ -32,6 +32,7 @@ import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.dreams.DreamManagerInternal;
+import android.tracing.changelogging.TrackedField;
 import android.util.Log;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
@@ -97,6 +98,7 @@ public class KeyguardServiceDelegate {
     private final KeyguardState mKeyguardState = new KeyguardState();
     /** Last keyguard-determined state reported back from KeyguardService. */
     @NonNull
+    @TrackedField(isProtoInlined = true)
     private final KeyguardReportedState mKeyguardReportedState = new KeyguardReportedState();
 
     /** Event listener for PhoneWindowManager */
@@ -181,6 +183,7 @@ public class KeyguardServiceDelegate {
      */
     private static final class KeyguardReportedState {
         /** Whether Keyguard is currently showing. */
+        @TrackedField(proto = SHOWING)
         volatile boolean showing;
         /** Whether input is currently restricted by Keyguard. */
         volatile boolean inputRestricted;

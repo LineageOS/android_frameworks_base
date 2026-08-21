@@ -39,6 +39,8 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Debug;
 import android.os.IBinder;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.proto.ProtoOutputStream;
 import android.view.DisplayInfo;
 import android.view.InsetsState;
@@ -60,6 +62,10 @@ import java.util.Comparator;
  * which is the handle for an Activity that it uses to display windows. For nested windows, there is
  * a WindowToken created for the parent window to manage its children.
  */
+@TrackedType(
+        entryPointProto = WINDOW_TOKEN,
+        parentProto = WINDOW_CONTAINER,
+        identityHashProto = {HASH_CODE})
 class WindowToken extends WindowContainer<WindowState> {
     private static final String TAG = TAG_WITH_CLASS_NAME ? "WindowToken" : TAG_WM;
 
@@ -89,6 +95,7 @@ class WindowToken extends WindowContainer<WindowState> {
     String stringName;
 
     // Is key dispatching paused for this token?
+    @TrackedField(proto = PAUSED)
     boolean paused = false;
 
     /** The owner has {@link android.Manifest.permission#MANAGE_APP_TOKENS} */
@@ -103,6 +110,7 @@ class WindowToken extends WindowContainer<WindowState> {
     private final boolean mFromClientToken;
 
     /** Have we told the window clients to show themselves? */
+    @TrackedField(proto = CLIENT_VISIBLE)
     private boolean mClientVisible;
 
     /**

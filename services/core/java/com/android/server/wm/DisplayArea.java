@@ -40,6 +40,8 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ActivityInfo.ScreenOrientation;
 import android.content.res.Configuration;
 import android.graphics.Rect;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.proto.ProtoOutputStream;
 import android.window.DisplayAreaInfo;
 import android.window.IDisplayAreaOrganizer;
@@ -70,10 +72,13 @@ import java.util.function.Predicate;
  *
  * @param <T> type of the children of the DisplayArea.
  */
+@TrackedType(entryPointProto = DISPLAY_AREA, parentProto = WINDOW_CONTAINER)
 public class DisplayArea<T extends WindowContainer> extends WindowContainer<T> {
 
     protected final Type mType;
+    @TrackedField(proto = NAME)
     private final String mName;
+    @TrackedField(proto = FEATURE_ID)
     final int mFeatureId;
     private final DisplayAreaOrganizerController mOrganizerController;
     IDisplayAreaOrganizer mOrganizer;
@@ -93,6 +98,7 @@ public class DisplayArea<T extends WindowContainer> extends WindowContainer<T> {
      * <p>Note: use {@link #getIgnoreOrientationRequest} to access outside of {@link
      * #setIgnoreOrientationRequest} since the value can be overridden at runtime on a device level.
      */
+    @TrackedField(proto = IS_IGNORING_ORIENTATION_REQUEST)
     protected boolean mSetIgnoreOrientationRequest;
 
     DisplayArea(WindowManagerService wms, Type type, String name) {
@@ -814,6 +820,7 @@ public class DisplayArea<T extends WindowContainer> extends WindowContainer<T> {
     /**
      * DisplayArea that can be dimmed.
      */
+    @TrackedType(isParentProtoInlined = true)
     static class Dimmable extends DisplayArea<DisplayArea> {
         final Dimmer mDimmer = new Dimmer(this);
 

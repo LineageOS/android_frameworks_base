@@ -50,6 +50,7 @@ import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.tracing.changelogging.TrackedField;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.util.proto.ProtoOutputStream;
@@ -71,16 +72,19 @@ import java.util.StringJoiner;
 public class InsetsState implements Parcelable {
 
     @NonNull
+    @TrackedField(proto = SOURCES)
     private final SparseArray<InsetsSource> mSources;
 
     /**
      * The frame of the display these sources are relative to.
      */
     @NonNull
+    @TrackedField(proto = DISPLAY_FRAME)
     private final Rect mDisplayFrame = new Rect();
 
     /** The area cut from the display. */
     @NonNull
+    @TrackedField(proto = DISPLAY_CUTOUT)
     private final DisplayCutout.ParcelableWrapper mDisplayCutout =
             new DisplayCutout.ParcelableWrapper();
 

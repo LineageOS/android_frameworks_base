@@ -25,6 +25,7 @@ import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.tracing.changelogging.TrackedField;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
 import android.view.SurfaceControl;
@@ -56,6 +57,7 @@ public class SurfaceAnimator {
     @NonNull
     private final WindowManagerService mService;
     @Nullable
+    @TrackedField(proto = ANIMATION_ADAPTER)
     private AnimationAdapter mAnimation;
     @AnimationType
     private int mAnimationType;

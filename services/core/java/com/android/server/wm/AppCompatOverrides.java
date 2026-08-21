@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import android.annotation.NonNull;
 import android.content.pm.PackageManager;
+import android.tracing.changelogging.TrackedField;
 
 import com.android.server.wm.utils.OptPropFactory;
 
@@ -29,6 +30,7 @@ public class AppCompatOverrides {
     @NonNull
     private final AppCompatOrientationOverrides mOrientationOverrides;
     @NonNull
+    @TrackedField(isProtoInlined = true)
     private final AppCompatCameraOverrides mCameraOverrides;
     @NonNull
     private final AppCompatAspectRatioOverrides mAspectRatioOverrides;
