@@ -75,9 +75,8 @@ import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerGlobal;
 import android.hardware.display.VirtualDisplay;
 import android.hardware.display.VirtualDisplayConfig;
-import android.hardware.input.VirtualDpad;
-import android.hardware.input.VirtualDpadConfig;
-import android.hardware.input.VirtualKeyEvent;
+import android.hardware.input.InputManager;
+import android.hardware.input.InputManagerGlobal;
 import android.hardware.input.VirtualTouchEvent;
 import android.hardware.input.VirtualTouchscreen;
 import android.hardware.input.VirtualTouchscreenConfig;
@@ -90,6 +89,7 @@ import android.os.ICancellationSignal;
 import android.os.Parcel;
 import android.os.PowerManager;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
@@ -97,6 +97,8 @@ import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseBooleanArray;
 import android.view.Display;
+import android.view.InputDevice;
+import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.Surface;
 import android.view.SurfaceControl;
@@ -204,8 +206,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     //   in favor of reporting dedicated Computer Control metrics.
     private static final int VENDOR_ID = 0x0000;
     @VisibleForTesting
-    static final int PRODUCT_ID_DPAD = 0xCC01;
-    @VisibleForTesting
     static final int PRODUCT_ID_TOUCHSCREEN = 0xCC03;
 
     @VisibleForTesting
@@ -236,7 +236,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @NonNull
     private final ComputerControlDisplayConfig mDisplayConfig;
     private final VirtualTouchscreen mVirtualTouchscreen;
-    private final VirtualDpad mVirtualDpad;
     @Nullable
     private final ComputerControlAudioCapture mAudioCapture;
     @Nullable
@@ -764,15 +763,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             mVirtualDevice.setDisplayImePolicy(
                     mVirtualDisplayId, WindowManager.DISPLAY_IME_POLICY_HIDE);
 
-            final VirtualDpadConfig virtualDpadConfig =
-                    new VirtualDpadConfig.Builder()
-                            .setAssociatedDisplayId(mVirtualDisplayId)
-                            .setInputDeviceName(UUID.randomUUID().toString())
-                            .setVendorId(VENDOR_ID)
-                            .setProductId(PRODUCT_ID_DPAD)
-                            .build();
-            mVirtualDpad = mVirtualDevice.createVirtualDpad(virtualDpadConfig);
-
             final VirtualTouchscreenConfig virtualTouchscreenConfig =
                     new VirtualTouchscreenConfig.Builder(displayWidth, displayHeight)
                             .setAssociatedDisplayId(mVirtualDisplayId)
@@ -1126,10 +1116,8 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 (policy, cb) -> policy.checkPerformAction(actionCode, cb),
                 result -> () -> {
                     if (actionCode == ComputerControlSession.ACTION_GO_BACK) {
-                        mVirtualDpad.sendKeyEvent(
-                                createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_DOWN));
-                        mVirtualDpad.sendKeyEvent(
-                                createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_UP));
+                        sendBackEvent(KeyEvent.ACTION_DOWN);
+                        sendBackEvent(KeyEvent.ACTION_UP);
                         result.send(IInteractionResultReceiver.Result.SUCCESS);
                     } else {
                         Slog.e(TAG, "Invalid action code for performAction: "
@@ -2186,11 +2174,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 .build();
     }
 
-    private static VirtualKeyEvent createKeyEvent(int keyCode, @VirtualKeyEvent.Action int action) {
-        return new VirtualKeyEvent.Builder()
-                .setAction(action)
-                .setKeyCode(keyCode)
-                .build();
+    private void sendBackEvent(int action) {
+        long when = SystemClock.uptimeMillis();
+        KeyEvent event = new KeyEvent(when, when, action, KeyEvent.KEYCODE_BACK, /* repeat= */ 0,
+                /* metaState= */ 0, KeyCharacterMap.VIRTUAL_KEYBOARD, /* scancode= */ 0,
+                KeyEvent.FLAG_FROM_SYSTEM | KeyEvent.FLAG_VIRTUAL_HARD_KEY,
+                InputDevice.SOURCE_KEYBOARD);
+        event.setDisplayId(mVirtualDisplayId);
+        Binder.withCleanCallingIdentity(() ->
+                InputManagerGlobal.getInstance().injectInputEvent(
+                        event, InputManager.INJECT_INPUT_EVENT_MODE_ASYNC));
     }
 
     private void cancelDisplayEmptyScheduledAction() {
