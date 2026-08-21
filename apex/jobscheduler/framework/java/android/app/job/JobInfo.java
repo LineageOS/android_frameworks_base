@@ -178,7 +178,6 @@ public class JobInfo implements Parcelable {
      */
     public static final long MAX_BACKOFF_DELAY_MILLIS = 5 * 60 * 60 * 1000;  // 5 hours.
 
-    // LINT.IfChange(BackoffPolicy)
     @Hide
     @IntDef(prefix = { "BACKOFF_POLICY_" }, value = {
             BACKOFF_POLICY_LINEAR,
@@ -203,12 +202,6 @@ public class JobInfo implements Parcelable {
      *     current_time + initial_backoff_millis * 2 ^ (num_failures - 1), num_failures >= 1
      */
     public static final int BACKOFF_POLICY_EXPONENTIAL = 1;
-    // CHECKSTYLE:OFF LineLength
-    // LINT.ThenChange(
-    //     /apex/jobscheduler/service/java/com/android/server/job/JobPerfettoTracer.java:BackoffPolicyMapping,
-    //     /proto/tracing/frameworks_base_track_event.proto:BackoffPolicy
-    // )
-    // CHECKSTYLE:ON LineLength
 
     /* Minimum interval for a periodic job, in milliseconds. */
     private static final long MIN_PERIOD_MILLIS = 15 * 60 * 1000L;   // 15 minutes
@@ -260,7 +253,6 @@ public class JobInfo implements Parcelable {
     @Hide
     public static final int DEFAULT_BACKOFF_POLICY = BACKOFF_POLICY_EXPONENTIAL;
 
-    // LINT.IfChange(JobPriority)
     /**
      * Job has minimal value to the user. The user has absolutely no expectation
      * or knowledge of this task and it has no bearing on the user's perception of
@@ -325,7 +317,6 @@ public class JobInfo implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Priority {
     }
-    // LINT.ThenChange(/proto/tracing/frameworks_base_track_event.proto:JobPriority)
 
     /**
      * Default of {@link #getBias}.
