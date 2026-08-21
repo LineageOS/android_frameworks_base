@@ -703,6 +703,7 @@ android.text.style.UpdateLayout
 android.text.style.WrapTogetherSpan
 android.text.util.Rfc822Token
 android.text.util.Rfc822Tokenizer
+android.tracing.changelogging.DirtySet
 android.transition.AutoTransition
 android.transition.ChangeBounds
 android.transition.ChangeClipBounds
