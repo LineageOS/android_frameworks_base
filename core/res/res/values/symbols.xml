@@ -6870,8 +6870,10 @@
   <java-symbol type="string" name="config_defaultHelpPackage" />
 
   <!-- Registered App Store (RAS) transition dialog symbols -->
+  <java-symbol type="string" name="config_registeredAppStoreHelpUrl" />
   <java-symbol type="layout" name="ras_lost_dialog" />
   <java-symbol type="string" name="ras_lost_dialog_message" />
+  <java-symbol type="string" name="ras_lost_dialog_message_generic" />
   <java-symbol type="string" name="ras_lost_detail_permission" />
   <java-symbol type="id" name="ras_dialog_message" />
   <java-symbol type="id" name="ras_dialog_keep_in_mind_container" />
