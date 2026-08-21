@@ -1520,10 +1520,16 @@ public class WindowStateTests extends WindowTestsBase {
 
     @Test
     @EnableFlags(Flags.FLAG_LEGACY_FOCUSABILITY_CLEANUP)
-    public void testCantReceiveTouchWhenInPinnedMode() {
+    public void testCanReceiveTouchWhenInPinnedMode() {
         final WindowState win = newWindowBuilder("win", TYPE_APPLICATION).build();
         assertTrue(win.canReceiveTouchInput());
         win.getTask().setWindowingMode(WINDOWING_MODE_PINNED);
+        // PiP window remains touchable on standard form factors so it is reported
+        // to Accessibility (touches are intercepted by INPUT_CONSUMER_PIP instead).
+        mWm.mAtmService.mHasLeanbackFeature = false;
+        assertTrue(win.canReceiveTouchInput());
+        // TV PiP does not use INPUT_CONSUMER_PIP yet, so it cannot receive touch input.
+        mWm.mAtmService.mHasLeanbackFeature = true;
         assertFalse(win.canReceiveTouchInput());
     }
 

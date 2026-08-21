@@ -3187,7 +3187,10 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             if (mActivityRecord == null) {
                 return true;
             }
-            if (!mActivityRecord.isVisibleRequested() || inPinnedWindowingMode()) {
+            if (!mActivityRecord.isVisibleRequested()
+                    // TODO(b/434237438): Remove the workaround once TV's PiP handler uses
+                    //  INPUT_CONSUMER_PIP to intercept touch.
+                    || (mWmService.mAtmService.mHasLeanbackFeature && inPinnedWindowingMode())) {
                 return false;
             }
         } else {
