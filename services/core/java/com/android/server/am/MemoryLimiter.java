@@ -277,10 +277,12 @@ class MemoryLimiter implements AutoCloseable {
         };
     }
 
-    // The translation from process state to target bucket.
+    // The translation from process state to target bucket for system memory limits.
     //
-    // NOTE: This mapping is consistent with Android 17 MemoryLimiter limits.  It is not suitable
-    // for memory budgets.  A second, parallel mapping will be needed for budgets.
+    // Note that system vendor configuration only defines visible (foreground) and notVisible
+    // (background) limits. BUCKET_PERCEPTIBLE is intentionally unused here (all perceptible states
+    // map to BUCKET_BACKGROUND or BUCKET_FOREGROUND) and is reserved for memory budgets (see
+    // bucketForBudget). Persistent processes map to BUCKET_UNLIMITED.
     @VisibleForTesting
     static @TargetBucket int bucketForLimit(@ProcessState int state) {
         return switch (state) {
@@ -577,6 +579,10 @@ class MemoryLimiter implements AutoCloseable {
 
         @Override
         public String toString() {
+            if (perceptible.equals(sUnlimitedLimits)) {
+                return formatSimple("foreground=[%s] background=[%s]",
+                        foreground.toString(), background.toString());
+            }
             return formatSimple("foreground=[%s] perceptible=[%s] background=[%s]",
                     foreground.toString(), perceptible.toString(), background.toString());
         }
@@ -1236,6 +1242,9 @@ class MemoryLimiter implements AutoCloseable {
             mConfiguration = config;
             if (config != null) {
                 // If there is a matching configuration, convert to limits.
+                // System vendor configuration specifies visible (foreground) and notVisible
+                // (background) limits. The perceptible bucket is unused by system limits (see
+                // bucketForLimit) and is set to unlimited to prevent unintentional throttling.
                 Limits visible = new Limits(config.memVisible, config.swapVisible);
                 Limits perceptible = ProcessLimits.sUnlimitedLimits;
                 Limits notVisible = new Limits(config.memNotVisible, config.swapNotVisible);
