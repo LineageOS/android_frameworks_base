@@ -203,7 +203,7 @@ class GeneratorIsDirtyMethodTest {
             @android.annotation.Hide
             public final boolean ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty() {
                 if (${'$'}ChangeLog_bitset != 0) { return true; }
-                if (mField != null && com.example.ChangeLog_MutableClass.isDirty(mField)) { return true; }
+                if (mField != null && com.example.MutableClass_ChangeLogCompanion.isDirty(mField)) { return true; }
                 return false;
             }
             """

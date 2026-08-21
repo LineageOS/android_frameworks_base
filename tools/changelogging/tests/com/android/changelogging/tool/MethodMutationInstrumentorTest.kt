@@ -317,11 +317,11 @@ class MethodMutationInstrumentorTest : TestBase() {
 
                     boolean mutateRect(MyClass other) {
                         mRect.notAMutatorMethod();
-                        android.graphics.ChangeLog_Rect.setDirty(mRect); mRect.set(0, 0, 10, 10);
-                        android.graphics.ChangeLog_Rect.setDirty(mRect); mRect.offset(5, 5);
-                        android.graphics.ChangeLog_Rect.setDirty(other.mRect); other.mRect.set(1, 1, 2, 2);
-                        com.example.MyClass ${'$'}ChangeLog_scope_0 = getOther(); android.graphics.ChangeLog_Rect.setDirty(${'$'}ChangeLog_scope_0.mRect); ${'$'}ChangeLog_scope_0.mRect.set(2, 2, 3, 3);
-                        android.graphics.ChangeLog_Rect.setDirty(mRect); boolean ${'$'}ChangeLog_returnValue_1 = mRect.setIntersect(null, null); return ${'$'}ChangeLog_returnValue_1;
+                        android.graphics.Rect_ChangeLogCompanion.setDirty(mRect); mRect.set(0, 0, 10, 10);
+                        android.graphics.Rect_ChangeLogCompanion.setDirty(mRect); mRect.offset(5, 5);
+                        android.graphics.Rect_ChangeLogCompanion.setDirty(other.mRect); other.mRect.set(1, 1, 2, 2);
+                        com.example.MyClass ${'$'}ChangeLog_scope_0 = getOther(); android.graphics.Rect_ChangeLogCompanion.setDirty(${'$'}ChangeLog_scope_0.mRect); ${'$'}ChangeLog_scope_0.mRect.set(2, 2, 3, 3);
+                        android.graphics.Rect_ChangeLogCompanion.setDirty(mRect); boolean ${'$'}ChangeLog_returnValue_1 = mRect.setIntersect(null, null); return ${'$'}ChangeLog_returnValue_1;
                     }
                 }
                 """
