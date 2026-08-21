@@ -2480,7 +2480,8 @@ public final class SystemServer implements Dumpable {
             }
 
             if (android.server.Flags.enableThemeService()) {
-                if (!isWatch || android.server.Flags.enableWearThemeService()) {
+                if ((!isWatch || android.server.Flags.enableWearThemeService())
+                        && !isAutomotive) {
                     t.traceBegin("StartThemeService");
                     mSystemServiceManager.startService(ThemeManagerService.class);
                     t.traceEnd();
