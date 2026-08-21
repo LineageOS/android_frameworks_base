@@ -25,6 +25,8 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.IBinder;
 import android.os.Process;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 
 import java.util.Objects;
 
@@ -38,11 +40,13 @@ import java.util.Objects;
  * @see Activity#getInitialCaller()
  */
 @FlaggedApi(android.security.Flags.FLAG_CONTENT_URI_PERMISSION_APIS)
+@RavenwoodKeepPartialClass
 public final class ComponentCaller {
     private final IBinder mActivityToken;
     private final IBinder mCallerToken;
 
     @Hide
+    @RavenwoodKeep
     public ComponentCaller(@Nullable IBinder activityToken, @Nullable IBinder callerToken) {
         mActivityToken = activityToken;
         mCallerToken = callerToken;
@@ -159,6 +163,7 @@ public final class ComponentCaller {
     }
 
     @Override
+    @RavenwoodKeep
     public boolean equals(@Nullable Object obj) {
         if (obj == null || !(obj instanceof ComponentCaller other)) {
             return false;
@@ -168,6 +173,7 @@ public final class ComponentCaller {
     }
 
     @Override
+    @RavenwoodKeep
     public int hashCode() {
         int result = 17;
         result = 31 * result + Objects.hashCode(mActivityToken);
