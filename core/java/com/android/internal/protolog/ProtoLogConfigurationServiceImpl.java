@@ -44,6 +44,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -144,45 +145,53 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
             "/system_ext/etc/"
     );
 
+    @NonNull
+    private final Context mContext;
     private final List<String> mTrustedPaths;
 
-    public ProtoLogConfigurationServiceImpl() {
-        this(ProtoLog.getSharedSingleInstanceDataSource(),
+    public ProtoLogConfigurationServiceImpl(@NonNull Context context) {
+        this(context, ProtoLog.getSharedSingleInstanceDataSource(),
                 ProtoLogConfigurationServiceImpl::dumpViewerConfig,
                 DEFAULT_TRUSTED_PATHS);
     }
 
     @VisibleForTesting
-    public ProtoLogConfigurationServiceImpl(@NonNull ProtoLogDataSource datasource) {
-        this(datasource, ProtoLogConfigurationServiceImpl::dumpViewerConfig,
+    public ProtoLogConfigurationServiceImpl(@NonNull Context context,
+            @NonNull ProtoLogDataSource datasource) {
+        this(context, datasource, ProtoLogConfigurationServiceImpl::dumpViewerConfig,
                 DEFAULT_TRUSTED_PATHS);
     }
 
     @VisibleForTesting
-    public ProtoLogConfigurationServiceImpl(@NonNull ViewerConfigFileTracer tracer) {
-        this(ProtoLog.getSharedSingleInstanceDataSource(), tracer,
+    public ProtoLogConfigurationServiceImpl(@NonNull Context context,
+            @NonNull ViewerConfigFileTracer tracer) {
+        this(context, ProtoLog.getSharedSingleInstanceDataSource(), tracer,
                 DEFAULT_TRUSTED_PATHS);
     }
 
     @VisibleForTesting
     public ProtoLogConfigurationServiceImpl(
+            @NonNull Context context,
             @NonNull ProtoLogDataSource datasource,
             @NonNull ViewerConfigFileTracer tracer) {
-        this(datasource, tracer, DEFAULT_TRUSTED_PATHS);
+        this(context, datasource, tracer, DEFAULT_TRUSTED_PATHS);
     }
 
     @VisibleForTesting
     public ProtoLogConfigurationServiceImpl(
+            @NonNull Context context,
             @NonNull ProtoLogDataSource datasource,
             @NonNull List<String> trustedPaths) {
-        this(datasource, ProtoLogConfigurationServiceImpl::dumpViewerConfig, trustedPaths);
+        this(context, datasource, ProtoLogConfigurationServiceImpl::dumpViewerConfig, trustedPaths);
     }
 
     @VisibleForTesting
     public ProtoLogConfigurationServiceImpl(
+            @NonNull Context context,
             @NonNull ProtoLogDataSource datasource,
             @NonNull ViewerConfigFileTracer tracer,
             @NonNull List<String> trustedPaths) {
+        mContext = Objects.requireNonNull(context);
         mViewerConfigFileTracer = tracer;
         mTrustedPaths = trustedPaths;
 

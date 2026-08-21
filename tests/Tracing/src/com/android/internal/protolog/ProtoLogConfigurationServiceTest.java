@@ -25,6 +25,8 @@ import static org.mockito.Mockito.never;
 import static java.io.File.createTempFile;
 import static java.nio.file.Files.createTempDirectory;
 
+import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.DeadObjectException;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -97,6 +99,9 @@ public class ProtoLogConfigurationServiceTest {
                     ).build();
 
     @Mock
+    Context mMockContext;
+
+    @Mock
     IProtoLogClient mMockClient;
 
     @Mock
@@ -147,7 +152,8 @@ public class ProtoLogConfigurationServiceTest {
 
     @Test
     public void canRegisterClientWithGroupsOnly() throws RemoteException {
-        final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl();
+        final ProtoLogConfigurationService service =
+                new ProtoLogConfigurationServiceImpl(mMockContext);
 
         final RegisterClientArgs args = new RegisterClientArgs();
         args.groups = new String[] { TEST_GROUP };
@@ -162,6 +168,7 @@ public class ProtoLogConfigurationServiceTest {
     public void willDumpViewerConfigOnlyOnceOnTraceStop()
             throws RemoteException, InvalidProtocolBufferException {
         final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl(
+                mMockContext,
                 ProtoLog.getSharedSingleInstanceDataSource(),
                 mTrustedPaths);
 
@@ -205,6 +212,7 @@ public class ProtoLogConfigurationServiceTest {
         final ProtoLogConfigurationServiceImpl.ViewerConfigFileTracer tracer =
                 Mockito.mock(ProtoLogConfigurationServiceImpl.ViewerConfigFileTracer.class);
         final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl(
+                mMockContext,
                 ProtoLog.getSharedSingleInstanceDataSource(),
                 tracer,
                 mTrustedPaths);
@@ -230,7 +238,7 @@ public class ProtoLogConfigurationServiceTest {
 
     @Test
     public void sendEnableLoggingToLogcatToClient() throws RemoteException {
-        final var service = new ProtoLogConfigurationServiceImpl();
+        final var service = new ProtoLogConfigurationServiceImpl(mMockContext);
 
         final RegisterClientArgs args = new RegisterClientArgs();
         args.groups = new String[] { TEST_GROUP };
@@ -247,7 +255,8 @@ public class ProtoLogConfigurationServiceTest {
 
     @Test
     public void sendDisableLoggingToLogcatToClient() throws RemoteException {
-        final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl();
+        final ProtoLogConfigurationService service =
+                new ProtoLogConfigurationServiceImpl(mMockContext);
 
         final RegisterClientArgs args = new RegisterClientArgs();
         args.groups = new String[] { TEST_GROUP };
@@ -264,7 +273,8 @@ public class ProtoLogConfigurationServiceTest {
 
     @Test
     public void doNotSendLoggingToLogcatToClientWithoutRegisteredGroup() throws RemoteException {
-        final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl();
+        final ProtoLogConfigurationService service =
+                new ProtoLogConfigurationServiceImpl(mMockContext);
 
         final RegisterClientArgs args = new RegisterClientArgs();
         args.groups = new String[] { TEST_GROUP };
@@ -282,7 +292,7 @@ public class ProtoLogConfigurationServiceTest {
     @Test
     public void sendEnableLoggingToLogcatToAllClientsWhenNoGroupIsProvided()
             throws RemoteException {
-        final var service = new ProtoLogConfigurationServiceImpl();
+        final var service = new ProtoLogConfigurationServiceImpl(mMockContext);
 
         final RegisterClientArgs args = new RegisterClientArgs();
         args.groups = new String[] { TEST_GROUP };
@@ -311,7 +321,8 @@ public class ProtoLogConfigurationServiceTest {
     @Test
     public void sendDisableLoggingToLogcatToAllClientsWhenNoGroupIsProvided()
             throws RemoteException {
-        final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl();
+        final ProtoLogConfigurationService service =
+                new ProtoLogConfigurationServiceImpl(mMockContext);
 
         final RegisterClientArgs args = new RegisterClientArgs();
         args.groups = new String[] { TEST_GROUP };
@@ -339,7 +350,8 @@ public class ProtoLogConfigurationServiceTest {
 
     @Test
     public void handlesToggleToLogcatBeforeClientIsRegistered() throws RemoteException {
-        final ProtoLogConfigurationService service = new ProtoLogConfigurationServiceImpl();
+        final ProtoLogConfigurationService service =
+                new ProtoLogConfigurationServiceImpl(mMockContext);
 
         Truth.assertThat(service.getGroups()).asList().doesNotContain(TEST_GROUP);
         service.enableProtoLogToLogcat(Mockito.mock(PrintWriter.class), TEST_GROUP);
@@ -358,7 +370,7 @@ public class ProtoLogConfigurationServiceTest {
     @Test
     public void doesNotThrowWhenClientDiesDuringToggle() throws RemoteException {
         // Verifies that a DeadObjectException is caught and handled gracefully.
-        final var service = new ProtoLogConfigurationServiceImpl();
+        final var service = new ProtoLogConfigurationServiceImpl(mMockContext);
         final var mockPrintWriter = Mockito.mock(PrintWriter.class);
 
         // Register a client.
