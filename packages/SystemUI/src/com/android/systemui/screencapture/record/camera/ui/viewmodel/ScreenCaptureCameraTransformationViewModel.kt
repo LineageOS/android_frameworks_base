@@ -110,7 +110,7 @@ constructor(
     private var safeGestureBounds: Rect by mutableStateOf(Rect.Zero)
     private val cameraSubjectBounds: Path? by
         cameraInteractor.cameraSubjectBounds.mapHydrate("$TAG#cameraSubjectBounds") {
-            it?.boundaryPath?.asComposePath()
+            it?.asComposePath()
         }
 
     /**

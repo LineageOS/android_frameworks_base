@@ -1844,6 +1844,13 @@ flag {
 }
 
 flag {
+    name: "screen_reactions_extension_green_screen"
+    namespace: "systemui"
+    description: "Switches to camera extensions for green screen selfie"
+    bug: "528993562"
+}
+
+flag {
     name: "screen_reactions_new_edu"
     namespace: "systemui"
     description: "Enables new screen reactions EDU and color picker"
