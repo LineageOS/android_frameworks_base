@@ -22,7 +22,7 @@
 
 # Method enter/exit logging. Use with the "log" policy.
 # Both of them have to be se
-#--method-enter-hook
-#    com.android.internal.ravenwood.RavenwoodHelperBridge.enterMethod
-#--method-exit-hook
-#    com.android.internal.ravenwood.RavenwoodHelperBridge.exitMethod
+--method-enter-hook
+    com.android.internal.ravenwood.RavenwoodHelperBridge.enterMethod
+--method-exit-hook
+    com.android.internal.ravenwood.RavenwoodHelperBridge.exitMethod
