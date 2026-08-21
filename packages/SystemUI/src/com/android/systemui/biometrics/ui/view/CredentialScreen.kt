@@ -72,7 +72,7 @@ import com.android.systemui.biometrics.domain.interactor.BiometricPromptView
 import com.android.systemui.biometrics.domain.model.BiometricOperationInfo
 import com.android.systemui.biometrics.domain.model.BiometricPromptRequest
 import com.android.systemui.biometrics.shared.model.BiometricUserInfo
-import com.android.systemui.biometrics.shared.model.PromptKind
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.ui.viewmodel.BiometricPromptHeaderViewModelImpl
 import com.android.systemui.biometrics.ui.viewmodel.CredentialHeaderViewModel
 import com.android.systemui.biometrics.ui.viewmodel.CredentialViewModel
@@ -91,7 +91,7 @@ fun CredentialScreen(
 ) {
     val viewModel = rememberViewModel("CredentialScreen") { viewModelFactory.create() }
     val credentialKind by
-        viewModel.credentialKind.collectAsStateWithLifecycle(initialValue = PromptKind.None)
+        viewModel.credentialKind.collectAsStateWithLifecycle(initialValue = CredentialKind.None)
     val currentView by
         viewModel.currentView.collectAsStateWithLifecycle(
             initialValue = BiometricPromptView.BIOMETRIC
@@ -197,7 +197,7 @@ fun CredentialScreen(
             val credentialInput =
                 @Composable {
                     when (credentialKind) {
-                        PromptKind.Pin -> {
+                        CredentialKind.Pin -> {
                             CredentialPinView(
                                 onVerify = verifyPinPassAction,
                                 onSuccess = { credential -> handleSuccess(credential) },
@@ -209,7 +209,7 @@ fun CredentialScreen(
                             )
                         }
 
-                        PromptKind.Password -> {
+                        CredentialKind.Password -> {
                             CredentialPasswordView(
                                 onVerify = verifyPinPassAction,
                                 onSuccess = { credential -> handleSuccess(credential) },
@@ -220,7 +220,7 @@ fun CredentialScreen(
                             )
                         }
 
-                        PromptKind.Pattern -> {
+                        CredentialKind.Pattern -> {
                             CredentialPatternView(
                                 onVerify = verifyPatternAction,
                                 onSuccess = { credential -> handleSuccess(credential) },
@@ -231,7 +231,7 @@ fun CredentialScreen(
                             )
                         }
 
-                        else -> {}
+                        CredentialKind.None -> {}
                     }
                 }
 
@@ -252,7 +252,7 @@ fun CredentialScreen(
                     content = credentialInput,
                     footer = footer,
                     onCancel = onCancel,
-                    isPin = credentialKind == PromptKind.Pin,
+                    isPin = credentialKind == CredentialKind.Pin,
                     isReversed = isSeascape,
                     onContentViewMoreOptionsButtonPressed = onContentViewMoreOptionsButtonPressed,
                     focusRequester = focusRequester,
@@ -263,7 +263,7 @@ fun CredentialScreen(
                     content = credentialInput,
                     footer = footer,
                     onCancel = onCancel,
-                    isPin = credentialKind == PromptKind.Pin,
+                    isPin = credentialKind == CredentialKind.Pin,
                     onContentViewMoreOptionsButtonPressed = onContentViewMoreOptionsButtonPressed,
                     focusRequester = focusRequester,
                 )

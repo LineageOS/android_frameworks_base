@@ -22,8 +22,8 @@ import com.android.systemui.biometrics.data.repository.PromptRepository
 import com.android.systemui.biometrics.domain.model.BiometricOperationInfo
 import com.android.systemui.biometrics.domain.model.BiometricPromptRequest
 import com.android.systemui.biometrics.shared.model.BiometricUserInfo
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.shared.model.FallbackOptionModel
-import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.dagger.qualifiers.Background
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -67,8 +67,18 @@ constructor(
     /** Fallback options set by prompt requester */
     val fallbackOptions: Flow<List<FallbackOptionModel>> = biometricPromptRepository.fallbackOptions
 
-    /** The credential kind being used in the prompt */
-    val credentialKind: Flow<PromptKind> = biometricPromptRepository.promptKind
+    /** The credential kind configured for the current user. */
+    val credentialKind: Flow<CredentialKind> =
+        biometricPromptRepository.userId
+            .map { userId ->
+                if (userId != null) {
+                    val effectiveUserId = credentialInteractor.getCredentialOwnerOrSelfId(userId)
+                    credentialInteractor.getCredentialKind(effectiveUserId)
+                } else {
+                    CredentialKind.None
+                }
+            }
+            .distinctUntilChanged()
 
     /** Metadata about the current credential prompt, including app-supplied preferences. */
     val prompt: Flow<BiometricPromptRequest.Credential?> =
@@ -76,9 +86,9 @@ constructor(
                 biometricPromptRepository.promptInfo,
                 biometricPromptRepository.challenge,
                 biometricPromptRepository.userId,
-                biometricPromptRepository.promptKind,
+                credentialKind,
                 biometricPromptRepository.opPackageName,
-            ) { promptInfo, challenge, userId, promptKind, opPackageName ->
+            ) { promptInfo, challenge, userId, credentialKind, opPackageName ->
                 if (
                     promptInfo == null ||
                         userId == null ||
@@ -88,8 +98,8 @@ constructor(
                     return@combine null
                 }
 
-                when (promptKind) {
-                    PromptKind.Pin ->
+                when (credentialKind) {
+                    CredentialKind.Pin ->
                         BiometricPromptRequest.Credential.Pin(
                             info = promptInfo,
                             userInfo =
@@ -100,7 +110,7 @@ constructor(
                             operationInfo = operationInfo(challenge),
                             opPackageName = opPackageName,
                         )
-                    PromptKind.Pattern ->
+                    CredentialKind.Pattern ->
                         BiometricPromptRequest.Credential.Pattern(
                             info = promptInfo,
                             userInfo =
@@ -112,7 +122,7 @@ constructor(
                             stealthMode = credentialInteractor.isStealthModeActive(userId),
                             opPackageName = opPackageName,
                         )
-                    PromptKind.Password ->
+                    CredentialKind.Password ->
                         BiometricPromptRequest.Credential.Password(
                             info = promptInfo,
                             userInfo =
@@ -123,7 +133,7 @@ constructor(
                             operationInfo = operationInfo(challenge),
                             opPackageName = opPackageName,
                         )
-                    else -> null
+                    CredentialKind.None -> null
                 }
             }
             .distinctUntilChanged()

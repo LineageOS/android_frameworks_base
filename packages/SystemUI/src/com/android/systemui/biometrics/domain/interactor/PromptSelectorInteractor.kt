@@ -35,6 +35,7 @@ import com.android.systemui.biometrics.domain.model.BiometricOperationInfo
 import com.android.systemui.biometrics.domain.model.BiometricPromptRequest
 import com.android.systemui.biometrics.shared.model.BiometricModalities
 import com.android.systemui.biometrics.shared.model.BiometricUserInfo
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.shared.model.FallbackOptionModel
 import com.android.systemui.biometrics.shared.model.FingerprintSensorType
 import com.android.systemui.biometrics.shared.model.PromptKind
@@ -99,11 +100,11 @@ interface PromptSelectorInteractor {
     val fallbackOptions: Flow<List<FallbackOptionModel>>
 
     /**
-     * The kind of credential the user may use as a fallback or [PromptKind.None] if unknown or not
-     * [isCredentialAllowed]. This is separate from [promptKind], even if [promptKind] is
+     * The kind of credential the user may use as a fallback or [CredentialKind.None] if unknown or
+     * not [isCredentialAllowed]. This is separate from [promptKind], even if [promptKind] is
      * [PromptKind.Biometric], [credentialKind] should still be one of pin/pattern/password.
      */
-    val credentialKind: Flow<PromptKind>
+    val credentialKind: Flow<CredentialKind>
 
     /**
      * If the API caller or the user's personal preferences require explicit confirmation after
@@ -273,15 +274,8 @@ constructor(
 
     override val fallbackOptions: Flow<List<FallbackOptionModel>> = promptRepository.fallbackOptions
 
-    override val credentialKind: Flow<PromptKind> =
-        promptRepository.userId.map { userId ->
-            if (userId != null) {
-                val effectiveUserId = credentialInteractor.getCredentialOwnerOrSelfId(userId)
-                getCredentialType(lockPatternUtils, effectiveUserId)
-            } else {
-                PromptKind.None
-            }
-        }
+    override val credentialKind: Flow<CredentialKind> =
+        promptRepository.userId.map { userId -> getCredentialKindForUser(userId) }
 
     override val fingerprintSensorType: Flow<FingerprintSensorType> =
         fingerprintPropertyRepository.sensorType
@@ -303,23 +297,25 @@ constructor(
             isLandscape = false,
         )
 
-        when (promptKind.value) {
-            PromptKind.Password ->
+        val kind = getCredentialKindForUser(promptRepository.userId.value)
+
+        when (kind) {
+            CredentialKind.Password ->
                 logEvent(
                     SysUiStatsLog
                         .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PASSWORD_VIEW_SHOWN
                 )
-            PromptKind.Pattern ->
+            CredentialKind.Pattern ->
                 logEvent(
                     SysUiStatsLog
                         .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PATTERN_VIEW_SHOWN
                 )
-            PromptKind.Pin ->
+            CredentialKind.Pin ->
                 logEvent(
                     SysUiStatsLog
                         .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PIN_VIEW_SHOWN
                 )
-            else ->
+            CredentialKind.None ->
                 logEvent(
                     SysUiStatsLog.BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_VIEW_SHOWN
                 )
@@ -427,6 +423,12 @@ constructor(
             _currentView.value = BiometricPromptView.BIOMETRIC
         }
         promptRepository.unsetPrompt(requestId)
+    }
+
+    private fun getCredentialKindForUser(userId: Int?): CredentialKind {
+        if (userId == null) return CredentialKind.None
+        val effectiveUserId = credentialInteractor.getCredentialOwnerOrSelfId(userId)
+        return credentialInteractor.getCredentialKind(effectiveUserId)
     }
 
     fun logEvent(event: Int, errorCode: Int = WATCH_RANGING_ERROR_CODE_NONE) {

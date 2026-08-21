@@ -17,6 +17,7 @@ import com.android.systemui.biometrics.domain.model.BiometricOperationInfo
 import com.android.systemui.biometrics.domain.model.BiometricPromptRequest
 import com.android.systemui.biometrics.promptInfo
 import com.android.systemui.biometrics.shared.model.BiometricUserInfo
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.res.R
 import com.android.systemui.util.mockito.any
@@ -94,6 +95,25 @@ class CredentialInteractorImplTest : SysuiTestCase() {
             whenever(userManager.getCredentialOwnerProfile(eq(USER_ID))).thenReturn(value)
 
             assertThat(interactor.getCredentialOwnerOrSelfId(USER_ID)).isEqualTo(value)
+        }
+    }
+
+    @Test
+    fun testCredentialKind() {
+        val testCases =
+            listOf(
+                LockPatternUtils.CREDENTIAL_TYPE_PIN to CredentialKind.Pin,
+                LockPatternUtils.CREDENTIAL_TYPE_PATTERN to CredentialKind.Pattern,
+                LockPatternUtils.CREDENTIAL_TYPE_PASSWORD to CredentialKind.Password,
+                LockPatternUtils.CREDENTIAL_TYPE_NONE to CredentialKind.None,
+                -1 to CredentialKind.None,
+            )
+
+        for ((lockPatternType, expectedKind) in testCases) {
+            whenever(lockPatternUtils.getCredentialTypeForUser(eq(USER_ID)))
+                .thenReturn(lockPatternType)
+
+            assertThat(interactor.getCredentialKind(USER_ID)).isEqualTo(expectedKind)
         }
     }
 

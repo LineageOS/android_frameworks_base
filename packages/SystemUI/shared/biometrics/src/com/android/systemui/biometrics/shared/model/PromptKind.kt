@@ -33,10 +33,16 @@ sealed interface PromptKind {
         }
     }
 
+    /** Used only by legacy AuthContainerView. Use [CredentialKind] instead. */
+    @Deprecated("Used only by legacy AuthContainerView. Use CredentialKind instead.")
     data object Pin : PromptKind
 
+    /** Used only by legacy AuthContainerView. Use [CredentialKind] instead. */
+    @Deprecated("Used only by legacy AuthContainerView. Use CredentialKind instead.")
     data object Pattern : PromptKind
 
+    /** Used only by legacy AuthContainerView. Use [CredentialKind] instead. */
+    @Deprecated("Used only by legacy AuthContainerView. Use CredentialKind instead.")
     data object Password : PromptKind
 
     fun isBiometric() = this is Biometric
@@ -53,5 +59,7 @@ sealed interface PromptKind {
     fun isOnePaneLargeScreenLandscapeBiometric() =
         (this as? Biometric)?.paneType == Biometric.PaneType.ONE_PANE_LARGE_SCREEN_LANDSCAPE
 
+    /** Used only by legacy AuthContainerView. Use [CredentialKind] instead. */
+    @Deprecated("Used only by legacy AuthContainerView. Use CredentialKind instead.")
     fun isCredential() = (this is Pin) || (this is Pattern) || (this is Password)
 }

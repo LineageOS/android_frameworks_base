@@ -40,6 +40,7 @@ import com.android.systemui.biometrics.data.repository.FakePromptRepository
 import com.android.systemui.biometrics.faceSensorPropertiesInternal
 import com.android.systemui.biometrics.fingerprintSensorPropertiesInternal
 import com.android.systemui.biometrics.shared.model.BiometricModalities
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.shared.model.toFaceSensorInfo
 import com.android.systemui.biometrics.shared.model.toFingerprintSensorInfo
@@ -226,10 +227,10 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
             )
 
         if (allowCredentialFallback) {
-            assertThat(credentialKind).isSameInstanceAs(PromptKind.Password)
+            assertThat(credentialKind).isEqualTo(CredentialKind.Password)
             assertThat(isCredentialAllowed).isTrue()
         } else {
-            assertThat(credentialKind).isEqualTo(PromptKind.Password)
+            assertThat(credentialKind).isEqualTo(CredentialKind.Password)
             assertThat(isCredentialAllowed).isFalse()
         }
         assertThat(isConfirmationRequired).isEqualTo(confirmationRequired)
@@ -239,16 +240,16 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun usePinCredentialAndReset() = testScope.runTest { useCredentialAndReset(PromptKind.Pin) }
+    fun usePinCredentialAndReset() = testScope.runTest { useCredentialAndReset(CredentialKind.Pin) }
 
     @Test
     fun usePatternCredentialAndReset() = testScope.runTest {
-        useCredentialAndReset(PromptKind.Pattern)
+        useCredentialAndReset(CredentialKind.Pattern)
     }
 
     @Test
     fun usePasswordCredentialAndReset() = testScope.runTest {
-        useCredentialAndReset(PromptKind.Password)
+        useCredentialAndReset(CredentialKind.Password)
     }
 
     @Test
@@ -433,6 +434,7 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
     fun credentialKind_usesEffectiveUserId() = testScope.runTest {
         val effectiveUserId = 100
         credentialInteractor.credentialOwnerId = effectiveUserId
+        credentialInteractor.credentialKind = CredentialKind.Pattern
 
         whenever(lockPatternUtils.getCredentialTypeForUser(USER_ID))
             .thenReturn(CREDENTIAL_TYPE_PASSWORD)
@@ -445,7 +447,7 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
 
         setPrompt(onSwitchToCredential = true)
 
-        assertThat(credentialKind).isEqualTo(PromptKind.Pattern)
+        assertThat(credentialKind).isEqualTo(CredentialKind.Pattern)
 
         interactor.resetPrompt(REQUEST_ID)
         verifyUnset()
@@ -692,10 +694,10 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
         )
     }
 
-    private fun TestScope.useCredentialAndReset(kind: PromptKind) {
+    private fun TestScope.useCredentialAndReset(kind: CredentialKind) {
         setUserCredentialType(
-            isPin = kind == PromptKind.Pin,
-            isPassword = kind == PromptKind.Password,
+            isPin = kind == CredentialKind.Pin,
+            isPassword = kind == CredentialKind.Password,
         )
 
         val info =
@@ -724,13 +726,7 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
             isLandscape = false,
         )
 
-        if (kind == PromptKind.Password) {
-            assertThat(credentialKind).isEqualTo(PromptKind.Password)
-        } else if (kind == PromptKind.Pin) {
-            assertThat(credentialKind).isEqualTo(PromptKind.Pin)
-        } else {
-            assertThat(credentialKind).isEqualTo(PromptKind.Pattern)
-        }
+        assertThat(credentialKind).isEqualTo(kind)
 
         interactor.resetPrompt(REQUEST_ID)
         verifyUnset()
@@ -746,11 +742,18 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
         assertThat(currentPrompt).isNull()
         assertThat(promptKind).isEqualTo(PromptKind.None)
         assertThat(isCredentialAllowed).isFalse()
-        assertThat(credentialKind).isEqualTo(PromptKind.None)
+        assertThat(credentialKind).isEqualTo(CredentialKind.None)
         assertThat(isConfirmationRequired).isFalse()
     }
 
     private fun setUserCredentialType(isPin: Boolean = false, isPassword: Boolean = false) {
+        val kind =
+            when {
+                isPin -> CredentialKind.Pin
+                isPassword -> CredentialKind.Password
+                else -> CredentialKind.Pattern
+            }
+        credentialInteractor.credentialKind = kind
         whenever(lockPatternUtils.getCredentialTypeForUser(any()))
             .thenReturn(
                 when {
