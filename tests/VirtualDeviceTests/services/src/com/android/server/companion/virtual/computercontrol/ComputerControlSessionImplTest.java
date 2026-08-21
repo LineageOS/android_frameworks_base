@@ -218,6 +218,8 @@ public class ComputerControlSessionImplTest {
     private static final long UI_THREAD_TIMEOUT_MS = 1000L;
     private static final long ASYNC_TIMEOUT_MS = 500L;
     private static final String AGENT_PACKAGE = "com.package";
+    private static final String RANDOM_UUID_REGEX =
+            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$";
     private final ArgumentCaptor<TaskStackListener> mTaskStackListenerCaptor =
             ArgumentCaptor.forClass(TaskStackListener.class);
 
@@ -638,8 +640,7 @@ public class ComputerControlSessionImplTest {
         verify(mVirtualDevice).createVirtualDisplay(
                 mVirtualDisplayConfigArgumentCaptor.capture(), any(), any());
         VirtualDisplayConfig virtualDisplayConfig = mVirtualDisplayConfigArgumentCaptor.getValue();
-        assertThat(virtualDisplayConfig.getName()).matches(
-                "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+        assertThat(virtualDisplayConfig.getName()).matches(RANDOM_UUID_REGEX);
 
         assertThat(virtualDisplayConfig.getDensityDpi()).isEqualTo(DISPLAY_DPI);
         assertThat(virtualDisplayConfig.getHeight()).isEqualTo(DISPLAY_HEIGHT);
@@ -657,7 +658,7 @@ public class ComputerControlSessionImplTest {
         verify(mVirtualDevice).createVirtualDpad(mVirtualDpadConfigArgumentCaptor.capture());
         VirtualDpadConfig virtualDpadConfig = mVirtualDpadConfigArgumentCaptor.getValue();
         assertThat(virtualDpadConfig.getAssociatedDisplayId()).isEqualTo(VIRTUAL_DISPLAY_ID);
-        assertThat(virtualDpadConfig.getInputDeviceName()).contains(mDefaultParams.getName());
+        assertThat(virtualDpadConfig.getInputDeviceName()).matches(RANDOM_UUID_REGEX);
         assertThat(virtualDpadConfig.getProductId()).isEqualTo(PRODUCT_ID_DPAD);
 
         verify(mVirtualDevice).createVirtualTouchscreen(
@@ -667,8 +668,7 @@ public class ComputerControlSessionImplTest {
         assertThat(virtualTouchscreenConfig.getAssociatedDisplayId()).isEqualTo(VIRTUAL_DISPLAY_ID);
         assertThat(virtualTouchscreenConfig.getWidth()).isEqualTo(DISPLAY_WIDTH);
         assertThat(virtualTouchscreenConfig.getHeight()).isEqualTo(DISPLAY_HEIGHT);
-        assertThat(virtualTouchscreenConfig.getInputDeviceName()).contains(
-                mDefaultParams.getName());
+        assertThat(virtualTouchscreenConfig.getInputDeviceName()).matches(RANDOM_UUID_REGEX);
         assertThat(virtualTouchscreenConfig.getProductId()).isEqualTo(PRODUCT_ID_TOUCHSCREEN);
     }
 
