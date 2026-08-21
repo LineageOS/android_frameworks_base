@@ -115,17 +115,25 @@ final class AssistantQueryEgressEvent extends EgressEvent {
         // Therefore, we determine whether this is a request or response audit event based
         // solely on the presence of the response payload.
         if (mResponse == null) {
-            bundle.putString(AuditLogBundleKeys.QUERY, mRequest.toString());
+            String queryStr =
+                    mRequest.getQuery() != null
+                            ? mRequest.getQuery().getQueryString()
+                            : "";
+            bundle.putString(AuditLogBundleKeys.QUERY, queryStr);
         } else {
-            bundle.putString(AuditLogBundleKeys.RESPONSE, mResponse.toString());
+            String responseStr =
+                    mResponse.getQueryResponse() != null
+                            ? mResponse.getQueryResponse()
+                            : "";
+            bundle.putString(AuditLogBundleKeys.RESPONSE, responseStr);
         }
 
         if (mContextHints != null) {
-            final String[] serializedHints =
+            String[] serializedHints =
                     EgressValidationUtils.serializeHintsToBase64(mContextHints);
             bundle.putStringArray(AuditLogBundleKeys.HINTS, serializedHints);
 
-            final String mostFrequentTrigger = getMostFrequentPublishingPackage();
+            String mostFrequentTrigger = getMostFrequentPublishingPackage();
             if (mostFrequentTrigger != null) {
                 bundle.putString(AuditLogBundleKeys.TRIGGER, mostFrequentTrigger);
             }
@@ -137,13 +145,13 @@ final class AssistantQueryEgressEvent extends EgressEvent {
         if (mContextHints == null) {
             return null;
         }
-        final Map<String, Integer> packageCounts = new HashMap<>();
+        Map<String, Integer> packageCounts = new HashMap<>();
         String mostFrequentPublisher = null;
         int maxCount = 0;
-        for (final ContextHint hint : mContextHints) {
-            final String publishingPackage = hint.getPublishingPackage();
+        for (ContextHint hint : mContextHints) {
+            String publishingPackage = hint.getPublishingPackage();
             if (publishingPackage != null) {
-                final int newCount = packageCounts.merge(publishingPackage, 1, Integer::sum);
+                int newCount = packageCounts.merge(publishingPackage, 1, Integer::sum);
                 if (newCount > maxCount) {
                     maxCount = newCount;
                     mostFrequentPublisher = publishingPackage;

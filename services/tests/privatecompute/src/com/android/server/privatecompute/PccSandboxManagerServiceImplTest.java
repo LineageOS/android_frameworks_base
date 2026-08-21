@@ -138,6 +138,8 @@ public class PccSandboxManagerServiceImplTest {
     private static final long TEST_ELAPSED_REALTIME = 1000L;
     private static final String TEST_SESSION_ID = "test-session-id";
     private static final String TEST_QUERY_STRING = "query";
+    private static final String TEST_QUERY_REQUEST = "Test Query Request";
+    private static final String TEST_QUERY_RESPONSE = "Test Query Response";
 
     @Rule(order = 0)
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
@@ -1865,10 +1867,12 @@ public class PccSandboxManagerServiceImplTest {
         AssistantQueryRequest mockRequest = mock(AssistantQueryRequest.class);
         AssistantQueryRequest.Query mockQuery = mock(AssistantQueryRequest.Query.class);
         when(mockQuery.getSessionId()).thenReturn(sessionId);
+        when(mockQuery.getQueryString()).thenReturn(TEST_QUERY_REQUEST);
         when(mockRequest.getQuery()).thenReturn(mockQuery);
-        when(mockRequest.toString()).thenReturn("Test Query Request");
+        when(mockRequest.toString()).thenReturn(TEST_QUERY_REQUEST);
         AssistantQueryResponse mockResponse = mock(AssistantQueryResponse.class);
-        when(mockResponse.toString()).thenReturn("Test Query Response");
+        when(mockResponse.getQueryResponse()).thenReturn(TEST_QUERY_RESPONSE);
+        when(mockResponse.toString()).thenReturn(TEST_QUERY_RESPONSE);
 
         when(mPackageManager.getPackagesForUid(callingUidUser10))
                 .thenReturn(new String[] {"com.android.settings"});
@@ -1903,7 +1907,7 @@ public class PccSandboxManagerServiceImplTest {
         assertEquals(AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE, entry.getEntryType());
         assertEquals(AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE, entry.getFeature());
         assertNull(entry.getEgressedQuery());
-        assertEquals("Test Query Response", entry.getResponse());
+        assertEquals(TEST_QUERY_RESPONSE, entry.getResponse());
 
         LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
     }

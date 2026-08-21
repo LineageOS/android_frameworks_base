@@ -548,6 +548,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         return mInternal.isPccTrustedSystemComponent(uid, packageName);
     }
 
+    private boolean isPccAllowedPackage(String packageName, int userId) {
+        if (mInternal == null) {
+            return false;
+        }
+        return mInternal.isPccAllowedPackage(packageName, userId);
+    }
+
     private boolean isAuditModeEnabled() {
         return Flags.enablePccAuditabilityUpdates()
                 ? mInjector.getAuditModeStatus() != PccSandboxManager.STATUS_OFF
@@ -643,13 +650,15 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 Log.w(TAG, "Package " + packageName + " not found for user " + userId);
                 return false;
             }
-            if (!isPccTrustedSystemComponent(logUid, packageName)) {
+            if (!isPccTrustedSystemComponent(logUid, packageName)
+                    && !isPccAllowedPackage(packageName, userId)) {
                 logUid = mPackageManagerInternal.getPccUidForPackage(packageName, 0, userId);
             }
         }
 
         if (!Process.isPrivateComputeCoreUid(logUid)
-                && !isPccTrustedSystemComponent(logUid, packageName)) {
+                && !isPccTrustedSystemComponent(logUid, packageName)
+                && !isPccAllowedPackage(packageName, userId)) {
             return false;
         }
 
@@ -1581,15 +1590,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         if (Process.isPrivateComputeCoreUid(callingUid)) {
             return true;
         }
-        if (mInternal == null) {
-            return false;
-        }
         final String packageName = mContext.getPackageManager().getNameForUid(callingUid);
         if (packageName == null) {
             return false;
         }
         final int userId = UserHandle.getUserId(callingUid);
-        return mInternal.isPccAllowedPackage(packageName, userId);
+        return isPccAllowedPackage(packageName, userId);
     }
 
     @Override
