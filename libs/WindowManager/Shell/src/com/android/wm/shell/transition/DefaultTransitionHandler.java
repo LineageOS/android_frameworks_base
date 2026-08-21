@@ -660,6 +660,17 @@ public class DefaultTransitionHandler implements Transitions.TransitionHandler {
                     // always rely solely on endAbsBounds and need to also max with endRelOffset.
                     animRelOffset.x = Math.max(animRelOffset.x, change.getEndRelOffset().x);
                     animRelOffset.y = Math.max(animRelOffset.y, change.getEndRelOffset().y);
+
+                    if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+                        // Letterbox surfaces are now attached to the Activity leash but extend
+                        // outside its visual bounds (e.g., at negative coordinates). We must shift
+                        // the clipRect by the leash offset to ensure these negative-coordinate
+                        // surfaces are not clipped during the animation. For non-letterboxed apps,
+                        // this offset is 0 and acts as a safe no-op.
+                        final int dx = Math.max(0, change.getEndRelOffset().x);
+                        final int dy = Math.max(0, change.getEndRelOffset().y);
+                        clipRect.offset(-dx, -dy);
+                    }
                 }
                 if (!isTask && a.getExtensionEdges() != 0x0
                         && (change.hasFlags(FLAG_FILLS_TASK
