@@ -4105,7 +4105,7 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
-    private TimeLimitedFgsInfo getFgsTimeLimitedInfo(int uid, int fgsType) {
+    private TimeLimitedFgsInfo getFgsTimeLimitedInfoLocked(int uid, int fgsType) {
         final SparseArray<TimeLimitedFgsInfo> fgsInfo = mTimeLimitedFgsInfo.get(uid);
         if (fgsInfo != null) {
             return fgsInfo.get(fgsType);
@@ -4124,7 +4124,7 @@ public final class ActiveServices {
 
         if (previouslyTimeLimitedType != ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE) {
             // FGS is switching types and the previous type was time-limited so update the runtime.
-            final TimeLimitedFgsInfo fgsTypeInfo = getFgsTimeLimitedInfo(
+            final TimeLimitedFgsInfo fgsTypeInfo = getFgsTimeLimitedInfoLocked(
                     getServiceUid(sr), previouslyTimeLimitedType);
             if (fgsTypeInfo != null) {
                 // Update the total runtime for the previous time-limited fgs type.
@@ -4181,7 +4181,7 @@ public final class ActiveServices {
             return; // if the current fgs type is not time-limited, return.
         }
 
-        final TimeLimitedFgsInfo fgsTypeInfo = getFgsTimeLimitedInfo(
+        final TimeLimitedFgsInfo fgsTypeInfo = getFgsTimeLimitedInfoLocked(
                 getServiceUid(sr), timeLimitedType);
         if (fgsTypeInfo != null) {
             // Update the total runtime for the previous time-limited fgs type.
@@ -4247,7 +4247,7 @@ public final class ActiveServices {
                     + ") timed out: " + sr);
             traceInstantFgs("FGS (time-limited) timed out: ", sr);
 
-            final TimeLimitedFgsInfo fgsTypeInfo = getFgsTimeLimitedInfo(getServiceUid(sr),
+            final TimeLimitedFgsInfo fgsTypeInfo = getFgsTimeLimitedInfoLocked(getServiceUid(sr),
                     fgsType);
             if (fgsTypeInfo != null) {
                 // Update total runtime for the time-limited fgs type and mark it as timed out.
@@ -4292,7 +4292,7 @@ public final class ActiveServices {
         }
 
         synchronized (mAm) {
-            final TimeLimitedFgsInfo fgsTypeInfo = getFgsTimeLimitedInfo(getServiceUid(sr),
+            final TimeLimitedFgsInfo fgsTypeInfo = getFgsTimeLimitedInfoLocked(getServiceUid(sr),
                     fgsType);
             if (fgsTypeInfo != null) {
                 // Runtime is already updated when the service times out - if the app didn't
