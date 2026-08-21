@@ -24,7 +24,7 @@ import kotlin.contracts.contract
 @OptIn(ExperimentalStdlibApi::class)
 inline fun <reified R> R.instanceName(): String {
     return if (VERBOSE_DEBUG) {
-        "${this::class.java.name.substringAfterLast(".")}@${identityHashCode(this).toHexString()}"
+        "${this!!::class.java.name.substringAfterLast(".")}@${identityHashCode(this).toHexString()}"
     } else {
         ""
     }
