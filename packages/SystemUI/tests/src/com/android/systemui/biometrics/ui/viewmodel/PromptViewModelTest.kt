@@ -22,6 +22,7 @@ import android.content.applicationContext
 import android.content.packageManager
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
 import android.graphics.Bitmap
 import android.graphics.Rect
@@ -1680,6 +1681,30 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     }
 
     @Test
+    fun position_center_desktop() =
+        runGenericTest(isDesktop = true) {
+            val viewModel = kosmos.createPromptViewModel()
+            val position by collectLastValue(viewModel.position)
+            assertThat(position).isEqualTo(PromptPosition.Center)
+        }
+
+    @Test
+    fun position_bottom_onePaneLargeScreenLandscape() = runGenericTest {
+        kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+        kosmos.displayStateRepository.setIsLargeScreen(true)
+        val position by collectLastValue(kosmos.promptViewModel.position)
+        assertThat(position).isEqualTo(PromptPosition.Bottom)
+    }
+
+    @Test
+    fun size_medium_desktop() =
+        runGenericTest(isDesktop = true) {
+            val viewModel = kosmos.createPromptViewModel()
+            val size by collectLastValue(viewModel.size)
+            assertThat(size).isEqualTo(PromptSize.MEDIUM)
+        }
+
+    @Test
     fun guideline_bottom() = runGenericTest {
         kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_0)
         val guidelineBounds by collectLastValue(kosmos.promptViewModel.guidelineBounds)
@@ -2011,8 +2036,13 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         fallbackOptions: List<FallbackOption> = emptyList(),
         isEmbeddedMode: Boolean = false,
         authenticationPurpose: Int = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN,
+        isDesktop: Boolean = false,
         block: suspend TestScope.() -> Unit,
     ) {
+        if (isDesktop) {
+            whenever(kosmos.packageManager.hasSystemFeature(PackageManager.FEATURE_PC))
+                .thenReturn(true)
+        }
         val topActivity = ComponentName(packageName, "test app")
         runningTaskInfo.topActivity = topActivity
         whenever(kosmos.activityTaskManager.getTasks(1)).thenReturn(listOf(runningTaskInfo))
