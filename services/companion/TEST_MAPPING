@@ -11,6 +11,9 @@
     },
     {
       "name": "CtsCompanionDeviceManagerMultiProcessTestCases"
+    },
+    {
+      "name": "FrameworksServicesTests_companion"
     }
   ]
 }

@@ -1183,6 +1183,23 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FrameworksServicesTests_companion",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_framework_cdm",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.companion"],
+    exclude_filters: [
+        // b/550081764
+        "com.android.server.companion.association.AssociationStoreTest",
+        // b/550083136
+        "com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipItemRequestMessageTest",
+    ],
+}
+
+test_module_config {
     name: "FrameworksServicesTests_companion_virtual",
     base: "FrameworksServicesTests",
     test_suites: [
