@@ -2447,8 +2447,8 @@ public class DisplayModeDirector {
             if (displayDeviceConfig != null
                     && displayDeviceConfig.getAmbientLightSensor() != null) {
                 // This covers both the ddc and the config.xml fallback
-                mLightSensorType = displayDeviceConfig.getAmbientLightSensor().type;
-                mLightSensorName = displayDeviceConfig.getAmbientLightSensor().name;
+                mLightSensorType = displayDeviceConfig.getAmbientLightSensor().type();
+                mLightSensorName = displayDeviceConfig.getAmbientLightSensor().name();
             } else if (mLightSensorName == null && mLightSensorType == null) {
                 Resources resources = mContext.getResources();
                 mLightSensorType = resources.getString(

@@ -291,7 +291,8 @@ public class BrightnessThermalModifierTest {
                 false, true);
 
         // Verify throttling triggered when display sensor of given name throttled.
-        thermalEventListener.notifyThrottling(createDisplayTemperature(tempSensor.name, severity));
+        thermalEventListener.notifyThrottling(
+                createDisplayTemperature(tempSensor.name(), severity));
         mTestHandler.flush();
         assertModifierState(
                 PowerManager.BRIGHTNESS_MAX, true,

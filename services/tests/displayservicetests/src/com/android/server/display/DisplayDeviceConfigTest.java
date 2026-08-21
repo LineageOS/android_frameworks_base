@@ -174,14 +174,14 @@ public final class DisplayDeviceConfigTest {
         assertNull(mDisplayDeviceConfig.getNits());
         assertNull(mDisplayDeviceConfig.getBacklight());
         assertEquals(0.3f, mDisplayDeviceConfig.getBacklightFromBrightness(0.3f), ZERO_DELTA);
-        assertEquals("test_light_sensor", mDisplayDeviceConfig.getAmbientLightSensor().type);
-        assertEquals("", mDisplayDeviceConfig.getAmbientLightSensor().name);
-        assertNull(mDisplayDeviceConfig.getProximitySensor().type);
-        assertNull(mDisplayDeviceConfig.getProximitySensor().name);
-        assertEquals(TEMPERATURE_TYPE_SKIN, mDisplayDeviceConfig.getTempSensor().type);
+        assertEquals("test_light_sensor", mDisplayDeviceConfig.getAmbientLightSensor().type());
+        assertEquals("", mDisplayDeviceConfig.getAmbientLightSensor().name());
+        assertNull(mDisplayDeviceConfig.getProximitySensor().type());
+        assertNull(mDisplayDeviceConfig.getProximitySensor().name());
+        assertEquals(TEMPERATURE_TYPE_SKIN, mDisplayDeviceConfig.getTempSensor().type());
         assertEquals(List.of(), mDisplayDeviceConfig
                 .getIdleScreenRefreshRateTimeoutLuxThresholdPoint());
-        assertNull(mDisplayDeviceConfig.getTempSensor().name);
+        assertNull(mDisplayDeviceConfig.getTempSensor().name());
         assertTrue(mDisplayDeviceConfig.isAutoBrightnessAvailable());
         assertEquals(0, mDisplayDeviceConfig.getIdleStylusTimeoutMillis());
         assertNull(mDisplayDeviceConfig.getRefreshRateData().defaults().workDurations());
@@ -647,11 +647,13 @@ public final class DisplayDeviceConfigTest {
         setupDisplayDeviceConfigFromDisplayConfigFile();
 
         assertEquals("test_light_sensor",
-                mDisplayDeviceConfig.getAmbientLightSensor().type);
+                mDisplayDeviceConfig.getAmbientLightSensor().type());
         assertEquals("Test Ambient Light Sensor",
-                mDisplayDeviceConfig.getAmbientLightSensor().name);
-        assertEquals(60, mDisplayDeviceConfig.getAmbientLightSensor().minRefreshRate, ZERO_DELTA);
-        assertEquals(120, mDisplayDeviceConfig.getAmbientLightSensor().maxRefreshRate, ZERO_DELTA);
+                mDisplayDeviceConfig.getAmbientLightSensor().name());
+        assertEquals(60, mDisplayDeviceConfig.getAmbientLightSensor()
+                .minRefreshRate(), ZERO_DELTA);
+        assertEquals(120, mDisplayDeviceConfig.getAmbientLightSensor()
+                .maxRefreshRate(), ZERO_DELTA);
     }
 
     @Test
@@ -659,9 +661,9 @@ public final class DisplayDeviceConfigTest {
         setupDisplayDeviceConfigFromDisplayConfigFile();
 
         assertEquals("test_binned_brightness_sensor",
-                mDisplayDeviceConfig.getScreenOffBrightnessSensor().type);
+                mDisplayDeviceConfig.getScreenOffBrightnessSensor().type());
         assertEquals("Test Binned Brightness Sensor",
-                mDisplayDeviceConfig.getScreenOffBrightnessSensor().name);
+                mDisplayDeviceConfig.getScreenOffBrightnessSensor().name());
 
         assertArrayEquals(new int[]{ -1, 10, 20, 30, 40 },
                 mDisplayDeviceConfig.getScreenOffBrightnessSensorValueToLux());
@@ -683,9 +685,9 @@ public final class DisplayDeviceConfigTest {
         setupDisplayDeviceConfigFromDisplayConfigFile();
 
         assertEquals("test_proximity_sensor",
-                mDisplayDeviceConfig.getProximitySensor().type);
+                mDisplayDeviceConfig.getProximitySensor().type());
         assertEquals("Test Proximity Sensor",
-                mDisplayDeviceConfig.getProximitySensor().name);
+                mDisplayDeviceConfig.getProximitySensor().name());
     }
 
     @Test
@@ -702,25 +704,25 @@ public final class DisplayDeviceConfigTest {
                 getContent(getValidLuxThrottling(), getValidProxSensorWithRefreshRateAndVsyncRate(),
                         /* includeIdleMode= */ true, /* enableEvenDimmer= */ false));
         assertEquals("test_proximity_sensor",
-                mDisplayDeviceConfig.getProximitySensor().type);
+                mDisplayDeviceConfig.getProximitySensor().type());
         assertEquals("Test Proximity Sensor",
-                mDisplayDeviceConfig.getProximitySensor().name);
-        assertEquals(mDisplayDeviceConfig.getProximitySensor().minRefreshRate, 60, SMALL_DELTA);
-        assertEquals(mDisplayDeviceConfig.getProximitySensor().maxRefreshRate, 90, SMALL_DELTA);
-        assertThat(mDisplayDeviceConfig.getProximitySensor().supportedModes).hasSize(2);
-        SupportedModeData mode = mDisplayDeviceConfig.getProximitySensor().supportedModes.get(0);
-        assertEquals(mode.refreshRate, 60, SMALL_DELTA);
-        assertEquals(mode.vsyncRate, 65, SMALL_DELTA);
-        mode = mDisplayDeviceConfig.getProximitySensor().supportedModes.get(1);
-        assertEquals(mode.refreshRate, 120, SMALL_DELTA);
-        assertEquals(mode.vsyncRate, 125, SMALL_DELTA);
+                mDisplayDeviceConfig.getProximitySensor().name());
+        assertEquals(mDisplayDeviceConfig.getProximitySensor().minRefreshRate(), 60, SMALL_DELTA);
+        assertEquals(mDisplayDeviceConfig.getProximitySensor().maxRefreshRate(), 90, SMALL_DELTA);
+        assertThat(mDisplayDeviceConfig.getProximitySensor().supportedModes()).hasSize(2);
+        SupportedModeData mode = mDisplayDeviceConfig.getProximitySensor().supportedModes().get(0);
+        assertEquals(mode.refreshRate(), 60, SMALL_DELTA);
+        assertEquals(mode.vsyncRate(), 65, SMALL_DELTA);
+        mode = mDisplayDeviceConfig.getProximitySensor().supportedModes().get(1);
+        assertEquals(mode.refreshRate(), 120, SMALL_DELTA);
+        assertEquals(mode.vsyncRate(), 125, SMALL_DELTA);
     }
 
     @Test
     public void testTempSensorFromDisplayConfig() throws IOException {
         setupDisplayDeviceConfigFromDisplayConfigFile();
-        assertEquals("DISPLAY", mDisplayDeviceConfig.getTempSensor().type);
-        assertEquals("VIRTUAL-SKIN-DISPLAY", mDisplayDeviceConfig.getTempSensor().name);
+        assertEquals("DISPLAY", mDisplayDeviceConfig.getTempSensor().type());
+        assertEquals("VIRTUAL-SKIN-DISPLAY", mDisplayDeviceConfig.getTempSensor().name());
     }
 
     @Test
@@ -858,8 +860,8 @@ public final class DisplayDeviceConfigTest {
         assertEquals(refreshRateData.defaults().refreshRateInHbmHdr(),
                 DEFAULT_REFRESH_RATE_IN_HBM_HDR);
 
-        assertEquals("test_light_sensor", mDisplayDeviceConfig.getAmbientLightSensor().type);
-        assertEquals("", mDisplayDeviceConfig.getAmbientLightSensor().name);
+        assertEquals("test_light_sensor", mDisplayDeviceConfig.getAmbientLightSensor().type());
+        assertEquals("", mDisplayDeviceConfig.getAmbientLightSensor().name());
         assertTrue(mDisplayDeviceConfig.isAutoBrightnessAvailable());
 
         AutoBrightnessConfigData.LightDebounces debounces =
@@ -1165,11 +1167,11 @@ public final class DisplayDeviceConfigTest {
         assertThat(refreshRateData.lowPower().supportedModes()).hasSize(2);
         SupportedModeData supportedModeData =
                 refreshRateData.lowPower().supportedModes().get(0);
-        assertThat(supportedModeData.refreshRate).isEqualTo(60);
-        assertThat(supportedModeData.vsyncRate).isEqualTo(60);
+        assertThat(supportedModeData.refreshRate()).isEqualTo(60);
+        assertThat(supportedModeData.vsyncRate()).isEqualTo(60);
         supportedModeData = refreshRateData.lowPower().supportedModes().get(1);
-        assertThat(supportedModeData.refreshRate).isEqualTo(60);
-        assertThat(supportedModeData.vsyncRate).isEqualTo(120);
+        assertThat(supportedModeData.refreshRate()).isEqualTo(60);
+        assertThat(supportedModeData.vsyncRate()).isEqualTo(120);
     }
 
     @Test
@@ -1181,11 +1183,11 @@ public final class DisplayDeviceConfigTest {
         assertThat(refreshRateData.lowerBlockingZone().supportedModes()).hasSize(2);
         SupportedModeData supportedModeData =
                 refreshRateData.lowerBlockingZone().supportedModes().get(0);
-        assertThat(supportedModeData.refreshRate).isEqualTo(60);
-        assertThat(supportedModeData.vsyncRate).isEqualTo(60);
+        assertThat(supportedModeData.refreshRate()).isEqualTo(60);
+        assertThat(supportedModeData.vsyncRate()).isEqualTo(60);
         supportedModeData = refreshRateData.lowerBlockingZone().supportedModes().get(1);
-        assertThat(supportedModeData.refreshRate).isEqualTo(240);
-        assertThat(supportedModeData.vsyncRate).isEqualTo(240);
+        assertThat(supportedModeData.refreshRate()).isEqualTo(240);
+        assertThat(supportedModeData.vsyncRate()).isEqualTo(240);
     }
 
     @Test
