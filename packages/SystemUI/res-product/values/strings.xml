@@ -31,6 +31,8 @@
     <string name="inattentive_sleep_warning_message" product="tv">The Android TV device will soon turn off; press a button to keep it on.</string>
     <!-- Message of the overlay warning the user to interact with the device or it will go to sleep. [CHAR LIMIT=NONE] -->
     <string name="inattentive_sleep_warning_message" product="default">The device will soon turn off; press to keep it on.</string>
+    <!-- Note for translators: On desktop form factors, ensure localized terminology refers to "device" rather than "phone". Known translation drift in: Galician (values-gl). -->
+    <string name="inattentive_sleep_warning_message" product="desktop">The device will soon turn off; press to keep it on.</string>
 
     <!-- Shown when there is no SIM. -->
     <string name="keyguard_missing_sim_message" product="tablet">No SIM in tablet.</string>
@@ -264,6 +266,7 @@
     <!-- Description for the dream contextual setup bottom sheet. [CHAR LIMIT=NONE] -->
     <string name="dream_setup_description" product="device">Show a clock, photos, or weather when your device is charging</string>
     <!-- Description for the dream contextual setup bottom sheet. [CHAR LIMIT=NONE] -->
+    <!-- Note for translators: On desktop form factors, ensure localized terminology refers to "device" rather than "phone". Known translation drift in: French (values-fr). -->
     <string name="dream_setup_description" product="desktop">Show a clock, photos, or weather when your device is charging</string>
 
    <!-- Content description of the try again button shown when a face auth error occurs on lock screen and user interaction is required to retry auth. [CHAR LIMIT=30] -->
@@ -353,4 +356,9 @@
     <!-- Accessibility label for side fingerprint sensor indicator [CHAR LIMIT=NONE] -->
     <string name="accessibility_side_fingerprint_indicator_label" product="default">Touch the fingerprint sensor. It\u2019s the shorter button on the side of the phone</string>
     <string name="accessibility_side_fingerprint_indicator_label" product="desktop">Touch the fingerprint sensor. It\u2019s a button on the side of the device</string>
+
+    <!-- Text to ask the user to move their device closer to a different device (deviceName) in order to play media on the different device. [CHAR LIMIT=75] -->
+    <string name="media_move_closer_to_start_cast" product="default">Move closer to play on <xliff:g id="deviceName" example="My Tablet">%1$s</xliff:g></string>
+    <!-- Note for translators: On desktop form factors, ensure localized terminology refers to "device" rather than "phone". Known translation drift in: Slovenian (values-sl). -->
+    <string name="media_move_closer_to_start_cast" product="desktop">Move closer to play on <xliff:g id="deviceName" example="My Tablet">%1$s</xliff:g></string>
 </resources>
