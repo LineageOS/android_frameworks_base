@@ -16,6 +16,9 @@
 
 package com.android.server.companion.securechannel;
 
+import static android.companion.CompanionDeviceManager.ATTESTATION_LEVEL_NOT_SET;
+import static android.companion.CompanionDeviceManager.ATTESTATION_LEVEL_STRONG;
+import static android.companion.CompanionDeviceManager.ATTESTATION_LEVEL_WEAK;
 import static android.security.attestationverification.AttestationVerificationManager.PROFILE_PEER_DEVICE;
 import static android.security.attestationverification.AttestationVerificationManager.TYPE_CHALLENGE;
 
@@ -82,18 +85,22 @@ public class AttestationVerifierTest {
     public void testVerifyAvf_success() throws Exception {
         setupAvfMock(0);
 
-        boolean result = mVerifier.verifyAvf(CERT_CHAIN, CHALLENGE);
+        AttestationVerifier.Result result = mVerifier.verifyAvf(CERT_CHAIN, CHALLENGE);
 
-        assertThat(result).isTrue();
+        assertThat(result.isVerified()).isTrue();
+        assertThat(result.getAttestationLevel())
+                .isEqualTo(ATTESTATION_LEVEL_STRONG);
     }
 
     @Test
     public void testVerifyAvf_failure() throws Exception {
         setupAvfMock(AttestationVerificationManager.FLAG_FAILURE_UNKNOWN);
 
-        boolean result = mVerifier.verifyAvf(CERT_CHAIN, CHALLENGE);
+        AttestationVerifier.Result result = mVerifier.verifyAvf(CERT_CHAIN, CHALLENGE);
 
-        assertThat(result).isFalse();
+        assertThat(result.isVerified()).isFalse();
+        assertThat(result.getAttestationLevel())
+                .isEqualTo(ATTESTATION_LEVEL_NOT_SET);
     }
 
     @Test
@@ -117,8 +124,9 @@ public class AttestationVerifierTest {
                         any(),
                         any());
 
-        mVerifier.verifyAvf(CERT_CHAIN, CHALLENGE);
+        AttestationVerifier.Result result = mVerifier.verifyAvf(CERT_CHAIN, CHALLENGE);
 
+        assertThat(result.isVerified()).isTrue();
         Bundle requirements = requirementsCaptor.getValue();
         assertThat(requirements.getInt("param_max_patch_level_diff_months")).isEqualTo(24);
     }
@@ -133,12 +141,47 @@ public class AttestationVerifierTest {
         when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
                 .thenReturn(expectedResult);
 
-        TrustTokenVerificationResult result =
+        AttestationVerifier.Result result =
                 mVerifier.verifyTrustToken(TOKEN, RESPONSE, CHALLENGE);
 
-        assertThat(result.getResultCode()).isEqualTo(TrustTokenVerificationResult.SUCCESS);
+        assertThat(result.isVerified()).isTrue();
         assertThat(result.getAttestationLevel())
-                .isEqualTo(TrustTokenVerificationResult.ATTESTATION_LEVEL_STRONG);
+                .isEqualTo(ATTESTATION_LEVEL_STRONG);
+    }
+
+    @Test
+    public void testVerifyTrustToken_failure() throws Exception {
+        TrustTokenVerificationResult expectedResult =
+                new TrustTokenVerificationResult.Builder()
+                        .setResultCode(TrustTokenVerificationResult.FAILURE_SIGNATURE_INVALID)
+                        .setAttestationLevel(TrustTokenVerificationResult.ATTESTATION_LEVEL_NOT_SET)
+                        .build();
+        when(mMockTtm.verifyTrustToken(eq(new TrustToken(TOKEN)), eq(RESPONSE), eq(CHALLENGE)))
+                .thenReturn(expectedResult);
+
+        AttestationVerifier.Result result =
+                mVerifier.verifyTrustToken(TOKEN, RESPONSE, CHALLENGE);
+
+        assertThat(result.isVerified()).isFalse();
+        assertThat(result.getAttestationLevel())
+                .isEqualTo(ATTESTATION_LEVEL_NOT_SET);
+    }
+
+    @Test
+    public void testResultEqualsAndHashCode() {
+        AttestationVerifier.Result r1 =
+                new AttestationVerifier.Result(true, ATTESTATION_LEVEL_STRONG);
+        AttestationVerifier.Result r2 =
+                new AttestationVerifier.Result(true, ATTESTATION_LEVEL_STRONG);
+        AttestationVerifier.Result r3 =
+                new AttestationVerifier.Result(false, ATTESTATION_LEVEL_STRONG);
+        AttestationVerifier.Result r4 =
+                new AttestationVerifier.Result(true, ATTESTATION_LEVEL_WEAK);
+
+        assertThat(r1).isEqualTo(r2);
+        assertThat(r1.hashCode()).isEqualTo(r2.hashCode());
+        assertThat(r1).isNotEqualTo(r3);
+        assertThat(r1).isNotEqualTo(r4);
     }
 
     @Test

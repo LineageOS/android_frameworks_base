@@ -25,6 +25,7 @@ import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.annotation.UserIdInt;
+import android.companion.CompanionDeviceManager.AttestationLevel;
 import android.companion.CompanionDeviceManager.FeatureName;
 import android.graphics.drawable.Icon;
 import android.net.MacAddress;
@@ -32,8 +33,6 @@ import android.os.BaseBundle;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PersistableBundle;
-import android.security.trusttoken.TrustTokenVerificationResult;
-import android.security.trusttoken.TrustTokenVerificationResult.AttestationLevel;
 
 import com.android.internal.util.CollectionUtils;
 
@@ -382,7 +381,7 @@ public final class AssociationInfo implements Parcelable {
 
     /**
      * @return the attestation level of the associated device.
-     * @see TrustTokenVerificationResult
+     * @see CompanionDeviceManager.AttestationLevel
      */
     @Hide
     @AttestationLevel

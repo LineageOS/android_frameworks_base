@@ -20,10 +20,10 @@ import static android.security.attestationverification.AttestationVerificationMa
 
 import android.annotation.NonNull;
 import android.companion.AssociationInfo;
+import android.companion.CompanionDeviceManager;
 import android.content.Context;
 import android.os.ParcelFileDescriptor;
 import android.security.trusttoken.TrustTokenManager;
-import android.security.trusttoken.TrustTokenVerificationResult;
 import android.util.Slog;
 
 import com.android.server.companion.association.AssociationStore;
@@ -178,7 +178,7 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
         Slog.d(TAG, "Secure connection established. Attestation level: " + attestationLevel);
 
         if (mAssociationStore != null
-                && attestationLevel != TrustTokenVerificationResult.ATTESTATION_LEVEL_NOT_SET) {
+                && attestationLevel != CompanionDeviceManager.ATTESTATION_LEVEL_NOT_SET) {
             mAssociationStore.updateAssociation(mAssociationId,
                     a -> new AssociationInfo.Builder(a)
                             .setAttestationLevel(attestationLevel)
