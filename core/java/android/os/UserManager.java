@@ -69,6 +69,9 @@ import android.location.LocationManager;
 import android.nfc.Flags;
 import android.provider.Settings;
 import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
 import android.util.AndroidException;
 import android.util.ArraySet;
 import android.util.DebugUtils;
@@ -100,7 +103,8 @@ import java.util.Set;
  * See {@link DevicePolicyManager#ACTION_PROVISION_MANAGED_PROFILE} for more on managed profiles.
  */
 @SystemService(Context.USER_SERVICE)
-@android.ravenwood.annotation.RavenwoodKeepPartialClass
+@RavenwoodKeepPartialClass
+@RavenwoodKeepStaticInitializer
 @CachedPropertyDefaults()
 public class UserManager {
 
@@ -502,6 +506,13 @@ public class UserManager {
      *
      * <p>Key for user restrictions.
      * <p>Type: Boolean
+     *
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_WIFI_DIRECT)) {
+     * <p>This policy shares internal state with {@link
+     * android.app.admin.policy.DeviceConnectivityManagement#WIFI_DIRECT} Using both simultaneously
+     * will cause undefined behavior.
+     * }}
+     *
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)
      * @see DevicePolicyManager#clearUserRestriction(ComponentName, String)
      * @see #getUserRestrictions()
@@ -2868,6 +2879,7 @@ public class UserManager {
     }
 
     @Hide
+    @RavenwoodKeep
     public UserManager(Context context, IUserManager service) {
         mService = service;
         Context appContext = context.getApplicationContext();

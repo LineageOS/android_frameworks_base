@@ -21,6 +21,7 @@ import android.content.ComponentName;
 import androidx.test.filters.LargeTest;
 import androidx.test.filters.Suppress;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress  // Flaky.
 public class LaunchTest extends ActivityTestsBase {
 

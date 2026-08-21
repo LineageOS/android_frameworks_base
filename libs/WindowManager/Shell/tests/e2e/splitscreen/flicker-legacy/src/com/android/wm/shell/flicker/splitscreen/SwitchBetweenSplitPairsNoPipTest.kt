@@ -17,6 +17,8 @@
 package com.android.wm.shell.flicker.splitscreen
 
 import android.platform.test.annotations.Presubmit
+import android.platform.test.annotations.RequiresFlagsDisabled
+import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.tools.NavBar
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
@@ -25,12 +27,14 @@ import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.traces.component.ComponentNameMatcher
 import androidx.test.filters.RequiresDevice
 import com.android.server.wm.flicker.helpers.PipAppHelper
+import com.android.wm.shell.Flags
 import com.android.wm.shell.flicker.splitscreen.benchmark.SplitScreenBase
 import com.android.wm.shell.flicker.utils.SplitScreenUtils
 import com.android.wm.shell.flicker.utils.layerBecomesInvisible
 import com.android.wm.shell.flicker.utils.splitAppLayerBoundsIsVisibleAtEnd
 import com.android.wm.shell.flicker.utils.splitAppLayerBoundsSnapToDivider
 import org.junit.FixMethodOrder
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
@@ -39,14 +43,19 @@ import org.junit.runners.Parameterized
 /**
  * Test quick switch between two split pairs.
  *
+ * TODO(b/546613050): Fix the test when FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH is on.
+ *
  * To run this test: `atest WMShellFlickerTestsSplitScreen:SwitchBetweenSplitPairsNoPip`
  */
+@RequiresFlagsDisabled(Flags.FLAG_ENABLE_PIP_ON_ANY_APP_SWITCH)
 @RequiresDevice
 @RunWith(Parameterized::class)
 @Parameterized.UseParametersRunnerFactory(FlickerParametersRunnerFactory::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class SwitchBetweenSplitPairsNoPipTest(override val flicker: FlickerTest) :
     SplitScreenBase(flicker) {
+
+    @JvmField @Rule val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     val thirdApp = SplitScreenUtils.getSendNotification(instrumentation)
     val pipApp = PipAppHelper(instrumentation)
@@ -138,15 +147,14 @@ class SwitchBetweenSplitPairsNoPipTest(override val flicker: FlickerTest) :
     /** Checks the [pipApp] task is in split screen bounds when transition start. */
     @Presubmit
     @Test
-    fun pipAppBoundsIsVisibleAtBegin() =
-        flicker.assertLayersStart {
-            this.splitAppLayerBoundsSnapToDivider(
-                pipApp,
-                landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
-                portraitPosTop = true,
-                flicker.scenario.startRotation,
-            )
-        }
+    fun pipAppBoundsIsVisibleAtBegin() = flicker.assertLayersStart {
+        this.splitAppLayerBoundsSnapToDivider(
+            pipApp,
+            landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
+            portraitPosTop = true,
+            flicker.scenario.startRotation,
+        )
+    }
 
     companion object {
         @Parameterized.Parameters(name = "{0}")

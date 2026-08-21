@@ -82,6 +82,7 @@ constructor(
     ) {
 
     private lateinit var tileState: QSTileState
+    private var lastModel: WifiTileModel? = null
     private val config = qsTileConfigProvider.getConfig(TILE_SPEC)
 
     init {
@@ -103,13 +104,16 @@ constructor(
     }
 
     override fun handleSecondaryClick(expandable: Expandable?) {
-        lifecycle.coroutineScope.launch { userActionInteractor.handleSecondaryClick(expandable) }
+        lifecycle.coroutineScope.launch {
+            userActionInteractor.handleSecondaryClick(lastModel, expandable)
+        }
     }
 
     override fun getLongClickIntent(): Intent = userActionInteractor.longClickIntent
 
     override fun handleUpdateState(state: QSTile.State?, arg: Any?) {
         val model = arg as? WifiTileModel ?: return
+        lastModel = model
         tileState = tileMapper.map(config, model)
 
         checkIfRestrictionEnforcedByAdminOnly(state, UserManager.DISALLOW_CHANGE_WIFI_STATE)

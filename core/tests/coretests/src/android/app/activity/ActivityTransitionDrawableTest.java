@@ -42,6 +42,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Test for verifying Activity Transitions Drawable behavior
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @MediumTest
 @Presubmit

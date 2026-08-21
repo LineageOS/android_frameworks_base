@@ -39,17 +39,32 @@ constructor(
     var contentInsets by mutableStateOf(Insets.of(0, 0, 0, 0))
         private set
 
+    /**
+     * Should be invoked whenever this display's window insets change.
+     *
+     * Ideally, this class could listen to `ConfigurationInteractor.displayRotation` in
+     * `onActivated` to get notified whenever the rotation changes so that we can re-invoke
+     * `fetchContentInsets`. But, due to mystical powers beyond our comprehension, that flow does
+     * not emit on 90 <-> 270 rotation changes -- see b/549143900. Instead, we need to rely on the
+     * window insets changing to tell us to re-fetch the content insets.
+     */
+    fun onWindowInsetsChanged() {
+        fetchContentInsets()
+    }
+
     private val listener =
         object : StatusBarContentInsetsChangedListener {
             override fun onStatusBarContentInsetsChanged() {
-
-                contentInsets =
-                    statusBarContentInsetsProvider.getStatusBarContentInsetsForCurrentRotation()
+                fetchContentInsets()
             }
         }
 
     override suspend fun onActivated() {
-        contentInsets = statusBarContentInsetsProvider.getStatusBarContentInsetsForCurrentRotation()
+        fetchContentInsets()
         statusBarContentInsetsProvider.addCallback(listener)
+    }
+
+    private fun fetchContentInsets() {
+        contentInsets = statusBarContentInsetsProvider.getStatusBarContentInsetsForCurrentRotation()
     }
 }

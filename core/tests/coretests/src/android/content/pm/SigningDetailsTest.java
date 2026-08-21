@@ -48,6 +48,7 @@ import org.junit.runner.RunWith;
 
 import java.util.Set;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 @SmallTest

@@ -237,6 +237,7 @@ import android.service.vr.IVrStateCallbacks;
 import android.sysprop.SurfaceFlingerProperties;
 import android.text.format.DateUtils;
 import android.tracing.TracingUtils;
+import android.tracing.changelogging.TrackedField;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.AtomicFile;
@@ -813,6 +814,7 @@ public class WindowManagerService extends IWindowManager.Stub
      */
     final Handler mAnimationHandler = new Handler(AnimationThread.getHandler().getLooper());
 
+    @TrackedField(proto = HARD_KEYBOARD_AVAILABLE)
     boolean mHardKeyboardAvailable;
     WindowManagerInternal.OnHardKeyboardStatusChangeListener mHardKeyboardStatusChangeListener;
     WindowManagerInternal.OnImeRequestedChangedListener mOnImeRequestedChangedListener;
@@ -989,7 +991,8 @@ public class WindowManagerService extends IWindowManager.Stub
             mMaximumObscuringOpacityForTouch = Settings.Global.getFloat(resolver,
                     Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH,
                     InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH);
-            if (mMaximumObscuringOpacityForTouch < 0.0f
+            if (Float.isNaN(mMaximumObscuringOpacityForTouch)
+                    || mMaximumObscuringOpacityForTouch < 0.0f
                     || mMaximumObscuringOpacityForTouch > 1.0f) {
                 mMaximumObscuringOpacityForTouch =
                         InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH;
@@ -1152,6 +1155,7 @@ public class WindowManagerService extends IWindowManager.Stub
     @Nullable
     final DataLeakPreventionManagerInternal mDlpManagerInternal;
     final DisplayManager mDisplayManager;
+    @TrackedField(isProtoInlined = true)
     @NonNull
     final ActivityTaskManagerService mAtmService;
 

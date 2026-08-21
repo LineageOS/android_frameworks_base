@@ -46,6 +46,7 @@ import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppGlobals;
+import android.app.AppOpsManager;
 import android.app.AppOpsManagerInternal;
 import android.app.UiAutomation;
 import android.app.admin.DevicePolicyManagerInternal;
@@ -1322,8 +1323,37 @@ public class AppWidgetServiceImplTest {
 
     @EnableFlags(Flags.FLAG_SERIALIZE_ALL_WIDGET_OPTIONS)
     @Test
-    public void testUpdateAppWidgetOptions_fromProvider_notifiesHost_noBroadcast()
+    public void testUpdateAppWidgetOptions_fromProvider_samePackage_sendsBroadcast()
             throws Exception {
+        int widgetId = setupHostAndWidget();
+
+        Bundle options = new Bundle();
+        options.putString("test_key", "test_value");
+
+        mTestContext.mSentBroadcasts.clear();
+        mManager.updateAppWidgetOptions(widgetId, options);
+        flushMainThread();
+
+        // Should NOT notify host via callback, because host and provider are in the same package
+        verify(mMockHost, times(0)).appWidgetOptionsChanged(anyInt(), any(Bundle.class));
+
+        // Should send options changed broadcast to provider
+        boolean broadcastSent = false;
+        for (Intent intent : mTestContext.mSentBroadcasts) {
+            if (AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED.equals(intent.getAction())) {
+                broadcastSent = true;
+                break;
+            }
+        }
+        assertTrue("Broadcast ACTION_APPWIDGET_OPTIONS_CHANGED should be sent", broadcastSent);
+    }
+
+    @EnableFlags(Flags.FLAG_SERIALIZE_ALL_WIDGET_OPTIONS)
+    @Test
+    public void testUpdateAppWidgetOptions_fromProvider_differentPackage_notifiesHost_noBroadcast()
+            throws Exception {
+        doNothing().when(mTestContext.getSpiedAppOpsManager()).checkPackage(anyInt(), anyString());
+        mPkgName = "com.other.host";
         int widgetId = setupHostAndWidget();
 
         Bundle options = new Bundle();
@@ -1344,7 +1374,8 @@ public class AppWidgetServiceImplTest {
                 break;
             }
         }
-        assertFalse("Broadcast ACTION_APPWIDGET_OPTIONS_CHANGED should not be sent", broadcastSent);
+        assertFalse(
+                "Broadcast ACTION_APPWIDGET_OPTIONS_CHANGED should not be sent", broadcastSent);
     }
 
     private UriGrantsManagerInternal setupMockUriGrantsManager(boolean canAccess) {
@@ -2081,6 +2112,8 @@ public class AppWidgetServiceImplTest {
     private class TestContext extends ContextWrapper {
         private PackageManager mPackageManager;
         private UserManager mSpiedUserManager;
+        private AppOpsManager mSpiedAppOpsManager;
+
         private @Nullable BroadcastReceiver mReceiver;
         private final List<Intent> mSentBroadcasts = new ArrayList<>();
 
@@ -2089,6 +2122,9 @@ public class AppWidgetServiceImplTest {
             mPackageManager = super.getPackageManager();
             UserManager realUserManager = getBaseContext().getSystemService(UserManager.class);
             mSpiedUserManager = spy(realUserManager);
+
+            var realAppOpsManager = getBaseContext().getSystemService(AppOpsManager.class);
+            mSpiedAppOpsManager = spy(realAppOpsManager);
         }
 
         void setPackageManager(PackageManager pm) {
@@ -2097,6 +2133,10 @@ public class AppWidgetServiceImplTest {
 
         UserManager getSpiedUserManager() {
             return mSpiedUserManager;
+        }
+
+        AppOpsManager getSpiedAppOpsManager() {
+            return mSpiedAppOpsManager;
         }
 
         @Nullable
@@ -2115,10 +2155,11 @@ public class AppWidgetServiceImplTest {
 
         @Override
         public Object getSystemService(String name) {
-            if (Context.USER_SERVICE.equals(name)) {
-                return mSpiedUserManager;
-            }
-            return super.getSystemService(name);
+            return switch (name) {
+                case Context.USER_SERVICE -> mSpiedUserManager;
+                case Context.APP_OPS_SERVICE -> mSpiedAppOpsManager;
+                default -> super.getSystemService(name);
+            };
         }
 
         @Override
@@ -2140,6 +2181,11 @@ public class AppWidgetServiceImplTest {
         @Override
         public void enforceCallingOrSelfPermission(String permission, String message) {
             // ignore.
+        }
+
+        @Override
+        public int checkCallingPermission(String permission) {
+            return PackageManager.PERMISSION_GRANTED;
         }
 
         @Override

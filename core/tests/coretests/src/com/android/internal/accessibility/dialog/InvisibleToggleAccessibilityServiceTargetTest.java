@@ -60,6 +60,7 @@ import java.util.List;
  * Unit Tests for
  * {@link com.android.internal.accessibility.dialog.InvisibleToggleAccessibilityServiceTarget}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class InvisibleToggleAccessibilityServiceTargetTest {
     @Rule

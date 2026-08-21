@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * Tests for {@link UriCodec}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class UriCodecTest extends TestCase {
 
     public void testDecode_emptyString_returnsEmptyString() {

@@ -123,7 +123,6 @@ import android.util.SizeF;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
-import android.util.SparseIntArray;
 import android.util.SparseLongArray;
 import android.util.StatsEvent;
 import android.util.Xml;
@@ -2348,7 +2347,8 @@ class AppWidgetServiceImpl extends IAppWidgetService.Stub
 
             if (serializeAllWidgetOptions()
                     && widget.provider != null
-                    && widget.provider.isInPackageForUser(callingPackage, userId)) {
+                    && widget.provider.isInPackageForUser(callingPackage, userId)
+                    && !widget.host.isInPackageForUser(callingPackage, userId)) {
                 // If the update is coming from the provider itself, notify the host instead
                 scheduleNotifyWidgetOptionsChanged(widget);
             } else {

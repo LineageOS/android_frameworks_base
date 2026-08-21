@@ -50,6 +50,7 @@ import java.util.concurrent.Executor;
  * <p>Build/Install/Run:
  * atest FrameworksCoreTests:android.window.sharedsurface.SharedAnimationControllerTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(org.junit.runners.JUnit4.class)
 @EnableFlags(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)

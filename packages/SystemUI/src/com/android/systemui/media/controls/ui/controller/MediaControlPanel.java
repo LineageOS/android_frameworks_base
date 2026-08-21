@@ -324,6 +324,9 @@ public class MediaControlPanel {
      * Clean up seekbar and controller when panel is destroyed
      */
     public void onDestroy() {
+        if (mColorSchemeTransition != null) {
+            mColorSchemeTransition.cancel();
+        }
         if (mSeekBarObserver != null) {
             mSeekBarViewModel.getProgress().removeObserver(mSeekBarObserver);
         }

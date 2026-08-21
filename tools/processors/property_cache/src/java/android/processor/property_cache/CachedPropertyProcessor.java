@@ -97,6 +97,7 @@ public class CachedPropertyProcessor extends AbstractProcessor {
             writer.write("package " + packageName + ";\n\n");
             writer.write("import android.os.IpcDataCache;\n");
             writer.write("\n    /** \n    * This class is auto-generated \n    * @hide \n    **/");
+            writer.write("\n@android.ravenwood.annotation.RavenwoodKeepWholeClass");
             writer.write("\npublic class " + className + " {\n");
 
             String initCache = String.format(Constants.METHOD_COMMENT,

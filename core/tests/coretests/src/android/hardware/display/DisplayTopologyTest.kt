@@ -33,6 +33,7 @@ import androidx.core.util.size
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Assert.assertThrows
 
+@android.platform.test.annotations.DisabledOnRavenwood
 class DisplayTopologyTest {
     private lateinit var topology: DisplayTopology
 
@@ -58,18 +59,6 @@ class DisplayTopologyTest {
 
         assertThat(topology.allNodesIdMap())
             .isEqualTo(mapOf(displayId to topology.root!!))
-    }
-
-    @Test
-    fun addDefaultDisplay_shouldBecomePrimaryDisplay() {
-        addOneDisplay()
-        topology.addDisplay(
-            Display.DEFAULT_DISPLAY,
-            /* logicalWidth= */ 500,
-            /* logicalHeight= */ 500,
-            /* logicalDensity = */ 20
-        )
-        assertThat(topology.primaryDisplayId).isEqualTo(Display.DEFAULT_DISPLAY)
     }
 
     @Test
@@ -1519,21 +1508,6 @@ class DisplayTopologyTest {
     @Test
     fun allNodesIdMap_nullRoot() {
         assertThat(topology.allNodesIdMap()).isEmpty()
-    }
-
-    @Test
-    fun setPrimaryDisplayId() {
-        addTwoDisplays()
-        topology.primaryDisplayId = 2
-        assertThat(topology.primaryDisplayId).isEqualTo(2)
-    }
-
-    @Test
-    fun setPrimaryDisplayId_displayDoesNotExist() {
-        addOneDisplay()
-        assertThrows(IllegalArgumentException::class.java) {
-            topology.primaryDisplayId = 2
-        }
     }
 
     data class DisplayArrangement(val logicalWidth: Int, val logicalHeight: Int,

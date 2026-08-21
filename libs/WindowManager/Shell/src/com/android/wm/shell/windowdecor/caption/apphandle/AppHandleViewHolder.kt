@@ -225,6 +225,7 @@ class AppHandleViewHolder(
             Flags.showAppHandleLargeScreens() ||
                 enableAppHandleOnFoldable() ||
                 BubbleFlagHelper.enableBubbleToFullscreen()
+        val layerTitle = "Handle Input Layer of task ${taskInfo.taskId}"
         statusBarInputLayer =
             AdditionalSystemViewContainer(
                 context,
@@ -236,11 +237,12 @@ class AppHandleViewHolder(
                 handleHeight,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 ignoreCutouts,
+                layerTitle,
             )
         val view = statusBarInputLayer?.view ?: error("Unable to find statusBarInputLayer View")
         val lp =
             statusBarInputLayer?.lp ?: error("Unable to find statusBarInputLayer " + "LayoutParams")
-        lp.title = "Handle Input Layer of task " + taskInfo.taskId
+        lp.title = layerTitle
         lp.setTrustedOverlay()
         // Make this window a spy window to enable it to pilfer pointers from the system-wide
         // gesture listener that receives events before window. This is to prevent notification

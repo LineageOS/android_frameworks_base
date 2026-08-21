@@ -71,6 +71,11 @@ public class ContextImpl_ravenwood {
         return file;
     }
 
+    static File ensurePrivateDirExists(ContextImpl ctx, File file, int mode, int gid,
+            String xattr, @ContextIssueType int issueType, boolean logIssues) {
+        return ensurePrivateDirExists(ctx, file, mode, gid, xattr, issueType);
+    }
+
     /**
      * Handle {@link Context#startActivity} as experimental. Note it's missing some (or probably
      * more like "a lot") of stuff done by the original API -- e.g. there's no

@@ -98,6 +98,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Executor;
 
 final class IntentReceiverLeaked extends AndroidRuntimeException {
@@ -224,7 +225,8 @@ public final class LoadedApk {
             // Get the instruction set that the libraries of secondary Abi is supported.
             // In presence of a native bridge this might be different than the one secondary Abi used.
             String secondaryIsa = VMRuntime.getInstructionSet(info.secondaryCpuAbi);
-            final String secondaryDexCodeIsa = SystemProperties.get("ro.dalvik.vm.isa." + secondaryIsa);
+            final String secondaryDexCodeIsa =
+                    SystemProperties.get("ro.dalvik.vm.isa." + secondaryIsa);
             secondaryIsa = secondaryDexCodeIsa.isEmpty() ? secondaryIsa : secondaryDexCodeIsa;
 
             // If the runtimeIsa is the same as the primary isa, then we do nothing.
@@ -498,14 +500,14 @@ public final class LoadedApk {
      */
     void setPccStorageDirPaths() {
 
-        final String volumeUuid = mApplicationInfo.volumeUuid;
-        final int userId = UserHandle.myUserId();
+        final UUID storageUuid = mApplicationInfo.storageUuid;
+        final UserHandle user = Process.myUserHandle();
         final String packageName = mApplicationInfo.packageName;
 
         File deviceProtectedDataDirFile =
-                Environment.getPccDataUserDePackageDirectory(volumeUuid, userId, packageName);
+                Environment.getPccDataDePackageDirectoryForUser(storageUuid, user, packageName);
         File credentialProtectedDataDirFile =
-                Environment.getPccDataUserCePackageDirectory(volumeUuid, userId, packageName);
+                Environment.getPccDataCePackageDirectoryForUser(storageUuid, user, packageName);
 
         setInternalDataDirFiles(deviceProtectedDataDirFile, credentialProtectedDataDirFile);
         mApplicationInfo.dataDir = mDataDirFile.getAbsolutePath();

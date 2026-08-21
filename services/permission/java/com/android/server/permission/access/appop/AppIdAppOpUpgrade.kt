@@ -61,5 +61,15 @@ class AppIdAppOpUpgrade(private val policy: AppIdAppOpPolicy) {
                 }
             }
         }
+        if (version <= 20) {
+            with(policy) {
+                setAppOpMode(
+                    packageState.appId,
+                    userId,
+                    AppOpsManager.OPSTR_READ_WRITE_HEALTH_DATA,
+                    AppOpsManager.MODE_ALLOWED,
+                )
+            }
+        }
     }
 }

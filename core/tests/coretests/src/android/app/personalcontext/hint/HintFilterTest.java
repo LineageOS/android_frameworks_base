@@ -34,6 +34,7 @@ import org.junit.runner.RunWith;
 
 import java.util.Set;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)

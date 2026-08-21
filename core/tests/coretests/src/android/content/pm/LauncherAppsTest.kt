@@ -43,6 +43,7 @@ import org.mockito.kotlin.stub
  * Build/Install/Run:
  * atest FrameworksCoreTests:LauncherAppsTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(JUnit4::class)
 class LauncherAppsTest {

@@ -45,6 +45,7 @@ import static com.android.internal.tracing.winscope.protos.WindowConfiguration.W
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.ConfigurationContainerProto.FULL_CONFIGURATION;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.ConfigurationContainerProto.MERGED_OVERRIDE_CONFIGURATION;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.ConfigurationContainerProto.OVERRIDE_CONFIGURATION;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.ConfigurationContainerProto.RESOLVED_OVERRIDE_CONFIGURATION;
 
 import android.annotation.CallSuper;
 import android.annotation.NonNull;
@@ -55,6 +56,8 @@ import android.content.res.Configuration;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.LocaleList;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.DisplayMetrics;
 import android.util.proto.ProtoOutputStream;
 import android.view.DisplayInfo;
@@ -68,6 +71,7 @@ import java.util.ArrayList;
  * Contains common logic for classes that have override configurations and are organized in a
  * hierarchy.
  */
+@TrackedType(isPolymorphic = true)
 public abstract class ConfigurationContainer<E extends ConfigurationContainer> {
     /**
      * {@link Rect} returned from {@link #getRequestedOverrideBounds()} to prevent original value
@@ -87,6 +91,7 @@ public abstract class ConfigurationContainer<E extends ConfigurationContainer> {
      * This is the set of overrides that gets applied to the full and merged configurations.
      */
     @NonNull
+    @TrackedField(proto = RESOLVED_OVERRIDE_CONFIGURATION)
     private final Configuration mResolvedOverrideConfiguration = new Configuration();
 
     /** True if mRequestedOverrideConfiguration is not empty */

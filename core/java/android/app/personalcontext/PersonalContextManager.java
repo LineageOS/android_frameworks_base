@@ -44,6 +44,7 @@ import android.app.personalcontext.insight.PromptRequest;
 import android.app.personalcontext.insight.PromptResponse;
 import android.app.personalcontext.insight.PublishedContextInsight;
 import android.app.personalcontext.insight.interaction.InsightEvent;
+import android.app.personalcontext.understander.AttributionRequest;
 import android.app.personalcontext.understander.FeedbackRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
 import android.content.BroadcastReceiver;
@@ -179,7 +180,23 @@ public final class PersonalContextManager {
     public static final String CONTEXT_UNDERSTANDER_SERVICE_INTERFACE =
             "android.service.personalcontext.understander.ContextUnderstanderService";
 
+    /**
+     * Activity Action: Show data attribution for an insight.
+     *
+     * <p>Input: The Intent must contain {@link #EXTRA_ATTRIBUTION_REQUEST} as an
+     * {@link AttributionRequest} extra specifying the attribution request.
+     */
+    @Hide
+    public static final String ACTION_SHOW_PERSONAL_CONTEXT_ATTRIBUTION =
+            "android.service.personalcontext.action.SHOW_PERSONAL_CONTEXT_ATTRIBUTION";
 
+    /**
+     * Intent Extra: The name of the extra storing the {@link AttributionRequest} in the bundle
+     * that the attribution activity is started with.
+     */
+    @Hide
+    public static final String EXTRA_ATTRIBUTION_REQUEST =
+            "android.app.personalcontext.extra.ATTRIBUTION_REQUEST";
 
     /**
      * Intent Extra: The name of the extra storing the {@link FeedbackRequest} in the bundle that
@@ -992,7 +1009,8 @@ public final class PersonalContextManager {
         final ResultReceiver receiver = promptResponse.getPromptRequest().getResultReceiver();
         final Bundle bundle = new Bundle();
         if (promptResponse.getContextInsight() != null) {
-            bundle.putParcelable(EXTRA_PROMPT_CHOSEN_INSIGHT,
+            bundle.putParcelable(
+                    EXTRA_PROMPT_CHOSEN_INSIGHT,
                     new ContextInsightWrapper(promptResponse.getContextInsight()));
         }
         receiver.send(0, bundle);
@@ -1339,6 +1357,22 @@ public final class PersonalContextManager {
         Intent intent = new Intent(ACTION_REQUEST_ENABLE_PERSONAL_CONTEXT_UNDERSTANDER);
         intent.putExtra(EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_COMPONENT, componentName);
         intent.putExtra(EXTRA_PERSONAL_CONTEXT_UNDERSTANDER_TYPE, understanderType);
+        return intent;
+    }
+
+    /**
+     * Returns an {@link android.content.Intent} to launch the attribution activity.
+     *
+     * @param request The attribution request containing details for the attribution activity.
+     * @return An intent to launch the attribution activity.
+     */
+    @NonNull
+    @Hide
+    public static Intent createAttributionActivityIntent(
+            @NonNull AttributionRequest request) {
+        requireNonNull(request, "request cannot be null");
+        Intent intent = new Intent(ACTION_SHOW_PERSONAL_CONTEXT_ATTRIBUTION);
+        intent.putExtra(EXTRA_ATTRIBUTION_REQUEST, request);
         return intent;
     }
 }

@@ -26,6 +26,7 @@ import androidx.test.filters.Suppress;
 
 import com.android.frameworks.coretests.R;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress // Failing.
 public class WeightTest extends ActivityInstrumentationTestCase<Weight> {
     private View mChild;

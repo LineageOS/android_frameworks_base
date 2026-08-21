@@ -30,6 +30,7 @@ import org.junit.runner.RunWith;
 
 import java.util.stream.IntStream;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class AccessibilityTargetTest {
     private static final int[] EXPECTED_TYPES = {HARDWARE, SOFTWARE, GESTURE, QUICK_ACCESS};

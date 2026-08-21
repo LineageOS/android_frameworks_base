@@ -412,8 +412,10 @@ public final class ApplicationExitInfo implements Parcelable {
     public static final int SUBREASON_FORCE_STOP = 21;
 
     /**
-     * The process was killed because the user removed the application away from Recents;
-     * this would be set only when the reason is {@link #REASON_USER_REQUESTED}.
+     * The process was killed because its task was removed, either explicitly by the user
+     * (e.g. swiped away from Recents) or by the system (e.g. task trimmed or dismissed).
+     * This would be set when the reason is {@link #REASON_USER_REQUESTED} or
+     * {@link #REASON_OTHER}.
      *
      * <p>For internal use only.
      */

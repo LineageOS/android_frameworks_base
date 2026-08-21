@@ -596,6 +596,9 @@ class AppHandleController(
                 shouldDisableHandleInput = { isRecentsTransitionRunning },
             )
         viewHolder = appHandleViewHolder
+        mainControllerScopeImmediate.launch {
+            taskResourceLoader.getAppName(taskInfo) { name -> setCaptionAppName(name) }
+        }
         return appHandleViewHolder
     }
 

@@ -23,6 +23,7 @@ import android.os.Parcelable;
  * Description of what an input method would like from an application when
  * extract text from its input editor.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ExtractedTextRequest implements Parcelable {
     /**
      * Arbitrary integer that can be supplied in the request, which will be

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MemoryLimiterConfig>
+  <version>1</version>
+  <configList>
+    <!-- RAM boundaries account for MemTotal excluding carve-outs from physical RAM. -->
+    <limitSet>
+      <!-- Limits for 16GB RAM device [14336, 18432): 10G/5G/5G/5G -->
+      <minimumRequiredMemTotal>14336</minimumRequiredMemTotal>
+      <maximumAllowedMemTotal>18432</maximumAllowedMemTotal>
+      <memVisible>10240</memVisible>
+      <memNotVisible>5120</memNotVisible>
+      <swapVisible>5120</swapVisible>
+      <swapNotVisible>5120</swapNotVisible>
+    </limitSet>
+    <limitSet>
+      <!-- Limits for 12GB RAM device [9216, 14336): 8G/4G/4G/4G -->
+      <minimumRequiredMemTotal>9216</minimumRequiredMemTotal>
+      <maximumAllowedMemTotal>14336</maximumAllowedMemTotal>
+      <memVisible>8192</memVisible>
+      <memNotVisible>4096</memNotVisible>
+      <swapVisible>4096</swapVisible>
+      <swapNotVisible>4096</swapNotVisible>
+    </limitSet>
+    <limitSet>
+      <!-- Limits for 8GB RAM device [6800, 9216): 5G/3G/3G/3G -->
+      <minimumRequiredMemTotal>6800</minimumRequiredMemTotal>
+      <maximumAllowedMemTotal>9216</maximumAllowedMemTotal>
+      <memVisible>5120</memVisible>
+      <memNotVisible>3072</memNotVisible>
+      <swapVisible>3072</swapVisible>
+      <swapNotVisible>3072</swapNotVisible>
+    </limitSet>
+    <limitSet>
+      <!-- Limits for 6GB RAM device [4800, 6800): 4G/2G/2G/2G -->
+      <minimumRequiredMemTotal>4800</minimumRequiredMemTotal>
+      <maximumAllowedMemTotal>6800</maximumAllowedMemTotal>
+      <memVisible>4096</memVisible>
+      <memNotVisible>2048</memNotVisible>
+      <swapVisible>2048</swapVisible>
+      <swapNotVisible>2048</swapNotVisible>
+    </limitSet>
+    <limitSet>
+      <!-- Limits for 4GB RAM device [3200, 4800): 2G/1G/1G/1G -->
+      <minimumRequiredMemTotal>3200</minimumRequiredMemTotal>
+      <maximumAllowedMemTotal>4800</maximumAllowedMemTotal>
+      <memVisible>2048</memVisible>
+      <memNotVisible>1024</memNotVisible>
+      <swapVisible>1024</swapVisible>
+      <swapNotVisible>1024</swapNotVisible>
+    </limitSet>
+  </configList>
+</MemoryLimiterConfig>

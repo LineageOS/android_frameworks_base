@@ -173,7 +173,7 @@ fun DeviceEntryOverlay.Overlay(
                 Content(
                     viewModel = viewModel,
                     coroutineContext = coroutineContext,
-                    modifier = modifier,
+                    modifier = Modifier,
                     onHideOverlayFinished = onHideOverlayFinished,
                 )
             },

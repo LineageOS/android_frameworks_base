@@ -29,6 +29,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.junit.MockitoJUnitRunner;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @AppModeFull(reason = "unit test")
 @RunWith(MockitoJUnitRunner.class)
 public class ContentCaptureConditionTest {

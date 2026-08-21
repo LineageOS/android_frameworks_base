@@ -28,11 +28,13 @@ import static org.mockito.Mockito.when;
 
 import android.annotation.XmlRes;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.res.TypedArray;
 import android.os.Bundle;
 import android.os.Parcel;
+import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.inputmethod.InputMethodInfo.MetadataReadBytesTracker;
@@ -52,6 +54,9 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.util.ArrayList;
 import java.util.List;
 
+// Once pm.getResourcesForApplication() works, this test may work.
+@DisabledOnRavenwood(blockedBy = PackageManager.class,
+        reason = "getResourcesForApplication required")
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class InputMethodInfoTest {

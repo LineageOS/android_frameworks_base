@@ -29,6 +29,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /** Test for the {@link GestureIntent} class. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @Presubmit

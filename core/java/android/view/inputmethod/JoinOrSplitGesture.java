@@ -29,6 +29,7 @@ import java.util.Objects;
  * gesture is drawn over whitespace, then the whitespace will be deleted. Otherwise, a space will be
  * inserted.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class JoinOrSplitGesture extends HandwritingGesture implements Parcelable {
 
     private final PointF mPoint;

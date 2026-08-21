@@ -19,9 +19,8 @@ package com.android.systemui.kairos
 import com.android.systemui.kairos.util.NameData
 import com.android.systemui.kairos.util.These
 import com.android.systemui.kairos.util.maybeOf
-import com.android.systemui.kairos.util.nameTag
+import com.android.systemui.kairos.util.operatorName
 import com.android.systemui.kairos.util.plus
-import com.android.systemui.kairos.util.toNameData
 
 /**
  * Kairos operations that are available while a transaction is active.
@@ -88,9 +87,7 @@ interface TransactionScope : KairosScope {
  * emission of the original [Events], within the same transaction of the original emission.
  */
 fun <A> Events<Transactional<A>>.sampleTransactionals(): Events<A> =
-    sampleTransactionals(
-        nameTag("Events.sampleTransactionals").toNameData("Events.sampleTransactionals")
-    )
+    sampleTransactionals(operatorName("Events.sampleTransactionals"))
 
 internal fun <A> Events<Transactional<A>>.sampleTransactionals(nameData: NameData): Events<A> =
     map(nameData) { it.sample() }
@@ -99,8 +96,7 @@ internal fun <A> Events<Transactional<A>>.sampleTransactionals(nameData: NameDat
 fun <A, B, C> Events<A>.sample(
     state: State<B>,
     transform: TransactionScope.(A, B) -> C,
-): Events<C> =
-    sample(nameTag("Events.sampleState").toNameData("Events.sampleState"), state, transform)
+): Events<C> = sample(operatorName("Events.sampleState"), state, transform)
 
 internal fun <A, B, C> Events<A>.sample(
     nameData: NameData,
@@ -112,12 +108,7 @@ internal fun <A, B, C> Events<A>.sample(
 fun <A, B, C> Events<A>.sample(
     transactional: Transactional<B>,
     transform: TransactionScope.(A, B) -> C,
-): Events<C> =
-    sample(
-        nameTag("Events.sampleTransactional").toNameData("Events.sampleTransactional"),
-        transactional,
-        transform,
-    )
+): Events<C> = sample(operatorName("Events.sampleTransactional"), transactional, transform)
 
 internal fun <A, B, C> Events<A>.sample(
     nameData: NameData,
@@ -137,12 +128,7 @@ internal fun <A, B, C> Events<A>.sample(
 fun <A, B, C> Events<A>.samplePromptly(
     state: State<B>,
     transform: TransactionScope.(A, B) -> C,
-): Events<C> =
-    samplePromptly(
-        nameTag("Events.samplePromptly").toNameData("Events.samplePromptly"),
-        state,
-        transform,
-    )
+): Events<C> = samplePromptly(operatorName("Events.samplePromptly"), state, transform)
 
 internal fun <A, B, C> Events<A>.samplePromptly(
     nameData: NameData,

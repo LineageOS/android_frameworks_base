@@ -30,19 +30,23 @@ final class ProcessProviderRecord extends ProcessProviderRecordInternal {
     final ProcessRecord mApp;
     private final ActivityManagerService mService;
 
+    @GuardedBy("mServiceLock")
     ContentProviderRecord getProvider(String name) {
         return (ContentProviderRecord) getProviderInternal(name);
     }
 
+    @GuardedBy("mServiceLock")
     ContentProviderRecord getProviderAt(int index) {
         return (ContentProviderRecord) getProviderInternalAt(index);
     }
 
+    @GuardedBy("mServiceLock")
     ContentProviderConnection getProviderConnectionAt(int index) {
         return (ContentProviderConnection) getProviderConnectionInternalAt(index);
     }
 
     ProcessProviderRecord(ProcessRecord app) {
+        super(app.mService);
         mApp = app;
         mService = app.mService;
     }
@@ -50,7 +54,7 @@ final class ProcessProviderRecord extends ProcessProviderRecordInternal {
     /**
      * @return Should the process restart or not.
      */
-    @GuardedBy("mService")
+    @GuardedBy("mServiceLock")
     boolean onCleanupApplicationRecordLocked(boolean allowRestart) {
         boolean restart = false;
         final int callingUid = mService.mInjector.getCallingUid();
@@ -98,6 +102,7 @@ final class ProcessProviderRecord extends ProcessProviderRecordInternal {
         return restart;
     }
 
+    @GuardedBy("mServiceLock")
     void dump(@NonNull IndentingPrintWriter pw, long nowUptime) {
         if (getLastProviderTime() > 0) {
             pw.print("lastProviderTime=");

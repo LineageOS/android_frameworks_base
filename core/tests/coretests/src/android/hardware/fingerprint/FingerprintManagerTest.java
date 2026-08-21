@@ -56,6 +56,7 @@ import org.mockito.junit.MockitoRule;
 import java.util.ArrayList;
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(MockitoJUnitRunner.class)
 public class FingerprintManagerTest {

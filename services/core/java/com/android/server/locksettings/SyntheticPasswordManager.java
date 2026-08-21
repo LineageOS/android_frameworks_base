@@ -57,7 +57,10 @@ import com.android.internal.util.Preconditions;
 import com.android.internal.widget.ICheckCredentialProgressCallback;
 import com.android.internal.widget.IWeakEscrowTokenRemovedListener;
 import com.android.internal.widget.LockPatternUtils;
+import com.android.internal.widget.LockPatternUtils.CredentialType;
 import com.android.internal.widget.LockscreenCredential;
+import com.android.internal.widget.PreviousLockscreenCredentialStatus;
+import com.android.internal.widget.PreviousLockscreenCredentialStatus.Status;
 import com.android.internal.widget.VerifyCredentialResponse;
 import com.android.server.locksettings.LockSettingsStorage.PersistentData;
 import com.android.server.security.weaver.WeaverConnection;
@@ -124,8 +127,8 @@ import java.util.function.Supplier;
  *             key bound to the parent sid. Only exists for LSKF-based protectors tied to the
  *             parent. Doesn't exist when the LSKF is empty. Not used before Android 17. Replaces
  *             <code>/data/system/users/${userId}/gatekeeper.profile.key</code> from Android 17
- *             onward, migrating as necessary on the first unlock of the parent user if
- *             <code>gatekeeper.profile.key</code> exists.
+ *             onward, migrating as necessary on the first unlock of the parent user if <code>
+ *             gatekeeper.profile.key</code> exists.
  *         <li>PASSWORD_METRICS_NAME: Metrics about the LSKF, encrypted by a key derived from the
  *             SP. Only exists for LSKF-based protectors. Doesn't exist when the LSKF is empty,
  *             except in old protectors.
@@ -139,6 +142,10 @@ import java.util.function.Supplier;
  *         <li>FAILURE_COUNTER_NAME: Contains the failure counter for the software rate-limiter.
  *             Only exists for LSKF-based protectors. Does not affect the hardware rate-limiter
  *             which operates concurrently.
+ *         <li>PREVIOUS_PROTECTOR_NAME: Contains data about the previous LSKF-based protector, if
+ *             one exists or has expired. Stored as a serialized {@link
+ *             PreviousLskfBasedProtectorData}. Remains even after the previous protector's
+ *             expiration, to track the expiration reason and credential type.
  *       </ul>
  * </ul>
  */
@@ -156,6 +163,7 @@ class SyntheticPasswordManager {
     private static final String VENDOR_AUTH_SECRET_NAME = "vendor_auth_secret";
     @VisibleForTesting static final String FAILURE_COUNTER_NAME = "failure_counter";
     @VisibleForTesting static final int FAILURE_COUNTER_FILE_SIZE = 2 * Integer.BYTES;
+    private static final String PREVIOUS_PROTECTOR_NAME = "previous";
 
     // used for files associated with the SP itself, not with a particular protector
     public static final long NULL_PROTECTOR_ID = 0L;
@@ -736,6 +744,153 @@ class SyntheticPasswordManager {
                 Slogf.i(TAG, "Weaver slot %d was already reused; not erasing it", slot);
             }
         }
+    }
+
+    PreviousLockscreenCredentialStatus loadPreviousLockscreenCredentialStatus(
+            long protectorId, int userId) {
+        PreviousLskfBasedProtectorData prevData =
+                loadPreviousLskfBasedProtectorData(protectorId, userId);
+        if (prevData == null) {
+            return null;
+        }
+        return new PreviousLockscreenCredentialStatus(
+                userId,
+                prevData.credentialType,
+                prevData.status,
+                prevData.startedAsPrev.plus(mPreviousCredentialValidityPeriod),
+                // add the difference between the validity period and accumulated elapsed time to
+                // the current time in order to get the elapsedRealtime expiration time were the
+                // device to stay on until then.
+                mTimeSinceBoot
+                        .get()
+                        .plus(mPreviousCredentialValidityPeriod)
+                        .minus(prevData.elapsedAsPrev));
+    }
+
+    /**
+     * Stores data about the previous LSKF-based protector.
+     *
+     * @param protectorId the ID of the previous protector.
+     * @param credentialType the credential type of the previous protector.
+     * @param status the current status of the previous protector.
+     * @param startedAsPrev the time the previous protector started being a previous protector for
+     *     any protector. This may not be the current protector.
+     * @param elapsedAsPrev the accumulated time the previous protector has been a previous
+     *     protector for any protector. This may not be the current protector.
+     */
+    record PreviousLskfBasedProtectorData(
+            long protectorId,
+            @CredentialType int credentialType,
+            @Status int status,
+            Instant startedAsPrev,
+            Duration elapsedAsPrev) {
+        private static final int LENGTH =
+                Long.BYTES
+                        + Integer.BYTES
+                        + Integer.BYTES
+                        + Long.BYTES
+                        + Integer.BYTES
+                        + Long.BYTES
+                        + Integer.BYTES;
+
+        byte[] toBytes() {
+            ByteBuffer buffer = ByteBuffer.allocate(LENGTH);
+            buffer.putLong(protectorId);
+            buffer.putInt(credentialType);
+            buffer.putInt(status);
+            buffer.putLong(startedAsPrev.getEpochSecond());
+            buffer.putInt(startedAsPrev.getNano());
+            buffer.putLong(elapsedAsPrev.getSeconds());
+            buffer.putInt(elapsedAsPrev.getNano());
+            return buffer.array();
+        }
+
+        static @Nullable PreviousLskfBasedProtectorData fromBytes(byte[] data) {
+            if (data == null || data.length != LENGTH) {
+                return null;
+            }
+            ByteBuffer buffer = ByteBuffer.wrap(data);
+            PreviousLskfBasedProtectorData parsedData =
+                    new PreviousLskfBasedProtectorData(
+                            buffer.getLong(),
+                            buffer.getInt(),
+                            buffer.getInt(),
+                            Instant.ofEpochSecond(buffer.getLong(), buffer.getInt()),
+                            Duration.ofSeconds(buffer.getLong(), buffer.getInt()));
+            if (!parsedData.isValid()) {
+                // Fail closed by treating invalid persisted data as a missing previous credential.
+                return null;
+            }
+            return parsedData;
+        }
+
+        private boolean isValidCredentialType(@CredentialType int credentialType) {
+            return switch (credentialType) {
+                case LockPatternUtils.CREDENTIAL_TYPE_PATTERN,
+                        LockPatternUtils.CREDENTIAL_TYPE_PIN,
+                        LockPatternUtils.CREDENTIAL_TYPE_PASSWORD ->
+                        true;
+                default -> false;
+            };
+        }
+
+        private boolean isValidStatus(@Status int status) {
+            return switch (status) {
+                case PreviousLockscreenCredentialStatus.STATUS_ACTIVE,
+                        PreviousLockscreenCredentialStatus.STATUS_EXPIRED_TIME,
+                        PreviousLockscreenCredentialStatus.STATUS_EXPIRED_WRONG_GUESSES ->
+                        true;
+                default -> false;
+            };
+        }
+
+        private boolean isValid() {
+            if (protectorId == NULL_PROTECTOR_ID) {
+                Slogf.w(TAG, "Previous LSKF-based protector data has invalid null protector ID!");
+                return false;
+            }
+            if (!isValidCredentialType(credentialType)) {
+                Slogf.w(
+                        TAG,
+                        "Previous LSKF-based protector data with id [%016x] has invalid credential"
+                                + " type [%s]",
+                        protectorId,
+                        LockPatternUtils.credentialTypeToString(credentialType));
+                return false;
+            }
+            if (!isValidStatus(status)) {
+                Slogf.w(
+                        TAG,
+                        "Previous LSKF-based protector data with id [%016x] has invalid status"
+                                + " [%d]",
+                        protectorId,
+                        status);
+                return false;
+            }
+            return true;
+        }
+    }
+
+    /**
+     * Retrieves data about the previous LSKF-based protector. Returns <code>null</code> if it
+     * cannot be found or is invalid.
+     */
+    PreviousLskfBasedProtectorData loadPreviousLskfBasedProtectorData(
+            long protectorId, int userId) {
+        byte[] data = loadState(PREVIOUS_PROTECTOR_NAME, protectorId, userId);
+        return PreviousLskfBasedProtectorData.fromBytes(data);
+    }
+
+    /**
+     * Creates a file that stores data about the previous LSKF-based protector such as its ID and
+     * the time it started being the previous protector. The caller is responsible for calling
+     * <code>syncState()</code> afterward.
+     */
+    @VisibleForTesting
+    void savePreviousLskfBasedProtectorData(
+            PreviousLskfBasedProtectorData prevProtectorData, long protectorId, int userId)
+            throws IOException {
+        saveState(PREVIOUS_PROTECTOR_NAME, prevProtectorData.toBytes(), protectorId, userId);
     }
 
     /**

@@ -24,6 +24,7 @@ import android.app.KeyguardManager;
 import android.app.role.RoleManager;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.companion.AssociationInfo;
 import android.companion.DeviceId;
 import android.content.pm.Signature;
 import android.content.pm.SigningDetails;
@@ -34,6 +35,7 @@ import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage.Cal
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
+import android.security.authenticationpolicy.extensions.ComputerControlSourceDeviceInfo;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.proto.ProtoInputStream;
@@ -41,8 +43,11 @@ import android.util.proto.ProtoOutputStream;
 
 import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto;
 import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.CallingPackageProto;
+import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.ComputerControlExtensionProto;
 import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.DeviceLockStateProto;
 import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.DeviceTypeProto;
+import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.ProtectedServiceExtensionsProto;
+import com.android.server.security.authenticationpolicy.agent.extensions.ProtectedServiceExtensions;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -85,9 +90,17 @@ public class CrossDeviceAuthenticatedMessageParser {
         mClock = Objects.requireNonNull(clock);
     }
 
-    /** Constructs the full proto payload from injected system state and the calling package. */
-    public byte[] serializeDeviceState(@NonNull UUID uuid, @NonNull UserHandle userId,
-            @NonNull String requestingPackageName) throws CrossDeviceAuthenticationException {
+    /**
+     * Constructs the full proto payload from injected system state, calling package, and
+     * evaluated protected service extensions.
+     */
+    public byte[] serializeDeviceState(
+            @NonNull UUID uuid,
+            @NonNull UserHandle userId,
+            @NonNull String requestingPackageName,
+            @NonNull AssociationInfo associationInfo,
+            @NonNull List<ProtectedServiceExtensions> extensions)
+            throws CrossDeviceAuthenticationException {
         try {
             // Gather calling package and lock state
             Signature[] currentSignatures = new Signature[0];
@@ -196,6 +209,16 @@ public class CrossDeviceAuthenticatedMessageParser {
             proto.write(DeviceLockStateProto.IS_DEVICE_LOCKED, isLocked);
             proto.end(deviceLockStateToken);
 
+            // Service extensions
+            if (extensions != null && !extensions.isEmpty()) {
+                final long extensionsToken = proto.start(
+                        CrossDeviceAuthenticatedMessageProto.PROTECTED_SERVICE_EXTENSIONS);
+                for (ProtectedServiceExtensions extension : extensions) {
+                    extension.evaluate(proto, associationInfo, userId, requestingPackageName);
+                }
+                proto.end(extensionsToken);
+            }
+
             proto.flush();
             return baos.toByteArray();
         } catch (Throwable t) {
@@ -280,6 +303,27 @@ public class CrossDeviceAuthenticatedMessageParser {
                     deviceProps.isDeviceLocked());
             proto.end(deviceLockStateToken);
 
+            // Service extensions
+            if (deviceProps.getProtectedServiceExtensions() != null
+                    && deviceProps.getProtectedServiceExtensions()
+                            .getComputerControlSourceDeviceInfo() != null) {
+                final ComputerControlSourceDeviceInfo ccExt =
+                        deviceProps.getProtectedServiceExtensions()
+                                .getComputerControlSourceDeviceInfo();
+                final long extensionsToken = proto.start(
+                        CrossDeviceAuthenticatedMessageProto.PROTECTED_SERVICE_EXTENSIONS);
+                final long ccToken = proto.start(
+                        ProtectedServiceExtensionsProto.COMPUTER_CONTROL);
+                proto.write(ComputerControlExtensionProto.ALLOWS_COMPUTER_CONTROL,
+                        ccExt.allowsComputerControl());
+                if (ccExt.getErrorMessage() != null) {
+                    proto.write(ComputerControlExtensionProto.ERROR_MESSAGE,
+                            ccExt.getErrorMessage());
+                }
+                proto.end(ccToken);
+                proto.end(extensionsToken);
+            }
+
             proto.flush();
             return baos.toByteArray();
         } catch (Throwable t) {
@@ -309,6 +353,9 @@ public class CrossDeviceAuthenticatedMessageParser {
         boolean isAutomotive = false;
         boolean isXrPeripheral = false;
         int userId = UserHandle.USER_NULL;
+        boolean hasExtensions = false;
+        boolean allowsComputerControl = false;
+        String computerControlErrorMessage = null;
 
         try {
             final ProtoInputStream proto = new ProtoInputStream(new ByteArrayInputStream(payload));
@@ -410,24 +457,81 @@ public class CrossDeviceAuthenticatedMessageParser {
                         proto.end(deviceLockStateToken);
                         break;
 
+                    case (int) CrossDeviceAuthenticatedMessageProto.PROTECTED_SERVICE_EXTENSIONS:
+                        hasExtensions = true;
+                        final long extensionsToken = proto.start(
+                                CrossDeviceAuthenticatedMessageProto.PROTECTED_SERVICE_EXTENSIONS);
+                        while (true) {
+                            final int nextField = proto.nextField();
+                            if (nextField == ProtoInputStream.NO_MORE_FIELDS) {
+                                break;
+                            }
+                            switch (nextField) {
+                                case (int) ProtectedServiceExtensionsProto.COMPUTER_CONTROL:
+                                    final long ccToken = proto.start(
+                                            ProtectedServiceExtensionsProto.COMPUTER_CONTROL);
+                                    while (true) {
+                                        final int ccField = proto.nextField();
+                                        if (ccField == ProtoInputStream.NO_MORE_FIELDS) {
+                                            break;
+                                        }
+                                        switch (ccField) {
+                                            case (int) ComputerControlExtensionProto
+                                                    .ALLOWS_COMPUTER_CONTROL:
+                                                allowsComputerControl = proto.readBoolean(
+                                                        ComputerControlExtensionProto
+                                                                .ALLOWS_COMPUTER_CONTROL);
+                                                break;
+                                            case (int) ComputerControlExtensionProto
+                                                    .ERROR_MESSAGE:
+                                                computerControlErrorMessage = proto.readString(
+                                                        ComputerControlExtensionProto
+                                                                .ERROR_MESSAGE);
+                                                break;
+                                        }
+                                    }
+                                    proto.end(ccToken);
+                                    break;
+                            }
+                        }
+                        proto.end(extensionsToken);
+                        break;
+
                     case ProtoInputStream.NO_MORE_FIELDS:
-                        return new CrossDeviceAuthenticationSourceDeviceInfo.Builder(uuid)
-                                .setPackageName(packageName)
-                                .setCurrentSignatures(currentSignatures)
-                                .setPastSignatures(pastSignatures)
-                                .setSignatureSchemeVersion(signatureSchemeVersion)
-                                .setCallingPackageAliases(aliases)
-                                .setRoles(roles)
-                                .setCallingPackageInForeground(wasCallingPackageInForeground)
-                                .setTimestamp(timestamp)
-                                .setDevicePc(isPc)
-                                .setDeviceWatch(isWatch)
-                                .setDeviceAutomotive(isAutomotive)
-                                .setDeviceXrPeripheral(isXrPeripheral)
-                                .setDeviceSecure(isDeviceSecure)
-                                .setDeviceLocked(isDeviceLocked)
-                                .setUserId(userId)
-                                .build();
+                        final CrossDeviceAuthenticationSourceDeviceInfo.Builder builder =
+                                new CrossDeviceAuthenticationSourceDeviceInfo.Builder(uuid)
+                                        .setPackageName(packageName)
+                                        .setCurrentSignatures(currentSignatures)
+                                        .setPastSignatures(pastSignatures)
+                                        .setSignatureSchemeVersion(signatureSchemeVersion)
+                                        .setCallingPackageAliases(aliases)
+                                        .setRoles(roles)
+                                        .setCallingPackageInForeground(
+                                                wasCallingPackageInForeground)
+                                        .setTimestamp(timestamp)
+                                        .setDevicePc(isPc)
+                                        .setDeviceWatch(isWatch)
+                                        .setDeviceAutomotive(isAutomotive)
+                                        .setDeviceXrPeripheral(isXrPeripheral)
+                                        .setDeviceSecure(isDeviceSecure)
+                                        .setDeviceLocked(isDeviceLocked)
+                                        .setUserId(userId);
+                        if (hasExtensions) {
+                            final ComputerControlSourceDeviceInfo.Builder ccBuilder =
+                                    new ComputerControlSourceDeviceInfo.Builder();
+                            if (allowsComputerControl) {
+                                ccBuilder.setAllowsComputerControl(true);
+                            } else {
+                                ccBuilder.setErrorMessage(computerControlErrorMessage);
+                            }
+                            final CrossDeviceAuthenticationSourceDeviceInfo
+                                    .ProtectedServiceExtensions.Builder extBuilder =
+                                    new CrossDeviceAuthenticationSourceDeviceInfo
+                                            .ProtectedServiceExtensions.Builder()
+                                            .setComputerControlSourceDeviceInfo(ccBuilder.build());
+                            builder.setProtectedServiceExtensions(extBuilder.build());
+                        }
+                        return builder.build();
                 }
             }
         } catch (Throwable t) {

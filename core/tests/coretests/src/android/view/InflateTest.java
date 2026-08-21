@@ -26,6 +26,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.frameworks.coretests.R;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class InflateTest extends AndroidTestCase implements PerformanceTestCase {
     private LayoutInflater mInflater;
     private Resources mResources;

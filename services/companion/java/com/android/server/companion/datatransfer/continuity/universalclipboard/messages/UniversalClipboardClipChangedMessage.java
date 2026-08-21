@@ -16,12 +16,11 @@
 
 package com.android.server.companion.datatransfer.continuity.universalclipboard.messages;
 
-import static com.android.internal.util.FrameworkStatsLog.TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNKNOWN;
-
 import android.annotation.NonNull;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
@@ -43,7 +42,8 @@ public record UniversalClipboardClipChangedMessage(
 
     @Override
     public int getTypeForMetrics() {
-        return TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNKNOWN;
+        return FrameworkStatsLog
+                .TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNIVERSAL_CLIPBOARD_CLIP_CHANGED;
     }
 
     public static class Builder extends Proto.Builder<UniversalClipboardClipChangedMessage> {

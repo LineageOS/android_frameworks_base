@@ -19,6 +19,7 @@ package com.android.server.wm;
 import android.annotation.ColorInt;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.tracing.changelogging.TrackedType;
 import android.util.proto.ProtoOutputStream;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
@@ -33,6 +34,7 @@ import java.io.PrintWriter;
  * Interface that describes an animation and bridges the animation start to the component
  * responsible for running the animation.
  */
+@TrackedType(isPolymorphic = true)
 interface AnimationAdapter {
 
     long STATUS_BAR_TRANSITION_DURATION = 120L;

@@ -23,6 +23,7 @@ import android.widget.listview.ListWithSeparators;
 
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListWithSeparatorsTest extends ActivityInstrumentationTestCase<ListWithSeparators> {
     private ListWithSeparators mActivity;
     private ListView mListView;

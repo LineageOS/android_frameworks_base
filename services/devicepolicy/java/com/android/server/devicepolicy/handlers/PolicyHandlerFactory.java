@@ -163,6 +163,13 @@ public class PolicyHandlerFactory {
                                 .USER_CONFIGURED_VPN_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
+                        DeviceConnectivityManagement.Wifi.WIFI_DIRECT,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_WIFI_DIRECT),
+                        /* trueValue= */ DeviceConnectivityManagement.Wifi.WIFI_DIRECT_DISALLOWED,
+                        /* falseValue= */ DeviceConnectivityManagement.Wifi.WIFI_DIRECT_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
                         Security.FACTORY_RESET,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.DISALLOW_FACTORY_RESET),

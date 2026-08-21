@@ -86,6 +86,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Tests for {@link AccessibilityShortcutChooserActivity}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class AccessibilityShortcutChooserActivityTest {
     private String mOneHandedModeLabel;

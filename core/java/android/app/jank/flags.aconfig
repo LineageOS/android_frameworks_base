@@ -50,3 +50,9 @@ flag {
     }
  }
 
+flag {
+  name: "instrument_predictive_back_states"
+  namespace: "system_performance"
+  description: "when enabled custom predictive back callbacks will report state changes to janktracker"
+  bug: "540085475"
+}

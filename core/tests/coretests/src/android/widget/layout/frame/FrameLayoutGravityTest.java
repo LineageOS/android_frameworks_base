@@ -25,6 +25,7 @@ import androidx.test.filters.MediumTest;
 
 import com.android.frameworks.coretests.R;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class FrameLayoutGravityTest extends ActivityInstrumentationTestCase<FrameLayoutGravity> {
     private View mLeftView;
     private View mRightView;

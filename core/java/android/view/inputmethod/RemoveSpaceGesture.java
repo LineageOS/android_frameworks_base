@@ -26,6 +26,7 @@ import android.os.Parcelable;
 import java.util.Objects;
 
 /** A subclass of {@link HandwritingGesture} for removing whitespace from text. */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class RemoveSpaceGesture extends HandwritingGesture implements Parcelable {
 
     private final PointF mStartPoint;

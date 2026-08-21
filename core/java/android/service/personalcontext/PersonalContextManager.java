@@ -56,6 +56,7 @@ import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.InsightConversionUtils;
 import android.service.personalcontext.insight.PromptRequest;
 import android.service.personalcontext.insight.PromptResponse;
 import android.service.personalcontext.insight.PublishedContextInsight;
@@ -988,8 +989,15 @@ public final class PersonalContextManager {
         final ResultReceiver receiver = promptResponse.getPromptRequest().getResultReceiver();
         final Bundle bundle = new Bundle();
         if (promptResponse.getContextInsight() != null) {
-            bundle.putParcelable(EXTRA_PROMPT_CHOSEN_INSIGHT,
-                    new ContextInsightWrapper(promptResponse.getContextInsight()));
+            final android.app.personalcontext.insight.ContextInsight appInsight =
+                    InsightConversionUtils.toApp(promptResponse.getContextInsight());
+            if (appInsight != null) {
+                bundle.putParcelable(
+                        android.app.personalcontext.PersonalContextManager
+                                .EXTRA_PROMPT_CHOSEN_INSIGHT,
+                        new android.app.personalcontext.insight.ContextInsightWrapper(
+                                appInsight));
+            }
         }
         receiver.send(0, bundle);
     }

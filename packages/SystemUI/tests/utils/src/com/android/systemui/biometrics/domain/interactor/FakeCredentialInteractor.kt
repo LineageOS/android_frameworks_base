@@ -2,6 +2,7 @@ package com.android.systemui.biometrics.domain.interactor
 
 import com.android.internal.widget.LockscreenCredential
 import com.android.systemui.biometrics.domain.model.BiometricPromptRequest
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -17,11 +18,16 @@ class FakeCredentialInteractor : CredentialInteractor {
     /** Sets return value for [getParentProfileIdOrSelfId]. */
     var userIdForPasswordEntry: Int? = null
 
+    /** Sets return value for [getCredentialKind]. */
+    var credentialKind: CredentialKind = CredentialKind.Password
+
     override fun isStealthModeActive(userId: Int): Boolean = stealthMode
 
     override fun getCredentialOwnerOrSelfId(userId: Int): Int = credentialOwnerId ?: userId
 
     override fun getParentProfileIdOrSelfId(userId: Int): Int = userIdForPasswordEntry ?: userId
+
+    override fun getCredentialKind(userId: Int): CredentialKind = credentialKind
 
     override fun verifyCredential(
         request: BiometricPromptRequest.Credential,

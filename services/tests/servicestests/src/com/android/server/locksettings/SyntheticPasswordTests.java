@@ -26,6 +26,9 @@ import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PASSW
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PASSWORD_OR_PIN;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PIN;
 import static com.android.internal.widget.LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
+import static com.android.internal.widget.PreviousLockscreenCredentialStatus.STATUS_ACTIVE;
+import static com.android.internal.widget.PreviousLockscreenCredentialStatus.STATUS_EXPIRED_TIME;
+import static com.android.internal.widget.PreviousLockscreenCredentialStatus.STATUS_UNKNOWN;
 import static com.android.server.locksettings.SyntheticPasswordManager.FAILURE_COUNTER_FILE_SIZE;
 import static com.android.server.locksettings.SyntheticPasswordManager.FAILURE_COUNTER_NAME;
 import static com.android.server.locksettings.SyntheticPasswordManager.PASSWORD_DATA_NAME;
@@ -76,9 +79,11 @@ import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.widget.LockscreenCredential;
+import com.android.internal.widget.PreviousLockscreenCredentialStatus;
 import com.android.internal.widget.VerifyCredentialResponse;
 import com.android.server.locksettings.SyntheticPasswordManager.AuthenticationResult;
 import com.android.server.locksettings.SyntheticPasswordManager.PasswordData;
+import com.android.server.locksettings.SyntheticPasswordManager.PreviousLskfBasedProtectorData;
 import com.android.server.security.weaver.MockWeaverService;
 
 import libcore.util.HexEncoding;
@@ -92,6 +97,9 @@ import org.mockito.InOrder;
 import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -1945,9 +1953,186 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         verifyCreateTokenBasedProtector_cleansUpAfterWriteFailure(nonePassword(), WEAVER_SLOT_NAME);
     }
 
+    @Test
+    public void testLoadPreviousLockscreenCredentialStatus_noPreviousProtectorData() {
+        mInjector.setSystemTime(Instant.EPOCH);
+        mInjector.setTimeSinceBoot(Duration.ZERO);
+        final long protectorId = 12345L;
+        final int userId = PRIMARY_USER_ID;
+        assertNull(mSpManager.loadPreviousLockscreenCredentialStatus(protectorId, userId));
+    }
+
+    @Test
+    public void testLoadPreviousLockscreenCredentialStatus_success() throws Exception {
+        Instant nowCurrentTime = Instant.EPOCH.plus(10, ChronoUnit.HOURS);
+        Duration nowElapsedRealtime = Duration.ofHours(5);
+        mInjector.setSystemTime(nowCurrentTime);
+        mInjector.setTimeSinceBoot(nowElapsedRealtime);
+        final int userId = PRIMARY_USER_ID;
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+        long prevProtectorId =
+                mSpManager.createLskfBasedProtector(mGateKeeperService, newPin("1234"), sp, userId);
+        long protectorId =
+                mSpManager.createLskfBasedProtector(mGateKeeperService, newPin("5678"), sp, userId);
+
+        Instant startedAsPrev = Instant.EPOCH.plus(1, ChronoUnit.HOURS);
+        Duration elapsedAsPrev = Duration.ofMinutes(30);
+        PreviousLskfBasedProtectorData prevData =
+                new PreviousLskfBasedProtectorData(
+                        prevProtectorId,
+                        CREDENTIAL_TYPE_PIN,
+                        STATUS_EXPIRED_TIME,
+                        startedAsPrev,
+                        elapsedAsPrev);
+
+        mSpManager.savePreviousLskfBasedProtectorData(prevData, protectorId, userId);
+
+        PreviousLockscreenCredentialStatus status =
+                mSpManager.loadPreviousLockscreenCredentialStatus(protectorId, userId);
+
+        assertNotNull(status);
+        assertEquals(userId, status.userId);
+        assertEquals(CREDENTIAL_TYPE_PIN, status.type);
+        assertEquals(STATUS_EXPIRED_TIME, status.status);
+
+        Duration remaining =
+                status.validityRemaining(() -> nowCurrentTime, () -> nowElapsedRealtime);
+        assertEquals(Duration.ofHours(63), remaining);
+    }
+
+    @Test
+    public void testLoadPreviousLockscreenCredentialStatus_nullProtectorId() throws Exception {
+        mInjector.setSystemTime(Instant.EPOCH);
+        mInjector.setTimeSinceBoot(Duration.ZERO);
+        final int userId = PRIMARY_USER_ID;
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+        mSpManager.createLskfBasedProtector(
+                mGateKeeperService, LockscreenCredential.createNone(), sp, userId);
+        long protectorId =
+                mSpManager.createLskfBasedProtector(mGateKeeperService, newPin("5678"), sp, userId);
+
+        Instant startedAsPrev = Instant.EPOCH.plus(1, ChronoUnit.HOURS);
+        Duration elapsedAsPrev = Duration.ofMinutes(30);
+        PreviousLskfBasedProtectorData prevData =
+                new PreviousLskfBasedProtectorData(
+                        SyntheticPasswordManager.NULL_PROTECTOR_ID,
+                        CREDENTIAL_TYPE_PIN,
+                        STATUS_ACTIVE,
+                        startedAsPrev,
+                        elapsedAsPrev);
+
+        mSpManager.savePreviousLskfBasedProtectorData(prevData, protectorId, userId);
+
+        assertNull(mSpManager.loadPreviousLockscreenCredentialStatus(protectorId, userId));
+    }
+
+    @Test
+    public void testLoadPreviousLockscreenCredentialStatus_typeNone() throws Exception {
+        mInjector.setSystemTime(Instant.EPOCH);
+        mInjector.setTimeSinceBoot(Duration.ZERO);
+        final int userId = PRIMARY_USER_ID;
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+        long prevProtectorId =
+                mSpManager.createLskfBasedProtector(
+                        mGateKeeperService, LockscreenCredential.createNone(), sp, userId);
+        long protectorId =
+                mSpManager.createLskfBasedProtector(mGateKeeperService, newPin("5678"), sp, userId);
+
+        Instant startedAsPrev = Instant.EPOCH.plus(1, ChronoUnit.HOURS);
+        Duration elapsedAsPrev = Duration.ofMinutes(30);
+        PreviousLskfBasedProtectorData prevData =
+                new PreviousLskfBasedProtectorData(
+                        prevProtectorId,
+                        CREDENTIAL_TYPE_NONE,
+                        STATUS_ACTIVE,
+                        startedAsPrev,
+                        elapsedAsPrev);
+
+        mSpManager.savePreviousLskfBasedProtectorData(prevData, protectorId, userId);
+
+        assertNull(mSpManager.loadPreviousLockscreenCredentialStatus(protectorId, userId));
+    }
+
+    @Test
+    public void testLoadPreviousLockscreenCredentialStatus_statusUnknown() throws Exception {
+        mInjector.setSystemTime(Instant.EPOCH);
+        mInjector.setTimeSinceBoot(Duration.ZERO);
+        final int userId = PRIMARY_USER_ID;
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+        long prevProtectorId =
+                mSpManager.createLskfBasedProtector(
+                        mGateKeeperService, LockscreenCredential.createNone(), sp, userId);
+        long protectorId =
+                mSpManager.createLskfBasedProtector(mGateKeeperService, newPin("5678"), sp, userId);
+
+        Instant startedAsPrev = Instant.EPOCH.plus(1, ChronoUnit.HOURS);
+        Duration elapsedAsPrev = Duration.ofMinutes(30);
+        PreviousLskfBasedProtectorData prevData =
+                new PreviousLskfBasedProtectorData(
+                        prevProtectorId,
+                        CREDENTIAL_TYPE_PIN,
+                        STATUS_UNKNOWN,
+                        startedAsPrev,
+                        elapsedAsPrev);
+
+        mSpManager.savePreviousLskfBasedProtectorData(prevData, protectorId, userId);
+
+        assertNull(mSpManager.loadPreviousLockscreenCredentialStatus(protectorId, userId));
+    }
+
+    @Test
+    public void testPreviousLskfBasedProtectorData_saveAndLoad() throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        long protectorId = 12345L;
+        long prevProtectorId = 67890L;
+        Instant startedAsPrev = Instant.EPOCH.plus(1, ChronoUnit.HOURS);
+        Duration elapsedAsPrev = Duration.ofMinutes(30);
+        PreviousLskfBasedProtectorData data =
+                new PreviousLskfBasedProtectorData(
+                        prevProtectorId,
+                        CREDENTIAL_TYPE_PIN,
+                        STATUS_ACTIVE,
+                        startedAsPrev,
+                        elapsedAsPrev);
+
+        mSpManager.savePreviousLskfBasedProtectorData(data, protectorId, userId);
+        PreviousLskfBasedProtectorData loadedData =
+                mSpManager.loadPreviousLskfBasedProtectorData(protectorId, userId);
+
+        assertNotNull(loadedData);
+        assertEquals(prevProtectorId, loadedData.protectorId());
+        assertEquals(CREDENTIAL_TYPE_PIN, loadedData.credentialType());
+        assertEquals(startedAsPrev, loadedData.startedAsPrev());
+        assertEquals(elapsedAsPrev, loadedData.elapsedAsPrev());
+    }
+
+    @Test
+    public void testPreviousLskfBasedProtectorData_loadNull() {
+        final int userId = PRIMARY_USER_ID;
+        long protectorId = 12345L;
+
+        PreviousLskfBasedProtectorData loadedData =
+                mSpManager.loadPreviousLskfBasedProtectorData(protectorId, userId);
+
+        assertNull(loadedData);
+    }
+
+    @Test
+    public void testPreviousLskfBasedProtectorData_loadInvalidLength() throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        long protectorId = 12345L;
+
+        mStorage.writeSyntheticPasswordState(userId, protectorId, "previous", new byte[8]);
+
+        PreviousLskfBasedProtectorData loadedData =
+                mSpManager.loadPreviousLskfBasedProtectorData(protectorId, userId);
+
+        assertNull(loadedData);
+    }
+
     // b/62213311
-    //TODO: add non-migration work profile case, and unify/un-unify transition.
-    //TODO: test token after user resets password
-    //TODO: test token based reset after unified work challenge
-    //TODO: test clear password after unified work challenge
+    // TODO: add non-migration work profile case, and unify/un-unify transition.
+    // TODO: test token after user resets password
+    // TODO: test token based reset after unified work challenge
+    // TODO: test clear password after unified work challenge
 }

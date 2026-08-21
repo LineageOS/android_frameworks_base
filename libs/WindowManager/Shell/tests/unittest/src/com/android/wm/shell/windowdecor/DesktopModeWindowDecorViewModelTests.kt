@@ -697,6 +697,17 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
+    fun testDecor_onClickToFullscreen_nullDecoration_doesNothing() {
+        val windowDecorationActions = createDefaultWindowActions()
+        val nonExistentTaskId = 999
+
+        windowDecorationActions.onToFullscreen(nonExistentTaskId)
+
+        verify(mockDesktopTasksController, never()).moveToFullscreen(any(), any(), anyOrNull())
+        verify(mockSplitScreenController, never()).moveTaskToFullscreen(any(), any())
+    }
+
+    @Test
     fun testDecor_onClickToSplitScreen_inPortrait_requestsSplitToTop() {
         // GIVEN the device is in portrait orientation
         val windowDecorationActions = createDefaultWindowActions()
@@ -884,6 +895,35 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         testShellExecutor.flushAll()
 
         verify(handleMenuController).createHandleMenu(true)
+    }
+
+    @Test
+    fun testOpenHandleMenu_nullDecoration_doesNotExecuteOnBgThread() {
+        val windowDecorationActions = createDefaultWindowActions()
+        val nonExistentTaskId = 999
+
+        windowDecorationActions.onOpenHandleMenu(nonExistentTaskId)
+
+        verify(mockActivityTaskManager, never()).getRecentTasks(any(), any(), any())
+    }
+
+    @Test
+    fun testOpenHandleMenu_nullTaskInfoOnBgThread_doesNotCreateHandleMenu() {
+        val windowDecorationActions = createDefaultWindowActions()
+        val decor = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)
+        val taskId = decor.taskInfo.taskId
+        val handleMenuController = mock<HandleMenuController>()
+        whenever(decor.handleMenuController).thenReturn(handleMenuController)
+
+        // Simulate taskInfo becoming null before background execution
+        whenever(decor.taskInfo).thenReturn(null)
+
+        windowDecorationActions.onOpenHandleMenu(taskId)
+        bgExecutor.flushAll()
+        testShellExecutor.flushAll()
+
+        verify(mockActivityTaskManager, never()).getRecentTasks(any(), any(), any())
+        verify(handleMenuController, never()).createHandleMenu(any())
     }
 
     @Test
@@ -1924,6 +1964,34 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         verify(mockManageWindowsMenuController).createManageWindowsMenu(snapshotCaptor.capture())
         // Snapshot list should include calling task and additionalTask1
         assertThat(snapshotCaptor.firstValue.size).isEqualTo(2)
+    }
+
+    @Test
+    fun testOnManageWindows_nullDecoration_doesNotExecuteOnBgThread() {
+        val windowDecorationActions = createDefaultWindowActions()
+        val nonExistentTaskId = 999
+
+        windowDecorationActions.onManageWindows(nonExistentTaskId)
+
+        verify(mockActivityTaskManager, never()).getRecentTasks(any(), any(), any())
+    }
+
+    @Test
+    fun testOnManageWindows_nullTaskInfoOnBgThread_doesNotGetTaskSnapshots() {
+        val mockManageWindowsMenuController = mock<ManageWindowsMenuController>()
+        val decor = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)
+        val taskId = decor.taskInfo.taskId
+        whenever(decor.manageWindowsMenuController).thenReturn(mockManageWindowsMenuController)
+
+        // Simulate taskInfo becoming null before background execution
+        whenever(decor.taskInfo).thenReturn(null)
+
+        createDefaultWindowActions().onManageWindows(taskId)
+        bgExecutor.flushAll()
+        testShellExecutor.flushAll()
+
+        verify(mockActivityTaskManager, never()).getRecentTasks(any(), any(), any())
+        verify(mockManageWindowsMenuController, never()).createManageWindowsMenu(any())
     }
 
     @Test

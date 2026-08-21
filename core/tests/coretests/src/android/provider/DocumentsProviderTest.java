@@ -31,6 +31,7 @@ import java.util.Arrays;
 /**
  * Unit tests for {@link DocumentsProvider}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class DocumentsProviderTest extends ProviderTestCase2<TestDocumentsProvider> {
 

@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Tests for {@link InsightCollection}. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(Parameterized.class)
 public class InsightCollectionTest {
     private PendingIntent mPendingIntent;

@@ -33,6 +33,7 @@ import org.junit.runners.Parameterized;
 
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(Parameterized.class)
 public class PromptInsightTest {
     @Parameterized.Parameters(name = "{0}")

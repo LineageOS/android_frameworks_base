@@ -629,6 +629,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
@@ -1562,7 +1563,27 @@ public class ActivityManagerService extends IActivityManager.Stub
      */
     @CompositeRWLock({"this", "mProcLock"})
     final FgsTempAllowList<FgsTempAllowListItem> mFgsStartTempAllowList =
-            new FgsTempAllowList();
+            new FgsTempAllowList<>();
+
+    /**
+     * The temp-allowlist specifically for boot-completed broadcasts to avoid masking
+     * other specific temporary allowlist entries (e.g. incoming calls).
+     */
+    @CompositeRWLock({"this", "mProcLock"})
+    final FgsTempAllowList<FgsTempAllowListItem> mFgsBootCompletedStartTempAllowList =
+            new FgsTempAllowList<>();
+
+    /**
+     * Note: Other boot-related reason codes (such as REASON_PRE_BOOT_COMPLETED and
+     * REASON_LOCKED_BOOT_COMPLETED) are not separated here because
+     * {@link ActiveServices#shouldAllowBootCompletedStart} specifically restricts FGS types
+     * only when the reason is strictly {@link PowerExemptionManager#REASON_BOOT_COMPLETED}.
+     */
+    private static boolean isBootCompletedReason(
+            @PowerExemptionManager.ReasonCode int reasonCode) {
+        return Flags.fgsBootCompletedAllowlistSeparation()
+                && reasonCode == PowerExemptionManager.REASON_BOOT_COMPLETED;
+    }
 
     static final FgsTempAllowListItem FAKE_TEMP_ALLOW_LIST_ITEM = new FgsTempAllowListItem(
             Long.MAX_VALUE, REASON_SYSTEM_ALLOW_LISTED, "", INVALID_UID);
@@ -2327,7 +2348,9 @@ public class ActivityManagerService extends IActivityManager.Stub
                                 String persistentDeviceId) {
                             if (op == AppOpsManager.OP_GET_USAGE_STATS && uid >= 0
                                     // Ensure system core components cannot be killed.
-                                    && !UserHandle.isCore(uid)) {
+                                    && !UserHandle.isCore(uid)
+                                    // Ensure instrumented test runners cannot be killed.
+                                    && mInternal.getInstrumentationSourceUid(uid) == INVALID_UID) {
                                 if (mUidObserverController.hasUidObservers(uid)
                                         && !hasUsageStatsPermission(packageName, uid,
                                                 /* callingUid= */ -1, /* noteOperation= */ false)) {
@@ -6142,7 +6165,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         if (timestampApplicationOnCreateNs > 0) {
             addStartInfoTimestampInternal(ApplicationStartInfo.START_TIMESTAMP_APPLICATION_ONCREATE,
-                    timestampApplicationOnCreateNs, UserHandle.getUserId(uid), uid);
+                    timestampApplicationOnCreateNs, UserHandle.getUserId(uid), uid, pid);
         }
     }
 
@@ -7591,7 +7614,12 @@ public class ActivityManagerService extends IActivityManager.Stub
             return FAKE_TEMP_ALLOW_LIST_ITEM;
         }
         final Pair<Long, FgsTempAllowListItem> entry = mFgsStartTempAllowList.get(uid);
-        return entry == null ? null : entry.second;
+        if (entry != null) {
+            return entry.second;
+        }
+        final Pair<Long, FgsTempAllowListItem> bootEntry =
+                mFgsBootCompletedStartTempAllowList.get(uid);
+        return bootEntry != null ? bootEntry.second : null;
     }
 
     private static class GetBackgroundStartPrivilegesFunctor implements Consumer<ProcessRecord> {
@@ -11384,31 +11412,35 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         final int callingUid = Binder.getCallingUid();
-        mUserController.handleIncomingUser(Binder.getCallingPid(), callingUid, userId, true,
+        final int callingPid = Binder.getCallingPid();
+        mUserController.handleIncomingUser(callingPid, callingUid, userId, true,
                 ALLOW_NON_FULL, "addStartInfoTimestamp", null);
 
-        addStartInfoTimestampInternal(key, timestampNs, userId, callingUid);
+        addStartInfoTimestampInternal(key, timestampNs, userId, callingUid, callingPid);
     }
 
     @Override
     public void reportStartInfoViewTimestamps(long renderThreadDrawStartTimeNs,
             long framePresentedTimeNs) {
-        int callingUid = Binder.getCallingUid();
-        int userId = UserHandle.getUserId(callingUid);
+        final int callingUid = Binder.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
+        final int userId = UserHandle.getUserId(callingUid);
         addStartInfoTimestampInternal(
                 ApplicationStartInfo.START_TIMESTAMP_INITIAL_RENDERTHREAD_FRAME,
-                renderThreadDrawStartTimeNs, userId, callingUid);
+                renderThreadDrawStartTimeNs, userId, callingUid, callingPid);
         addStartInfoTimestampInternal(
                 ApplicationStartInfo.START_TIMESTAMP_SURFACEFLINGER_COMPOSITION_COMPLETE,
-                framePresentedTimeNs, userId, callingUid);
+                framePresentedTimeNs, userId, callingUid, callingPid);
     }
 
-    private void addStartInfoTimestampInternal(int key, long timestampNs, int userId, int uid) {
+    private void addStartInfoTimestampInternal(
+            int key, long timestampNs, int userId, int uid, int pid) {
         mProcessList.getAppStartInfoTracker().addTimestampToStart(
                 Settings.getPackageNameForUid(mContext, uid),
                 UserHandle.getUid(userId, UserHandle.getAppId(uid)),
                 timestampNs,
-                key);
+                key,
+                pid);
     }
 
     @Override
@@ -12556,21 +12588,27 @@ public class ActivityManagerService extends IActivityManager.Stub
                 }
                 pw.decreaseIndent();
             }
-            pw.println("mFgsStartTempAllowList:");
             final long currentTimeNow = System.currentTimeMillis();
             final long tempAllowlistCurrentTime = SystemClock.uptimeMillis();
+            BiConsumer<Integer, Pair<Long, FgsTempAllowListItem>> dumpFgsTempAllowList =
+                    (uid, entry) -> {
+                        pw.print(UserHandle.formatUid(uid) + ": ");
+                        entry.second.dump(pw);
+                        pw.print(" expiration=");
+                        // Convert entry.mExpirationTime, which is an elapsed time since boot,
+                        // to a time since epoch (i.e. System.currentTimeMillis()-based time.)
+                        final long expirationInCurrentTime =
+                                currentTimeNow - tempAllowlistCurrentTime + entry.first;
+                        TimeUtils.dumpTimeWithDelta(pw, expirationInCurrentTime, currentTimeNow);
+                        pw.println();
+                    };
+            pw.println("mFgsStartTempAllowList:");
             pw.increaseIndent();
-            mFgsStartTempAllowList.forEach((uid, entry) -> {
-                pw.print(UserHandle.formatUid(uid) + ": ");
-                entry.second.dump(pw);
-                pw.print(" expiration=");
-                // Convert entry.mExpirationTime, which is an elapsed time since boot,
-                // to a time since epoch (i.e. System.currentTimeMillis()-based time.)
-                final long expirationInCurrentTime =
-                        currentTimeNow - tempAllowlistCurrentTime + entry.first;
-                TimeUtils.dumpTimeWithDelta(pw, expirationInCurrentTime, currentTimeNow);
-                pw.println();
-            });
+            mFgsStartTempAllowList.forEach(dumpFgsTempAllowList);
+            pw.decreaseIndent();
+            pw.println("mFgsBootCompletedStartTempAllowList:");
+            pw.increaseIndent();
+            mFgsBootCompletedStartTempAllowList.forEach(dumpFgsTempAllowList);
             pw.decreaseIndent();
 
             if (!mProcessList.mAppsInBackgroundRestricted.isEmpty()) {
@@ -17355,8 +17393,13 @@ public class ActivityManagerService extends IActivityManager.Stub
             mUiHandler.obtainMessage(PUSH_TEMP_ALLOWLIST_UI_MSG).sendToTarget();
 
             if (type == TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED) {
-                mFgsStartTempAllowList.add(targetUid, duration,
-                        new FgsTempAllowListItem(duration, reasonCode, reason, callingUid));
+                final FgsTempAllowListItem item =
+                        new FgsTempAllowListItem(duration, reasonCode, reason, callingUid);
+                if (isBootCompletedReason(reasonCode)) {
+                    mFgsBootCompletedStartTempAllowList.add(targetUid, duration, item);
+                } else {
+                    mFgsStartTempAllowList.add(targetUid, duration, item);
+                }
             }
         }
     }
@@ -18516,12 +18559,17 @@ public class ActivityManagerService extends IActivityManager.Stub
                         if (type == TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED) {
                             // Note, the device idle temp-allowlist are by app-ids, but here
                             // mFgsStartTempAllowList contains UIDs.
-                            mFgsStartTempAllowList.add(changingUid, durationMs,
+                            final FgsTempAllowList<FgsTempAllowListItem> targetList =
+                                    isBootCompletedReason(reasonCode)
+                                            ? mFgsBootCompletedStartTempAllowList
+                                            : mFgsStartTempAllowList;
+                            targetList.add(changingUid, durationMs,
                                     new FgsTempAllowListItem(durationMs, reasonCode, reason,
                                     callingUid));
                         }
                     } else {
                         mFgsStartTempAllowList.removeUid(changingUid);
+                        mFgsBootCompletedStartTempAllowList.removeUid(changingUid);
                     }
                     setUidTempAllowlistStateLSP(changingUid, adding);
                 }
@@ -18744,7 +18792,9 @@ public class ActivityManagerService extends IActivityManager.Stub
             ActivityManagerService.this.trimApplications(true, OOM_ADJ_REASON_ACTIVITY);
         }
 
-        public void killProcessesForRemovedTask(ArrayList<Object> procsToKill) {
+        @Override
+        public void killProcessesForRemovedTask(ArrayList<Object> procsToKill, int reasonCode,
+                int subReason, String description) {
             synchronized (mGlobalLock) {
                 for (int i = 0; i < procsToKill.size(); i++) {
                     final WindowProcessController wpc =
@@ -18753,12 +18803,12 @@ public class ActivityManagerService extends IActivityManager.Stub
                     if (ActivityManager.isProcStateBackground(pr.getSetProcState())
                             && !pr.mReceivers.isReceivingBroadcast()
                             && !pr.getHasStartedServices()) {
-                        pr.killLocked("remove task", ApplicationExitInfo.REASON_USER_REQUESTED,
-                                ApplicationExitInfo.SUBREASON_REMOVE_TASK, true);
+                        pr.killLocked(description, reasonCode, subReason, true);
                     } else {
                         // We delay killing processes that are not in the background or running a
                         // receiver.
-                        mProcessStateController.setWaitingToKill(pr, "remove task");
+                        mProcessStateController.setWaitingToKill(pr, description, reasonCode,
+                                subReason);
                     }
 
                     // Send the profiling trigger. This is done both in cases where we kill
@@ -19943,7 +19993,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         @Override
         public void addStartInfoTimestamp(int key, long timestampNs, int uid, int pid,
                 int userId) {
-            addStartInfoTimestampInternal(key, timestampNs, userId, uid);
+            addStartInfoTimestampInternal(key, timestampNs, userId, uid, pid);
         }
 
         @Override

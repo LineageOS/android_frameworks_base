@@ -17,26 +17,22 @@
 package com.android.systemui.kairos
 
 import com.android.systemui.kairos.util.NameData
-import com.android.systemui.kairos.util.nameTag
-import com.android.systemui.kairos.util.toNameData
+import com.android.systemui.kairos.util.operatorName
 
 /** Returns a [State] that is `true` only when all of [states] are `true`. */
-fun allOf(vararg states: State<Boolean>): State<Boolean> =
-    allOf(nameTag("allOf").toNameData("allOf"), *states)
+fun allOf(vararg states: State<Boolean>): State<Boolean> = allOf(operatorName("allOf"), *states)
 
 internal fun allOf(nameData: NameData, vararg states: State<Boolean>): State<Boolean> =
     combine(nameData, *states) { it.allTrue() }
 
 /** Returns a [State] that is `true` when any of [states] are `true`. */
-fun anyOf(vararg states: State<Boolean>): State<Boolean> =
-    anyOf(nameTag("anyOf").toNameData("anyOf"), *states)
+fun anyOf(vararg states: State<Boolean>): State<Boolean> = anyOf(operatorName("anyOf"), *states)
 
 internal fun anyOf(nameData: NameData, vararg states: State<Boolean>): State<Boolean> =
     combine(nameData, *states) { it.anyTrue() }
 
 /** Returns a [State] containing the inverse of the Boolean held by the original [State]. */
-fun not(state: State<Boolean>): State<Boolean> =
-    not(nameTag("State.not").toNameData("State.not"), state)
+fun not(state: State<Boolean>): State<Boolean> = not(operatorName("State.not"), state)
 
 internal fun not(nameData: NameData, state: State<Boolean>): State<Boolean> =
     state.mapCheapUnsafe(nameData) { !it }

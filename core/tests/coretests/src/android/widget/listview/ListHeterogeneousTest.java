@@ -24,6 +24,7 @@ import android.widget.ListView;
 import androidx.test.filters.LargeTest;
 import androidx.test.filters.MediumTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListHeterogeneousTest extends ActivityInstrumentationTestCase<ListHeterogeneous> {
     private ListHeterogeneous mActivity;
     private ListView mListView;

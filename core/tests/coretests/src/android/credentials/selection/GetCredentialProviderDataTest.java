@@ -45,6 +45,7 @@ import java.util.List;
  * {@link Flags#FLAG_SIZE_BASED_PARCELING_ENABLED}: payloads whose combined serialized size exceeds
  * 200KB are sent via ParceledListSlice, smaller ones are written directly.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class GetCredentialProviderDataTest {

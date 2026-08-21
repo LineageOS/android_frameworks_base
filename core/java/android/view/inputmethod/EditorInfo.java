@@ -70,6 +70,7 @@ import java.util.Set;
  * that an input method is communicating with (typically an EditText), most
  * importantly the type of text content it contains and the current cursor position.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class EditorInfo implements InputType, Parcelable {
     /**
      * Masks for {@link inputType}

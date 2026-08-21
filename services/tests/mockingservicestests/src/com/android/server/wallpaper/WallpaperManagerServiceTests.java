@@ -81,6 +81,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.TestLooperManager;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;

@@ -27,6 +27,7 @@ import androidx.test.filters.SmallTest;
 /**
  * Tests for {@link WindowDecorActionBar}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class WindowDecorActionBarTest
         extends ActivityInstrumentationTestCase2<WindowDecorActionBarTestActivity> {

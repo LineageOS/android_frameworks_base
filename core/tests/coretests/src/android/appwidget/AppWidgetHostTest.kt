@@ -37,6 +37,7 @@ import org.mockito.kotlin.whenever
 /**
  * Unit tests for AppWidgetHost
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4::class)
 class AppWidgetHostTest {
     private val context = InstrumentationRegistry.getInstrumentation().context!!

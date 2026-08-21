@@ -30,6 +30,7 @@ import com.android.frameworks.coretests.R;
 /**
  * Test {@link DatePicker} focus changes.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class DatePickerFocusTest extends ActivityInstrumentationTestCase2<DatePickerActivity> {
 

@@ -73,6 +73,7 @@ public class SystemNotificationChannels {
     public static final String ACCESSIBILITY_SECURITY_POLICY = "ACCESSIBILITY_SECURITY_POLICY";
     public static final String ABUSIVE_BACKGROUND_APPS = "ABUSIVE_BACKGROUND_APPS";
     public static final String PARENTAL_CONTROLS = "PARENTAL_CONTROLS";
+    public static final String BACKGROUND_USER_SOUND = "BACKGROUND_USER_SOUND";
 
     @VisibleForTesting
     static final String OBSOLETE_DO_NOT_DISTURB = "DO_NOT_DISTURB";
@@ -240,6 +241,13 @@ public class SystemNotificationChannels {
                             NotificationManager.IMPORTANCE_HIGH);
             channelsList.add(parentalControlsChannel);
         }
+
+        final NotificationChannel backgroundUserSoundChannel = new NotificationChannel(
+                BACKGROUND_USER_SOUND,
+                context.getString(R.string.notification_channel_background_user_sound),
+                NotificationManager.IMPORTANCE_HIGH);
+        backgroundUserSoundChannel.setSound(null, null);
+        channelsList.add(backgroundUserSoundChannel);
 
         nm.createNotificationChannels(channelsList);
 

@@ -15,13 +15,19 @@
  */
 package com.android.systemui.tuner;
 
+import static android.view.WindowInsets.Type.displayCutout;
+import static android.view.WindowInsets.Type.systemBars;
+
 import android.app.Activity;
 import android.app.Fragment;
 import android.app.FragmentTransaction;
+import android.graphics.Insets;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.MenuItem;
+import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Toolbar;
 
@@ -68,6 +74,19 @@ public class TunerActivity extends Activity implements
         Toolbar toolbar = findViewById(R.id.action_bar);
         if (toolbar != null) {
             setActionBar(toolbar);
+            toolbar.setOnApplyWindowInsetsListener((v, w) -> {
+                final Insets insets = w.getInsets(displayCutout() | systemBars());
+                v.setPadding(insets.left, insets.top, insets.right, 0);
+                return WindowInsets.CONSUMED;
+            });
+        }
+        View contentFrame = findViewById(R.id.content_frame);
+        if (contentFrame != null) {
+            contentFrame.setOnApplyWindowInsetsListener((v, w) -> {
+                final Insets insets = w.getInsets(displayCutout() | systemBars());
+                v.setPadding(insets.left, 0, insets.right, insets.bottom);
+                return WindowInsets.CONSUMED;
+            });
         }
 
         if (getFragmentManager().findFragmentByTag(TAG_TUNER) == null) {

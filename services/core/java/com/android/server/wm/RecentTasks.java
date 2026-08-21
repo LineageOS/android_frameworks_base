@@ -47,6 +47,7 @@ import static com.android.server.wm.ActivityTaskManagerDebugConfig.POSTFIX_TASKS
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_ATM;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.server.wm.ActivityTaskSupervisor.REMOVE_FROM_RECENTS;
+import static com.android.wm.shell.Flags.enablePipOnAnyAppSwitch;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -1586,7 +1587,14 @@ class RecentTasks {
         // Ignore certain windowing modes
         switch (task.getWindowingMode()) {
             case WINDOWING_MODE_PINNED:
-                return false;
+                if (enablePipOnAnyAppSwitch()
+                        && task.getTaskInfo().lastParentTaskIdBeforePip == INVALID_TASK_ID) {
+                    // Include the task in Recent if the flag is on, and it enters PiP from a
+                    // single Activity Task.
+                    break;
+                } else {
+                    return false;
+                }
             case WINDOWING_MODE_MULTI_WINDOW:
                 // Ignore tasks that are always on top
                 if (task.isAlwaysOnTopWhenVisible()) {

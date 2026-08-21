@@ -36,6 +36,7 @@ import java.util.Locale;
 /**
  * Tests for {@link ChronometerAdaptiveFormat}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

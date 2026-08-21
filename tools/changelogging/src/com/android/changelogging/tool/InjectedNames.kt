@@ -41,6 +41,10 @@ object InjectedNames {
 
     fun backupVariable(counter: Int) = "\$ChangeLog_oldValue_$counter"
 
+    fun returnVariable(counter: Int) = "\$ChangeLog_returnValue_$counter"
+
+    fun conditionVariable(counter: Int) = "\$ChangeLog_condition_$counter"
+
     fun companionClassFqn(nonInstrumentableClassFqn: String): String {
         // Minimal viable implementation. For companion classes we currently don't need to support
         // special cases like generic types, inner classes, etc.

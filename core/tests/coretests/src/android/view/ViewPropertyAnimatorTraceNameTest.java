@@ -27,6 +27,7 @@ import org.junit.runner.RunWith;
 /**
  * Tests for {@link ViewPropertyAnimator}'s trace name generation.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class ViewPropertyAnimatorTraceNameTest {

@@ -33,6 +33,7 @@ import org.junit.runner.RunWith;
 /**
  * Class that tests the APIs of DeviceConfigServiceManager.ServiceRegisterer.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 @SmallTest

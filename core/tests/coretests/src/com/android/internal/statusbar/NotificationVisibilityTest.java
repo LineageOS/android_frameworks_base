@@ -29,6 +29,7 @@ import org.junit.runner.RunWith;
 
 import java.lang.reflect.Field;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public final class NotificationVisibilityTest {

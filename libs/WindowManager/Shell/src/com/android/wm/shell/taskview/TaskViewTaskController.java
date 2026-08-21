@@ -39,10 +39,12 @@ import android.window.WindowContainerTransaction;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.SyncTransactionQueue;
 
 import java.io.PrintWriter;
+import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
@@ -86,6 +88,7 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
     private boolean mHideTaskWithSurface = true;
     private TaskView.Listener mListener;
     private Executor mListenerExecutor;
+    @Nullable
     private Rect mCaptionInsets;
 
     public TaskViewTaskController(Context context, @NonNull ShellTaskOrganizer organizer,
@@ -219,6 +222,15 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
     }
 
     private void resetTaskInfo() {
+        if (Flags.fixBubbleTaskViewCaptionInsets()
+                && mCaptionInsets != null
+                && mTaskToken != null) {
+            WindowContainerTransaction wct = new WindowContainerTransaction();
+            wct.removeInsetsSource(
+                    mTaskToken, mCaptionInsetsOwner, 0 /* index */, WindowInsets.Type.captionBar());
+            mTaskOrganizer.applyTransaction(wct);
+            mCaptionInsets = null;
+        }
         mTaskInfo = null;
         mTaskToken = null;
         if (mTaskLeash != null) {
@@ -367,8 +379,8 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
      *
      * @param captionInsets the rect for the insets in screen coordinates.
      */
-    void setCaptionInsets(Rect captionInsets) {
-        if (mCaptionInsets != null && mCaptionInsets.equals(captionInsets)) {
+    void setCaptionInsets(@Nullable Rect captionInsets) {
+        if (Objects.equals(mCaptionInsets, captionInsets)) {
             return;
         }
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "TaskController.setCaptionInsets(): taskView=%d "

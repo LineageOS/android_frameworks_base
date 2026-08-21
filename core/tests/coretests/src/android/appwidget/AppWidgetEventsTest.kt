@@ -35,6 +35,7 @@ import java.util.concurrent.CountDownLatch
 import org.junit.Test
 import org.junit.runner.RunWith
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4::class)
 class AppWidgetEventsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext!!

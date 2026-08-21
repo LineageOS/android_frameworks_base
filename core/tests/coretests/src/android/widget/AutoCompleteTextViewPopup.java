@@ -26,6 +26,7 @@ import androidx.test.filters.FlakyTest;
  *
  * TODO: tests fail intermittently. Add back MediumTest annotation when fixed
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class AutoCompleteTextViewPopup
         extends ActivityInstrumentationTestCase2<AutoCompleteTextViewSimple> {
 

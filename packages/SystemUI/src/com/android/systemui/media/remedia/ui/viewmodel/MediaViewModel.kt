@@ -117,6 +117,9 @@ constructor(
     private val isAnimationAllowed: Boolean by
         interactor.isAnimationAllowed.hydratedStateOf(initialValue = true)
 
+    val isTouchExplorationEnabled: Boolean by
+        interactor.isTouchExplorationEnabled.hydratedStateOf(initialValue = false)
+
     /** The current list of cards to show in the UI. */
     val cards: List<MediaCardViewModel> by derivedStateOf {
         interactor.sessions

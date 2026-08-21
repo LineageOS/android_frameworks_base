@@ -362,3 +362,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "extend_thermal_work_durations"
+    namespace: "display_manager"
+    description: "Feature flag for extending work durations under thermal condition"
+    bug: "546251232"
+}

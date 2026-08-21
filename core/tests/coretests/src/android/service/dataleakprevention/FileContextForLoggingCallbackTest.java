@@ -38,6 +38,7 @@ import org.junit.runner.RunWith;
 /**
  * Unit tests for {@link FileContextForLoggingCallback}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

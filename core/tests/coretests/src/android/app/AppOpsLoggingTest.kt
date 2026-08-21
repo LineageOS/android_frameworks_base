@@ -67,6 +67,7 @@ private external fun nativeNoteOp(
     message: String? = null
 )
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @AppModeFull(reason = "Test relies on other app to connect to. Instant apps can't see other apps")
 class AppOpsLoggingTest {
 

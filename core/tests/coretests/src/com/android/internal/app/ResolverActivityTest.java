@@ -83,6 +83,7 @@ import java.util.Optional;
 /**
  * Resolver activity instrumentation tests
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class ResolverActivityTest {
 

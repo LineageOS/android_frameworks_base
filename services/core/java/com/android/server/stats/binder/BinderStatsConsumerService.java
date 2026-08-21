@@ -610,13 +610,13 @@ public class BinderStatsConsumerService extends IBinderStatsConsumerService.Stub
         }
 
         void report(long timeMonitoredMillis) {
-            // The The scaling factor is decided by the sharding percentage of process and
-            // aidl methods. For debug builds, this is 10 as there is 1 in 10 chance that an
-            // aidl would be monitored, and for release builds, 1 in 1000.
+            // The scaling factor is decided by the sharding percentage of process and
+            // aidl methods. For debug builds, this is 20 as there is 1 in 20 chance that an
+            // aidl would be monitored, and for release builds, 1 in 2000.
             // Keep this in sync with getSystemServerSharding and getOtherProcessesSharding in
             // frameworks/native/libs/binder/observer/BinderObserverConfig.cpp
             float scaledtimeMonitoredHrs = (float) (timeMonitoredMillis
-                    / (MILLIS_TO_HOUR * (Build.IS_DEBUGGABLE ? 10 : 1000)));
+                    / (MILLIS_TO_HOUR * (Build.IS_DEBUGGABLE ? 20 : 2000)));
             long[] currentStatsMetadata = new long[NUM_METADATA_INDICES];
             int[] deltas = new int[NUM_METADATA_INDICES];
             boolean shouldReport = false;

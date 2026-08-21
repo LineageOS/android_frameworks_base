@@ -19,7 +19,9 @@ package com.android.systemui.statusbar.layout.ui.viewmodel
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.view.Display
+import android.view.DisplayCutout
 import android.view.DisplayCutout.BOUNDS_POSITION_LEFT
+import android.view.DisplayCutout.BOUNDS_POSITION_RIGHT
 import android.view.Surface
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -46,8 +48,9 @@ class StatusBarContentInsetsViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val configuration = Configuration()
 
-    private val Kosmos.underTest by
-        Kosmos.Fixture { statusBarContentInsetsViewModel.apply { this.activateIn(testScope) } }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        statusBarContentInsetsViewModel.apply { this.activateIn(testScope) }
+    }
 
     @Before
     fun setUp() {
@@ -55,46 +58,74 @@ class StatusBarContentInsetsViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun contentInsets_onMaxBoundsChanged_emitsNewValue() =
-        kosmos.runTest {
-            configuration.windowConfiguration.setMaxBounds(Rect(0, 0, 1000, 1000))
+    fun contentInsets_onMaxBoundsChanged_emitsNewValue() = kosmos.runTest {
+        configuration.windowConfiguration.setMaxBounds(Rect(0, 0, 1000, 1000))
 
-            statusBarContentInsetsProvider.start()
+        statusBarContentInsetsProvider.start()
 
-            val startingValue = underTest.contentInsets
+        val startingValue = underTest.contentInsets
 
-            // WHEN the content insets change:
-            configuration.windowConfiguration.setMaxBounds(Rect(0, 0, 2000, 2000))
+        // WHEN the content insets change:
+        configuration.windowConfiguration.setMaxBounds(Rect(0, 0, 2000, 2000))
 
-            configurationController.onConfigurationChanged(configuration)
-            val mockDisplay = mock<Display>()
-            context.display = mockDisplay
-            val displayCutout =
-                android.view.DisplayCutout.fromBoundingRect(0, 0, 100, 100, BOUNDS_POSITION_LEFT)
-            whenever(mockDisplay.getCutout()).thenReturn(displayCutout)
-            whenever(mockDisplay.getRotation()).thenReturn(Surface.ROTATION_90)
+        configurationController.onConfigurationChanged(configuration)
+        val displayCutout = DisplayCutout.fromBoundingRect(0, 0, 100, 100, BOUNDS_POSITION_LEFT)
+        val mockDisplay =
+            mock<Display>().apply {
+                whenever(this.cutout).thenReturn(displayCutout)
+                whenever(this.rotation).thenReturn(Surface.ROTATION_90)
+            }
+        context.display = mockDisplay
 
-            configurationController.fake.notifyLayoutDirectionChanged(isRtl = true)
-            configurationController.fake.notifyDensityOrFontScaleChanged()
+        configurationController.fake.notifyLayoutDirectionChanged(isRtl = true)
+        configurationController.fake.notifyDensityOrFontScaleChanged()
 
-            // THEN it has the new bounds
-            assertThat(underTest.contentInsets).isNotEqualTo(startingValue)
-        }
+        // THEN it has the new bounds
+        assertThat(underTest.contentInsets).isNotEqualTo(startingValue)
+    }
 
     @Test
-    fun contentInsets_onDensityOrFontScaleChanged_emitsLastBounds() =
-        kosmos.runTest {
-            configuration.densityDpi = 12
-            statusBarContentInsetsProvider.start()
+    fun contentInsets_onDensityOrFontScaleChanged_emitsLastBounds() = kosmos.runTest {
+        configuration.densityDpi = 12
+        statusBarContentInsetsProvider.start()
 
-            val startingValue = underTest.contentInsets
+        val startingValue = underTest.contentInsets
 
-            // WHEN a change happens but it doesn't affect content insets
-            configuration.densityDpi = 20
-            configurationController.onConfigurationChanged(configuration)
-            configurationController.fake.notifyDensityOrFontScaleChanged()
+        // WHEN a change happens but it doesn't affect content insets
+        configuration.densityDpi = 20
+        configurationController.onConfigurationChanged(configuration)
+        configurationController.fake.notifyDensityOrFontScaleChanged()
 
-            // THEN it still has the last bounds
-            assertThat(underTest.contentInsets).isEqualTo(startingValue)
-        }
+        // THEN it still has the last bounds
+        assertThat(underTest.contentInsets).isEqualTo(startingValue)
+    }
+
+    @Test
+    fun contentInsets_onWindowInsetsChanged_refetched() = kosmos.runTest {
+        configuration.windowConfiguration.setMaxBounds(Rect(0, 0, 2000, 2000))
+        configurationController.onConfigurationChanged(configuration)
+        val displayCutout = DisplayCutout.fromBoundingRect(0, 0, 100, 100, BOUNDS_POSITION_LEFT)
+        val mockDisplay =
+            mock<Display>().apply {
+                whenever(this.cutout).thenReturn(displayCutout)
+                whenever(this.rotation).thenReturn(Surface.ROTATION_90)
+            }
+        context.display = mockDisplay
+
+        statusBarContentInsetsProvider.start()
+        val startingValue = underTest.contentInsets
+
+        // WHEN there's a 90 -> 270 rotation (which won't invoke the listener)
+        val displayCutout270 =
+            DisplayCutout.fromBoundingRect(1900, 0, 2000, 100, BOUNDS_POSITION_RIGHT)
+        whenever(mockDisplay.cutout).thenReturn(displayCutout270)
+        whenever(mockDisplay.rotation).thenReturn(Surface.ROTATION_270)
+        configurationController.onConfigurationChanged(configuration)
+
+        // WHEN `onWindowInsetsChanged` is invoked
+        underTest.onWindowInsetsChanged()
+
+        // THEN it has the new bounds
+        assertThat(underTest.contentInsets).isNotEqualTo(startingValue)
+    }
 }

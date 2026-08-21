@@ -21,6 +21,7 @@ import android.test.AndroidTestCase;
 
 import androidx.test.filters.SmallTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ViewGroupAttributesTest extends AndroidTestCase {
 
     private MyViewGroup mViewGroup;

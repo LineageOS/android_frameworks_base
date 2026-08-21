@@ -298,7 +298,7 @@
         android:orientation="vertical"
         app:flow_verticalGap="@dimen/biometric_prompt_center_vertical_spacing"
         app:flow_verticalStyle="packed"
-        app:flow_wrapMode="chain"
+        app:flow_wrapMode="none"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
@@ -309,5 +309,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:visibility="invisible"
+        app:layout_constraintEnd_toEndOf="@id/panel"
+        app:layout_constraintStart_toStartOf="@id/panel"
         app:layout_constraintVertical_bias="1.0" />
 </androidx.constraintlayout.widget.ConstraintLayout>

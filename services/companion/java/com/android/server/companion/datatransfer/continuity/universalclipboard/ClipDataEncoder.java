@@ -89,6 +89,7 @@ public class ClipDataEncoder {
                 new ClipDescription(encodedDescription.label(), mimeTypes.toArray(new String[0]));
         description.setTimestamp(encodedDescription.timestampMs());
         description.setIsRemoteClipboard(true);
+        description.setSourceDeviceName(encodedDescription.deviceName());
 
         PersistableBundle extras = new PersistableBundle();
         extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, encodedDescription.isSensitive());

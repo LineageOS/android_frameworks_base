@@ -24,7 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -218,7 +218,7 @@ class ContainerConfig(
         with(density) {
             return when (layout) {
                 ContainerLayout.VERTICAL -> {
-                    // When VERTICAL: width is constrained to short edge, height to long edge
+                    // When VERTICAL: width is constrained to short edge, height to long edge.
                     Constraints(
                         minWidth = minShortEdge.roundToPx(),
                         minHeight = minLongEdge.roundToPx(),
@@ -227,7 +227,7 @@ class ContainerConfig(
                     )
                 }
                 ContainerLayout.HORIZONTAL -> {
-                    // When HORIZONTAL: width is constrained to long edge, height to short edge
+                    // When HORIZONTAL: width is constrained to long edge, height to short edge.
                     Constraints(
                         minWidth = minLongEdge.roundToPx(),
                         minHeight = minShortEdge.roundToPx(),
@@ -244,10 +244,17 @@ class ContainerConfig(
     }
 }
 
+/**
+ * Provides the configuration parameters for the container UI.
+ *
+ * This function retrieves size configuration (fraction, min, max) to define how the container
+ * should be dimensioned.
+ *
+ * @return A [ContainerConfig] object with the defined size parameters.
+ */
 @Composable
 fun containerConfig(): ContainerConfig {
-    val sizeFraction =
-        LocalContext.current.resources.getFloat(R.dimen.large_screen_container_size_fraction)
+    val sizeFraction = LocalResources.current.getFloat(R.dimen.large_screen_container_size_fraction)
     val minLongEdge = dimensionResource(R.dimen.large_screen_container_min_long_edge)
     val minShortEdge = dimensionResource(R.dimen.large_screen_container_min_short_edge)
     val maxLongEdge = dimensionResource(R.dimen.large_screen_container_max_long_edge)

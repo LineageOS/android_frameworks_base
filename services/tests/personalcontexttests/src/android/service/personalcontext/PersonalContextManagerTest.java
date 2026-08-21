@@ -35,8 +35,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
-import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.DisplayInsight;
+import android.service.personalcontext.insight.InsightConversionUtils;
 import android.service.personalcontext.insight.InsightDisplayDetails;
 import android.service.personalcontext.insight.PromptInsight;
 import android.service.personalcontext.insight.PromptRequest;
@@ -55,6 +55,9 @@ import java.util.List;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class PersonalContextManagerTest {
+    private static final String APP_TITLE = "app title";
+    private static final String APP_CONTENT_DESCRIPTION = "app content description";
+    private static final int PROMPT_COUNT = 3;
 
     @Test
     public void testRespondToPrompt() {
@@ -95,10 +98,16 @@ public class PersonalContextManagerTest {
         assertThat(receivedCodes).containsExactly(0);
         assertThat(receivedBundles).hasSize(1);
         final Bundle receivedBundle = receivedBundles.get(0);
-        receivedBundle.setClassLoader(ContextInsightWrapper.class.getClassLoader());
-        final ContextInsightWrapper wrapper = receivedBundle.getParcelable(
-                PersonalContextManager.EXTRA_PROMPT_CHOSEN_INSIGHT, ContextInsightWrapper.class);
-        assertThat(wrapper.getContextInsight()).isEqualTo(resultInsight);
+        receivedBundle.setClassLoader(
+                android.app.personalcontext.insight.ContextInsightWrapper.class.getClassLoader());
+        final android.app.personalcontext.insight.ContextInsightWrapper wrapper =
+                receivedBundle.getParcelable(
+                        android.app.personalcontext.PersonalContextManager
+                                .EXTRA_PROMPT_CHOSEN_INSIGHT,
+                        android.app.personalcontext.insight.ContextInsightWrapper.class);
+        assertThat(wrapper).isNotNull();
+        assertThat(wrapper.getContextInsight())
+                .isEqualTo(InsightConversionUtils.toApp(resultInsight));
     }
 
     @Test
@@ -139,8 +148,139 @@ public class PersonalContextManagerTest {
         assertThat(receivedCodes).containsExactly(0);
         assertThat(receivedBundles).hasSize(1);
         final Bundle receivedBundle = receivedBundles.get(0);
-        assertThat(receivedBundle.getParcelable(
-                PersonalContextManager.EXTRA_PROMPT_CHOSEN_INSIGHT, ContextInsightWrapper.class))
+        assertThat(
+                        receivedBundle.getParcelable(
+                                android.app.personalcontext.PersonalContextManager
+                                        .EXTRA_PROMPT_CHOSEN_INSIGHT,
+                                android.app.personalcontext.insight.ContextInsightWrapper.class))
+                .isNull();
+    }
+
+    @Test
+    public void testAppPersonalContextManager_respondToPrompt_sendsAppInsight() {
+        final Context context = mock(Context.class);
+        final android.app.personalcontext.IPersonalContextManager service =
+                mock(android.app.personalcontext.IPersonalContextManager.class);
+        final android.app.personalcontext.PersonalContextManager appManager =
+                new android.app.personalcontext.PersonalContextManager(context, service);
+
+        final android.app.personalcontext.insight.InsightDisplayDetails appDisplayDetails =
+                new android.app.personalcontext.insight.InsightDisplayDetails.Builder(APP_TITLE)
+                        .setContentDescription(APP_CONTENT_DESCRIPTION)
+                        .build();
+
+        final PendingIntent pendingIntent =
+                PendingIntent.getBroadcast(
+                        InstrumentationRegistry.getTargetContext(),
+                        0,
+                        new Intent(),
+                        PendingIntent.FLAG_IMMUTABLE);
+
+        final android.app.personalcontext.insight.PromptInsight appPromptInsight =
+                new android.app.personalcontext.insight.PromptInsight.Builder(appDisplayDetails)
+                        .setCount(PROMPT_COUNT)
+                        .setPromptIntent(pendingIntent)
+                        .build();
+
+        final List<Integer> receivedCodes = new ArrayList<>();
+        final List<Bundle> receivedBundles = new ArrayList<>();
+        final ResultReceiver resultReceiver =
+                new ResultReceiver(null) {
+                    @Override
+                    public void send(int resultCode, Bundle resultData) {
+                        receivedCodes.add(resultCode);
+                        receivedBundles.add(resultData);
+                    }
+                };
+
+        final android.app.personalcontext.insight.PromptRequest appRequest =
+                new android.app.personalcontext.insight.PromptRequest(
+                        appPromptInsight, resultReceiver);
+        final android.app.personalcontext.insight.DisplayInsight appResultInsight =
+                new android.app.personalcontext.insight.DisplayInsight.Builder(appDisplayDetails)
+                        .build();
+        final android.app.personalcontext.insight.PromptResponse appResponse =
+                new android.app.personalcontext.insight.PromptResponse(
+                        appRequest, appResultInsight);
+
+        appManager.respondToPrompt(appResponse);
+
+        assertThat(receivedCodes).containsExactly(0);
+        assertThat(receivedBundles).hasSize(1);
+        final Bundle receivedBundle = receivedBundles.get(0);
+        receivedBundle.setClassLoader(
+                android.app.personalcontext.insight.ContextInsightWrapper.class.getClassLoader());
+
+        final android.app.personalcontext.insight.ContextInsightWrapper appWrapper =
+                receivedBundle.getParcelable(
+                        android.app.personalcontext.PersonalContextManager
+                                .EXTRA_PROMPT_CHOSEN_INSIGHT,
+                        android.app.personalcontext.insight.ContextInsightWrapper.class);
+        assertThat(appWrapper).isNotNull();
+        assertThat(appWrapper.getContextInsight())
+                .isInstanceOf(android.app.personalcontext.insight.DisplayInsight.class);
+
+        final android.app.personalcontext.insight.DisplayInsight appDisplayInsight =
+                (android.app.personalcontext.insight.DisplayInsight) appWrapper.getContextInsight();
+        assertThat(appDisplayInsight.getDetails().getTitle().toString())
+                .isEqualTo(APP_TITLE);
+        assertThat(appDisplayInsight.getDetails().getContentDescription().toString())
+                .isEqualTo(APP_CONTENT_DESCRIPTION);
+    }
+
+    @Test
+    public void testAppPersonalContextManager_respondToPrompt_nullInsight() {
+        final Context context = mock(Context.class);
+        final android.app.personalcontext.IPersonalContextManager service =
+                mock(android.app.personalcontext.IPersonalContextManager.class);
+        final android.app.personalcontext.PersonalContextManager appManager =
+                new android.app.personalcontext.PersonalContextManager(context, service);
+
+        final android.app.personalcontext.insight.InsightDisplayDetails appDisplayDetails =
+                new android.app.personalcontext.insight.InsightDisplayDetails.Builder(APP_TITLE)
+                        .setContentDescription(APP_CONTENT_DESCRIPTION)
+                        .build();
+
+        final PendingIntent pendingIntent =
+                PendingIntent.getBroadcast(
+                        InstrumentationRegistry.getTargetContext(),
+                        0,
+                        new Intent(),
+                        PendingIntent.FLAG_IMMUTABLE);
+
+        final android.app.personalcontext.insight.PromptInsight appPromptInsight =
+                new android.app.personalcontext.insight.PromptInsight.Builder(appDisplayDetails)
+                        .setCount(PROMPT_COUNT)
+                        .setPromptIntent(pendingIntent)
+                        .build();
+
+        final List<Integer> receivedCodes = new ArrayList<>();
+        final List<Bundle> receivedBundles = new ArrayList<>();
+        final ResultReceiver resultReceiver =
+                new ResultReceiver(null) {
+                    @Override
+                    public void send(int resultCode, Bundle resultData) {
+                        receivedCodes.add(resultCode);
+                        receivedBundles.add(resultData);
+                    }
+                };
+
+        final android.app.personalcontext.insight.PromptRequest appRequest =
+                new android.app.personalcontext.insight.PromptRequest(
+                        appPromptInsight, resultReceiver);
+        final android.app.personalcontext.insight.PromptResponse appResponse =
+                new android.app.personalcontext.insight.PromptResponse(appRequest, null);
+
+        appManager.respondToPrompt(appResponse);
+
+        assertThat(receivedCodes).containsExactly(0);
+        assertThat(receivedBundles).hasSize(1);
+        final Bundle receivedBundle = receivedBundles.get(0);
+        assertThat(
+                        receivedBundle.getParcelable(
+                                android.app.personalcontext.PersonalContextManager
+                                        .EXTRA_PROMPT_CHOSEN_INSIGHT,
+                                android.app.personalcontext.insight.ContextInsightWrapper.class))
                 .isNull();
     }
 

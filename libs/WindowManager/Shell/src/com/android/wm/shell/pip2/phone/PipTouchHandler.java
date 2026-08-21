@@ -183,6 +183,13 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
             mMenuController.showMenu(MENU_STATE_FULL, mPipBoundsState.getBounds(),
                     true /* allowMenuTimeout */, willResizeMenu());
         }
+
+        @Override
+        public void onOverlayActionsChanged(boolean hasOverlayActions) {
+            if (mMenuState == MENU_STATE_NONE) {
+                onRegistrationChanged(!hasOverlayActions);
+            }
+        }
     }
 
     @SuppressLint("InflateParams")
@@ -721,7 +728,9 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
         updateMovementBounds();
         // If pip menu has dismissed, we should register the A11y ActionReplacingConnection for pip
         // as well, or it can't handle a11y focus and pip menu can't perform any action.
-        onRegistrationChanged(menuState == MENU_STATE_NONE);
+        // But if there are overlay actions, we want TalkBack to find the overlay menu and its
+        // buttons, so we do not register the ActionReplacingConnection.
+        onRegistrationChanged(menuState == MENU_STATE_NONE && !mMenuController.hasOverlayActions());
         if (menuState == MENU_STATE_NONE) {
             mPipUiEventLogger.log(PipUiEventLogger.PipUiEventEnum.PICTURE_IN_PICTURE_HIDE_MENU);
         } else if (menuState == MENU_STATE_FULL) {

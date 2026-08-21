@@ -31,6 +31,7 @@ import android.graphics.Insets;
 import android.graphics.Point;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.tracing.changelogging.TrackedField;
 import android.util.proto.ProtoOutputStream;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.inputmethod.ImeTracker;
@@ -48,11 +49,13 @@ public class InsetsSourceControl implements Parcelable {
 
     private final int mId;
     @InsetsType
+    @TrackedField(proto = TYPE_NUMBER)
     private final int mType;
     @Nullable
     private final SurfaceControl mLeash;
     private final boolean mInitiallyVisible;
     @NonNull
+    @TrackedField(proto = POSITION)
     private final Point mSurfacePosition;
 
     // This is used while playing an insets animation regardless of the relative frame. This would

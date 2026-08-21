@@ -36,6 +36,7 @@ import java.util.List;
  *
  * @param <T> The type of the {@link Parcelable} objects.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class AbstractSafeList<T extends Parcelable> implements Parcelable {
     @Nullable
     private byte[] mBuffer;

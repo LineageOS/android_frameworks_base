@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.compatui.letterbox
 
+import android.graphics.Point
 import android.graphics.Rect
 import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
@@ -37,7 +38,10 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         @JvmStatic private val TAG = "SingleSurfaceLetterboxController"
     }
 
-    private val letterboxMap = mutableMapOf<Int, SurfaceControl>()
+    // Key is taskId (Int) when appCompatRefactoringUseActivityLeashForLetterboxing is disabled,
+    // and LetterboxKey when enabled.
+    // TODO(b/443245627): Change the key of letterboxMap to LetterboxKey when cleaning up the flag.
+    private val letterboxMap = mutableMapOf<Any, SurfaceControl>()
 
     /** Creates a Letterbox Surface for a given displayId/taskId if it doesn't exist. */
     override fun createLetterboxSurface(
@@ -47,7 +51,7 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         token: WindowContainerToken?,
     ) {
         letterboxMap.runOnItem(
-            key.taskId,
+            key.toMapKey(),
             onMissed = { k, m ->
                 m[k] =
                     letterboxBuilder.createSurface(
@@ -62,11 +66,9 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
 
     /** Invoked to destroy the surfaces for a letterbox session for given displayId/taskId. */
     override fun destroyLetterboxSurface(key: LetterboxKey, transaction: Transaction) {
-        letterboxMap.runOnItem(
-            key.taskId,
-            onFound = { item -> item.run { transaction.remove(this) } },
-        )
-        letterboxMap.remove(key.taskId)
+        val mapKey = key.toMapKey()
+        letterboxMap.runOnItem(mapKey, onFound = { item -> item.run { transaction.remove(this) } })
+        letterboxMap.remove(mapKey)
     }
 
     /** Invoked to show/hide the letterbox surfaces for given displayId/taskId. */
@@ -76,7 +78,7 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         visible: Boolean,
     ) {
         letterboxMap.runOnItem(
-            key.taskId,
+            key.toMapKey(),
             onFound = { item -> item.run { transaction.setVisibility(this, visible) } },
         )
     }
@@ -87,10 +89,18 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         transaction: Transaction,
         taskBounds: Rect,
         activityBounds: Rect,
+        activityOffset: Point,
     ) {
         letterboxMap.runOnItem(
-            key.taskId,
-            onFound = { item -> item.run { transaction.moveAndCrop(this, taskBounds) } },
+            key.toMapKey(),
+            onFound = { item ->
+                item.run {
+                    transaction.moveAndCrop(
+                        this,
+                        taskBounds.offsetToActivityCoordinates(activityOffset),
+                    )
+                }
+            },
         )
     }
 

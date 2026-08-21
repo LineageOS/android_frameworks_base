@@ -94,6 +94,17 @@ public class BluetoothUtils {
             List.of(
                     BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES,
                     BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET);
+    static final List<Integer> BLUETOOTH_DEVICE_CLASS_SPEAKER =
+            List.of(
+                    BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER,
+                    BluetoothClass.Device.AUDIO_VIDEO_PORTABLE_AUDIO,
+                    BluetoothClass.Device.AUDIO_VIDEO_HIFI_AUDIO,
+                    BluetoothClass.Device.AUDIO_VIDEO_SET_TOP_BOX);
+    static final List<Integer> BLUETOOTH_DEVICE_CLASS_CAR =
+            List.of(
+                    BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO);
+    static final List<Integer> BLUETOOTH_DEVICE_CLASS_WATCH =
+            List.of(BluetoothClass.Device.WEARABLE_WRIST_WATCH);
 
     private static final String TEMP_BOND_TYPE = "TEMP_BOND_TYPE";
     private static final String TEMP_BOND_DEVICE_METADATA_VALUE = "le_audio_sharing";
@@ -189,6 +200,33 @@ public class BluetoothUtils {
                     getBluetoothDrawable(
                             context, com.android.internal.R.drawable.ic_bt_hearing_aid),
                     context.getString(R.string.bluetooth_talkback_hearing_aids));
+        }
+
+        if (Flags.enableBluetoothDeviceTypeIcon()) {
+            if (isWatch(cachedDevice.getDevice())) {
+                Log.d(TAG, "getBtClassDrawableWithDescription: device is a watch");
+                return new Pair<>(
+                        getBluetoothDrawable(
+                                context,
+                                R.drawable.ic_media_smartwatch),
+                        context.getString(R.string.bluetooth_talkback_watch));
+            }
+            if (isCar(cachedDevice.getDevice())) {
+                Log.d(TAG, "getBtClassDrawableWithDescription: device is a car");
+                return new Pair<>(
+                        getBluetoothDrawable(
+                                context,
+                                R.drawable.ic_media_car),
+                        context.getString(R.string.bluetooth_talkback_car));
+            }
+            if (isSpeaker(cachedDevice.getDevice())) {
+                Log.d(TAG, "getBtClassDrawableWithDescription: device is a speaker");
+                return new Pair<>(
+                        getBluetoothDrawable(
+                                context,
+                                R.drawable.ic_media_speaker_device),
+                        context.getString(R.string.bluetooth_talkback_speaker));
+            }
         }
 
         List<LocalBluetoothProfile> profiles = cachedDevice.getProfiles();
@@ -403,6 +441,71 @@ public class BluetoothUtils {
         }
         BluetoothClass btClass = bluetoothDevice.getBluetoothClass();
         return btClass != null && BLUETOOTH_DEVICE_CLASS_HEADSET.contains(btClass.getDeviceClass());
+    }
+
+    /** Checks whether the bluetooth device is a speaker. */
+    public static boolean isSpeaker(@NonNull BluetoothDevice bluetoothDevice) {
+        String deviceType =
+                BluetoothUtils.getStringMetaData(
+                        bluetoothDevice, BluetoothDevice.METADATA_DEVICE_TYPE);
+        if (!TextUtils.isEmpty(deviceType)) {
+            boolean isSpeaker = BluetoothDevice.DEVICE_TYPE_SPEAKER.equals(deviceType);
+            if (isSpeaker) {
+                Log.d(TAG, "isSpeaker: device is a speaker by metadata");
+            }
+            return isSpeaker;
+        }
+        BluetoothClass btClass = bluetoothDevice.getBluetoothClass();
+        boolean isSpeaker =
+                btClass != null
+                        && BLUETOOTH_DEVICE_CLASS_SPEAKER.contains(btClass.getDeviceClass());
+        if (isSpeaker) {
+            Log.d(TAG, "isSpeaker: device is a speaker by btClass");
+        }
+        return isSpeaker;
+    }
+
+    /** Checks whether the bluetooth device is a car. */
+    public static boolean isCar(@NonNull BluetoothDevice bluetoothDevice) {
+        String deviceType =
+                BluetoothUtils.getStringMetaData(
+                        bluetoothDevice, BluetoothDevice.METADATA_DEVICE_TYPE);
+        if (!TextUtils.isEmpty(deviceType)) {
+            boolean isCar = BluetoothDevice.DEVICE_TYPE_CARKIT.equals(deviceType);
+            if (isCar) {
+                Log.d(TAG, "isCar: device is a car by metadata");
+            }
+            return isCar;
+        }
+        BluetoothClass btClass = bluetoothDevice.getBluetoothClass();
+        boolean isCar =
+                btClass != null && BLUETOOTH_DEVICE_CLASS_CAR.contains(btClass.getDeviceClass());
+        if (isCar) {
+            Log.d(TAG, "isCar: device is a car by btClass");
+        }
+        return isCar;
+    }
+
+    /** Checks whether the bluetooth device is a watch. */
+    public static boolean isWatch(@NonNull BluetoothDevice bluetoothDevice) {
+        String deviceType =
+                BluetoothUtils.getStringMetaData(
+                        bluetoothDevice, BluetoothDevice.METADATA_DEVICE_TYPE);
+        if (!TextUtils.isEmpty(deviceType)) {
+            boolean isWatch = BluetoothDevice.DEVICE_TYPE_WATCH.equals(deviceType);
+            if (isWatch) {
+                Log.d(TAG, "isWatch: device is a watch by metadata");
+            }
+            return isWatch;
+        }
+        BluetoothClass btClass = bluetoothDevice.getBluetoothClass();
+        boolean isWatch =
+                btClass != null
+                        && BLUETOOTH_DEVICE_CLASS_WATCH.contains(btClass.getDeviceClass());
+        if (isWatch) {
+            Log.d(TAG, "isWatch: device is a watch by btClass");
+        }
+        return isWatch;
     }
 
     /** Create an Icon pointing to a drawable. */

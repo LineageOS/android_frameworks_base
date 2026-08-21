@@ -96,6 +96,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Rect;
+import android.hardware.input.InputSettings;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.InputConfig;
@@ -3935,6 +3936,51 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
         final IBinder token = wmInternal.getFocusedWindowTokenFromWindowStates();
         assertThat(token).isNull();
+    }
+
+    /**
+     * Verifies that setting NaN for maximum obscuring opacity for touch falls back to the
+     * default threshold instead of bypassing validation checks.
+     */
+    @Test
+    public void testUpdateMaximumObscuringOpacityForTouch_nanValue_fallsBackToDefault() {
+        // Store Float.NaN into settings for maximum obscuring opacity
+        Settings.Global.putFloat(mContext.getContentResolver(),
+                Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH, Float.NaN);
+
+        // Trigger settings update
+        mWm.mSettingsObserver.updateMaximumObscuringOpacityForTouch();
+
+        // Verify that NaN is rejected and falls back to default opacity
+        assertEquals(InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH,
+                mWm.mMaximumObscuringOpacityForTouch, 0.001f);
+    }
+
+    /**
+     * Verifies that valid and out-of-bounds float values for maximum obscuring opacity for touch
+     * are handled correctly.
+     */
+    @Test
+    public void testUpdateMaximumObscuringOpacityForTouch_validAndInvalidValues() {
+        // Valid value in range [0.0, 1.0]
+        Settings.Global.putFloat(mContext.getContentResolver(),
+                Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH, 0.5f);
+        mWm.mSettingsObserver.updateMaximumObscuringOpacityForTouch();
+        assertEquals(0.5f, mWm.mMaximumObscuringOpacityForTouch, 0.001f);
+
+        // Out of bounds (< 0.0)
+        Settings.Global.putFloat(mContext.getContentResolver(),
+                Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH, -0.1f);
+        mWm.mSettingsObserver.updateMaximumObscuringOpacityForTouch();
+        assertEquals(InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH,
+                mWm.mMaximumObscuringOpacityForTouch, 0.001f);
+
+        // Out of bounds (> 1.0)
+        Settings.Global.putFloat(mContext.getContentResolver(),
+                Settings.Global.MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH, 1.2f);
+        mWm.mSettingsObserver.updateMaximumObscuringOpacityForTouch();
+        assertEquals(InputSettings.DEFAULT_MAXIMUM_OBSCURING_OPACITY_FOR_TOUCH,
+                mWm.mMaximumObscuringOpacityForTouch, 0.001f);
     }
 }
 

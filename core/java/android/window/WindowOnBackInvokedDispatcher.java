@@ -16,12 +16,15 @@
 
 package android.window;
 
+import static android.app.jank.AppJankStats.WIDGET_CATEGORY_NAVIGATION;
+import static android.app.jank.AppJankStats.WIDGET_STATE_PREDICTIVE_BACK;
 import static android.window.SystemOverrideOnBackInvokedCallback.OVERRIDE_UNDEFINED;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
+import android.app.jank.JankTracker;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.pm.ActivityInfo;
@@ -121,6 +124,11 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
     private Checker mChecker;
     private final Object mLock = new Object();
 
+    @VisibleForTesting
+    public JankTracker mJankTracker;
+    private final String mJankTag = TAG;
+    private boolean mPredictiveBackJankStateActive = false;
+
     /**
      * Runnable that sends the top callback to the window manager.
      */
@@ -189,6 +197,8 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
             mWindowSession = windowSession;
             mWindow = window;
             mViewRoot = viewRoot;
+            mJankTracker = mViewRoot != null && mViewRoot.getView() != null
+                    ? mViewRoot.getView().getJankTracker() : null;
             mImeBackAnimationController = imeBackAnimationController;
             if (!mAllCallbacks.isEmpty()) {
                 setTopOnBackInvokedCallback(getTopCallback());
@@ -203,6 +213,7 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
             mWindow = null;
             mWindowSession = null;
             mViewRoot = null;
+            mJankTracker = null;
             mImeBackAnimationController = null;
         }
     }
@@ -438,6 +449,7 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
             }
         });
         if (callback instanceof OnBackAnimationCallback && !observerOnly) {
+            startTrackingPredictiveBackJankState();
             ((OnBackAnimationCallback) callback).onBackStarted(backEvent);
         }
     }
@@ -453,6 +465,8 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
         if (Flags.offloadSetTopOnBackInvoked()) {
             synchronized (mLock) {
                 if (!mAllCallbacks.containsKey(callback)) {
+                    // Make sure to stop tracking jank state even if the callback was removed.
+                    stopTrackingPredictiveBackJankState();
                     return;
                 }
             }
@@ -465,6 +479,7 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
         if (callback instanceof OnBackAnimationCallback) {
             ((OnBackAnimationCallback) callback).onBackCancelled();
         }
+        stopTrackingPredictiveBackJankState();
     }
 
     /**
@@ -476,6 +491,8 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
         if (Flags.offloadSetTopOnBackInvoked()) {
             synchronized (mLock) {
                 if (!mAllCallbacks.containsKey(callback)) {
+                    // Make sure to stop tracking jank state even if the callback was removed.
+                    stopTrackingPredictiveBackJankState();
                     return;
                 }
             }
@@ -494,6 +511,7 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
             }
         });
         callback.onBackInvoked();
+        stopTrackingPredictiveBackJankState();
     }
 
     /**
@@ -510,6 +528,37 @@ public class WindowOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
         for (OnBackInvokedCallback observerCallback : observerCallbacks) {
             action.accept(observerCallback);
         }
+    }
+
+    private void startTrackingPredictiveBackJankState() {
+        if (!android.app.jank.Flags.instrumentPredictiveBackStates()) {
+            return;
+        }
+        if (mPredictiveBackJankStateActive) {
+            Log.d(TAG, "startTrackingPredictiveBackJankState: already tracking, skipping");
+            return;
+        }
+        if (mJankTracker == null) {
+            return;
+        }
+        mJankTracker.addUiState(WIDGET_CATEGORY_NAVIGATION, mJankTag, WIDGET_STATE_PREDICTIVE_BACK);
+        mPredictiveBackJankStateActive = true;
+    }
+
+    private void stopTrackingPredictiveBackJankState() {
+        if (!android.app.jank.Flags.instrumentPredictiveBackStates()) {
+            return;
+        }
+        if (!mPredictiveBackJankStateActive) {
+            Log.d(TAG, "stopTrackingPredictiveBackJankState: not tracking, skipping");
+            return;
+        }
+        if (mJankTracker == null) {
+            return;
+        }
+        mJankTracker.removeUiState(WIDGET_CATEGORY_NAVIGATION, mJankTag,
+                WIDGET_STATE_PREDICTIVE_BACK);
+        mPredictiveBackJankStateActive = false;
     }
 
     @GuardedBy("mLock")

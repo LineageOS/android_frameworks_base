@@ -17,6 +17,7 @@
 package com.android.systemui.biometrics.ui.viewmodel
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.hardware.biometrics.BiometricFingerprintConstants
@@ -36,6 +37,7 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.AuthInteractionProperties
 import com.android.systemui.Flags.msdlFeedback
 import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
+import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
 import com.android.systemui.biometrics.UdfpsUtils
 import com.android.systemui.biometrics.domain.interactor.BiometricPromptView
 import com.android.systemui.biometrics.domain.interactor.BiometricStatusInteractor
@@ -43,6 +45,7 @@ import com.android.systemui.biometrics.domain.interactor.PromptSelectorInteracto
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.biometrics.shared.model.BiometricModalities
 import com.android.systemui.biometrics.shared.model.BiometricModality
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.shared.model.UdfpsOverlayParams
 import com.android.systemui.biometrics.ui.BiometricPromptLayoutState
@@ -55,7 +58,6 @@ import com.android.systemui.biometrics.ui.isMedium
 import com.android.systemui.biometrics.ui.isNotSmall
 import com.android.systemui.biometrics.ui.isSmall
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.display.shared.model.DisplayRotation
 import com.android.systemui.keyguard.shared.model.AcquiredFingerprintAuthenticationStatus
@@ -152,7 +154,7 @@ constructor(
     private val _isOverlayTouched: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
     /** The kind of credential the user has. */
-    val credentialKind: Flow<PromptKind> = promptSelectorInteractor.credentialKind
+    val credentialKind: Flow<CredentialKind> = promptSelectorInteractor.credentialKind
 
     /** The kind of prompt to use (biometric, pin, pattern, etc.). */
     val promptKind: StateFlow<PromptKind> = promptSelectorInteractor.promptKind
@@ -255,6 +257,8 @@ constructor(
     /** Event fired to the view indicating a [HapticsToPlay] */
     val hapticsToPlay = _hapticsToPlay.asStateFlow()
 
+    val isDesktop = context.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
+
     /** The current position of the prompt */
     val position: Flow<PromptPosition> =
         combine(
@@ -267,10 +271,12 @@ constructor(
             ) { promptKind, isLargeScreen, isExtraLargeScreen, rotation, fallbackShowing, modalities
                 ->
                 when {
+                    isDesktop -> PromptPosition.Center
                     isExtraLargeScreen && !modalities.hasUdfps -> PromptPosition.Center
                     isLargeScreen ||
                         fallbackShowing ||
-                        promptKind.isOnePaneNoSensorLandscapeBiometric() -> PromptPosition.Bottom
+                        promptKind.isOnePaneNoSensorLandscapeBiometric() ||
+                        promptKind.isOnePaneLargeScreenLandscapeBiometric() -> PromptPosition.Bottom
                     rotation == DisplayRotation.ROTATION_90 -> PromptPosition.Right
                     rotation == DisplayRotation.ROTATION_270 -> PromptPosition.Left
                     rotation == DisplayRotation.ROTATION_180 && modalities.hasUdfps ->
@@ -290,6 +296,7 @@ constructor(
                 fingerprintStartMode,
             ) { forceMedium, modalities, currentView, confirmationRequired, fpStartMode ->
                 when {
+                    isDesktop -> PromptSize.MEDIUM
                     forceMedium || currentView == BiometricPromptView.CREDENTIAL ->
                         PromptSize.MEDIUM
                     modalities.hasFaceOnly && !confirmationRequired -> PromptSize.SMALL
@@ -1069,13 +1076,22 @@ constructor(
     }
 }
 
+fun Context.getCredentialString(kind: CredentialKind): String =
+    when (kind) {
+        CredentialKind.Pin -> getString(R.string.biometric_dialog_use_pin)
+        CredentialKind.Password -> getString(R.string.biometric_dialog_use_password)
+        CredentialKind.Pattern -> getString(R.string.biometric_dialog_use_pattern)
+        CredentialKind.None -> ""
+    }
+
+@Deprecated("Use Context.getCredentialString(CredentialKind) instead.")
 fun Context.getCredentialString(kind: PromptKind): String =
     when (kind) {
-        PromptKind.Pin -> this.getString(R.string.biometric_dialog_use_pin)
+        PromptKind.Pin -> getString(R.string.biometric_dialog_use_pin)
 
-        PromptKind.Password -> this.getString(R.string.biometric_dialog_use_password)
+        PromptKind.Password -> getString(R.string.biometric_dialog_use_password)
 
-        PromptKind.Pattern -> this.getString(R.string.biometric_dialog_use_pattern)
+        PromptKind.Pattern -> getString(R.string.biometric_dialog_use_pattern)
 
         else -> ""
     }

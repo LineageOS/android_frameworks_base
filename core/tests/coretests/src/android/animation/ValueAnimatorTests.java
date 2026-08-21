@@ -29,6 +29,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.SystemClock;
+import android.util.Log;
+import android.util.TimeUtils;
 import android.view.Choreographer;
 import android.view.animation.LinearInterpolator;
 
@@ -44,8 +46,10 @@ import org.junit.runner.RunWith;
 import java.util.ArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @MediumTest
 public class ValueAnimatorTests {
@@ -1317,7 +1321,7 @@ public class ValueAnimatorTests {
         Handler mHandler = null;
         private final static int MSG_FRAME = 0;
         private long mFrameDelay = DEFAULT_FRAME_INTERVAL;
-        private ArrayList<Choreographer.FrameCallback> mFrameCallbacks = new ArrayList<>();
+        private ArrayList<Choreographer.VsyncCallback> mFrameCallbacks = new ArrayList<>();
         volatile AssertionError mAssertionError = null;
 
         final LooperThread mThread = new LooperThread();
@@ -1327,7 +1331,7 @@ public class ValueAnimatorTests {
         }
 
         @Override
-        public void postFrameCallback(Choreographer.FrameCallback callback) {
+        public void postVsyncCallback(Choreographer.VsyncCallback callback) {
             mHandler.sendEmptyMessageDelayed(MSG_FRAME, mFrameDelay);
             if (!mFrameCallbacks.contains(callback)) {
                 mFrameCallbacks.add(callback);
@@ -1358,7 +1362,10 @@ public class ValueAnimatorTests {
                             switch (msg.what) {
                                 case MSG_FRAME:
                                     for (int i = 0; i < mFrameCallbacks.size(); i++) {
-                                        mFrameCallbacks.get(i).doFrame(SystemClock.uptimeMillis());
+                                        mFrameCallbacks.get(i).onVsync(
+                                                new Choreographer.FrameData(
+                                                        SystemClock.uptimeMillis()
+                                                                * TimeUtils.NANOS_PER_MS));
                                     }
                                     break;
                                 default:
@@ -1394,5 +1401,68 @@ public class ValueAnimatorTests {
         animator.setTraceName("custom:alpha");
         animator.setTraceName(null);
         assertThat(animator.getNameForTrace()).isEqualTo("animator");
+    }
+
+    @Test
+    public void testStart_traceNameNotRequired_startsSuccessfully() throws Throwable {
+        final AtomicBoolean wtfCalled = new AtomicBoolean(false);
+        final Log.TerribleFailureHandler originalHandler =
+                Log.setWtfHandler((tag, what, system) -> {
+                    if ("ValueAnimator".equals(tag)
+                            && what.getMessage().contains("mTraceName is missing")) {
+                        wtfCalled.set(true);
+                    }
+                });
+        try {
+            ValueAnimator.setIsTraceNameRequired(false);
+            final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+            mActivityRule.runOnUiThread((Runnable) animator::start);
+            assertFalse(wtfCalled.get());
+        } finally {
+            Log.setWtfHandler(originalHandler);
+        }
+    }
+
+    @Test
+    public void testStart_traceNameRequired_withTraceName_startsSuccessfully() throws Throwable {
+        final AtomicBoolean wtfCalled = new AtomicBoolean(false);
+        final Log.TerribleFailureHandler originalHandler =
+                Log.setWtfHandler((tag, what, system) -> {
+                    if ("ValueAnimator".equals(tag)
+                            && what.getMessage().contains("mTraceName is missing")) {
+                        wtfCalled.set(true);
+                    }
+                });
+        try {
+            ValueAnimator.setIsTraceNameRequired(true);
+            final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+            animator.setTraceName("custom:anim");
+            mActivityRule.runOnUiThread((Runnable) animator::start);
+            assertFalse(wtfCalled.get());
+        } finally {
+            ValueAnimator.setIsTraceNameRequired(false);
+            Log.setWtfHandler(originalHandler);
+        }
+    }
+
+    @Test
+    public void testStart_traceNameRequired_withoutTraceName_triggersLogWtf() throws Throwable {
+        final AtomicBoolean wtfCalled = new AtomicBoolean(false);
+        final Log.TerribleFailureHandler originalHandler =
+                Log.setWtfHandler((tag, what, system) -> {
+                    if ("ValueAnimator".equals(tag)
+                            && what.getMessage().contains("mTraceName is missing")) {
+                        wtfCalled.set(true);
+                    }
+                });
+        try {
+            ValueAnimator.setIsTraceNameRequired(true);
+            final ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+            mActivityRule.runOnUiThread((Runnable) animator::start);
+            assertTrue(wtfCalled.get());
+        } finally {
+            ValueAnimator.setIsTraceNameRequired(false);
+            Log.setWtfHandler(originalHandler);
+        }
     }
 }

@@ -96,7 +96,9 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
         underTest.onUiBoundsChanged(uiBounds = uiBounds, safeGestureBounds = safeGestureBounds)
         underTest.onSurfaceScreenBoundsUpdated(surfaceScreenBounds)
         screenRecordingServiceInteractor.startRecording(screenRecordingParameters())
-        fakeScreenRecordCameraRepository.setCameraSubjectBounds(Region(20, 20, 100, 100))
+        fakeScreenRecordCameraRepository.setCameraSubjectBounds(
+            Region(20, 20, 100, 100).boundaryPath
+        )
 
         underTest.transform()
 
@@ -188,6 +190,19 @@ class ScreenCaptureCameraTransformationViewModelTest : SysuiTestCase() {
 
         val expectedY = 200 - 100 - 50 - padding
         assertThat(position).isEqualTo(Offset(150f, expectedY.toFloat()))
+    }
+
+    @Test
+    fun calculateTooltipPosition_whenSurfaceScreenBoundsEmpty_returnsZeroOffset() = kosmos.runTest {
+        underTest.onSurfaceScreenBoundsUpdated(Rect.Zero)
+        val position =
+            underTest.calculateTooltipPosition(
+                popupContentWidth = 100,
+                popupContentHeight = 50,
+                padding = 16,
+            )
+
+        assertThat(position).isEqualTo(Offset.Zero)
     }
 
     private suspend fun ScreenCaptureCameraTransformationViewModel.transform() {

@@ -16,7 +16,6 @@
 
 package com.android.wm.shell.pip2.tv;
 
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -32,6 +31,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Handler;
 import android.platform.test.annotations.EnableFlags;
+import android.view.MotionEvent;
 
 import androidx.test.filters.SmallTest;
 
@@ -49,6 +49,7 @@ import com.android.wm.shell.pip.tv.TvPipBoundsAlgorithm;
 import com.android.wm.shell.pip.tv.TvPipBoundsController;
 import com.android.wm.shell.pip.tv.TvPipBoundsState;
 import com.android.wm.shell.pip.tv.TvPipNotificationController;
+import com.android.wm.shell.pip2.phone.PipInputConsumer;
 import com.android.wm.shell.pip2.phone.PipTransitionState;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
@@ -82,6 +83,7 @@ public class TvPipControllerTest extends ShellTestCase {
     @Mock private WindowManagerShellWrapper mMockWmShellWrapper;
     @Mock private Handler mMockMainHandler;
     @Mock private ShellExecutor mMockMainExecutor;
+    @Mock private PipInputConsumer mMockPipInputConsumer;
 
     private TvPipController mTvPipController;
 
@@ -97,6 +99,11 @@ public class TvPipControllerTest extends ShellTestCase {
                 mMockPipNotificationController, mMockTaskStackListener,
                 mMockPipParamsChangedForwarder, mMockDisplayController, mMockWmShellWrapper,
                 mMockMainHandler, mMockMainExecutor);
+
+        ArgumentCaptor<Runnable> initRunnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mMockShellInit).addInitCallback(initRunnableCaptor.capture(), eq(mTvPipController));
+        initRunnableCaptor.getValue().run();
+        mTvPipController.setPipInputConsumer(mMockPipInputConsumer);
     }
 
     @Test
@@ -118,12 +125,6 @@ public class TvPipControllerTest extends ShellTestCase {
 
     @Test
     public void testOnInit() {
-        ArgumentCaptor<Runnable> initRunnableCaptor = ArgumentCaptor.forClass(Runnable.class);
-        verify(mMockShellInit).addInitCallback(initRunnableCaptor.capture(), eq(mTvPipController));
-        assertNotNull(initRunnableCaptor.getValue());
-
-        initRunnableCaptor.getValue().run();
-
         verify(mMockDisplayController).addDisplayWindowListener(eq(mTvPipController));
         verify(mMockShellController).addConfigurationChangeListener(eq(mTvPipController));
         verify(mMockShellController).addUserChangeListener(eq(mTvPipController));
@@ -133,10 +134,6 @@ public class TvPipControllerTest extends ShellTestCase {
 
     @Test
     public void testOnPipTransitionStateChanged_enteredPip() {
-        ArgumentCaptor<Runnable> initRunnableCaptor = ArgumentCaptor.forClass(Runnable.class);
-        verify(mMockShellInit).addInitCallback(initRunnableCaptor.capture(), eq(mTvPipController));
-        initRunnableCaptor.getValue().run();
-
         ActivityManager.RunningTaskInfo mockTaskInfo = new ActivityManager.RunningTaskInfo();
         mockTaskInfo.topActivity = new ComponentName("pkg", "cls");
         when(mMockPipTransitionState.getPipTaskInfo()).thenReturn(mockTaskInfo);
@@ -149,6 +146,7 @@ public class TvPipControllerTest extends ShellTestCase {
         verify(mMockPipNotificationController).show(eq("pkg"));
         verify(mMockTvPipBoundsController).reset();
         verify(mMockPipAppOpsListener).onActivityPinned(eq("pkg"));
+        verify(mMockPipInputConsumer).registerInputConsumer();
     }
 
     @Test
@@ -156,6 +154,7 @@ public class TvPipControllerTest extends ShellTestCase {
         mTvPipController.onPipTransitionStateChanged(PipTransitionState.EXITING_PIP,
                 PipTransitionState.EXITED_PIP, null);
 
+        verify(mMockPipInputConsumer).unregisterInputConsumer();
         verify(mMockTvPipMenuController).onPipTransitionFinished(eq(false));
         verify(mMockPipAppOpsListener).onActivityUnpinned();
         verify(mMockPipNotificationController).dismiss();
@@ -185,5 +184,32 @@ public class TvPipControllerTest extends ShellTestCase {
         verify(mMockTvPipScheduler).scheduleRemovePip(eq(true));
         verify(mMockTvPipMenuController).closeMenu();
         verify(mMockPipNotificationController).dismiss();
+    }
+
+    @Test
+    public void testHandleTouchEvent_clickWhenMenuClosed_showsMenu() {
+        when(mMockPipTransitionState.isInPip()).thenReturn(true);
+        when(mMockTvPipMenuController.isMenuOpen()).thenReturn(false);
+
+        MotionEvent down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 100f, 100f, 0);
+        MotionEvent up = MotionEvent.obtain(0, 50, MotionEvent.ACTION_UP, 100f, 100f, 0);
+
+        mTvPipController.handleTouchEvent(down);
+        mTvPipController.handleTouchEvent(up);
+
+        verify(mMockTvPipMenuController).showMenu();
+        down.recycle();
+        up.recycle();
+    }
+
+    @Test
+    public void testHandleTouchEvent_touchWhenMenuOpen_forwardsToMenuController() {
+        when(mMockTvPipMenuController.isMenuOpen()).thenReturn(true);
+
+        MotionEvent down = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 100f, 100f, 0);
+        mTvPipController.handleTouchEvent(down);
+
+        verify(mMockTvPipMenuController).handlePointerEvent(eq(down));
+        down.recycle();
     }
 }

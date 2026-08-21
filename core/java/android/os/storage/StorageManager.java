@@ -82,6 +82,7 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.ravenwood.annotation.RavenwoodKeep;
 import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -142,6 +143,7 @@ import java.util.regex.Pattern;
  */
 @SystemService(Context.STORAGE_SERVICE)
 @RavenwoodKeepPartialClass
+@RavenwoodKeepStaticInitializer
 public class StorageManager {
     private static final String TAG = "StorageManager";
     private static final boolean LOCAL_LOGV = Log.isLoggable(TAG, Log.VERBOSE);
@@ -2725,6 +2727,7 @@ public class StorageManager {
     }
 
     @TestApi
+    @RavenwoodKeep
     public static @NonNull String convert(@NonNull UUID storageUuid) {
         if (UUID_DEFAULT.equals(storageUuid)) {
             return UUID_PRIVATE_INTERNAL;

@@ -14758,10 +14758,11 @@ public final class Settings {
         public static final String ADB_ENABLED = "adb_enabled";
 
         /**
-         * Whether ADB over Wifi is enabled.
+         * Whether ADB over Wifi is enabled. (0 = false, 1 = true).
+         * This will always return 0 for all third-party apps.
          */
         @Hide
-        @Readable
+        @Readable(redactedValue = "0")
         public static final String ADB_WIFI_ENABLED = "adb_wifi_enabled";
 
         /**

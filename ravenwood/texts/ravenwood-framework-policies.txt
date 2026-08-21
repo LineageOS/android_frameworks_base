@@ -157,8 +157,6 @@ class android.hardware.display.DisplayManagerGlobal exp
 
 class android.view.Display exp
 
-class android.os.UserManager exp
-class android.os.UserManagerCache exp
 class android.os.GraphicsEnvironment exp
 
 class android.os.StrictMode exp

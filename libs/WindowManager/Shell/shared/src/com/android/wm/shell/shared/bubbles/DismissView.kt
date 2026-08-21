@@ -91,7 +91,7 @@ class DismissView(context: Context) : FrameLayout(context) {
     private val animator = PhysicsAnimator.getInstance(circle)
     private val spring = PhysicsAnimator.SpringConfig(STIFFNESS_LOW, DAMPING_RATIO_LOW_BOUNCY)
     private val DISMISS_SCRIM_FADE_MS = 200L
-    private var wm: WindowManager =
+    private val wm: WindowManager =
         context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private var gradientDrawable: GradientDrawable? = null
 

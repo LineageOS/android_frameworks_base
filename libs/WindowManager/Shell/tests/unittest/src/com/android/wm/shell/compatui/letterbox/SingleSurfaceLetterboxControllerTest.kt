@@ -17,10 +17,17 @@
 package com.android.wm.shell.compatui.letterbox
 
 import android.content.Context
+import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.UsesFlags
 import android.testing.AndroidTestingRunner
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
+import com.android.window.flags.Flags
+import com.android.window.flags.Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.compatui.letterbox.LetterboxControllerRobotTest.Companion.ANOTHER_TASK_ID
 import com.android.wm.shell.compatui.letterbox.LetterboxMatchers.asAnyMode
@@ -29,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
@@ -39,6 +47,7 @@ import org.mockito.kotlin.verify
  */
 @RunWith(AndroidTestingRunner::class)
 @SmallTest
+@UsesFlags(Flags::class)
 class SingleSurfaceLetterboxControllerTest : ShellTestCase() {
 
     @Test
@@ -119,6 +128,74 @@ class SingleSurfaceLetterboxControllerTest : ShellTestCase() {
             )
             r.checkSurfacePositionUpdated(times = 1, expectedX = 0f, expectedY = 0f)
             r.checkSurfaceSizeUpdated(times = 1, expectedWidth = 2000, expectedHeight = 1000)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `taskBounds is offset by activityOffset when flag is enabled`() {
+        runTestScenario { r ->
+            r.sendCreateSurfaceRequest()
+
+            val taskBounds = Rect(1000, 500, 3000, 1500)
+            val activityBounds = Rect(1500, 600, 2500, 1400)
+            val activityOffset =
+                Point(activityBounds.left - taskBounds.left, activityBounds.top - taskBounds.top)
+
+            r.sendUpdateSurfaceBoundsRequest(
+                taskBounds = taskBounds,
+                activityBounds = activityBounds,
+                activityOffset = activityOffset,
+            )
+            r.checkSurfacePositionUpdated(times = 1, expectedX = 500f, expectedY = 400f)
+            r.checkSurfaceSizeUpdated(times = 1, expectedWidth = 2000, expectedHeight = 1000)
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `taskBounds is not offset by activityOffset when flag is disabled`() {
+        runTestScenario { r ->
+            r.sendCreateSurfaceRequest()
+
+            val taskBounds = Rect(1000, 500, 3000, 1500)
+            val activityBounds = Rect(1500, 600, 2500, 1400)
+            val activityOffset =
+                Point(activityBounds.left - taskBounds.left, activityBounds.top - taskBounds.top)
+
+            r.sendUpdateSurfaceBoundsRequest(
+                taskBounds = taskBounds,
+                activityBounds = activityBounds,
+                activityOffset = activityOffset,
+            )
+            r.checkSurfacePositionUpdated(times = 1, expectedX = 1000f, expectedY = 500f)
+            r.checkSurfaceSizeUpdated(times = 1, expectedWidth = 2000, expectedHeight = 1000)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Different surface is created for different activityToken on same task when flag enabled`() {
+        runTestScenario { r ->
+            val token1 = mock<IBinder>()
+            val token2 = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token1)
+            r.sendCreateSurfaceRequest(activityToken = token2)
+
+            r.checkSurfaceBuilderInvoked(times = 2)
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Surface is created once for same task regardless of activityToken when flag disabled`() {
+        runTestScenario { r ->
+            val token1 = mock<IBinder>()
+            val token2 = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token1)
+            r.sendCreateSurfaceRequest(activityToken = token2)
+
+            r.checkSurfaceBuilderInvoked(times = 1)
         }
     }
 

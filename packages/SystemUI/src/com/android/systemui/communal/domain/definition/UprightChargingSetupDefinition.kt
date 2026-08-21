@@ -49,8 +49,9 @@ constructor(
 
     override val target: SetupTarget? by lazy {
         ComponentName.unflattenFromString(
-            resources.getString(R.string.config_communalUprightChargingSetupActivityComponent)
-        )?.let { SetupTarget.Activity(it) }
+                resources.getString(R.string.config_communalUprightChargingSetupActivityComponent)
+            )
+            ?.let { SetupTarget.Activity(it) }
     }
 
     override val priority: Int by lazy {
@@ -63,7 +64,7 @@ constructor(
         contextualSetupRepo
             .setupState(id)
             .combine(commonConditions.allMet) { state, commonMet ->
-                state is SetupState.NotStarted && commonMet
+                target != null && state is SetupState.NotStarted && commonMet
             }
             .distinctUntilChanged()
             .flatMapLatest { preconditionsMet ->

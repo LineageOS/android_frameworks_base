@@ -199,6 +199,8 @@ import android.service.dreams.IDreamManager;
 import android.service.vr.IPersistentVrStateCallbacks;
 import android.speech.RecognizerIntent;
 import android.telecom.TelecomManager;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.Log;
 import android.util.MathUtils;
 import android.util.MutableBoolean;
@@ -238,6 +240,7 @@ import com.android.internal.policy.IShortcutService;
 import com.android.internal.policy.KeyInterceptionInfo;
 import com.android.internal.policy.PhoneWindow;
 import com.android.internal.statusbar.IStatusBarService;
+import com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerServicePatchProto;
 import com.android.internal.util.NamedLock;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.server.AccessibilityManagerInternal;
@@ -282,6 +285,7 @@ import java.util.function.Supplier;
  * can be acquired with either the Lw and Li lock held, so has the restrictions
  * of both of those when held.
  */
+@TrackedType(entryPointProto = WindowManagerServicePatchProto.POLICY)
 public class PhoneWindowManager implements WindowManagerPolicy {
     static final String TAG = "WindowManager";
     static final boolean localLOGV = false;
@@ -505,6 +509,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     @GuardedBy("mLock")
     boolean mBootMessageNeedsHiding;
     volatile boolean mBootAnimationDismissable;
+    @TrackedField(proto = KEYGUARD_DELEGATE)
     @VisibleForTesting KeyguardServiceDelegate mKeyguardDelegate;
 
     private Supplier<GlobalActions> mGlobalActionsFactory;
@@ -626,6 +631,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
     private boolean mHandleVolumeKeysInWM;
 
+    @TrackedField(proto = KEYGUARD_OCCLUDED_PENDING)
     private boolean mPendingKeyguardOccluded;
 
     Intent mHomeIntent;

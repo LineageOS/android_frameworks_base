@@ -587,6 +587,16 @@ flag {
 }
 
 flag {
+    name: "fix_bubble_task_view_caption_insets"
+    namespace: "multitasking"
+    description: "Cleans up TaskView caption insets and hides app handle when transitioning immersive mode application bubble to fullscreen"
+    bug: "529529877"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "bubbles_animate_snapshot_manually"
     namespace: "multitasking"
     description: "Animates the snapshot manually in BubbleBarAnimationHelper to prevent flickers"

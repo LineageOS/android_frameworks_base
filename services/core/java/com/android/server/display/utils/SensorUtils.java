@@ -42,7 +42,7 @@ public class SensorUtils {
         if (sensorData == null) {
             return null;
         } else {
-            return findSensor(sensorManager, sensorData.type, sensorData.name, fallbackType);
+            return findSensor(sensorManager, sensorData.type(), sensorData.name(), fallbackType);
         }
     }
     /**
@@ -76,13 +76,13 @@ public class SensorUtils {
      * Convert string temperature type to its corresponding integer value.
      */
     public static int getSensorTemperatureType(@NonNull SensorData tempSensor) {
-        if (tempSensor.type.equalsIgnoreCase(SensorData.TEMPERATURE_TYPE_DISPLAY)) {
+        if (tempSensor.type().equalsIgnoreCase(SensorData.TEMPERATURE_TYPE_DISPLAY)) {
             return Temperature.TYPE_DISPLAY;
-        } else if (tempSensor.type.equalsIgnoreCase(SensorData.TEMPERATURE_TYPE_SKIN)) {
+        } else if (tempSensor.type().equalsIgnoreCase(SensorData.TEMPERATURE_TYPE_SKIN)) {
             return Temperature.TYPE_SKIN;
         }
         throw new IllegalArgumentException(
-            "tempSensor doesn't support type: " + tempSensor.type);
+            "tempSensor doesn't support type: " + tempSensor.type());
     }
 
 }

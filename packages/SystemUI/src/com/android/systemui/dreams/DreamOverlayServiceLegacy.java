@@ -48,7 +48,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
-import androidx.lifecycle.LifecycleRegistry;
 import androidx.lifecycle.LifecycleService;
 import androidx.lifecycle.ServiceLifecycleDispatcher;
 import androidx.lifecycle.ViewModelStore;
@@ -196,16 +195,15 @@ public class DreamOverlayServiceLegacy extends android.service.dreams.DreamOverl
     private final AmbientTouchComponent.Factory mAmbientTouchComponentFactory;
 
     private final TouchInsetManager mTouchInsetManager;
-    private final LifecycleOwner mLifecycleOwner;
-
-    private final ArrayList<Job> mFlows = new ArrayList<>();
 
     /**
-     * This {@link LifecycleRegistry} controls when dream overlay functionality, like touch
-     * handling, should be active. It will automatically be paused when the dream overlay is hidden
-     * while dreaming, such as when the notification shade, bouncer, or glanceable hub are visible.
+     * Controls when dream overlay functionality, like touch handling, should be active. It will
+     * automatically be paused when the dream overlay is hidden while dreaming, such as when the
+     * notification shade, bouncer, or glanceable hub are visible.
      */
-    private final LifecycleRegistry mLifecycleRegistry;
+    private final DreamOverlayLifecycleOwner mLifecycleOwner;
+
+    private final ArrayList<Job> mFlows = new ArrayList<>();
 
     /**
      * Drives the lifecycle exposed by this service's {@link #getLifecycle()}.
@@ -491,7 +489,6 @@ public class DreamOverlayServiceLegacy extends android.service.dreams.DreamOverl
         mAmbientTouchComponentFactory = ambientTouchComponentFactory;
         mTouchInsetManager = touchInsetManager;
         mLifecycleOwner = lifecycleOwner;
-        mLifecycleRegistry = lifecycleOwner.getRegistry();
         mPowerInteractor = powerInteractor;
         mDreamOverlayContainerViewModelFactory = dreamOverlayContainerViewModelFactory;
 
@@ -803,11 +800,11 @@ public class DreamOverlayServiceLegacy extends android.service.dreams.DreamOverl
     }
 
     private Lifecycle.State getLifecycleStateLocked() {
-        return mLifecycleRegistry.getCurrentState();
+        return mLifecycleOwner.getCurrentState();
     }
 
     private void setLifecycleStateLocked(Lifecycle.State state) {
-        mLifecycleRegistry.setCurrentState(state);
+        mLifecycleOwner.setCurrentState(state);
     }
 
     private void updateLifecycleStateLocked() {

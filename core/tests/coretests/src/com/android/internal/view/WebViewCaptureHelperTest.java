@@ -31,6 +31,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class WebViewCaptureHelperTest
         extends AbsCaptureHelperTest<WebView, WebViewCaptureHelper> {
 

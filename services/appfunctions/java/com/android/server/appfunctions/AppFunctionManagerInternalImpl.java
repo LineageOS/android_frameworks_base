@@ -43,6 +43,7 @@ import java.util.concurrent.ExecutionException;
  */
 public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     private static final String TAG = AppFunctionManagerInternalImpl.class.getSimpleName();
+    private static final String SHELL_PACKAGE_NAME = "com.android.shell";
 
     private final Context mContext;
     private final AppFunctionAllowlistReader mAllowlistReader;
@@ -76,6 +77,9 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
             List<String> validHolders = new ArrayList<>();
             for (PackageInfo packageInfo : packages) {
                 String packageName = packageInfo.packageName;
+                if (SHELL_PACKAGE_NAME.equals(packageName)) {
+                    continue;
+                }
                 try {
                     boolean isAllowlisted = mAllowlistReader
                             .isAllowlistedAgent(packageName, userId)
@@ -101,8 +105,12 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     @Nullable
     @WorkerThread
     public List<String> getTargetPackageNamesForAgent(
-            @NonNull String packageName, int userId) {
+            @NonNull String packageName, int userId, boolean shouldExcludeSelfTarget) {
         Objects.requireNonNull(packageName);
+
+        if (SHELL_PACKAGE_NAME.equals(packageName)) {
+            return null;
+        }
 
         final long identity = Binder.clearCallingIdentity();
         try {
@@ -146,6 +154,9 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
                 filteredTargetApps = new ArrayList<>(allowlistedTargets);
                 filteredTargetApps.retainAll(appsWithAppFunctions);
             }
+            if (shouldExcludeSelfTarget) {
+                filteredTargetApps.remove(packageName);
+            }
 
             return filteredTargetApps;
         } finally {
@@ -157,7 +168,7 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
     @Nullable
     @WorkerThread
     public List<String> getAgentPackageNamesForTarget(
-            @NonNull String targetPackageName, int userId) {
+            @NonNull String targetPackageName, int userId, boolean shouldExcludeSelfAgent) {
         Objects.requireNonNull(targetPackageName);
 
         final long identity = Binder.clearCallingIdentity();
@@ -176,6 +187,9 @@ public class AppFunctionManagerInternalImpl extends AppFunctionManagerInternal {
             // 3. Filter agents that can access the target
             List<String> validAgents = new ArrayList<>();
             for (String agentPackageName : allowlistedAgents) {
+                if (shouldExcludeSelfAgent && agentPackageName.equals(targetPackageName)) {
+                    continue;
+                }
                 try {
                     boolean isAllowlisted = mAllowlistReader
                             .isAllowlisted(agentPackageName, targetPackageName, userId)

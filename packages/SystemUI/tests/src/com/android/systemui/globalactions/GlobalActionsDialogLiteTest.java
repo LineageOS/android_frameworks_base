@@ -236,7 +236,7 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
                 mUserTracker,
                 mBroadcastSender,
                 mBackgroundExecutor,
-                /* focusedDisplayRepository= */ null);
+                kosmos.getFakeFocusedDisplayRepository());
         mFakeDeviceEntryRepository = kosmos.getFakeDeviceEntryRepository();
         mTestScope = kosmos.getTestScope();
         mDelegateFactory = kosmos.getActionsDialogLiteDelegateFactory();

@@ -27,6 +27,7 @@ import java.util.StringJoiner;
 /**
  * Provides useful methods for debugging.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class InputMethodDebug {
 
     /**

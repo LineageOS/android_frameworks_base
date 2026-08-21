@@ -16,6 +16,10 @@
 
 package com.android.settingslib.graph
 
+import android.os.Build
+import android.provider.DeviceConfig
+import android.util.Log
+import com.android.settingslib.catalyst.flags.Flags
 import com.android.settingslib.graph.proto.BundleProto
 import com.android.settingslib.graph.proto.IntentProto
 import com.android.settingslib.graph.proto.KeyParametersProto
@@ -48,6 +52,101 @@ import com.android.settingslib.graph.proto.TextProto
  */
 object PreferenceGraphCompressor {
 
+    private const val TAG = "PreferenceGraphCompressor"
+
+    const val NAMESPACE_SETTINGS_UI = "settings_ui"
+
+    const val PROPERTY_ENABLE_PREFERENCE_GRAPH_TRIM_TO_BUDGET =
+        "enable_preference_graph_trim_to_budget"
+    private const val DEFAULT_ENABLE_PREFERENCE_GRAPH_TRIM_TO_BUDGET = false
+
+    private const val PROPERTY_PREFERENCE_GRAPH_TRIM_ESTIMATED_BASELINE_BYTES =
+        "preference_graph_trim_estimated_baseline_bytes"
+    private const val DEFAULT_ESTIMATED_BASELINE_BYTES: Int = 300 * 1024
+
+    private const val PROPERTY_PREFERENCE_GRAPH_TRIM_MAX_BYTES_BUDGET =
+        "preference_graph_trim_max_bytes_budget"
+    const val DEFAULT_MAX_BYTES_BUDGET: Int = 500 * 1024
+
+    private const val PROPERTY_PREFERENCE_GRAPH_TRIM_MIN_TARGET_BYTES_BUDGET =
+        "preference_graph_trim_min_target_bytes_budget"
+    private const val DEFAULT_MIN_TARGET_BYTES_BUDGET: Int = 485 * 1024
+
+    private const val PROPERTY_PREFERENCE_GRAPH_TRIM_TARGET_BYTES_BUDGET =
+        "preference_graph_trim_target_bytes_budget"
+    private const val DEFAULT_TARGET_BYTES_BUDGET: Int = 490 * 1024
+
+    private const val PROPERTY_PREFERENCE_GRAPH_TRIM_MAX_ITERATIONS =
+        "preference_graph_trim_max_iterations"
+    private const val DEFAULT_MAX_TRIM_ITERATIONS: Int = 3
+
+    fun isTrimToBudgetEnabled(): Boolean =
+        Flags.settingsCatalystApi26q4() &&
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            DeviceConfig.getBoolean(
+                NAMESPACE_SETTINGS_UI,
+                PROPERTY_ENABLE_PREFERENCE_GRAPH_TRIM_TO_BUDGET,
+                DEFAULT_ENABLE_PREFERENCE_GRAPH_TRIM_TO_BUDGET,
+            )
+        } else {
+            DEFAULT_ENABLE_PREFERENCE_GRAPH_TRIM_TO_BUDGET
+        }
+
+    private fun getEstimatedBaselineBytes(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            DeviceConfig.getInt(
+                NAMESPACE_SETTINGS_UI,
+                PROPERTY_PREFERENCE_GRAPH_TRIM_ESTIMATED_BASELINE_BYTES,
+                DEFAULT_ESTIMATED_BASELINE_BYTES,
+            )
+        } else {
+            DEFAULT_ESTIMATED_BASELINE_BYTES
+        }
+
+    private fun getMaxBytesBudget(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            DeviceConfig.getInt(
+                NAMESPACE_SETTINGS_UI,
+                PROPERTY_PREFERENCE_GRAPH_TRIM_MAX_BYTES_BUDGET,
+                DEFAULT_MAX_BYTES_BUDGET,
+            )
+        } else {
+            DEFAULT_MAX_BYTES_BUDGET
+        }
+
+    private fun getMinTargetBytesBudget(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            DeviceConfig.getInt(
+                NAMESPACE_SETTINGS_UI,
+                PROPERTY_PREFERENCE_GRAPH_TRIM_MIN_TARGET_BYTES_BUDGET,
+                DEFAULT_MIN_TARGET_BYTES_BUDGET,
+            )
+        } else {
+            DEFAULT_MIN_TARGET_BYTES_BUDGET
+        }
+
+    private fun getTargetBytesBudget(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            DeviceConfig.getInt(
+                NAMESPACE_SETTINGS_UI,
+                PROPERTY_PREFERENCE_GRAPH_TRIM_TARGET_BYTES_BUDGET,
+                DEFAULT_TARGET_BYTES_BUDGET,
+            )
+        } else {
+            DEFAULT_TARGET_BYTES_BUDGET
+        }
+
+    private fun getMaxTrimIterations(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            DeviceConfig.getInt(
+                NAMESPACE_SETTINGS_UI,
+                PROPERTY_PREFERENCE_GRAPH_TRIM_MAX_ITERATIONS,
+                DEFAULT_MAX_TRIM_ITERATIONS,
+            )
+        } else {
+            DEFAULT_MAX_TRIM_ITERATIONS
+        }
+
     /** Performs hierarchy-wide deduplication. Returns the original if no changes were made. */
     fun shrink(proto: PreferenceGraphProto): PreferenceGraphProto {
         val shrunkenScreens = proto.screensMap.mapValues { (_, screen) -> shrinkScreen(screen) }
@@ -58,6 +157,120 @@ object PreferenceGraphCompressor {
     fun expand(proto: PreferenceGraphProto): PreferenceGraphProto {
         val expandedScreens = proto.screensMap.mapValues { (_, screen) -> expandScreen(screen) }
         return if (expandedScreens == proto.screensMap) proto else proto.toBuilder().putAllScreens(expandedScreens).build()
+    }
+
+    /**
+     * Slices all parameterized screens in [proto] to contain at most [maxParams] entries.
+     */
+    fun pruneParameterizedScreens(
+        proto: PreferenceGraphProto,
+        maxParams: Int,
+    ): PreferenceGraphProto {
+        val shrunkenScreens = proto.screensMap.mapValues { (_, screen) ->
+            if (!screen.parameterized) {
+                screen
+            } else {
+                val builder = screen.toBuilder()
+                if (screen.parameterizedScreensCount > maxParams) {
+                    val kept = screen.parameterizedScreensList.take(maxParams)
+                    builder.clearParameterizedScreens().addAllParameterizedScreens(kept)
+                }
+                if (screen.keyParametersCount > maxParams) {
+                    val kept = screen.keyParametersList.take(maxParams)
+                    builder.clearKeyParameters().addAllKeyParameters(kept)
+                }
+                builder.build()
+            }
+        }
+        return proto.toBuilder().putAllScreens(shrunkenScreens).build()
+    }
+
+    /**
+     * Finds the maximum parameter count among all parameterized screens in [proto].
+     */
+    fun getMaxParameterCount(proto: PreferenceGraphProto): Int {
+        var max = 0
+        for (screen in proto.screensMap.values) {
+            if (screen.parameterized) {
+                max = maxOf(
+                    max,
+                    screen.parameterizedScreensCount,
+                    screen.keyParametersCount,
+                )
+            }
+        }
+        return max
+    }
+
+    /**
+     * Trims the [PreferenceGraphProto] so that its shrunken byte size
+     * fits within [DEFAULT_MAX_BYTES_BUDGET] (500 KB) in at most [DEFAULT_MAX_TRIM_ITERATIONS] iterations.
+     *
+     * Only parameterized screens (e.g. installed apps, Wi-Fi, Bluetooth) are trimmed;
+     * all non-parameterized static preference screens remain strictly untouched.
+     */
+    fun trimToBudget(proto: PreferenceGraphProto): PreferenceGraphProto {
+        val maxBudget = getMaxBytesBudget()
+        val minTargetBudget = getMinTargetBytesBudget()
+        val targetBudget = getTargetBytesBudget()
+        val maxIterations = getMaxTrimIterations()
+
+        val shrunken = shrink(proto)
+        var currentSize = shrunken.serializedSize
+        if (currentSize <= maxBudget) return shrunken
+
+        val maxParams = getMaxParameterCount(shrunken)
+        if (maxParams <= 0) return shrunken
+
+        val baseline = getEstimatedBaselineBytes()
+        var params = if (currentSize <= baseline) {
+            maxParams
+        } else {
+            ((maxParams.toDouble() * (targetBudget - baseline)) / (currentSize - baseline))
+                .toInt()
+                .coerceIn(0, maxParams)
+        }
+
+        var lastParams = maxParams
+        var lastSize = currentSize
+        var pruned = shrunken
+
+        for (i in 1..maxIterations) {
+            pruned = pruneParameterizedScreens(shrunken, maxParams = params)
+            currentSize = pruned.serializedSize
+
+            if (currentSize in minTargetBudget..maxBudget ||
+                (currentSize <= maxBudget && params >= maxParams)) {
+                Log.i(TAG, "Trimmed graph to budget in $i iteration(s): size=$currentSize, params=$params")
+                return pruned
+            }
+
+            // Adjust params based on observed bytes per parameter
+            val deltaSize = (lastSize - currentSize).toDouble()
+            val deltaParams = (lastParams - params).toDouble()
+            val observedBpp = if (deltaParams != 0.0 && deltaSize != 0.0) deltaSize / deltaParams else 0.0
+            val bytesPerParam = if (observedBpp > 0.0) {
+                observedBpp
+            } else {
+                (currentSize.toDouble() / params.coerceAtLeast(1)).coerceAtLeast(1.0)
+            }
+
+            lastParams = params
+            lastSize = currentSize
+
+            if (currentSize > maxBudget) {
+                val overBudget = (currentSize - targetBudget).toDouble()
+                val paramsToDrop = kotlin.math.ceil(overBudget / bytesPerParam).toInt().coerceAtLeast(1)
+                params = (params - paramsToDrop).coerceAtLeast(0)
+            } else if (currentSize < minTargetBudget && params < maxParams) {
+                val underBudget = (targetBudget - currentSize).toDouble()
+                val paramsToAdd = (underBudget / bytesPerParam).toInt().coerceAtLeast(1)
+                params = (params + paramsToAdd).coerceAtMost(maxParams)
+            }
+        }
+
+        Log.i(TAG, "Trimmed graph after $maxIterations iterations: size=$currentSize, params=$params")
+        return pruned
     }
 
     private fun shrinkScreen(screen: PreferenceScreenProto): PreferenceScreenProto {

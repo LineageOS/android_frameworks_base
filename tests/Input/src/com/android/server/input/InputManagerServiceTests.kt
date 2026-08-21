@@ -230,6 +230,15 @@ class InputManagerServiceTests {
     }
 
     @Test
+    fun testUpdateMaximumObscuringOpacityForTouch_invalid_ignored() {
+        ExtendedMockito.doReturn(Float.NaN).`when` {
+            InputSettings.getMaximumObscuringOpacityForTouch(any())
+        }
+        runWithShellPermissionIdentity { service.systemRunning() }
+        verify(native, never()).setMaximumObscuringOpacityForTouch(anyFloat())
+    }
+
+    @Test
     @EnableFlags(com.android.input.flags.Flags.FLAG_SWAP_VOLUME_KEYS)
     fun testSwapVolumeKeys_registersDeviceStateCallbackAndUpdatesNative() {
         val deviceStateManager = mock(DeviceStateManager::class.java)

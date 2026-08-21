@@ -31,6 +31,7 @@ import com.android.frameworks.coretests.R;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class SlideTransitionTest extends ActivityInstrumentationTestCase2<AnimatorSetActivity> {
 
     Activity mActivity;

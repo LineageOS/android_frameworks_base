@@ -27,6 +27,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.ApplicationExitInfo;
 import android.app.IServiceConnection;
 import android.content.Context;
 import android.platform.test.annotations.Presubmit;
@@ -107,5 +108,17 @@ public class ProcessStateControllerTest {
         final ProcessStateController psc = createProcessStateController();
         final ConnectionRecord cr = createConnectionRecord(0);
         assertThat(psc.getBoundServiceSessionFor(cr)).isNull();
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testSetWaitingToKill() {
+        final ProcessStateController psc = createProcessStateController();
+        final ProcessRecordInternal proc = mock(ProcessRecordInternal.class);
+
+        psc.setWaitingToKill(proc, "test-reason", ApplicationExitInfo.REASON_OTHER,
+                ApplicationExitInfo.SUBREASON_REMOVE_TASK);
+        verify(proc).setWaitingToKill("test-reason", ApplicationExitInfo.REASON_OTHER,
+                ApplicationExitInfo.SUBREASON_REMOVE_TASK);
     }
 }

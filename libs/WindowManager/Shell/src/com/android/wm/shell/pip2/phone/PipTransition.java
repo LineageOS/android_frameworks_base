@@ -341,6 +341,12 @@ public class PipTransition extends PipTransitionController implements
     @Override
     public void onTransitionConsumed(@NonNull IBinder transition, boolean aborted,
             @Nullable SurfaceControl.Transaction finishT) {
+        // Transition claimed by this handler has been merged into another animation, i.e.
+        // not aborted.
+        if (Flags.enablePipOnAnyAppSwitch()
+                && mExpandHandler.isExitViaExpandTransition(transition)) {
+            mExpandHandler.onTransitionConsumed(transition, aborted, finishT);
+        }
         if (!aborted) return;
 
         if (mRemoveHandler.isRemoveTransition(transition)) {

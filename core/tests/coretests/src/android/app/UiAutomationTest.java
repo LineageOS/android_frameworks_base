@@ -34,6 +34,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(MockitoJUnitRunner.class)
 public final class UiAutomationTest {
 

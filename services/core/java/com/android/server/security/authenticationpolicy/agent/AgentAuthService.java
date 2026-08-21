@@ -48,6 +48,7 @@ import android.os.RemoteException;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
 import android.security.authenticationpolicy.IDeserializeCrossDeviceAuthenticationCallback;
@@ -60,11 +61,14 @@ import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.locksettings.LockSettingsInternal;
 import com.android.server.security.authenticationpolicy.StrongAuthListener;
+import com.android.server.security.authenticationpolicy.agent.extensions.ProtectedServiceExtensions;
+import com.android.server.security.authenticationpolicy.agent.extensions.impl.ComputerControlExtension;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -114,6 +118,9 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     // session list, writes must be done on the Handler
     private AgentSessionMap mAgentSessionList;
     private CrossDeviceAuthenticatedMessageParser mPayloadHelper;
+
+    private List<ProtectedServiceExtensions> mExtensions =
+            List.of(new ComputerControlExtension());
 
     AgentAuthService(@NonNull Context context, @NonNull Handler handler,
             @NonNull Clock clock) {
@@ -188,6 +195,10 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                 mStrongAuthListener.asLockSettingsStateListener());
         mBiometricManager.registerAuthenticationStateListener(
                 mStrongAuthListener.asAuthenticationStateListener());
+
+        for (ProtectedServiceExtensions extension : mExtensions) {
+            extension.onInit(mContext);
+        }
 
         initInBackgroundForUser(initialUserId);
     }
@@ -332,11 +343,14 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                         "CompanionDeviceManager is not available");
             }
 
+            final AssociationInfo associationInfo =
+                    mAgentMonitor.getAssociationByAssociationTokenOrThrow(associationToken);
             final UUID uuid = UUID.randomUUID();
             final byte[] payload = mPayloadHelper.serializeDeviceState(
-                    uuid, UserHandle.of(mCurrentUserId), requestingPackageName);
+                    uuid, UserHandle.of(mCurrentUserId), requestingPackageName,
+                    associationInfo, mExtensions);
 
-            mAgentMonitor.sendInitiateAuthMessage(associationToken, payload);
+            mAgentMonitor.sendInitiateAuthMessage(associationInfo, payload);
 
             callback.onSuccess(CrossDeviceAuthenticationSourceDeviceInfo.getBytesFromUuid(uuid));
         } catch (CrossDeviceAuthenticationException e) {
@@ -446,20 +460,22 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     public void parseCrossDeviceAuthenticationRequest(
             byte[] encryptedRequest,
             String originatingPackage,
+            CrossDeviceAuthenticationExtensions extensions,
             IParseCrossDeviceAuthenticationCallback callback) {
         mHandler.post(() -> {
             handleParseCrossDeviceAuthenticationRequest(
-                    encryptedRequest, originatingPackage, callback);
+                    encryptedRequest, originatingPackage, extensions, callback);
         });
     }
 
     private void handleParseCrossDeviceAuthenticationRequest(
             byte[] encryptedRequest,
             String originatingPackage,
+            CrossDeviceAuthenticationExtensions extensions,
             IParseCrossDeviceAuthenticationCallback callback) {
         try {
             final CrossDeviceAuthenticatedMessage message =
-                    verifyRequestOrThrow(encryptedRequest, originatingPackage);
+                    verifyRequestOrThrow(encryptedRequest, originatingPackage, extensions);
 
             callback.onSuccess(message);
         } catch (CrossDeviceAuthenticationException e) {
@@ -482,7 +498,9 @@ public class AgentAuthService implements AgentAuthServiceInternal {
 
     @NonNull
     private CrossDeviceAuthenticatedMessage verifyRequestOrThrow(
-            byte[] encryptedRequest, String originatingPackage)
+            byte[] encryptedRequest,
+            String originatingPackage,
+            CrossDeviceAuthenticationExtensions extensions)
             throws CrossDeviceAuthenticationException {
         if (mAgentMonitor == null) {
             throw new CrossDeviceAuthenticationException(
@@ -528,6 +546,9 @@ public class AgentAuthService implements AgentAuthServiceInternal {
 
         // device specific checks
         verifyDeviceStateOrThrow(request);
+
+        // service specific checks
+        verifyExtensionsOrThrow(payload, extensions);
 
         // resolve DeviceId for the association
         final Key key = request.getKey();
@@ -765,6 +786,21 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED,
                     "Unsupported device type");
+        }
+    }
+
+    private void verifyExtensionsOrThrow(
+            @NonNull CrossDeviceAuthenticationSourceDeviceInfo payload,
+            @Nullable CrossDeviceAuthenticationExtensions extensions)
+            throws CrossDeviceAuthenticationException {
+        if (extensions == null) {
+            return;
+        }
+
+        for (ProtectedServiceExtensions extension : mExtensions) {
+            if (extension.isRequired(extensions)) {
+                extension.verify(payload);
+            }
         }
     }
 

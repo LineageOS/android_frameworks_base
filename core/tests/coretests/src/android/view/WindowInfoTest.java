@@ -47,6 +47,7 @@ import java.util.Locale;
 /**
  * Class for testing {@link WindowInfo}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class WindowInfoTest {

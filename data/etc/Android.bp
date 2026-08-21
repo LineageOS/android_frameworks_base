@@ -227,3 +227,10 @@ prebuilt_etc {
     sub_dir: "advanced-protection-config",
     src: "advanced-protection-config.xml",
 }
+
+// Memory Limiter configuration loaded by MemoryLimiter service
+
+prebuilt_etc {
+    name: "memory-limiter-config.xml",
+    src: "memory-limiter-config.xml",
+}

@@ -718,15 +718,79 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         verify(listener).onQueryComplete(99, false);
     }
 
+    @Test
+    public void testIsRegionSupported_userNotInitialized_returnsFalse() {
+        assertThat(mConnector.isRegionSupported(99)).isFalse();
+    }
+
+    @Test
+    public void testIsRegionSupported_notSpecified_defaultsToFalse() {
+        setAllowlistedStores();
+        assertThat(mConnector.isRegionSupported(0)).isFalse();
+    }
+
+    @Test
+    public void testIsRegionSupported_regionSupportedTrue_returnsTrue() {
+        setAllowlistedStoresWithRegionSupported(true);
+        assertThat(mConnector.isRegionSupported(0)).isTrue();
+    }
+
+    @Test
+    public void testIsRegionSupported_regionSupportedFalse_returnsFalse() {
+        setAllowlistedStoresWithRegionSupported(false);
+        assertThat(mConnector.isRegionSupported(0)).isFalse();
+    }
+
+    @Test
+    public void testIsRegionSupported_multiUser_independentValues() {
+        mConnector.initialize(new int[]{0, 10});
+
+        setAllowlistedStoresForUserWithRegionSupported(0, true);
+        setAllowlistedStoresForUserWithRegionSupported(10, false);
+
+        assertThat(mConnector.isRegionSupported(0)).isTrue();
+        assertThat(mConnector.isRegionSupported(10)).isFalse();
+    }
+
     private void setAllowlistedStores() {
         setAllowlistedStores((SignedPackageWithMetadata[]) null);
     }
 
     private void setAllowlistedStores(SignedPackageWithMetadata... pkgs) {
-        Consumer<AllowlistResponse> callback = mQueryCallbacksForUsers.get(0);
+        setAllowlistedStoresForUser(0, pkgs);
+    }
+
+    private void setAllowlistedStoresWithRegionSupported(
+            boolean isRegionSupported, SignedPackageWithMetadata... pkgs) {
+        setAllowlistedStoresForUserWithRegionSupported(0, isRegionSupported, pkgs);
+    }
+
+    private void setAllowlistedStoresForUserWithRegionSupported(
+            int userId, boolean isRegionSupported, SignedPackageWithMetadata... pkgs) {
+        Consumer<AllowlistResponse> callback = mQueryCallbacksForUsers.get(userId);
         if (callback == null) {
-            mConnector.initialize(new int[]{0});
-            callback = mQueryCallbacksForUsers.get(0);
+            mConnector.initialize(new int[]{userId});
+            callback = mQueryCallbacksForUsers.get(userId);
+        }
+        ArrayList<SignedPackageWithMetadata> list = new ArrayList<>();
+        if (pkgs != null) {
+            list.addAll(Arrays.asList(pkgs));
+        }
+        Bundle bundle = new Bundle();
+        bundle.putParcelableArrayList(
+                AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA, list);
+        bundle.putBoolean(
+                AllowlistManager.RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED, isRegionSupported);
+        callback.accept(new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_SUCCESS, bundle));
+    }
+
+    private void setAllowlistedStoresForUser(
+            int userId, SignedPackageWithMetadata... pkgs) {
+        Consumer<AllowlistResponse> callback = mQueryCallbacksForUsers.get(userId);
+        if (callback == null) {
+            mConnector.initialize(new int[]{userId});
+            callback = mQueryCallbacksForUsers.get(userId);
         }
         ArrayList<SignedPackageWithMetadata> list = new ArrayList<>();
         if (pkgs != null) {

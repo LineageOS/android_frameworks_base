@@ -34,6 +34,7 @@ import org.junit.Test;
 
 import java.lang.reflect.Field;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class MessagingLinearLayoutTest {
 

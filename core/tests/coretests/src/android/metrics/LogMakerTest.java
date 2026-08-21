@@ -22,6 +22,7 @@ import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 
 import junit.framework.TestCase;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class LogMakerTest extends TestCase {
 

@@ -28,6 +28,7 @@ import android.widget.TextView;
 
 import java.util.Random;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ScrollViewCaptureHelperTest
         extends AbsCaptureHelperTest<ViewGroup, ScrollViewCaptureHelper> {
 

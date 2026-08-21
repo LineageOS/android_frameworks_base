@@ -3886,19 +3886,25 @@ public class DisplayContentTests extends WindowTestsBase {
         doAnswer(invocation -> {
             taskDisplayArea.positionChildAt(POSITION_TOP, rootTask3, false /* includingParents */);
             return true;
-        }).when(mSupervisor).removeTask(eq(task4), anyBoolean(), anyBoolean(), any());
+        }).when(mSupervisor).removeTask(eq(task4), anyBoolean(), anyBoolean(), any(),
+                anyInt(), anyInt(), any());
 
         // Removing root tasks from the display while removing root tasks.
         doAnswer(invocation -> {
             taskDisplayArea.removeRootTask(rootTask2);
             return true;
-        }).when(mSupervisor).removeTask(eq(task2), anyBoolean(), anyBoolean(), any());
+        }).when(mSupervisor).removeTask(eq(task2), anyBoolean(), anyBoolean(), any(),
+                anyInt(), anyInt(), any());
 
         runnable.run();
-        verify(mSupervisor).removeTask(eq(task4), anyBoolean(), anyBoolean(), any());
-        verify(mSupervisor).removeTask(eq(task3), anyBoolean(), anyBoolean(), any());
-        verify(mSupervisor).removeTask(eq(task2), anyBoolean(), anyBoolean(), any());
-        verify(mSupervisor).removeTask(eq(task1), anyBoolean(), anyBoolean(), any());
+        verify(mSupervisor).removeTask(eq(task4), anyBoolean(), anyBoolean(), any(),
+                anyInt(), anyInt(), any());
+        verify(mSupervisor).removeTask(eq(task3), anyBoolean(), anyBoolean(), any(),
+                anyInt(), anyInt(), any());
+        verify(mSupervisor).removeTask(eq(task2), anyBoolean(), anyBoolean(), any(),
+                anyInt(), anyInt(), any());
+        verify(mSupervisor).removeTask(eq(task1), anyBoolean(), anyBoolean(), any(),
+                anyInt(), anyInt(), any());
     }
 
     private boolean isOptionsPanelAtRight(int displayId) {

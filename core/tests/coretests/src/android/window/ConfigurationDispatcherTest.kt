@@ -34,6 +34,7 @@ import org.junit.runners.Parameterized
  * Build/Install/Run:
  * atest FrameworksCoreTests:ConfigurationDispatcherTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 @RunWith(Parameterized::class)

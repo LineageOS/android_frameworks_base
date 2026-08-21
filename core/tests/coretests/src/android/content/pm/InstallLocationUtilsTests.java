@@ -39,6 +39,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 public class InstallLocationUtilsTests extends AndroidTestCase {
     private static final boolean localLOGV = true;

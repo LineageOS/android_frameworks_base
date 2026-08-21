@@ -63,6 +63,7 @@ import java.util.Set;
  *  Build/Install/Run:
  *   atest FrameworksCoreTests:IntentTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

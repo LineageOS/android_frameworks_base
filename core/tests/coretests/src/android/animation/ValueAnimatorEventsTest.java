@@ -19,6 +19,7 @@ package android.animation;
 /**
  * Listener tests for ValueAnimator.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ValueAnimatorEventsTest extends EventsTest {
 
     @Override

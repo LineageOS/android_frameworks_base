@@ -17,7 +17,10 @@
 package com.android.systemui.biometrics.domain.interactor
 
 import android.app.StatusBarManager.SESSION_BIOMETRIC_PROMPT
+import android.content.Context
+import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.Flags.embeddedBpApi
 import android.hardware.biometrics.IIdentityCheckStateListener
 import android.hardware.biometrics.PromptInfo
 import android.util.Log
@@ -32,12 +35,14 @@ import com.android.systemui.biometrics.domain.model.BiometricOperationInfo
 import com.android.systemui.biometrics.domain.model.BiometricPromptRequest
 import com.android.systemui.biometrics.shared.model.BiometricModalities
 import com.android.systemui.biometrics.shared.model.BiometricUserInfo
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.shared.model.FallbackOptionModel
 import com.android.systemui.biometrics.shared.model.FingerprintSensorType
 import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.shared.model.WatchRangingState
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.display.shared.model.isDefaultOrientation
@@ -95,11 +100,11 @@ interface PromptSelectorInteractor {
     val fallbackOptions: Flow<List<FallbackOptionModel>>
 
     /**
-     * The kind of credential the user may use as a fallback or [PromptKind.None] if unknown or not
-     * [isCredentialAllowed]. This is separate from [promptKind], even if [promptKind] is
+     * The kind of credential the user may use as a fallback or [CredentialKind.None] if unknown or
+     * not [isCredentialAllowed]. This is separate from [promptKind], even if [promptKind] is
      * [PromptKind.Biometric], [credentialKind] should still be one of pin/pattern/password.
      */
-    val credentialKind: Flow<PromptKind>
+    val credentialKind: Flow<CredentialKind>
 
     /**
      * If the API caller or the user's personal preferences require explicit confirmation after
@@ -158,6 +163,7 @@ constructor(
     @Background private val bgScope: CoroutineScope,
     private val sessionTracker: SessionTracker,
     private val biometricPromptLogger: BiometricPromptLogger,
+    @Application private val applicationContext: Context,
 ) : PromptSelectorInteractor {
 
     override val prompt: Flow<BiometricPromptRequest.Biometric?> =
@@ -268,15 +274,8 @@ constructor(
 
     override val fallbackOptions: Flow<List<FallbackOptionModel>> = promptRepository.fallbackOptions
 
-    override val credentialKind: Flow<PromptKind> =
-        promptRepository.userId.map { userId ->
-            if (userId != null) {
-                val effectiveUserId = credentialInteractor.getCredentialOwnerOrSelfId(userId)
-                getCredentialType(lockPatternUtils, effectiveUserId)
-            } else {
-                PromptKind.None
-            }
-        }
+    override val credentialKind: Flow<CredentialKind> =
+        promptRepository.userId.map { userId -> getCredentialKindForUser(userId) }
 
     override val fingerprintSensorType: Flow<FingerprintSensorType> =
         fingerprintPropertyRepository.sensorType
@@ -298,23 +297,25 @@ constructor(
             isLandscape = false,
         )
 
-        when (promptKind.value) {
-            PromptKind.Password ->
+        val kind = getCredentialKindForUser(promptRepository.userId.value)
+
+        when (kind) {
+            CredentialKind.Password ->
                 logEvent(
                     SysUiStatsLog
                         .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PASSWORD_VIEW_SHOWN
                 )
-            PromptKind.Pattern ->
+            CredentialKind.Pattern ->
                 logEvent(
                     SysUiStatsLog
                         .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PATTERN_VIEW_SHOWN
                 )
-            PromptKind.Pin ->
+            CredentialKind.Pin ->
                 logEvent(
                     SysUiStatsLog
                         .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PIN_VIEW_SHOWN
                 )
-            else ->
+            CredentialKind.None ->
                 logEvent(
                     SysUiStatsLog.BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_VIEW_SHOWN
                 )
@@ -374,11 +375,18 @@ constructor(
             // TODO(b/330908557): Subscribe to
             // displayStateInteractor.currentRotation.value.isDefaultOrientation() for checking
             // `isLandscape` after removing AuthContainerView.
+            val isLargeScreen =
+                displayStateInteractor.isLargeScreen.value ||
+                    displayStateInteractor.isExtraLargeScreen.value ||
+                    applicationContext.resources.configuration.smallestScreenWidthDp >= 600
+            val isDesktop =
+                applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
+            val isEmbedded = embeddedBpApi() && (promptInfo?.isEmbeddedPrompt ?: false)
             kind =
                 if (isLandscape) {
                     val paneType =
                         when {
-                            displayStateInteractor.isLargeScreen.value ->
+                            (!isDesktop && isLargeScreen) || (isDesktop && isEmbedded) ->
                                 PromptKind.Biometric.PaneType.ONE_PANE_LARGE_SCREEN_LANDSCAPE
                             showBpWithoutIconForCredential ->
                                 PromptKind.Biometric.PaneType.ONE_PANE_NO_SENSOR_LANDSCAPE
@@ -415,6 +423,12 @@ constructor(
             _currentView.value = BiometricPromptView.BIOMETRIC
         }
         promptRepository.unsetPrompt(requestId)
+    }
+
+    private fun getCredentialKindForUser(userId: Int?): CredentialKind {
+        if (userId == null) return CredentialKind.None
+        val effectiveUserId = credentialInteractor.getCredentialOwnerOrSelfId(userId)
+        return credentialInteractor.getCredentialKind(effectiveUserId)
     }
 
     fun logEvent(event: Int, errorCode: Int = WATCH_RANGING_ERROR_CODE_NONE) {

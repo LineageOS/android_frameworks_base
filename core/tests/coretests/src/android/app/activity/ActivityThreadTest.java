@@ -147,6 +147,7 @@ import java.util.function.Consumer;
  * Build/Install/Run:
  *  atest FrameworksCoreTests:ActivityThreadTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @MediumTest
 @Presubmit

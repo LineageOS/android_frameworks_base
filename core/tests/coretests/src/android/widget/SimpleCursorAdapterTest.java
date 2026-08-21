@@ -36,6 +36,7 @@ import java.util.Random;
  * NOTE:  This contract holds for underlying cursor types too and these should
  * be extracted into a set of tests that can be run on any descendant of CursorAdapter.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress // Failing.
 public class SimpleCursorAdapterTest extends AndroidTestCase {
     

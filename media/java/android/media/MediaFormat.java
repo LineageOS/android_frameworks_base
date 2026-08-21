@@ -1963,8 +1963,10 @@ public final class MediaFormat {
         }
 
         /**
-         * @return Return a string representation of qpOffsetRect in a compact form.
-         * Helper function to insert key {@link #PARAMETER_KEY_QP_OFFSET_RECTS} in MediaFormat
+         * Returns a a string representation of this {@code QpOffsetRect}.
+         *
+         * <p>This is suitable for use as a value associated with the
+         * {@link MediaFormat#PARAMETER_KEY_QP_OFFSET_RECTS} key.
          */
         @NonNull
         public String flattenToString() {
@@ -1973,8 +1975,10 @@ public final class MediaFormat {
         }
 
         /**
-         * @return Return a string representation of qpOffsetRect in a compact form.
-         * Helper function to insert key {@link #PARAMETER_KEY_QP_OFFSET_RECTS} in MediaFormat
+         * Returns a a string representation of the provided {@code QpOffsetRect} instances.
+         *
+         * <p>This is suitable for use as a value associated with the
+         * {@link MediaFormat#PARAMETER_KEY_QP_OFFSET_RECTS} key.
          */
         @NonNull
         public static String flattenToString(@NonNull List<QpOffsetRect> qpOffsetRects) {

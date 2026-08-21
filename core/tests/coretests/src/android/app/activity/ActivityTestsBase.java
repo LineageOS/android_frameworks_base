@@ -22,6 +22,7 @@ import android.content.Intent;
 import android.test.AndroidTestCase;
 import android.test.PerformanceTestCase;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ActivityTestsBase extends AndroidTestCase
         implements PerformanceTestCase, LaunchpadActivity.CallingTest {
     public static final String PERMISSION_GRANTED =

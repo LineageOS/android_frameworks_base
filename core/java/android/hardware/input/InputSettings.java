@@ -236,7 +236,7 @@ public class InputSettings {
     public static void setMaximumObscuringOpacityForTouch(
             @NonNull Context context,
             @FloatRange(from = 0, to = 1) float opacity) {
-        if (opacity < 0 || opacity > 1) {
+        if (Float.isNaN(opacity) || opacity < 0 || opacity > 1) {
             throw new IllegalArgumentException(
                     "Maximum obscuring opacity for touch should be >= 0 and <= 1");
         }

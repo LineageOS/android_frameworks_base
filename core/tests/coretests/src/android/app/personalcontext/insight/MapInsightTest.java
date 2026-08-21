@@ -35,6 +35,7 @@ import org.junit.runners.Parameterized;
 import java.util.List;
 
 /** Tests for {@link MapInsight}. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(Parameterized.class)
 public class MapInsightTest {
     private PendingIntent mPendingIntent;

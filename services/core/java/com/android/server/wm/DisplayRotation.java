@@ -63,6 +63,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.provider.Settings;
+import android.tracing.changelogging.TrackedField;
 import android.util.ArraySet;
 import android.util.RotationUtils;
 import android.util.Slog;
@@ -152,6 +153,7 @@ public class DisplayRotation {
      * @see #updateOrientationFromApp
      */
     @ScreenOrientation
+    @TrackedField(proto = LAST_ORIENTATION)
     private int mLastOrientation = SCREEN_ORIENTATION_UNSPECIFIED;
 
     /**
@@ -160,6 +162,7 @@ public class DisplayRotation {
      * @see #updateRotationUnchecked
      */
     @Surface.Rotation
+    @TrackedField(proto = ROTATION)
     private int mRotation;
 
     @VisibleForTesting
@@ -212,6 +215,7 @@ public class DisplayRotation {
     private int mUserRotationMode = WindowManagerPolicy.USER_ROTATION_FREE;
 
     @Surface.Rotation
+    @TrackedField(proto = USER_ROTATION)
     private int mUserRotation = Surface.ROTATION_0;
 
     private static final int CAMERA_ROTATION_DISABLED = 0;
@@ -228,6 +232,7 @@ public class DisplayRotation {
      * regardless of all other states (including app requested orientation). {@code true} the
      * display rotation should be fixed to user specified rotation, {@code false} otherwise.
      */
+    @TrackedField(proto = FIXED_TO_USER_ROTATION_MODE)
     private int mFixedToUserRotation = IWindowManager.FIXED_TO_USER_ROTATION_DEFAULT;
 
     private int mDemoHdmiRotation;

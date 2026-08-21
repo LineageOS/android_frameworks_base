@@ -328,8 +328,22 @@ public class ContextWrapper extends Context {
     }
 
     @Override
+    @Hide
+    @Nullable
+    public File getCacheDir(boolean logIssues) {
+        return mBase.getCacheDir(logIssues);
+    }
+
+    @Override
     public File getCodeCacheDir() {
         return mBase.getCodeCacheDir();
+    }
+
+    @Override
+    @Hide
+    @Nullable
+    public File getCodeCacheDir(boolean logIssues) {
+        return mBase.getCodeCacheDir(logIssues);
     }
 
     @Override

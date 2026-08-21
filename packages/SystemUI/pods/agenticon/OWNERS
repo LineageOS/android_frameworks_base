@@ -1,0 +1,12 @@
+set noparent
+
+# Bug component: 78010
+
+include /packages/SystemUI/src/com/android/systemui/statusbar/OWNERS
+
+caitlinshk@google.com
+kozynski@google.com
+saff@google.com
+amiko@google.com
+
+per-file {**/,}Android.bp = file:/packages/SystemUI/BUILD_OWNERS

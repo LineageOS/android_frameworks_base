@@ -16,9 +16,12 @@
 
 package android.view;
 
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * Class that contains information about an event that triggers a search.
  */
+@RavenwoodKeepWholeClass
 public class SearchEvent {
 
     private InputDevice mInputDevice;

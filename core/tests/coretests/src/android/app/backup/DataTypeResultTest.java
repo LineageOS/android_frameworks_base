@@ -28,6 +28,7 @@ import org.junit.Test;
 
 import java.util.Map;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public final class DataTypeResultTest {
 
     @Rule

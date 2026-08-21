@@ -83,6 +83,7 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.PowerManager;
 import android.os.RemoteException;
+import android.tracing.changelogging.TrackedType;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
 import android.view.Display;
@@ -144,6 +145,7 @@ import java.util.function.Consumer;
  * even more restrictive than <var>Lw</var>.
  * </dl>
  */
+@TrackedType(isPolymorphic = true)
 public interface WindowManagerPolicy {
 
     /**

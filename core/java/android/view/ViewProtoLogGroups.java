@@ -17,6 +17,7 @@
 package android.view;
 
 import android.annotation.Hide;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.inputmethod.ImeTracker;
 
 import com.android.internal.protolog.ProtoLogGroup;
@@ -28,6 +29,7 @@ import com.android.internal.protolog.ProtoLogGroup;
  * must be included in services.core.wm.protologgroups build target.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public final class ViewProtoLogGroups {
     static final ProtoLogGroup IME_INSETS_CONTROLLER = new ProtoLogGroup(
             "IME_INSETS_CONTROLLER", "InsetsController", true /* logToLogcat */);

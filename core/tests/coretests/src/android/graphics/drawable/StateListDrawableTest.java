@@ -29,6 +29,7 @@ import junit.framework.TestCase;
  *
  */
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class StateListDrawableTest extends TestCase {
 
     private StateListDrawable slDrawable;

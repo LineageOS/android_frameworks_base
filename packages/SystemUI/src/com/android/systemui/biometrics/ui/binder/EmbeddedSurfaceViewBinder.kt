@@ -391,20 +391,11 @@ object EmbeddedSurfaceViewBinder {
                     ?: biometricView.findViewById<View>(R.id.topGuideline)
             val topTargetId = topHeaderView?.id ?: ConstraintSet.PARENT_ID
 
-            set.connect(
-                R.id.surface_view,
-                ConstraintSet.START,
-                ConstraintSet.PARENT_ID,
-                ConstraintSet.START,
-            )
-            set.connect(
-                R.id.surface_view,
-                ConstraintSet.END,
-                ConstraintSet.PARENT_ID,
-                ConstraintSet.END,
-            )
+            set.connect(R.id.surface_view, ConstraintSet.START, R.id.panel, ConstraintSet.START)
+            set.connect(R.id.surface_view, ConstraintSet.END, R.id.panel, ConstraintSet.END)
             set.connect(R.id.surface_view, ConstraintSet.TOP, topTargetId, ConstraintSet.TOP)
             set.connect(R.id.surface_view, ConstraintSet.BOTTOM, R.id.topBarrier, ConstraintSet.TOP)
+            set.setVerticalBias(R.id.surface_view, 1.0f)
 
             if (resolvedWidth > 0 && resolvedHeight > 0) {
                 set.constrainWidth(R.id.surface_view, resolvedWidth)
@@ -433,29 +424,50 @@ object EmbeddedSurfaceViewBinder {
         val leftGuideline = biometricView.findViewById<View>(R.id.leftGuideline)
         val rightGuideline = biometricView.findViewById<View>(R.id.rightGuideline)
         val midGuideline = biometricView.findViewById<View>(R.id.midGuideline)
+        val panel = biometricView.findViewById<View>(R.id.panel)
 
         var maxWidth = -1
         var maxHeight = -1
 
-        when (rotation) {
-            Surface.ROTATION_0,
-            Surface.ROTATION_180 -> {
-                if (topBarrier != null && topHeaderGuideline != null) {
-                    maxHeight = topBarrier.top - topHeaderGuideline.top
-                    maxWidth = biometricView.width
+        if (midGuideline != null) {
+            when (rotation) {
+                Surface.ROTATION_90 -> { // PromptPosition.Right, surface_view is in left column
+                    if (leftGuideline != null) {
+                        maxWidth = midGuideline.left - leftGuideline.left
+                        maxHeight = biometricView.height
+                    }
+                }
+                Surface.ROTATION_270 -> { // PromptPosition.Left, surface_view is in right column
+                    if (rightGuideline != null) {
+                        maxWidth = rightGuideline.left - midGuideline.left
+                        maxHeight = biometricView.height
+                    }
                 }
             }
-            Surface.ROTATION_90 -> { // PromptPosition.Right, surface_view is in left column
-                if (leftGuideline != null && midGuideline != null) {
-                    maxWidth = midGuideline.left - leftGuideline.left
-                    maxHeight = biometricView.height
-                }
-            }
-            Surface.ROTATION_270 -> { // PromptPosition.Left, surface_view is in right column
-                if (rightGuideline != null && midGuideline != null) {
-                    maxWidth = rightGuideline.left - midGuideline.left
-                    maxHeight = biometricView.height
-                }
+        }
+
+        if (maxWidth == -1 || maxHeight == -1) {
+            if (topBarrier != null && topHeaderGuideline != null) {
+                maxHeight = topBarrier.top - topHeaderGuideline.top
+                val maxPanelWidth =
+                    biometricView.resources.getDimensionPixelSize(
+                        R.dimen.biometric_prompt_panel_max_width
+                    )
+                val availableWidth =
+                    if (
+                        leftGuideline != null &&
+                            rightGuideline != null &&
+                            rightGuideline.left > leftGuideline.left
+                    ) {
+                        rightGuideline.left - leftGuideline.left
+                    } else if (panel != null && panel.width > 0) {
+                        panel.width
+                    } else if (biometricView.width > 0) {
+                        biometricView.width
+                    } else {
+                        maxPanelWidth
+                    }
+                maxWidth = minOf(availableWidth, maxPanelWidth)
             }
         }
         return Pair(maxWidth.coerceAtLeast(0), maxHeight.coerceAtLeast(0))

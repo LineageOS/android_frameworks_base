@@ -16,6 +16,8 @@
 
 package com.android.server.personalcontext;
 
+import static android.app.personalcontext.PersonalContextManager.createAttributionActivityIntent;
+
 import static java.util.Collections.emptySet;
 
 import android.annotation.Hide;
@@ -27,6 +29,7 @@ import android.app.ActivityOptions;
 import android.app.BroadcastOptions;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
+import android.app.personalcontext.understander.AttributionRequest;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
 import android.app.role.RoleManager;
@@ -76,8 +79,8 @@ import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.hint.TextClassificationHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.InsightConversionUtils;
 import android.service.personalcontext.insight.PromptInsight;
-import android.service.personalcontext.insight.PromptRequest;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.text.TextUtils;
@@ -1332,6 +1335,9 @@ public class PersonalContextManagerService extends SystemService {
                                 + " when reporting insight event");
                 return;
             }
+            if (event.getEventType() == InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED) {
+                launchAttributionActivity(event.getContextInsight(), userId);
+            }
             understander.handleEvent(originatingPackageName, event);
         } else {
             final Refiner refiner =
@@ -1557,6 +1563,16 @@ public class PersonalContextManagerService extends SystemService {
                         type);
         intent.setPackage(systemUiPackage);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivityAsUser(intent, UserHandle.of(userId));
+    }
+
+    private void launchAttributionActivity(ContextInsight insight, int userId) {
+        final Intent intent =
+                createAttributionActivityIntent(
+                        new AttributionRequest(InsightConversionUtils.toApp(insight)))
+                        .setPackage(getContext().getString(
+                                com.android.internal.R.string.config_systemUi))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getContext().startActivityAsUser(intent, UserHandle.of(userId));
     }
 
@@ -2780,7 +2796,7 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         private void handleTriggerPromptDisambiguation(
-                @NonNull PromptInsight promptInsight,
+                @NonNull android.app.personalcontext.insight.PromptInsight promptInsight,
                 @Nullable Consumer<ContextInsight> onInsightSelected,
                 int userId) {
             Objects.requireNonNull(promptInsight, "promptInsight must not be null");
@@ -2800,12 +2816,17 @@ public class PersonalContextManagerService extends SystemService {
                         protected void onReceiveResult(int resultCode, Bundle resultData) {
                             ContextInsight chosenInsight = null;
                             if (resultData != null) {
-                                final ContextInsightWrapper wrapper =
+                                final android.app.personalcontext.insight
+                                                .ContextInsightWrapper wrapper =
                                         resultData.getParcelable(
-                                                PersonalContextManager.EXTRA_PROMPT_CHOSEN_INSIGHT,
-                                                ContextInsightWrapper.class);
+                                                android.app.personalcontext.PersonalContextManager
+                                                        .EXTRA_PROMPT_CHOSEN_INSIGHT,
+                                                android.app.personalcontext.insight
+                                                        .ContextInsightWrapper.class);
                                 if (wrapper != null) {
-                                    chosenInsight = wrapper.getContextInsight();
+                                    chosenInsight = (ContextInsight)
+                                            InsightConversionUtils.toService(
+                                                    wrapper.getContextInsight());
                                 }
                             }
                             if (onInsightSelected != null) {
@@ -2814,9 +2835,13 @@ public class PersonalContextManagerService extends SystemService {
                         }
                     };
 
-            final PromptRequest promptRequest = new PromptRequest(promptInsight, resultReceiver);
+            final android.app.personalcontext.insight.PromptRequest promptRequest =
+                    new android.app.personalcontext.insight.PromptRequest(
+                            promptInsight, resultReceiver);
             final Intent fillInIntent = new Intent();
-            fillInIntent.putExtra(PersonalContextManager.EXTRA_PROMPT_REQUEST, promptRequest);
+            fillInIntent.putExtra(
+                    android.app.personalcontext.PersonalContextManager.EXTRA_PROMPT_REQUEST,
+                    promptRequest);
 
             final ActivityOptions options = ActivityOptions.makeBasic()
                     .setPendingIntentBackgroundActivityStartMode(
@@ -2843,8 +2868,11 @@ public class PersonalContextManagerService extends SystemService {
                 @NonNull PromptInsight promptInsight,
                 @Nullable Consumer<ContextInsight> onInsightSelected,
                 int userId) {
+            final android.app.personalcontext.insight.PromptInsight appPromptInsight =
+                    (android.app.personalcontext.insight.PromptInsight)
+                            InsightConversionUtils.toApp(promptInsight);
             runOnExecutor(() -> handleTriggerPromptDisambiguation(
-                    promptInsight, onInsightSelected, userId));
+                    appPromptInsight, onInsightSelected, userId));
         }
     }
 }

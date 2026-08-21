@@ -19,6 +19,7 @@ import android.util.MathUtils
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+@android.platform.test.annotations.DisabledOnRavenwood
 class BackTouchTrackerTest {
     private fun linearTouchTracker(): BackTouchTracker = BackTouchTracker().apply {
         setProgressThresholds(MAX_DISTANCE, MAX_DISTANCE, NON_LINEAR_FACTOR)

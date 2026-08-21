@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.compatui.letterbox
 
+import android.graphics.Point
 import android.graphics.Rect
 import android.view.SurfaceControl
 import android.window.WindowContainerToken
@@ -58,12 +59,24 @@ abstract class LetterboxControllerRobotTest {
 
     abstract fun buildController(): LetterboxController
 
+    private fun createKey(
+        displayId: Int,
+        taskId: Int,
+        activityToken: android.os.IBinder?,
+    ): LetterboxKey =
+        if (com.android.window.flags.Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+            LetterboxKey(displayId, taskId, activityToken)
+        } else {
+            LetterboxKey(displayId, taskId)
+        }
+
     fun sendCreateSurfaceRequest(
         displayId: Int = DISPLAY_ID,
         taskId: Int = TASK_ID,
+        activityToken: android.os.IBinder? = null,
         token: WindowContainerToken? = TOKEN,
     ) {
-        val key = LetterboxKey(displayId, taskId)
+        val key = createKey(displayId, taskId, activityToken)
         createdKeys.add(key)
         letterboxController.createLetterboxSurface(
             key = key,
@@ -73,8 +86,12 @@ abstract class LetterboxControllerRobotTest {
         )
     }
 
-    fun sendDestroySurfaceRequest(displayId: Int = DISPLAY_ID, taskId: Int = TASK_ID) {
-        val key = LetterboxKey(displayId, taskId)
+    fun sendDestroySurfaceRequest(
+        displayId: Int = DISPLAY_ID,
+        taskId: Int = TASK_ID,
+        activityToken: android.os.IBinder? = null,
+    ) {
+        val key = createKey(displayId, taskId, activityToken)
         createdKeys.remove(key)
         letterboxController.destroyLetterboxSurface(key = key, transaction = transaction)
     }
@@ -88,10 +105,11 @@ abstract class LetterboxControllerRobotTest {
     fun sendUpdateSurfaceVisibilityRequest(
         displayId: Int = DISPLAY_ID,
         taskId: Int = TASK_ID,
+        activityToken: android.os.IBinder? = null,
         visible: Boolean,
     ) =
         letterboxController.updateLetterboxSurfaceVisibility(
-            key = LetterboxKey(displayId, taskId),
+            key = createKey(displayId, taskId, activityToken),
             transaction = transaction,
             visible = visible,
         )
@@ -99,14 +117,17 @@ abstract class LetterboxControllerRobotTest {
     fun sendUpdateSurfaceBoundsRequest(
         displayId: Int = DISPLAY_ID,
         taskId: Int = TASK_ID,
+        activityToken: android.os.IBinder? = null,
         taskBounds: Rect,
         activityBounds: Rect,
+        activityOffset: Point = Point(0, 0),
     ) =
         letterboxController.updateLetterboxSurfaceBounds(
-            key = LetterboxKey(displayId, taskId),
+            key = createKey(displayId, taskId, activityToken),
             transaction = transaction,
             taskBounds = taskBounds,
             activityBounds = activityBounds,
+            activityOffset = activityOffset,
         )
 
     fun invokeDump() {

@@ -28,6 +28,7 @@ import androidx.test.filters.MediumTest;
 /**
  * Tests restoring the scroll position in a list with a managed cursor.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListManagedCursorTest extends ActivityInstrumentationTestCase2<ListManagedCursor> {
     private ListManagedCursor mActivity;
     private ListView mListView;

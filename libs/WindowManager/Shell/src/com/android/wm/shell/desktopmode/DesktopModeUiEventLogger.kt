@@ -199,7 +199,9 @@ class DesktopModeUiEventLogger(
         @UiEvent(doc = "Switch to app by clicking open in app button in the handle menu")
         DESKTOP_WINDOWING_APP_TO_WEB_OPEN_IN_APP(2488),
         @UiEvent(doc = "Change link handling settings using the open by default dialog")
-        DESKTOP_WINDOWING_APP_TO_WEB_CHANGE_OPEN_BY_DEFAULT_SETTINGS(2489);
+        DESKTOP_WINDOWING_APP_TO_WEB_CHANGE_OPEN_BY_DEFAULT_SETTINGS(2489),
+        @UiEvent(doc = "Enter PiP by clicking the minimize button in the app handle menu")
+        DESKTOP_WINDOWING_MINIMIZE_TO_PIP(2982);
 
         override fun getId(): Int = mId
     }

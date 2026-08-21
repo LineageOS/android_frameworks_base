@@ -69,6 +69,7 @@ class WifiTileUserActionInteractorTest : SysuiTestCase() {
 
     private val isWifiEnabledState = MutableStateFlow(true)
     private val wifiToggleState = MutableStateFlow(WifiToggleState.Normal)
+    private val isWifiRestrictedState = MutableStateFlow(false)
 
     private val testModel = WifiTileModel.Active(WifiTileIconModel(0), "ssid")
 
@@ -78,6 +79,7 @@ class WifiTileUserActionInteractorTest : SysuiTestCase() {
 
         whenever(wifiRepository.isWifiEnabled).thenReturn(isWifiEnabledState)
         whenever(wifiRepository.wifiToggleState).thenReturn(wifiToggleState)
+        whenever(wifiRepository.isWifiRestricted).thenReturn(isWifiRestrictedState)
 
         underTest =
             WifiTileUserActionInteractor(
@@ -92,55 +94,47 @@ class WifiTileUserActionInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun handleLongClick_opensWifiSettings() =
-        testScope.runTest {
-            underTest.handleInput(QSTileInputTestKtx.longClick(testModel))
+    fun handleLongClick_opensWifiSettings() = testScope.runTest {
+        underTest.handleInput(QSTileInputTestKtx.longClick(testModel))
 
-            QSTileIntentUserInputHandlerSubject.assertThat(intentHandler).handledOneIntentInput {
-                assertThat(it.intent.action).isEqualTo(Settings.ACTION_WIFI_SETTINGS)
+        QSTileIntentUserInputHandlerSubject.assertThat(intentHandler).handledOneIntentInput {
+            assertThat(it.intent.action).isEqualTo(Settings.ACTION_WIFI_SETTINGS)
+        }
+    }
+
+    @Test
+    fun handleClick_showsInternetDialog() = testScope.runTest {
+        whenever(accessPointController.canConfigMobileData()).thenReturn(true)
+        whenever(accessPointController.canConfigWifi()).thenReturn(true)
+
+        underTest.handleInput(QSTileInputTestKtx.click(testModel, UserHandle.of(0), expandable))
+
+        verify(internetDialogManager)
+            .create(
+                aboveStatusBar = true,
+                canConfigMobileData = true,
+                canConfigWifi = true,
+                expandable = expandable,
+            )
+    }
+
+    @Test
+    fun handleSecondaryClick_whenDisabled_enablesWifi() = testScope.runTest {
+        isWifiEnabledState.value = false
+        wifiToggleState.value = WifiToggleState.Normal
+        whenever(
+                satelliteDialogInteractor.mayStartSatelliteWarningDialog(any(), any(), any(), any())
+            )
+            .thenAnswer { invocation ->
+                val callback = invocation.getArgument<(Boolean) -> Unit>(3)
+                callback(true)
+                mock<Job>()
             }
-        }
 
-    @Test
-    fun handleClick_showsInternetDialog() =
-        testScope.runTest {
-            whenever(accessPointController.canConfigMobileData()).thenReturn(true)
-            whenever(accessPointController.canConfigWifi()).thenReturn(true)
+        underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
 
-            underTest.handleInput(QSTileInputTestKtx.click(testModel, UserHandle.of(0), expandable))
-
-            verify(internetDialogManager)
-                .create(
-                    aboveStatusBar = true,
-                    canConfigMobileData = true,
-                    canConfigWifi = true,
-                    expandable = expandable,
-                )
-        }
-
-    @Test
-    fun handleSecondaryClick_whenDisabled_enablesWifi() =
-        testScope.runTest {
-            isWifiEnabledState.value = false
-            wifiToggleState.value = WifiToggleState.Normal
-            whenever(
-                    satelliteDialogInteractor.mayStartSatelliteWarningDialog(
-                        any(),
-                        any(),
-                        any(),
-                        any(),
-                    )
-                )
-                .thenAnswer { invocation ->
-                    val callback = invocation.getArgument<(Boolean) -> Unit>(3)
-                    callback(true)
-                    mock<Job>()
-                }
-
-            underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
-
-            verify(wifiRepository).enableWifi()
-        }
+        verify(wifiRepository).enableWifi()
+    }
 
     @Test
     fun handleSecondaryClick_whenDisabledAndSatelliteOn_showsSatelliteWarningDialog() =
@@ -174,46 +168,70 @@ class WifiTileUserActionInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun handleSecondaryClick_whenEnabledAndNotConnected_scansForWifi() =
-        testScope.runTest {
-            isWifiEnabledState.value = true
-            wifiToggleState.value = WifiToggleState.Normal
-            whenever(wifiRepository.isWifiConnectedWithValidSsid()).thenReturn(false)
+    fun handleSecondaryClick_whenEnabledAndNotConnected_pausesWifi() = testScope.runTest {
+        isWifiEnabledState.value = true
+        wifiToggleState.value = WifiToggleState.Normal
+        isWifiRestrictedState.value = false
+        whenever(wifiRepository.isWifiConnectedWithValidSsid()).thenReturn(false)
 
-            underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
+        underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
 
-            verify(wifiRepository).scanForWifi()
-        }
-
-    @Test
-    fun handleSecondaryClick_whenEnabledAndConnected_pausesWifi() =
-        testScope.runTest {
-            isWifiEnabledState.value = true
-            wifiToggleState.value = WifiToggleState.Normal
-            whenever(wifiRepository.isWifiConnectedWithValidSsid()).thenReturn(true)
-
-            underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
-
-            verify(wifiRepository).pauseWifi()
-        }
+        verify(wifiRepository).pauseWifi()
+    }
 
     @Test
-    fun handleSecondaryClick_whenPausing_scansForWifi() =
-        testScope.runTest {
-            wifiToggleState.value = WifiToggleState.Pausing
+    fun handleSecondaryClick_whenEnabledAndConnected_pausesWifi() = testScope.runTest {
+        isWifiEnabledState.value = true
+        wifiToggleState.value = WifiToggleState.Normal
+        isWifiRestrictedState.value = false
+        whenever(wifiRepository.isWifiConnectedWithValidSsid()).thenReturn(true)
 
-            underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
+        underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
 
-            verify(wifiRepository).scanForWifi()
-        }
+        verify(wifiRepository).pauseWifi()
+    }
 
     @Test
-    fun handleSecondaryClick_whenScanning_pausesWifi() =
-        testScope.runTest {
-            wifiToggleState.value = WifiToggleState.Scanning
+    fun handleSecondaryClick_whenEnabledAndRestricted_scansForWifi() = testScope.runTest {
+        isWifiEnabledState.value = true
+        wifiToggleState.value = WifiToggleState.Normal
+        whenever(wifiRepository.isWifiConnectedWithValidSsid()).thenReturn(false)
+        val restrictedModel =
+            WifiTileModel.Inactive(WifiTileIconModel(0), null, isRestricted = true)
 
-            underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
+        underTest.handleInput(QSTileInputTestKtx.toggleClick(restrictedModel))
 
-            verify(wifiRepository).pauseWifi()
-        }
+        verify(wifiRepository).scanForWifi()
+    }
+
+    @Test
+    fun handleSecondaryClick_whenEnabledAndRestrictedButConnected_pausesWifi() = testScope.runTest {
+        isWifiEnabledState.value = true
+        wifiToggleState.value = WifiToggleState.Normal
+        whenever(wifiRepository.isWifiConnectedWithValidSsid()).thenReturn(true)
+        val restrictedModel =
+            WifiTileModel.Active(WifiTileIconModel(0), "ssid", isRestricted = true)
+
+        underTest.handleInput(QSTileInputTestKtx.toggleClick(restrictedModel))
+
+        verify(wifiRepository).pauseWifi()
+    }
+
+    @Test
+    fun handleSecondaryClick_whenPausing_scansForWifi() = testScope.runTest {
+        wifiToggleState.value = WifiToggleState.Pausing
+
+        underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
+
+        verify(wifiRepository).scanForWifi()
+    }
+
+    @Test
+    fun handleSecondaryClick_whenScanning_pausesWifi() = testScope.runTest {
+        wifiToggleState.value = WifiToggleState.Scanning
+
+        underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
+
+        verify(wifiRepository).pauseWifi()
+    }
 }

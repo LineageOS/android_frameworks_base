@@ -31,6 +31,7 @@ import org.junit.runner.RunWith;
 /**
  * Tests for {@link ActionBarContextView}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class ActionBarContextViewTest {

@@ -224,6 +224,39 @@ public class BluetoothUtilsTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BLUETOOTH_DEVICE_TYPE_ICON)
+    public void getBtClassDrawableWithDescription_typeSpeaker_returnSpeakerDrawable() {
+        when(mCachedBluetoothDevice.getDevice()).thenReturn(mBluetoothDevice);
+        when(mCachedBluetoothDevice.getBtClass().getDeviceClass())
+                .thenReturn(BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER);
+        BluetoothUtils.getBtClassDrawableWithDescription(mContext, mCachedBluetoothDevice);
+
+        verify(mContext).getDrawable(com.android.settingslib.R.drawable.ic_media_speaker_device);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BLUETOOTH_DEVICE_TYPE_ICON)
+    public void getBtClassDrawableWithDescription_typeCar_returnCarDrawable() {
+        when(mCachedBluetoothDevice.getDevice()).thenReturn(mBluetoothDevice);
+        when(mCachedBluetoothDevice.getBtClass().getDeviceClass())
+                .thenReturn(BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO);
+        BluetoothUtils.getBtClassDrawableWithDescription(mContext, mCachedBluetoothDevice);
+
+        verify(mContext).getDrawable(com.android.settingslib.R.drawable.ic_media_car);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BLUETOOTH_DEVICE_TYPE_ICON)
+    public void getBtClassDrawableWithDescription_typeWatch_returnWatchDrawable() {
+        when(mCachedBluetoothDevice.getDevice()).thenReturn(mBluetoothDevice);
+        when(mCachedBluetoothDevice.getBtClass().getDeviceClass())
+                .thenReturn(BluetoothClass.Device.WEARABLE_WRIST_WATCH);
+        BluetoothUtils.getBtClassDrawableWithDescription(mContext, mCachedBluetoothDevice);
+
+        verify(mContext).getDrawable(com.android.settingslib.R.drawable.ic_media_smartwatch);
+    }
+
+    @Test
     public void getBtRainbowDrawableWithDescription_normalHeadset_returnAdaptiveIcon() {
         when(mBluetoothDevice.getMetadata(BluetoothDevice.METADATA_IS_UNTETHERED_HEADSET))
                 .thenReturn("false".getBytes());
@@ -519,6 +552,102 @@ public class BluetoothUtilsTest {
                 .thenReturn(BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER);
 
         assertThat(BluetoothUtils.isHeadset(mBluetoothDevice)).isFalse();
+    }
+
+    @Test
+    public void isSpeaker_metadataMatched_returnTrue() {
+        when(mBluetoothDevice.getMetadata(BluetoothDevice.METADATA_DEVICE_TYPE))
+                .thenReturn(BluetoothDevice.DEVICE_TYPE_SPEAKER.getBytes());
+
+        assertThat(BluetoothUtils.isSpeaker(mBluetoothDevice)).isTrue();
+    }
+
+    @Test
+    public void isSpeaker_metadataNotMatched_returnFalse() {
+        when(mBluetoothDevice.getMetadata(BluetoothDevice.METADATA_DEVICE_TYPE))
+                .thenReturn(BluetoothDevice.DEVICE_TYPE_HEADSET.getBytes());
+
+        assertThat(BluetoothUtils.isSpeaker(mBluetoothDevice)).isFalse();
+    }
+
+    @Test
+    public void isSpeaker_btClassMatched_returnTrue() {
+        when(mBluetoothDevice.getBluetoothClass().getDeviceClass())
+                .thenReturn(BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER);
+
+        assertThat(BluetoothUtils.isSpeaker(mBluetoothDevice)).isTrue();
+    }
+
+    @Test
+    public void isSpeaker_btClassNotMatched_returnFalse() {
+        when(mBluetoothDevice.getBluetoothClass().getDeviceClass())
+                .thenReturn(BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES);
+
+        assertThat(BluetoothUtils.isSpeaker(mBluetoothDevice)).isFalse();
+    }
+
+    @Test
+    public void isCar_metadataMatched_returnTrue() {
+        when(mBluetoothDevice.getMetadata(BluetoothDevice.METADATA_DEVICE_TYPE))
+                .thenReturn(BluetoothDevice.DEVICE_TYPE_CARKIT.getBytes());
+
+        assertThat(BluetoothUtils.isCar(mBluetoothDevice)).isTrue();
+    }
+
+    @Test
+    public void isCar_metadataNotMatched_returnFalse() {
+        when(mBluetoothDevice.getMetadata(BluetoothDevice.METADATA_DEVICE_TYPE))
+                .thenReturn(BluetoothDevice.DEVICE_TYPE_HEADSET.getBytes());
+
+        assertThat(BluetoothUtils.isCar(mBluetoothDevice)).isFalse();
+    }
+
+    @Test
+    public void isCar_btClassMatched_returnTrue() {
+        when(mBluetoothDevice.getBluetoothClass().getDeviceClass())
+                .thenReturn(BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO);
+
+        assertThat(BluetoothUtils.isCar(mBluetoothDevice)).isTrue();
+    }
+
+    @Test
+    public void isCar_btClassNotMatched_returnFalse() {
+        when(mBluetoothDevice.getBluetoothClass().getDeviceClass())
+                .thenReturn(BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES);
+
+        assertThat(BluetoothUtils.isCar(mBluetoothDevice)).isFalse();
+    }
+
+    @Test
+    public void isWatch_metadataMatched_returnTrue() {
+        when(mBluetoothDevice.getMetadata(BluetoothDevice.METADATA_DEVICE_TYPE))
+                .thenReturn(BluetoothDevice.DEVICE_TYPE_WATCH.getBytes());
+
+        assertThat(BluetoothUtils.isWatch(mBluetoothDevice)).isTrue();
+    }
+
+    @Test
+    public void isWatch_metadataNotMatched_returnFalse() {
+        when(mBluetoothDevice.getMetadata(BluetoothDevice.METADATA_DEVICE_TYPE))
+                .thenReturn(BluetoothDevice.DEVICE_TYPE_HEADSET.getBytes());
+
+        assertThat(BluetoothUtils.isWatch(mBluetoothDevice)).isFalse();
+    }
+
+    @Test
+    public void isWatch_btClassMatched_returnTrue() {
+        when(mBluetoothDevice.getBluetoothClass().getDeviceClass())
+                .thenReturn(BluetoothClass.Device.WEARABLE_WRIST_WATCH);
+
+        assertThat(BluetoothUtils.isWatch(mBluetoothDevice)).isTrue();
+    }
+
+    @Test
+    public void isWatch_btClassNotMatched_returnFalse() {
+        when(mBluetoothDevice.getBluetoothClass().getDeviceClass())
+                .thenReturn(BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES);
+
+        assertThat(BluetoothUtils.isWatch(mBluetoothDevice)).isFalse();
     }
 
     @Test

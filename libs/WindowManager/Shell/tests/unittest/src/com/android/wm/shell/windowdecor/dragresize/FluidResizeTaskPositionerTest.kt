@@ -44,6 +44,8 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
+import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.InputMethod
+import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ResizeTrigger
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.WindowDecorationWrapper
@@ -981,6 +983,26 @@ class FluidResizeTaskPositionerTest : ShellTestCase() {
         taskPositioner.onDragPositioningMove(DISPLAY_ID, endX, endY)
 
         taskPositioner.onDragPositioningEnd(DISPLAY_ID, endX, endY)
+    }
+
+    @Test
+    fun testDragResize_resize_onDragPositioningStart_notifiesResizeStarted() {
+        taskPositioner.addDragEventListener(mockDragEventListener)
+        taskPositioner.onDragPositioningStart(
+            CTRL_TYPE_RIGHT or CTRL_TYPE_BOTTOM,
+            DISPLAY_ID,
+            STARTING_BOUNDS.left.toFloat(),
+            STARTING_BOUNDS.top.toFloat(),
+            INPUT_METHOD_TYPE_UNKNOWN,
+        )
+
+        verify(mockDragEventListener)
+            .onDragResizeStarted(
+                eq(TASK_ID),
+                eq(ResizeTrigger.CORNER),
+                eq(InputMethod.UNKNOWN_INPUT_METHOD),
+                eq(STARTING_BOUNDS),
+            )
     }
 
     companion object {

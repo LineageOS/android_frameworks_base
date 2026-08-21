@@ -204,9 +204,9 @@ class MemoryLimiter implements AutoCloseable {
             new Configuration(GB * 4, GB * 2, GB * 2, GB * 2);
 
     /**
-     * The location of the required configuration file.
+     * The location of the configuration file.
      */
-    static final String CONFIG_PATH = "/vendor/etc/memory-limiter-config.xml";
+    static final String CONFIG_PATH = "/system/etc/memory-limiter-config.xml";
 
     /**
      * Every target (process or group) managed by the MemoryLimiter is assigned to a bucket; the
@@ -277,10 +277,12 @@ class MemoryLimiter implements AutoCloseable {
         };
     }
 
-    // The translation from process state to target bucket.
+    // The translation from process state to target bucket for system memory limits.
     //
-    // NOTE: This mapping is consistent with Android 17 MemoryLimiter limits.  It is not suitable
-    // for memory budgets.  A second, parallel mapping will be needed for budgets.
+    // Note that system vendor configuration only defines visible (foreground) and notVisible
+    // (background) limits. BUCKET_PERCEPTIBLE is intentionally unused here (all perceptible states
+    // map to BUCKET_BACKGROUND or BUCKET_FOREGROUND) and is reserved for memory budgets (see
+    // bucketForBudget). Persistent processes map to BUCKET_UNLIMITED.
     @VisibleForTesting
     static @TargetBucket int bucketForLimit(@ProcessState int state) {
         return switch (state) {
@@ -577,6 +579,10 @@ class MemoryLimiter implements AutoCloseable {
 
         @Override
         public String toString() {
+            if (perceptible.equals(sUnlimitedLimits)) {
+                return formatSimple("foreground=[%s] background=[%s]",
+                        foreground.toString(), background.toString());
+            }
             return formatSimple("foreground=[%s] perceptible=[%s] background=[%s]",
                     foreground.toString(), perceptible.toString(), background.toString());
         }
@@ -1239,6 +1245,9 @@ class MemoryLimiter implements AutoCloseable {
             mConfiguration = config;
             if (config != null) {
                 // If there is a matching configuration, convert to limits.
+                // System vendor configuration specifies visible (foreground) and notVisible
+                // (background) limits. The perceptible bucket is unused by system limits (see
+                // bucketForLimit) and is set to unlimited to prevent unintentional throttling.
                 Limits visible = new Limits(config.memVisible, config.swapVisible);
                 Limits perceptible = ProcessLimits.sUnlimitedLimits;
                 Limits notVisible = new Limits(config.memNotVisible, config.swapNotVisible);
@@ -2031,7 +2040,8 @@ class MemoryLimiter implements AutoCloseable {
 
     /**
      * Find a Configuration constructed from the best matching configuration LimitSet.  The best
-     * match is the one with the largest "minimumRequiredMemTotal" value that is still below
+     * match is the one with the largest "minimumRequiredMemTotal" value that is still below or
+     * equal to memTotal, and whose "maximumAllowedMemTotal" (if specified) is greater than
      * memTotal.  This returns null if there is no matching LimitSet.  This throws a
      * NumberFormatException if any required attribute is not present or is invalid.
      */
@@ -2044,6 +2054,12 @@ class MemoryLimiter implements AutoCloseable {
             long minMemTotal = cfg.getMinimumRequiredMemTotal().longValue() * MB;
             if (minMemTotal > memTotal || minMemTotal < minRequiredMem) {
                 continue;
+            }
+            if (cfg.getMaximumAllowedMemTotal() != null) {
+                long maxMemTotal = cfg.getMaximumAllowedMemTotal().longValue() * MB;
+                if (memTotal >= maxMemTotal) {
+                    continue;
+                }
             }
             minRequiredMem = minMemTotal;
             result = new Configuration(
@@ -2106,6 +2122,24 @@ class MemoryLimiter implements AutoCloseable {
         MemInfoReader memInfo = new MemInfoReader();
         memInfo.readMemInfo();
         return memInfo.getTotalSize();
+    }
+
+    /**
+     * Return the configuration that is suitable for the specified available memory.
+     */
+    @VisibleForTesting
+    @Nullable
+    static Configuration getConfiguration(long memTotal) {
+        return getConfiguration(new Injector(null, null).configFile(), memTotal);
+    }
+
+    /**
+     * Return the configuration that is suitable for the memory in the current system.
+     */
+    @VisibleForTesting
+    @Nullable
+    static Configuration getConfiguration() {
+        return getConfiguration(memTotal());
     }
 
     /**

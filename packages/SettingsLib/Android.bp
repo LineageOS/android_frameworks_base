@@ -85,7 +85,10 @@ android_library {
     ],
     plugins: ["androidx.room_room-compiler-plugin"],
     use_resource_processor: true,
-    resource_dirs: ["res"],
+    resource_dirs: [
+        "res",
+        "res-product",
+    ],
 
     srcs: [
         "src/**/*.java",

@@ -45,16 +45,19 @@ public class RemoteStorageService extends IRemoteStorageService.Stub {
     private final RemoteOnDeviceIntelligenceService mRemoteOnDeviceIntelligenceService;
     private final Executor mCallbackExecutor;
     private final Executor mResourceClosingExecutor;
+    private final boolean mIsIsolated;
 
     RemoteStorageService(
             Runnable initRunnable,
             RemoteOnDeviceIntelligenceService remoteOnDeviceIntelligenceService,
             Executor callbackExecutor,
-            Executor resourceClosingExecutor) {
+            Executor resourceClosingExecutor,
+            boolean isIsolated) {
         mInitRunnable = initRunnable;
         mRemoteOnDeviceIntelligenceService = remoteOnDeviceIntelligenceService;
         mCallbackExecutor = callbackExecutor;
         mResourceClosingExecutor = resourceClosingExecutor;
+        mIsIsolated = isIsolated;
     }
 
     @Override
@@ -133,7 +136,7 @@ public class RemoteStorageService extends IRemoteStorageService.Stub {
                 remoteCallback.sendResult(null);
                 return;
             }
-            sanitizeStateParams(result);
+            sanitizeStateParams(result, mIsIsolated);
             remoteCallback.sendResult(result);
         } catch (BadParcelableException e) {
             Slog.e(TAG, "Failed to send result", e);

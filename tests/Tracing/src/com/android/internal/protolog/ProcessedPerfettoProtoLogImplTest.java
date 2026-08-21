@@ -198,7 +198,9 @@ public class ProcessedPerfettoProtoLogImplTest {
             });
         };
         sProtoLogConfigurationService =
-                new ProtoLogConfigurationServiceImpl(sTestDataSource, tracer, TRUSTED_PATHS);
+                new ProtoLogConfigurationServiceImpl(
+                        InstrumentationRegistry.getInstrumentation().getTargetContext(),
+                        sTestDataSource, tracer, TRUSTED_PATHS);
         DataSourceParams params =
                 new DataSourceParams.Builder()
                         .setBufferExhaustedPolicy(
@@ -1210,7 +1212,9 @@ public class ProcessedPerfettoProtoLogImplTest {
                 return new AutoClosableProtoInputStream(sViewerConfigBuilder.build().toByteArray());
             });
         };
-        return new ProtoLogConfigurationServiceImpl(dataSource, tracer, TRUSTED_PATHS);
+        return new ProtoLogConfigurationServiceImpl(
+                InstrumentationRegistry.getInstrumentation().getTargetContext(),
+                dataSource, tracer, TRUSTED_PATHS);
     }
 
     @Test

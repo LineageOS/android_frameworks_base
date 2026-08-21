@@ -739,6 +739,13 @@ flag {
 }
 
 flag {
+    name: "enforce_value_animator_trace_name"
+    namespace: "systemui"
+    description: "Enforce that ValueAnimators in SystemUI have a trace name set before starting."
+    bug: "547819927"
+}
+
+flag {
     name: "example_flag"
     namespace: "systemui"
     description: "An Example Flag"
@@ -1841,6 +1848,13 @@ flag {
     namespace: "systemui"
     description: "Enables the new screen recording UX"
     bug: "410901215"
+}
+
+flag {
+    name: "screen_reactions_extension_green_screen"
+    namespace: "systemui"
+    description: "Switches to camera extensions for green screen selfie"
+    bug: "528993562"
 }
 
 flag {

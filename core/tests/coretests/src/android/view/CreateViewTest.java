@@ -27,6 +27,7 @@ import android.widget.TextView;
 
 import androidx.test.filters.SmallTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class CreateViewTest extends AndroidTestCase implements PerformanceTestCase {
 
     public boolean isPerformanceOnly() {

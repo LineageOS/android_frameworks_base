@@ -16,6 +16,7 @@
 
 package android.widget.gridview;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class GridSetSelectionManyTest extends GridSetSelectionBaseTest<GridSetSelectionMany> {
     public GridSetSelectionManyTest() {
         super(GridSetSelectionMany.class);

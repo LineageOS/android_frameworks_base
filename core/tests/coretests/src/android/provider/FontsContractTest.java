@@ -48,6 +48,7 @@ import java.util.List;
 /**
  * Unit tests for {@link FontsContract}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class FontsContractTest extends ProviderTestCase2<TestFontsProvider> {
     private static final byte[] BYTE_ARRAY =

@@ -16,14 +16,15 @@
 
 package com.android.server.companion.datatransfer.continuity.universalclipboard.messages;
 
-import static com.android.internal.util.FrameworkStatsLog.TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNKNOWN;
-
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
+
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+
 import java.io.IOException;
 import java.util.Objects;
 
@@ -70,12 +71,13 @@ public record UniversalClipboardClipItemRequestResponseMessage(
     @Override
     public long getDataField() {
         return android.companion.TaskContinuityMessage
-                        .UNIVERSAL_CLIPBOARD_CLIP_ITEM_REQUEST_RESPONSE;
+                .UNIVERSAL_CLIPBOARD_CLIP_ITEM_REQUEST_RESPONSE;
     }
 
     @Override
     public int getTypeForMetrics() {
-        return TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNKNOWN;
+        return FrameworkStatsLog
+                .TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNIVERSAL_CLIPBOARD_CLIP_ITEM_REQUEST_RESPONSE;
     }
 
     public static class Builder

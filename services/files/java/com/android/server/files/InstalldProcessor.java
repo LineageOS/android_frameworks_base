@@ -47,6 +47,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 /** Processor for private app data file operations (via installd). */
 public class InstalldProcessor implements FileOperationProcessor {
@@ -169,8 +170,10 @@ public class InstalldProcessor implements FileOperationProcessor {
         final File deDirectory = Environment.getDataUserDeDirectory(aInfo.volumeUuid, userId);
         final boolean isDeviceEncrypted =
                 sourcePath.getAbsolutePath().startsWith(deDirectory.getAbsolutePath());
-        final File destPath = target.getTargetPath(
-                aInfo.volumeUuid, isDeviceEncrypted, userId, ctx.packageName());
+        final UUID storageUuid = aInfo.storageUuid;
+        final File destPath =
+                target.getTargetPath(
+                        storageUuid, isDeviceEncrypted, UserHandle.of(userId), ctx.packageName());
 
         if (destPath == null) {
             result.setStatus(FileOperationResult.STATUS_FAILED);

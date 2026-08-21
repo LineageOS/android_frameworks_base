@@ -36,6 +36,7 @@ public class EncodedClipDescriptionTest extends ProtoTest<EncodedClipDescription
                         .setLabel("label")
                         .setIsSensitive(true)
                         .setTimestampMs(123456789L)
+                        .setDeviceName("testDevice")
                         .build();
 
         verifyRoundTrip(value);

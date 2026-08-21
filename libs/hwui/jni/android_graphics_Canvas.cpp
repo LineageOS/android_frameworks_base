@@ -438,7 +438,7 @@ static void drawVertices(JNIEnv* env, jobject, jlong canvasHandle,
     AutoJavaShortArray  indexA(env, jindices, indexIndex + indexCount);
 
     const float* verts = vertA.ptr() + vertIndex;
-    const float* texs = texA.ptr() + vertIndex;
+    const float* texs = texA.ptr() + texIndex;
     const int* colors = NULL;
     const uint16_t* indices = NULL;
 

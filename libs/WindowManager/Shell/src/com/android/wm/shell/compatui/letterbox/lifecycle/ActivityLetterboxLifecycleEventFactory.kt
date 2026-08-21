@@ -71,6 +71,7 @@ class ActivityLetterboxLifecycleEventFactory(
             return LetterboxLifecycleEvent(
                 type = change.asLetterboxLifecycleEventType(),
                 taskId = taskId,
+                displayId = change.endDisplayId,
                 taskBounds = taskBounds,
                 letterboxBounds = letterboxBounds,
                 taskLeash = taskItem.containerLeash,

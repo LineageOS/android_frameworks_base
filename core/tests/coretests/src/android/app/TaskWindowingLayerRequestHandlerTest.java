@@ -55,6 +55,7 @@ import java.util.concurrent.Executor;
  * Build/Install/Run:
  *  atest TaskWindowingLayerRequestHandlerTest
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 @RunWith(AndroidJUnit4.class)

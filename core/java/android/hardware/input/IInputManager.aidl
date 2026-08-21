@@ -21,6 +21,7 @@ import android.graphics.Rect;
 import android.hardware.input.AidlCustomizationTrigger;
 import android.hardware.input.AidlInputGestureData;
 import android.hardware.input.AidlPeripheralCustomizationData;
+import android.hardware.input.AidlVirtualKeyboardConfig;
 import android.hardware.input.HostUsiVersion;
 import android.hardware.input.InputDeviceIdentifier;
 import android.hardware.input.KeyboardLayout;
@@ -40,7 +41,6 @@ import android.hardware.input.IVirtualTouchpad;
 import android.hardware.input.KeyboardLayoutSelectionResult;
 import android.hardware.input.TouchCalibration;
 import android.hardware.input.VirtualGamepadConfig;
-import android.hardware.input.VirtualKeyboardConfig;
 import android.hardware.input.VirtualMouseConfig;
 import android.hardware.input.VirtualTouchpadConfig;
 import android.os.CombinedVibration;
@@ -100,8 +100,9 @@ interface IInputManager {
 
     @EnforcePermission("INJECT_EVENTS")
     IVirtualTouchpad createVirtualTouchpad(in IBinder token, in VirtualTouchpadConfig config);
+
     @EnforcePermission(anyOf = {"INJECT_KEY_EVENTS", "INJECT_EVENTS"})
-    IVirtualKeyboard createVirtualKeyboard(in IBinder token, in VirtualKeyboardConfig config);
+    IVirtualKeyboard createVirtualKeyboard(in IBinder token, in AidlVirtualKeyboardConfig config);
 
     @EnforcePermission("INJECT_EVENTS")
     IVirtualGamepad createVirtualGamepad(in IBinder token, in VirtualGamepadConfig config);

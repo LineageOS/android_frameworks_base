@@ -136,7 +136,7 @@ class LetterboxCleanupAdapterTest : ShellTestCase() {
         fun checkControllerIsInvoked(expected: Boolean, taskId: Int, displayId: Int) {
             verify(mixedLetterboxController, expected.asMode())
                 .destroyLetterboxSurface(
-                    eq(LetterboxKey(displayId = displayId, taskId = taskId)),
+                    eq(LetterboxKey(displayId = displayId, taskId = taskId, activityToken = null)),
                     eq(transaction),
                 )
         }

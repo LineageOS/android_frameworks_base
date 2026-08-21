@@ -21,42 +21,33 @@ import android.annotation.Nullable;
 import android.content.res.Resources;
 import android.text.TextUtils;
 
-import com.android.internal.annotations.VisibleForTesting;
-
 import java.util.Collections;
 import java.util.List;
 
 /**
  * Uniquely identifies a Sensor, with the combination of Type and Name.
  */
-public class SensorData {
+public record SensorData(
+        @Nullable String type,
+        @Nullable String name,
+        float minRefreshRate,
+        float maxRefreshRate,
+        @NonNull List<SupportedModeData> supportedModes) {
 
     public static final String TEMPERATURE_TYPE_DISPLAY = "DISPLAY";
     public static final String TEMPERATURE_TYPE_SKIN = "SKIN";
     private static final SensorData UNSPECIFIED_SENSOR_DATA = new SensorData(
-            /* type= */null, /* name= */ null);
+            /* type= */ null, /* name= */ null);
 
-    @Nullable
-    public final String type;
-    @Nullable
-    public final String name;
-    public final float minRefreshRate;
-    public final float maxRefreshRate;
-    public final List<SupportedModeData> supportedModes;
-
-    private SensorData(@Nullable String type, @Nullable String name) {
-        this(type, name, /* minRefreshRate= */ 0f, /* maxRefreshRate= */ Float.POSITIVE_INFINITY,
-                /* supportedModes= */ List.of());
+    public SensorData {
+        supportedModes = supportedModes != null
+                ? Collections.unmodifiableList(supportedModes)
+                : Collections.emptyList();
     }
 
-    @VisibleForTesting
-    SensorData(@Nullable String type, @Nullable String name,
-            float minRefreshRate, float maxRefreshRate, List<SupportedModeData> supportedModes) {
-        this.type = type;
-        this.name = name;
-        this.minRefreshRate = minRefreshRate;
-        this.maxRefreshRate = maxRefreshRate;
-        this.supportedModes = Collections.unmodifiableList(supportedModes);
+    public SensorData(@Nullable String type, @Nullable String name) {
+        this(type, name, /* minRefreshRate= */ 0f, /* maxRefreshRate= */ Float.POSITIVE_INFINITY,
+                /* supportedModes= */ List.of());
     }
 
     /**
@@ -71,20 +62,10 @@ public class SensorData {
                 && (!isTypeSpecified || sensorType.equals(type));
     }
 
-    @Override
-    public String toString() {
-        return "SensorData{"
-                + "type= " + type
-                + ", name= " + name
-                + ", refreshRateRange: [" + minRefreshRate + ", " + maxRefreshRate + "]"
-                + ", supportedModes=" + supportedModes
-                + '}';
-    }
-
     /**
      * Loads ambient light sensor data from DisplayConfiguration and if missing from resources xml
      */
-    public static SensorData loadAmbientLightSensorConfig(DisplayConfiguration config,
+    static SensorData loadAmbientLightSensorConfig(DisplayConfiguration config,
             Resources resources) {
         SensorDetails sensorDetails = config.getLightSensor();
         if (sensorDetails != null) {
@@ -97,7 +78,7 @@ public class SensorData {
     /**
      * Loads ambient light sensor data from resources xml
      */
-    public static SensorData loadAmbientLightSensorConfig(Resources resources) {
+    static SensorData loadAmbientLightSensorConfig(Resources resources) {
         return new SensorData(
                 resources.getString(com.android.internal.R.string.config_displayLightSensorType),
                 /* name= */ "");
@@ -106,7 +87,7 @@ public class SensorData {
     /**
      * Loads color sensor data from DisplayConfiguration and if missing from resources xml
      */
-    public static SensorData loadColorSensorConfig(DisplayConfiguration config,
+    static SensorData loadColorSensorConfig(DisplayConfiguration config,
             Resources resources) {
         SensorDetails sensorDetails = config.getColorSensor();
         if (sensorDetails != null) {
@@ -119,7 +100,7 @@ public class SensorData {
     /**
      * Loads color sensor data from resources xml
      */
-    public static SensorData loadColorSensorConfig(Resources resources) {
+    static SensorData loadColorSensorConfig(Resources resources) {
         // config_displayWhiteBalanceColorTemperatureSensorName used to lookup sensor
         // by type in SensorManager
         return new SensorData(
@@ -132,7 +113,7 @@ public class SensorData {
     /**
      * Loads screen off brightness sensor data from DisplayConfiguration
      */
-    public static SensorData loadScreenOffBrightnessSensorConfig(DisplayConfiguration config) {
+    static SensorData loadScreenOffBrightnessSensorConfig(DisplayConfiguration config) {
         SensorDetails sensorDetails = config.getScreenOffBrightnessSensor();
         if (sensorDetails != null) {
             return loadSensorData(sensorDetails);
@@ -145,7 +126,7 @@ public class SensorData {
      * Loads proximity sensor data from DisplayConfiguration
      */
     @Nullable
-    public static SensorData loadProxSensorConfig(DisplayConfiguration config) {
+    static SensorData loadProxSensorConfig(DisplayConfiguration config) {
         List<SensorDetails> sensorDetailsList = config.getProxSensor();
         if (sensorDetailsList.isEmpty()) {
             return UNSPECIFIED_SENSOR_DATA;
@@ -185,7 +166,7 @@ public class SensorData {
      * Loads temperature sensor data from given display config.
      * If empty or null config given default to (Type: SKIN, Name: null)
      */
-    public static SensorData loadTempSensorConfig(DisplayConfiguration config) {
+    static SensorData loadTempSensorConfig(DisplayConfiguration config) {
         SensorDetails sensorDetails = config.getTempSensor();
         if (sensorDetails == null) {
             return loadTempSensorUnspecifiedConfig();
@@ -204,7 +185,7 @@ public class SensorData {
      * See also {@link com.android.server.display.utils.SensorUtils}
      */
     @NonNull
-    public static SensorData loadSensorUnspecifiedConfig() {
+    static SensorData loadSensorUnspecifiedConfig() {
         return UNSPECIFIED_SENSOR_DATA;
     }
 
@@ -222,5 +203,4 @@ public class SensorData {
         return new SensorData(sensorDetails.getType(), sensorDetails.getName(), minRefreshRate,
                 maxRefreshRate, supportedModes);
     }
-
 }

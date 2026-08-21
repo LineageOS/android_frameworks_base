@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+
+    <!-- [CHAR_LIMIT=None] Battery Info screen. Value for a status item. A state which device charging on hold -->
+    <string name="battery_info_status_charging_on_hold" product="default">Charging on hold</string>
+    <!-- Note for translators: On desktop form factors, ensure localized terminology refers to "device" rather than "phone". Known translation drift in: Hindi (values-hi). -->
+    <string name="battery_info_status_charging_on_hold" product="desktop">Charging on hold</string>
+
+    <!-- Battery Info screen. Value for a status item. A state which device is connected with any charger(e.g. USB, Adapter or Wireless) but not charging yet. Used for diagnostic info screens, precise translation isn't needed -->
+    <string name="battery_info_status_not_charging" product="default">Connected, but not charging</string>
+    <!-- Note for translators: On desktop form factors, ensure localized terminology refers to "device" rather than "phone". Known translation drift in: Hindi (values-hi). -->
+    <string name="battery_info_status_not_charging" product="desktop">Connected, but not charging</string>
+
+    <!-- Setting checkbox summary for Whether to enable USB debugging support on the phone -->
+    <string name="enable_adb_summary" product="default">Debug mode when USB is connected</string>
+    <!-- Note for translators: On desktop form factors, ensure localized terminology refers to "device" rather than "phone". Known translation drift in: Ukrainian (values-uk). -->
+    <string name="enable_adb_summary" product="desktop">Debug mode when USB is connected</string>
+
+    <!-- [CHAR_LIMIT=80] Label for battery level chart when charge been limited -->
+    <string name="power_charging_limited" product="default"><xliff:g id="level">%1$s</xliff:g> - Charging on hold to protect battery</string>
+    <!-- Note for translators: On desktop form factors, ensure localized terminology refers to "device" rather than "phone". Known translation drift in: Hindi (values-hi). -->
+    <string name="power_charging_limited" product="desktop"><xliff:g id="level">%1$s</xliff:g> - Charging on hold to protect battery</string>
+
+    <!-- [CHAR_LIMIT=NONE] Label for charging on hold on main page of settings -->
+    <string name="power_charging_on_hold_settings_home_page" product="default"><xliff:g id="level">%1$s</xliff:g> - Charging on hold to protect battery</string>
+    <!-- Note for translators: On desktop form factors, ensure localized terminology refers to "device" rather than "phone". Known translation drift in: Hindi (values-hi). -->
+    <string name="power_charging_on_hold_settings_home_page" product="desktop"><xliff:g id="level">%1$s</xliff:g> - Charging on hold to protect battery</string>
+</resources>

@@ -19,6 +19,7 @@ package android.os.storage;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.os.Environment;
+import android.os.UserHandle;
 import android.os.storage.operations.targets.OperationTargetWrapper;
 import android.os.storage.operations.targets.PccTarget;
 import android.platform.test.annotations.Presubmit;
@@ -29,6 +30,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.util.UUID;
 
 @Presubmit
 @RunWith(AndroidJUnit4.class)
@@ -99,32 +101,37 @@ public class PccTargetTest {
     public void testGetTargetPath() {
         PccTarget target = new PccTarget("subdir");
         String pkg = "com.example.app";
-        int userId = 0;
+        UserHandle user = UserHandle.of(0);
 
         // CE on internal
-        assertThat(target.getTargetPath(null, false, userId, pkg).getAbsolutePath())
+        assertThat(
+                        target.getTargetPath(StorageManager.UUID_DEFAULT, false, user, pkg)
+                                .getAbsolutePath())
                 .isEqualTo(
                         new File(
-                                        Environment.getPccDataUserCePackageDirectory(
-                                                null, userId, pkg),
+                                        Environment.getPccDataCePackageDirectoryForUser(
+                                                StorageManager.UUID_DEFAULT, user, pkg),
                                         "subdir")
                                 .getAbsolutePath());
 
         // DE on internal
-        assertThat(target.getTargetPath(null, true, userId, pkg).getAbsolutePath())
+        assertThat(
+                        target.getTargetPath(StorageManager.UUID_DEFAULT, true, user, pkg)
+                                .getAbsolutePath())
                 .isEqualTo(
                         new File(
-                                        Environment.getPccDataUserDePackageDirectory(
-                                                null, userId, pkg),
+                                        Environment.getPccDataDePackageDirectoryForUser(
+                                                StorageManager.UUID_DEFAULT, user, pkg),
                                         "subdir")
                                 .getAbsolutePath());
 
         // CE on external volume
-        assertThat(target.getTargetPath("vol1", false, userId, pkg).getAbsolutePath())
+        UUID externalUuid = UUID.randomUUID();
+        assertThat(target.getTargetPath(externalUuid, false, user, pkg).getAbsolutePath())
                 .isEqualTo(
                         new File(
-                                        Environment.getPccDataUserCePackageDirectory(
-                                                "vol1", userId, pkg),
+                                        Environment.getPccDataCePackageDirectoryForUser(
+                                                externalUuid, user, pkg),
                                         "subdir")
                                 .getAbsolutePath());
     }

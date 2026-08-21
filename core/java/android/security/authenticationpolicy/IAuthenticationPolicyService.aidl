@@ -25,6 +25,7 @@ import android.security.authenticationpolicy.DisableSecureLockDeviceParams;
 import android.security.authenticationpolicy.ISecureLockDeviceStatusListener;
 import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCallback;
 import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
 import android.security.authenticationpolicy.IDeserializeCrossDeviceAuthenticationCallback;
 
@@ -72,6 +73,7 @@ interface IAuthenticationPolicyService {
     @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
     void parseCrossDeviceAuthenticationRequest(in byte[] encryptedRequest,
             in String originatingPackage,
+            in CrossDeviceAuthenticationExtensions extensions,
             in IParseCrossDeviceAuthenticationCallback callback);
 
     @EnforcePermission(allOf = {"MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES", "TEST_BIOMETRIC"})

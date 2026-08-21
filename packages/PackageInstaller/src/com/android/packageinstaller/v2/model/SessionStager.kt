@@ -23,7 +23,7 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import com.android.packageinstaller.stats.PiaStagesLatencyTracker
+import com.android.packageinstaller.stats.PiaTelemetryTracker
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,7 +32,7 @@ class SessionStager internal constructor(
     private val context: Context,
     private val uri: Uri,
     private val stagedSessionId: Int,
-    private val piaLatencyTracker: PiaStagesLatencyTracker
+    private val piaLatencyTracker: PiaTelemetryTracker
 ) {
 
     companion object {

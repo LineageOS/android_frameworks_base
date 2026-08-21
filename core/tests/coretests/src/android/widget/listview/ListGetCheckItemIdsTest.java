@@ -27,6 +27,7 @@ import java.util.Arrays;
 /**
  * Testing the ListView getCheckItemIds() method in different situations.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListGetCheckItemIdsTest extends ActivityInstrumentationTestCase2<ListSimple> {
     private ListView mListView;
 

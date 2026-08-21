@@ -60,6 +60,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * @param <T> The concrete View subclass handled by the helper
  * @param <H> The helper being tested
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public abstract class AbsCaptureHelperTest<T extends View, H extends ScrollCaptureViewHelper<T>> {
 
     private static final String TAG = "AbsCaptureHelperTest";

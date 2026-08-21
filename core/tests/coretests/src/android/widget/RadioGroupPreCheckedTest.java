@@ -27,6 +27,7 @@ import com.android.frameworks.coretests.R;
 /**
  * Exercises {@link android.widget.RadioGroup}'s check feature.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class RadioGroupPreCheckedTest extends ActivityInstrumentationTestCase2<RadioGroupActivity> {
     public RadioGroupPreCheckedTest() {
         super(RadioGroupActivity.class);

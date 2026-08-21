@@ -44,6 +44,7 @@ import java.util.zip.GZIPOutputStream;
  * </ul>
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class InputMethodSubtypeArray {
     private final static String TAG = "InputMethodSubtypeArray";
 

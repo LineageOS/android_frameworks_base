@@ -807,8 +807,7 @@ private fun ContentScope.Clock(
     ) {
         val animatedScale by animateElementFloatAsState(scale, ClockScale, canOverflow = false)
         val clockModifier: Modifier =
-            modifier
-                .zIndex(1f)
+            Modifier.zIndex(1f)
                 .graphicsLayer {
                     scaleX = animatedScale
                     scaleY = animatedScale

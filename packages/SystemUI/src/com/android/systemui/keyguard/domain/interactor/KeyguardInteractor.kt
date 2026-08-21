@@ -602,6 +602,10 @@ constructor(
         repository.topClippingBounds.value = top
     }
 
+    fun setLastDoubleTapToSleepPosition(point: Point) {
+        repository.setLastDoubleTapToSleepPosition(point)
+    }
+
     fun setDreaming(isDreaming: Boolean) {
         repository.setDreaming(isDreaming)
     }

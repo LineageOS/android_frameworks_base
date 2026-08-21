@@ -40,8 +40,8 @@ public final class SfVsyncFrameCallbackProvider implements AnimationFrameCallbac
     }
 
     @Override
-    public void postFrameCallback(Choreographer.FrameCallback callback) {
-        mChoreographer.postFrameCallback(callback);
+    public void postVsyncCallback(Choreographer.VsyncCallback callback) {
+        mChoreographer.postVsyncCallback(callback);
     }
 
     @Override

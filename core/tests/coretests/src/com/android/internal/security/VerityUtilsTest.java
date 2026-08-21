@@ -67,6 +67,7 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.HexFormat;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

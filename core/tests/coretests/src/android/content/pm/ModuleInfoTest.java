@@ -29,6 +29,7 @@ import org.junit.runner.RunWith;
 
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @AppModeFull
 public class ModuleInfoTest {

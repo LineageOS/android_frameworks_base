@@ -528,6 +528,11 @@ public final class AppStartInfoTracker {
             return;
         }
         start.setPid(app.getPid());
+        long startSeq;
+        synchronized (app.mService) {
+            startSeq = app.getStartSeq();
+        }
+        start.setStartSeq(startSeq);
         start.setRealUid(app.uid);
         start.setPackageUid(app.info.uid);
         start.setDefiningUid(getDefiningUidOrFallback(app));
@@ -569,10 +574,21 @@ public final class AppStartInfoTracker {
     }
 
     void addTimestampToStart(ProcessRecord app, long timeNs, int key) {
-        addTimestampToStart(app.info.packageName, app.uid, timeNs, key);
+        if (app == null) return;
+        long startSeq;
+        synchronized (app.mService) {
+            startSeq = app.getStartSeq();
+        }
+        addTimestampToStart(app.info.packageName, app.uid, timeNs, key, app.getPid(),
+                startSeq);
     }
 
-    void addTimestampToStart(String packageName, int uid, long timeNs, int key) {
+    void addTimestampToStart(String packageName, int uid, long timeNs, int key, int pid) {
+        addTimestampToStart(packageName, uid, timeNs, key, pid, 0);
+    }
+
+    void addTimestampToStart(String packageName, int uid, long timeNs, int key, int pid,
+            long startSeq) {
         synchronized (mLock) {
             AppStartInfoContainer container = mData.get(packageName, uid);
             if (container == null) {
@@ -583,7 +599,21 @@ public final class AppStartInfoTracker {
                 }
                 return;
             }
-            container.addTimestampToStartLocked(key, timeNs);
+            container.addTimestampToStartLocked(key, timeNs, pid, startSeq);
+        }
+    }
+
+    void onProcessStarted(ProcessRecord app, int pid) {
+        if (app == null || pid <= 0) return;
+        long startSeq;
+        synchronized (app.mService) {
+            startSeq = app.getStartSeq();
+        }
+        synchronized (mLock) {
+            AppStartInfoContainer container = mData.get(app.info.packageName, app.uid);
+            if (container != null) {
+                container.onProcessStartedLocked(startSeq, pid);
+            }
         }
     }
 
@@ -1202,7 +1232,15 @@ public final class AppStartInfoTracker {
         @GuardedBy("mLock")
         void getStartInfoLocked(
                 final int filterPid, final int maxNum, ArrayList<ApplicationStartInfo> results) {
-            results.addAll(mInfos.size() <= maxNum ? 0 : mInfos.size() - maxNum, mInfos);
+            int added = 0;
+            for (int i = 0; i < mInfos.size(); i++) {
+                if (maxNum > 0 && added >= maxNum) {
+                    break;
+                }
+                ApplicationStartInfo info = mInfos.get(i);
+                results.add(info);
+                added++;
+            }
         }
 
         @GuardedBy("mLock")
@@ -1219,6 +1257,17 @@ public final class AppStartInfoTracker {
             mInfos.addFirst(info);
         }
 
+        @GuardedBy("mLock")
+        void onProcessStartedLocked(long startSeq, int pid) {
+            for (int i = 0; i < mInfos.size(); i++) {
+                ApplicationStartInfo info = mInfos.get(i);
+                if (info.getStartSeq() == startSeq) {
+                    info.setPid(pid);
+                    break;
+                }
+            }
+        }
+
         /**
          * Add the provided key/timestamp to the most recent start record, if it is currently
          * accepting new timestamps.
@@ -1227,14 +1276,59 @@ public final class AppStartInfoTracker {
          * appropriate.
          */
         @GuardedBy("mLock")
-        void addTimestampToStartLocked(int key, long timestampNs) {
+        void addTimestampToStartLocked(int key, long timestampNs, int pid, long startSeq) {
             if (mInfos.isEmpty()) {
                 if (DEBUG) Slog.d(TAG, "No records to add to.");
                 return;
             }
 
-            // Records are sorted newest to oldest, grab record at index 0.
-            ApplicationStartInfo startInfo = mInfos.get(0);
+            ApplicationStartInfo startInfo = null;
+
+            // 1. Primary match: Match exact startSeq
+            if (startSeq > 0) {
+                final int size = mInfos.size();
+                for (int i = 0; i < size; i++) {
+                    if (mInfos.get(i).getStartSeq() == startSeq) {
+                        startInfo = mInfos.get(i);
+                        break;
+                    }
+                }
+            }
+
+            // 2. Secondary match: Match exact PID.
+            // PID fallback is required because some timestamp reporters may not have
+            // visibility into the original startSeq.
+            if (startInfo == null && pid > 0) {
+                final int size = mInfos.size();
+                for (int i = 0; i < size; i++) {
+                    if (mInfos.get(i).getPid() == pid) {
+                        startInfo = mInfos.get(i);
+                        break;
+                    }
+                }
+            }
+
+            // 3. Backup Safety Net: Match unassigned record (pid == 0)
+            if (startInfo == null && pid > 0) {
+                final int size = mInfos.size();
+                for (int i = 0; i < size; i++) {
+                    ApplicationStartInfo info = mInfos.get(i);
+                    if (info.getPid() == 0) {
+                        startInfo = info;
+                        break;
+                    }
+                }
+            }
+
+            // 4. Default fallback: Most recent record
+            if (startInfo == null && pid <= 0) {
+                startInfo = mInfos.get(0);
+            }
+
+            if (startInfo == null) {
+                if (DEBUG) Slog.d(TAG, "No record found with pid " + pid);
+                return;
+            }
 
             if (!isAddTimestampAllowed(startInfo, key, timestampNs)) {
                 return;

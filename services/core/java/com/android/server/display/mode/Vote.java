@@ -23,7 +23,6 @@ import android.view.SurfaceControl;
 import android.view.SurfaceControl.WorkDuration;
 
 import com.android.server.display.config.SupportedModeData;
-import com.android.server.display.feature.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -263,7 +262,8 @@ interface Vote {
         }
         List<SupportedRefreshRatesVote.RefreshRates> rates = new ArrayList<>();
         for (SupportedModeData data : supportedModes) {
-            rates.add(new SupportedRefreshRatesVote.RefreshRates(data.refreshRate, data.vsyncRate));
+            rates.add(new SupportedRefreshRatesVote.RefreshRates(
+                    data.refreshRate(), data.vsyncRate()));
         }
         return new SupportedRefreshRatesVote(rates);
     }

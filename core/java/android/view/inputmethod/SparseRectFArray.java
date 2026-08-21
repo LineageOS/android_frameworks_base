@@ -34,6 +34,7 @@ import java.util.Arrays;
  * </p>
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SparseRectFArray implements Parcelable {
     /**
      * The keys, in ascending order, of those {@link RectF} that are not null. For example,

@@ -29,6 +29,7 @@ import org.junit.runner.RunWith;
 
 import java.security.cert.CertificateException;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class X509CertificateParsingUtilsTest {

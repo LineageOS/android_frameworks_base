@@ -28,6 +28,7 @@ import com.android.frameworks.coretests.R;
  * one larger than the maximum cache size. The latter should always have a null
  * drawing cache.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class BigCacheTest extends ActivityInstrumentationTestCase<BigCache> {
     private View mTiny;
     private View mLarge;

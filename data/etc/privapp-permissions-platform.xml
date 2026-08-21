@@ -350,6 +350,8 @@ applications that come with the platform
         <!-- Needed for CTS tests only -->
         <permission name="android.permission.INJECT_KEY_EVENTS"/>
         <permission name="android.permission.INTERACT_ACROSS_USERS"/>
+        <!-- Needed for CTS tests only -->
+        <permission name="android.permission.INTERACT_ACROSS_USERS_SINGLETON"/>
         <permission name="android.permission.QUERY_USERS"/>
         <permission name="android.permission.LOCAL_MAC_ADDRESS"/>
         <permission name="android.permission.MANAGE_ACCESSIBILITY"/>

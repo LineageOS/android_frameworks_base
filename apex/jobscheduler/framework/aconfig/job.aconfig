@@ -41,14 +41,6 @@ flag {
 }
 
 flag {
-    name: "get_pending_job_reason_stats_api"
-    is_exported: true
-    namespace: "backstage_power"
-    description: "Introduce a new getPendingJobReasonStats() API which returns a holistic view of which constraints contributed the most to why a job remained pending."
-    bug: "448485520"
-}
-
-flag {
     name: "enhanced_pending_and_stop_reasons_api"
     is_exported: true
     namespace: "backstage_power"
@@ -88,4 +80,12 @@ flag {
     description: "Detect, report and take action on jobs that maybe abandoned by the app without calling jobFinished."
     bug: "372529068"
     is_exported: true
+}
+
+flag {
+    name: "get_pending_job_reason_stats_api"
+    is_exported: true
+    namespace: "backstage_power"
+    description: "Introduce a new getPendingJobReasonStats() API which returns a holistic view of which constraints contributed the most to why a job remained pending."
+    bug: "448485520"
 }

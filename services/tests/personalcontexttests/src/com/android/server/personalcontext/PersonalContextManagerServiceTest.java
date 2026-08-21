@@ -47,6 +47,9 @@ import android.Manifest;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.insight.PromptRequest;
+import android.app.personalcontext.insight.PromptResponse;
+import android.app.personalcontext.understander.AttributionRequest;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
 import android.app.role.RoleManager;
@@ -96,10 +99,9 @@ import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.DisplayInsight;
+import android.service.personalcontext.insight.InsightConversionUtils;
 import android.service.personalcontext.insight.InsightDisplayDetails;
 import android.service.personalcontext.insight.PromptInsight;
-import android.service.personalcontext.insight.PromptRequest;
-import android.service.personalcontext.insight.PromptResponse;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.testing.TestableContext;
 import android.util.ArrayMap;
@@ -1820,8 +1822,8 @@ public class PersonalContextManagerServiceTest {
 
     @Test
     @EnableFlags({
-        Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
-        Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS
+            Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION,
+            Flags.FLAG_ENFORCE_PERSONAL_CONTEXT_PERMISSIONS
     })
     public void testRequestUnderstanderEnabled_permissionsDenied_throwsSecurityException() {
         mService.onUserStarting(mUser1);
@@ -2157,6 +2159,45 @@ public class PersonalContextManagerServiceTest {
         }
     }
 
+    @Test
+    public void testReportEvent_userAttributionRequested_launchesAttributionActivity() {
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        UUID componentId = UUID.randomUUID();
+        Understander mockUnderstander = mock(Understander.class);
+        when(mockUnderstander.getComponentId()).thenReturn(componentId);
+        mService.getComponentManagerForUser(USER_ID_1).register(mockUnderstander);
+
+        ContextInsight insight =
+                new BundleInsight.Builder().setDataBundle(new Bundle()).build()
+                        .attachPublisherInfo(componentId);
+        InsightEvent event = new InsightEvent(
+                InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED,
+                insight,
+                System.currentTimeMillis());
+
+        mBinderService.reportEvent(mMetadataUser1, /* parentInsightWrapper= */ null, event);
+
+        List<Intent> startedIntents = mContext.getStartedIntents();
+        assertThat(startedIntents).hasSize(1);
+        Intent intent = startedIntents.get(0);
+        assertThat(intent.getAction()).isEqualTo(
+                android.app.personalcontext.PersonalContextManager
+                        .ACTION_SHOW_PERSONAL_CONTEXT_ATTRIBUTION);
+        assertThat(intent.getPackage()).isEqualTo(
+                mContext.getString(com.android.internal.R.string.config_systemUi));
+        assertThat(intent.getFlags()).isEqualTo(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        AttributionRequest extraRequest = intent.getParcelableExtra(
+                android.app.personalcontext.PersonalContextManager
+                        .EXTRA_ATTRIBUTION_REQUEST,
+                AttributionRequest.class);
+        assertThat(extraRequest).isNotNull();
+        assertThat(extraRequest.getSource()).isNotNull();
+        verify(mockUnderstander).handleEvent(eq(mMetadataUser1.getPackageName()), eq(event));
+    }
+
     private void setUpUnderstanderSettingsMock() {
         mEnabledUnderstanders.clear();
         mPreviouslyEnabledUnderstanders.clear();
@@ -2280,22 +2321,33 @@ public class PersonalContextManagerServiceTest {
         assertThat(capturedIntent[0]).isNotNull();
         final PromptRequest promptRequest =
                 capturedIntent[0].getParcelableExtra(
-                        PersonalContextManager.EXTRA_PROMPT_REQUEST, PromptRequest.class);
+                        android.app.personalcontext.PersonalContextManager.EXTRA_PROMPT_REQUEST,
+                        PromptRequest.class);
         assertThat(promptRequest).isNotNull();
-        assertThat(promptRequest.getPromptInsight()).isEqualTo(promptInsight);
+        assertThat(promptRequest.getPromptInsight())
+                .isEqualTo(InsightConversionUtils.toApp(promptInsight));
 
         // Simulate Understander responding with chosen insight
-        final DisplayInsight chosenInsight = new DisplayInsight.Builder(displayDetails).build();
-        final PromptResponse promptResponse = new PromptResponse(promptRequest, chosenInsight);
+        final android.app.personalcontext.insight.InsightDisplayDetails appDisplayDetails =
+                new android.app.personalcontext.insight.InsightDisplayDetails.Builder("title")
+                        .setContentDescription("content description")
+                        .build();
+        final android.app.personalcontext.insight.DisplayInsight chosenInsight =
+                new android.app.personalcontext.insight.DisplayInsight.Builder(appDisplayDetails)
+                        .build();
+        final PromptResponse promptResponse =
+                new PromptResponse(promptRequest, chosenInsight);
 
-        final PersonalContextManager manager =
-                new PersonalContextManager(mContext, mBinderService);
+        final android.app.personalcontext.PersonalContextManager manager =
+                new android.app.personalcontext.PersonalContextManager(
+                        mContext, mAppBinderService);
         manager.respondToPrompt(promptResponse);
 
         assertThat(receivedInsights).hasSize(1);
-        assertThat(receivedInsights.get(0).getInsightId()).isEqualTo(chosenInsight.getInsightId());
+        assertThat(receivedInsights.get(0).getInsightId())
+                .isEqualTo(chosenInsight.getInsightId());
         assertThat(((DisplayInsight) receivedInsights.get(0)).getDetails())
-                .isEqualTo(chosenInsight.getDetails());
+                .isEqualTo(displayDetails);
     }
 
     @Test

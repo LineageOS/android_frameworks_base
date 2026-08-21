@@ -41,38 +41,51 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
     /**
      * Last reported state of whether it's running any services that are foreground.
      */
+    @GuardedBy("mService")
     private boolean mRepHasForegroundServices;
 
     /**
      * App is allowed to manage allowlists such as temporary Power Save mode allowlist.
      */
+    @GuardedBy("mService")
     boolean mAllowlistManager;
 
     /**
      * A set of UIDs of all bound clients.
      */
+    @GuardedBy("mService")
     private ArraySet<Integer> mBoundClientUids = new ArraySet<>();
 
     /**
      * The process should schedule a service timeout timer but haven't done so.
      */
+    @GuardedBy("mService")
     private boolean mScheduleServiceTimeoutPending;
 
+    @NonNull
     final ProcessRecord mApp;
 
+    @NonNull
     private final ActivityManagerService mService;
+    /** The ActivityManagerGlobalLock object, which can only be used as a lock object. */
+    @SuppressWarnings("unused")
+    @NonNull
+    private final ActivityManagerGlobalLock mProcLock;
 
-    ProcessServiceRecord(ProcessRecord app) {
+    ProcessServiceRecord(@NonNull ProcessRecord app) {
         super(app.mService.mProcessStateController.getOomConstants(), app, app.mService);
 
         mApp = app;
         mService = app.mService;
+        mProcLock = app.mService.mProcLock;
     }
 
+    @GuardedBy("mService")
     void setHasReportedForegroundServices(boolean hasForegroundServices) {
         mRepHasForegroundServices = hasForegroundServices;
     }
 
+    @GuardedBy("mService")
     boolean hasReportedForegroundServices() {
         return mRepHasForegroundServices;
     }
@@ -87,6 +100,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
      *
      * @see #containsAnyForegroundServiceTypes(int)
      */
+    @GuardedBy("mService")
     boolean areForegroundServiceTypesSame(@ServiceInfo.ForegroundServiceType int types,
             boolean hasTypeNoneFgs) {
         final boolean sameTypes = Flags.exactFgsTypeMatching()
@@ -99,10 +113,12 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
      * @return true if the fgs types includes any of the given types.
      * (wouldn't work for TYPE_NONE, which is 0)
      */
+    @GuardedBy("mService")
     boolean containsAnyForegroundServiceTypes(@ServiceInfo.ForegroundServiceType int types) {
         return (getForegroundServiceTypes() & types) != 0;
     }
 
+    @GuardedBy("mService")
     int getNumForegroundServices() {
         int count = 0;
         for (int i = 0, serviceCount = numberOfRunningServices(); i < serviceCount; i++) {
@@ -120,6 +136,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
      * @return true if the service was added, false otherwise.
      */
     @RequiresEnclosingBatchSession
+    @GuardedBy("mService")
     boolean startService(@NonNull ServiceRecord record) {
         boolean added = mService.mProcessStateController.addRunningService(this, record);
         if (added && record.serviceInfo != null) {
@@ -144,6 +161,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
      *
      * @return true if the service was removed, false otherwise.
      */
+    @GuardedBy("mService")
     boolean stopService(@NonNull ServiceRecord record) {
         final boolean removed = mService.mProcessStateController.removeRunningService(this, record);
         if (record.getLastTopAlmostPerceptibleBindRequestUptimeMs() > 0) {
@@ -155,28 +173,38 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
         return removed;
     }
 
+    @GuardedBy("mService")
+    @NonNull
     ServiceRecord getRunningServiceAt(int index) {
         return (ServiceRecord) getRunningServiceInternalAt(index);
     }
 
+    @GuardedBy("mService")
+    @NonNull
     ServiceRecord getExecutingServiceAt(int index) {
         return (ServiceRecord) getExecutingServiceInternalAt(index);
     }
 
+    @GuardedBy("mService")
+    @NonNull
     ConnectionRecord getConnectionAt(int index) {
         return (ConnectionRecord) getConnectionInternalAt(index);
     }
 
+    @GuardedBy("mService")
+    @NonNull
     ConnectionRecord getSdkSandboxConnectionAt(int index) {
         return (ConnectionRecord) getSdkSandboxConnectionInternalAt(index);
     }
 
-    void addBoundClientUid(int clientUid, String clientPackageName, long bindFlags) {
+    @GuardedBy("mService")
+    void addBoundClientUid(int clientUid, @NonNull String clientPackageName, long bindFlags) {
         mBoundClientUids.add(clientUid);
         mApp.getWindowProcessController()
                 .addBoundClientUid(clientUid, clientPackageName, bindFlags);
     }
 
+    @GuardedBy("mService")
     void updateBoundClientUids() {
         clearBoundClientUids();
         if (numberOfRunningServices() == 0) {
@@ -202,10 +230,8 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
         mBoundClientUids = boundClientUids;
     }
 
-    void addBoundClientUidsOfNewService(ServiceRecord sr) {
-        if (sr == null) {
-            return;
-        }
+    @GuardedBy("mService")
+    void addBoundClientUidsOfNewService(@NonNull ServiceRecord sr) {
         ArrayMap<IBinder, ArrayList<ConnectionRecord>> conns = sr.getConnections();
         for (int conni = conns.size() - 1; conni >= 0; conni--) {
             ArrayList<ConnectionRecord> c = conns.valueAt(conni);
@@ -219,6 +245,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
         }
     }
 
+    @GuardedBy("mService")
     void clearBoundClientUids() {
         mBoundClientUids.clear();
         mApp.getWindowProcessController().clearBoundClientUids();
@@ -229,7 +256,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
         boolean hasBoundClient = false;
         for (int i = numberOfRunningServices() - 1; i >= 0; i--) {
             final ServiceRecord sr = getRunningServiceAt(i);
-            if (sr != null && !sr.getConnections().isEmpty()) {
+            if (!sr.getConnections().isEmpty()) {
                 hasBoundClient = true;
                 break;
             }
@@ -302,12 +329,14 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
         }
     }
 
+    @GuardedBy("mService")
     long getServiceTimeoutMs() {
         return isExecServicesFg()
                 ? mService.mConstants.SERVICE_TIMEOUT
                 : mService.mConstants.SERVICE_BACKGROUND_TIMEOUT;
     }
 
+    @GuardedBy({"mService", "mProcLock"})
     void dump(@NonNull IndentingPrintWriter pw) {
         if (hasForegroundServices() || mApp.isForcedToImportant() || mApp.isToastActive()) {
             pw.print("hasForegroundServices", hasForegroundServices());

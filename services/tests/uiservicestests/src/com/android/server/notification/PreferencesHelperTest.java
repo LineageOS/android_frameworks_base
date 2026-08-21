@@ -129,6 +129,8 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.permission.PermissionManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -4041,6 +4043,22 @@ public class PreferencesHelperTest extends UiServiceTestCase {
         assertThat(dump).contains(
                 "AppSettings: com.example.p (" + UID_P + ")\n"
                 + "    Delegate: the.delegate.package (456) enabled=true");
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_MIDDLEWARE_NOTIFICATIONS)
+    public void testDumpMiddlewareText() {
+        String actual = dumpToString(mHelper);
+
+        assertThat(actual).contains("Middleware Delegations:\n  Delegations: (none)");
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_ENABLE_MIDDLEWARE_NOTIFICATIONS)
+    public void testDumpMiddlewareText_disabled() {
+        String actual = dumpToString(mHelper);
+
+        assertThat(actual).doesNotContain("Middleware Delegations:");
     }
 
     @Test

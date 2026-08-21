@@ -42,6 +42,7 @@ import org.junit.Test;
 
 import java.util.List;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class BackgroundFallbackTest {
 
     private static final int NAVBAR_BOTTOM = 0;

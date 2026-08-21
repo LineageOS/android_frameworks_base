@@ -344,7 +344,7 @@ constructor(
                         ActivityOptions.makeBasic().apply {
                             pendingIntentBackgroundActivityStartMode =
                                 MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
-                            setLaunchCookie(cookie)
+                            launchCookie = cookie
                         },
                     )
                 }

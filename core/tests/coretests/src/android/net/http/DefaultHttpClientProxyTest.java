@@ -19,6 +19,7 @@ package android.net.http;
 import org.apache.http.client.HttpClient;
 import org.apache.http.impl.client.DefaultHttpClient;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public final class DefaultHttpClientProxyTest extends AbstractProxyTest {
 
     @Override protected HttpClient newHttpClient() {

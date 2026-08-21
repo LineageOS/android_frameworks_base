@@ -16,11 +16,12 @@
 
 #pragma once
 
-#include "jni.h"
-
-#include <memory.h>
+#include <cstdlib>
+#include <memory>
 
 #include <system/audio.h>
+
+#include "jni.h"
 
 namespace android {
 
@@ -28,7 +29,7 @@ class JNIAudioAttributeHelper
 {
 public:
     struct FreeDeleter {
-        void operator()(void *p) const { ::free(p); }
+        void operator()(void *p) const { std::free(p); }
     };
 
     using UniqueAaPtr = std::unique_ptr<audio_attributes_t, FreeDeleter>;

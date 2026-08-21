@@ -709,7 +709,14 @@ public class Binder implements IBinder {
             }
         }
         mDescriptor = descriptor;
+        onCreate();
     }
+
+    /**
+     * An entry point for Ravenwood to hook Binder construction.
+     * TODO: No-op for now, but we added it to ensure there's no runtime (perf) regression.
+     */
+    private void onCreate() {}
 
     /**
      * Convenience method for associating a specific interface with the Binder.

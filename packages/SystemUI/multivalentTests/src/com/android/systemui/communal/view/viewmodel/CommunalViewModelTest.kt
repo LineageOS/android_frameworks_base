@@ -183,69 +183,63 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun tutorial_tutorialNotCompletedAndKeyguardVisible_showTutorialContent() =
-        kosmos.runTest {
-            fakeKeyguardRepository.setKeyguardShowing(true)
-            setCommunalEnabled(true)
-            fakeCommunalTutorialRepository.setTutorialSettingState(
-                Settings.Secure.HUB_MODE_TUTORIAL_NOT_STARTED
-            )
+    fun tutorial_tutorialNotCompletedAndKeyguardVisible_showTutorialContent() = kosmos.runTest {
+        fakeKeyguardRepository.setKeyguardShowing(true)
+        setCommunalEnabled(true)
+        fakeCommunalTutorialRepository.setTutorialSettingState(
+            Settings.Secure.HUB_MODE_TUTORIAL_NOT_STARTED
+        )
 
-            val communalContent by collectLastValue(underTest.communalContent)
+        val communalContent by collectLastValue(underTest.communalContent)
 
-            assertThat(communalContent!!).isNotEmpty()
-            communalContent!!.forEach { model ->
-                assertThat(model is CommunalContentModel.Tutorial).isTrue()
-            }
+        assertThat(communalContent!!).isNotEmpty()
+        communalContent!!.forEach { model ->
+            assertThat(model is CommunalContentModel.Tutorial).isTrue()
         }
+    }
 
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
-    fun ordering_smartspaceBeforeUmoBeforeWidgetsBeforeCtaTile() =
-        kosmos.runTest {
-            fakeCommunalTutorialRepository.setTutorialSettingState(
-                Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
-            )
+    fun ordering_smartspaceBeforeUmoBeforeWidgetsBeforeCtaTile() = kosmos.runTest {
+        fakeCommunalTutorialRepository.setTutorialSettingState(
+            Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
+        )
 
-            // Widgets available.
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 20)
+        // Widgets available.
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 20)
 
-            // Smartspace available.
-            fakeCommunalSmartspaceRepository.setTimers(
-                listOf(
-                    CommunalSmartspaceTimer(
-                        smartspaceTargetId = "target",
-                        createdTimestampMillis = 0L,
-                        remoteViews = Mockito.mock(RemoteViews::class.java),
-                    )
+        // Smartspace available.
+        fakeCommunalSmartspaceRepository.setTimers(
+            listOf(
+                CommunalSmartspaceTimer(
+                    smartspaceTargetId = "target",
+                    createdTimestampMillis = 0L,
+                    remoteViews = Mockito.mock(RemoteViews::class.java),
                 )
             )
+        )
 
-            // Media playing.
-            fakeCommunalMediaRepository.mediaActive()
+        // Media playing.
+        fakeCommunalMediaRepository.mediaActive()
 
-            val communalContent by collectLastValue(underTest.communalContent)
+        val communalContent by collectLastValue(underTest.communalContent)
 
-            // Order is smart space, then UMO, widget content and cta tile.
-            assertThat(communalContent?.size).isEqualTo(5)
-            assertThat(communalContent?.get(0))
-                .isInstanceOf(CommunalContentModel.Smartspace::class.java)
-            assertThat(communalContent?.get(1)).isInstanceOf(CommunalContentModel.Umo::class.java)
-            assertThat(communalContent?.get(2))
-                .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
-            assertThat(communalContent?.get(3))
-                .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
-            assertThat(communalContent?.get(4))
-                .isInstanceOf(CommunalContentModel.CtaTileInViewMode::class.java)
-        }
+        // Order is smart space, then UMO, widget content and cta tile.
+        assertThat(communalContent?.size).isEqualTo(5)
+        assertThat(communalContent?.get(0))
+            .isInstanceOf(CommunalContentModel.Smartspace::class.java)
+        assertThat(communalContent?.get(1)).isInstanceOf(CommunalContentModel.Umo::class.java)
+        assertThat(communalContent?.get(2))
+            .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
+        assertThat(communalContent?.get(3))
+            .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
+        assertThat(communalContent?.get(4))
+            .isInstanceOf(CommunalContentModel.CtaTileInViewMode::class.java)
+    }
 
     @Test
-    @DisableFlags(
-        FLAG_GLANCEABLE_HUB_V2,
-        FLAG_MEDIA_CONTROLS_IN_COMPOSE,
-        FLAG_SCENE_CONTAINER,
-    )
+    @DisableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
     fun ongoingContent_umoAndOneTimer_sizedAppropriately() = kosmos.runTest {
         // Widgets available.
         fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
@@ -281,11 +275,7 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(
-        FLAG_GLANCEABLE_HUB_V2,
-        FLAG_MEDIA_CONTROLS_IN_COMPOSE,
-        FLAG_SCENE_CONTAINER,
-    )
+    @DisableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
     fun ongoingContent_umoAndTwoTimers_sizedAppropriately() = kosmos.runTest {
         // Widgets available.
         fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
@@ -331,778 +321,732 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
     @EnableFlags(FLAG_MEDIA_CONTROLS_IN_COMPOSE)
-    fun communalContent_mediaHostVisible_mediaControlsInCompose_umoIncluded() =
-        kosmos.runTest {
-            mediaPipelineRepository.addCurrentUserMediaEntry(MediaData().copy(active = true))
-            fakeCommunalMediaRepository.mediaActive()
+    fun communalContent_mediaHostVisible_mediaControlsInCompose_umoIncluded() = kosmos.runTest {
+        mediaPipelineRepository.addCurrentUserMediaEntry(MediaData().copy(active = true))
+        fakeCommunalMediaRepository.mediaActive()
 
-            val communalContent by collectLastValue(underTest.communalContent)
-            assertThat(communalContent?.size).isEqualTo(2)
-            assertThat(communalContent?.get(0)).isInstanceOf(CommunalContentModel.Umo::class.java)
-        }
-
-    @Test
-    @DisableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
-    fun communalContent_mediaHostVisible_umoIncluded() =
-        kosmos.runTest {
-            // Media playing.
-            fakeCommunalMediaRepository.mediaActive()
-
-            val communalContent by collectLastValue(underTest.communalContent)
-            assertThat(communalContent?.size).isEqualTo(2)
-            assertThat(communalContent?.get(0)).isInstanceOf(CommunalContentModel.Umo::class.java)
-        }
+        val communalContent by collectLastValue(underTest.communalContent)
+        assertThat(communalContent?.size).isEqualTo(2)
+        assertThat(communalContent?.get(0)).isInstanceOf(CommunalContentModel.Umo::class.java)
+    }
 
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
-    fun communalContent_mediaHostNotVisible_umoExcluded() =
-        kosmos.runTest {
-            whenever(mediaHost.visible).thenReturn(false)
-            mediaHost.updateViewVisibility()
-            // Media playing.
-            fakeCommunalMediaRepository.mediaActive()
+    fun communalContent_mediaHostVisible_umoIncluded() = kosmos.runTest {
+        // Media playing.
+        fakeCommunalMediaRepository.mediaActive()
 
-            val communalContent by collectLastValue(underTest.communalContent)
-            assertThat(communalContent?.size).isEqualTo(1)
-            assertThat(communalContent?.get(0))
-                .isNotInstanceOf(CommunalContentModel.Umo::class.java)
-        }
+        val communalContent by collectLastValue(underTest.communalContent)
+        assertThat(communalContent?.size).isEqualTo(2)
+        assertThat(communalContent?.get(0)).isInstanceOf(CommunalContentModel.Umo::class.java)
+    }
 
     @Test
-    fun communalContent_mediaHostVisible_umoToggle() =
-        kosmos.runTest {
-            mediaHost.updateViewVisibility()
-            fakeCommunalMediaRepository.mediaActive()
+    @DisableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
+    fun communalContent_mediaHostNotVisible_umoExcluded() = kosmos.runTest {
+        whenever(mediaHost.visible).thenReturn(false)
+        mediaHost.updateViewVisibility()
+        // Media playing.
+        fakeCommunalMediaRepository.mediaActive()
 
-            val communalContent by collectValues(underTest.communalContent)
-
-            whenever(mediaHost.visible).thenReturn(false)
-            mediaHost.updateViewVisibility()
-
-            assertThat(communalContent.size).isEqualTo(1)
-        }
-
-    @Test
-    fun isEmptyState_isTrue_noWidgetButActiveLiveContent() =
-        kosmos.runTest {
-            fakeCommunalTutorialRepository.setTutorialSettingState(
-                Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
-            )
-
-            fakeCommunalWidgetRepository.setCommunalWidgets(emptyList())
-            // UMO playing
-            fakeCommunalMediaRepository.mediaActive()
-            fakeCommunalSmartspaceRepository.setTimers(emptyList())
-
-            val isEmptyState by collectLastValue(underTest.isEmptyState)
-            assertThat(isEmptyState).isTrue()
-        }
+        val communalContent by collectLastValue(underTest.communalContent)
+        assertThat(communalContent?.size).isEqualTo(1)
+        assertThat(communalContent?.get(0)).isNotInstanceOf(CommunalContentModel.Umo::class.java)
+    }
 
     @Test
-    fun isEmptyState_isFalse_withWidgets() =
-        kosmos.runTest {
-            fakeCommunalTutorialRepository.setTutorialSettingState(
-                Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
-            )
+    fun communalContent_mediaHostVisible_umoToggle() = kosmos.runTest {
+        mediaHost.updateViewVisibility()
+        fakeCommunalMediaRepository.mediaActive()
 
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 1)
-            fakeCommunalMediaRepository.mediaInactive()
-            fakeCommunalSmartspaceRepository.setTimers(emptyList())
+        val communalContent by collectValues(underTest.communalContent)
 
-            val isEmptyState by collectLastValue(underTest.isEmptyState)
-            assertThat(isEmptyState).isFalse()
-        }
+        whenever(mediaHost.visible).thenReturn(false)
+        mediaHost.updateViewVisibility()
+
+        assertThat(communalContent.size).isEqualTo(1)
+    }
+
+    @Test
+    fun isEmptyState_isTrue_noWidgetButActiveLiveContent() = kosmos.runTest {
+        fakeCommunalTutorialRepository.setTutorialSettingState(
+            Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
+        )
+
+        fakeCommunalWidgetRepository.setCommunalWidgets(emptyList())
+        // UMO playing
+        fakeCommunalMediaRepository.mediaActive()
+        fakeCommunalSmartspaceRepository.setTimers(emptyList())
+
+        val isEmptyState by collectLastValue(underTest.isEmptyState)
+        assertThat(isEmptyState).isTrue()
+    }
+
+    @Test
+    fun isEmptyState_isFalse_withWidgets() = kosmos.runTest {
+        fakeCommunalTutorialRepository.setTutorialSettingState(
+            Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
+        )
+
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 1)
+        fakeCommunalMediaRepository.mediaInactive()
+        fakeCommunalSmartspaceRepository.setTimers(emptyList())
+
+        val isEmptyState by collectLastValue(underTest.isEmptyState)
+        assertThat(isEmptyState).isFalse()
+    }
 
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
-    fun dismissCta_hidesCtaTileAndShowsPopup_thenHidesPopupAfterTimeout() =
-        kosmos.runTest {
-            setIsMainUser(true)
-            fakeCommunalTutorialRepository.setTutorialSettingState(
-                Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
-            )
+    fun dismissCta_hidesCtaTileAndShowsPopup_thenHidesPopupAfterTimeout() = kosmos.runTest {
+        setIsMainUser(true)
+        fakeCommunalTutorialRepository.setTutorialSettingState(
+            Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
+        )
 
-            val communalContent by collectLastValue(underTest.communalContent)
-            val currentPopup by collectLastValue(underTest.currentPopup)
+        val communalContent by collectLastValue(underTest.communalContent)
+        val currentPopup by collectLastValue(underTest.currentPopup)
 
-            assertThat(communalContent?.size).isEqualTo(1)
-            assertThat(communalContent?.get(0))
-                .isInstanceOf(CommunalContentModel.CtaTileInViewMode::class.java)
+        assertThat(communalContent?.size).isEqualTo(1)
+        assertThat(communalContent?.get(0))
+            .isInstanceOf(CommunalContentModel.CtaTileInViewMode::class.java)
 
-            underTest.onDismissCtaTile()
+        underTest.onDismissCtaTile()
 
-            // hide CTA tile and show the popup
-            assertThat(communalContent).isEmpty()
-            assertThat(currentPopup).isEqualTo(PopupType.CtaTile)
+        // hide CTA tile and show the popup
+        assertThat(communalContent).isEmpty()
+        assertThat(currentPopup).isEqualTo(PopupType.CtaTile)
 
-            // hide popup after time elapsed
-            advanceTimeBy(POPUP_AUTO_HIDE_TIMEOUT_MS.milliseconds)
-            assertThat(currentPopup).isNull()
-        }
+        // hide popup after time elapsed
+        advanceTimeBy(POPUP_AUTO_HIDE_TIMEOUT_MS.milliseconds)
+        assertThat(currentPopup).isNull()
+    }
 
     @Test
-    fun popup_onDismiss_hidesImmediately() =
-        kosmos.runTest {
-            setIsMainUser(true)
-            fakeCommunalTutorialRepository.setTutorialSettingState(
-                Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
-            )
+    fun popup_onDismiss_hidesImmediately() = kosmos.runTest {
+        setIsMainUser(true)
+        fakeCommunalTutorialRepository.setTutorialSettingState(
+            Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
+        )
 
-            val currentPopup by collectLastValue(underTest.currentPopup)
+        val currentPopup by collectLastValue(underTest.currentPopup)
 
-            underTest.onDismissCtaTile()
-            assertThat(currentPopup).isEqualTo(PopupType.CtaTile)
+        underTest.onDismissCtaTile()
+        assertThat(currentPopup).isEqualTo(PopupType.CtaTile)
 
-            // dismiss the popup directly
-            underTest.onHidePopup()
-            assertThat(currentPopup).isNull()
-        }
+        // dismiss the popup directly
+        underTest.onHidePopup()
+        assertThat(currentPopup).isNull()
+    }
 
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_DIRECT_EDIT_MODE)
-    fun customizeWidgetButton_showsThenHidesAfterTimeout() =
-        kosmos.runTest {
-            fakeCommunalTutorialRepository.setTutorialSettingState(
-                Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
-            )
-            val currentPopup by collectLastValue(underTest.currentPopup)
+    fun customizeWidgetButton_showsThenHidesAfterTimeout() = kosmos.runTest {
+        fakeCommunalTutorialRepository.setTutorialSettingState(
+            Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
+        )
+        val currentPopup by collectLastValue(underTest.currentPopup)
 
-            assertThat(currentPopup).isNull()
-            underTest.onLongClick()
-            assertThat(currentPopup).isEqualTo(PopupType.CustomizeWidgetButton)
-            advanceTimeBy(POPUP_AUTO_HIDE_TIMEOUT_MS.milliseconds)
-            assertThat(currentPopup).isNull()
-        }
+        assertThat(currentPopup).isNull()
+        underTest.onLongClick()
+        assertThat(currentPopup).isEqualTo(PopupType.CustomizeWidgetButton)
+        advanceTimeBy(POPUP_AUTO_HIDE_TIMEOUT_MS.milliseconds)
+        assertThat(currentPopup).isNull()
+    }
 
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_DIRECT_EDIT_MODE)
-    fun customizeWidgetButton_onDismiss_hidesImmediately() =
-        kosmos.runTest {
-            fakeCommunalTutorialRepository.setTutorialSettingState(
-                Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
-            )
-            val currentPopup by collectLastValue(underTest.currentPopup)
+    fun customizeWidgetButton_onDismiss_hidesImmediately() = kosmos.runTest {
+        fakeCommunalTutorialRepository.setTutorialSettingState(
+            Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
+        )
+        val currentPopup by collectLastValue(underTest.currentPopup)
 
-            underTest.onLongClick()
-            assertThat(currentPopup).isEqualTo(PopupType.CustomizeWidgetButton)
+        underTest.onLongClick()
+        assertThat(currentPopup).isEqualTo(PopupType.CustomizeWidgetButton)
 
-            underTest.onHidePopup()
-            assertThat(currentPopup).isNull()
-        }
+        underTest.onHidePopup()
+        assertThat(currentPopup).isNull()
+    }
 
     @Test
     @EnableFlags(FLAG_GLANCEABLE_HUB_DIRECT_EDIT_MODE)
-    fun longClickDirectlyStartsEditMode() =
-        kosmos.runTest {
-            underTest.onLongClick()
-            verify(editWidgetsActivityStarter).startActivity(any())
-        }
+    fun longClickDirectlyStartsEditMode() = kosmos.runTest {
+        underTest.onLongClick()
+        verify(editWidgetsActivityStarter).startActivity(any())
+    }
 
     @Test
-    fun canChangeScene_shadeNotExpanded() =
-        kosmos.runTest {
-            // On keyguard without any shade expansion.
-            fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
-            shadeTestUtil.setLockscreenShadeExpansion(0f)
-            runCurrent()
-            assertThat(underTest.canChangeScene(CommunalScenes.Communal)).isTrue()
-        }
+    fun canChangeScene_shadeNotExpanded() = kosmos.runTest {
+        // On keyguard without any shade expansion.
+        fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+        shadeTestUtil.setLockscreenShadeExpansion(0f)
+        runCurrent()
+        assertThat(underTest.canChangeScene(CommunalScenes.Communal)).isTrue()
+    }
 
     @Test
-    fun canChangeScene_shadeExpanded() =
-        kosmos.runTest {
-            // On keyguard with shade fully expanded.
-            fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
-            shadeTestUtil.setLockscreenShadeExpansion(1f)
-            runCurrent()
-            assertThat(underTest.canChangeScene(CommunalScenes.Communal)).isFalse()
-        }
+    fun canChangeScene_shadeExpanded() = kosmos.runTest {
+        // On keyguard with shade fully expanded.
+        fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+        shadeTestUtil.setLockscreenShadeExpansion(1f)
+        runCurrent()
+        assertThat(underTest.canChangeScene(CommunalScenes.Communal)).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
-    fun canChangeScene_falseTouch() =
-        kosmos.runTest {
-            setCommunalV2ConfigEnabled(true)
-            // On keyguard with shade not expanded.
-            fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
-            shadeTestUtil.setLockscreenShadeExpansion(0f)
-            fakeFalsingManager.setIsFalseTouch(true)
-            runCurrent()
-            assertThat(underTest.canChangeScene(CommunalScenes.Communal)).isFalse()
-        }
+    fun canChangeScene_falseTouch() = kosmos.runTest {
+        setCommunalV2ConfigEnabled(true)
+        // On keyguard with shade not expanded.
+        fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+        shadeTestUtil.setLockscreenShadeExpansion(0f)
+        fakeFalsingManager.setIsFalseTouch(true)
+        runCurrent()
+        assertThat(underTest.canChangeScene(CommunalScenes.Communal)).isFalse()
+    }
 
     @Test
-    fun touchesAllowed_shadeNotExpanded() =
-        kosmos.runTest {
-            val touchesAllowed by collectLastValue(underTest.touchesAllowed)
+    fun touchesAllowed_shadeNotExpanded() = kosmos.runTest {
+        val touchesAllowed by collectLastValue(underTest.touchesAllowed)
 
-            // On keyguard without any shade expansion.
-            fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
-            shadeTestUtil.setLockscreenShadeExpansion(0f)
-            runCurrent()
-            assertThat(touchesAllowed).isTrue()
-        }
-
-    @Test
-    fun touchesAllowed_shadeExpanded() =
-        kosmos.runTest {
-            val touchesAllowed by collectLastValue(underTest.touchesAllowed)
-
-            // On keyguard with shade fully expanded.
-            fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
-            shadeTestUtil.setLockscreenShadeExpansion(1f)
-            runCurrent()
-            assertThat(touchesAllowed).isFalse()
-        }
+        // On keyguard without any shade expansion.
+        fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+        shadeTestUtil.setLockscreenShadeExpansion(0f)
+        runCurrent()
+        assertThat(touchesAllowed).isTrue()
+    }
 
     @Test
-    fun isFocusable_isFalse_whenTransitioningAwayFromGlanceableHub() =
-        kosmos.runTest {
-            val isFocusable by collectLastValue(underTest.isFocusable)
+    fun touchesAllowed_shadeExpanded() = kosmos.runTest {
+        val touchesAllowed by collectLastValue(underTest.touchesAllowed)
 
-            // Shade not expanded.
-            shadeTestUtil.setLockscreenShadeExpansion(0f)
-            // On communal scene.
-            fakeCommunalSceneRepository.setTransitionState(
-                flowOf(ObservableTransitionState.Idle(CommunalScenes.Communal))
+        // On keyguard with shade fully expanded.
+        fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+        shadeTestUtil.setLockscreenShadeExpansion(1f)
+        runCurrent()
+        assertThat(touchesAllowed).isFalse()
+    }
+
+    @Test
+    fun isFocusable_isFalse_whenTransitioningAwayFromGlanceableHub() = kosmos.runTest {
+        val isFocusable by collectLastValue(underTest.isFocusable)
+
+        // Shade not expanded.
+        shadeTestUtil.setLockscreenShadeExpansion(0f)
+        // On communal scene.
+        fakeCommunalSceneRepository.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(CommunalScenes.Communal))
+        )
+        // Open bouncer.
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            TransitionStep(
+                from = KeyguardState.GLANCEABLE_HUB,
+                to = KeyguardState.PRIMARY_BOUNCER,
+                transitionState = TransitionState.STARTED,
             )
-            // Open bouncer.
-            fakeKeyguardTransitionRepository.sendTransitionStep(
+        )
+
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            from = KeyguardState.GLANCEABLE_HUB,
+            to = KeyguardState.PRIMARY_BOUNCER,
+            transitionState = TransitionState.RUNNING,
+            value = 0.5f,
+        )
+        assertThat(isFocusable).isEqualTo(false)
+
+        // Transitioned to bouncer.
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            from = KeyguardState.GLANCEABLE_HUB,
+            to = KeyguardState.PRIMARY_BOUNCER,
+            transitionState = TransitionState.FINISHED,
+            value = 1f,
+        )
+        assertThat(isFocusable).isEqualTo(false)
+    }
+
+    @Test
+    fun isFocusable_isFalse_whenNotOnCommunalScene() = kosmos.runTest {
+        val isFocusable by collectLastValue(underTest.isFocusable)
+
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.GLANCEABLE_HUB,
+            testScope = testScope,
+        )
+        shadeTestUtil.setLockscreenShadeExpansion(0f)
+        // Transitioned away from communal scene.
+        fakeCommunalSceneRepository.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(CommunalScenes.Blank))
+        )
+
+        assertThat(isFocusable).isEqualTo(false)
+    }
+
+    @Test
+    fun isFocusable_isTrue_whenIdleOnCommunal_andShadeNotExpanded() = kosmos.runTest {
+        val isFocusable by collectLastValue(underTest.isFocusable)
+
+        // On communal scene.
+        fakeCommunalSceneRepository.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(CommunalScenes.Communal))
+        )
+        // Transitioned to Glanceable hub.
+        sceneInteractor.changeScene(Scenes.Communal, "")
+        kosmos.setTransition(
+            sceneTransition = Idle(Scenes.Communal),
+            stateTransition =
+                TransitionStep(from = KeyguardState.LOCKSCREEN, to = KeyguardState.GLANCEABLE_HUB),
+        )
+        // Shade not expanded.
+        if (!SceneContainerFlag.isEnabled) shadeTestUtil.setLockscreenShadeExpansion(0f)
+
+        assertThat(isFocusable).isEqualTo(true)
+    }
+
+    @Test
+    fun isFocusable_isFalse_whenQsIsExpanded() = kosmos.runTest {
+        val isFocusable by collectLastValue(underTest.isFocusable)
+
+        // On communal scene.
+        fakeCommunalSceneRepository.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(CommunalScenes.Communal))
+        )
+        // Transitioned to Glanceable hub.
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.GLANCEABLE_HUB,
+            testScope = testScope,
+        )
+        // Qs is expanded.
+        shadeTestUtil.setQsExpansion(1f)
+
+        assertThat(isFocusable).isEqualTo(false)
+    }
+
+    @Test
+    fun isCommunalContentFlowFrozen_whenActivityStartedWhileDreaming() = kosmos.runTest {
+        val isCommunalContentFlowFrozen by collectLastValue(underTest.isCommunalContentFlowFrozen)
+
+        // 1. When dreaming not dozing
+        fakeKeyguardRepository.setDozeTransitionModel(
+            DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
+        )
+        advanceTimeBy(600.milliseconds)
+
+        fakeKeyguardRepository.setDreaming(true)
+        fakeKeyguardRepository.setDreamingWithOverlay(true)
+        advanceTimeBy(60.milliseconds)
+        // And keyguard is occluded by dream
+        fakeKeyguardRepository.setKeyguardOccluded(true)
+
+        // And on hub
+        sceneInteractor.changeScene(Scenes.Communal, "")
+        kosmos.setTransition(
+            sceneTransition = Idle(Scenes.Communal),
+            stateTransition =
+                TransitionStep(from = KeyguardState.DREAMING, to = KeyguardState.GLANCEABLE_HUB),
+        )
+
+        // Then flow is not frozen
+        assertThat(isCommunalContentFlowFrozen).isEqualTo(false)
+
+        // 2. When dreaming stopped by the new activity about to show on lock screen
+        fakeKeyguardRepository.setDreaming(false)
+        fakeKeyguardRepository.setDreamingWithOverlay(false)
+        advanceTimeBy(60.milliseconds)
+
+        // Then flow is frozen
+        assertThat(isCommunalContentFlowFrozen).isEqualTo(true)
+
+        // 3. When transitioned to OCCLUDED and activity shows
+        sceneInteractor.changeScene(Scenes.Lockscreen, "")
+        kosmos.setTransition(
+            sceneTransition = Idle(Scenes.Lockscreen),
+            stateTransition =
+                TransitionStep(from = KeyguardState.GLANCEABLE_HUB, to = KeyguardState.OCCLUDED),
+        )
+
+        // Then flow is not frozen
+        assertThat(isCommunalContentFlowFrozen).isEqualTo(false)
+    }
+
+    @Test
+    fun isCommunalContentFlowFrozen_whenActivityStartedInHandheldMode() = kosmos.runTest {
+        val isCommunalContentFlowFrozen by collectLastValue(underTest.isCommunalContentFlowFrozen)
+
+        // 1. When on keyguard and not occluded
+        fakeKeyguardRepository.setKeyguardShowing(true)
+        fakeKeyguardRepository.setKeyguardOccluded(false)
+
+        // And transitioned to hub
+        kosmos.setTransition(
+            sceneTransition = Idle(Scenes.Communal),
+            stateTransition =
+                TransitionStep(from = KeyguardState.LOCKSCREEN, to = KeyguardState.GLANCEABLE_HUB),
+        )
+
+        // Then flow is not frozen
+        assertThat(isCommunalContentFlowFrozen).isEqualTo(false)
+
+        // 2. When occluded by a new activity
+        fakeKeyguardRepository.setKeyguardOccluded(true)
+        runCurrent()
+
+        // And transitioning to occluded
+        kosmos.setTransition(
+            sceneTransition =
+                Transition(
+                    from = Scenes.Communal,
+                    to = Scenes.Occluded,
+                    currentScene = flowOf(Scenes.Communal),
+                ),
+            stateTransition =
                 TransitionStep(
                     from = KeyguardState.GLANCEABLE_HUB,
-                    to = KeyguardState.PRIMARY_BOUNCER,
+                    to = KeyguardState.OCCLUDED,
                     transitionState = TransitionState.STARTED,
-                )
-            )
+                    value = 0f,
+                ),
+        )
 
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                from = KeyguardState.GLANCEABLE_HUB,
-                to = KeyguardState.PRIMARY_BOUNCER,
-                transitionState = TransitionState.RUNNING,
-                value = 0.5f,
-            )
-            assertThat(isFocusable).isEqualTo(false)
+        // Then flow is frozen
+        assertThat(isCommunalContentFlowFrozen).isEqualTo(true)
 
-            // Transitioned to bouncer.
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                from = KeyguardState.GLANCEABLE_HUB,
-                to = KeyguardState.PRIMARY_BOUNCER,
-                transitionState = TransitionState.FINISHED,
-                value = 1f,
-            )
-            assertThat(isFocusable).isEqualTo(false)
-        }
+        // 3. When transition is finished
+        kosmos.setTransition(
+            sceneTransition = Idle(Scenes.Lockscreen),
+            stateTransition =
+                TransitionStep(
+                    from = KeyguardState.GLANCEABLE_HUB,
+                    to = KeyguardState.OCCLUDED,
+                    transitionState = TransitionState.FINISHED,
+                    value = 1f,
+                ),
+        )
 
-    @Test
-    fun isFocusable_isFalse_whenNotOnCommunalScene() =
-        kosmos.runTest {
-            val isFocusable by collectLastValue(underTest.isFocusable)
-
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.GLANCEABLE_HUB,
-                testScope = testScope,
-            )
-            shadeTestUtil.setLockscreenShadeExpansion(0f)
-            // Transitioned away from communal scene.
-            fakeCommunalSceneRepository.setTransitionState(
-                flowOf(ObservableTransitionState.Idle(CommunalScenes.Blank))
-            )
-
-            assertThat(isFocusable).isEqualTo(false)
-        }
-
-    @Test
-    fun isFocusable_isTrue_whenIdleOnCommunal_andShadeNotExpanded() =
-        kosmos.runTest {
-            val isFocusable by collectLastValue(underTest.isFocusable)
-
-            // On communal scene.
-            fakeCommunalSceneRepository.setTransitionState(
-                flowOf(ObservableTransitionState.Idle(CommunalScenes.Communal))
-            )
-            // Transitioned to Glanceable hub.
-            sceneInteractor.changeScene(Scenes.Communal, "")
-            kosmos.setTransition(
-                sceneTransition = Idle(Scenes.Communal),
-                stateTransition =
-                    TransitionStep(
-                        from = KeyguardState.LOCKSCREEN,
-                        to = KeyguardState.GLANCEABLE_HUB,
-                    ),
-            )
-            // Shade not expanded.
-            if (!SceneContainerFlag.isEnabled) shadeTestUtil.setLockscreenShadeExpansion(0f)
-
-            assertThat(isFocusable).isEqualTo(true)
-        }
-
-    @Test
-    fun isFocusable_isFalse_whenQsIsExpanded() =
-        kosmos.runTest {
-            val isFocusable by collectLastValue(underTest.isFocusable)
-
-            // On communal scene.
-            fakeCommunalSceneRepository.setTransitionState(
-                flowOf(ObservableTransitionState.Idle(CommunalScenes.Communal))
-            )
-            // Transitioned to Glanceable hub.
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.GLANCEABLE_HUB,
-                testScope = testScope,
-            )
-            // Qs is expanded.
-            shadeTestUtil.setQsExpansion(1f)
-
-            assertThat(isFocusable).isEqualTo(false)
-        }
-
-    @Test
-    fun isCommunalContentFlowFrozen_whenActivityStartedWhileDreaming() =
-        kosmos.runTest {
-            val isCommunalContentFlowFrozen by
-                collectLastValue(underTest.isCommunalContentFlowFrozen)
-
-            // 1. When dreaming not dozing
-            fakeKeyguardRepository.setDozeTransitionModel(
-                DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
-            )
-            advanceTimeBy(600.milliseconds)
-
-            fakeKeyguardRepository.setDreaming(true)
-            fakeKeyguardRepository.setDreamingWithOverlay(true)
-            advanceTimeBy(60.milliseconds)
-            // And keyguard is occluded by dream
-            fakeKeyguardRepository.setKeyguardOccluded(true)
-
-            // And on hub
-            sceneInteractor.changeScene(Scenes.Communal, "")
-            kosmos.setTransition(
-                sceneTransition = Idle(Scenes.Communal),
-                stateTransition =
-                    TransitionStep(from = KeyguardState.DREAMING, to = KeyguardState.GLANCEABLE_HUB),
-            )
-
-            // Then flow is not frozen
-            assertThat(isCommunalContentFlowFrozen).isEqualTo(false)
-
-            // 2. When dreaming stopped by the new activity about to show on lock screen
-            fakeKeyguardRepository.setDreamingWithOverlay(false)
-            advanceTimeBy(60.milliseconds)
-
-            // Then flow is frozen
-            assertThat(isCommunalContentFlowFrozen).isEqualTo(true)
-
-            // 3. When transitioned to OCCLUDED and activity shows
-            sceneInteractor.changeScene(Scenes.Lockscreen, "")
-            kosmos.setTransition(
-                sceneTransition = Idle(Scenes.Lockscreen),
-                stateTransition =
-                    TransitionStep(from = KeyguardState.GLANCEABLE_HUB, to = KeyguardState.OCCLUDED),
-            )
-
-            // Then flow is not frozen
-            assertThat(isCommunalContentFlowFrozen).isEqualTo(false)
-        }
-
-    @Test
-    fun isCommunalContentFlowFrozen_whenActivityStartedInHandheldMode() =
-        kosmos.runTest {
-            val isCommunalContentFlowFrozen by
-                collectLastValue(underTest.isCommunalContentFlowFrozen)
-
-            // 1. When on keyguard and not occluded
-            fakeKeyguardRepository.setKeyguardShowing(true)
-            fakeKeyguardRepository.setKeyguardOccluded(false)
-
-            // And transitioned to hub
-            kosmos.setTransition(
-                sceneTransition = Idle(Scenes.Communal),
-                stateTransition =
-                    TransitionStep(
-                        from = KeyguardState.LOCKSCREEN,
-                        to = KeyguardState.GLANCEABLE_HUB,
-                    ),
-            )
-
-            // Then flow is not frozen
-            assertThat(isCommunalContentFlowFrozen).isEqualTo(false)
-
-            // 2. When occluded by a new activity
-            fakeKeyguardRepository.setKeyguardOccluded(true)
-            runCurrent()
-
-            // And transitioning to occluded
-            kosmos.setTransition(
-                sceneTransition =
-                    Transition(
-                        from = Scenes.Communal,
-                        to = Scenes.Occluded,
-                        currentScene = flowOf(Scenes.Communal),
-                    ),
-                stateTransition =
-                    TransitionStep(
-                        from = KeyguardState.GLANCEABLE_HUB,
-                        to = KeyguardState.OCCLUDED,
-                        transitionState = TransitionState.STARTED,
-                        value = 0f,
-                    ),
-            )
-
-            // Then flow is frozen
-            assertThat(isCommunalContentFlowFrozen).isEqualTo(true)
-
-            // 3. When transition is finished
-            kosmos.setTransition(
-                sceneTransition = Idle(Scenes.Lockscreen),
-                stateTransition =
-                    TransitionStep(
-                        from = KeyguardState.GLANCEABLE_HUB,
-                        to = KeyguardState.OCCLUDED,
-                        transitionState = TransitionState.FINISHED,
-                        value = 1f,
-                    ),
-            )
-
-            // Then flow is not frozen
-            assertThat(isCommunalContentFlowFrozen).isEqualTo(false)
-        }
+        // Then flow is not frozen
+        assertThat(isCommunalContentFlowFrozen).isEqualTo(false)
+    }
 
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
-    fun communalContent_emitsFrozenContent_whenFrozen() =
-        kosmos.runTest {
-            val communalContent by collectLastValue(underTest.communalContent)
-            fakeCommunalTutorialRepository.setTutorialSettingState(
-                Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
-            )
+    fun communalContent_emitsFrozenContent_whenFrozen() = kosmos.runTest {
+        val communalContent by collectLastValue(underTest.communalContent)
+        fakeCommunalTutorialRepository.setTutorialSettingState(
+            Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
+        )
 
-            // When dreaming
-            fakeKeyguardRepository.setDozeTransitionModel(
-                DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
-            )
-            advanceTimeBy(600.milliseconds)
-            fakeKeyguardRepository.setDreaming(true)
-            fakeKeyguardRepository.setDreamingWithOverlay(true)
-            advanceTimeBy(60.milliseconds)
-            fakeKeyguardRepository.setKeyguardOccluded(true)
+        // When dreaming
+        fakeKeyguardRepository.setDozeTransitionModel(
+            DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
+        )
+        advanceTimeBy(600.milliseconds)
+        fakeKeyguardRepository.setDreaming(true)
+        fakeKeyguardRepository.setDreamingWithOverlay(true)
+        advanceTimeBy(60.milliseconds)
+        fakeKeyguardRepository.setKeyguardOccluded(true)
 
-            // And transitioned to hub
-            sceneInteractor.changeScene(Scenes.Communal, "")
-            kosmos.setTransition(
-                sceneTransition = Idle(Scenes.Communal),
-                stateTransition =
-                    TransitionStep(from = KeyguardState.DREAMING, to = KeyguardState.GLANCEABLE_HUB),
-            )
+        // And transitioned to hub
+        sceneInteractor.changeScene(Scenes.Communal, "")
+        kosmos.setTransition(
+            sceneTransition = Idle(Scenes.Communal),
+            stateTransition =
+                TransitionStep(from = KeyguardState.DREAMING, to = KeyguardState.GLANCEABLE_HUB),
+        )
 
-            // Widgets available
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 20)
+        // Widgets available
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 20)
 
-            // Then hub shows widgets and the CTA tile
-            assertThat(communalContent).hasSize(3)
+        // Then hub shows widgets and the CTA tile
+        assertThat(communalContent).hasSize(3)
 
-            // When dreaming stopped by another activity which should freeze flow
-            fakeKeyguardRepository.setDreamingWithOverlay(false)
-            advanceTimeBy(60.milliseconds)
+        // When dreaming stopped by another activity which should freeze flow
+        fakeKeyguardRepository.setDreaming(false)
+        fakeKeyguardRepository.setDreamingWithOverlay(false)
+        advanceTimeBy(60.milliseconds)
 
-            // New timer available
-            fakeCommunalSmartspaceRepository.setTimers(
-                listOf(
-                    CommunalSmartspaceTimer(
-                        smartspaceTargetId = "target",
-                        createdTimestampMillis = 0L,
-                        remoteViews = Mockito.mock(RemoteViews::class.java),
-                    )
+        // New timer available
+        fakeCommunalSmartspaceRepository.setTimers(
+            listOf(
+                CommunalSmartspaceTimer(
+                    smartspaceTargetId = "target",
+                    createdTimestampMillis = 0L,
+                    remoteViews = Mockito.mock(RemoteViews::class.java),
                 )
             )
-            runCurrent()
+        )
+        runCurrent()
 
-            // Still only emits widgets and the CTA tile
-            assertThat(communalContent).hasSize(3)
-            assertThat(communalContent?.get(0))
-                .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
-            assertThat(communalContent?.get(1))
-                .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
-            assertThat(communalContent?.get(2))
-                .isInstanceOf(CommunalContentModel.CtaTileInViewMode::class.java)
-        }
+        // Still only emits widgets and the CTA tile
+        assertThat(communalContent).hasSize(3)
+        assertThat(communalContent?.get(0))
+            .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
+        assertThat(communalContent?.get(1))
+            .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
+        assertThat(communalContent?.get(2))
+            .isInstanceOf(CommunalContentModel.CtaTileInViewMode::class.java)
+    }
 
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
-    fun communalContent_emitsLatestContent_whenNotFrozen() =
-        kosmos.runTest {
-            val communalContent by collectLastValue(underTest.communalContent)
-            fakeCommunalTutorialRepository.setTutorialSettingState(
-                Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
-            )
+    fun communalContent_emitsLatestContent_whenNotFrozen() = kosmos.runTest {
+        val communalContent by collectLastValue(underTest.communalContent)
+        fakeCommunalTutorialRepository.setTutorialSettingState(
+            Settings.Secure.HUB_MODE_TUTORIAL_COMPLETED
+        )
 
-            // When dreaming
-            fakeKeyguardRepository.setDozeTransitionModel(
-                DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
-            )
-            advanceTimeBy(600.milliseconds)
-            fakeKeyguardRepository.setDreaming(true)
-            fakeKeyguardRepository.setDreamingWithOverlay(true)
-            advanceTimeBy(60.milliseconds)
-            fakeKeyguardRepository.setKeyguardOccluded(true)
+        // When dreaming
+        fakeKeyguardRepository.setDozeTransitionModel(
+            DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
+        )
+        advanceTimeBy(600.milliseconds)
+        fakeKeyguardRepository.setDreaming(true)
+        fakeKeyguardRepository.setDreamingWithOverlay(true)
+        advanceTimeBy(60.milliseconds)
+        fakeKeyguardRepository.setKeyguardOccluded(true)
 
-            // Transitioned to Glanceable hub.
-            fakeKeyguardTransitionRepository.sendTransitionSteps(
-                from = KeyguardState.DREAMING,
-                to = KeyguardState.GLANCEABLE_HUB,
-                testScope = testScope,
-            )
+        // Transitioned to Glanceable hub.
+        fakeKeyguardTransitionRepository.sendTransitionSteps(
+            from = KeyguardState.DREAMING,
+            to = KeyguardState.GLANCEABLE_HUB,
+            testScope = testScope,
+        )
 
-            // And widgets available
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
-            fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 20)
+        // And widgets available
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 0, rank = 30)
+        fakeCommunalWidgetRepository.addWidget(appWidgetId = 1, rank = 20)
 
-            // Then emits widgets and the CTA tile
-            assertThat(communalContent).hasSize(3)
+        // Then emits widgets and the CTA tile
+        assertThat(communalContent).hasSize(3)
 
-            // When new timer available
-            fakeCommunalSmartspaceRepository.setTimers(
-                listOf(
-                    CommunalSmartspaceTimer(
-                        smartspaceTargetId = "target",
-                        createdTimestampMillis = 0L,
-                        remoteViews = Mockito.mock(RemoteViews::class.java),
-                    )
+        // When new timer available
+        fakeCommunalSmartspaceRepository.setTimers(
+            listOf(
+                CommunalSmartspaceTimer(
+                    smartspaceTargetId = "target",
+                    createdTimestampMillis = 0L,
+                    remoteViews = Mockito.mock(RemoteViews::class.java),
                 )
             )
-            runCurrent()
+        )
+        runCurrent()
 
-            // Then emits timer, widgets and the CTA tile
-            assertThat(communalContent).hasSize(4)
-            assertThat(communalContent?.get(0))
-                .isInstanceOf(CommunalContentModel.Smartspace::class.java)
-            assertThat(communalContent?.get(1))
-                .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
-            assertThat(communalContent?.get(2))
-                .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
-            assertThat(communalContent?.get(3))
-                .isInstanceOf(CommunalContentModel.CtaTileInViewMode::class.java)
-        }
+        // Then emits timer, widgets and the CTA tile
+        assertThat(communalContent).hasSize(4)
+        assertThat(communalContent?.get(0))
+            .isInstanceOf(CommunalContentModel.Smartspace::class.java)
+        assertThat(communalContent?.get(1))
+            .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
+        assertThat(communalContent?.get(2))
+            .isInstanceOf(CommunalContentModel.WidgetContent::class.java)
+        assertThat(communalContent?.get(3))
+            .isInstanceOf(CommunalContentModel.CtaTileInViewMode::class.java)
+    }
 
     @Test
     @DisableFlags(FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
-    fun communalContent_readTriggersUmoVisibilityUpdate() =
-        kosmos.runTest {
-            verify(mediaHost, never()).updateViewVisibility()
+    fun communalContent_readTriggersUmoVisibilityUpdate() = kosmos.runTest {
+        verify(mediaHost, never()).updateViewVisibility()
 
-            val communalContent by collectLastValue(underTest.communalContent)
+        val communalContent by collectLastValue(underTest.communalContent)
 
-            // updateViewVisibility is called when the flow is collected.
-            assertThat(communalContent).isNotNull()
-            verify(mediaHost, atLeastOnce()).updateViewVisibility()
-        }
-
-    @Test
-    fun scrollPosition_persistedOnEditEntry() =
-        kosmos.runTest {
-            val index = 2
-            val offset = 30
-            underTest.onScrollPositionUpdated(index, offset)
-            underTest.onOpenWidgetEditor(false)
-
-            assertThat(communalInteractor.firstVisibleItemIndex).isEqualTo(index)
-            assertThat(communalInteractor.firstVisibleItemOffset).isEqualTo(offset)
-        }
+        // updateViewVisibility is called when the flow is collected.
+        assertThat(communalContent).isNotNull()
+        verify(mediaHost, atLeastOnce()).updateViewVisibility()
+    }
 
     @Test
-    fun onTapWidget_logEvent() =
-        kosmos.runTest {
-            underTest.onTapWidget(ComponentName("test_pkg", "test_cls"), rank = 10)
-            verify(metricsLogger).logTapWidget("test_pkg/test_cls", rank = 10)
-        }
+    fun scrollPosition_persistedOnEditEntry() = kosmos.runTest {
+        val index = 2
+        val offset = 30
+        underTest.onScrollPositionUpdated(index, offset)
+        underTest.onOpenWidgetEditor(false)
+
+        assertThat(communalInteractor.firstVisibleItemIndex).isEqualTo(index)
+        assertThat(communalInteractor.firstVisibleItemOffset).isEqualTo(offset)
+    }
 
     @Test
-    fun glanceableTouchAvailable_availableWhenNestedScrollingWithoutConsumption() =
-        kosmos.runTest {
-            val touchAvailable by collectLastValue(underTest.glanceableTouchAvailable)
-            assertThat(touchAvailable).isTrue()
-            underTest.onHubTouchConsumed()
-            assertThat(touchAvailable).isFalse()
-            underTest.onNestedScrolling()
-            assertThat(touchAvailable).isTrue()
-        }
+    fun onTapWidget_logEvent() = kosmos.runTest {
+        underTest.onTapWidget(ComponentName("test_pkg", "test_cls"), rank = 10)
+        verify(metricsLogger).logTapWidget("test_pkg/test_cls", rank = 10)
+    }
 
     @Test
-    fun selectedKey_changeAffectsAllInstances() =
-        kosmos.runTest {
-            val model1 = createViewModel()
-            val selectedKey1 by collectLastValue(model1.selectedKey)
-            val model2 = createViewModel()
-            val selectedKey2 by collectLastValue(model2.selectedKey)
-
-            val key = "test"
-            model1.setSelectedKey(key)
-
-            assertThat(selectedKey1).isEqualTo(key)
-            assertThat(selectedKey2).isEqualTo(key)
-        }
+    fun glanceableTouchAvailable_availableWhenNestedScrollingWithoutConsumption() = kosmos.runTest {
+        val touchAvailable by collectLastValue(underTest.glanceableTouchAvailable)
+        assertThat(touchAvailable).isTrue()
+        underTest.onHubTouchConsumed()
+        assertThat(touchAvailable).isFalse()
+        underTest.onNestedScrolling()
+        assertThat(touchAvailable).isTrue()
+    }
 
     @Test
-    fun onShowPreviousMedia_scrollHandler_isCalled() =
-        kosmos.runTest {
-            underTest.onShowPreviousMedia()
-            verify(mediaCarouselScrollHandler).scrollByStep(-1)
-        }
+    fun selectedKey_changeAffectsAllInstances() = kosmos.runTest {
+        val model1 = createViewModel()
+        val selectedKey1 by collectLastValue(model1.selectedKey)
+        val model2 = createViewModel()
+        val selectedKey2 by collectLastValue(model2.selectedKey)
+
+        val key = "test"
+        model1.setSelectedKey(key)
+
+        assertThat(selectedKey1).isEqualTo(key)
+        assertThat(selectedKey2).isEqualTo(key)
+    }
 
     @Test
-    fun onShowNextMedia_scrollHandler_isCalled() =
-        kosmos.runTest {
-            underTest.onShowNextMedia()
-            verify(mediaCarouselScrollHandler).scrollByStep(1)
-        }
+    fun onShowPreviousMedia_scrollHandler_isCalled() = kosmos.runTest {
+        underTest.onShowPreviousMedia()
+        verify(mediaCarouselScrollHandler).scrollByStep(-1)
+    }
+
+    @Test
+    fun onShowNextMedia_scrollHandler_isCalled() = kosmos.runTest {
+        underTest.onShowNextMedia()
+        verify(mediaCarouselScrollHandler).scrollByStep(1)
+    }
 
     @Test
     @EnableFlags(FLAG_BOUNCER_UI_REVAMP)
-    fun uiIsBlurred_whenPrimaryBouncerIsShowing() =
-        kosmos.runTest {
-            val viewModel = createViewModel()
-            val isUiBlurred by collectLastValue(viewModel.isUiBlurred)
-            kosmos.sceneInteractor.changeScene(
-                Scenes.Lockscreen,
-                "go to lockscreen",
-                hideOverlays = HideOverlayCommand.HideNone,
-            )
-            kosmos.sceneInteractor.instantlyShowOverlay(Overlays.Bouncer, "go to bouncer")
-            kosmos.sceneInteractor.setTransitionState(
-                flowOf(
-                    ObservableTransitionState.Idle(
-                        sceneInteractor.currentScene.value,
-                        setOf(Overlays.Bouncer),
-                    )
+    fun uiIsBlurred_whenPrimaryBouncerIsShowing() = kosmos.runTest {
+        val viewModel = createViewModel()
+        val isUiBlurred by collectLastValue(viewModel.isUiBlurred)
+        kosmos.sceneInteractor.changeScene(
+            Scenes.Lockscreen,
+            "go to lockscreen",
+            hideOverlays = HideOverlayCommand.HideNone,
+        )
+        kosmos.sceneInteractor.instantlyShowOverlay(Overlays.Bouncer, "go to bouncer")
+        kosmos.sceneInteractor.setTransitionState(
+            flowOf(
+                ObservableTransitionState.Idle(
+                    sceneInteractor.currentScene.value,
+                    setOf(Overlays.Bouncer),
                 )
             )
-            fakeKeyguardBouncerRepository.setPrimaryShow(true)
-            runCurrent()
+        )
+        fakeKeyguardBouncerRepository.setPrimaryShow(true)
+        runCurrent()
 
-            assertThat(isUiBlurred).isTrue()
+        assertThat(isUiBlurred).isTrue()
 
-            fakeKeyguardBouncerRepository.setPrimaryShow(false)
-            kosmos.sceneInteractor.instantlyHideOverlay(Overlays.Bouncer, "go to bouncer")
-            kosmos.sceneInteractor.setTransitionState(
-                flowOf(ObservableTransitionState.Idle(sceneInteractor.currentScene.value))
-            )
-            runCurrent()
+        fakeKeyguardBouncerRepository.setPrimaryShow(false)
+        kosmos.sceneInteractor.instantlyHideOverlay(Overlays.Bouncer, "go to bouncer")
+        kosmos.sceneInteractor.setTransitionState(
+            flowOf(ObservableTransitionState.Idle(sceneInteractor.currentScene.value))
+        )
+        runCurrent()
 
-            assertThat(isUiBlurred).isFalse()
-        }
-
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
-    fun uiIsBlurred_whenShadeIsExpanded() =
-        kosmos.runTest {
-            val viewModel = createViewModel()
-            val isUiBlurred by collectLastValue(viewModel.isUiBlurred)
-
-            shadeTestUtil.setShadeExpansion(1.0f)
-            assertThat(isUiBlurred).isTrue()
-
-            shadeTestUtil.setShadeExpansion(0.5f)
-            assertThat(isUiBlurred).isTrue()
-
-            shadeTestUtil.setShadeExpansion(0.0f)
-            assertThat(isUiBlurred).isFalse()
-        }
+        assertThat(isUiBlurred).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
-    fun uiIsBlurred_whenQsIsExpanded() =
-        kosmos.runTest {
-            val viewModel = createViewModel()
-            val isUiBlurred by collectLastValue(viewModel.isUiBlurred)
+    fun uiIsBlurred_whenShadeIsExpanded() = kosmos.runTest {
+        val viewModel = createViewModel()
+        val isUiBlurred by collectLastValue(viewModel.isUiBlurred)
 
-            shadeTestUtil.setQsExpansion(1.0f)
-            assertThat(isUiBlurred).isTrue()
+        shadeTestUtil.setShadeExpansion(1.0f)
+        assertThat(isUiBlurred).isTrue()
 
-            shadeTestUtil.setQsExpansion(0.5f)
-            assertThat(isUiBlurred).isTrue()
+        shadeTestUtil.setShadeExpansion(0.5f)
+        assertThat(isUiBlurred).isTrue()
 
-            shadeTestUtil.setQsExpansion(0.0f)
-            assertThat(isUiBlurred).isFalse()
-        }
+        shadeTestUtil.setShadeExpansion(0.0f)
+        assertThat(isUiBlurred).isFalse()
+    }
+
+    @Test
+    @EnableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
+    fun uiIsBlurred_whenQsIsExpanded() = kosmos.runTest {
+        val viewModel = createViewModel()
+        val isUiBlurred by collectLastValue(viewModel.isUiBlurred)
+
+        shadeTestUtil.setQsExpansion(1.0f)
+        assertThat(isUiBlurred).isTrue()
+
+        shadeTestUtil.setQsExpansion(0.5f)
+        assertThat(isUiBlurred).isTrue()
+
+        shadeTestUtil.setQsExpansion(0.0f)
+        assertThat(isUiBlurred).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
-    fun swipeToCommunal() =
-        kosmos.runTest {
-            setCommunalV2ConfigEnabled(true)
-            // Suppress manual opening
-            communalSettingsInteractor.setSuppressionReasons(
-                listOf(SuppressionReason.ReasonUnknown)
-            )
-            // Shade not expanded
-            shadeTestUtil.setLockscreenShadeExpansion(0f)
+    fun swipeToCommunal() = kosmos.runTest {
+        setCommunalV2ConfigEnabled(true)
+        // Suppress manual opening
+        communalSettingsInteractor.setSuppressionReasons(listOf(SuppressionReason.ReasonUnknown))
+        // Shade not expanded
+        shadeTestUtil.setLockscreenShadeExpansion(0f)
 
-            val viewModel = createViewModel()
-            val swipeToHubEnabled by collectLastValue(viewModel.swipeToHubEnabled)
-            assertThat(swipeToHubEnabled).isFalse()
+        val viewModel = createViewModel()
+        val swipeToHubEnabled by collectLastValue(viewModel.swipeToHubEnabled)
+        assertThat(swipeToHubEnabled).isFalse()
 
-            communalSettingsInteractor.setSuppressionReasons(emptyList())
-            assertThat(swipeToHubEnabled).isTrue()
+        communalSettingsInteractor.setSuppressionReasons(emptyList())
+        assertThat(swipeToHubEnabled).isTrue()
 
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.AOD,
-                transitionState = TransitionState.STARTED,
-            )
-            assertThat(swipeToHubEnabled).isFalse()
-        }
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            from = KeyguardState.LOCKSCREEN,
+            to = KeyguardState.AOD,
+            transitionState = TransitionState.STARTED,
+        )
+        assertThat(swipeToHubEnabled).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
-    fun swipeToCommunal_falseWhenShadeExpanded() =
-        kosmos.runTest {
-            fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
-            setCommunalV2ConfigEnabled(true)
-            fakeKeyguardTransitionRepository.sendTransitionStep(
-                from = KeyguardState.AOD,
-                to = KeyguardState.LOCKSCREEN,
-                transitionState = TransitionState.STARTED,
-            )
-            // Shade expanded
-            shadeTestUtil.setLockscreenShadeExpansion(1f)
-            communalSettingsInteractor.setSuppressionReasons(emptyList())
+    fun swipeToCommunal_falseWhenShadeExpanded() = kosmos.runTest {
+        fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+        setCommunalV2ConfigEnabled(true)
+        fakeKeyguardTransitionRepository.sendTransitionStep(
+            from = KeyguardState.AOD,
+            to = KeyguardState.LOCKSCREEN,
+            transitionState = TransitionState.STARTED,
+        )
+        // Shade expanded
+        shadeTestUtil.setLockscreenShadeExpansion(1f)
+        communalSettingsInteractor.setSuppressionReasons(emptyList())
 
-            val viewModel = createViewModel()
-            val swipeToHubEnabled by collectLastValue(viewModel.swipeToHubEnabled)
-            assertThat(swipeToHubEnabled).isFalse()
+        val viewModel = createViewModel()
+        val swipeToHubEnabled by collectLastValue(viewModel.swipeToHubEnabled)
+        assertThat(swipeToHubEnabled).isFalse()
 
-            // Shade collapsed
-            shadeTestUtil.setLockscreenShadeExpansion(0f)
-            assertThat(swipeToHubEnabled).isTrue()
-        }
+        // Shade collapsed
+        shadeTestUtil.setLockscreenShadeExpansion(0f)
+        assertThat(swipeToHubEnabled).isTrue()
+    }
 
     @Test
-    fun showBackgroundForEditModeTransition() =
-        kosmos.runTest {
-            val showBackground by collectLastValue(underTest.showBackgroundForEditModeTransition)
+    fun showBackgroundForEditModeTransition() = kosmos.runTest {
+        val showBackground by collectLastValue(underTest.showBackgroundForEditModeTransition)
 
-            // Do not show background when not interacting with edit mode.
-            communalSceneInteractor.setEditModeState(null)
-            assertThat(showBackground).isFalse()
+        // Do not show background when not interacting with edit mode.
+        communalSceneInteractor.setEditModeState(null)
+        assertThat(showBackground).isFalse()
 
-            // Do not show background yet when edit mode is just starting; user may need to
-            // authenticate first.
-            communalSceneInteractor.setEditModeState(EditModeState.STARTING)
-            assertThat(showBackground).isFalse()
+        // Do not show background yet when edit mode is just starting; user may need to
+        // authenticate first.
+        communalSceneInteractor.setEditModeState(EditModeState.STARTING)
+        assertThat(showBackground).isFalse()
 
-            // Show background when edit mode activity has been created to hide the launching
-            // animation below.
-            communalSceneInteractor.setEditModeState(EditModeState.CREATED)
-            assertThat(showBackground).isTrue()
+        // Show background when edit mode activity has been created to hide the launching
+        // animation below.
+        communalSceneInteractor.setEditModeState(EditModeState.CREATED)
+        assertThat(showBackground).isTrue()
 
-            // Continue to show background when edit mode activity is showing, though the SystemUI
-            // window will be hidden. This ensures that when SystemUI is visible again the
-            // background hides the edit mode activity finish animation below.
-            communalSceneInteractor.setEditModeState(EditModeState.SHOWING)
-            assertThat(showBackground).isTrue()
-        }
+        // Continue to show background when edit mode activity is showing, though the SystemUI
+        // window will be hidden. This ensures that when SystemUI is visible again the
+        // background hides the edit mode activity finish animation below.
+        communalSceneInteractor.setEditModeState(EditModeState.SHOWING)
+        assertThat(showBackground).isTrue()
+    }
 
     private suspend fun setIsMainUser(isMainUser: Boolean) {
         val user = if (isMainUser) MAIN_USER_INFO else SECONDARY_USER_INFO
@@ -1120,8 +1064,7 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf()
-                .andSceneContainer()
+            return FlagsParameterization.allCombinationsOf().andSceneContainer()
         }
     }
 }

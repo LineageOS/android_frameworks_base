@@ -52,6 +52,7 @@ import java.util.List;
  * {@link com.android.server.wm.test.filters.FrameworksTestsFilter}.
  */
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class InsetsFrameProviderTest {

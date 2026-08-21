@@ -58,9 +58,22 @@ infix fun LetterboxController.append(other: LetterboxController) =
             transaction: Transaction,
             taskBounds: Rect,
             activityBounds: Rect,
+            activityOffset: Point,
         ) {
-            this@append.updateLetterboxSurfaceBounds(key, transaction, taskBounds, activityBounds)
-            other.updateLetterboxSurfaceBounds(key, transaction, taskBounds, activityBounds)
+            this@append.updateLetterboxSurfaceBounds(
+                key,
+                transaction,
+                taskBounds,
+                activityBounds,
+                activityOffset,
+            )
+            other.updateLetterboxSurfaceBounds(
+                key,
+                transaction,
+                taskBounds,
+                activityBounds,
+                activityOffset,
+            )
         }
 
         override fun dump() {
@@ -118,4 +131,12 @@ fun Rect.offsetToActivityCoordinates(activityOffset: Point) =
         Rect(this).apply { offset(-activityOffset.x, -activityOffset.y) }
     } else {
         this
+    }
+
+/** Returns the key to use for internal letterbox surface maps based on flag state. */
+fun LetterboxKey.toMapKey(): Any =
+    if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+        this
+    } else {
+        taskId
     }

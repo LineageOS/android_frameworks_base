@@ -11163,6 +11163,7 @@
                   android:exported="false"
                   android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|uiMode"
                   android:enableOnBackInvokedCallback="true"
+                  android:process=":ui"
                   android:featureFlag="android.security.app_lock_core" />
 
         <activity android:name="com.android.internal.app.UnlaunchableAppActivity"

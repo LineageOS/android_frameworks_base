@@ -25,6 +25,7 @@ import android.widget.listview.ListOfItemsTallerThanScreen;
 import androidx.test.filters.MediumTest;
 import androidx.test.filters.Suppress;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListOfItemsTallerThanScreenTest
         extends ActivityInstrumentationTestCase2<ListOfItemsTallerThanScreen> {
 

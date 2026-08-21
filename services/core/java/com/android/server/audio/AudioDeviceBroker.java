@@ -38,7 +38,6 @@ import static android.media.audio.Flags.unifyAbsoluteVolumeManagement;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 import static com.android.media.audio.Flags.equalScoHaVcIndexRange;
-import static com.android.media.audio.Flags.equalScoLeaVcIndexRange;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
 import static com.android.media.audio.metrics.AudioAtomsLog.HFP_AUDIO_DISCONNECT_REPORTED__REASON__HFP_AUDIO_DISCONNECT_REASON_CODEC_NEGOTIATION_FAILED;
 import static com.android.media.audio.metrics.AudioAtomsLog.HFP_AUDIO_DISCONNECT_REPORTED__REASON__HFP_AUDIO_DISCONNECT_REASON_INTERNAL_ERROR;
@@ -1430,23 +1429,19 @@ public class AudioDeviceBroker {
         mCurCommunicationPortId = portId;
 
         @BtCommDeviceActiveType int btCommDeviceActiveType = 0;
-        if (equalScoLeaVcIndexRange() || equalScoHaVcIndexRange()) {
-            if (isBluetoothScoActive()) {
-                btCommDeviceActiveType = BT_COMM_DEVICE_ACTIVE_SCO;
-            } else if (isBluetoothBleHeadsetActive()) {
-                btCommDeviceActiveType = BT_COMM_DEVICE_ACTIVE_BLE_HEADSET;
-            } else if (isBluetoothBleSpeakerActive()) {
-                btCommDeviceActiveType = BT_COMM_DEVICE_ACTIVE_BLE_SPEAKER;
-            } else if (isBluetoothBleHearingAidActive()) {
-                btCommDeviceActiveType = BT_COMM_DEVICE_ACTIVE_BLE_HEARING_AID;
-            }  else if (equalScoHaVcIndexRange() && isBluetoothHaActive()) {
-                btCommDeviceActiveType = BT_COMM_DEVICE_ACTIVE_HA;
-            }
-            mAudioService.updateBtCommDeviceActive(btCommDeviceActiveType);
-        } else {
-            mAudioService.updateBtCommDeviceActive(
-                    isBluetoothScoActive() ? BT_COMM_DEVICE_ACTIVE_SCO : btCommDeviceActiveType);
+        if (isBluetoothScoActive()) {
+            btCommDeviceActiveType = BT_COMM_DEVICE_ACTIVE_SCO;
+        } else if (isBluetoothBleHeadsetActive()) {
+            btCommDeviceActiveType = BT_COMM_DEVICE_ACTIVE_BLE_HEADSET;
+        } else if (isBluetoothBleSpeakerActive()) {
+            btCommDeviceActiveType = BT_COMM_DEVICE_ACTIVE_BLE_SPEAKER;
+        } else if (isBluetoothBleHearingAidActive()) {
+            btCommDeviceActiveType = BT_COMM_DEVICE_ACTIVE_BLE_HEARING_AID;
+        } else if (equalScoHaVcIndexRange() && isBluetoothHaActive()) {
+            btCommDeviceActiveType = BT_COMM_DEVICE_ACTIVE_HA;
         }
+        mAudioService.updateBtCommDeviceActive(btCommDeviceActiveType);
+
 
         AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
                 "Dispatch onCommunicationDeviceChanged: "

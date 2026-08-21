@@ -192,6 +192,8 @@ class MethodMutationInstrumentorTest : TestBase() {
             """
             package com.example;
 
+            import java.util.List;
+
             class MyClass {
                 List<Integer> mList1;
                 List<Integer> mList2;
@@ -212,7 +214,13 @@ class MethodMutationInstrumentorTest : TestBase() {
                 }
 
                 void multipleMutationsInSameStatement2() {
-                    boolean removed = mList1.remove(10) || mList2.remove(11);
+                    boolean removed = mList1.remove(10) | mList2.remove(11);
+                }
+
+                void mutationInIfCondition() {
+                    if (mList1.remove(1)) {
+                        // do something
+                    }
                 }
             }
             """
@@ -224,6 +232,8 @@ class MethodMutationInstrumentorTest : TestBase() {
             .isEqualTo(
                 """
                 package com.example;
+
+                import java.util.List;
 
                 class MyClass {
                     List<Integer> mList1;
@@ -237,7 +247,7 @@ class MethodMutationInstrumentorTest : TestBase() {
                     }
 
                     boolean mutateAndReturnResult() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); return mList1.remove(0);
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); java.lang.Integer ${'$'}ChangeLog_returnValue_0 = mList1.remove(0); return ${'$'}ChangeLog_returnValue_0;
                     }
 
                     void multipleMutationsInSameStatement1() {
@@ -245,7 +255,13 @@ class MethodMutationInstrumentorTest : TestBase() {
                     }
 
                     void multipleMutationsInSameStatement2() {
-                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); boolean removed = mList1.remove(10) || mList2.remove(11);
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); boolean removed = mList1.remove(10) | mList2.remove(11);
+                    }
+
+                    void mutationInIfCondition() {
+                        ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); boolean ${'$'}ChangeLog_condition_1 = mList1.remove(1); if (${'$'}ChangeLog_condition_1) {
+                            // do something
+                        }
                     }
                 }
                 """
@@ -305,7 +321,7 @@ class MethodMutationInstrumentorTest : TestBase() {
                         android.graphics.ChangeLog_Rect.setDirty(mRect); mRect.offset(5, 5);
                         android.graphics.ChangeLog_Rect.setDirty(other.mRect); other.mRect.set(1, 1, 2, 2);
                         com.example.MyClass ${'$'}ChangeLog_scope_0 = getOther(); android.graphics.ChangeLog_Rect.setDirty(${'$'}ChangeLog_scope_0.mRect); ${'$'}ChangeLog_scope_0.mRect.set(2, 2, 3, 3);
-                        android.graphics.ChangeLog_Rect.setDirty(mRect); return mRect.setIntersect(null, null);
+                        android.graphics.ChangeLog_Rect.setDirty(mRect); boolean ${'$'}ChangeLog_returnValue_1 = mRect.setIntersect(null, null); return ${'$'}ChangeLog_returnValue_1;
                     }
                 }
                 """

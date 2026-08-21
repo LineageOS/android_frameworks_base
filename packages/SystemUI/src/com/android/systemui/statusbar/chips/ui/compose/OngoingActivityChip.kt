@@ -215,8 +215,7 @@ private fun ChipBody(
             val context = LocalContext.current
             Box(
                 modifier =
-                    modifier
-                        .size(width = 24.dp, height = 16.dp)
+                    Modifier.size(width = 24.dp, height = 16.dp)
                         .background(
                             color = Color(it.colors.background(context).defaultColor),
                             shape = it.backgroundShape,
@@ -229,7 +228,7 @@ private fun ChipBody(
                 )
             }
 
-            Spacer(modifier.width(4.dp))
+            Spacer(Modifier.width(4.dp))
         }
     }
 }

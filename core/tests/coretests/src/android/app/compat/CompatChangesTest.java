@@ -40,6 +40,7 @@ import org.junit.runner.RunWith;
 /**
  * {@link CompatChanges} tests.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

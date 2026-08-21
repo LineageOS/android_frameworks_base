@@ -55,6 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Unit Tests for
  * {@link com.android.internal.accessibility.dialog.AccessibilityServiceWarning}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper
 public class AccessibilityServiceWarningTest {

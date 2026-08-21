@@ -2277,7 +2277,7 @@
     <!-- Message shown during face acquisition when the user is not detected [CHAR LIMIT=75] -->
     <string name="face_acquired_not_detected" product="default">Can\u2019t see your face. Hold your phone at eye level.</string>
     <!-- Message shown during face acquisition when the user is not detected [CHAR LIMIT=75] -->
-    <string name="face_acquired_not_detected" product="desktop">Face not detected.</string>
+    <string name="face_acquired_not_detected" product="desktop">Face not detected. Check camera privacy switch.</string>
     <!-- Message shown during face acquisition when the device is not steady [CHAR LIMIT=50] -->
     <string name="face_acquired_too_much_motion" product="default">Too much motion. Hold phone steady.</string>
     <!-- Message shown during face acquisition when the device is not steady [CHAR LIMIT=50] -->
@@ -7356,6 +7356,8 @@
     <string name="bg_user_sound_notification_button_mute">Mute</string>
     <!-- Notification text to mute the sound from the background user [CHAR LIMIT=NOTIF_BODY]-->
     <string name="bg_user_sound_notification_message">Tap to mute sound</string>
+    <!-- Notification channel name for notifications about sounds from background users [CHAR LIMIT=40]-->
+    <string name="notification_channel_background_user_sound">Sounds from other users</string>
 
     <!-- User visible title for the keyboard shortcut that takes the user to the browser app. [CHAR LIMIT=70] -->
     <string name="keyboard_shortcut_group_applications_browser">Browser</string>
@@ -7499,6 +7501,8 @@
     <string name="ras_lost_dialog_title">Store status changed</string>
     <!-- Message of the dialog shown when an app store loses its registered status [CHAR LIMIT=NONE] -->
     <string name="ras_lost_dialog_message">This app store is no longer registered with Android. &lt;a href="%1$s"&gt;Learn more&lt;/a&gt;</string>
+    <!-- Message of the dialog shown when an app store loses its registered status when no help URL is configured [CHAR LIMIT=NONE] -->
+    <string name="ras_lost_dialog_message_generic">This app store is no longer registered with Android.</string>
     <!-- Header text for the list of warnings/permissions in the RAS dialog [CHAR LIMIT=30] -->
     <string name="ras_dialog_keep_in_mind_header">Keep in mind</string>
     <!-- Description item indicating the app has permissions to manage apps [CHAR LIMIT=NONE] -->
@@ -7526,11 +7530,10 @@
     <string name="pcc_egress_reminder_substitute_app_name">Security &amp; privacy</string>
 
     <!-- Title for the notification reminding the user about data egress via Proactive Assistance [CHAR LIMIT=50] -->
-    <string name="pcc_egress_reminder_title">Proactive assistance data</string>
+    <string name="pcc_egress_reminder_title">Proactive Assistance is on</string>
 
-    <!-- Content text for the notification.
-         %1$s is the name of the assistant (e.g., Google, Gemini). [CHAR LIMIT=150] -->
-    <string name="pcc_egress_reminder_text">Proactive assistance is on, data from your apps is shared with <xliff:g id="assistant_name" example="Google">%1$s</xliff:g> for suggestions</string>
+    <!-- Content text for the notification. [CHAR LIMIT=150] -->
+    <string name="pcc_egress_reminder_text">You\'re getting personalized suggestions based on what\'s on your screen, notifications, location, and info from apps you choose</string>
 
     <!-- Action button label to permanently disable future privacy reminders [CHAR LIMIT=30] -->
     <string name="pcc_egress_reminder_action_do_not_show_again">Don\'t show again</string>

@@ -88,6 +88,10 @@ open class AnimatingColorTransition(
         animator.addUpdateListener(this)
         return animator
     }
+
+    open fun cancel() {
+        valueAnimator.cancel()
+    }
 }
 
 typealias AnimatingColorTransitionFactory =
@@ -191,6 +195,10 @@ internal constructor(
 
     private fun getColorTransitions(): Array<AnimatingColorTransition> {
         return arrayOf(backgroundColor, primaryColor, onPrimaryColor, outlineColor)
+    }
+
+    fun cancel() {
+        getColorTransitions().forEach { it.cancel() }
     }
 
     fun updateColorScheme(colorScheme: ColorScheme?): Boolean {

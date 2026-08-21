@@ -34,6 +34,7 @@ import com.android.frameworks.coretests.R;
  * {@link RequestRectangleVisible} is set up to exercise the cases of moving a
  * rectangle that is either off screen or not entirely on the screen onto the screen.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress // Flaky.
 public class RequestRectangleVisibleTest extends ActivityInstrumentationTestCase<RequestRectangleVisible> {
 

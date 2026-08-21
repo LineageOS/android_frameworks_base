@@ -19,10 +19,8 @@ package com.android.changelogging.tool
 import com.android.changelogging.tool.MutationInstrumentorUtils as Utils
 import com.intellij.psi.PsiArrayAccessExpression
 import com.intellij.psi.PsiAssignmentExpression
-import com.intellij.psi.PsiCodeBlock
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiExpression
-import com.intellij.psi.PsiExpressionStatement
 import com.intellij.psi.PsiPostfixExpression
 import com.intellij.psi.PsiPrefixExpression
 import com.intellij.psi.PsiReferenceExpression
@@ -67,30 +65,6 @@ class FieldMutationInstrumentor(private val graph: TrackedGraph) {
         }
 
         return instrumentation
-    }
-
-    // Check that the mutation occurs in a context where we can safely insert the instrumentation
-    // statements
-    fun isValidMutationContext(expression: PsiElement): Boolean {
-        val parent = expression.parent ?: return false
-
-        // Mutation as standalone statement:
-        // It must be either directly inside a block, or the direct body of a control statement
-        // (e.g. if, for, while).
-        if (parent is PsiExpressionStatement) {
-            return parent.parent is PsiCodeBlock || Utils.isBodyOfControlStatement(parent)
-        }
-
-        // Mutation as part of a chained assignment (e.g. target = nested = value):
-        // It is valid if the parent assignment is also in a valid context.
-        if (parent is PsiAssignmentExpression && parent.operationSign.text == "=") {
-            return isValidMutationContext(parent)
-        }
-
-        // Other contexts (e.g. field in method call arguments, field in return statements,
-        // field in loop control block) are not supported because it is not possible to
-        // insert instrumentation in there.
-        return false
     }
 
     private fun PsiAssignmentExpression.isTrackedFieldAssignment(): Boolean {

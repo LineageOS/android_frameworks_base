@@ -1209,8 +1209,11 @@ public final class SystemServer implements Dumpable {
 
         // Orchestrates some ProtoLogging functionality.
         t.traceBegin("StartProtoLogConfigurationService");
+        final var protoLogService = new ProtoLogConfigurationServiceImpl(mSystemContext);
         ServiceManager.addService(
-                Context.PROTOLOG_CONFIGURATION_SERVICE, new ProtoLogConfigurationServiceImpl());
+                Context.PROTOLOG_SERVICE, protoLogService);
+        ServiceManager.addService(
+                Context.PROTOLOG_CONFIGURATION_SERVICE, protoLogService);
         t.traceEnd();
 
         t.traceBegin("InitializeProtoLog");

@@ -40,6 +40,7 @@ import org.mockito.MockitoAnnotations;
 
 import java.io.IOException;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class BackupManagerTest {

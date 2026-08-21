@@ -27,6 +27,7 @@ import androidx.test.filters.MediumTest;
 /**
  * Touch tests for a list where all of the items fit on the screen.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListTouchTest extends ActivityInstrumentationTestCase<ListTopGravity> {
     private ListTopGravity mActivity;
     private ListView mListView;

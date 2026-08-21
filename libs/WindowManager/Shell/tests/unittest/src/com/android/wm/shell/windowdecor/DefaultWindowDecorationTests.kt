@@ -238,14 +238,12 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
-    fun relayout_recentsNotRunning_latchedFocusMatchesHasGlobalFocus_true() {
+    fun relayout_focusNotLatched_latchedFocusMatchesHasGlobalFocus_true() {
         val task = WindowDecorationTestHelper.createAppHeaderTask()
-        val decoration = setUpWindowDecoration(task)
+        val decoration = setUpWindowDecoration(task, shouldLatchTaskFocus = { false })
 
         val spyController = spy(decoration.captionController!!)
         decoration.captionController = spyController
-
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = false)
 
         decoration.relayout(task, true, Region())
 
@@ -262,14 +260,12 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
-    fun relayout_recentsNotRunning_latchedFocusMatchesHasGlobalFocus_false() {
+    fun relayout_focusNotLatched_latchedFocusMatchesHasGlobalFocus_false() {
         val task = WindowDecorationTestHelper.createAppHeaderTask()
-        val decoration = setUpWindowDecoration(task)
+        val decoration = setUpWindowDecoration(task, shouldLatchTaskFocus = { false })
 
         val spyController = spy(decoration.captionController!!)
         decoration.captionController = spyController
-
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = false)
 
         decoration.relayout(task, false, Region())
 
@@ -286,20 +282,20 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
-    fun relayout_recentsRunning_focusLost_latchedFocusRemainsTrue() {
+    fun relayout_focusLatched_focusLost_latchedFocusRemainsTrue() {
         val task = WindowDecorationTestHelper.createAppHeaderTask()
-        val decoration = setUpWindowDecoration(task)
+        var shouldLatchTaskFocus = false
+        val decoration =
+            setUpWindowDecoration(task, shouldLatchTaskFocus = { shouldLatchTaskFocus })
 
-        // Initial state: latched = true
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = false)
+        // Initial state: latched = false
         decoration.relayout(task, true, Region())
 
         val spyController = spy(decoration.captionController!!)
         decoration.captionController = spyController
 
-        // Set recents running
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = true)
-
+        // Update state: latched = true
+        shouldLatchTaskFocus = true
         // Focus lost
         decoration.relayout(task, false, Region())
 
@@ -316,20 +312,20 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
-    fun relayout_recentsRunning_focusGranted_latchedFocusBecomesTrue() {
+    fun relayout_taskFocusLatched_focusGranted_latchedFocusBecomesTrue() {
         val task = WindowDecorationTestHelper.createAppHeaderTask()
-        val decoration = setUpWindowDecoration(task)
+        var shouldLatchTaskFocus = false
+        val decoration =
+            setUpWindowDecoration(task, shouldLatchTaskFocus = { shouldLatchTaskFocus })
 
         // Initial state: latched = false
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = false)
         decoration.relayout(task, false, Region())
 
         val spyController = spy(decoration.captionController!!)
         decoration.captionController = spyController
 
-        // Set recents running
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = true)
-
+        // Update state: latched = true
+        shouldLatchTaskFocus = true
         // Focus granted
         decoration.relayout(task, true, Region())
 
@@ -346,51 +342,21 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
-    fun relayout_recentsRunning_focusRemainsFalse_latchedFocusRemainsFalse() {
+    fun relayout_taskFocusLatched_focusRemainsFalse_latchedFocusRemainsFalse() {
         val task = WindowDecorationTestHelper.createAppHeaderTask()
-        val decoration = setUpWindowDecoration(task)
+        var shouldLatchTaskFocus = false
+        val decoration =
+            setUpWindowDecoration(task, shouldLatchTaskFocus = { shouldLatchTaskFocus })
 
         // Initial state: latched = false
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = false)
         decoration.relayout(task, false, Region())
 
         val spyController = spy(decoration.captionController!!)
         decoration.captionController = spyController
 
-        // Set recents running
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = true)
-
+        // Update state: latched = true
+        shouldLatchTaskFocus = true
         // Focus remains false
-        decoration.relayout(task, false, Region())
-
-        verify(spyController)
-            .relayout(
-                argThat { !latchedGlobalFocusDuringRecents },
-                any(),
-                any(),
-                any(),
-                any(),
-                any(),
-                any(),
-            )
-    }
-
-    @Test
-    fun relayout_syntheticRecentsRunning_latchedFocusMatchesHasGlobalFocus() {
-        val task = WindowDecorationTestHelper.createAppHeaderTask()
-        val decoration = setUpWindowDecoration(task)
-
-        // Initial state: latched = true
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = false)
-        decoration.relayout(task, true, Region())
-
-        val spyController = spy(decoration.captionController!!)
-        decoration.captionController = spyController
-
-        // Set synthetic recents running
-        setUpRecentsRunningOnDisplay(task.displayId, isRunning = true, isSynthetic = true)
-
-        // Focus lost
         decoration.relayout(task, false, Region())
 
         verify(spyController)
@@ -1098,6 +1064,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     private fun setUpWindowDecoration(
         taskInfo: RunningTaskInfo,
         statusBarHoverPositionProvider: (Int) -> Optional<PointF> = { Optional.empty() },
+        shouldLatchTaskFocus: (RunningTaskInfo) -> Boolean = { false },
         rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer = mock(),
     ): DefaultWindowDecoration {
         val wrappedDecoration =
@@ -1119,6 +1086,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
                     windowDecorationExclusionTracker = mockWindowDecorationExclusionTracker,
                     recentsTransitionStateTracker = mockRecentsTransitionStateTracker,
                     statusBarHoverPositionProvider = statusBarHoverPositionProvider,
+                    shouldLatchTaskFocus = shouldLatchTaskFocus,
                     rootTaskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer,
                 )
                 .also {

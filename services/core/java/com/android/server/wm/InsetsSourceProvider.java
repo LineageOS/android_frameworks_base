@@ -19,6 +19,7 @@ package com.android.server.wm;
 import static android.view.InsetsSource.FLAG_INVALID;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_WINDOW_INSETS;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.IdentifierProto.HASH_CODE;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.InsetsSourceProviderProto.CAPTURED_LEASH;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.InsetsSourceProviderProto.CLIENT_VISIBLE;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.InsetsSourceProviderProto.CONTROL;
@@ -39,6 +40,7 @@ import android.annotation.Nullable;
 import android.graphics.Insets;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.tracing.changelogging.TrackedField;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
@@ -71,22 +73,28 @@ class InsetsSourceProvider {
     private static final Rect EMPTY_RECT = new Rect();
 
     @NonNull
+    @TrackedField(proto = SOURCE)
     protected final InsetsSource mSource;
     @NonNull
     protected final DisplayContent mDisplayContent;
     @NonNull
     protected final InsetsStateController mStateController;
     @Nullable
+    @TrackedField(transform = TrackedField.Transform.IDENTITY_HASH,
+            proto = {SOURCE_WINDOW_STATE_IDENTIFIER, HASH_CODE})
     protected WindowState mWin;
     @Nullable
+    @TrackedField(proto = CONTROL)
     protected InsetsSourceControl mControl;
     @Nullable
     protected InsetsControlTarget mControlTarget;
+    @TrackedField(proto = IS_LEASH_READY_FOR_DISPATCHING)
     protected boolean mIsLeashInitialized;
 
     @NonNull
     private final Rect mTmpRect = new Rect();
     @NonNull
+    @TrackedField(proto = FAKE_CONTROL)
     private final InsetsSourceControl mFakeControl;
     @NonNull
     private final Point mPosition = new Point();
@@ -110,6 +118,7 @@ class InsetsSourceProvider {
     @NonNull
     private final Rect mLastSourceFrame = new Rect();
     @NonNull
+    @TrackedField(proto = INSETS_HINT)
     private Insets mInsetsHint = Insets.NONE;
     private boolean mInsetsHintStale = true;
     @Flags
@@ -119,13 +128,16 @@ class InsetsSourceProvider {
     private boolean mHasPendingPosition;
 
     /** The visibility override from the current controlling window. */
+    @TrackedField(proto = CLIENT_VISIBLE)
     private boolean mClientVisible;
 
     /**
      * Whether the window is available and considered visible as in {@link WindowState#isVisible}.
      */
+    @TrackedField(proto = SERVER_VISIBLE)
     private boolean mServerVisible;
 
+    @TrackedField(proto = CONTROLLABLE)
     private final boolean mControllable;
 
     InsetsSourceProvider(@NonNull InsetsSource source,

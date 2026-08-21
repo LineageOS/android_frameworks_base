@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @MediumTest
 public class AnimatorSetCallsTest {
     @Rule

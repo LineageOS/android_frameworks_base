@@ -9900,6 +9900,9 @@ package android.app.admin.policy {
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_network_selection") public static final class DeviceConnectivityManagement.Wifi {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_direct") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_DIRECT;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_direct") public static final int WIFI_DIRECT_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_direct") public static final int WIFI_DIRECT_DISALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_local_only_hotspot") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_LOCAL_ONLY_HOTSPOT;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_local_only_hotspot") public static final int WIFI_LOCAL_ONLY_HOTSPOT_DISABLED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_local_only_hotspot") public static final int WIFI_LOCAL_ONLY_HOTSPOT_ENABLED = 1; // 0x1
@@ -10685,7 +10688,7 @@ package android.app.job {
     method @Nullable public String getNamespace();
     method @Nullable public abstract android.app.job.JobInfo getPendingJob(int);
     method public int getPendingJobReason(int);
-    method @FlaggedApi("android.app.job.get_pending_job_reason_stats_api") @NonNull public java.util.Map<Integer, java.time.Duration> getPendingJobReasonStats(int);
+    method @NonNull public java.util.Map<Integer, java.time.Duration> getPendingJobReasonStats(int);
     method @NonNull public int[] getPendingJobReasons(int);
     method @NonNull public java.util.List<android.app.job.PendingJobReasonsInfo> getPendingJobReasonsHistory(int);
     method @NonNull public java.util.Map<String, java.util.List<android.app.job.JobInfo>> getPendingJobsInAllNamespaces();

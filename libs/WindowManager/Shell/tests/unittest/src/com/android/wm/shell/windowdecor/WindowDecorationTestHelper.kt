@@ -152,6 +152,7 @@ object WindowDecorationTestHelper {
         pinnedLayerController: PinnedLayerController = mock(),
         recentsTransitionStateTracker: RecentsTransitionStateTracker = mock(),
         statusBarHoverPositionProvider: (Int) -> Optional<PointF> = { Optional.empty() },
+        shouldLatchTaskFocus: (RunningTaskInfo) -> Boolean = { false },
         rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer = mock(),
     ): TestWindowDecoration {
         val viewHostSupplier = TestWindowDecorViewHostSupplier(scope)
@@ -194,6 +195,7 @@ object WindowDecorationTestHelper {
                 focusTransitionObserver = mock<FocusTransitionObserver>(),
                 recentsTransitionStateTracker = recentsTransitionStateTracker,
                 statusBarHoverPositionProvider = statusBarHoverPositionProvider,
+                shouldLatchTaskFocus = shouldLatchTaskFocus,
                 desktopTasksController = mock(),
                 decorThemeUtilFactory = DecorThemeUtil.Factory(),
                 bubbleFeatureConfig = mock(),
@@ -259,7 +261,9 @@ object WindowDecorationTestHelper {
             for (vh in viewHosts) {
                 val rootView = vh.viewHostAdapter.viewHost?.view ?: continue
                 val lp = rootView.layoutParams as? LayoutParams ?: continue
-                if (!lp.title.contains(taskId.toString())) continue
+                if (!lp.title.contains(taskId.toString()) && !lp.title.startsWith("Caption of ")) {
+                    continue
+                }
                 val view = rootView.findViewById<View>(id) ?: continue
                 return view
             }

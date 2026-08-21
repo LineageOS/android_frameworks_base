@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.compatui.letterbox.lifecycle
 
+import android.graphics.Point
 import android.graphics.Rect
 import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
@@ -184,6 +185,7 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
             letterboxBounds: Rect? = null,
             letterboxActivityToken: WindowContainerToken = token,
             eventTaskLeash: SurfaceControl? = taskLeash,
+            activityOffset: Point = Point(0, 0),
         ): LetterboxLifecycleEvent =
             LetterboxLifecycleEvent(
                 type = type,
@@ -193,6 +195,7 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
                 letterboxBounds = letterboxBounds,
                 containerToken = letterboxActivityToken,
                 taskLeash = eventTaskLeash,
+                activityOffset = activityOffset,
             )
 
         fun invokeLifecycleControllerWith(event: LetterboxLifecycleEvent) {
@@ -236,6 +239,7 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
             taskId: Int = TASK_ID,
             taskBounds: Rect = TASK_BOUNDS,
             letterboxBounds: Rect,
+            activityOffset: Point = Point(0, 0),
         ) {
             verify(letterboxController, expected.asMode())
                 .updateLetterboxSurfaceBounds(
@@ -243,6 +247,7 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
                     eq(startTransaction),
                     eq(taskBounds),
                     eq(letterboxBounds),
+                    eq(activityOffset),
                 )
         }
 

@@ -31,6 +31,7 @@ import org.junit.runner.RunWith;
 
 import java.security.cert.CertPath;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class KeyChainSnapshotTest {

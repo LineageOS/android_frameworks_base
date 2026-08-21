@@ -55,6 +55,7 @@ import org.mockito.Mockito;
 /**
  * Tests {@link DecorContext}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 @RunWith(AndroidJUnit4.class)

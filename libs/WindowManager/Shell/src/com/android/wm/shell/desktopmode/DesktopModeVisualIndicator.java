@@ -258,12 +258,12 @@ public class DesktopModeVisualIndicator {
     }
 
     /** Shows and reparent the visual indicator to {@code newParent}. */
-    void reparentAndShowLeash(SurfaceControl.Transaction t, SurfaceControl newParent) {
+    public void reparentAndShowLeash(SurfaceControl.Transaction t, SurfaceControl newParent) {
         mVisualIndicatorViewContainer.reparentAndShowLeash(t, newParent);
     }
 
     /** Start the fade-in animation. */
-    void fadeInIndicator() {
+    public void fadeInIndicator() {
         if (mCurrentType == NO_INDICATOR) return;
         mVisualIndicatorViewContainer.fadeInIndicator(
                 mDisplayController.getDisplayLayout(mDisplayId), mCurrentType,

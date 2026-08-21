@@ -57,6 +57,7 @@ import org.junit.runner.RunWith;
 /**
  * Tests {@link PhoneWindow}'s {@link ActionMode} related methods.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 @RunWith(AndroidJUnit4.class)

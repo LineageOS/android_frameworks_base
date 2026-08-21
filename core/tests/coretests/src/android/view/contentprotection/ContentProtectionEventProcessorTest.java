@@ -70,6 +70,7 @@ import java.util.Set;
  * <p>Run with: {@code atest
  * FrameworksCoreTests:android.view.contentprotection.ContentProtectionEventProcessorTest}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class ContentProtectionEventProcessorTest {

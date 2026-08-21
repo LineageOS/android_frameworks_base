@@ -45,6 +45,7 @@ import org.mockito.InOrder;
  * {@link RequestFocusTest} is set up to exercise cases where the views that
  * have focus become invisible or GONE.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class RequestFocusTest {
     private Button mTopLeftButton;

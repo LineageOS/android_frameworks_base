@@ -543,6 +543,35 @@ public final class CompanionDeviceManager {
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_REQUEST_TRUST_RESUMPTION = 0x63848283; // ?TRS
 
+    /** Attestation level not set. */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int ATTESTATION_LEVEL_NOT_SET = 0;
+
+    /**
+     * Weak attestations are software-based and are not bound to a device nor an application. Due to
+     * the high risk of extraction, It should always be used together with other forms of
+     * authentication.
+     */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int ATTESTATION_LEVEL_WEAK = 10;
+
+    /**
+     * Strong attestations are hardware-backed and bound to the hardware. There is no known way to
+     * spoof the attestation without compromising a device hardware-backed key.
+     */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int ATTESTATION_LEVEL_STRONG = 30;
+
+    @Hide
+    @IntDef(
+            prefix = {"ATTESTATION_LEVEL_"},
+            value = {ATTESTATION_LEVEL_NOT_SET, ATTESTATION_LEVEL_WEAK, ATTESTATION_LEVEL_STRONG})
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface AttestationLevel {}
+
     /**
      * Callback for applications to receive updates about and the outcome of
      * {@link AssociationRequest} issued via {@code associate()} call.
@@ -769,6 +798,11 @@ public final class CompanionDeviceManager {
      * recommended to do when an association is no longer relevant to avoid unnecessary battery
      * and/or data drain resulting from special privileges that the association provides</p>
      *
+     * <p>If this API is used to associate with a Bluetooth device, initiating Bluetooth bonding
+     * (e.g. via {@link BluetoothDevice#createBond()}) within 10 minutes of the association being
+     * approved allows the device to skip the Bluetooth pairing confirmation dialog (if its
+     * pairing variant is {@link BluetoothDevice#PAIRING_VARIANT_CONSENT}).</p>
+     *
      * <p>Calling this API requires a uses-feature
      * {@link PackageManager#FEATURE_COMPANION_DEVICE_SETUP} declaration in the manifest</p>
      **
@@ -780,6 +814,7 @@ public final class CompanionDeviceManager {
      * @see #getMyAssociations()
      * @see #disassociate(int)
      * @see #associate(AssociationRequest, Executor, Callback)
+     * @see BluetoothDevice#createBond()
      */
     @UserHandleAware
     @RequiresPermission(anyOf = {
@@ -840,6 +875,11 @@ public final class CompanionDeviceManager {
      * to cancel your own Bluetooth discovery before calling this api, otherwise the callback
      * may fail to return the desired device.</p>
      *
+     * <p>If this API is used to associate with a Bluetooth device, initiating Bluetooth bonding
+     * (e.g. via {@link BluetoothDevice#createBond()}) within 10 minutes of the association being
+     * approved allows the device to skip the Bluetooth pairing confirmation dialog (if its
+     * pairing variant is {@link BluetoothDevice#PAIRING_VARIANT_CONSENT}).</p>
+     *
      * <p>Calling this API requires a uses-feature
      * {@link PackageManager#FEATURE_COMPANION_DEVICE_SETUP} declaration in the manifest</p>
      **
@@ -851,6 +891,7 @@ public final class CompanionDeviceManager {
      * @see #getMyAssociations()
      * @see #disassociate(int)
      * @see BluetoothAdapter#cancelDiscovery()
+     * @see BluetoothDevice#createBond()
      */
     @UserHandleAware
     @RequiresPermission(anyOf = {

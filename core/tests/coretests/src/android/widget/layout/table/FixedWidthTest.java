@@ -27,6 +27,7 @@ import com.android.frameworks.coretests.R;
  * {@link android.widget.layout.table.FixedWidth} is
  * setup to exercise tables in which cells use fixed width and height.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class FixedWidthTest extends ActivityInstrumentationTestCase<FixedWidth> {
     private View mFixedWidth;
     private View mFixedHeight;

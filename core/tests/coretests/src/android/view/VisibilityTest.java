@@ -32,6 +32,7 @@ import com.android.frameworks.coretests.R;
  * Exercises {@link android.view.View}'s ability to change visibility between
  * GONE, VISIBLE and INVISIBLE.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class VisibilityTest extends ActivityInstrumentationTestCase<Visibility> {
     private TextView mRefUp;
     private TextView mRefDown;

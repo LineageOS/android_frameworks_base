@@ -126,6 +126,7 @@ import com.android.systemui.statusbar.core.StatusBarEventForwardingModernization
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.events.domain.interactor.SystemStatusEventAnimationInteractor
 import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
+import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarContentInsetsViewModel
 import com.android.systemui.statusbar.notification.icon.NotificationIconsInCompose
 import com.android.systemui.statusbar.notification.icon.ui.compose.NotificationIconContainer
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore
@@ -186,6 +187,7 @@ constructor(
     @DisplayAware private val agentIconViewModel: AgentIconViewModel,
     @DisplayAware private val headlineViewModelFactory: HeadlineViewModel.Factory,
     private val statusBarRegionSamplingViewModelFactory: StatusBarRegionSamplingViewModel.Factory,
+    @DisplayAware private val statusBarContentInsetsViewModel: StatusBarContentInsetsViewModel,
     private val shadeWindowRootView: WindowRootView,
 ) {
     fun create(root: ViewGroup, andThen: (ViewGroup) -> Unit): ComposeView {
@@ -196,6 +198,9 @@ constructor(
         if (StatusBarHeadline.isEnabled || StatusBarAgentIcon.isEnabled) {
             composeView.setOnApplyWindowInsetsListener { _, insets ->
                 windowInsets = insets
+                if (StatusBarAgentIcon.isEnabled) {
+                    statusBarContentInsetsViewModel.onWindowInsetsChanged()
+                }
                 insets
             }
         }

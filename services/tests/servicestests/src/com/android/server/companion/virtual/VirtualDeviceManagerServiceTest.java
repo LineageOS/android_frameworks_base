@@ -977,14 +977,14 @@ public class VirtualDeviceManagerServiceTest {
     @Test
     public void getPreferredLocaleListForApp_keyboardAttached_returnLocaleHints() {
         addVirtualDisplay(mDeviceImpl, DISPLAY_ID_1, Display.FLAG_TRUSTED);
-        mDeviceImpl.createVirtualKeyboard(KEYBOARD_CONFIG, BINDER);
+        mDeviceImpl.createVirtualKeyboard(KEYBOARD_CONFIG.getAidlConfig(), BINDER);
 
         mDeviceImpl.getDisplayWindowPolicyControllerForTest(DISPLAY_ID_1).onRunningAppsChanged(
                 Sets.newArraySet(new Pair<>(UID_1, PACKAGE_1)));
 
         LocaleList localeList = mLocalService.getPreferredLocaleListForUid(UID_1);
         assertThat(localeList).isEqualTo(
-                LocaleList.forLanguageTags(KEYBOARD_CONFIG.getLanguageTag()));
+                LocaleList.forLanguageTags(KEYBOARD_CONFIG.getAidlConfig().languageTag));
     }
 
     @Test
@@ -1025,8 +1025,8 @@ public class VirtualDeviceManagerServiceTest {
         when(mInputManagerInternalMock.createVirtualKeyboard(eq(secondBinder), any()))
                 .thenReturn(mVirtualKeyboard);
 
-        mDeviceImpl.createVirtualKeyboard(firstKeyboardConfig, BINDER);
-        secondDevice.createVirtualKeyboard(secondKeyboardConfig, secondBinder);
+        mDeviceImpl.createVirtualKeyboard(firstKeyboardConfig.getAidlConfig(), BINDER);
+        secondDevice.createVirtualKeyboard(secondKeyboardConfig.getAidlConfig(), secondBinder);
 
         mDeviceImpl.getDisplayWindowPolicyControllerForTest(DISPLAY_ID_1).onRunningAppsChanged(
                 Sets.newArraySet(new Pair<>(UID_1, PACKAGE_1)));
@@ -1035,7 +1035,7 @@ public class VirtualDeviceManagerServiceTest {
 
         LocaleList localeList = mLocalService.getPreferredLocaleListForUid(UID_1);
         assertThat(localeList).isEqualTo(
-                LocaleList.forLanguageTags(firstKeyboardConfig.getLanguageTag()));
+                LocaleList.forLanguageTags(firstKeyboardConfig.getAidlConfig().languageTag));
     }
 
     @Test
@@ -1297,14 +1297,14 @@ public class VirtualDeviceManagerServiceTest {
     @Test
     public void createVirtualKeyboard_noDisplay_failsSecurityException() {
         assertThrows(SecurityException.class,
-                () -> mDeviceImpl.createVirtualKeyboard(KEYBOARD_CONFIG, BINDER));
+                () -> mDeviceImpl.createVirtualKeyboard(KEYBOARD_CONFIG.getAidlConfig(), BINDER));
     }
 
     @Test
     public void createVirtualKeyboard_untrustedDisplay_failsSecurityException() {
         addVirtualDisplay(mDeviceImpl, DISPLAY_ID_1);
         assertThrows(SecurityException.class,
-                () -> mDeviceImpl.createVirtualKeyboard(KEYBOARD_CONFIG, BINDER));
+                () -> mDeviceImpl.createVirtualKeyboard(KEYBOARD_CONFIG.getAidlConfig(), BINDER));
     }
 
     @Test
@@ -1366,7 +1366,7 @@ public class VirtualDeviceManagerServiceTest {
                         .build();
 
         addVirtualDisplay(mDeviceImpl, DISPLAY_ID_1, Display.FLAG_TRUSTED);
-        mDeviceImpl.createVirtualKeyboard(configWithoutExplicitLayoutInfo, BINDER);
+        mDeviceImpl.createVirtualKeyboard(configWithoutExplicitLayoutInfo.getAidlConfig(), BINDER);
         assertThat(mDeviceImpl.getDeviceLocaleList()).isEqualTo(
                 LocaleList.forLanguageTags(VirtualKeyboardConfig.DEFAULT_LANGUAGE_TAG));
     }

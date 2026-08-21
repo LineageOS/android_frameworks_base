@@ -34,6 +34,9 @@ message CrossDeviceAuthenticatedMessageProto {
   // The source device's lock state at the time the message was created.
   optional DeviceLockStateProto device_lock_state = 4;
 
+  // The evaluation state of protected service extensions on the originating device.
+  optional ProtectedServiceExtensionsProto protected_service_extensions = 5;
+
   // Information about the calling package on the originating device.
   message CallingPackageProto {
     // The name of the calling package.
@@ -77,5 +80,24 @@ message CrossDeviceAuthenticatedMessageProto {
     // Whether the device was locked when the message was created.
     optional bool is_device_locked = 2;
   }
+
+  // Service specific evaluation results captured on the originating device.
+  message ProtectedServiceExtensionsProto {
+    // Evaluation result for the ComputerControl extension.
+    optional ComputerControlExtensionProto computer_control = 1;
+
+    // add new extensions here (ensure the default value causes failure)
+  }
+
+  // Evaluation result for the ComputerControl extension.
+  message ComputerControlExtensionProto {
+    // Whether computer control use is allowed.
+    optional bool allows_computer_control = 1;
+    // Error message describing why computer control is not allowed.
+    optional string error_message = 2;
+  }
 }
-// LINT.ThenChange(/core/java/android/security/authenticationpolicy/CrossDeviceAuthenticationSourceDeviceInfo.java)
+// LINT.ThenChange(
+//     /core/java/android/security/authenticationpolicy/CrossDeviceAuthenticationSourceDeviceInfo.java,
+//     /core/java/android/security/authenticationpolicy/extensions/ComputerControlSourceDeviceInfo.java
+// )

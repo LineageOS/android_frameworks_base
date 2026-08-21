@@ -31,6 +31,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class UriTest extends TestCase {
 
     @SmallTest

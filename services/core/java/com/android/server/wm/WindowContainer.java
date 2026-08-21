@@ -40,6 +40,7 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.IdentifierProto.TITLE;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.IdentifierProto.USER_ID;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerChildProto.WINDOW_CONTAINER;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.CHILD_TOKENS;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.CONFIGURATION_CONTAINER;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.IDENTIFIER;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.ORIENTATION;
@@ -67,6 +68,8 @@ import android.graphics.Rect;
 import android.os.Debug;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Pools;
@@ -114,6 +117,10 @@ import java.util.function.Predicate;
  * The test class is {@link WindowContainerTests} which must be kept up-to-date and ran anytime
  * changes are made to this class.
  */
+@TrackedType(
+        entryPointProto = WINDOW_CONTAINER,
+        parentProto = CONFIGURATION_CONTAINER,
+        identityHashProto = {IDENTIFIER, HASH_CODE})
 class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<E>
         implements Comparable<WindowContainer>, Animatable, Identifiable {
 
@@ -164,11 +171,14 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
 
     // List of children for this window container. List is in z-order as the children appear on
     // screen with the top-most window container at the tail of the list.
+    @TrackedField(transform = TrackedField.Transform.IDENTITY_HASH,
+            proto = {CHILD_TOKENS, HASH_CODE})
     protected final ArrayList<E> mChildren = new ArrayList<E>();
 
     // The specified orientation for this window container.
     // Shouldn't be accessed directly since subclasses can override getOverrideOrientation.
     @ScreenOrientation
+    @TrackedField(proto = ORIENTATION)
     private int mOverrideOrientation = SCREEN_ORIENTATION_UNSET;
 
     /**
@@ -183,6 +193,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
     // The display this window container is on.
     protected DisplayContent mDisplayContent;
 
+    @TrackedField(proto = SURFACE_CONTROL)
     protected SurfaceControl mSurfaceControl;
     private int mLastLayer = 0;
     private SurfaceControl mLastRelativeToLayer = null;
@@ -197,6 +208,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
     /**
      * Applied as part of the animation pass in "prepareSurfaces".
      */
+    @TrackedField(proto = SURFACE_ANIMATOR)
     protected final SurfaceAnimator mSurfaceAnimator;
 
     /** The parent leash added for animation. */
@@ -252,6 +264,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
      * visibility ({@link #isVisible} - whether it has a surface showing on the screen) in
      * cases where an animation is on-going.
      */
+    @TrackedField(proto = VISIBLE_REQUESTED)
     protected boolean mVisibleRequested;
 
     /**

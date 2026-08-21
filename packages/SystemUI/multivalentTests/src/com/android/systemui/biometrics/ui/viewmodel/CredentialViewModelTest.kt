@@ -14,6 +14,7 @@ import com.android.systemui.biometrics.domain.interactor.PromptCredentialInterac
 import com.android.systemui.biometrics.domain.interactor.promptSelectorInteractor
 import com.android.systemui.biometrics.promptInfo
 import com.android.systemui.biometrics.shared.model.BiometricModalities
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.ui.biometricPromptLogoProvider
 import com.android.systemui.common.ui.data.repository.configurationRepository
@@ -209,6 +210,13 @@ class CredentialViewModelTest : SysuiTestCase() {
         block: suspend TestScope.() -> Unit,
     ) =
         runTest(dispatcher) {
+            credentialInteractor.credentialKind =
+                when (kind) {
+                    PromptKind.Pin -> CredentialKind.Pin
+                    PromptKind.Pattern -> CredentialKind.Pattern
+                    PromptKind.Password -> CredentialKind.Password
+                    else -> CredentialKind.None
+                }
             init()
             promptRepository.setPrompt(
                 promptInfo(),

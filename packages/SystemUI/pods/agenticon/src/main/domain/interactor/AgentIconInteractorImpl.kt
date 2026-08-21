@@ -28,6 +28,7 @@ import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.metrics.AgentIconEventLogger
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
@@ -72,6 +73,7 @@ constructor(
     @Background private val backgroundScope: CoroutineScope,
     @Main private val mainDispatcher: CoroutineDispatcher,
     @AgentIconLog logBuffer: LogBuffer,
+    private val eventLogger: AgentIconEventLogger,
     /** Dispatcher for scene transitions; defaults to [mainDispatcher], overridable in tests. */
     @Main private val uiDispatcher: CoroutineDispatcher = mainDispatcher,
 ) : AgentIconInteractor, CoreStartable {
@@ -378,6 +380,7 @@ constructor(
         cancelActiveWhisper(alsoRemoveAssociatedState = false)
 
         shortWhisperSceneRepository.setToEvent(event, timeout)
+        defaultState?.let { eventLogger.logWhisperShown(it.packageName, event) }
 
         val deferredWhisperTimer = agentIconRepository.whisperTimer.startTimerForWhisper(duration)
 

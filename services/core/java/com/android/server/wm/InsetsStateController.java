@@ -31,6 +31,7 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Trace;
+import android.tracing.changelogging.TrackedField;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.SparseArray;
@@ -58,10 +59,12 @@ class InsetsStateController {
     @NonNull
     private final InsetsState mLastState = new InsetsState();
     @NonNull
+    @TrackedField(proto = INSETS_STATE)
     private final InsetsState mState = new InsetsState();
     @NonNull
     private final DisplayContent mDisplayContent;
     @NonNull
+    @TrackedField(proto = INSETS_SOURCE_PROVIDERS)
     private final SparseArray<InsetsSourceProvider> mProviders = new SparseArray<>();
     @NonNull
     private final SparseLongArray mSurfaceTransactionIds = new SparseLongArray();

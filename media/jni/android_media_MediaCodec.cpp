@@ -2763,7 +2763,7 @@ static jobject android_media_MediaCodec_mapHardwareBuffer(JNIEnv *env, jclass, j
 
     jboolean isCopy = JNI_FALSE;
     jint *rowStrides = env->GetIntArrayElements(rowStridesArray.get(), &isCopy);
-    jint *pixelStrides = env->GetIntArrayElements(rowStridesArray.get(), &isCopy);
+    jint *pixelStrides = env->GetIntArrayElements(pixelStridesArray.get(), &isCopy);
 
     // For Y plane
     int rowSampling = 1;

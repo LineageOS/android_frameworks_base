@@ -36,6 +36,7 @@ import org.mockito.junit.MockitoJUnitRunner;
  *
  * <p>To run it: {@code atest FrameworksCoreTests:android.view.contentcapture.ViewNodeTest}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(MockitoJUnitRunner.class)
 public class ViewNodeTest {
 

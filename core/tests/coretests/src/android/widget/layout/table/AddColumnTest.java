@@ -30,6 +30,7 @@ import com.android.frameworks.coretests.R;
  * {@link android.widget.layout.table.AddColumn} is
  * setup to exercise the case of adding row programmatically in a table.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class AddColumnTest extends ActivityInstrumentationTestCase<AddColumn> {
     private Button mAddRow;
     private TableLayout mTable;

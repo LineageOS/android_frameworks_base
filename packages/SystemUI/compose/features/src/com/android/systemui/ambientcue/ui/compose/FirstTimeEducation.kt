@@ -67,7 +67,7 @@ fun FirstTimeEducation(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        IconButton(onClick = onCloseClick, modifier = modifier.size(24.dp)) {
+        IconButton(onClick = onCloseClick, modifier = Modifier.size(24.dp)) {
             Icon(
                 painter = painterResource(R.drawable.ic_close_white),
                 contentDescription =

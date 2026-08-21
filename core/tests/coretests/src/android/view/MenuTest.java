@@ -25,6 +25,7 @@ import com.android.internal.view.menu.MenuBuilder;
 
 import junit.framework.Assert;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class MenuTest extends AndroidTestCase {
 
     private MenuBuilder mMenu;

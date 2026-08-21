@@ -72,7 +72,8 @@ import java.util.function.Consumer;
 public class DeferredDisplayUpdaterDiffTest {
 
     private static final Set<String> IGNORED_FIELDS = new HashSet<>(Arrays.asList(
-            "name" // human-readable name is ignored in equals() checks
+            "name", // human-readable name is ignored in equals() checks
+            "$ChangeLog_bitset" // auto-generated field used for WM tracing (go/wm-change-logging)
     ));
 
     private static final DisplayInfo EMPTY = new DisplayInfo();

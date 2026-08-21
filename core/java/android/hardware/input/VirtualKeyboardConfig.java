@@ -16,7 +16,9 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.icu.util.ULocale;
 import android.os.Parcel;
@@ -38,17 +40,16 @@ public final class VirtualKeyboardConfig extends VirtualInputDeviceConfig implem
     public static final String DEFAULT_LAYOUT_TYPE = "qwerty";
 
     @NonNull
-    private final String mLanguageTag;
-
-    @NonNull
-    private final String mLayoutType;
+    private final AidlVirtualKeyboardConfig mAidlConfig;
 
     @NonNull
     public static final Creator<VirtualKeyboardConfig> CREATOR =
-            new Creator<VirtualKeyboardConfig>() {
+            new Creator<>() {
                 @Override
                 public VirtualKeyboardConfig createFromParcel(Parcel in) {
-                    return new VirtualKeyboardConfig(in);
+                    AidlVirtualKeyboardConfig aidlConfig =
+                            AidlVirtualKeyboardConfig.CREATOR.createFromParcel(in);
+                    return new VirtualKeyboardConfig(aidlConfig);
                 }
 
                 @Override
@@ -57,50 +58,72 @@ public final class VirtualKeyboardConfig extends VirtualInputDeviceConfig implem
                 }
             };
 
-    private VirtualKeyboardConfig(@NonNull Builder builder) {
-        super(builder);
-        mLanguageTag = builder.mLanguageTag;
-        mLayoutType = builder.mLayoutType;
+    private VirtualKeyboardConfig(@NonNull AidlVirtualKeyboardConfig aidlConfig) {
+        // Pass the base configuration to the parent class
+        super(Objects.requireNonNull(aidlConfig.baseConfig,
+                "Missing baseConfig in AIDL structural payload"));
+        Objects.requireNonNull(aidlConfig.languageTag, "languageTag cannot be null");
+        Objects.requireNonNull(aidlConfig.layoutType, "layoutType cannot be null");
+        mAidlConfig = aidlConfig;
     }
 
-    private VirtualKeyboardConfig(@NonNull Parcel in) {
-        super(in);
-        mLanguageTag = in.readString8();
-        mLayoutType = in.readString8();
+    private VirtualKeyboardConfig(@NonNull Builder builder) {
+        super(builder);
+        mAidlConfig = new AidlVirtualKeyboardConfig();
+        mAidlConfig.baseConfig = this.mBaseAidlConfig;
+
+        mAidlConfig.languageTag = builder.mLanguageTag;
+        mAidlConfig.layoutType = builder.mLayoutType;
     }
 
     /**
-     * @see Builder#setLanguageTag()
+     * @see Builder#setLanguageTag(String)
      */
     @NonNull
     public String getLanguageTag() {
-        return mLanguageTag;
+        return mAidlConfig.languageTag;
     }
 
     /**
-     * @see Builder#setLayoutType()
+     * @see Builder#setLayoutType(String)
      */
     @NonNull
     public String getLayoutType() {
-        return mLayoutType;
+        return mAidlConfig.layoutType;
+    }
+
+    @Hide
+    @NonNull
+    public AidlVirtualKeyboardConfig getAidlConfig() {
+        return mAidlConfig;
     }
 
     @Override
     public int describeContents() {
-        return 0;
+        return mAidlConfig.describeContents();
     }
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        super.writeToParcel(dest, flags);
-        dest.writeString8(mLanguageTag);
-        dest.writeString8(mLayoutType);
+        mAidlConfig.writeToParcel(dest, flags);
     }
 
     @Override
     @NonNull
     String additionalFieldsToString() {
-        return " languageTag=" + mLanguageTag + " layoutType=" + mLayoutType;
+        return " languageTag=" + getLanguageTag() + " layoutType=" + getLayoutType();
+    }
+
+    @Override
+    public boolean equals(@Nullable Object o) {
+        if (this == o) return true;
+        if (!(o instanceof VirtualKeyboardConfig that)) return false;
+        return Objects.equals(mAidlConfig, that.mAidlConfig);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(mAidlConfig);
     }
 
     /**

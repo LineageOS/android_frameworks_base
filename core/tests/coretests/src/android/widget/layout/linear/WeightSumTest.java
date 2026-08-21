@@ -24,6 +24,7 @@ import androidx.test.filters.MediumTest;
 
 import com.android.frameworks.coretests.R;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class WeightSumTest extends ActivityInstrumentationTestCase<WeightSum> {
     private View mChild;
     private View mContainer;

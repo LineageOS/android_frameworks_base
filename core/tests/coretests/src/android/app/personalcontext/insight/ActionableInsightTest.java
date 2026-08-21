@@ -36,6 +36,7 @@ import org.junit.runners.Parameterized;
 import java.util.List;
 
 /** Tests for {@link ActionableInsight}. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(Parameterized.class)
 public class ActionableInsightTest {
     @Parameterized.Parameters(name = "{0}")

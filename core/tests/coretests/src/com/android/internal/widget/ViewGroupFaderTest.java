@@ -38,6 +38,7 @@ import static org.mockito.Mockito.when;
 /**
  * Tests for {@link ViewGroupFader}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ViewGroupFaderTest extends AndroidTestCase {
 
     private Context mContext;

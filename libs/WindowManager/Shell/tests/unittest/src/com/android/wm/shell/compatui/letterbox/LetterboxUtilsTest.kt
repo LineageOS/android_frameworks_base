@@ -18,6 +18,7 @@ package com.android.wm.shell.compatui.letterbox
 
 import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
@@ -34,6 +35,7 @@ import kotlin.test.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -85,6 +87,39 @@ class LetterboxUtilsTest : ShellTestCase() {
             r.verifyUpdateSurfaceBoundsInvokedWithRequest(target = r.firstLetterboxController)
             r.verifyUpdateSurfaceBoundsInvokedWithRequest(target = r.secondLetterboxController)
             r.verifyUpdateSurfaceBoundsInvokedWithRequest(target = r.thirdLetterboxController)
+        }
+    }
+
+    @Test
+    fun `Appended LetterboxController invoked update bounds with activityOffset on all the controllers`() {
+        runTestScenario { r ->
+            val taskBounds = Rect(1000, 500, 3000, 1500)
+            val activityBounds = Rect(1500, 600, 2500, 1400)
+            val activityOffset =
+                Point(activityBounds.left - taskBounds.left, activityBounds.top - taskBounds.top)
+            r.sendUpdateSurfaceBoundsRequest(
+                taskBounds = taskBounds,
+                activityBounds = activityBounds,
+                activityOffset = activityOffset,
+            )
+            r.verifyUpdateSurfaceBoundsInvokedWithRequest(
+                target = r.firstLetterboxController,
+                expectedTaskBounds = taskBounds,
+                expectedActivityBounds = activityBounds,
+                expectedActivityOffset = activityOffset,
+            )
+            r.verifyUpdateSurfaceBoundsInvokedWithRequest(
+                target = r.secondLetterboxController,
+                expectedTaskBounds = taskBounds,
+                expectedActivityBounds = activityBounds,
+                expectedActivityOffset = activityOffset,
+            )
+            r.verifyUpdateSurfaceBoundsInvokedWithRequest(
+                target = r.thirdLetterboxController,
+                expectedTaskBounds = taskBounds,
+                expectedActivityBounds = activityBounds,
+                expectedActivityOffset = activityOffset,
+            )
         }
     }
 
@@ -175,6 +210,22 @@ class LetterboxUtilsTest : ShellTestCase() {
         assertEquals(activityBounds, result)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `toMapKey returns LetterboxKey when flag enabled`() {
+        val testBinder = mock<IBinder>()
+        val key = LetterboxKey(displayId = 0, taskId = 10, activityToken = testBinder)
+        assertEquals(key, key.toMapKey())
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `toMapKey returns taskId when flag disabled`() {
+        val testBinder = mock<IBinder>()
+        val key = LetterboxKey(displayId = 0, taskId = 10, activityToken = testBinder)
+        assertEquals(10, key.toMapKey())
+    }
+
     /** Runs a test scenario providing a Robot. */
     fun runTestScenario(consumer: Consumer<AppendLetterboxControllerRobotTest>) {
         consumer.accept(AppendLetterboxControllerRobotTest().apply { initController() })
@@ -211,9 +262,19 @@ class LetterboxUtilsTest : ShellTestCase() {
 
         fun verifyUpdateSurfaceBoundsInvokedWithRequest(
             target: LetterboxController,
+            expectedTaskBounds: Rect? = null,
+            expectedActivityBounds: Rect? = null,
+            expectedActivityOffset: Point? = null,
             times: Int = 1,
         ) {
-            verify(target, times(times)).updateLetterboxSurfaceBounds(any(), any(), any(), any())
+            verify(target, times(times))
+                .updateLetterboxSurfaceBounds(
+                    any(),
+                    any(),
+                    expectedTaskBounds?.let { eq(it) } ?: any(),
+                    expectedActivityBounds?.let { eq(it) } ?: any(),
+                    expectedActivityOffset?.let { eq(it) } ?: any(),
+                )
         }
 
         fun verifyDumpInvoked(target: LetterboxController, times: Int = 1) {

@@ -45,6 +45,7 @@ import android.content.ComponentName;
 import android.content.res.Resources;
 import android.os.Handler;
 import android.os.IBinder;
+import android.tracing.changelogging.TrackedField;
 import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
 import android.view.DisplayCutout;
@@ -141,24 +142,28 @@ class InsetsPolicy {
      * Types shown transiently because of the user action.
      */
     @InsetsType
+    @TrackedField(proto = SHOWING_TRANSIENT_TYPES)
     private int mShowingTransientTypes;
 
     /**
      * Types shown transiently are now hiding.
      */
     @InsetsType
+    @TrackedField(proto = HIDING_TRANSIENT_TYPES)
     private int mHidingTransientTypes;
 
     /**
      * Types shown permanently by the upstream caller.
      */
     @InsetsType
+    @TrackedField(proto = FORCIBLY_SHOWING_TYPES)
     private int mForciblyShowingTypes;
 
     /**
      * Types hidden permanently by the upstream caller.
      */
     @InsetsType
+    @TrackedField(proto = FORCIBLY_HIDING_TYPES)
     private int mForciblyHidingTypes;
 
     private final boolean mHideNavBarForKeyboard;

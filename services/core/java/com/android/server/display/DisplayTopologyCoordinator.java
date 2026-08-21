@@ -34,11 +34,9 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.display.feature.flags.Flags;
 
 import java.io.PrintWriter;
-import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -399,19 +397,13 @@ class DisplayTopologyCoordinator {
     }
 
     /**
-     * Get the logical ID of the display that will become the default display after the given
-     * display events.
-     * If mShouldIncludeDefaultDisplayInTopology returns true, the restored topology dictates
-     * which display should become the default display. If it returns false, the default display
-     * is not in the topology, so the restored topology cannot decide which display should become
-     * the default display and the method returns {@link Display.INVALID_DISPLAY}.
+     * Get the unique ID of the display that will become the default display after the given display
+     * events.
+     * The topology preserves the information which display is the default (it is always the root).
      */
-    int lookUpIdOfDefaultSecondaryDisplay(List<DisplayInfo> displaysToAdd,
+    @Nullable
+    String lookUpUniqueIdOfDefaultSecondaryDisplay(List<DisplayInfo> displaysToAdd,
             List<DisplayInfo> displaysToRemove) {
-        if (!mShouldIncludeDefaultDisplayInTopology.getAsBoolean()) {
-            return Display.INVALID_DISPLAY;
-        }
-
         synchronized (mSyncRoot) {
             DisplayTopology topology = mTopology.copy();
             for (DisplayInfo info : displaysToAdd) {
@@ -423,66 +415,28 @@ class DisplayTopologyCoordinator {
             for (DisplayInfo info : displaysToRemove) {
                 topology.removeDisplay(info.displayId);
             }
-
             DisplayTopology restoredTopology = mTopologyStoreManager.restoreTopology(topology);
-            if (restoredTopology != null
-                    && restoredTopology.getPrimaryDisplayId() != Display.INVALID_DISPLAY) {
+            if (restoredTopology != null && restoredTopology.getRoot() != null) {
                 String uniqueId = mDisplayIdToUniqueIdMapping.get(
-                        restoredTopology.getPrimaryDisplayId());
-                DisplayDeviceInfo deviceInfo = mDisplayDeviceInfoProvider.get(
-                        restoredTopology.getPrimaryDisplayId());
-                if (deviceInfo == null) {
-                    Slog.d(TAG,
-                            "Cannot use default secondary display from restored topology: "
-                                    + "logicalId="
-                                    + restoredTopology.getPrimaryDisplayId() + " uniqueId="
-                                    + uniqueId + ": device info null");
-                } else if ((deviceInfo.flags & FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY) == 0) {
-                    Slog.d(TAG,
-                            "Cannot use default secondary display from restored topology: "
-                                    + "logicalId="
-                                    + restoredTopology.getPrimaryDisplayId() + " uniqueId="
-                                    + uniqueId + ": display no longer allowed to be default");
-                } else {
-                    Slog.i(TAG, "Default secondary display from restored topology: logicalId="
-                            + restoredTopology.getPrimaryDisplayId() + " uniqueId=" + uniqueId);
-                    return restoredTopology.getPrimaryDisplayId();
-                }
-            }
-
-            int idOfNewDefaultDisplay = Display.INVALID_DISPLAY;
-            if (topology.getPrimaryDisplayId() == Display.DEFAULT_DISPLAY) {
-                // No change to default display
-                idOfNewDefaultDisplay = Display.DEFAULT_DISPLAY;
+                        restoredTopology.getRoot().getDisplayId());
+                Slog.i(TAG, "Default secondary display from restored topology: " + uniqueId);
+                return uniqueId;
             } else if (topology.getRoot() != null) {
-                // The default display has been removed. Perform a breadth-first search to find a
-                // new default display.
-                Queue<DisplayTopology.TreeNode> queue = new ArrayDeque<>();
-                queue.add(topology.getRoot());
-                while (!queue.isEmpty()) {
-                    var node = queue.poll();
-                    DisplayDeviceInfo deviceInfo = mDisplayDeviceInfoProvider.get(
-                            node.getDisplayId());
-                    if (deviceInfo != null
-                            && (deviceInfo.flags & FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY) != 0) {
-                        idOfNewDefaultDisplay = node.getDisplayId();
-                        break;
-                    }
-                    queue.addAll(node.getChildren());
+                DisplayDeviceInfo deviceInfo = mDisplayDeviceInfoProvider.get(
+                        topology.getRoot().getDisplayId());
+                if (deviceInfo != null
+                        && (deviceInfo.flags & FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY) != 0) {
+                    String uniqueId = mDisplayIdToUniqueIdMapping.get(
+                            topology.getRoot().getDisplayId());
+                    Slog.i(TAG, "Default secondary display from computed topology: " + uniqueId);
+                    // Save this topology for use after the given display events. Skip
+                    // mTopologySavedCallback for now, because this method is called with the
+                    // lock held.
+                    mTopologyStoreManager.saveTopology(topology);
+                    return uniqueId;
                 }
             }
-            if (idOfNewDefaultDisplay == Display.INVALID_DISPLAY) {
-                return Display.INVALID_DISPLAY;
-            }
-
-            String uniqueId = mDisplayIdToUniqueIdMapping.get(idOfNewDefaultDisplay);
-            Slog.i(TAG, "Default secondary display from computed topology: logicalId="
-                    + idOfNewDefaultDisplay + " uniqueId=" + uniqueId);
-            // Save this topology for use after the given display events. Skip
-            // mTopologySavedCallback for now, because this method is called with the lock held.
-            topology.setPrimaryDisplayId(idOfNewDefaultDisplay);
-            mTopologyStoreManager.saveTopology(topology);
-            return idOfNewDefaultDisplay;
+            return null;
         }
     }
 

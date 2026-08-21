@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
  * Data repository for the Device Policy Engine. This class owns the raw state maps for admin-set
  * policies and their resolved values. It is not thread-safe and expects external synchronization.
  */
-public class Store {
+public class Store implements ReadOnlyStore {
     private static final String TAG = Tag.of(Store.class);
 
     /**
@@ -89,7 +89,10 @@ public class Store {
         mEnforcingAdmins.put(admin.getAdminKey(), admin);
     }
 
-    /** Records a policy value set by an admin at a specific scope. */
+    /**
+     * Records a policy value set by an admin at a specific scope, or removes the policy if {@code
+     * value} is null.
+     */
     public <V> void putAdminPolicy(
             @NonNull Scope scope,
             @NonNull PolicyKey policyKey,
@@ -98,43 +101,36 @@ public class Store {
         Objects.requireNonNull(scope);
         Objects.requireNonNull(policyKey);
         Objects.requireNonNull(admin);
-        var adminMap =
-                mAdminPolicies
-                        .computeIfAbsent(scope, k -> new HashMap<>())
-                        // LinkedHashMap to preserve order for LeastRecent resolution mechanism.
-                        .computeIfAbsent(policyKey, k -> new LinkedHashMap<>());
-        adminMap.remove(admin);
-        adminMap.put(admin, value);
+
+        if (value == null) {
+            removeAdminPolicy(scope, policyKey, admin);
+        } else {
+            var adminMap =
+                    mAdminPolicies
+                            .computeIfAbsent(scope, k -> new HashMap<>())
+                            // LinkedHashMap to preserve order for LeastRecent resolution mechanism.
+                            .computeIfAbsent(policyKey, k -> new LinkedHashMap<>());
+            // Admin is removed first to update its order.
+            adminMap.remove(admin);
+            adminMap.put(admin, value);
+        }
     }
 
-    /**
-     * Removes a policy value previously set by an admin at a specific scope. If the specified
-     * policy or admin value doesn't exist, this method does nothing.
-     */
-    public void removeAdminPolicy(
+    private <V> void removeAdminPolicy(
             @NonNull Scope scope, @NonNull PolicyKey policyKey, @NonNull AdminKey admin) {
-        Objects.requireNonNull(scope);
-        Objects.requireNonNull(policyKey);
-        Objects.requireNonNull(admin);
-
         var scopePolicies = mAdminPolicies.get(scope);
-        if (scopePolicies == null) {
-            return;
-        }
+        if (scopePolicies == null) return;
 
         var adminPolicies = scopePolicies.get(policyKey);
-        if (adminPolicies == null) {
-            return;
-        }
+        if (adminPolicies == null) return;
 
         adminPolicies.remove(admin);
 
         if (adminPolicies.isEmpty()) {
             scopePolicies.remove(policyKey);
-        }
-
-        if (scopePolicies.isEmpty()) {
-            mAdminPolicies.remove(scope);
+            if (scopePolicies.isEmpty()) {
+                mAdminPolicies.remove(scope);
+            }
         }
     }
 
@@ -153,6 +149,7 @@ public class Store {
      * Retrieves the policy value set by a specific admin at a specific scope. Returns null if the
      * admin has not set a value for this policy at this scope.
      */
+    @Override
     @Nullable
     public <V> V getAdminPolicy(
             @NonNull Scope scope, @NonNull PolicyKey policyKey, @NonNull AdminKey admin) {
@@ -168,6 +165,7 @@ public class Store {
      * Returns a map of all enforcing admins and their raw values for a specific policy and scope.
      * The map iteration order is not guaranteed.
      */
+    @Override
     @NonNull
     public <V> Map<EnforcingAdmin, V> getAdminPoliciesAsMap(
             @NonNull Scope scope, @NonNull PolicyKey policyKey) {
@@ -191,6 +189,7 @@ public class Store {
     /**
      * Returns a set of all enforcing admins that have set a value for a specific policy and scope.
      */
+    @Override
     @NonNull
     public Set<EnforcingAdmin> getEnforcingAdminsForPolicy(
             @NonNull Scope scope, @NonNull PolicyKey policyKey) {
@@ -213,6 +212,7 @@ public class Store {
      * Returns a list of all user scopes that have at least one policy set. The order of the
      * returned list is not guaranteed.
      */
+    @Override
     @NonNull
     public List<Scope.User> getUsersWithPolicies() {
         return mAdminPolicies.keySet().stream()
@@ -225,6 +225,7 @@ public class Store {
      * Returns a set of all policy keys that have values set at a specific scope. Returns an empty
      * set if the scope has no policies set.
      */
+    @Override
     @NonNull
     public Set<PolicyKey> getPoliciesForScope(@NonNull Scope scope) {
         Objects.requireNonNull(scope);
@@ -260,11 +261,11 @@ public class Store {
         Objects.requireNonNull(policyKey);
         if (value == null) {
             var resourcePolicies = mResolvedValues.get(resource);
-            if (resourcePolicies != null) {
-                resourcePolicies.remove(policyKey);
-                if (resourcePolicies.isEmpty()) {
-                    mResolvedValues.remove(resource);
-                }
+            if (resourcePolicies == null) return;
+
+            resourcePolicies.remove(policyKey);
+            if (resourcePolicies.isEmpty()) {
+                mResolvedValues.remove(resource);
             }
         } else {
             mResolvedValues.computeIfAbsent(resource, k -> new HashMap<>()).put(policyKey, value);
@@ -275,6 +276,7 @@ public class Store {
      * Retrieves the current resolved value of a policy for a specific resource. Returns null if no
      * resolved value is stored for this resource and policy.
      */
+    @Override
     @Nullable
     public <V> V getResolvedValue(@NonNull Resource resource, @NonNull PolicyKey policyKey) {
         Objects.requireNonNull(resource);
@@ -289,6 +291,7 @@ public class Store {
      * Returns a set of all policy keys that have resolved values for a specific resource. Returns
      * an empty set if the resource has no resolved policies.
      */
+    @Override
     @NonNull
     public Set<PolicyKey> getResolvedPoliciesForResource(@NonNull Resource resource) {
         Objects.requireNonNull(resource);
@@ -297,6 +300,7 @@ public class Store {
     }
 
     /** Returns all resolved policies and their associated resources in the store as targets. */
+    @Override
     @NonNull
     public Set<ResolutionTarget> getResolvedTargets() {
         Set<ResolutionTarget> targets = new HashSet<>();

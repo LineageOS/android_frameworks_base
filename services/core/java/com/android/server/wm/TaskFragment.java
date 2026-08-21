@@ -88,6 +88,7 @@ import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.IBinder;
 import android.os.UserHandle;
+import android.tracing.changelogging.TrackedType;
 import android.util.ArraySet;
 import android.util.DebugUtils;
 import android.util.DisplayMetrics;
@@ -119,6 +120,7 @@ import java.util.function.Predicate;
  * A basic container that can be used to contain activities or other {@link TaskFragment}, which
  * also able to manage the activity lifecycle and updates the visibilities of the activities in it.
  */
+@TrackedType(entryPointProto = TASK_FRAGMENT, parentProto = WINDOW_CONTAINER)
 class TaskFragment extends WindowContainer<WindowContainer> {
     @IntDef(prefix = {"TASK_FRAGMENT_VISIBILITY"}, value = {
             TASK_FRAGMENT_VISIBILITY_VISIBLE,

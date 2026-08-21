@@ -51,6 +51,7 @@ import java.util.function.IntConsumer;
  * @see InputConnection#previewHandwritingGesture(PreviewableHandwritingGesture, CancellationSignal)
  * @see InputMethodService#onStartStylusHandwriting()
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class HandwritingGesture {
 
     HandwritingGesture() {}

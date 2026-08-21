@@ -27,6 +27,7 @@ import androidx.test.filters.SmallTest;
 /**
  * Tests for {@link ActionBarContainer}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 public class ActionBarContainerTest extends AndroidTestCase {
     private ActionBarContainer mActionBarContainer;

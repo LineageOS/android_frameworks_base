@@ -29,6 +29,7 @@ import com.android.frameworks.coretests.R;
 /**
  * Exercises {@link android.view.View}'s longpress plumbing.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class LongpressTest extends ActivityInstrumentationTestCase<Longpress> {
     private View mSimpleView;
     private boolean mLongClicked;

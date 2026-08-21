@@ -61,6 +61,7 @@ import java.util.concurrent.TimeoutException;
 /**
  * Base class for Instrumented tests for the Download Manager.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class DownloadManagerBaseTest extends InstrumentationTestCase {
     private static final String TAG = "DownloadManagerBaseTest";
     protected DownloadManager mDownloadManager = null;

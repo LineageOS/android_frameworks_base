@@ -16,7 +16,9 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.annotation.IntDef
 import android.content.Context
+import android.graphics.PointF
 import android.graphics.Rect
 import android.os.Handler
 import android.os.IBinder
@@ -27,10 +29,17 @@ import android.window.TransitionInfo
 import android.window.WindowAnimationState
 import android.window.WindowContainerToken
 import com.android.internal.annotations.VisibleForTesting
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_ENTER_MODE_APP_HANDLE_MENU
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
 import com.android.internal.util.LatencyTracker
+import com.android.wm.shell.animation.SpringBoundsChangeAnimation
+import com.android.wm.shell.desktopmode.DesktopModeDragAndDropAnimatorHelper.Companion.POSITION_SPRING_DAMPING_RATIO
+import com.android.wm.shell.desktopmode.DesktopModeDragAndDropAnimatorHelper.Companion.POSITION_SPRING_STIFFNESS
+import com.android.wm.shell.desktopmode.DesktopModeDragAndDropAnimatorHelper.Companion.SIZE_SPRING_DAMPING_RATIO
+import com.android.wm.shell.desktopmode.DesktopModeDragAndDropAnimatorHelper.Companion.SIZE_SPRING_STIFFNESS
+import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_ENTER_DESKTOP_FROM_APP_HANDLE_MENU_BUTTON
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.animation.EnterDesktopTaskAnimator
@@ -38,6 +47,7 @@ import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.TransitionUtil
+import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.DesktopState
@@ -49,6 +59,7 @@ import com.android.wm.shell.transition.ITransitionPlanner
 import com.android.wm.shell.transition.NoAnimation
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
+import java.util.concurrent.TimeUnit
 import java.util.function.Supplier
 
 /** Handles changes which are in or entering desktop-mode. */
@@ -149,18 +160,44 @@ constructor(
         info: TransitionInfo,
         jankSurface: SurfaceControl,
     ): DesktopWindowAnim {
-        if (info.type == TRANSIT_ENTER_DESKTOP_FROM_APP_HANDLE_MENU_BUTTON) {
-            interactionJankMonitor.begin(
-                jankSurface,
-                context,
-                mainHandler,
-                CUJ_DESKTOP_MODE_ENTER_MODE_APP_HANDLE_MENU,
-            )
-        }
+        @DesktopWindowAnim.Companion.AnimMethod
+        val method =
+            when (info.type) {
+                TRANSIT_ENTER_DESKTOP_FROM_APP_HANDLE_MENU_BUTTON -> {
+                    interactionJankMonitor.begin(
+                        jankSurface,
+                        context,
+                        mainHandler,
+                        CUJ_DESKTOP_MODE_ENTER_MODE_APP_HANDLE_MENU,
+                    )
+                    DesktopWindowAnim.ANIM_METHOD_AUTO
+                }
+                TRANSIT_DESKTOP_MODE_END_DRAG_TO_DESKTOP -> {
+                    latencyTracker.onActionStart(
+                        LatencyTracker.ACTION_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG
+                    )
+                    // Start a new jank interaction for the drag release to desktop window
+                    // animation.
+                    val jankConfigBuilder =
+                        InteractionJankMonitor.Configuration.Builder.withSurface(
+                                CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE,
+                                context,
+                                jankSurface,
+                                mainHandler,
+                            )
+                            .setTimeout(SPRING_ENTER_CUJ_TIMEOUT_MS)
+                            .setTag("to_desktop")
+                    interactionJankMonitor.begin(jankConfigBuilder)
+                    DesktopWindowAnim.ANIM_METHOD_SPRING
+                }
+                else -> DesktopWindowAnim.ANIM_METHOD_AUTO
+            }
         val interruptRunnable: () -> Unit = {
             interactionJankMonitor.cancel(CUJ_DESKTOP_MODE_ENTER_MODE_APP_HANDLE_MENU)
+            interactionJankMonitor.cancel(CUJ_DESKTOP_MODE_ENTER_APP_HANDLE_DRAG_RELEASE)
         }
         return DesktopWindowAnim(
+            method,
             onTaskResizeAnimationListener,
             desktopAnimationConfig,
             desktopConfig,
@@ -179,6 +216,10 @@ constructor(
     }
 
     companion object {
+        // Timeout used for jank tracking of the spring-enter, this is longer than default since
+        // spring duration is a bit undefined.
+        private val SPRING_ENTER_CUJ_TIMEOUT_MS: Long = TimeUnit.SECONDS.toMillis(5L)
+
         // TODO(b/478792808): Remove suppression
         @SuppressWarnings("ProtoLogNonConstantFormat")
         private fun logV(msg: String, vararg arguments: Any?) {
@@ -194,6 +235,7 @@ constructor(
 }
 
 private class DesktopWindowAnim(
+    @AnimMethod val method: Int,
     val onTaskResizeAnimationListener: OnTaskResizeAnimationListener?,
     val desktopAnimationConfig: DesktopModeAnimationConfig,
     val desktopConfig: DesktopConfig,
@@ -204,6 +246,12 @@ private class DesktopWindowAnim(
     val interruptRunnable: () -> Unit,
     val finishRunnable: Runnable,
 ) : ITransitionAnimation {
+
+    private val positionSpringConfig =
+        PhysicsAnimator.SpringConfig(POSITION_SPRING_STIFFNESS, POSITION_SPRING_DAMPING_RATIO)
+
+    private val sizeSpringConfig =
+        PhysicsAnimator.SpringConfig(SIZE_SPRING_STIFFNESS, SIZE_SPRING_DAMPING_RATIO)
 
     val resizingTasks = ArrayList<WindowContainerToken>()
 
@@ -240,11 +288,29 @@ private class DesktopWindowAnim(
             val startAnimState = checkNotNull(from[i]) { "null start state" }
             val container = checkNotNull(change.container) { "change without container" }
             val taskInfo = checkNotNull(change.taskInfo) { "can't animate non-task" }
+            val currentVelocity =
+                PointF(checkNotNull(startAnimState.velocityPxPerMs) { "incomplete start state" })
+            val startScale = startAnimState.scale
             val resizing = resizingTasks.contains(container)
             val changeState = ChangeState(container, taskInfo.taskId)
             val onEnd: () -> Unit = { finishChange(removeChange(container)) }
-            // Only interpolate supported right now
-            startInterpolatedAnim(change, startAnimState, changeState, resizing, onEnd)
+
+            @AnimMethod
+            val animMethod: Int =
+                if (method == ANIM_METHOD_AUTO) {
+                    // Currently only SPRING is capable of continuing from arbitrary scale or
+                    // velocity
+                    if (startScale !in 0.999f..1.001f || !currentVelocity.equals(0f, 0f)) {
+                        ANIM_METHOD_SPRING
+                    } else {
+                        ANIM_METHOD_INTERPOLATE
+                    }
+                } else method
+            if (animMethod == ANIM_METHOD_SPRING) {
+                startSpringAnim(change, startAnimState, changeState, resizing, onEnd)
+            } else {
+                startInterpolatedAnim(change, startAnimState, changeState, resizing, onEnd)
+            }
             active.add(changeState)
         }
     }
@@ -292,6 +358,42 @@ private class DesktopWindowAnim(
         }
     }
 
+    private fun startSpringAnim(
+        change: TransitionInfo.Change,
+        from: WindowAnimationState,
+        changeState: ChangeState,
+        resizes: Boolean,
+        onEnd: () -> Unit,
+    ) {
+        var snapshotRemoved = false
+        val anim =
+            SpringBoundsChangeAnimation(
+                change,
+                from,
+                { transactionSupplier.get() },
+                if (resizes) onTaskResizeAnimationListener else null,
+                positionSpringConfig,
+                sizeSpringConfig,
+                { _, _, tx ->
+                    if (!snapshotRemoved)
+                        change.snapshot?.let {
+                            snapshotRemoved = true
+                            tx.reparent(it, null)
+                        }
+                },
+                onEnd,
+            )
+        anim.start(null /* startTransaction */)
+        changeState.endNow = { cancel ->
+            if (cancel) {
+                anim.cancel()
+            } else {
+                anim.end()
+            }
+            anim.animState
+        }
+    }
+
     override fun detach(
         containers: List<WindowContainerToken?>,
         startTransaction: SurfaceControl.Transaction,
@@ -323,5 +425,15 @@ private class DesktopWindowAnim(
 
     private data class ChangeState(val container: WindowContainerToken, val taskId: Int) {
         lateinit var endNow: (cancel: Boolean) -> WindowAnimationState
+    }
+
+    companion object {
+        const val ANIM_METHOD_AUTO = 0
+        const val ANIM_METHOD_SPRING = 1
+        const val ANIM_METHOD_INTERPOLATE = 2
+
+        @Retention(AnnotationRetention.SOURCE)
+        @IntDef(ANIM_METHOD_AUTO, ANIM_METHOD_SPRING, ANIM_METHOD_INTERPOLATE)
+        annotation class AnimMethod
     }
 }

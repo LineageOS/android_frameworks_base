@@ -46,6 +46,9 @@ public class SqliteStorage implements IStorage {
     private static final String TAG = "SqliteStorage";
     private static final int THREAD_IDLE_TIMEOUT_SECONDS = 5;
     private static final int DATABASE_VERSION = 1;
+    // Android's CursorWindow enforces a strict 2MB limit per row.
+    // We reserve a 10KB safe buffer to account for CursorWindow's internal row headers.
+    private static final int MAX_CURSOR_WINDOW_PAYLOAD_BYTES = 2 * 1024 * 1024 - 10 * 1024;
 
     private static final String TABLE_NAME = "Document";
     private static final String COLUMN_DOC_ID = "docId";
@@ -144,6 +147,13 @@ public class SqliteStorage implements IStorage {
     }
 
     private void persistBlob(String docId, String columnName, byte[] blob) throws Exception {
+        if (blob != null && blob.length > MAX_CURSOR_WINDOW_PAYLOAD_BYTES) {
+            throw new IllegalArgumentException(
+                    "Blob for column " + columnName + " is too large.");
+        }
+        if (docId != null && docId.getBytes().length > MAX_CURSOR_WINDOW_PAYLOAD_BYTES) {
+            throw new IllegalArgumentException("Document ID is too large.");
+        }
         transact(
                 storage -> {
                     ContentValues values = new ContentValues();

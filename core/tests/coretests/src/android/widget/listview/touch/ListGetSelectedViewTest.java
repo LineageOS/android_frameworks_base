@@ -29,6 +29,7 @@ import androidx.test.filters.MediumTest;
  * This test is made to check that getSelectedView() will return
  * null in touch mode.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ListGetSelectedViewTest extends ActivityInstrumentationTestCase<ListGetSelectedView> {
     private ListGetSelectedView mActivity;
     private ListView mListView;

@@ -18,7 +18,8 @@ package com.android.systemui.keyguard.util
 
 import android.animation.AnimationHandler.AnimationFrameCallbackProvider
 import android.animation.ValueAnimator
-import android.view.Choreographer.FrameCallback
+import android.view.Choreographer
+import android.view.Choreographer.VsyncCallback
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.TransitionInfo
 import java.util.function.Consumer
@@ -90,7 +91,7 @@ class KeyguardTransitionRunner(
 }
 
 class FrameCallbackProvider(val scope: CoroutineScope) : AnimationFrameCallbackProvider {
-    private val callback = MutableSharedFlow<FrameCallback?>(replay = 2)
+    private val callback = MutableSharedFlow<VsyncCallback?>(replay = 2)
     private var frameCount = 0L
     val frames = MutableStateFlow(frameCount)
 
@@ -99,13 +100,13 @@ class FrameCallbackProvider(val scope: CoroutineScope) : AnimationFrameCallbackP
             callback.collect {
                 withContext(Dispatchers.Main) {
                     delay(1)
-                    it?.doFrame(frameCount)
+                    it?.onVsync(Choreographer.FrameData(frameCount))
                 }
             }
         }
     }
 
-    override fun postFrameCallback(cb: FrameCallback) {
+    override fun postVsyncCallback(cb: VsyncCallback) {
         frames.value = ++frameCount
         callback.tryEmit(cb)
     }

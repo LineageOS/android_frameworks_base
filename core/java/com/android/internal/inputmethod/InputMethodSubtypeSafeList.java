@@ -28,6 +28,7 @@ import java.util.List;
  * {@link InputMethodSubtype} without worrying about
  * {@link android.os.TransactionTooLargeException} when passing across process boundary.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class InputMethodSubtypeSafeList extends AbstractSafeList<InputMethodSubtype> {
 
     private InputMethodSubtypeSafeList(@Nullable byte[] buffer) {

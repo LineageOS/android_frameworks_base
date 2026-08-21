@@ -34,6 +34,7 @@ import org.apache.http.client.methods.HttpGet;
 import org.apache.http.conn.params.ConnRoutePNames;
 import org.apache.http.impl.client.DefaultHttpClient;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public final class CookiesTest extends TestCase {
 
     private MockWebServer server;

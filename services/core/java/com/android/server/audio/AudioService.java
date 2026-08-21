@@ -59,7 +59,7 @@ import static android.media.audio.Flags.autoPublicVolumeApiHardening;
 import static android.media.audio.Flags.bleHearingAidDevice;
 import static android.media.audio.Flags.blePeripheralDevices;
 import static android.media.audio.Flags.concurrentAudioRecordBypassPermission;
-import static android.media.audio.Flags.deviceVolumeApis;
+
 import static android.media.audio.Flags.featureSpatialAudioHeadtrackingLowLatency;
 import static android.media.audio.Flags.focusFreezeTestApi;
 import static android.media.audio.Flags.manageAssistantAudioPermissionSpecial;
@@ -88,7 +88,6 @@ import static com.android.media.audio.Flags.cameraShutterSound;
 import static com.android.media.audio.Flags.disablePrescaleAbsoluteVolume;
 import static com.android.media.audio.Flags.dropExtVolumeOnModeSwitch;
 import static com.android.media.audio.Flags.equalScoHaVcIndexRange;
-import static com.android.media.audio.Flags.equalScoLeaVcIndexRange;
 import static com.android.media.audio.Flags.muteNotAliasedPc;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
 import static com.android.media.audio.Flags.ringMyCar;
@@ -5486,7 +5485,7 @@ public class AudioService extends IAudioService.Stub
         }
 
         int index = vi.getVolumeIndex();
-        boolean hasMuteState = deviceVolumeApis() ? vi.hasMuteState() : vi.hasMuteCommand();
+        boolean hasMuteState = vi.hasMuteState();
         if (index == VolumeInfo.INDEX_NOT_SET && !hasMuteState && !forAdjust) {
             throw new IllegalArgumentException(
                     "changing device volume requires a volume index or mute command");
@@ -5502,7 +5501,7 @@ public class AudioService extends IAudioService.Stub
 
         // if a stream is not muted but the VolumeInfo is for muting, set the volume index
         // for the device to min volume
-        boolean hasMuteState = deviceVolumeApis() ? vi.hasMuteState() : vi.hasMuteCommand();
+        boolean hasMuteState = vi.hasMuteState();
         Slog.v(TAG,
                 "setDeviceVolumeInt from caller " + caller + " changeMute " + changeMute + " index "
                         + index + " muteState " + (hasMuteState ? vi.isMuted() : "no state")
@@ -5518,7 +5517,7 @@ public class AudioService extends IAudioService.Stub
                         changeMute);
                 return;
             }
-            if (deviceVolumeApis() && changeMute && vi.isMuted() != streamMuted) {
+            if (changeMute && vi.isMuted() != streamMuted) {
                 adjustStreamVolumeWithAttribution(streamType,
                         vi.isMuted() ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_UNMUTE, flags,
                         getPackageNameForUid(Binder.getCallingUid()), /*attributionTag=*/null);
@@ -6077,8 +6076,6 @@ public class AudioService extends IAudioService.Stub
                 + audioStreamBtScoCleanup());
         pw.println("\tcom.android.media.audio.equalScoHaVcIndexRange:"
                 + equalScoHaVcIndexRange());
-        pw.println("\tcom.android.media.audio.equalScoLeaVcIndexRange:"
-                + equalScoLeaVcIndexRange());
         pw.println("\tcom.android.media.audio.persistModeAssistantVolumeCache - reverted");
         pw.println("\tcom.android.media.audio.muteNotAliasedPc:"
                 + muteNotAliasedPc());
@@ -11232,15 +11229,7 @@ public class AudioService extends IAudioService.Stub
                         mIndexMax = MAX_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO] * 10;
                     }
 
-                    if (!equalScoLeaVcIndexRange() && !equalScoHaVcIndexRange()
-                            && isStreamBluetoothSco(mStreamType)) {
-                        // SCO devices have a different min index
-                        mIndexMin = MIN_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO] * 10;
-                        indexMinVolCurve = MIN_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
-                        indexMaxVolCurve = MAX_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
-                        mIndexStepFactor = 1.f;
-                    } else if ((equalScoLeaVcIndexRange() || equalScoHaVcIndexRange())
-                            && isStreamBluetoothComm(mStreamType)) {
+                    if (isStreamBluetoothComm(mStreamType)) {
                         final int btCommActiveDevice = mBtCommDeviceActive.get();
 
                         // For non SCO devices the stream state does not change the min index
@@ -11250,9 +11239,8 @@ public class AudioService extends IAudioService.Stub
                             indexMaxVolCurve = MAX_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
                             mIndexStepFactor = 1.f;
                         } else if ((equalScoHaVcIndexRange() && ashaRingerVibrateFix()
-                                && isCommAshaDevice(btCommActiveDevice)) || (
-                                equalScoLeaVcIndexRange()
-                                && isCommBleDevice(btCommActiveDevice))) {
+                                && isCommAshaDevice(btCommActiveDevice))
+                                || isCommBleDevice(btCommActiveDevice)) {
                             mIndexMin = MIN_STREAM_VOLUME[mStreamType] * 10;
                             indexMaxVolCurve = MAX_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
                             mIndexStepFactor = 1.f;
@@ -11858,7 +11846,7 @@ public class AudioService extends IAudioService.Stub
                         mVolumeGroupState.updateVolumeIndex(groupIndex, device);
                         // Only propage mute of stream when applicable
                         if (isMutable()) {
-                            if (deviceVolumeApis() && device != getDeviceForStream(mStreamType)) {
+                            if (device != getDeviceForStream(mStreamType)) {
                                 // only mute if the device is active
                                 return;
                             }

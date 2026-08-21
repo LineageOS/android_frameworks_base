@@ -59,6 +59,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * <p>To run it:
  * {@code atest FrameworksCoreTests:android.view.contentcapture.ContentCaptureManagerTest}
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper
 @SuppressLint("VisibleForTests") // Suppress "method should only be accessed from tests"

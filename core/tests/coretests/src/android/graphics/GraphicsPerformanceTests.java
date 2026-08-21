@@ -32,6 +32,7 @@ import junit.framework.Assert;
  * 
  */
 //We don't want to run these perf tests in the continuous build.
+@android.platform.test.annotations.DisabledOnRavenwood
 @Suppress 
 public class GraphicsPerformanceTests {
     private static final String TAG = "GfxPerf";

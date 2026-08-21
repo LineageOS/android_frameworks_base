@@ -83,3 +83,11 @@ flag {
     description: "Expose APIs needed for PCC caller checks as public APIs and flag guard related caller check fixes"
     bug: "507736524"
 }
+
+flag {
+    name: "enable_pcc_data_directory_apis"
+    is_exported: true
+    namespace: "files"
+    description: "Expose Environment APIs for PCC data directories as @SystemApi"
+    bug: "491398745"
+}

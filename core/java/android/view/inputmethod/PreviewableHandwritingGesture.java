@@ -31,6 +31,7 @@ import java.util.Set;
  * @see EditorInfo#setSupportedHandwritingGesturePreviews(Set)
  * @see EditorInfo#getSupportedHandwritingGesturePreviews()
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class PreviewableHandwritingGesture extends HandwritingGesture {
     PreviewableHandwritingGesture() {
         // intentionally empty.

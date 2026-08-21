@@ -388,30 +388,37 @@ public class ContextTest {
     @Test
     @DisabledOnRavenwood(blockedBy = Context.class)
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCacheDirNoCheck() {
+    public void testGetCacheDir_withLogIssues() {
         Context testContext =
                 InstrumentationRegistry.getInstrumentation().getTargetContext();
         File cacheDir = testContext.getCacheDir();
 
-        File uncheckedCacheDir = testContext.getCacheDirNoCheck();
+        File uncheckedCacheDir = testContext.getCacheDir(/* logIssues= */ true);
+        File uncheckedCacheDir2 = testContext.getCacheDir(/* logIssues= */ false);
 
         if (cacheDir == null) {
-            assertWithMessage("getCacheDirNoCheck() when cache dir is null")
+            assertWithMessage("getCacheDir(true) when cache dir is null")
                     .that(uncheckedCacheDir).isNull();
+            assertWithMessage("getCacheDir(false) when cache dir is null")
+                    .that(uncheckedCacheDir2).isNull();
         } else {
-            assertWithMessage("path of getCacheDirNoCheck() when cache dir is not null")
+            assertWithMessage("path of getCacheDir(true) when cache dir is not null")
                     .that(uncheckedCacheDir.getAbsolutePath())
+                    .isEqualTo(cacheDir.getAbsolutePath());
+            assertWithMessage("path of getCacheDir(false) when cache dir is not null")
+                    .that(uncheckedCacheDir2.getAbsolutePath())
                     .isEqualTo(cacheDir.getAbsolutePath());
         }
     }
 
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCacheDirNoCheck_flagDisabled() {
+    public void testGetCacheDir_withLogIssues_flagDisabled() {
         Context testContext =
                 InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-        assertThrows(UnsupportedOperationException.class, () -> testContext.getCacheDirNoCheck());
+        assertThrows(UnsupportedOperationException.class,
+                () -> testContext.getCacheDir(/* logIssues= */ true));
     }
 
     @Test

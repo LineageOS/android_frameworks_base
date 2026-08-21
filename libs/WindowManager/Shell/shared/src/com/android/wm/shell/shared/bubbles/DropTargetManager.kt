@@ -51,7 +51,7 @@ class DropTargetManager(
 
     @VisibleForTesting val dropTargetView = DropTargetView(context)
     @VisibleForTesting var secondDropTargetView: DropTargetView? = null
-    private var morphRect: RectF = RectF(0f, 0f, 0f, 0f)
+    private val morphRect: RectF = RectF(0f, 0f, 0f, 0f)
     private val isLayoutRtl = container.isLayoutRtl
     private val viewAnimatorsMap = mutableMapOf<View, ValueAnimator>()
     private var onDropTargetsRemovedAction: Runnable? = null

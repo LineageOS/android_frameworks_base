@@ -21,6 +21,7 @@ import android.app.ActivityTaskManager
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Insets
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -29,6 +30,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.Flags
 import com.android.wm.shell.Flags.FLAG_BUG_DONT_REMOVE_TASK_BUBBLE
+import com.android.wm.shell.Flags.FLAG_FIX_BUBBLE_TASK_VIEW_CAPTION_INSETS
 import com.android.wm.shell.taskview.TaskView
 import com.android.wm.shell.taskview.TaskViewTaskController
 import com.google.common.truth.Truth.assertThat
@@ -179,5 +181,16 @@ class BubbleTaskViewTest {
         verify(taskView).unregisterTask()
         verify(taskView).release()
         verify(taskView, never()).removeTask()
+    }
+
+    @Test
+    @EnableFlags(FLAG_FIX_BUBBLE_TASK_VIEW_CAPTION_INSETS)
+    fun cleanup_clearsCaptionInsets() {
+        val insets = Insets.of(0, 88, 0, 0)
+        taskView.setCaptionInsets(insets)
+
+        bubbleTaskView.cleanup()
+
+        verify(taskView).setCaptionInsets(null)
     }
 }

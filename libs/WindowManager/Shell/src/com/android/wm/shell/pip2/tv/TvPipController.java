@@ -21,6 +21,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE;
 import static android.view.KeyEvent.KEYCODE_DPAD_LEFT;
 import static android.view.KeyEvent.KEYCODE_DPAD_RIGHT;
+import static android.view.WindowManager.INPUT_CONSUMER_PIP;
 
 import static com.android.wm.shell.pip2.tv.TvPipTransition.ANIMATING_BOUNDS_CHANGE_DURATION;
 import static com.android.wm.shell.pip2.tv.TvPipTransition.PIP_DESTINATION_BOUNDS;
@@ -35,15 +36,21 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.PointF;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.view.Gravity;
+import android.view.InputEvent;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
+import android.view.WindowManagerGlobal;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.R;
 import com.android.wm.shell.WindowManagerShellWrapper;
@@ -64,6 +71,7 @@ import com.android.wm.shell.pip.tv.TvPipBoundsAlgorithm;
 import com.android.wm.shell.pip.tv.TvPipBoundsController;
 import com.android.wm.shell.pip.tv.TvPipBoundsState;
 import com.android.wm.shell.pip.tv.TvPipNotificationController;
+import com.android.wm.shell.pip2.phone.PipInputConsumer;
 import com.android.wm.shell.pip2.phone.PipTransitionState;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.pip.PipFlags;
@@ -118,6 +126,11 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
     private final TvPipImpl mImpl = new TvPipImpl();
 
     private final ActionBroadcastReceiver mActionBroadcastReceiver;
+
+    private PipInputConsumer mPipInputConsumer;
+    private final PointF mDownTouchPosition = new PointF();
+    private boolean mIsTouching = false;
+    private int mTouchSlop;
 
     // How long the shell will wait for the app to close the PiP if a custom action is set.
     private int mPipForceCloseDelay;
@@ -243,6 +256,10 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
     private void onInit() {
         reloadResources();
 
+        mPipInputConsumer = new PipInputConsumer(WindowManagerGlobal.getWindowManagerService(),
+                INPUT_CONSUMER_PIP, mPipDisplayLayoutState, mMainExecutor);
+        mPipInputConsumer.setInputListener(this::handleTouchEvent);
+
         registerPipParamsChangedListener(mPipParamsChangedForwarder);
         registerTaskStackListenerCallback(mTaskStackListener);
         registerWmShellPinnedStackListener(mWmShellWrapper);
@@ -305,6 +322,7 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
         final Resources res = mContext.getResources();
         mResizeAnimationDuration = res.getInteger(R.integer.config_pipResizeAnimationDuration);
         mPipForceCloseDelay = res.getInteger(R.integer.config_pipForceCloseDelay);
+        mTouchSlop = ViewConfiguration.get(mContext).getScaledTouchSlop();
     }
 
     private void movePipToOppositeSide() {
@@ -483,6 +501,7 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
                 mPipNotificationController.show(pinnedTask.topActivity.getPackageName());
                 mTvPipBoundsController.reset();
                 mAppOpsListener.onActivityPinned(pinnedTask.topActivity.getPackageName());
+                mPipInputConsumer.registerInputConsumer();
                 break;
             case PipTransitionState.ENTERING_PIP:
                 // This logic replaces the old onPipTransitionStarted()
@@ -491,6 +510,7 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
             case PipTransitionState.EXITED_PIP:
                 // This logic replaces the old onPipTransitionFinished(), onPipDisappeared() and
                 // onActivityUnpinned()
+                mPipInputConsumer.unregisterInputConsumer();
                 mTvPipMenuController.onPipTransitionFinished(/* enterTransition= */ false);
                 mTvPipActionsProvider.updatePipExpansionState(mTvPipBoundsState.isTvPipExpanded());
 
@@ -727,6 +747,60 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
             // Default: handle it like an action we don't know the content of.
             return TvPipAction.ACTION_CUSTOM;
         }
+    }
+
+    @VisibleForTesting
+    void setPipInputConsumer(PipInputConsumer consumer) {
+        mPipInputConsumer = consumer;
+    }
+
+    @VisibleForTesting
+    boolean handleTouchEvent(InputEvent inputEvent) {
+        if (!(inputEvent instanceof MotionEvent)) {
+            return true;
+        }
+
+        MotionEvent ev = (MotionEvent) inputEvent;
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: {
+                mDownTouchPosition.set(ev.getRawX(), ev.getRawY());
+                mIsTouching = true;
+                if (mTvPipMenuController.isMenuOpen()) {
+                    mTvPipMenuController.handlePointerEvent(ev);
+                }
+                break;
+            }
+            case MotionEvent.ACTION_UP: {
+                if (mIsTouching) {
+                    float dx = ev.getRawX() - mDownTouchPosition.x;
+                    float dy = ev.getRawY() - mDownTouchPosition.y;
+                    // If the release is within designated radius, then it counts as a click.
+                    boolean isClick = (dx * dx + dy * dy) <= (mTouchSlop * mTouchSlop);
+                    mIsTouching = false;
+
+                    if (mTvPipMenuController.isMenuOpen()) {
+                        mTvPipMenuController.handlePointerEvent(ev);
+                    } else if (isClick) {
+                        showPictureInPictureMenu(/* moveMenu= */ false);
+                    }
+                }
+                break;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                mIsTouching = false;
+                if (mTvPipMenuController.isMenuOpen()) {
+                    mTvPipMenuController.handlePointerEvent(ev);
+                }
+                break;
+            }
+            default: {
+                if (mTvPipMenuController.isMenuOpen()) {
+                    mTvPipMenuController.handlePointerEvent(ev);
+                }
+                break;
+            }
+        }
+        return true;
     }
 
     public class TvPipImpl implements Pip {

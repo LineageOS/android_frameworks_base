@@ -66,6 +66,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.FactoryTest.FACTORY_TEST_LOW_LEVEL;
 import static android.os.InputConstants.DEFAULT_DISPATCHING_TIMEOUT_MILLIS;
 import static android.os.Process.FIRST_APPLICATION_UID;
+import static android.os.Process.INVALID_PID;
 import static android.os.Process.SYSTEM_UID;
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
 import static android.provider.Settings.Global.DEVELOPMENT_ENABLE_FREEFORM_WINDOWS_SUPPORT;
@@ -91,6 +92,7 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_IMMERSIVE;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_LOCKTASK;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_PACKAGE_UPDATE;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_TASKS;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerServiceDumpProto.BACK_NAVIGATION;
 import static com.android.server.am.ActivityManagerService.STOCK_PM_FLAGS;
 import static com.android.server.am.ActivityManagerServiceDumpActivitiesProto.ROOT_WINDOW_CONTAINER;
 import static com.android.server.am.ActivityManagerServiceDumpProcessesProto.CONTROLLER;
@@ -250,6 +252,7 @@ import android.service.voice.IVoiceInteractionSession;
 import android.service.voice.VoiceInteractionManagerInternal;
 import android.sysprop.DisplayProperties;
 import android.telecom.TelecomManager;
+import android.tracing.changelogging.TrackedField;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
@@ -527,6 +530,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
     KeyguardController mKeyguardController;
     private final ClientLifecycleManager mLifecycleManager;
 
+    @TrackedField(proto = BACK_NAVIGATION)
     final BackNavigationController mBackNavigationController;
 
     private TaskChangeNotificationController mTaskChangeNotificationController;
@@ -2340,31 +2344,33 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         mAmInternal.enforceCallingPermission(REMOVE_TASKS, "removeTask()");
         synchronized (mGlobalLock) {
             final int pid = Binder.getCallingPid();
+            final int uid = Binder.getCallingUid();
             final long ident = Binder.clearCallingIdentity();
             try {
-                return removeTask(taskId, "remove-by-pid#" + pid);
+                return removeTask(taskId, "remove-by-pid#" + pid, uid, pid);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
         }
     }
 
-    boolean removeTask(int taskId, @NonNull String reason) {
+    boolean removeTask(int taskId, @NonNull String reason, int callingUid, int callingPid) {
         final Task task = mRootWindowContainer.anyTaskForId(taskId,
                 MATCH_ATTACHED_TASK_OR_RECENT_TASKS);
         if (task == null) {
             Slog.w(TAG, "removeTask: No task remove with id=" + taskId);
             return false;
         }
-        removeTask(task, reason);
+        removeTask(task, reason, callingUid, callingPid);
         return true;
     }
 
-    void removeTask(@NonNull Task task, @NonNull String reason) {
+    void removeTask(@NonNull Task task, @NonNull String reason, int callingUid, int callingPid) {
         if (task.isLeafTask()) {
-            mTaskSupervisor.removeTask(task, true, REMOVE_FROM_RECENTS, reason);
+            mTaskSupervisor.removeTask(task, true, REMOVE_FROM_RECENTS, reason, callingUid,
+                    callingPid, null);
         } else {
-            mTaskSupervisor.removeRootTask(task);
+            mTaskSupervisor.removeRootTask(task, callingUid, callingPid);
         }
     }
 
@@ -8629,7 +8635,8 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         @Override
         public boolean removeTask(int taskId, @NonNull String reason) {
             synchronized (ActivityTaskManagerService.this.mGlobalLock) {
-                return ActivityTaskManagerService.this.removeTask(taskId, reason);
+                return ActivityTaskManagerService.this.removeTask(taskId, reason,
+                        SYSTEM_UID, INVALID_PID);
             }
         }
 

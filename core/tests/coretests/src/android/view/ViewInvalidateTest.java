@@ -48,6 +48,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Test of invalidates, drawing, and the flags that support them
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 @RunWith(AndroidJUnit4.class)
 public class ViewInvalidateTest {

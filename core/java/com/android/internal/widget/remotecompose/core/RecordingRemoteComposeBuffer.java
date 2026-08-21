@@ -1557,19 +1557,18 @@ public class RecordingRemoteComposeBuffer extends RemoteComposeBuffer {
     }
 
     @Override
-    public void setVersion(
-            int documentApiLevel,
-            int operationsProfiles,
-            @Nullable Set<Integer> supportedOperations) {
-        super.setVersion(documentApiLevel, operationsProfiles, supportedOperations);
+    public void setVersion(int documentApiLevel, int profiles) {
+        mApiLevel = documentApiLevel;
+        mProfileMask = profiles;
     }
 
     @Override
     public void setVersion(
             int documentApiLevel,
             int operationsProfiles,
-            @NonNull Operations.UniqueIntMap<CompanionOperation> customMap) {
-        super.setVersion(documentApiLevel, operationsProfiles, customMap);
+            @NonNull Set<Integer> supportedOperations) {
+        mApiLevel = documentApiLevel;
+        mProfileMask = operationsProfiles;
     }
 
     @Override

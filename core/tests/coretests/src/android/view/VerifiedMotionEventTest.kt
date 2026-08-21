@@ -34,6 +34,7 @@ import org.junit.Assert.assertTrue
 import org.junit.runner.RunWith
 import org.junit.Test
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4::class)
 @SmallTest
 @Presubmit

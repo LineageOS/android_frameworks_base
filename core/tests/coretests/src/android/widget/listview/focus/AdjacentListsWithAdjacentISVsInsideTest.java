@@ -25,6 +25,7 @@ import android.widget.listview.AdjacentListsWithAdjacentISVsInside;
 import androidx.test.filters.MediumTest;
 import androidx.test.filters.Suppress;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 public class AdjacentListsWithAdjacentISVsInsideTest extends ActivityInstrumentationTestCase<AdjacentListsWithAdjacentISVsInside> {
 
     private ListView mLeftListView;

@@ -21,14 +21,13 @@ import com.android.systemui.kairos.internal.filterImpl
 import com.android.systemui.kairos.internal.filterPresentImpl
 import com.android.systemui.kairos.util.Maybe
 import com.android.systemui.kairos.util.NameData
-import com.android.systemui.kairos.util.nameTag
+import com.android.systemui.kairos.util.operatorName
 import com.android.systemui.kairos.util.plus
 import com.android.systemui.kairos.util.toMaybe
-import com.android.systemui.kairos.util.toNameData
 
 /** Return an [Events] that emits from the original [Events] only when [state] is `true`. */
 fun <A> Events<A>.filter(state: State<Boolean>): Events<A> =
-    filter(nameTag("Events.filter(State)").toNameData("Events.filter(State)"), state)
+    filter(operatorName("Events.filter(State)"), state)
 
 internal fun <A> Events<A>.filter(nameData: NameData, state: State<Boolean>): Events<A> =
     filter(nameData) { state.sample() }
@@ -42,8 +41,7 @@ internal fun <A> Events<A>.filter(nameData: NameData, state: State<Boolean>): Ev
  *
  * @see mapNotNull
  */
-fun <A> Events<A?>.filterNotNull(): Events<A> =
-    filterNotNull(nameTag("Events.filterNotNull").toNameData("Events.filterNotNull"))
+fun <A> Events<A?>.filterNotNull(): Events<A> = filterNotNull(operatorName("Events.filterNotNull"))
 
 internal fun <A> Events<A?>.filterNotNull(nameData: NameData): Events<A> =
     mapCheap(nameData + "mapToMaybe") { it.toMaybe() }.filterPresent(nameData)
@@ -71,7 +69,7 @@ inline fun <reified A> Events<*>.filterIsInstance(): Events<A> =
  * @see mapMaybe
  */
 fun <A> Events<Maybe<A>>.filterPresent(): Events<A> =
-    filterPresent(nameTag("Events.filterPresent").toNameData("Events.filterPresent"))
+    filterPresent(operatorName("Events.filterPresent"))
 
 internal fun <A> Events<Maybe<A>>.filterPresent(nameData: NameData): Events<A> =
     EventsInit(constInit(nameData, filterPresentImpl(nameData) { init.connect(initScope = this) }))
@@ -88,7 +86,7 @@ internal fun <A> Events<Maybe<A>>.filterPresent(nameData: NameData): Events<A> =
  * @see mapMaybe
  */
 fun <A> Events<A>.filter(predicate: TransactionScope.(A) -> Boolean): Events<A> =
-    filter(nameTag("Events.filter").toNameData("Events.filter"), predicate)
+    filter(operatorName("Events.filter"), predicate)
 
 internal fun <A> Events<A>.filter(
     nameData: NameData,

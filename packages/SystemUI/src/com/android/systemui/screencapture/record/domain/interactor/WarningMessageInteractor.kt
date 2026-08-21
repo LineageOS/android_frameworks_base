@@ -37,6 +37,13 @@ constructor(
     @param:ScreenCapture private val parameters: ScreenCaptureUiParameters.Record,
 ) {
 
+    /**
+     * @return the best guess what the message should be without resolving callers application name
+     *   from the [ScreenCaptureUiParameters.Record]. This is useful for the initial state while
+     *   waiting for [getMessage] to get a fully resolved message.
+     */
+    fun getInitialMessage(isEntireScreen: Boolean): String = getWarningMessage(isEntireScreen)
+
     suspend fun getMessage(isEntireScreen: Boolean): String {
         val appLabel: String? =
             parameters.recordingUiParameters.caller?.run {

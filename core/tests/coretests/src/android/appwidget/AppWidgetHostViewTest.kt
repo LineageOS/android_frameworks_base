@@ -44,6 +44,7 @@ import org.junit.runner.RunWith
 /**
  * Tests for AppWidgetHostView
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4::class)
 @SmallTest
 class AppWidgetHostViewTest {

@@ -38,6 +38,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 
+@android.platform.test.annotations.DisabledOnRavenwood
 class ChooserSessionTest {
 
     private val context = mock<Context>()

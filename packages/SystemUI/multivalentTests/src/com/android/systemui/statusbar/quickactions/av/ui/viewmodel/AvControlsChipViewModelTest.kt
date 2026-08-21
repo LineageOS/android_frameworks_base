@@ -43,7 +43,6 @@ import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipM
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
-import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
@@ -53,12 +52,11 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class AvControlsChipViewModelTest() : SysuiTestCase() {
     private val kosmos = testKosmosNew()
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            val res = avControlsChipViewModelFactory.create()
-            res.activateIn(testScope)
-            res
-        }
+    private val Kosmos.underTest by Kosmos.Fixture {
+        val res = avControlsChipViewModelFactory.create()
+        res.activateIn(testScope)
+        res
+    }
     private val cameraItem =
         PrivacyItem(PrivacyType.TYPE_CAMERA, PrivacyApplication("fakepackage", 0))
     private val microphoneItem =
@@ -70,106 +68,101 @@ class AvControlsChipViewModelTest() : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun avControlsChip_showingCamera_chipVisible() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
-            underTest.chip.verifyShown().verifyIsCameraOnlyChip()
-        }
+    fun avControlsChip_showingCamera_chipVisible() = kosmos.runTest {
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+        underTest.chip.verifyShown().verifyIsCameraOnlyChip()
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun avControlsChip_showingMicrophone_chipVisible() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
-            underTest.chip.verifyShown().verifyIsMicrophoneOnlyChip()
-        }
+    fun avControlsChip_showingMicrophone_chipVisible() = kosmos.runTest {
+        fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
+        underTest.chip.verifyShown().verifyIsMicrophoneOnlyChip()
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun avControlsChip_showingCameraAndMicrophone_chipVisible() =
-        kosmos.runTest {
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, microphoneItem))
-            underTest.chip.verifyShown().verifyIsCameraAndMicrophoneChip()
-        }
+    fun avControlsChip_showingCameraAndMicrophone_chipVisible() = kosmos.runTest {
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem, microphoneItem))
+        underTest.chip.verifyShown().verifyIsCameraAndMicrophoneChip()
+    }
 
     @Test
     @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun avControlsChip_chipUpdates() =
-        kosmos.runTest {
-            underTest.chip.verifyHidden()
+    fun avControlsChip_hasPrivacyChipResId() = kosmos.runTest {
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+        assertThat(underTest.chip.verifyShown().chipResId)
+            .isEqualTo(AvControlsChipViewModel.PRIVACY_CHIP_RES_ID)
+    }
 
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
-            underTest.chip.verifyShown().verifyIsCameraOnlyChip()
+    @Test
+    @EnableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
+    fun avControlsChip_chipUpdates() = kosmos.runTest {
+        underTest.chip.verifyHidden()
 
-            fakePrivacyChipRepository.setPrivacyItems(listOf())
-            underTest.chip.verifyHidden()
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+        underTest.chip.verifyShown().verifyIsCameraOnlyChip()
 
-            fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
-            underTest.chip.verifyShown().verifyIsMicrophoneOnlyChip()
+        fakePrivacyChipRepository.setPrivacyItems(listOf())
+        underTest.chip.verifyHidden()
 
-            fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem, cameraItem))
-            underTest.chip.verifyShown().verifyIsCameraAndMicrophoneChip()
-        }
+        fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
+        underTest.chip.verifyShown().verifyIsMicrophoneOnlyChip()
+
+        fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem, cameraItem))
+        underTest.chip.verifyShown().verifyIsCameraAndMicrophoneChip()
+    }
 
     @Test
     @EnableFlags(
         FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN,
         FLAG_SHARE_SCREEN_PRIVACY_INDICATOR,
     )
-    fun avControlsChip_showingScreenSharing_chipVisible() =
-        kosmos.runTest {
-            whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
-                .thenReturn(PackageManager.PERMISSION_DENIED)
-            val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
-            whenever(
-                    kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt())
-                )
-                .thenReturn(applicationInfo)
-            fakeMediaProjectionRepository.mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen("some.package")
-            testScope.advanceUntilIdle()
-            underTest.chip.verifyShown().verifyIsScreenSharingOnlyChip()
-        }
+    fun avControlsChip_showingScreenSharing_chipVisible() = kosmos.runTest {
+        whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
+            .thenReturn(PackageManager.PERMISSION_DENIED)
+        val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
+        whenever(kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt()))
+            .thenReturn(applicationInfo)
+        fakeMediaProjectionRepository.mediaProjectionState.value =
+            MediaProjectionState.Projecting.EntireScreen("some.package")
+        underTest.chip.verifyShown().verifyIsScreenSharingOnlyChip()
+    }
 
     @Test
     @EnableFlags(
         FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN,
         FLAG_SHARE_SCREEN_PRIVACY_INDICATOR,
     )
-    fun avControlsChip_showingCameraAndScreenSharing_chipVisible() =
-        kosmos.runTest {
-            whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
-                .thenReturn(PackageManager.PERMISSION_DENIED)
-            val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
-            whenever(
-                    kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt())
-                )
-                .thenReturn(applicationInfo)
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
-            fakeMediaProjectionRepository.mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen("some.package")
-            testScope.advanceUntilIdle()
-            underTest.chip.verifyShown().verifyIsCameraAndScreenSharingChip()
-        }
+    fun avControlsChip_showingCameraAndScreenSharing_chipVisible() = kosmos.runTest {
+        whenever(kosmos.packageManager.checkPermission(anyString(), anyString()))
+            .thenReturn(PackageManager.PERMISSION_DENIED)
+        val applicationInfo = ApplicationInfo().apply { nonLocalizedLabel = "some.package" }
+        whenever(kosmos.packageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt()))
+            .thenReturn(applicationInfo)
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+        fakeMediaProjectionRepository.mediaProjectionState.value =
+            MediaProjectionState.Projecting.EntireScreen("some.package")
+        underTest.chip.verifyShown().verifyIsCameraAndScreenSharingChip()
+    }
 
     @Test
     @DisableFlags(FLAG_EXPANDED_PRIVACY_INDICATORS_ON_LARGE_SCREEN)
-    fun avControlsChip_flagNotEnabled_isHidden() =
-        kosmos.runTest {
-            underTest.chip.verifyHidden()
-            fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
+    fun avControlsChip_flagNotEnabled_isHidden() = kosmos.runTest {
+        underTest.chip.verifyHidden()
+        fakePrivacyChipRepository.setPrivacyItems(listOf(cameraItem))
 
-            underTest.chip.verifyHidden()
-            fakePrivacyChipRepository.setPrivacyItems(listOf())
+        underTest.chip.verifyHidden()
+        fakePrivacyChipRepository.setPrivacyItems(listOf())
 
-            underTest.chip.verifyHidden()
-            fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
+        underTest.chip.verifyHidden()
+        fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem))
 
-            underTest.chip.verifyHidden()
-            fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem, cameraItem))
+        underTest.chip.verifyHidden()
+        fakePrivacyChipRepository.setPrivacyItems(listOf(microphoneItem, cameraItem))
 
-            underTest.chip.verifyHidden()
-        }
+        underTest.chip.verifyHidden()
+    }
 }
 
 private fun QuickActionChipModel.verifyHidden(): QuickActionChipModel.Hidden {

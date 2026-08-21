@@ -1272,13 +1272,16 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
                 if (task.isVisibleRequested() || task.isVisible()) {
                     effects |= TRANSACT_EFFECTS_LIFECYCLE;
                 }
+                final int callingUid = caller.mUid;
+                final int callingPid = caller.mPid;
                 if (task.isLeafTask()) {
                     mService.mTaskSupervisor
                             .removeTask(task, killProcess,
                                     /* removeFromRecents= */ removeFromRecents,
-                                    "remove-task-through-hierarchyOp");
+                                    "remove-task-through-hierarchyOp",
+                                    callingUid, callingPid, null);
                 } else {
-                    mService.mTaskSupervisor.removeRootTask(task);
+                    mService.mTaskSupervisor.removeRootTask(task, callingUid, callingPid);
                 }
                 break;
             }
@@ -1294,7 +1297,8 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
                     effects |= TRANSACT_EFFECTS_LIFECYCLE;
                 }
                 // Removes its leaves, but not itself.
-                mService.mTaskSupervisor.removeRootTask(task);
+                mService.mTaskSupervisor.removeRootTask(task, caller.mUid,
+                        caller.mPid);
                 // Now that the root has no leaves, remove it too. .
                 task.remove(true /* withTransition */, "remove-root-task-through-hierarchyOp");
                 break;

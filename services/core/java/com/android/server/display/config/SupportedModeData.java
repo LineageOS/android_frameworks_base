@@ -24,22 +24,9 @@ import java.util.List;
 /**
  * Supported display mode data. Display mode is uniquely identified by refreshRate-vsync pair
  */
-public class SupportedModeData {
-    public final float refreshRate;
-    public final float vsyncRate;
-
-    public SupportedModeData(float refreshRate, float vsyncRate) {
-        this.refreshRate = refreshRate;
-        this.vsyncRate = vsyncRate;
-    }
-
-    @Override
-    public String toString() {
-        return "SupportedModeData{"
-                + "refreshRate= " + refreshRate
-                + ", vsyncRate= " + vsyncRate
-                + '}';
-    }
+public record SupportedModeData(
+        float refreshRate,
+        float vsyncRate) {
 
     static List<SupportedModeData> load(@Nullable NonNegativeFloatToFloatMap configMap) {
         ArrayList<SupportedModeData> supportedModes = new ArrayList<>();

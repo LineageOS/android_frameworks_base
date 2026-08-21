@@ -28,6 +28,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.plugins.fakeDarkIconDispatcher
 import com.android.systemui.scene.ui.view.mockShadeRootView
 import com.android.systemui.statusbar.events.domain.interactor.systemStatusEventAnimationInteractor
+import com.android.systemui.statusbar.layout.ui.viewmodel.statusBarContentInsetsViewModel
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.connectedDisplaysStatusBarNotificationIconViewStoreFactory
 import com.android.systemui.statusbar.notification.icon.ui.viewmodel.notificationIconContainerStatusBarViewModel
 import com.android.systemui.statusbar.phone.ui.statusBarIconController
@@ -57,6 +58,7 @@ val Kosmos.statusBarRootFactory by Kosmos.Fixture {
         largeScreenStatusBarViewModelFactory = largeScreenStatusBarViewModelFactory,
         statusBarRegionSamplingViewModelFactory = statusBarRegionSamplingViewModelFactory,
         agentIconViewModel = agentIconViewModel,
+        statusBarContentInsetsViewModel = statusBarContentInsetsViewModel,
         headlineViewModelFactory = displayAwareHeadlineViewModelImplFactory,
     )
 }

@@ -165,4 +165,16 @@ class ColorSchemeTransitionTest : SysuiTestCase() {
         verify(multiRippleController).updateColor(anyInt())
         verify(turbulenceNoiseController).updateNoiseColor(anyInt())
     }
+
+    @Test
+    fun testColorTransition_cancel() {
+        colorTransition.cancel()
+        verify(valueAnimator).cancel()
+    }
+
+    @Test
+    fun testColorSchemeTransition_cancel() {
+        colorSchemeTransition.cancel()
+        verify(mockAnimatingTransition, times(4)).cancel()
+    }
 }

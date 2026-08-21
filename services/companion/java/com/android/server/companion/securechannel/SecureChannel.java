@@ -16,13 +16,13 @@
 
 package com.android.server.companion.securechannel;
 
+import static android.companion.CompanionDeviceManager.ATTESTATION_LEVEL_NOT_SET;
 import static android.security.attestationverification.AttestationVerificationManager.FLAG_FAILURE_UNKNOWN;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.Build;
-import android.security.trusttoken.TrustTokenVerificationResult;
 import android.util.Slog;
 
 import com.google.security.cryptauth.lib.securegcm.ukey2.AlertException;
@@ -90,9 +90,8 @@ public class SecureChannel {
     private D2DHandshakeContext mHandshakeContext;
     private D2DConnectionContextV1 mConnectionContext;
 
-    private boolean mVerificationResult = false;
+    private AttestationVerifier.Result mAttestationResult;
     private boolean mPskVerified;
-    private int mAttestationLevel = TrustTokenVerificationResult.ATTESTATION_LEVEL_NOT_SET;
 
     private final Object mHandshakeLock = new Object();
 
@@ -204,7 +203,9 @@ public class SecureChannel {
      * @return the attestation level.
      */
     public int getAttestationLevel() {
-        return mAttestationLevel;
+        return mAttestationResult != null
+                ? mAttestationResult.getAttestationLevel()
+                : ATTESTATION_LEVEL_NOT_SET;
     }
 
     /**
@@ -631,7 +632,7 @@ public class SecureChannel {
 
     private void exchangeAttestation()
             throws IOException, GeneralSecurityException, BadHandleException, CryptoException {
-        if (mVerificationResult) {
+        if (mAttestationResult != null && mAttestationResult.isVerified()) {
             Slog.d(TAG, "Remote attestation was already verified.");
             return;
         }
@@ -672,26 +673,19 @@ public class SecureChannel {
                 constructToken(
                         mRole == Role.INITIATOR ? Role.RESPONDER : Role.INITIATOR,
                         mConnectionContext.getSessionUnique());
-        boolean verified = switch (remoteAttestation.getType()) {
-            case Attestation.TYPE_TRUST_TOKEN -> {
-                TrustTokenVerificationResult result =
-                        mVerifier.verifyTrustToken(
-                                remoteAttestation.getTrustToken(),
-                                remoteAttestation.getChallengeResponse(),
-                                remoteChallenge);
-                if (result.getResultCode() == TrustTokenVerificationResult.SUCCESS) {
-                    mAttestationLevel = result.getAttestationLevel();
-                    yield true;
-                }
-                yield false;
-            }
+        mAttestationResult = switch (remoteAttestation.getType()) {
+            case Attestation.TYPE_TRUST_TOKEN ->
+                    mVerifier.verifyTrustToken(
+                            remoteAttestation.getTrustToken(),
+                            remoteAttestation.getChallengeResponse(),
+                            remoteChallenge);
             case Attestation.TYPE_AVF ->
                     mVerifier.verifyAvf(
                             remoteAttestation.getAvfCertificateChain(), remoteChallenge);
             default -> throw new SecureChannelException(
                     "Unknown attestation type: " + remoteAttestation.getType());
         };
-        mVerificationResult = verified;
+        boolean verified = mAttestationResult.isVerified();
 
         // Exchange attestation verification result and finish
         byte[] verificationResult = ByteBuffer.allocate(4)
@@ -722,7 +716,7 @@ public class SecureChannel {
             return false;
         }
         // Is authenticated
-        return mPskVerified || mVerificationResult;
+        return mPskVerified || (mAttestationResult != null && mAttestationResult.isVerified());
     }
 
     // First byte indicates message type:
@@ -777,9 +771,8 @@ public class SecureChannel {
                 + ", mPeerVersion=" + mPeerVersion
                 + ", mRole=" + mRole
                 + ", mFlags=" + mFlags
-                + ", mVerificationResult=" + mVerificationResult
+                + ", mAttestationResult=" + mAttestationResult
                 + ", mPskVerified=" + mPskVerified
-                + ", mAttestationLevel=" + mAttestationLevel
                 + '}';
     }
 

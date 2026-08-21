@@ -17,11 +17,14 @@
 package com.android.systemui.biometrics.domain.interactor
 
 import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricManager.Authenticators
+import android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API
 import android.hardware.biometrics.PromptContentViewWithMoreOptionsButton
 import android.hardware.biometrics.PromptInfo
 import android.hardware.biometrics.PromptVerticalListContentView
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.InstanceId
@@ -37,6 +40,7 @@ import com.android.systemui.biometrics.data.repository.FakePromptRepository
 import com.android.systemui.biometrics.faceSensorPropertiesInternal
 import com.android.systemui.biometrics.fingerprintSensorPropertiesInternal
 import com.android.systemui.biometrics.shared.model.BiometricModalities
+import com.android.systemui.biometrics.shared.model.CredentialKind
 import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.shared.model.toFaceSensorInfo
 import com.android.systemui.biometrics.shared.model.toFingerprintSensorInfo
@@ -122,6 +126,7 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
                 testScope.backgroundScope,
                 sessionTracker,
                 biometricPromptLogger,
+                mContext,
             )
 
         whenever(sessionTracker.getSessionId(any())).thenReturn(instanceId)
@@ -146,21 +151,22 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
         )
 
     @Test
-    fun useBiometricsAndReset() =
-        testScope.runTest { useBiometricsAndReset(allowCredentialFallback = true) }
+    fun useBiometricsAndReset() = testScope.runTest {
+        useBiometricsAndReset(allowCredentialFallback = true)
+    }
 
     @Test
-    fun useBiometricsAndResetWithoutFallback() =
-        testScope.runTest { useBiometricsAndReset(allowCredentialFallback = false) }
+    fun useBiometricsAndResetWithoutFallback() = testScope.runTest {
+        useBiometricsAndReset(allowCredentialFallback = false)
+    }
 
     @Test
-    fun useBiometricsAndResetOnConfirmDeviceCredentialActivity() =
-        testScope.runTest {
-            useBiometricsAndReset(
-                allowCredentialFallback = true,
-                setComponentNameForConfirmDeviceCredentialActivity = true,
-            )
-        }
+    fun useBiometricsAndResetOnConfirmDeviceCredentialActivity() = testScope.runTest {
+        useBiometricsAndReset(
+            allowCredentialFallback = true,
+            setComponentNameForConfirmDeviceCredentialActivity = true,
+        )
+    }
 
     private fun TestScope.useBiometricsAndReset(
         allowCredentialFallback: Boolean,
@@ -221,10 +227,10 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
             )
 
         if (allowCredentialFallback) {
-            assertThat(credentialKind).isSameInstanceAs(PromptKind.Password)
+            assertThat(credentialKind).isEqualTo(CredentialKind.Password)
             assertThat(isCredentialAllowed).isTrue()
         } else {
-            assertThat(credentialKind).isEqualTo(PromptKind.Password)
+            assertThat(credentialKind).isEqualTo(CredentialKind.Password)
             assertThat(isCredentialAllowed).isFalse()
         }
         assertThat(isConfirmationRequired).isEqualTo(confirmationRequired)
@@ -234,49 +240,49 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun usePinCredentialAndReset() = testScope.runTest { useCredentialAndReset(PromptKind.Pin) }
+    fun usePinCredentialAndReset() = testScope.runTest { useCredentialAndReset(CredentialKind.Pin) }
 
     @Test
-    fun usePatternCredentialAndReset() =
-        testScope.runTest { useCredentialAndReset(PromptKind.Pattern) }
+    fun usePatternCredentialAndReset() = testScope.runTest {
+        useCredentialAndReset(CredentialKind.Pattern)
+    }
 
     @Test
-    fun usePasswordCredentialAndReset() =
-        testScope.runTest { useCredentialAndReset(PromptKind.Password) }
+    fun usePasswordCredentialAndReset() = testScope.runTest {
+        useCredentialAndReset(CredentialKind.Password)
+    }
 
     @Test
-    fun promptKind_isBiometric_whenBiometricAllowed() =
-        testScope.runTest {
-            setUserCredentialType(isPassword = true)
+    fun promptKind_isBiometric_whenBiometricAllowed() = testScope.runTest {
+        setUserCredentialType(isPassword = true)
 
-            val promptKind by collectLastValue(interactor.promptKind)
-            assertThat(promptKind).isEqualTo(PromptKind.None)
+        val promptKind by collectLastValue(interactor.promptKind)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
 
-            setPrompt()
+        setPrompt()
 
-            assertThat(promptKind?.isOnePanePortraitBiometric()).isTrue()
+        assertThat(promptKind?.isOnePanePortraitBiometric()).isTrue()
 
-            interactor.resetPrompt(REQUEST_ID)
-            verifyUnset()
-        }
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
 
     @Test
-    fun promptKind_isBiometricTwoPane_whenBiometricAllowed_landscape() =
-        testScope.runTest {
-            setUserCredentialType(isPassword = true)
-            displayStateRepository.setIsLargeScreen(false)
-            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+    fun promptKind_isBiometricTwoPane_whenBiometricAllowed_landscape() = testScope.runTest {
+        setUserCredentialType(isPassword = true)
+        displayStateRepository.setIsLargeScreen(false)
+        displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
 
-            val promptKind by collectLastValue(interactor.promptKind)
-            assertThat(promptKind).isEqualTo(PromptKind.None)
+        val promptKind by collectLastValue(interactor.promptKind)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
 
-            setPrompt()
+        setPrompt()
 
-            assertThat(promptKind?.isTwoPaneLandscapeBiometric()).isTrue()
+        assertThat(promptKind?.isTwoPaneLandscapeBiometric()).isTrue()
 
-            interactor.resetPrompt(REQUEST_ID)
-            verifyUnset()
-        }
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
 
     @Test
     fun promptKind_isBiometricOnePane_whenBiometricAllowed_largeScreenLandscape() =
@@ -297,204 +303,306 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
         }
 
     @Test
-    fun promptKind_isCredential_onSwitchToCredential() =
+    fun promptKind_isBiometricTwoPane_whenBiometricAllowed_desktopLandscape() = testScope.runTest {
+        setUserCredentialType(isPassword = true)
+        displayStateRepository.setIsLargeScreen(true)
+        displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+
+        val packageManager = org.mockito.kotlin.mock<PackageManager>()
+        whenever(packageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(true)
+        mContext.setMockPackageManager(packageManager)
+
+        val desktopInteractor =
+            PromptSelectorInteractorImpl(
+                fingerprintRepository,
+                displayStateInteractor,
+                credentialInteractor,
+                promptRepository,
+                lockPatternUtils,
+                biometricManager,
+                testScope.backgroundScope,
+                sessionTracker,
+                biometricPromptLogger,
+                mContext,
+            )
+
+        val promptKind by collectLastValue(desktopInteractor.promptKind)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
+
+        desktopInteractor.setPrompt(
+            basicPromptInfo(),
+            USER_ID,
+            REQUEST_ID,
+            modalities,
+            CHALLENGE,
+            OP_PACKAGE_NAME,
+            onSwitchToCredential = false,
+            isLandscape = true,
+        )
+
+        assertThat(promptKind?.isTwoPaneLandscapeBiometric()).isTrue()
+
+        desktopInteractor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
+
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
+    @Test
+    fun promptKind_isBiometricOnePane_whenEmbeddedBiometricAllowed_largeScreenLandscape() =
         testScope.runTest {
             setUserCredentialType(isPassword = true)
+            displayStateRepository.setIsLargeScreen(true)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
 
             val promptKind by collectLastValue(interactor.promptKind)
-            val currentView by collectLastValue(interactor.currentView)
             assertThat(promptKind).isEqualTo(PromptKind.None)
 
-            setPrompt(onSwitchToCredential = true)
+            val info = basicPromptInfo().apply { setIsEmbeddedPrompt(true) }
+            setPrompt(info = info)
 
-            assertThat(promptKind).isEqualTo(PromptKind.Password)
-            assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
+            assertThat(promptKind?.isOnePaneLargeScreenLandscapeBiometric()).isTrue()
 
             interactor.resetPrompt(REQUEST_ID)
             verifyUnset()
         }
 
+    @EnableFlags(FLAG_EMBEDDED_BP_API)
     @Test
-    fun credentialKind_usesEffectiveUserId() =
-        testScope.runTest {
-            val effectiveUserId = 100
-            credentialInteractor.credentialOwnerId = effectiveUserId
-
-            whenever(lockPatternUtils.getCredentialTypeForUser(USER_ID))
-                .thenReturn(CREDENTIAL_TYPE_PASSWORD)
-            whenever(lockPatternUtils.getCredentialTypeForUser(effectiveUserId))
-                .thenReturn(CREDENTIAL_TYPE_PATTERN)
-
-            val promptKind by collectLastValue(interactor.promptKind)
-            val credentialKind by collectLastValue(interactor.credentialKind)
-            assertThat(promptKind).isEqualTo(PromptKind.None)
-
-            setPrompt(onSwitchToCredential = true)
-
-            assertThat(credentialKind).isEqualTo(PromptKind.Pattern)
-
-            interactor.resetPrompt(REQUEST_ID)
-            verifyUnset()
-        }
-
-    @Test
-    fun switchToCredential_password() =
+    fun promptKind_isBiometricOnePane_whenEmbeddedBiometricAllowed_desktopLandscape() =
         testScope.runTest {
             setUserCredentialType(isPassword = true)
+            displayStateRepository.setIsLargeScreen(true)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
 
-            val promptKind by collectLastValue(interactor.promptKind)
-            val currentView by collectLastValue(interactor.currentView)
-            assertThat(promptKind).isEqualTo(PromptKind.None)
+            val packageManager = org.mockito.kotlin.mock<PackageManager>()
+            whenever(packageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(true)
+            mContext.setMockPackageManager(packageManager)
 
-            setPrompt(onSwitchToCredential = false)
-            interactor.onSwitchToCredential()
-
-            assertThat(promptKind).isEqualTo(PromptKind.Password)
-            assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
-            verify(biometricPromptLogger)
-                .logPromptEvent(
-                    eq(instanceId),
-                    eq(
-                        SysUiStatsLog
-                            .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PASSWORD_VIEW_SHOWN
-                    ),
-                    eq(-1),
+            val desktopInteractor =
+                PromptSelectorInteractorImpl(
+                    fingerprintRepository,
+                    displayStateInteractor,
+                    credentialInteractor,
+                    promptRepository,
+                    lockPatternUtils,
+                    biometricManager,
+                    testScope.backgroundScope,
+                    sessionTracker,
+                    biometricPromptLogger,
+                    mContext,
                 )
 
-            interactor.resetPrompt(REQUEST_ID)
+            val promptKind by collectLastValue(desktopInteractor.promptKind)
+            assertThat(promptKind).isEqualTo(PromptKind.None)
+
+            val info = basicPromptInfo().apply { setIsEmbeddedPrompt(true) }
+            desktopInteractor.setPrompt(
+                info,
+                USER_ID,
+                REQUEST_ID,
+                modalities,
+                CHALLENGE,
+                OP_PACKAGE_NAME,
+                onSwitchToCredential = false,
+                isLandscape = true,
+            )
+
+            assertThat(promptKind?.isOnePaneLargeScreenLandscapeBiometric()).isTrue()
+
+            desktopInteractor.resetPrompt(REQUEST_ID)
             verifyUnset()
         }
 
     @Test
-    fun switchToCredential_pin() =
-        testScope.runTest {
-            setUserCredentialType(isPin = true)
+    fun promptKind_isCredential_onSwitchToCredential() = testScope.runTest {
+        setUserCredentialType(isPassword = true)
 
-            val promptKind by collectLastValue(interactor.promptKind)
-            val currentView by collectLastValue(interactor.currentView)
-            assertThat(promptKind).isEqualTo(PromptKind.None)
+        val promptKind by collectLastValue(interactor.promptKind)
+        val currentView by collectLastValue(interactor.currentView)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
 
-            setPrompt(onSwitchToCredential = false)
-            interactor.onSwitchToCredential()
+        setPrompt(onSwitchToCredential = true)
 
-            assertThat(promptKind).isEqualTo(PromptKind.Pin)
-            assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
-            verify(biometricPromptLogger)
-                .logPromptEvent(
-                    eq(instanceId),
-                    eq(
-                        SysUiStatsLog
-                            .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PIN_VIEW_SHOWN
-                    ),
-                    eq(-1),
-                )
+        assertThat(promptKind).isEqualTo(PromptKind.Password)
+        assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
 
-            interactor.resetPrompt(REQUEST_ID)
-            verifyUnset()
-        }
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
 
     @Test
-    fun switchToCredential_pattern() =
-        testScope.runTest {
-            setUserCredentialType()
+    fun credentialKind_usesEffectiveUserId() = testScope.runTest {
+        val effectiveUserId = 100
+        credentialInteractor.credentialOwnerId = effectiveUserId
+        credentialInteractor.credentialKind = CredentialKind.Pattern
 
-            val promptKind by collectLastValue(interactor.promptKind)
-            val currentView by collectLastValue(interactor.currentView)
-            assertThat(promptKind).isEqualTo(PromptKind.None)
+        whenever(lockPatternUtils.getCredentialTypeForUser(USER_ID))
+            .thenReturn(CREDENTIAL_TYPE_PASSWORD)
+        whenever(lockPatternUtils.getCredentialTypeForUser(effectiveUserId))
+            .thenReturn(CREDENTIAL_TYPE_PATTERN)
 
-            setPrompt(onSwitchToCredential = false)
-            interactor.onSwitchToCredential()
+        val promptKind by collectLastValue(interactor.promptKind)
+        val credentialKind by collectLastValue(interactor.credentialKind)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
 
-            assertThat(promptKind).isEqualTo(PromptKind.Pattern)
-            assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
-            verify(biometricPromptLogger)
-                .logPromptEvent(
-                    eq(instanceId),
-                    eq(
-                        SysUiStatsLog
-                            .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PATTERN_VIEW_SHOWN
-                    ),
-                    eq(-1),
-                )
+        setPrompt(onSwitchToCredential = true)
 
-            interactor.resetPrompt(REQUEST_ID)
-            verifyUnset()
-        }
+        assertThat(credentialKind).isEqualTo(CredentialKind.Pattern)
+
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
 
     @Test
-    fun switchToFallback() =
-        testScope.runTest {
-            setUserCredentialType(isPassword = true)
+    fun switchToCredential_password() = testScope.runTest {
+        setUserCredentialType(isPassword = true)
 
-            val promptKind by collectLastValue(interactor.promptKind)
-            val currentView by collectLastValue(interactor.currentView)
-            assertThat(promptKind).isEqualTo(PromptKind.None)
+        val promptKind by collectLastValue(interactor.promptKind)
+        val currentView by collectLastValue(interactor.currentView)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
 
-            setPrompt(onSwitchToCredential = false)
-            interactor.onSwitchToFallback()
+        setPrompt(onSwitchToCredential = false)
+        interactor.onSwitchToCredential()
 
-            assertThat(promptKind!!.isBiometric()).isTrue()
-            assertThat(currentView).isEqualTo(BiometricPromptView.FALLBACK)
-            verify(biometricPromptLogger)
-                .logPromptEvent(
-                    eq(instanceId),
-                    eq(SysUiStatsLog.BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_FALLBACK_VIEW_SHOWN),
-                    eq(-1),
-                )
+        assertThat(promptKind).isEqualTo(PromptKind.Password)
+        assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
+        verify(biometricPromptLogger)
+            .logPromptEvent(
+                eq(instanceId),
+                eq(
+                    SysUiStatsLog
+                        .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PASSWORD_VIEW_SHOWN
+                ),
+                eq(-1),
+            )
 
-            interactor.resetPrompt(REQUEST_ID)
-            verifyUnset()
-        }
-
-    @Test
-    fun switchToAuth() =
-        testScope.runTest {
-            setUserCredentialType(isPassword = true)
-
-            val promptKind by collectLastValue(interactor.promptKind)
-            val currentView by collectLastValue(interactor.currentView)
-            assertThat(promptKind).isEqualTo(PromptKind.None)
-
-            setPrompt(onSwitchToCredential = true)
-            interactor.onSwitchToAuth()
-
-            assertThat(promptKind!!.isBiometric()).isTrue()
-            assertThat(currentView).isEqualTo(BiometricPromptView.BIOMETRIC)
-            verify(biometricPromptLogger)
-                .logPromptEvent(
-                    eq(instanceId),
-                    eq(
-                        SysUiStatsLog.BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_BIOMETRIC_VIEW_SHOWN
-                    ),
-                    eq(-1),
-                )
-
-            interactor.resetPrompt(REQUEST_ID)
-            verifyUnset()
-        }
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
 
     @Test
-    fun promptKind_isCredential_whenBiometricIsNotAllowed() =
-        testScope.runTest {
-            setUserCredentialType(isPassword = true)
-            val info =
-                basicPromptInfo().apply {
-                    isDeviceCredentialAllowed = true
-                    authenticators = Authenticators.DEVICE_CREDENTIAL
-                }
+    fun switchToCredential_pin() = testScope.runTest {
+        setUserCredentialType(isPin = true)
 
-            val promptKind by collectLastValue(interactor.promptKind)
-            val currentView by collectLastValue(interactor.currentView)
-            assertThat(promptKind).isEqualTo(PromptKind.None)
+        val promptKind by collectLastValue(interactor.promptKind)
+        val currentView by collectLastValue(interactor.currentView)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
 
-            setPrompt(info)
+        setPrompt(onSwitchToCredential = false)
+        interactor.onSwitchToCredential()
 
-            assertThat(promptKind).isEqualTo(PromptKind.Password)
-            assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
+        assertThat(promptKind).isEqualTo(PromptKind.Pin)
+        assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
+        verify(biometricPromptLogger)
+            .logPromptEvent(
+                eq(instanceId),
+                eq(
+                    SysUiStatsLog
+                        .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PIN_VIEW_SHOWN
+                ),
+                eq(-1),
+            )
 
-            interactor.resetPrompt(REQUEST_ID)
-            verifyUnset()
-        }
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
+
+    @Test
+    fun switchToCredential_pattern() = testScope.runTest {
+        setUserCredentialType()
+
+        val promptKind by collectLastValue(interactor.promptKind)
+        val currentView by collectLastValue(interactor.currentView)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
+
+        setPrompt(onSwitchToCredential = false)
+        interactor.onSwitchToCredential()
+
+        assertThat(promptKind).isEqualTo(PromptKind.Pattern)
+        assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
+        verify(biometricPromptLogger)
+            .logPromptEvent(
+                eq(instanceId),
+                eq(
+                    SysUiStatsLog
+                        .BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_CREDENTIAL_PATTERN_VIEW_SHOWN
+                ),
+                eq(-1),
+            )
+
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
+
+    @Test
+    fun switchToFallback() = testScope.runTest {
+        setUserCredentialType(isPassword = true)
+
+        val promptKind by collectLastValue(interactor.promptKind)
+        val currentView by collectLastValue(interactor.currentView)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
+
+        setPrompt(onSwitchToCredential = false)
+        interactor.onSwitchToFallback()
+
+        assertThat(promptKind!!.isBiometric()).isTrue()
+        assertThat(currentView).isEqualTo(BiometricPromptView.FALLBACK)
+        verify(biometricPromptLogger)
+            .logPromptEvent(
+                eq(instanceId),
+                eq(SysUiStatsLog.BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_FALLBACK_VIEW_SHOWN),
+                eq(-1),
+            )
+
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
+
+    @Test
+    fun switchToAuth() = testScope.runTest {
+        setUserCredentialType(isPassword = true)
+
+        val promptKind by collectLastValue(interactor.promptKind)
+        val currentView by collectLastValue(interactor.currentView)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
+
+        setPrompt(onSwitchToCredential = true)
+        interactor.onSwitchToAuth()
+
+        assertThat(promptKind!!.isBiometric()).isTrue()
+        assertThat(currentView).isEqualTo(BiometricPromptView.BIOMETRIC)
+        verify(biometricPromptLogger)
+            .logPromptEvent(
+                eq(instanceId),
+                eq(SysUiStatsLog.BIOMETRIC_PROMPT_EVENT__EVENT__EVENT_TYPE_BIOMETRIC_VIEW_SHOWN),
+                eq(-1),
+            )
+
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
+
+    @Test
+    fun promptKind_isCredential_whenBiometricIsNotAllowed() = testScope.runTest {
+        setUserCredentialType(isPassword = true)
+        val info =
+            basicPromptInfo().apply {
+                isDeviceCredentialAllowed = true
+                authenticators = Authenticators.DEVICE_CREDENTIAL
+            }
+
+        val promptKind by collectLastValue(interactor.promptKind)
+        val currentView by collectLastValue(interactor.currentView)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
+
+        setPrompt(info)
+
+        assertThat(promptKind).isEqualTo(PromptKind.Password)
+        assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
+
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
 
     @Test
     fun promptKind_isCredential_whenBiometricIsNotAllowed_withMoreOptionsButton() =
@@ -524,51 +632,49 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
         }
 
     @Test
-    fun promptKind_isBiometric_whenBiometricIsNotAllowed_withVerticalList() =
-        testScope.runTest {
-            setUserCredentialType(isPassword = true)
-            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
-            val info =
-                basicPromptInfo().apply {
-                    isDeviceCredentialAllowed = true
-                    authenticators = Authenticators.DEVICE_CREDENTIAL
-                    contentView = PromptVerticalListContentView.Builder().build()
-                }
+    fun promptKind_isBiometric_whenBiometricIsNotAllowed_withVerticalList() = testScope.runTest {
+        setUserCredentialType(isPassword = true)
+        displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+        val info =
+            basicPromptInfo().apply {
+                isDeviceCredentialAllowed = true
+                authenticators = Authenticators.DEVICE_CREDENTIAL
+                contentView = PromptVerticalListContentView.Builder().build()
+            }
 
-            val promptKind by collectLastValue(interactor.promptKind)
-            val currentView by collectLastValue(interactor.currentView)
-            assertThat(promptKind).isEqualTo(PromptKind.None)
+        val promptKind by collectLastValue(interactor.promptKind)
+        val currentView by collectLastValue(interactor.currentView)
+        assertThat(promptKind).isEqualTo(PromptKind.None)
 
-            setPrompt(info)
+        setPrompt(info)
 
-            assertThat(promptKind?.isOnePaneNoSensorLandscapeBiometric()).isTrue()
-            assertThat(currentView).isEqualTo(BiometricPromptView.BIOMETRIC)
+        assertThat(promptKind?.isOnePaneNoSensorLandscapeBiometric()).isTrue()
+        assertThat(currentView).isEqualTo(BiometricPromptView.BIOMETRIC)
 
-            interactor.resetPrompt(REQUEST_ID)
-            verifyUnset()
-        }
+        interactor.resetPrompt(REQUEST_ID)
+        verifyUnset()
+    }
 
     @Test
-    fun resetPrompt_onlyResetsViewForCurrentRequestId() =
-        testScope.runTest {
-            setUserCredentialType(isPassword = true)
-            val currentView by collectLastValue(interactor.currentView)
-            val requestId by collectLastValue(promptRepository.requestId)
+    fun resetPrompt_onlyResetsViewForCurrentRequestId() = testScope.runTest {
+        setUserCredentialType(isPassword = true)
+        val currentView by collectLastValue(interactor.currentView)
+        val requestId by collectLastValue(promptRepository.requestId)
 
-            setPrompt(onSwitchToCredential = true)
-            assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
-            assertThat(requestId).isEqualTo(REQUEST_ID)
+        setPrompt(onSwitchToCredential = true)
+        assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
+        assertThat(requestId).isEqualTo(REQUEST_ID)
 
-            interactor.resetPrompt(0L)
+        interactor.resetPrompt(0L)
 
-            assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
-            assertThat(requestId).isEqualTo(REQUEST_ID)
+        assertThat(currentView).isEqualTo(BiometricPromptView.CREDENTIAL)
+        assertThat(requestId).isEqualTo(REQUEST_ID)
 
-            interactor.resetPrompt(REQUEST_ID)
+        interactor.resetPrompt(REQUEST_ID)
 
-            assertThat(currentView).isEqualTo(BiometricPromptView.BIOMETRIC)
-            verifyUnset()
-        }
+        assertThat(currentView).isEqualTo(BiometricPromptView.BIOMETRIC)
+        verifyUnset()
+    }
 
     private fun setPrompt(
         info: PromptInfo = basicPromptInfo(),
@@ -588,10 +694,10 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
         )
     }
 
-    private fun TestScope.useCredentialAndReset(kind: PromptKind) {
+    private fun TestScope.useCredentialAndReset(kind: CredentialKind) {
         setUserCredentialType(
-            isPin = kind == PromptKind.Pin,
-            isPassword = kind == PromptKind.Password,
+            isPin = kind == CredentialKind.Pin,
+            isPassword = kind == CredentialKind.Password,
         )
 
         val info =
@@ -620,13 +726,7 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
             isLandscape = false,
         )
 
-        if (kind == PromptKind.Password) {
-            assertThat(credentialKind).isEqualTo(PromptKind.Password)
-        } else if (kind == PromptKind.Pin) {
-            assertThat(credentialKind).isEqualTo(PromptKind.Pin)
-        } else {
-            assertThat(credentialKind).isEqualTo(PromptKind.Pattern)
-        }
+        assertThat(credentialKind).isEqualTo(kind)
 
         interactor.resetPrompt(REQUEST_ID)
         verifyUnset()
@@ -642,11 +742,18 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
         assertThat(currentPrompt).isNull()
         assertThat(promptKind).isEqualTo(PromptKind.None)
         assertThat(isCredentialAllowed).isFalse()
-        assertThat(credentialKind).isEqualTo(PromptKind.None)
+        assertThat(credentialKind).isEqualTo(CredentialKind.None)
         assertThat(isConfirmationRequired).isFalse()
     }
 
     private fun setUserCredentialType(isPin: Boolean = false, isPassword: Boolean = false) {
+        val kind =
+            when {
+                isPin -> CredentialKind.Pin
+                isPassword -> CredentialKind.Password
+                else -> CredentialKind.Pattern
+            }
+        credentialInteractor.credentialKind = kind
         whenever(lockPatternUtils.getCredentialTypeForUser(any()))
             .thenReturn(
                 when {

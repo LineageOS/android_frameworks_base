@@ -22,6 +22,20 @@ import static android.content.pm.PackageInstaller.DeveloperVerificationUserConfi
 import static android.content.pm.PackageInstaller.DeveloperVerificationUserConfirmationInfo.DEVELOPER_VERIFICATION_USER_ACTION_NEEDED_REASON_UNKNOWN;
 
 import static com.android.packageinstaller.PackageUtil.isThreeButtonScreenEnabled;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_ABORTED_SCREEN;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_ANONYMOUS_APP_SCREEN;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_FAILED;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_INSTALL_CONFIRMATION;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_INSTALL_UNKNOWN_APP_THREE_BUTTON_DIALOG_SCREEN;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_REGISTERED_APP_STORE_CONFIRMATION_SCREEN;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_REGISTERED_APP_STORE_FAILED_SCREEN;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_REGISTERED_APP_STORE_SUCCESS_SCREEN;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_STAGING;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_SUCCESS;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_VERIFICATION_CONFIRMATION_REQUIRED;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_STAGE_VERIFICATION_FAILURE;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_INSTALL_UNKNOWN_SOURCE_SCREEN;
+import static com.android.packageinstaller.stats.StatsUtil.PIA_UPDATE_STAGE_VERIFICATION_CONFIRMATION_REQUIRED;
 
 import android.app.Dialog;
 import android.content.Context;
@@ -61,6 +75,7 @@ import androidx.fragment.app.DialogFragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.android.packageinstaller.R;
+import com.android.packageinstaller.stats.StatsUtil;
 import com.android.packageinstaller.v2.model.InstallAborted;
 import com.android.packageinstaller.v2.model.InstallFailed;
 import com.android.packageinstaller.v2.model.InstallInstalling;
@@ -241,10 +256,16 @@ public class InstallationFragment extends DialogFragment {
                 .getCurrentInstallStage().getValue();
     }
 
+    private void logDialogAction(int stageCode, @StatsUtil.PiaDialogAction int action) {
+        InstallViewModel viewModel =
+                new ViewModelProvider(requireActivity()).get(InstallViewModel.class);
+        viewModel.logDialogAction(stageCode, action);
+    }
+
+
     @Override
     public void onCancel(@NonNull DialogInterface dialog) {
         super.onCancel(dialog);
-
         mInstallActionListener.onNegativeResponse(getCurrentInstallStage().getStageCode());
     }
 
@@ -390,6 +411,7 @@ public class InstallationFragment extends DialogFragment {
             UiUtil.applyOutlinedButtonStyle(requireContext(), negativeButton);
             negativeButton.setText(R.string.button_close);
             negativeButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_ABORTED_SCREEN, StatsUtil.ACTION_NEGATIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -447,6 +469,7 @@ public class InstallationFragment extends DialogFragment {
                 titleResId = R.string.title_install_failed_less_storage;
                 positiveButtonText = getString(R.string.button_manage_apps);
                 positiveButtonListener = (view) -> {
+                    logDialogAction(PIA_INSTALL_STAGE_FAILED, StatsUtil.ACTION_POSITIVE);
                     // Set clickable of the button to false to avoid the user clicks it
                     // more than once quickly
                     view.setClickable(false);
@@ -482,6 +505,7 @@ public class InstallationFragment extends DialogFragment {
             UiUtil.applyOutlinedButtonStyle(requireContext(), negativeButton);
             negativeButton.setText(R.string.button_close);
             negativeButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_STAGE_FAILED, StatsUtil.ACTION_NEGATIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -585,6 +609,7 @@ public class InstallationFragment extends DialogFragment {
             UiUtil.applyOutlinedButtonStyle(requireContext(), negativeButton);
             negativeButton.setText(R.string.button_cancel);
             negativeButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_STAGE_STAGING, StatsUtil.ACTION_NEGATIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -635,6 +660,7 @@ public class InstallationFragment extends DialogFragment {
                 UiUtil.applyFilledButtonStyle(requireContext(), positiveButton);
                 positiveButton.setText(R.string.button_open);
                 positiveButton.setOnClickListener(view -> {
+                    logDialogAction(PIA_INSTALL_STAGE_SUCCESS, StatsUtil.ACTION_POSITIVE);
                     Log.i(LOG_TAG, "Finished installing and launching "
                             + installStage.getAppLabel());
                     // Set clickable of the button to false to avoid the user clicks it
@@ -654,6 +680,7 @@ public class InstallationFragment extends DialogFragment {
             UiUtil.applyOutlinedButtonStyle(requireContext(), negativeButton);
             negativeButton.setText(R.string.button_done);
             negativeButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_STAGE_SUCCESS, StatsUtil.ACTION_NEGATIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -714,6 +741,7 @@ public class InstallationFragment extends DialogFragment {
             positiveButton.setText(R.string.external_sources_settings);
             positiveButton.setFilterTouchesWhenObscured(true);
             positiveButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_UNKNOWN_SOURCE_SCREEN, StatsUtil.ACTION_POSITIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -729,6 +757,7 @@ public class InstallationFragment extends DialogFragment {
             UiUtil.applyTextButtonStyle(requireContext(), negativeButton);
             negativeButton.setText(R.string.button_cancel);
             negativeButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_UNKNOWN_SOURCE_SCREEN, StatsUtil.ACTION_NEGATIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -805,6 +834,9 @@ public class InstallationFragment extends DialogFragment {
         mButtonAlwaysAllow.setFilterTouchesWhenObscured(true);
         UiUtil.applyFilledButtonStyle(requireContext(), mButtonAlwaysAllow);
         mButtonAlwaysAllow.setOnClickListener(view -> {
+            logDialogAction(
+                    PIA_INSTALL_STAGE_INSTALL_UNKNOWN_APP_THREE_BUTTON_DIALOG_SCREEN,
+                    StatsUtil.ACTION_POSITIVE);
             view.setClickable(false);
             mInstallActionListener.onAlwaysAllowInstallForUnknownSource();
         });
@@ -813,6 +845,9 @@ public class InstallationFragment extends DialogFragment {
         mButtonAllowOnce.setFilterTouchesWhenObscured(true);
         UiUtil.applyFilledButtonStyle(requireContext(), mButtonAllowOnce);
         mButtonAllowOnce.setOnClickListener(view -> {
+            logDialogAction(
+                    PIA_INSTALL_STAGE_INSTALL_UNKNOWN_APP_THREE_BUTTON_DIALOG_SCREEN,
+                    StatsUtil.ACTION_NEUTRAL);
             view.setClickable(false);
             mInstallActionListener.onAllowOnceForUnknownSources();
         });
@@ -821,6 +856,9 @@ public class InstallationFragment extends DialogFragment {
         mButtonDontAllow.setFilterTouchesWhenObscured(true);
         UiUtil.applyFilledButtonStyle(requireContext(), mButtonDontAllow);
         mButtonDontAllow.setOnClickListener(view -> {
+            logDialogAction(
+                    PIA_INSTALL_STAGE_INSTALL_UNKNOWN_APP_THREE_BUTTON_DIALOG_SCREEN,
+                    StatsUtil.ACTION_NEGATIVE);
             view.setClickable(false);
             mInstallActionListener.onNegativeResponse(installStage.getStageCode());
         });
@@ -855,6 +893,7 @@ public class InstallationFragment extends DialogFragment {
             positiveButton.setText(R.string.button_continue);
             positiveButton.setFilterTouchesWhenObscured(true);
             positiveButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_STAGE_ANONYMOUS_APP_SCREEN, StatsUtil.ACTION_POSITIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -870,6 +909,7 @@ public class InstallationFragment extends DialogFragment {
             UiUtil.applyTextButtonStyle(requireContext(), negativeButton);
             negativeButton.setText(R.string.button_cancel);
             negativeButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_STAGE_ANONYMOUS_APP_SCREEN, StatsUtil.ACTION_NEGATIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -931,6 +971,7 @@ public class InstallationFragment extends DialogFragment {
             positiveButton.setText(positiveBtnTextRes);
             positiveButton.setFilterTouchesWhenObscured(true);
             positiveButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_STAGE_INSTALL_CONFIRMATION, StatsUtil.ACTION_POSITIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -950,6 +991,7 @@ public class InstallationFragment extends DialogFragment {
             }
             negativeButton.setText(R.string.button_cancel);
             negativeButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_STAGE_INSTALL_CONFIRMATION, StatsUtil.ACTION_NEGATIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -1061,6 +1103,9 @@ public class InstallationFragment extends DialogFragment {
         UiUtil.applyFilledButtonStyle(requireContext(), mPositiveButtonOnRegisteredAppStoreUI);
         mPositiveButtonOnRegisteredAppStoreUI.setFilterTouchesWhenObscured(true);
         mPositiveButtonOnRegisteredAppStoreUI.setOnClickListener(view -> {
+            logDialogAction(
+                    PIA_INSTALL_STAGE_REGISTERED_APP_STORE_CONFIRMATION_SCREEN,
+                    StatsUtil.ACTION_POSITIVE);
             view.setClickable(false);
             mInstallActionListener.onPositiveResponse(
                     InstallUserActionRequired.USER_ACTION_REASON_INSTALL_CONFIRMATION);
@@ -1070,6 +1115,9 @@ public class InstallationFragment extends DialogFragment {
         UiUtil.applyOutlinedButtonStyle(requireContext(),
                 mNegativeButtonOnRegisteredAppStoreUI);
         mNegativeButtonOnRegisteredAppStoreUI.setOnClickListener(view -> {
+            logDialogAction(
+                    PIA_INSTALL_STAGE_REGISTERED_APP_STORE_CONFIRMATION_SCREEN,
+                    StatsUtil.ACTION_NEGATIVE);
             view.setClickable(false);
             mInstallActionListener.onNegativeResponse(installStage.getStageCode());
         });
@@ -1123,6 +1171,9 @@ public class InstallationFragment extends DialogFragment {
             UiUtil.applyFilledButtonStyle(requireContext(),
                     mPositiveButtonOnRegisteredAppStoreUI);
             mPositiveButtonOnRegisteredAppStoreUI.setOnClickListener(view -> {
+                logDialogAction(
+                        PIA_INSTALL_STAGE_REGISTERED_APP_STORE_SUCCESS_SCREEN,
+                        StatsUtil.ACTION_POSITIVE);
                 Log.i(LOG_TAG, "Finished installing and launching "
                         + installStage.getAppLabel());
                 view.setClickable(false);
@@ -1137,6 +1188,9 @@ public class InstallationFragment extends DialogFragment {
         UiUtil.applyOutlinedButtonStyle(requireContext(),
                 mNegativeButtonOnRegisteredAppStoreUI);
         mNegativeButtonOnRegisteredAppStoreUI.setOnClickListener(view -> {
+            logDialogAction(
+                    PIA_INSTALL_STAGE_REGISTERED_APP_STORE_SUCCESS_SCREEN,
+                    StatsUtil.ACTION_NEGATIVE);
             view.setClickable(false);
             mInstallActionListener.onNegativeResponse(installStage.getStageCode());
         });
@@ -1196,6 +1250,9 @@ public class InstallationFragment extends DialogFragment {
                 titleResId = R.string.title_install_failed_less_storage;
                 positiveButtonText = getString(R.string.button_manage_apps);
                 positiveButtonListener = (view) -> {
+                    logDialogAction(
+                            PIA_INSTALL_STAGE_REGISTERED_APP_STORE_FAILED_SCREEN,
+                            StatsUtil.ACTION_POSITIVE);
                     view.setClickable(false);
                     mInstallActionListener.sendManageAppsIntent();
                 };
@@ -1228,6 +1285,9 @@ public class InstallationFragment extends DialogFragment {
             UiUtil.applyOutlinedButtonStyle(requireContext(),
                     mNegativeButtonOnRegisteredAppStoreUI);
             mNegativeButtonOnRegisteredAppStoreUI.setOnClickListener(view -> {
+                logDialogAction(
+                        PIA_INSTALL_STAGE_REGISTERED_APP_STORE_FAILED_SCREEN,
+                        StatsUtil.ACTION_NEGATIVE);
                 view.setClickable(false);
                 mInstallActionListener.onNegativeResponse(installStage.getStageCode());
             });
@@ -1276,6 +1336,7 @@ public class InstallationFragment extends DialogFragment {
             negativeButton.setFilterTouchesWhenObscured(true);
             UiUtil.applyOutlinedButtonStyle(requireContext(), negativeButton);
             negativeButton.setOnClickListener(view -> {
+                logDialogAction(PIA_INSTALL_STAGE_VERIFICATION_FAILURE, StatsUtil.ACTION_NEGATIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -1328,6 +1389,9 @@ public class InstallationFragment extends DialogFragment {
             negativeButton.setFilterTouchesWhenObscured(true);
             UiUtil.applyOutlinedButtonStyle(requireContext(), negativeButton);
             negativeButton.setOnClickListener(view -> {
+                logDialogAction(
+                        PIA_INSTALL_STAGE_VERIFICATION_CONFIRMATION_REQUIRED,
+                        StatsUtil.ACTION_NEGATIVE);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);
@@ -1353,6 +1417,9 @@ public class InstallationFragment extends DialogFragment {
                 // Notice, even though it's a "positive" button, it still gives a negative response
                 // because it means abort the verification.
                 positiveButton.setOnClickListener(view -> {
+                    logDialogAction(
+                            PIA_UPDATE_STAGE_VERIFICATION_CONFIRMATION_REQUIRED,
+                            StatsUtil.ACTION_POSITIVE);
                     // Set clickable of the button to false to avoid the user clicks it
                     // more than once quickly
                     view.setClickable(false);
@@ -1368,6 +1435,9 @@ public class InstallationFragment extends DialogFragment {
                 negativeButton.setFilterTouchesWhenObscured(true);
                 UiUtil.applyOutlinedButtonStyle(requireContext(), negativeButton);
                 negativeButton.setOnClickListener(view -> {
+                    logDialogAction(
+                            PIA_UPDATE_STAGE_VERIFICATION_CONFIRMATION_REQUIRED,
+                            StatsUtil.ACTION_NEGATIVE);
                     // Set clickable of the button to false to avoid the user clicks it
                     // more than once quickly
                     view.setClickable(false);
@@ -1384,6 +1454,9 @@ public class InstallationFragment extends DialogFragment {
             mInstallWithoutVerifyingTextView.setTypeface(
                     mInstallWithoutVerifyingTextView.getTypeface(), Typeface.BOLD);
             mInstallWithoutVerifyingTextView.setOnClickListener(view -> {
+                logDialogAction(
+                        PIA_UPDATE_STAGE_VERIFICATION_CONFIRMATION_REQUIRED,
+                        StatsUtil.ACTION_NEUTRAL);
                 // Set clickable of the button to false to avoid the user clicks it
                 // more than once quickly
                 view.setClickable(false);

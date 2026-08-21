@@ -17,6 +17,24 @@
 package android.os;
 
 import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
+import static android.os.PerfettoCategories.PROC_STATE_CATEGORY;
+import static android.os.PerfettoCategories.PROC_STATE_TRACK_NAME;
+
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_AUDIO_APP;
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_AUDIO_SYS;
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_BACKGROUND;
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_DEFAULT;
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_FOREGROUND;
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_FOREGROUND_WINDOW;
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_RESTRICTED;
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_RT_APP;
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_SYSTEM;
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_TOP_APP;
+import static com.android.internal.FrameworksBaseCommon.PROCESS_GROUP_UNKNOWN;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessGroupChangedEvent.CUR_PROCESS_GROUP;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessGroupChangedEvent.PID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessGroupChangedEvent.UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.PROCESS_GROUP_CHANGED_EVENT;
 
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.FlaggedApi;
@@ -47,6 +65,7 @@ import android.util.Log;
 import android.util.Pair;
 import android.webkit.WebViewZygote;
 
+import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.sdksandbox.flags.Flags;
 
 import dalvik.annotation.optimization.CriticalNative;
@@ -561,6 +580,7 @@ public class Process {
      * threads with priority numerically less than THREAD_PRIORITY_BACKGROUND are moved to
      * foreground thread group.  All other threads are left unchanged.
      */
+    // LINT.IfChange(ThreadGroupDefinitions)
     @SystemApi
     @FlaggedApi(android.os.Flags.FLAG_EXPOSE_SET_PROCESS_THREAD_GROUP)
     public static final int THREAD_GROUP_DEFAULT = -1;
@@ -626,6 +646,30 @@ public class Process {
      */
     @Hide
     public static final int THREAD_GROUP_FOREGROUND_WINDOW = 8;
+    // LINT.ThenChange(/proto/tracing/frameworks_base_common.proto:ProcessGroupEnum)
+
+    // LINT.IfChange(ProcessGroupToProto)
+    /**
+     * Converts a platform {@code THREAD_GROUP_*} constant to the corresponding
+     * {@link com.android.internal.FrameworksBaseCommon.ProcessGroup} proto enum value.
+     */
+    @Hide
+    public static int processGroupToTrackEventProto(int group) {
+        return switch (group) {
+            case THREAD_GROUP_DEFAULT -> PROCESS_GROUP_DEFAULT;
+            case THREAD_GROUP_BACKGROUND -> PROCESS_GROUP_BACKGROUND;
+            case THREAD_GROUP_FOREGROUND -> PROCESS_GROUP_FOREGROUND;
+            case THREAD_GROUP_SYSTEM -> PROCESS_GROUP_SYSTEM;
+            case THREAD_GROUP_AUDIO_APP -> PROCESS_GROUP_AUDIO_APP;
+            case THREAD_GROUP_AUDIO_SYS -> PROCESS_GROUP_AUDIO_SYS;
+            case THREAD_GROUP_TOP_APP -> PROCESS_GROUP_TOP_APP;
+            case THREAD_GROUP_RT_APP -> PROCESS_GROUP_RT_APP;
+            case THREAD_GROUP_RESTRICTED -> PROCESS_GROUP_RESTRICTED;
+            case THREAD_GROUP_FOREGROUND_WINDOW -> PROCESS_GROUP_FOREGROUND_WINDOW;
+            default -> PROCESS_GROUP_UNKNOWN;
+        };
+    }
+    // LINT.ThenChange(/proto/tracing/frameworks_base_common.proto:ProcessGroupEnum)
 
     @Hide
     public static final int SIGNAL_DEFAULT = 0;
@@ -1364,14 +1408,49 @@ public class Process {
      */
     @Hide
     @UnsupportedAppUsage
-    public static final native void setProcessGroup(int pid, int group)
-            throws IllegalArgumentException, SecurityException;
+    public static final void setProcessGroup(int pid, int group)
+            throws IllegalArgumentException, SecurityException {
+        if (PROC_STATE_CATEGORY.isEnabled()) {
+            PerfettoTrace.instant(PROC_STATE_CATEGORY, "set_process_group")
+                    .usingProcessNamedTrack(
+                            PROC_STATE_TRACK_NAME.hashCode(), PROC_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(PROCESS_GROUP_CHANGED_EVENT)
+                    .addField(PID, pid)
+                    .addField(CUR_PROCESS_GROUP, processGroupToTrackEventProto(group))
+                    .endNested()
+                    .endProto()
+                    .emit();
+        }
+        nativeSetProcessGroup(pid, group);
+    }
 
     /**
      * Set the process group for the given PID and UID.
      */
     @Hide
-    public static final native void setProcessGroup(int uid, int pid, int group)
+    public static final void setProcessGroup(int uid, int pid, int group)
+            throws IllegalArgumentException, SecurityException {
+        if (PROC_STATE_CATEGORY.isEnabled()) {
+            PerfettoTrace.instant(PROC_STATE_CATEGORY, "set_process_group")
+                    .usingProcessNamedTrack(
+                            PROC_STATE_TRACK_NAME.hashCode(), PROC_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(PROCESS_GROUP_CHANGED_EVENT)
+                    .addField(UID, uid)
+                    .addField(PID, pid)
+                    .addField(CUR_PROCESS_GROUP, processGroupToTrackEventProto(group))
+                    .endNested()
+                    .endProto()
+                    .emit();
+        }
+        nativeSetProcessGroup(uid, pid, group);
+    }
+
+    private static native void nativeSetProcessGroup(int pid, int group)
+            throws IllegalArgumentException, SecurityException;
+
+    private static native void nativeSetProcessGroup(int uid, int pid, int group)
             throws IllegalArgumentException, SecurityException;
 
     /**

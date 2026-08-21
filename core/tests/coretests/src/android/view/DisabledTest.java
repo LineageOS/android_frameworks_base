@@ -28,6 +28,7 @@ import com.android.frameworks.coretests.R;
 /**
  * Exercises {@link android.view.View}'s disabled property.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class DisabledTest extends ActivityInstrumentationTestCase<Disabled> {
     private Button mDisabled;
     private View mDisabledParent;

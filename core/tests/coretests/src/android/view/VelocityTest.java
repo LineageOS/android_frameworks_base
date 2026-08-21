@@ -34,6 +34,7 @@ import junit.framework.Assert;
  * To launch this test, use :<br>
  * <code>./development/testrunner/runtest.py framework -c android.view.VelocityTest</code>
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class VelocityTest extends InstrumentationTestCase {
 
     @MediumTest

@@ -49,6 +49,7 @@ import java.util.function.Consumer;
 /**
  * Exercises Scroll Capture search in {@link ViewGroup}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(MockitoJUnitRunner.class)

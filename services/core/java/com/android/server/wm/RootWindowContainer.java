@@ -46,6 +46,7 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_SHOW_SURFACE_ALL
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.RootWindowContainerProto.IS_HOME_RECENTS_COMPONENT;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.RootWindowContainerProto.KEYGUARD_CONTROLLER;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.RootWindowContainerProto.WINDOW_CONTAINER;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerServicePatchProto.ROOT_WINDOW_CONTAINER;
 import static com.android.server.policy.PhoneWindowManager.SYSTEM_DIALOG_REASON_ASSIST;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_LAYOUT;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER;
@@ -118,6 +119,8 @@ import android.os.UserHandle;
 import android.os.storage.StorageManager;
 import android.provider.Settings;
 import android.service.voice.IVoiceInteractionSession;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
@@ -163,6 +166,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Root {@link WindowContainer} for the device. */
+@TrackedType(entryPointProto = ROOT_WINDOW_CONTAINER, parentProto = WINDOW_CONTAINER)
 class RootWindowContainer extends WindowContainer<DisplayContent>
         implements DisplayManager.DisplayListener {
     private static final String TAG = TAG_WITH_CLASS_NAME ? "RootWindowContainer" : TAG_WM;
@@ -223,6 +227,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     static final int MATCH_ATTACHED_TASK_OR_RECENT_TASKS_AND_RESTORE = 2;
 
     ActivityTaskManagerService mService;
+    @TrackedField(isProtoInlined = true)
     ActivityTaskSupervisor mTaskSupervisor;
     WindowManagerService mWindowManager;
     DisplayManager mDisplayManager;

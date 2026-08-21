@@ -56,7 +56,7 @@ import com.android.packageinstaller.PackageUtil.isThreeButtonScreenEnabled
 import com.android.packageinstaller.common.EventResultPersister
 import com.android.packageinstaller.common.EventResultPersister.OutOfIdsException
 import com.android.packageinstaller.common.InstallEventReceiver
-import com.android.packageinstaller.stats.PiaStagesLatencyTracker
+import com.android.packageinstaller.stats.PiaTelemetryTracker
 import com.android.packageinstaller.stats.StatsdLogger
 import com.android.packageinstaller.v2.model.InstallAborted.Companion.ABORT_REASON_DONE
 import com.android.packageinstaller.v2.model.InstallAborted.Companion.ABORT_REASON_ECM_RESTRICTED
@@ -77,7 +77,6 @@ import com.android.packageinstaller.v2.model.PackageUtil.isCallerSessionOwner
 import com.android.packageinstaller.v2.model.PackageUtil.isInstallPermissionGrantedOrRequested
 import com.android.packageinstaller.v2.model.PackageUtil.isPermissionGranted
 import com.android.packageinstaller.v2.model.PackageUtil.localLogv
-import com.android.packageinstaller.v2.ui.InstallLaunch
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -107,9 +106,10 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
     val installResult: LiveData<InstallStage>
         get() = _installResult
 
-    val piaStagesLatencyTracker: PiaStagesLatencyTracker = PiaStagesLatencyTracker(
+    val piaTelemetryTracker: PiaTelemetryTracker = PiaTelemetryTracker(
         StatsdLogger()
     )
+
 
     /**
      * Session ID for a session created when caller uses PackageInstaller APIs
@@ -182,7 +182,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
 
         if (isSessionInstall) {
             sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, SessionInfo.INVALID_ID)
-            piaStagesLatencyTracker.setSessionId(sessionId)
+            piaTelemetryTracker.setSessionId(sessionId)
         } else {
             sessionId = SessionInfo.INVALID_ID
         }
@@ -198,7 +198,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         val isSessionStaged = stagedSessionId != SessionInfo.INVALID_ID
 
         if (isSessionStaged) {
-            piaStagesLatencyTracker.setSessionId(stagedSessionId)
+            piaTelemetryTracker.setSessionId(stagedSessionId)
         }
 
         callingPackage = callerInfo.packageName
@@ -232,7 +232,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
 
         if (sessionInfo != null) {
             // For session-based installs, the size is already known by the system
-            piaStagesLatencyTracker.setApkSize(sessionInfo.size.toInt())
+            piaTelemetryTracker.setApkSize(sessionInfo.size.toInt())
         }
 
         // This case is launching the extra intent that is included in the failure result received
@@ -500,7 +500,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                         }
 
                         stagedSessionId = packageInstaller.createSession(params)
-                        piaStagesLatencyTracker.setSessionId(stagedSessionId)
+                        piaTelemetryTracker.setSessionId(stagedSessionId)
                     }
                 } catch (e: Exception) {
                     Log.e(LOG_TAG, "Failed to create a staging session", e)
@@ -516,7 +516,7 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
                 }
             }
 
-            sessionStager = SessionStager(context, uri, stagedSessionId, piaStagesLatencyTracker)
+            sessionStager = SessionStager(context, uri, stagedSessionId, piaTelemetryTracker)
             stagingJob = GlobalScope.launch(Dispatchers.Main) {
                 val wasFileStaged = sessionStager!!.execute()
 

@@ -17,10 +17,17 @@
 package com.android.wm.shell.compatui.letterbox
 
 import android.content.Context
+import android.graphics.Point
 import android.graphics.Rect
+import android.os.IBinder
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.UsesFlags
 import android.testing.AndroidTestingRunner
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
+import com.android.window.flags.Flags
+import com.android.window.flags.Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.compatui.letterbox.LetterboxControllerRobotTest.Companion.ANOTHER_TASK_ID
 import com.android.wm.shell.compatui.letterbox.LetterboxMatchers.asAnyMode
@@ -29,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
@@ -39,6 +47,7 @@ import org.mockito.kotlin.verify
  */
 @RunWith(AndroidTestingRunner::class)
 @SmallTest
+@UsesFlags(Flags::class)
 class MultiSurfaceLetterboxControllerTest : ShellTestCase() {
 
     @Test
@@ -146,6 +155,97 @@ class MultiSurfaceLetterboxControllerTest : ShellTestCase() {
             r.checkSurfaceSizeUpdated(times = 2, expectedWidth = 0, expectedHeight = 2000)
             // Top and Button surfaces,
             r.checkSurfaceSizeUpdated(times = 2, expectedWidth = 1000, expectedHeight = 500)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `surface bounds are offset by activityOffset when flag is enabled`() {
+        runTestScenario { r ->
+            r.sendCreateSurfaceRequest()
+
+            val taskBounds = Rect(1000, 500, 3000, 1500)
+            val activityBounds = Rect(1500, 500, 2500, 1500)
+            val activityOffset =
+                Point(activityBounds.left - taskBounds.left, activityBounds.top - taskBounds.top)
+
+            // Pillarbox with activityOffset.
+            r.sendUpdateSurfaceBoundsRequest(
+                taskBounds = taskBounds,
+                activityBounds = activityBounds,
+                activityOffset = activityOffset,
+            )
+            // Left surface (offset by -500, 0 -> Rect(500, 500, 1000, 1500)).
+            // Top surface (offset by -500, 0 -> Rect(500, 500, 2500, 500)).
+            r.checkSurfacePositionUpdated(times = 2, expectedX = 500f, expectedY = 500f)
+            // Right surface (offset by -500, 0 -> Rect(2000, 500, 2500, 1500)).
+            r.checkSurfacePositionUpdated(times = 1, expectedX = 2000f, expectedY = 500f)
+            // Bottom surface (offset by -500, 0 -> Rect(500, 1500, 2500, 1500)).
+            r.checkSurfacePositionUpdated(times = 1, expectedX = 500f, expectedY = 1500f)
+
+            // Left and Right surface sizes.
+            r.checkSurfaceSizeUpdated(times = 2, expectedWidth = 500, expectedHeight = 1000)
+            // Top and Bottom surface sizes.
+            r.checkSurfaceSizeUpdated(times = 2, expectedWidth = 2000, expectedHeight = 0)
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `surface bounds are not offset by activityOffset when flag is disabled`() {
+        runTestScenario { r ->
+            r.sendCreateSurfaceRequest()
+
+            val taskBounds = Rect(1000, 500, 3000, 1500)
+            val activityBounds = Rect(1500, 500, 2500, 1500)
+            val activityOffset =
+                Point(activityBounds.left - taskBounds.left, activityBounds.top - taskBounds.top)
+
+            // Pillarbox with activityOffset.
+            r.sendUpdateSurfaceBoundsRequest(
+                taskBounds = taskBounds,
+                activityBounds = activityBounds,
+                activityOffset = activityOffset,
+            )
+            // The Left and Top surfaces (unmodified positions).
+            r.checkSurfacePositionUpdated(times = 2, expectedX = 1000f, expectedY = 500f)
+            // The Right surface (unmodified position).
+            r.checkSurfacePositionUpdated(times = 1, expectedX = 2500f, expectedY = 500f)
+            // The Bottom surface (unmodified position).
+            r.checkSurfacePositionUpdated(times = 1, expectedX = 1000f, expectedY = 1500f)
+
+            // Left and Right surface sizes.
+            r.checkSurfaceSizeUpdated(times = 2, expectedWidth = 500, expectedHeight = 1000)
+            // Top and Bottom surface sizes.
+            r.checkSurfaceSizeUpdated(times = 2, expectedWidth = 2000, expectedHeight = 0)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Different surfaces are created for different activityToken on same task when flag enabled`() {
+        runTestScenario { r ->
+            val token1 = mock<IBinder>()
+            val token2 = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token1)
+            r.sendCreateSurfaceRequest(activityToken = token2)
+
+            // 4 surfaces per key * 2 keys = 8 surfaces
+            r.checkSurfaceBuilderInvoked(times = 8)
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Surfaces are created once for same task regardless of activityToken when flag disabled`() {
+        runTestScenario { r ->
+            val token1 = mock<IBinder>()
+            val token2 = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token1)
+            r.sendCreateSurfaceRequest(activityToken = token2)
+
+            // 4 surfaces per task * 1 = 4 surfaces
+            r.checkSurfaceBuilderInvoked(times = 4)
         }
     }
 

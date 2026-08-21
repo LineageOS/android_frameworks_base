@@ -212,7 +212,10 @@ public class RavenwoodExperimentalApiChecker {
         // because that'd make the class unloadable. Instead, we return false to skip the rest of
         // the code.
         if ("<clinit>".equals(method)) {
-            return isExperimentalApiEnabled();
+            if (!isExperimentalApiEnabled()) {
+                // If exp-APIs are disabled, we skip class initializers without logging.
+                return false;
+            }
         }
         var mi = new MethodInfo(clazz, method, desc);
         onExperimentalApiCalledInner(mi);

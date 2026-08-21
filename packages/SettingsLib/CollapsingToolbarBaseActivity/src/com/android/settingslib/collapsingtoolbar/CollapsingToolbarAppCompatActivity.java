@@ -18,8 +18,10 @@ package com.android.settingslib.collapsingtoolbar;
 
 import android.app.ActionBar;
 import android.content.res.Resources;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -86,6 +88,15 @@ public class CollapsingToolbarAppCompatActivity extends AppCompatActivity implem
                 ? com.android.settingslib.widget.theme.R.style.Theme_SubSettingsBase_Expressive
                 : com.android.settingslib.widget.theme.R.style.Theme_SubSettingsBase;
         setTheme(resId);
+        if (SettingsThemeHelper.isExpressiveTheme(this)) {
+            TypedValue value = new TypedValue();
+            int backgroundColor = getTheme().resolveAttribute(
+                    android.R.attr.colorBackground, value, true)
+                    ? value.data
+                    : getColor(com.android.settingslib.widget.theme.R.color
+                            .settingslib_materialColorSurfaceContainer);
+            getWindow().setBackgroundDrawable(new ColorDrawable(backgroundColor));
+        }
 
         if (mCustomizeLayoutResId > 0 && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             super.setContentView(mCustomizeLayoutResId);

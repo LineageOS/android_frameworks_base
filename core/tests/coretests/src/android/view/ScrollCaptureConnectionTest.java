@@ -51,6 +51,7 @@ import java.util.concurrent.Executor;
 /**
  * Tests of {@link ScrollCaptureConnection}.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)

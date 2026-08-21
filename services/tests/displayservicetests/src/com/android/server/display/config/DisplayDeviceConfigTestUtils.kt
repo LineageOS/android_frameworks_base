@@ -16,6 +16,7 @@
 
 package com.android.server.display.config
 
+import android.os.PowerManager
 import android.util.Spline
 import android.util.Xml
 import android.view.SurfaceControl.WorkDuration
@@ -391,6 +392,93 @@ fun createAutoBrightnessConfigData(
             darkeningGamma, darkeningGammaReason
         )
     )
+}
+
+@JvmOverloads
+fun createSensorsConfigData(
+    ambientLightSensor: SensorData = createSensorData(),
+    colorSensor: SensorData = createSensorData(),
+    proximitySensor: SensorData? = createSensorData(),
+    tempSensor: SensorData = createSensorData(type = SensorData.TEMPERATURE_TYPE_SKIN),
+    screenOffBrightnessSensor: SensorData = createSensorData(),
+    screenOffBrightnessSensorValueToLux: IntArray? = null,
+    dozeBrightnessSensorValueToBrightness: kotlin.FloatArray? = null,
+    defaultDozeBrightness: Float = PowerManager.BRIGHTNESS_INVALID_FLOAT
+): SensorsConfigData {
+    return SensorsConfigData(
+        SensorsConfigData.SensorsData(
+            ambientLightSensor,
+            colorSensor,
+            proximitySensor,
+            tempSensor
+        ),
+        SensorsConfigData.ScreenOffBrightnessData(
+            screenOffBrightnessSensor,
+            screenOffBrightnessSensorValueToLux
+        ),
+        SensorsConfigData.DozeBrightnessData(
+            dozeBrightnessSensorValueToBrightness,
+            defaultDozeBrightness
+        )
+    )
+}
+
+fun XmlSerializer.sensorsConfigData(
+    lightSensorType: String? = null,
+    lightSensorName: String? = null,
+    screenOffSensorType: String? = null,
+    screenOffSensorName: String? = null,
+    colorSensorType: String? = null,
+    colorSensorName: String? = null,
+    proxSensorType: String? = null,
+    proxSensorName: String? = null,
+    tempSensorType: String? = null,
+    tempSensorName: String? = null,
+    screenOffLux: List<String>? = null,
+    dozeBrightnessValues: List<String>? = null,
+    defaultDozeBrightness: String? = null
+) {
+    if (lightSensorType != null || lightSensorName != null) {
+        element("lightSensor") {
+            element("type", lightSensorType)
+            element("name", lightSensorName)
+        }
+    }
+    if (screenOffSensorType != null || screenOffSensorName != null) {
+        element("screenOffBrightnessSensor") {
+            element("type", screenOffSensorType)
+            element("name", screenOffSensorName)
+        }
+    }
+    if (colorSensorType != null || colorSensorName != null) {
+        element("colorSensor") {
+            element("type", colorSensorType)
+            element("name", colorSensorName)
+        }
+    }
+    if (proxSensorType != null || proxSensorName != null) {
+        element("proxSensor") {
+            element("type", proxSensorType)
+            element("name", proxSensorName)
+        }
+    }
+    if (tempSensorType != null || tempSensorName != null) {
+        element("tempSensor") {
+            element("type", tempSensorType)
+            element("name", tempSensorName)
+        }
+    }
+    screenOffLux?.let { list ->
+        element("screenOffBrightnessSensorValueToLux") {
+            list.forEach { item -> element("item", item) }
+        }
+    }
+    dozeBrightnessValues?.let { list ->
+        element("dozeBrightnessSensorValueToBrightness") {
+            list.forEach { item -> element("item", item) }
+        }
+    }
+    element("defaultDozeBrightness", defaultDozeBrightness)
 }
 
 private fun XmlSerializer.map(

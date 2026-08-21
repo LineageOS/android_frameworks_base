@@ -35,6 +35,7 @@ import org.junit.runners.Parameterized;
 import java.util.List;
 
 /** Tests for {@link ListInsight}. */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(Parameterized.class)
 public class ListInsightTest {
     private PendingIntent mPendingIntent;

@@ -65,12 +65,12 @@ automated Consume-on-Dispatch memory hand-off, and end-of-scope crash defense:
 - **Platform Intermediary (`SystemServerScope`)**: Sits in the middle to enforce
   Pattern A+B duplicate ID collision defense, system-level side effects, and
   client crash monitoring via `linkToDeath`.
-- **System-Minted Session IDs (`long scopeId`)**: `system_server` mints a
-  primitive, monotonically increasing `long scopeId` per session. Passing a
+- **System-Minted Scope IDs (`long scopeId`)**: `system_server` mints a
+  primitive, monotonically increasing `long scopeId` per scope. Passing a
   primitive `long` across AIDL eliminates kernel Binder driver object allocation
   and reference counting overhead.
 
-### Evaluator Host Service & Session Scopes (`SafetyEvaluatorService` & `SafetyEvaluatorScope`)
+### Evaluator Host Service & Evaluation Scopes (`SafetyEvaluatorService` & `SafetyEvaluatorScope`)
 
 - **Host Base Service (`SafetyEvaluatorService`)**: An abstract
   `android.app.Service` implemented by a system-configured evaluator service,
@@ -81,15 +81,15 @@ automated Consume-on-Dispatch memory hand-off, and end-of-scope crash defense:
     (`protectionLevel="internal"`), ensuring only `system_server` can bind to
     the evaluator host.
   - Acts as the single Binder entry point bound to `system_server`.
-    Automatically manages primitive `scopeId` session mapping internally via
-    `LongSparseArray`, invoking `onOpenSession()` to instantiate a
-    developer-defined `SafetyEvaluatorScope` instance per client session,
+    Automatically manages primitive `scopeId` scope mapping internally via
+    `LongSparseArray`, invoking `onOpenScope()` to instantiate a
+    developer-defined `SafetyEvaluatorScope` instance per client scope,
     routing lifecycle events (`onOpen`, `onEvaluateEvent`, `onClose`) directly
     to the scope instance, and automatically executing an idempotent sweep to
-    tear down all active session scopes when `onUnbind()` or `onDestroy()` is
+    tear down all active scopes when `onUnbind()` or `onDestroy()` is
     triggered.
-- **Session Scopes (`SafetyEvaluatorScope`)**: Abstract Java class extended by
-  host implementors to encapsulate per-session state, ML model contexts, and
+- **Evaluation Scopes (`SafetyEvaluatorScope`)**: Abstract Java class extended by
+  host implementors to encapsulate per-scope state, ML model contexts, and
   evaluation logic (`onOpen` / `onEvaluateEvent` / `onClose`).
 - **Platform Discovery & Test Overrides**:
   - OEM stack enablement and default backend resolution are controlled via

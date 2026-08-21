@@ -55,6 +55,7 @@ import android.view.autofill.IAutoFillManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
@@ -66,6 +67,7 @@ import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
 
 import java.util.UUID;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
 /** Renderer that forwards to an external Screen Whisper bridge in SystemUI. */
@@ -110,7 +112,7 @@ public final class ScreenWhisperRenderer
             ServiceInfo serviceInfo,
             UserHandle userHandle,
             OperatingModeProvider operatingModeProvider) {
-        super(
+        this(
                 context,
                 accessController,
                 componentId,
@@ -118,6 +120,27 @@ public final class ScreenWhisperRenderer
                 userHandle,
                 Executors.newSingleThreadExecutor(),
                 new Handler(Looper.getMainLooper()),
+                operatingModeProvider);
+    }
+
+    @VisibleForTesting
+    public ScreenWhisperRenderer(
+            Context context,
+            AccessController accessController,
+            UUID componentId,
+            ServiceInfo serviceInfo,
+            UserHandle userHandle,
+            Executor executor,
+            Handler handler,
+            OperatingModeProvider operatingModeProvider) {
+        super(
+                context,
+                accessController,
+                componentId,
+                serviceInfo,
+                userHandle,
+                executor,
+                handler,
                 operatingModeProvider);
     }
 

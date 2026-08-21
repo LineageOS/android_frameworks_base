@@ -23,14 +23,17 @@ import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiTileIconModel
 sealed interface WifiTileModel {
     val secondaryLabel: CharSequence?
     val icon: WifiTileIconModel
+    val isRestricted: Boolean
 
     data class Active(
         override val icon: WifiTileIconModel = WifiTileIconModel(WifiIcons.WIFI_NO_NETWORK),
         override val secondaryLabel: CharSequence? = null,
+        override val isRestricted: Boolean = false,
     ) : WifiTileModel
 
     data class Inactive(
         override val icon: WifiTileIconModel = WifiTileIconModel(WifiIcons.WIFI_NO_NETWORK),
         override val secondaryLabel: CharSequence? = null,
+        override val isRestricted: Boolean = false,
     ) : WifiTileModel
 }

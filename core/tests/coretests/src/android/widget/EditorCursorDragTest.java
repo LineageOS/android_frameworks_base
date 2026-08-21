@@ -66,6 +66,7 @@ import org.junit.runner.RunWith;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @MediumTest
 public class EditorCursorDragTest {

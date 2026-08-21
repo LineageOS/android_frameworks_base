@@ -792,33 +792,31 @@ public class LockPatternUtils {
     }
 
     /**
-     * Save a new lockscreen credential.
+     * Sets a new lockscreen credential.
      *
-     * <p> This method will fail (returning {@code false}) if the previously saved credential
-     * provided is incorrect, or if the lockscreen verification is still being throttled.
-     *
-     * @param newCredential The new credential to save
-     * @param savedCredential The current credential
-     * @param userHandle the user whose lockscreen credential is to be changed
-     *
-     * @return whether this method saved the new password successfully or not. This flow will fail
-     * and return false if the given credential is wrong.
-     * @throws RuntimeException if password change encountered an unrecoverable error.
-     * @throws UnsupportedOperationException secure lockscreen is not supported on this device.
+     * @param newCredential The new credential to save.
+     * @param oldCredential The credential to authorize against the current credential.
+     * @param userHandle The user whose lockscreen credential is to be changed.
+     * @return whether this method saved newCredential successfully or not. This flow will fail and
+     *     return false if oldCredential is wrong.
+     * @throws RuntimeException if the credential change encountered an unrecoverable error.
+     * @throws UnsupportedOperationException if secure lockscreen is not supported on this device.
      */
-    public boolean setLockCredential(@NonNull LockscreenCredential newCredential,
-            @NonNull LockscreenCredential savedCredential, int userHandle) {
+    public boolean setLockCredential(
+            @NonNull LockscreenCredential newCredential,
+            @NonNull LockscreenCredential oldCredential,
+            int userHandle) {
         if (!hasSecureLockScreen() && newCredential.getType() != CREDENTIAL_TYPE_NONE) {
             throw new UnsupportedOperationException(
                     "This operation requires the lock screen feature.");
         }
 
         try {
-            if (!getLockSettings().setLockCredential(newCredential, savedCredential, userHandle)) {
+            if (!getLockSettings().setLockCredential(newCredential, oldCredential, userHandle)) {
                 return false;
             }
         } catch (RemoteException e) {
-            throw new RuntimeException("Unable to save lock password", e);
+            throw new RuntimeException("Unable to save lock credential", e);
         }
         return true;
     }

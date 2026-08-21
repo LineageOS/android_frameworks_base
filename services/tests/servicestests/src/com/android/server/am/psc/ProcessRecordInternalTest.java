@@ -275,4 +275,17 @@ public class ProcessRecordInternalTest {
         }
         assertThat(pr.isFreezeDebouncing(500L)).isFalse();
     }
+
+    @Test
+    public void setWaitingToKill_updatesReasons() {
+        ProcessRecordInternal pr = createDefaultProcessRecordInternal();
+        synchronized (mServiceLock) {
+            pr.setWaitingToKill("test-reason", ApplicationExitInfo.REASON_OTHER,
+                    ApplicationExitInfo.SUBREASON_REMOVE_TASK);
+            assertThat(pr.getWaitingToKill()).isEqualTo("test-reason");
+            assertThat(pr.getWaitingToKillReasonCode()).isEqualTo(ApplicationExitInfo.REASON_OTHER);
+            assertThat(pr.getWaitingToKillSubReasonCode()).isEqualTo(
+                    ApplicationExitInfo.SUBREASON_REMOVE_TASK);
+        }
+    }
 }

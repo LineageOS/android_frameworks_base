@@ -887,12 +887,6 @@ public abstract class Context {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PermissionRequestState {}
 
-    @Hide
-    protected static final String CACHE_DIR = "cache";
-
-    @Hide
-    protected static final String CODE_CACHE_DIR = "code_cache";
-
     /**
      * Interface for a single unbind or rebind request within a batch update
      * operation.
@@ -2025,15 +2019,15 @@ public abstract class Context {
 
     /**
      * Gets the {@link #getCacheDir() cache dir}, but without checking if the directory exists.
+     *
+     * Returns {@code null} if not overridden by subclass
      */
     @Hide
     @Nullable
-    public final File getCacheDirNoCheck() {
-        if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
-            throw new UnsupportedOperationException("flag "
-                    + "improve_message_on_invalid_context_storage_access is disabled");
-        }
-        return new File(getDataDir(), CACHE_DIR);
+    @RavenwoodKeep
+    public File getCacheDir(boolean logIssues) {
+        requiresFlagimproveMessageOnInvalidContextStorageAccess();
+        return null;
     }
 
     /**
@@ -2061,15 +2055,24 @@ public abstract class Context {
     /**
      * Gets the {@link #getCodeCacheDir() code cache dir}, but without checking if the directory
      * exists.
+     *
+     * Returns {@code null} if not overridden by subclass
      */
     @Hide
     @Nullable
-    public final File getCodeCacheDirNoCheck() {
+    @RavenwoodKeep
+    public File getCodeCacheDir(boolean logIssues) {
+        requiresFlagimproveMessageOnInvalidContextStorageAccess();
+        return null;
+    }
+
+    @Hide
+    @RavenwoodKeep
+    protected final void requiresFlagimproveMessageOnInvalidContextStorageAccess() {
         if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
             throw new UnsupportedOperationException("flag "
                     + "improve_message_on_invalid_context_storage_access is disabled");
         }
-        return new File(getDataDir(), CODE_CACHE_DIR);
     }
 
     /**
@@ -7277,6 +7280,16 @@ public abstract class Context {
      */
     @SystemApi
     public static final String BLOCKED_NUMBERS_SERVICE = "blocked_numbers";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve the
+     * {@link ProtoLogConfigurationService} for registering ProtoLog clients.
+     *
+     * @see #getSystemService(String)
+     * @see ProtoLogConfigurationService
+     */
+    @Hide
+    public static final String PROTOLOG_SERVICE = "protolog";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve the

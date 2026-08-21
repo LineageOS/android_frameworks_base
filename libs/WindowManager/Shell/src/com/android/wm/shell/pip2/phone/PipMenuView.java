@@ -24,6 +24,7 @@ import static com.android.wm.shell.pip2.phone.PhonePipMenuController.MENU_STATE_
 import static com.android.wm.shell.pip2.phone.PhonePipMenuController.MENU_STATE_NONE;
 
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.RemoteAction;
@@ -121,10 +122,20 @@ public abstract class PipMenuView extends FrameLayout {
     private void initAccessibility() {
         this.setAccessibilityDelegate(new AccessibilityDelegate() {
             @Override
-            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+            public void onInitializeAccessibilityNodeInfo(
+                    @NonNull View host,
+                    @NonNull AccessibilityNodeInfo info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
-                String label = getResources().getString(R.string.pip_menu_title);
-                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_CLICK, label));
+                if (hasOverlayActions() && mMenuState == MENU_STATE_NONE) {
+                    info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+                    info.setFocusable(true);
+                    info.setClickable(true);
+                } else {
+                    String label = getResources().getString(R.string.pip_menu_title);
+                    info.addAction(
+                            new AccessibilityNodeInfo.AccessibilityAction(ACTION_CLICK, label));
+                }
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_EXPAND);
             }
 
             @Override

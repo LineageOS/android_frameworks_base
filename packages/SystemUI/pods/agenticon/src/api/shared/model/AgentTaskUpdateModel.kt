@@ -37,7 +37,7 @@ data class AgentTaskStateModel(
 /** Common interface for task events and contextual events. */
 sealed interface WhisperEventModel {
     /** The text and icons to display on the whisper. */
-    val mainContent: EventMainContentModel?
+    val mainContent: EventMainContentModel
 
     /** A custom background for the event. Null if a default background should be used. */
     val background: UntrustedIconModel?
@@ -57,7 +57,7 @@ sealed interface WhisperEventModel {
 
 /** Represents an agent task event. */
 data class AgentTaskEventModel(
-    override val mainContent: EventMainContentModel? = null,
+    override val mainContent: EventMainContentModel,
     override val background: UntrustedIconModel? = null,
     override val clickAction: EventClickAction? = null,
     override val contentDescription: CharSequence? = null,
@@ -68,7 +68,7 @@ data class AgentTaskEventModel(
 
 /** Represents an agent contextual event. These are sent internally inside of SystemUI. */
 data class AgentContextualEventModel(
-    override val mainContent: EventMainContentModel? = null,
+    override val mainContent: EventMainContentModel,
     override val background: UntrustedIconModel? = null,
     override val clickAction: EventClickAction? = null,
     override val contentDescription: CharSequence? = null,

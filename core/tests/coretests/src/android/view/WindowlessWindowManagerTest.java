@@ -42,6 +42,7 @@ import java.lang.reflect.Method;
 /**
  * Tests for {@link WindowlessWindowManager} transparency verification state aggregation.
  */
+@android.platform.test.annotations.DisabledOnRavenwood
 @SmallTest
 @Presubmit
 @RunWith(AndroidJUnit4.class)

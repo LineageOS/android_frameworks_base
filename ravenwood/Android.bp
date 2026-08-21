@@ -305,28 +305,39 @@ cc_library_host_shared {
     ],
 }
 
-// For collecting the *stats.csv files in a known directory under out/host/linux-x86/testcases/.
-// The "test" just shows the available stats filenames.
-sh_test_host {
-    name: "ravenwood-stats-checker",
-    src: "scripts/ravenwood-stats-checker.sh",
-    test_suites: ["general-tests"],
-    device_common_data: [
+// Combines the API stats CSV files from hoststubgen into a single CSV.
+genrule {
+    name: "ravenwood-api-stats-gen",
+    tool_files: ["scripts/ravenwood-api-stats-generator.py"],
+    device_common_srcs: [
         ":framework-minus-apex.ravenwood-stats{hoststubgen_framework-minus-apex_apis.csv}",
-        ":framework-minus-apex.ravenwood-stats{hoststubgen_framework-minus-apex_dump.txt}",
-        ":framework-minus-apex.ravenwood-stats{hoststubgen_framework-minus-apex_keep_all.txt}",
-
         ":services.core.ravenwood-stats{hoststubgen_services.core_apis.csv}",
-        ":services.core.ravenwood-stats{hoststubgen_services.core_dump.txt}",
-        ":services.core.ravenwood-stats{hoststubgen_services.core_keep_all.txt}",
-
         ":framework-modules.ravenwood-stats{hoststubgen_framework-modules_apis.csv}",
-        ":framework-modules.ravenwood-stats{hoststubgen_framework-modules_dump.txt}",
-        ":framework-modules.ravenwood-stats{hoststubgen_framework-modules_keep_all.txt}",
     ],
+    out: ["ravenwood-api-stats.csv"],
+    cmd: "$(location scripts/ravenwood-api-stats-generator.py) " +
+        "--input-f $(location :framework-minus-apex.ravenwood-stats{hoststubgen_framework-minus-apex_apis.csv}) " +
+        "--input-sc $(location :services.core.ravenwood-stats{hoststubgen_services.core_apis.csv}) " +
+        "--input-fmod $(location :framework-modules.ravenwood-stats{hoststubgen_framework-modules_apis.csv}) " +
+        "-o $(out)",
+}
 
-    // Make sure ravenwood-runtime can be built without errors.
-    required: ["ravenwood-runtime"],
+// Generate the supported API stats CSV at
+// $ANDROID_HOST_OUT/etc/ravenwood/ravenwood-api-stats.csv
+// go/ravenwood-stats will use it. See this page on how to import it.
+prebuilt_etc_host {
+    name: "ravenwood-api-stats",
+    src: ":ravenwood-api-stats-gen",
+    filename: "ravenwood-api-stats.csv",
+    sub_dir: "ravenwood",
+    dist: {
+        targets: [
+            "ravenwood-tests",
+            "droidcore",
+        ],
+        dir: "ravenwood",
+        dest: "ravenwood-api-stats.csv",
+    },
 }
 
 // On Ravenwood, we now use Mockito 5 throughout.

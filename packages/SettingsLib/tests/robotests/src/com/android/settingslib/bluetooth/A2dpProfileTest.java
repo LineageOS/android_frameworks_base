@@ -25,17 +25,22 @@ import static org.mockito.Mockito.when;
 
 import android.bluetooth.BluetoothA2dp;
 import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothCodecConfig;
 import android.bluetooth.BluetoothCodecStatus;
 import android.bluetooth.BluetoothCodecType;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothProfile;
 import android.content.Context;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import com.android.settingslib.R;
+import com.android.settingslib.flags.Flags;
 import com.android.settingslib.testutils.shadow.ShadowBluetoothAdapter;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -50,6 +55,8 @@ import java.util.List;
 @RunWith(RobolectricTestRunner.class)
 @Config(shadows = {ShadowBluetoothAdapter.class})
 public class A2dpProfileTest {
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
     private Context mContext;
@@ -225,5 +232,45 @@ public class A2dpProfileTest {
     public void setActiveDevice_returnTrue() {
         assertThat(mProfile.setActiveDevice(null)).isTrue();
         assertThat(mProfile.setActiveDevice(mDevice)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BLUETOOTH_DEVICE_TYPE_ICON)
+    public void getDrawableResource_speakerBtClass_returnSpeakerDrawable() {
+        BluetoothClass btClass = mock(BluetoothClass.class);
+        when(btClass.getDeviceClass()).thenReturn(BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER);
+
+        assertThat(mProfile.getDrawableResource(btClass))
+                .isEqualTo(R.drawable.ic_media_speaker_device);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BLUETOOTH_DEVICE_TYPE_ICON)
+    public void getDrawableResource_carBtClass_returnCarDrawable() {
+        BluetoothClass btClass = mock(BluetoothClass.class);
+        when(btClass.getDeviceClass()).thenReturn(BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO);
+
+        assertThat(mProfile.getDrawableResource(btClass))
+                .isEqualTo(R.drawable.ic_media_car);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BLUETOOTH_DEVICE_TYPE_ICON)
+    public void getDrawableResource_watchBtClass_returnWatchDrawable() {
+        BluetoothClass btClass = mock(BluetoothClass.class);
+        when(btClass.getDeviceClass()).thenReturn(BluetoothClass.Device.WEARABLE_WRIST_WATCH);
+
+        assertThat(mProfile.getDrawableResource(btClass))
+                .isEqualTo(R.drawable.ic_media_smartwatch);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BLUETOOTH_DEVICE_TYPE_ICON)
+    public void getDrawableResource_headphoneBtClass_returnHeadphoneDrawable() {
+        BluetoothClass btClass = mock(BluetoothClass.class);
+        when(btClass.getDeviceClass()).thenReturn(BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES);
+
+        assertThat(mProfile.getDrawableResource(btClass))
+                .isEqualTo(com.android.internal.R.drawable.ic_bt_headphones_a2dp);
     }
 }

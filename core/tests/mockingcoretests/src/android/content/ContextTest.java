@@ -18,7 +18,6 @@ package android.content;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertThrows;
-import static org.mockito.Mockito.when;
 
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -29,8 +28,6 @@ import org.junit.Test;
 import org.mockito.Spy;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
-
-import java.io.File;
 
 public final class ContextTest {
 
@@ -47,42 +44,29 @@ public final class ContextTest {
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCacheDirNoCheck() {
-        mockGetDataDir("/dev/null");
-
-        assertWithMessage("getCacheDirNoCheck()")
-                .that(mSpyContext.getCacheDirNoCheck().getAbsolutePath())
-                .isEqualTo("/dev/null/cache");
+    public void testGetCacheDir_withLogIssues() {
+        assertWithMessage("getCacheDir(true)")
+                .that(mSpyContext.getCacheDir(/* logIssues= */ true)).isNull();
     }
 
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCacheDirNoCheck_flagDisabled() {
-        mockGetDataDir("/dev/null");
-
-        assertThrows(UnsupportedOperationException.class, () -> mSpyContext.getCacheDirNoCheck());
+    public void testGetCacheDir_withLogIssues_flagDisabled() {
+        assertThrows(UnsupportedOperationException.class,
+                () -> mSpyContext.getCacheDir(/* logIssues= */ true));
     }
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCodeCacheDirNoCheck() {
-        mockGetDataDir("/dev/null");
-
-        assertWithMessage("getCodeCacheDirNoCheck()")
-                .that(mSpyContext.getCodeCacheDirNoCheck().getAbsolutePath())
-                .isEqualTo("/dev/null/code_cache");
+    public void testGetCodeCacheDir_withLogIssues() {
+        assertWithMessage("getCodeCacheDir(true)")
+                .that(mSpyContext.getCodeCacheDir(/* logIssues= */ true)).isNull();
     }
 
     @Test
     @DisableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
-    public void testGetCodeCacheDirNoCheck_flagDisabled() {
-        mockGetDataDir("/dev/null");
-
+    public void testGetCodeCacheDir_withLogIssues_flagDisabled() {
         assertThrows(UnsupportedOperationException.class,
-                () -> mSpyContext.getCodeCacheDirNoCheck());
-    }
-
-    private void mockGetDataDir(String path) {
-        when(mSpyContext.getDataDir()).thenReturn(new File(path));
+                () -> mSpyContext.getCodeCacheDir(/* logIssues= */ true));
     }
 }

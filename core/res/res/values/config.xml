@@ -1633,6 +1633,10 @@
     <!-- The help URL about the App Lock feature. -->
     <string name="config_appLockHelpLink" translatable="false"></string>
 
+    <!-- Registered App Store (RAS) -->
+    <!-- The help URL about the Registered App Store feature. -->
+    <string name="config_registeredAppStoreHelpUrl" translatable="false"></string>
+
     <!-- The length of grace period after the user authenticates for App Lock, in milliseconds -->
     <integer name="config_appLockGracePeriodMs">5000</integer>
 

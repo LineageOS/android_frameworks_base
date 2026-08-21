@@ -43,8 +43,6 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_V
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_WAKEFULNESS_TRANSITION;
 import static com.android.systemui.shared.system.QuickStepContract.addInterface;
 
-import com.android.compose.animation.scene.content.state.TransitionState;
-
 import android.annotation.FloatRange;
 import android.annotation.Nullable;
 import android.app.ActivityTaskManager;
@@ -55,6 +53,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.pm.ResolveInfo;
+import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.Region;
 import android.hardware.input.InputManager;
@@ -85,6 +84,7 @@ import android.view.inputmethod.InputMethodManager;
 import androidx.annotation.NonNull;
 
 import com.android.app.displaylib.PerDisplayRepository;
+import com.android.compose.animation.scene.content.state.TransitionState;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.AssistUtils;
 import com.android.internal.app.IVoiceInteractionSessionListener;
@@ -100,6 +100,7 @@ import com.android.systemui.display.data.repository.DisplayRepository;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.keyguard.KeyguardUnlockAnimationController;
 import com.android.systemui.keyguard.WakefulnessLifecycle;
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.keyguard.ui.view.InWindowLauncherUnlockAnimationManager;
 import com.android.systemui.model.SysUiState;
 import com.android.systemui.model.SysUiState.SysUiStateCallback;
@@ -203,6 +204,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
 
     private final DesktopState mDesktopState;
     private final ShadeModeInteractor mShadeModeInteractor;
+    private final KeyguardInteractor mKeyguardInteractor;
 
     private ILauncherProxy mLauncherProxy;
     private int mConnectionBackoffAttempts;
@@ -219,6 +221,12 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
 
     @VisibleForTesting
     public ISystemUiProxy mSysUiProxy = new ISystemUiProxy.Stub() {
+        @Override
+        public void notifyDoubleTapToSleep(int x, int y) {
+            verifyCallerAndClearCallingIdentityPostMain("notifyDoubleTapToSleep", () ->
+                    mKeyguardInteractor.setLastDoubleTapToSleepPosition(new Point(x, y)));
+        }
+
         @Override
         public void startScreenPinning(int taskId) {
             verifyCallerAndClearCallingIdentityPostMain("startScreenPinning", () ->
@@ -761,7 +769,8 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
             DisplayRepository displayRepository,
             DesktopState desktopState,
             HeadlessSystemUserMode headlessSystemUserMode,
-            ShadeModeInteractor shadeModeInteractor
+            ShadeModeInteractor shadeModeInteractor,
+            KeyguardInteractor keyguardInteractor
     ) {
         mHeadlessSystemUserMode = headlessSystemUserMode;
         // b/241601880: This component should only be running for primary users or
@@ -807,6 +816,7 @@ public class LauncherProxyService implements CallbackController<LauncherProxyLis
         mBackAnimation = backAnimation.orElse(null);
         mDesktopState = desktopState;
         mShadeModeInteractor = shadeModeInteractor;
+        mKeyguardInteractor = keyguardInteractor;
 
         if (!SceneContainerFlag.isEnabled()) {
             mSysuiUnlockAnimationController = sysuiUnlockAnimationController;

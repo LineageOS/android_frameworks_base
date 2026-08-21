@@ -29,6 +29,7 @@ import org.junit.runners.JUnit4;
 @SmallTest
 @RunWith(JUnit4.class)
 /** Tests for {@link HdmiUtils} class. */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class HdmiUtilsTest {
 
     @Test

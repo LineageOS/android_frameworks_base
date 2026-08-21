@@ -34,6 +34,7 @@ import java.util.Arrays;
 import java.util.Random;
 
 /** atest FrameworksCoreTests:LockscreenCredentialTest */
+@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 public class LockscreenCredentialTest {
 

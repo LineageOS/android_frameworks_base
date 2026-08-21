@@ -21,6 +21,7 @@ import android.util.KeyUtils;
 
 import androidx.test.filters.LargeTest;
 
+@android.platform.test.annotations.DisabledOnRavenwood
 @LargeTest
 public class MenuLayoutLandscapeTest extends ActivityInstrumentationTestCase<MenuLayoutLandscape> {
     private static final String LONG_TITLE = "Really really really really really really really really really really long title";

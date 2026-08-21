@@ -406,7 +406,7 @@ constructor(
 
             override fun onSurfacePackageAvailable(
                 requestId: Long,
-                surfacePackage: SurfacePackage,
+                surfacePackage: SurfacePackage?,
                 width: Int,
                 height: Int,
             ) {

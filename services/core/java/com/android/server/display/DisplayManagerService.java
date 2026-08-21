@@ -269,6 +269,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
+import java.util.function.Predicate;
 
 /**
  * Manages attached displays.
@@ -767,6 +768,8 @@ public final class DisplayManagerService extends SystemService {
                 backupManager::dataChanged,
                 displayId -> getDisplayInfoInternal(displayId, Process.myUid()),
                 this::getDisplayDeviceInfoInternal);
+        Predicate<DisplayInfo> isDisplayAllowedInTopoogy =
+                mDisplayTopologyCoordinator::isDisplayAllowedInTopology;
         mModeRequestManager = injector.getModeRequestManager(mHandler.getLooper(),
                 (ModeRequestManager.UserPreferredModeRequest[] requests) -> {
                     synchronized (mSyncRoot) {
@@ -779,7 +782,8 @@ public final class DisplayManagerService extends SystemService {
                 },  () -> scheduleTraversalLocked(false));
         mLogicalDisplayMapper = new LogicalDisplayMapper(mContext, foldSettingProvider,
                 mDisplayDeviceRepo, new LogicalDisplayListener(), mSyncRoot, mHandler,
-                mDisplayTopologyCoordinator::lookUpIdOfDefaultSecondaryDisplay,
+                isDisplayAllowedInTopoogy,
+                mDisplayTopologyCoordinator::lookUpUniqueIdOfDefaultSecondaryDisplay,
                 mDisplayInfoCache, mModeRequestManager);
         mDisplayModeDirector = new DisplayModeDirector(
                 context, mHandler, mDisplayDeviceConfigProvider, mModeRequestManager);
@@ -5612,6 +5616,35 @@ public final class DisplayManagerService extends SystemService {
         }
 
         /**
+         * Return true if there are pending events that should prevent new events from being
+         * delivered immediately to preserve event ordering.
+         * If {@link Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2} is enabled, there
+         * might be refresh rate events in the queue, but they should not stop other events from
+         * being sent if the app is sleeping.
+         */
+        @GuardedBy("mCallback")
+        private boolean hasPendingNonRrEventsLocked() {
+            if (mPendingDisplayEvents == null) {
+                return false;
+            }
+            if (!Flags.deferRefreshRateEventsForSleepingApps2()) {
+                return !mPendingDisplayEvents.isEmpty();
+            }
+            for (int i = 0; i < mPendingDisplayEvents.size(); i++) {
+                Event event = mPendingDisplayEvents.get(i);
+                if (event instanceof PendingDisplayEvent displayEvent) {
+                    if ((displayEvent.eventMask()
+                            & ~DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED) != 0) {
+                        return true;
+                    }
+                } else {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
          * Set the frozen flag for this process.  Return true if the process is now ready to
          * receive events and there are pending events to be delivered.
          */
@@ -5697,13 +5730,9 @@ public final class DisplayManagerService extends SystemService {
             }
 
             synchronized (mCallback) {
-                // Add the new eventMask to the pending list if the client frozen or cached (not
-                // ready) or if there are existing pending events.  The latter condition
-                // occurs as the client is transitioning to ready but pending events have not
-                // been dispatched.  The new eventMask must be added to the pending list to
-                // preserve eventMask ordering.
-                if (!isReadyLocked() || (mPendingDisplayEvents != null
-                        && !mPendingDisplayEvents.isEmpty())) {
+                // Add the new eventMask to the pending list if the client is frozen or cached (not
+                // ready) or if there are existing pending events that need ordering preserved.
+                if (!isReadyLocked() || hasPendingNonRrEventsLocked()) {
                     // The client is interested in the eventMask but is not ready to receive it.
                     // Put the new events on the pending list.
                     if (extraLogging(mPackageName)) {
@@ -5975,13 +6004,9 @@ public final class DisplayManagerService extends SystemService {
          */
         public boolean notifyDisplaySnapshotAsync(PendingSnapshotEvent snapshot) {
             synchronized (mCallback) {
-                // Add the snapshot in pending list if the client frozen or cached (not
-                // ready) or if there are existing pending events.  The latter condition
-                // occurs as the client is transitioning to ready but pending events have not
-                // been dispatched.  The new snapshot must be added to the pending list to
-                // preserve eventMask ordering.
-                if (!isReadyLocked() || (mPendingDisplayEvents != null
-                        && !mPendingDisplayEvents.isEmpty())) {
+                // Add the snapshot in pending list if the client is frozen or cached (not
+                // ready) or if there are existing pending events that need ordering preserved.
+                if (!isReadyLocked() || hasPendingNonRrEventsLocked()) {
                     // The client is interested in the snapshot but is not ready to receive it.
                     // Put the snapshot on the pending list.
                     addDisplaySnapshotEvent(snapshot);
@@ -7562,8 +7587,8 @@ public final class DisplayManagerService extends SystemService {
                 final DisplayDeviceConfig config = device.getDisplayDeviceConfig();
                 SensorData sensorData = config.getProximitySensor();
                 if (sensorData != null && sensorData.matches(sensorName, sensorType)) {
-                    return new RefreshRateRange(sensorData.minRefreshRate,
-                            sensorData.maxRefreshRate);
+                    return new RefreshRateRange(sensorData.minRefreshRate(),
+                            sensorData.maxRefreshRate());
                 }
             }
             return null;
@@ -7699,7 +7724,7 @@ public final class DisplayManagerService extends SystemService {
                     return null;
                 }
                 SensorData data = device.getDisplayDeviceConfig().getAmbientLightSensor();
-                return new AmbientLightSensorData(data.name, data.type);
+                return new AmbientLightSensorData(data.name(), data.type());
             }
         }
 

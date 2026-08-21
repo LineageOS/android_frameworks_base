@@ -86,14 +86,6 @@ flag {
 }
 
 flag {
-  name: "connectivity_service_modify_qdisc_clsact"
-  namespace: "android_core_networking"
-  is_exported: true
-  description: "Flag for moving the modify qdisc clsact logic in Netd to the Connectivity service"
-  bug: "430428527"
-}
-
-flag {
   name: "bluetooth_pairing_hardening"
   is_exported: true
   namespace: "bluetooth"

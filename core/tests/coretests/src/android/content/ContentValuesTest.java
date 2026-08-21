@@ -31,6 +31,7 @@ import androidx.test.filters.SmallTest;
     adb shell am instrument -w -e package android.content \
       com.android.frameworks.coretests/androidx.test.runner.AndroidJUnitRunner
 */
+@android.platform.test.annotations.DisabledOnRavenwood
 public class ContentValuesTest extends AndroidTestCase {
 
     @SmallTest

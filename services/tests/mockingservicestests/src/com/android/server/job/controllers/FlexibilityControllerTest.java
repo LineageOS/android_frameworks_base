@@ -54,6 +54,7 @@ import static com.android.server.job.controllers.JobStatus.NO_LATEST_RUNTIME;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -1193,6 +1194,78 @@ public class FlexibilityControllerTest {
     }
 
     @Test
+    public void testCarrierPrivilegesSlotTransitions() throws Exception {
+        mFlexibilityController.onSystemServicesReady();
+
+        final String carrierPkg1 = "com.test.carrier.1.pkg";
+        final String carrierPkg2 = "com.test.carrier.2.pkg";
+        setPackageUid(carrierPkg1, 101);
+        setPackageUid(carrierPkg2, 102);
+
+        JobStatus jsHighC1 = createJobStatus("testCarrierPrivilegesSlotTransitions",
+                createJob(0).setPriority(JobInfo.PRIORITY_HIGH), carrierPkg1);
+        JobStatus jsDefaultC1 = createJobStatus("testCarrierPrivilegesSlotTransitions",
+                createJob(0).setPriority(JobInfo.PRIORITY_DEFAULT), carrierPkg1);
+        JobStatus jsHighC2 = createJobStatus("testCarrierPrivilegesSlotTransitions",
+                createJob(0).setPriority(JobInfo.PRIORITY_HIGH), carrierPkg2);
+        JobStatus jsDefaultC2 = createJobStatus("testCarrierPrivilegesSlotTransitions",
+                createJob(0).setPriority(JobInfo.PRIORITY_DEFAULT), carrierPkg2);
+
+        // Start with 3 active modems with no carrier apps on any slot.
+        setActiveModemCount(3);
+
+        // Verify reducing modems from 3 to 1 when slots 1 and 2 had no packages registered
+        // does not throw a NullPointerException and cleans up properly.
+        setActiveModemCount(1);
+
+        synchronized (mFlexibilityController.mLock) {
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC1));
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC1));
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC2));
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC2));
+        }
+
+        // Set carrier apps on slot 0
+        setCarrierPrivilegedAppList(0, carrierPkg1);
+        synchronized (mFlexibilityController.mLock) {
+            assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC1));
+            assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC1));
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC2));
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC2));
+        }
+
+        // Increase active modems to 2
+        setActiveModemCount(2);
+        // Set carrier apps on slot 1
+        setCarrierPrivilegedAppList(1, carrierPkg2);
+        synchronized (mFlexibilityController.mLock) {
+            assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC1));
+            assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC1));
+            assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC2));
+            assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC2));
+        }
+
+        // Remap / move carrierPkg2 to slot 0 and remove slot 1
+        setCarrierPrivilegedAppList(0, carrierPkg2);
+        setActiveModemCount(1);
+        synchronized (mFlexibilityController.mLock) {
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC1));
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC1));
+            assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC2));
+            assertTrue(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC2));
+        }
+
+        // Reduce active modems to 0
+        setActiveModemCount(0);
+        synchronized (mFlexibilityController.mLock) {
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC1));
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC1));
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsHighC2));
+            assertFalse(mFlexibilityController.isFlexibilitySatisfiedLocked(jsDefaultC2));
+        }
+    }
+
+    @Test
     public void testForegroundAppBypass() {
         JobStatus jsHigh = createJobStatus("testAllowlistedAppBypass",
                 createJob(0).setPriority(JobInfo.PRIORITY_HIGH));
@@ -1860,6 +1933,15 @@ public class FlexibilityControllerTest {
             final Intent intent = new Intent(TelephonyManager.ACTION_MULTI_SIM_CONFIG_CHANGED);
             mBroadcastReceiver.onReceive(mContext, intent);
             waitForQuietModuleThread();
+        }
+        if (numPhones < mCarrierPrivilegedCallbacks.size()) {
+            for (int i = mCarrierPrivilegedCallbacks.size() - 1; i >= numPhones; --i) {
+                final TelephonyManager.CarrierPrivilegesCallback callback =
+                        mCarrierPrivilegedCallbacks.get(i);
+                assertNotNull(callback);
+                verify(mTelephonyManager).unregisterCarrierPrivilegesCallback(callback);
+                mCarrierPrivilegedCallbacks.remove(i);
+            }
         }
         if (numPhones > 0) {
             ArgumentCaptor<TelephonyManager.CarrierPrivilegesCallback> callbackCaptor =
