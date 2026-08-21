@@ -22,6 +22,7 @@ import android.view.SurfaceControl
 import android.view.WindowManager
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
+import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
@@ -41,14 +42,25 @@ class FullscreenHideAndRemoveTransitionHandler(
         shellInit.addInitCallback({ transitions.addHandler(this) }, this)
     }
 
-    private val pendingTransitionsToClosingTaskId = mutableMapOf<IBinder, Int>()
+    private data class PendingHideAndRemoveInfo(
+        val taskId: Int,
+        val taskToken: WindowContainerToken,
+    )
+
+    private val pendingTransitions = mutableMapOf<IBinder, PendingHideAndRemoveInfo>()
 
     /** Starts a hide and remove transition for fullscreen task [taskId]. */
-    fun startHideAndRemoveTransition(wct: WindowContainerTransaction, taskId: Int): IBinder {
+    fun startHideAndRemoveTransition(
+        wct: WindowContainerTransaction,
+        taskId: Int,
+        taskToken: WindowContainerToken,
+    ): IBinder {
         if (!Flags.desktopHideAndRemove()) error("desktop_hide_and_remove flag isn't enabled.")
         return transitions
             .startTransition(WindowManager.TRANSIT_CLOSE, wct, /* handler= */ this)
-            .also { transition -> pendingTransitionsToClosingTaskId[transition] = taskId }
+            .also { transition ->
+                pendingTransitions[transition] = PendingHideAndRemoveInfo(taskId, taskToken)
+            }
     }
 
     override fun startAnimation(
@@ -58,8 +70,8 @@ class FullscreenHideAndRemoveTransitionHandler(
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
     ): Boolean {
-        val closingTaskId = pendingTransitionsToClosingTaskId.remove(transition) ?: return false
-        val closeChange = findHideAndRemoveFullscreenTaskChange(info, closingTaskId)
+        val pending = pendingTransitions.remove(transition) ?: return false
+        val closeChange = findHideAndRemoveFullscreenTaskChange(info, pending)
         if (closeChange == null) {
             ProtoLog.w(
                 WM_SHELL_TRANSITIONS,
@@ -70,30 +82,27 @@ class FullscreenHideAndRemoveTransitionHandler(
         ProtoLog.v(
             WM_SHELL_TRANSITIONS,
             "Animating hide and remove fullscreen Task#%d",
-            closingTaskId,
+            pending.taskId,
         )
         val closeTaskInfo = closeChange.taskInfo
         if (
-            closeTaskInfo?.taskId == closingTaskId &&
+            closeTaskInfo?.taskId == pending.taskId &&
                 closeChange.mode == WindowManager.TRANSIT_TO_BACK
         ) {
-            transitions.runOnIdle {
-                ProtoLog.v(
-                    WM_SHELL_TRANSITIONS,
-                    "Actually remove fullscreen task#%d after hiding.",
-                    closeTaskInfo.taskId,
-                )
-                val removalWct = WindowContainerTransaction().removeTask(closeTaskInfo.token)
-                transitions.startTransition(
-                    WindowManager.TRANSIT_CLOSE,
-                    removalWct,
-                    /* handler= */ null,
-                )
-            }
+            removeTaskAfterHidingTransition(closeTaskInfo.taskId, closeTaskInfo.token)
         }
 
         // Still let the default animation run
         return false
+    }
+
+    override fun onTransitionConsumed(
+        transition: IBinder,
+        aborted: Boolean,
+        finishTransaction: SurfaceControl.Transaction?,
+    ) {
+        val pending = pendingTransitions.remove(transition) ?: return
+        removeTaskAfterHidingTransition(pending.taskId, pending.taskToken)
     }
 
     override fun handleRequestOnly(
@@ -103,13 +112,34 @@ class FullscreenHideAndRemoveTransitionHandler(
 
     private fun findHideAndRemoveFullscreenTaskChange(
         info: TransitionInfo,
-        closingTaskId: Int,
+        pending: PendingHideAndRemoveInfo,
     ): TransitionInfo.Change? {
-        return info.changes.firstOrNull { change ->
-            change.mode == WindowManager.TRANSIT_TO_BACK &&
-                !change.hasFlags(TransitionInfo.FLAG_IS_WALLPAPER) &&
-                change.taskInfo?.taskId == closingTaskId &&
-                change.taskInfo?.windowingMode == WINDOWING_MODE_FULLSCREEN
+        val change =
+            info.changes.firstOrNull { change ->
+                change.mode == WindowManager.TRANSIT_TO_BACK &&
+                    !change.hasAnyFlag(TransitionInfo.FLAG_IS_WALLPAPER) &&
+                    change.taskInfo?.taskId == pending.taskId &&
+                    change.taskInfo?.windowingMode == WINDOWING_MODE_FULLSCREEN
+            }
+        if (change == null) return null
+        if (change.taskInfo?.token != pending.taskToken)
+            error("Task${pending.taskId}'s tokens mismatch.")
+        return change
+    }
+
+    private fun removeTaskAfterHidingTransition(taskId: Int, taskToken: WindowContainerToken) {
+        transitions.runOnIdle {
+            ProtoLog.v(
+                WM_SHELL_TRANSITIONS,
+                "Actually remove fullscreen task#%d after hiding.",
+                taskId,
+            )
+            val removalWct = WindowContainerTransaction().removeTask(taskToken)
+            transitions.startTransition(
+                WindowManager.TRANSIT_CLOSE,
+                removalWct,
+                /* handler= */ null,
+            )
         }
     }
 }

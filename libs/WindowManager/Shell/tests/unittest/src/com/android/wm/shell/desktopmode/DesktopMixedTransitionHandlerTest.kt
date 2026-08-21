@@ -44,6 +44,7 @@ import android.window.IWindowContainerToken
 import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
+import android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK
 import androidx.test.filters.SmallTest
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.testing.wm.util.StubTransaction
@@ -81,6 +82,7 @@ import com.google.common.truth.Truth.assertThat
 import java.util.Optional
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -230,7 +232,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         whenever(transitions.startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler))
             .thenReturn(transition)
 
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = true)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = true)
 
         verify(transitions).startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler)
         assertThat(mixedHandler.hasHideAndRemoveTransition(transition)).isTrue()
@@ -244,7 +246,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         whenever(transitions.startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler))
             .thenReturn(transition)
 
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = true)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = true)
 
         verify(transitions).startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler)
         assertThat(mixedHandler.hasHideAndRemoveTransition(transition)).isFalse()
@@ -258,7 +260,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         whenever(transitions.startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler))
             .thenReturn(transition)
 
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = false)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = false)
 
         verify(transitions).startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler)
         assertThat(mixedHandler.hasHideAndRemoveTransition(transition)).isFalse()
@@ -312,7 +314,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             .thenReturn(transitionInfo.changes)
         whenever(transitions.startTransition(anyInt(), eq(wct), eq(mixedHandler)))
             .thenReturn(transition)
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = false)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = false)
 
         val started =
             mixedHandler.startAnimation(
@@ -363,7 +365,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             )
             .thenReturn(transition)
 
-        mixedHandler.startRemoveTransition(wct, task.taskId, useHideAndRemove = true)
+        mixedHandler.startRemoveTransition(wct, task.taskId, task.token, useHideAndRemove = true)
         val finishCallback = mock<TransitionFinishCallback>()
 
         mixedHandler.startAnimation(
@@ -382,9 +384,113 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         val removalWctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(transitions)
             .startTransition(eq(WindowManager.TRANSIT_CLOSE), removalWctCaptor.capture(), eq(null))
-        assertThat(removalWctCaptor.firstValue.hierarchyOps).hasSize(1)
-        assertThat(removalWctCaptor.firstValue.hierarchyOps[0].container)
-            .isEqualTo(task.token.asBinder())
+        assertThat(
+                removalWctCaptor.firstValue.hierarchyOps.any {
+                    it.container == task.token.asBinder() &&
+                        it.type == HIERARCHY_OP_TYPE_REMOVE_TASK
+                }
+            )
+            .isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun animateCloseDesktopTaskTransition_hideAndRemove_tokenMismatch_throwsException() {
+        val wct = WindowContainerTransaction()
+        val transition = mock<IBinder>()
+        val task = createTask(WINDOWING_MODE_FREEFORM)
+        val registeredToken = mock<WindowContainerToken>()
+        val transitionInfo =
+            createCloseTransitionInfo(
+                transitType = WindowManager.TRANSIT_CLOSE,
+                changeMode = WindowManager.TRANSIT_TO_BACK,
+                task = task,
+            )
+
+        whenever(
+                transitions.startTransition(
+                    eq(WindowManager.TRANSIT_CLOSE),
+                    eq(wct),
+                    eq(mixedHandler),
+                )
+            )
+            .thenReturn(transition)
+
+        mixedHandler.startRemoveTransition(
+            wct,
+            task.taskId,
+            registeredToken,
+            useHideAndRemove = true,
+        )
+
+        assertThrows(IllegalStateException::class.java) {
+            mixedHandler.startAnimation(
+                transition = transition,
+                info = transitionInfo,
+                startTransaction = mock(),
+                finishTransaction = mock(),
+                finishCallback = mock(),
+            )
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun onTransitionConsumed_hideAndRemove_requestsTaskRemovalOnFinish() {
+        val wct = WindowContainerTransaction()
+        val transition = mock<IBinder>()
+        val task = createTask(WINDOWING_MODE_FREEFORM)
+
+        whenever(
+                transitions.startTransition(
+                    eq(WindowManager.TRANSIT_CLOSE),
+                    eq(wct),
+                    eq(mixedHandler),
+                )
+            )
+            .thenReturn(transition)
+
+        mixedHandler.startRemoveTransition(wct, task.taskId, task.token, useHideAndRemove = true)
+
+        mixedHandler.onTransitionConsumed(transition, aborted = false, finishTransaction = null)
+
+        val runnableCaptor = argumentCaptor<Runnable>()
+        verify(transitions).runOnIdle(runnableCaptor.capture())
+        runnableCaptor.firstValue.run()
+
+        val removalWctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(transitions)
+            .startTransition(eq(WindowManager.TRANSIT_CLOSE), removalWctCaptor.capture(), eq(null))
+        assertThat(
+                removalWctCaptor.firstValue.hierarchyOps.any {
+                    it.container == task.token.asBinder() &&
+                        it.type == HIERARCHY_OP_TYPE_REMOVE_TASK
+                }
+            )
+            .isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun onTransitionConsumed_notHideAndRemove_doesNotRemoveTask() {
+        val wct = WindowContainerTransaction()
+        val transition = mock<IBinder>()
+        val task = createTask(WINDOWING_MODE_FREEFORM)
+
+        whenever(
+                transitions.startTransition(
+                    eq(WindowManager.TRANSIT_CLOSE),
+                    eq(wct),
+                    eq(mixedHandler),
+                )
+            )
+            .thenReturn(transition)
+
+        mixedHandler.startRemoveTransition(wct, task.taskId, task.token, useHideAndRemove = false)
+
+        mixedHandler.onTransitionConsumed(transition, aborted = false, finishTransaction = null)
+
+        verify(transitions, never()).runOnIdle(any())
     }
 
     @Test
@@ -400,7 +506,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             .thenReturn(mock())
         whenever(transitions.startTransition(anyInt(), eq(wct), eq(mixedHandler)))
             .thenReturn(transition)
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = false)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = false)
 
         mixedHandler.startAnimation(
             transition = transition,
@@ -452,7 +558,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         whenever(transitions.startTransition(anyInt(), eq(wct), eq(mixedHandler)))
             .thenReturn(transition)
 
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = false)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = false)
 
         mixedHandler.startAnimation(
             transition,

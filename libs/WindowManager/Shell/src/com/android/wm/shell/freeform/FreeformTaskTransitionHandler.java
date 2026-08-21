@@ -35,6 +35,7 @@ import android.view.SurfaceControl;
 import android.view.WindowManager;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
+import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 
 import androidx.annotation.NonNull;
@@ -117,7 +118,10 @@ public class FreeformTaskTransitionHandler
 
     @Override
     public IBinder startRemoveTransition(
-            WindowContainerTransaction wct, int taskId, boolean useHideAndRemove) {
+            WindowContainerTransaction wct,
+            int taskId,
+            WindowContainerToken taskToken,
+            boolean useHideAndRemove) {
         final int type = WindowManager.TRANSIT_CLOSE;
         final IBinder transition = mTransitions.startTransition(type, wct, this);
         mPendingTransitionTokens.add(transition);

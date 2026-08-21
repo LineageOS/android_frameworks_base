@@ -29,6 +29,7 @@ import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
+import android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK
 import androidx.test.filters.SmallTest
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
@@ -92,7 +93,8 @@ class FullscreenHideAndRemoveTransitionHandlerTest : ShellTestCase() {
         whenever(transitions.startTransition(eq(TRANSIT_CLOSE), eq(wct), eq(handler)))
             .thenReturn(transition)
 
-        val result = handler.startHideAndRemoveTransition(wct, taskId = 1)
+        val taskToken = mock<WindowContainerToken>()
+        val result = handler.startHideAndRemoveTransition(wct, taskId = 1, taskToken)
 
         assertThat(result).isEqualTo(transition)
         verify(transitions).startTransition(eq(TRANSIT_CLOSE), eq(wct), eq(handler))
@@ -104,7 +106,7 @@ class FullscreenHideAndRemoveTransitionHandlerTest : ShellTestCase() {
         val wct = WindowContainerTransaction()
 
         assertThrows(IllegalStateException::class.java) {
-            handler.startHideAndRemoveTransition(wct, taskId = 1)
+            handler.startHideAndRemoveTransition(wct, taskId = 1, mock())
         }
         verify(transitions, never()).startTransition(any(), any(), any())
     }
@@ -136,7 +138,7 @@ class FullscreenHideAndRemoveTransitionHandlerTest : ShellTestCase() {
         val wct = WindowContainerTransaction()
         whenever(transitions.startTransition(eq(TRANSIT_CLOSE), eq(wct), eq(handler)))
             .thenReturn(transition)
-        handler.startHideAndRemoveTransition(wct, taskId = 1)
+        handler.startHideAndRemoveTransition(wct, taskId = 1, mock())
 
         val taskToken = mock<WindowContainerToken>()
         val otherTask = createFullscreenTask(taskId = 2, token = taskToken)
@@ -168,14 +170,47 @@ class FullscreenHideAndRemoveTransitionHandlerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun startAnimation_tokenMismatch_throwsException() {
+        val transition = Binder()
+        val wct = WindowContainerTransaction()
+        val registeredToken = mock<WindowContainerToken>()
+        whenever(transitions.startTransition(eq(TRANSIT_CLOSE), eq(wct), eq(handler)))
+            .thenReturn(transition)
+        handler.startHideAndRemoveTransition(wct, taskId = 1, registeredToken)
+
+        val mismatchedToken = mock<WindowContainerToken>()
+        val task = createFullscreenTask(taskId = 1, token = mismatchedToken)
+        val info =
+            TransitionInfo(TRANSIT_CLOSE, 0).apply {
+                addChange(
+                    TransitionInfo.Change(mismatchedToken, mock<SurfaceControl>()).apply {
+                        taskInfo = task
+                        mode = TRANSIT_TO_BACK
+                    }
+                )
+            }
+
+        assertThrows(IllegalStateException::class.java) {
+            handler.startAnimation(
+                transition,
+                info,
+                mock<SurfaceControl.Transaction>(),
+                mock<SurfaceControl.Transaction>(),
+                mock<Transitions.TransitionFinishCallback>(),
+            )
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
     fun startAnimation_hideAndRemoveTransition_runsRemovalOnIdleAndReturnsFalse() {
         val transition = Binder()
         val wct = WindowContainerTransaction()
+        val taskToken = mock<WindowContainerToken>()
         whenever(transitions.startTransition(eq(TRANSIT_CLOSE), eq(wct), eq(handler)))
             .thenReturn(transition)
-        handler.startHideAndRemoveTransition(wct, taskId = 1)
+        handler.startHideAndRemoveTransition(wct, taskId = 1, taskToken)
 
-        val taskToken = mock<WindowContainerToken>()
         val task = createFullscreenTask(taskId = 1, token = taskToken)
         val info =
             TransitionInfo(TRANSIT_CLOSE, 0).apply {
@@ -212,8 +247,50 @@ class FullscreenHideAndRemoveTransitionHandlerTest : ShellTestCase() {
         idleCaptor.firstValue.run()
 
         verify(transitions).startTransition(eq(TRANSIT_CLOSE), any(), eq(null))
-        assertThat(wctCaptor.firstValue.hierarchyOps.any { it.container == taskToken.asBinder() })
+        assertThat(
+                wctCaptor.firstValue.hierarchyOps.any {
+                    it.container == taskToken.asBinder() && it.type == HIERARCHY_OP_TYPE_REMOVE_TASK
+                }
+            )
             .isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun onTransitionConsumed_hideAndRemoveTransition_runsRemovalOnIdle() {
+        val transition = Binder()
+        val wct = WindowContainerTransaction()
+        val taskToken = mock<WindowContainerToken>()
+        whenever(transitions.startTransition(eq(TRANSIT_CLOSE), eq(wct), eq(handler)))
+            .thenReturn(transition)
+        handler.startHideAndRemoveTransition(wct, taskId = 1, taskToken)
+
+        handler.onTransitionConsumed(transition, aborted = false, finishTransaction = null)
+
+        val idleCaptor = argumentCaptor<Runnable>()
+        verify(transitions).runOnIdle(idleCaptor.capture())
+
+        val removeTransition = Binder()
+        val wctCaptor = argumentCaptor<WindowContainerTransaction>()
+        whenever(transitions.startTransition(eq(TRANSIT_CLOSE), wctCaptor.capture(), eq(null)))
+            .thenReturn(removeTransition)
+
+        idleCaptor.firstValue.run()
+
+        verify(transitions).startTransition(eq(TRANSIT_CLOSE), any(), eq(null))
+        assertThat(
+                wctCaptor.firstValue.hierarchyOps.any {
+                    it.container == taskToken.asBinder() && it.type == HIERARCHY_OP_TYPE_REMOVE_TASK
+                }
+            )
+            .isTrue()
+    }
+
+    @Test
+    fun onTransitionConsumed_unknownTransition_doesNothing() {
+        val transition = Binder()
+        handler.onTransitionConsumed(transition, aborted = false, finishTransaction = null)
+        verify(transitions, never()).runOnIdle(any())
     }
 
     private fun createFullscreenTask(
