@@ -658,7 +658,8 @@ public class SyncManager {
         return false;
     }
 
-    private JobScheduler getJobScheduler() {
+    @VisibleForTesting
+    JobScheduler getJobScheduler() {
         verifyJobScheduler();
         return mJobScheduler;
     }
@@ -1691,7 +1692,8 @@ public class SyncManager {
         scheduleSyncOperationH(syncOperation, 0L);
     }
 
-    private void scheduleSyncOperationH(SyncOperation syncOperation, long minDelay) {
+    @VisibleForTesting
+    void scheduleSyncOperationH(SyncOperation syncOperation, long minDelay) {
         final boolean isLoggable = Log.isLoggable(TAG, Log.VERBOSE);
         if (syncOperation == null) {
             Slog.e(TAG, "Can't schedule null sync operation.");
@@ -1893,8 +1895,20 @@ public class SyncManager {
         }
 
         final JobInfo ji = b.build();
-        int result = getJobScheduler().scheduleAsPackage(ji, syncOperation.owningPackage,
-                syncOperation.target.userId, syncOperation.wakeLockName());
+        int result = JobScheduler.RESULT_FAILURE;
+        boolean loggedException = false;
+        try {
+            // Catch IllegalStateException (e.g. LimitExceededException) from JobScheduler.
+            // When scheduling proxied jobs on behalf of a debuggable target app that
+            // exceeded its schedule quota, JobSchedulerService checks the target app's
+            // FLAG_DEBUGGABLE and throws LimitExceededException. Catching it here
+            // prevents rate-limit errors from crashing system_server.
+            result = getJobScheduler().scheduleAsPackage(ji, syncOperation.owningPackage,
+                    syncOperation.target.userId, syncOperation.wakeLockName());
+        } catch (IllegalStateException e) {
+            Slog.e(TAG, "Failed to schedule job for " + syncOperation.owningPackage, e);
+            loggedException = true;
+        }
         if (result == JobScheduler.RESULT_FAILURE && ji.isExpedited()) {
             if (isLoggable) {
                 Slog.i(TAG, "Failed to schedule EJ for " + syncOperation.owningPackage
@@ -1902,11 +1916,20 @@ public class SyncManager {
             }
             syncOperation.scheduleEjAsRegularJob = true;
             b.setExpedited(false).setExtras(syncOperation.toJobInfoExtras());
-            result = getJobScheduler().scheduleAsPackage(b.build(), syncOperation.owningPackage,
-                    syncOperation.target.userId, syncOperation.wakeLockName());
+            try {
+                // Catch IllegalStateException when retrying as a downgraded regular job
+                // (see comment above).
+                result = getJobScheduler().scheduleAsPackage(b.build(), syncOperation.owningPackage,
+                        syncOperation.target.userId, syncOperation.wakeLockName());
+            } catch (IllegalStateException e) {
+                Slog.e(TAG, "Failed to schedule job for " + syncOperation.owningPackage, e);
+                loggedException = true;
+            }
         }
         if (result == JobScheduler.RESULT_FAILURE) {
-            Slog.e(TAG, "Failed to schedule job for " + syncOperation.owningPackage);
+            if (!loggedException) {
+                Slog.e(TAG, "Failed to schedule job for " + syncOperation.owningPackage);
+            }
             // TODO: notify AppStandbyController that the sync isn't actually scheduled so the
             // bucket doesn't stay elevated
         }
