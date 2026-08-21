@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.android.compose.ui.graphics.painter.DrawablePainter
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.av.shared.model.Sensor
@@ -171,6 +172,7 @@ private fun AppDetailItem(
                 text = appName,
                 style = MaterialTheme.typography.titleSmallEmphasized,
                 color = colorScheme.onSurface,
+                modifier = Modifier.sysuiResTag(PRIVACY_DIALOG_APP_LABEL_RES_ID),
             )
         },
         supportingContent = {
@@ -187,7 +189,8 @@ private fun AppDetailItem(
                     headlineColor = colorScheme.onSurface,
                     supportingTextColor = colorScheme.primary,
                 ),
-        modifier = Modifier.height(92.dp).clip(shape = shape),
+        modifier =
+            Modifier.height(92.dp).clip(shape = shape).sysuiResTag(PRIVACY_DIALOG_ITEM_RES_ID),
     )
 }
 
@@ -262,3 +265,6 @@ private fun SupportingContent(
         }
     }
 }
+
+private const val PRIVACY_DIALOG_ITEM_RES_ID = "privacy_dialog_item"
+private const val PRIVACY_DIALOG_APP_LABEL_RES_ID = "privacy_dialog_app_label"

@@ -42,6 +42,7 @@ constructor(
     private val popupViewModelFactory: AvControlsPopupViewModel.Factory,
 ) : QuickActionChipViewModel, HydratedActivatable() {
     companion object {
+        const val PRIVACY_CHIP_RES_ID = "privacy_chip"
         val CAMERA_DRAWABLE: Int = R.drawable.av_controls_chip_camera
         val MICROPHONE_DRAWABLE: Int = R.drawable.av_controls_chip_mic
         val SHARE_SCREEN_DRAWABLE: Int = R.drawable.ic_share_screen
@@ -61,6 +62,7 @@ constructor(
         return if (hasActiveSensors || avControlsChipModel.isScreenSharing) {
             QuickActionChipModel.PopupChip(
                 chipId = chipId,
+                chipResId = PRIVACY_CHIP_RES_ID,
                 icons = getChipIcons(avControlsChipModel),
                 chipContent = null,
                 colors = ChipColors.AvControlsTheme,
