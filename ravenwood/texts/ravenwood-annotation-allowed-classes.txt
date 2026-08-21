@@ -517,6 +517,7 @@ android.os.UidBatteryConsumer
 android.os.UserBatteryConsumer
 android.os.UserHandle
 android.os.UserManager
+android.os.UserManagerCache
 android.os.VibrationAttributes
 android.os.VibrationEffect
 android.os.Vibrator

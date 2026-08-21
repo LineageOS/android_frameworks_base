@@ -22,6 +22,7 @@ import android.os.IpcDataCache;
  *
  * @hide
  **/
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class DefaultCache {
     private static final Object sBirthdayLock = new Object();
     private static IpcDataCache<java.lang.Integer, java.util.Date> sBirthday;

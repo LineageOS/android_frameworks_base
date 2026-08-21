@@ -69,6 +69,9 @@ import android.location.LocationManager;
 import android.nfc.Flags;
 import android.provider.Settings;
 import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
 import android.util.AndroidException;
 import android.util.ArraySet;
 import android.util.DebugUtils;
@@ -100,7 +103,8 @@ import java.util.Set;
  * See {@link DevicePolicyManager#ACTION_PROVISION_MANAGED_PROFILE} for more on managed profiles.
  */
 @SystemService(Context.USER_SERVICE)
-@android.ravenwood.annotation.RavenwoodKeepPartialClass
+@RavenwoodKeepPartialClass
+@RavenwoodKeepStaticInitializer
 @CachedPropertyDefaults()
 public class UserManager {
 
@@ -2875,6 +2879,7 @@ public class UserManager {
     }
 
     @Hide
+    @RavenwoodKeep
     public UserManager(Context context, IUserManager service) {
         mService = service;
         Context appContext = context.getApplicationContext();
