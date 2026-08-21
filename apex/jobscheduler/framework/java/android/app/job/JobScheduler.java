@@ -607,7 +607,6 @@ public abstract class JobScheduler {
      * @see #getPendingJobReasons(int)
      * @see #getPendingJobReasonsHistory(int)
      */
-    @FlaggedApi(Flags.FLAG_GET_PENDING_JOB_REASON_STATS_API)
     @NonNull
     public Map<Integer, Duration> getPendingJobReasonStats(int jobId) {
         throw new UnsupportedOperationException("Not implemented by " + getClass());

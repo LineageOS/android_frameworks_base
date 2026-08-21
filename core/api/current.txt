@@ -10688,7 +10688,7 @@ package android.app.job {
     method @Nullable public String getNamespace();
     method @Nullable public abstract android.app.job.JobInfo getPendingJob(int);
     method public int getPendingJobReason(int);
-    method @FlaggedApi("android.app.job.get_pending_job_reason_stats_api") @NonNull public java.util.Map<Integer, java.time.Duration> getPendingJobReasonStats(int);
+    method @NonNull public java.util.Map<Integer, java.time.Duration> getPendingJobReasonStats(int);
     method @NonNull public int[] getPendingJobReasons(int);
     method @NonNull public java.util.List<android.app.job.PendingJobReasonsInfo> getPendingJobReasonsHistory(int);
     method @NonNull public java.util.Map<String, java.util.List<android.app.job.JobInfo>> getPendingJobsInAllNamespaces();
