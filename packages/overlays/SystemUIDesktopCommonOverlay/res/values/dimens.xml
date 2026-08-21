@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2025 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<resources>
+    <!-- Padding for the lock icon on the keyguard. -->
+    <dimen name="lock_icon_padding">24px</dimen>
+
+    <dimen name="status_bar_composable_icon_height">14sp</dimen>
+    <dimen name="status_bar_composable_wifi_icon_height">13sp</dimen>
+    <dimen name="status_bar_composable_vpn_icon_height">9sp</dimen>
+    <dimen name="status_bar_composable_icon_height_with_embedded_padding">16sp</dimen>
+
+    <!-- Override horizontal margin for the volume dialog on desktop devices -->
+    <dimen name="volume_dialog_horizontal_window_margin">55dp</dimen>
+
+    <!-- The width and height of the header's window control buttons for desktop devices. -->
+    <dimen name="desktop_mode_header_window_control_button_size">32dp</dimen>
+    <!-- The padding of the window control buttons of the app header for desktop devices. -->
+    <dimen name="desktop_mode_header_window_control_button_padding">6dp</dimen>
+    <!-- The end margin of the window control buttons of the app header for desktop devices. -->
+    <dimen name="desktop_mode_header_window_control_button_margin_end">20dp</dimen>
+    <!-- The start margin of the open menu button in the app header. -->
+    <dimen name="desktop_mode_header_open_menu_button_margin_start">12dp</dimen>
+    <!-- The vertical inset to apply to the app chip's ripple drawable in a header -->
+    <dimen name="desktop_mode_header_app_chip_ripple_inset_vertical">4dp</dimen>
+    <!-- The inset to apply to the header's window control buttons' ripple drawables. -->
+    <dimen name="desktop_mode_header_window_control_button_ripple_inset">0dp</dimen>
+
+    <!-- The alpha of the lockscreen behind scrim (Light mode: Alpha 24%) -->
+    <item name="lockscreen_behind_scrim_alpha" format="float" type="dimen">0.24</item>
+</resources>
