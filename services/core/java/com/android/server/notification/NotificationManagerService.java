@@ -706,7 +706,7 @@ public class NotificationManagerService extends SystemService {
     private DisplayManager mDisplayManager;
     private WindowManagerInternal mWindowManagerInternal;
     @VisibleForTesting
-    ComputerControlHelper mComputerControlHelper;
+    ComputerControlHelper mComputerControlHelper = ComputerControlHelper.forLocalService();
     private AlarmManager mAlarmManager;
     @VisibleForTesting
     ICompanionDeviceManager mCompanionManager;
@@ -3879,9 +3879,6 @@ public class NotificationManagerService extends SystemService {
         if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
             mDisplayManager = getContext().getSystemService(DisplayManager.class);
             mWindowManagerInternal = LocalServices.getService(WindowManagerInternal.class);
-            if (mComputerControlHelper == null) {
-                mComputerControlHelper = ComputerControlHelper.forLocalService();
-            }
             if (!refactorModesCode()) {
                 mZenModeHelper.onSystemReady();
             }
@@ -5809,9 +5806,8 @@ public class NotificationManagerService extends SystemService {
             if (!android.companion.virtualdevice.flags.Flags.computerControlAccess()) {
                 return;
             }
-            if (mComputerControlHelper != null
-                    && mComputerControlHelper.isNotificationChannelAssociatedWithAnyComputerControlSession(
-                            pkg, userId, channelId)) {
+            if (mComputerControlHelper.isNotificationChannelAssociatedWithAnyComputerControlSession(
+                    pkg, userId, channelId)) {
                 Slog.w(TAG, "Package u" + userId + "/" + pkg
                         + " may not delete notification channel '"
                         + channelId + "' with computer control");
@@ -9954,12 +9950,8 @@ public class NotificationManagerService extends SystemService {
         if (js != null) {
             stripUijFlag = !js.isNotificationAssociatedWithAnyUserInitiatedJobs(id, userId, pkg);
         }
-        if (mComputerControlHelper == null) {
-            mComputerControlHelper = ComputerControlHelper.forLocalService();
-        }
         final boolean stripComputerControlFlag =
                 !android.companion.virtualdevice.flags.Flags.computerControlAccess()
-                        || mComputerControlHelper == null
                         || !mComputerControlHelper.isUidEligibleToSetComputerControlFlag(
                                 callingUid);
 
@@ -10482,14 +10474,8 @@ public class NotificationManagerService extends SystemService {
      */
     private boolean isNotificationAttachedToComputerControlSession(int notificationId,
             String notificationTag, String packageName) {
-        if (mComputerControlHelper == null) {
-            mComputerControlHelper = ComputerControlHelper.forLocalService();
-        }
-        if (mComputerControlHelper != null) {
-            return mComputerControlHelper.isComputerControlNotification(notificationId,
-                    notificationTag, packageName);
-        }
-        return false;
+        return mComputerControlHelper.isComputerControlNotification(notificationId,
+                notificationTag, packageName);
     }
 
     private boolean isDefaultSearchSelectorPackage(String pkg) {
