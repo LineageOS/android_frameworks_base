@@ -17,7 +17,9 @@
 package com.android.wm.shell.windowdecor.education
 
 import android.annotation.LayoutRes
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
 import android.graphics.Point
 import android.testing.AndroidTestingRunner
 import android.testing.TestableContext
@@ -35,6 +37,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.sysui.KeyguardChangeListener
 import com.android.wm.shell.sysui.ShellController
@@ -55,6 +58,7 @@ import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -71,12 +75,13 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
     private lateinit var testableResources: TestableResources
     private lateinit var testableContext: TestableContext
     private lateinit var tooltipController: DesktopWindowingEducationTooltipController
+    private val testExecutor = TestShellExecutor()
     private val tooltipViewArgumentCaptor = argumentCaptor<View>()
 
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
-        testableContext = TestableContext(mContext)
+        testableContext = spy(TestableContext(mContext))
         testableResources =
             testableContext.orCreateTestableResources.apply {
                 addOverride(R.dimen.desktop_windowing_education_tooltip_padding, 10)
@@ -89,6 +94,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
         tooltipController =
             DesktopWindowingEducationTooltipController(
                 testableContext,
+                testExecutor,
                 mockViewContainerFactory,
                 mockDisplayController,
                 mockShellController,
@@ -425,6 +431,41 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
 
         verify(mockPopupWindow, never()).releaseView()
         verify(mockShellController, never()).removeKeyguardChangeListener(any())
+    }
+
+    @Test
+    fun showEducationTooltip_closeSystemDialogsBroadcast_hidesTooltip() {
+        val receiverCaptor = argumentCaptor<BroadcastReceiver>()
+        whenever(
+                mockViewContainerFactory.create(
+                    windowManagerWrapper = any(),
+                    taskId = anyInt(),
+                    x = anyInt(),
+                    y = anyInt(),
+                    width = anyInt(),
+                    height = anyInt(),
+                    flags = anyInt(),
+                    view = any(),
+                    ignoreCutouts = any(),
+                    title = anyOrNull(),
+                )
+            )
+            .thenReturn(mockPopupWindow)
+        val tooltipViewConfig = createTooltipConfig()
+
+        tooltipController.showEducationTooltip(tooltipViewConfig = tooltipViewConfig, taskId = 123)
+
+        verify(testableContext).registerReceiver(receiverCaptor.capture(), any(), anyInt())
+
+        receiverCaptor.firstValue.onReceive(
+            testableContext,
+            Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS),
+        )
+        testExecutor.flushAll()
+
+        verify(mockPopupWindow, times(1)).releaseView()
+        verify(testableContext).unregisterReceiver(receiverCaptor.firstValue)
+        verify(mockDisplayController, atLeastOnce()).removeDisplayChangingController(any())
     }
 
     private fun createTooltipConfig(
