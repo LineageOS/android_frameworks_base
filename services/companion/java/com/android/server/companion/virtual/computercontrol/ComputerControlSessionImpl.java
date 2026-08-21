@@ -134,10 +134,8 @@ import com.android.server.wm.WindowManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -178,9 +176,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     // Timeout for waiting for all windows on the display to be drawn before taking a screenshot.
     private static final int WINDOW_DRAW_TIMEOUT_MS = 1000;
-
-    // Input device names are limited to 80 bytes, so keep the prefix shorter than that.
-    private static final int MAX_INPUT_DEVICE_NAME_PREFIX_BYTES = 70;
 
     // Throttle swipe events to avoid misinterpreting them as a fling. Each swipe will
     // consist of a DOWN event, 10 MOVE events spread over 500ms, and an UP event.
@@ -769,24 +764,19 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             mVirtualDevice.setDisplayImePolicy(
                     mVirtualDisplayId, WindowManager.DISPLAY_IME_POLICY_HIDE);
 
-            final String inputDeviceNamePrefix =
-                    createInputDeviceNamePrefix(request.ownerPackageName());
-
-            final String dpadName = inputDeviceNamePrefix + "-dpad";
             final VirtualDpadConfig virtualDpadConfig =
                     new VirtualDpadConfig.Builder()
                             .setAssociatedDisplayId(mVirtualDisplayId)
-                            .setInputDeviceName(dpadName)
+                            .setInputDeviceName(UUID.randomUUID().toString())
                             .setVendorId(VENDOR_ID)
                             .setProductId(PRODUCT_ID_DPAD)
                             .build();
             mVirtualDpad = mVirtualDevice.createVirtualDpad(virtualDpadConfig);
 
-            final String touchscreenName = inputDeviceNamePrefix + "-tscr";
             final VirtualTouchscreenConfig virtualTouchscreenConfig =
                     new VirtualTouchscreenConfig.Builder(displayWidth, displayHeight)
                             .setAssociatedDisplayId(mVirtualDisplayId)
-                            .setInputDeviceName(touchscreenName)
+                            .setInputDeviceName(UUID.randomUUID().toString())
                             .setVendorId(VENDOR_ID)
                             .setProductId(PRODUCT_ID_TOUCHSCREEN)
                             .build();
@@ -2121,31 +2111,6 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 interaction.cancel(/* isRemoteCancelRequest= */false);
             }
         }
-    }
-
-    private String createInputDeviceNamePrefix(String packageName) {
-        final String prefix = packageName + ":" + getName();
-
-        byte[] bytes = prefix.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length <= MAX_INPUT_DEVICE_NAME_PREFIX_BYTES) {
-            return prefix;
-        }
-
-        int startIndex = bytes.length - MAX_INPUT_DEVICE_NAME_PREFIX_BYTES;
-        while (startIndex < bytes.length) {
-            byte currentByte = bytes[startIndex];
-            // Check if the byte is a continuation byte (0x80 <= byte <= 0xBF)
-            // In Java, bytes are signed, so the range check is: (currentByte & 0xC0) == 0x80
-            if ((currentByte & 0xC0) == 0x80) {
-                // This is a continuation byte, so we must advance the start index
-                startIndex++;
-            } else {
-                // This is a start byte (or an ASCII byte), which is a safe cut-off point.
-                break;
-            }
-        }
-        byte[] truncatedBytes = Arrays.copyOfRange(bytes, startIndex, bytes.length);
-        return new String(truncatedBytes, StandardCharsets.UTF_8);
     }
 
     private boolean isActivityLaunchAllowed(@NonNull ComponentName componentName,
