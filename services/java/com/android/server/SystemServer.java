@@ -181,6 +181,7 @@ import com.android.server.display.color.ColorDisplayService;
 import com.android.server.dreams.DreamManagerService;
 import com.android.server.emergency.EmergencyAffordanceService;
 import com.android.server.files.FileService;
+import com.android.server.gesture.GestureIntentService;
 import com.android.server.gpu.GpuService;
 import com.android.server.grammaticalinflection.GrammaticalInflectionService;
 import com.android.server.graphics.fonts.FontManagerService;
@@ -1744,6 +1745,15 @@ public final class SystemServer implements Dumpable {
             inputManager = mSystemServiceManager.startService(
                     InputManagerService.Lifecycle.class).getService();
             t.traceEnd();
+
+            if (android.view.flags.Flags.enableGestureIntent()
+                    && context.getResources().getBoolean(
+                            R.bool.config_enableGestureIntentService)) {
+                // TODO(b/493654322): make the config a compile time constant.
+                t.traceBegin("StartGestureIntentService");
+                mSystemServiceManager.startService(GestureIntentService.Lifecycle.class);
+                t.traceEnd();
+            }
 
             t.traceBegin("DeviceStateManagerService");
             mSystemServiceManager.startService(DeviceStateManagerService.class);

@@ -317,6 +317,8 @@ import android.view.autofill.IAutoFillManager;
 import android.view.contentcapture.ContentCaptureManager;
 import android.view.contentcapture.IContentCaptureManager;
 import android.view.displayhash.DisplayHashManager;
+import android.view.gesture.GestureIntentManager;
+import android.view.gesture.IGestureIntentManager;
 import android.view.inputmethod.InputMethodManager;
 import android.view.selectiontoolbar.ISelectionToolbarManager;
 import android.view.selectiontoolbar.SelectionToolbarManager;
@@ -423,6 +425,20 @@ public final class SystemServiceRegistry {
             public ActivityManager createService(ContextImpl ctx) {
                 return new ActivityManager(ctx.getOuterContext(), ctx.mMainThread.getHandler());
             }});
+
+        if (android.view.flags.Flags.enableGestureIntent()) {
+            registerService(Context.GESTURE_INTENT_SERVICE, GestureIntentManager.class,
+                    new StaticServiceFetcher<GestureIntentManager>() {
+                @Override
+                public GestureIntentManager createService() throws ServiceNotFoundException {
+                    IBinder b = ServiceManager.getService(Context.GESTURE_INTENT_SERVICE);
+                    if (b == null) {
+                        return null;
+                    }
+                    IGestureIntentManager service = IGestureIntentManager.Stub.asInterface(b);
+                    return new GestureIntentManager(service);
+                }});
+        }
 
         registerService(Context.ACTIVITY_TASK_SERVICE, ActivityTaskManager.class,
                 new CachedServiceFetcher<ActivityTaskManager>() {
