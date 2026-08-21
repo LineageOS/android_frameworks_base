@@ -178,18 +178,6 @@ public final class DisplayTopology implements Parcelable {
         return mPrimaryDisplayId;
     }
 
-    /**
-     * Set the primary display.
-     * @param displayId The ID of the new primary display. It needs to be present in the topology.
-     */
-    @Hide
-    public void setPrimaryDisplayId(int displayId) {
-        if (!containsDisplay(displayId)) {
-            throw new IllegalArgumentException("Display " + displayId + " is not in the topology");
-        }
-        mPrimaryDisplayId = displayId;
-    }
-
     @Hide
     public boolean isEmpty() {
         return mRoot == null;
@@ -214,9 +202,6 @@ public final class DisplayTopology implements Parcelable {
             int displayId, int logicalWidth, int logicalHeight, int logicalDensity) {
         if (containsDisplay(displayId)) {
             return;
-        }
-        if (displayId == Display.DEFAULT_DISPLAY) {
-            mPrimaryDisplayId = displayId;
         }
         if (mRoot == null) {
             mRoot = new TreeNode(displayId, logicalWidth, logicalHeight, logicalDensity);
