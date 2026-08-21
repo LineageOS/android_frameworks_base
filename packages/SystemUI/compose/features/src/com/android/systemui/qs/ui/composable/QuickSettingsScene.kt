@@ -57,6 +57,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -72,6 +74,7 @@ import com.android.compose.animation.scene.transitions
 import com.android.compose.gesture.gesturesDisabled
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
+import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.internal.jank.InteractionJankMonitor
@@ -338,17 +341,21 @@ private fun ContentScope.QuickSettingsScene(
              * that the notification stack is entirely "below" the entire screen.
              */
             val minNotificationStackTop = screenHeightPx.roundToInt() + 1
-            val paddingTop =
+            val shadeDimensions =
                 if (Flags.unifiedShadeDimensions()) {
-                    ShadeDimens.QuickSettings.contentPaddingTop
+                    ShadeDimens.QuickSettings
                 } else {
-                    dimensionResource(id = R.dimen.notification_side_paddings_single)
+                    null
                 }
-            val paddingBottom =
-                if (Flags.unifiedShadeDimensions()) {
-                    ShadeDimens.QuickSettings.contentPaddingBottom
+            val paddingTop =
+                shadeDimensions?.contentPaddingTop
+                    ?: dimensionResource(id = R.dimen.notification_side_paddings_single)
+            val navigationBarsPaddings = WindowInsets.navigationBars.asPaddingValues()
+            val paddingBottom: () -> Dp =
+                if (shadeDimensions != null) {
+                    { shadeDimensions.contentPaddingBottom }
                 } else {
-                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    { navigationBarsPaddings.calculateBottomPadding() }
                 }
 
             ScrollingNotificationPanel(
@@ -359,7 +366,7 @@ private fun ContentScope.QuickSettingsScene(
                 jankMonitor = jankMonitor,
                 shouldFillMaxHeight = true,
                 stackTopPadding = { paddingTop.roundToPx() },
-                stackBottomPadding = { paddingBottom.roundToPx() },
+                stackBottomPadding = { paddingBottom().roundToPx() },
                 isActivated = false,
                 modifier =
                     Modifier.semantics { hideFromAccessibility() }
@@ -398,11 +405,18 @@ private fun ContentScope.QuickSettingsContent(
             dimensionResource(id = R.dimen.notification_panel_margin_horizontal)
         }
 
-    val paddingBottom =
+    val shadeDimensions =
         if (Flags.unifiedShadeDimensions()) {
-            ShadeDimens.QuickSettings.contentPaddingBottom
+            ShadeDimens.QuickSettings
         } else {
-            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            null
+        }
+    val navigationBarsPaddings = WindowInsets.navigationBars.asPaddingValues()
+    val paddingBottomPx: Density.() -> Int =
+        if (shadeDimensions != null) {
+            { shadeDimensions.contentPaddingBottom.roundToPx() }
+        } else {
+            { navigationBarsPaddings.calculateBottomPadding().roundToPx() }
         }
 
     Box(
@@ -441,7 +455,7 @@ private fun ContentScope.QuickSettingsContent(
             modifier =
                 Modifier.fillMaxSize()
                     .overscroll(verticalOverscrollEffect)
-                    .padding(bottom = paddingBottom),
+                    .padding(bottom = paddingBottomPx),
         ) {
             Box(modifier = Modifier.fillMaxSize().weight(1f)) {
                 Column(
