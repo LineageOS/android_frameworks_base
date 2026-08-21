@@ -1,0 +1,347 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.personalcontext.component.builtin;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import android.app.PendingIntent;
+import android.app.assist.ActivityId;
+import android.app.personalcontext.builtin.IScreenWhisperBridge;
+import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback;
+import android.app.personalcontext.destination.DestinationSpec;
+import android.app.personalcontext.destination.RemoteAutofillDestinationSpec;
+import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
+import android.app.personalcontext.insight.ContextInsightWrapper;
+import android.app.personalcontext.testutil.FakeExecutor;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
+import android.os.Binder;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.RemoteException;
+import android.os.UserHandle;
+import android.permission.PermissionManager;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.hint.HintConversionUtils;
+import android.service.personalcontext.insight.ActionableInsight;
+import android.service.personalcontext.insight.InsightActionDetails;
+import android.service.personalcontext.insight.InsightDisplayDetails;
+import android.service.personalcontext.insight.PromptInsight;
+import android.service.personalcontext.insight.ScreenWhisperAutofillInsight;
+import android.service.personalcontext.insight.ScreenWhisperInsight;
+import android.view.autofill.AutofillId;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SmallTest;
+
+import com.android.server.LocalServices;
+import com.android.server.personalcontext.AccessController;
+import com.android.server.personalcontext.ContextSurface;
+import com.android.server.personalcontext.InsightRenderParams;
+import com.android.server.personalcontext.OperatingModeProvider;
+import com.android.server.personalcontext.PersonalContextManagerInternal;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import java.util.UUID;
+
+@SmallTest
+@RunWith(AndroidJUnit4.class)
+public class ScreenWhisperRendererTest {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    private static final String TEST_PACKAGE_NAME = "com.test.package";
+    private static final int TEST_USER_ID = 10;
+
+    @Mock private PackageManager mPackageManager;
+    @Mock private Context mContext;
+    @Mock private UserHandle mUserHandle;
+    @Mock private IScreenWhisperBridge mIScreenWhisperBridge;
+    @Mock private IBinder mIBinder;
+    @Mock private PermissionManager mPermissionManager;
+    @Mock private Handler mHandler;
+    @Mock private AccessController mAccessController;
+    @Mock private PersonalContextManagerInternal mPersonalContextManagerInternal;
+
+    private final FakeExecutor mFakeExecutor = new FakeExecutor();
+    private final UUID mComponentId = UUID.randomUUID();
+
+    private ScreenWhisperRenderer mScreenWhisperRenderer;
+
+    @Before
+    public void setUp() throws Exception {
+        MockitoAnnotations.initMocks(this);
+        when(mUserHandle.getIdentifier()).thenReturn(TEST_USER_ID);
+        when(mContext.getPackageManager()).thenReturn(mPackageManager);
+        when(mContext.getSystemService(PermissionManager.class)).thenReturn(mPermissionManager);
+        when(mContext.bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true);
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+        when(mIBinder.queryLocalInterface(any())).thenReturn(mIScreenWhisperBridge);
+
+        LocalServices.removeServiceForTest(PersonalContextManagerInternal.class);
+        LocalServices.addService(
+                PersonalContextManagerInternal.class, mPersonalContextManagerInternal);
+
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "ScreenWhisperBridgeService";
+
+        mScreenWhisperRenderer =
+                new ScreenWhisperRenderer(
+                        mContext,
+                        mAccessController,
+                        mComponentId,
+                        serviceInfo,
+                        mUserHandle,
+                        mFakeExecutor,
+                        mHandler,
+                        new OperatingModeProvider());
+        mFakeExecutor.runAll();
+    }
+
+    @After
+    public void tearDown() {
+        LocalServices.removeServiceForTest(PersonalContextManagerInternal.class);
+    }
+
+    @Test
+    public void testMintWhisperSurface_createsWhisperContextSurface() {
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface();
+
+        assertThat(surface.getComponentId()).isEqualTo(mComponentId);
+        assertThat(surface.getDestination().getDestinationSpec())
+                .isEqualTo(ScreenWhisperDestinationSpec.INSTANCE);
+    }
+
+    @Test
+    public void testMintAutofillSurface_createsRemoteAutofillContextSurface() {
+        final AutofillId autofillId = new AutofillId(1);
+        final ActivityId activityId = new ActivityId(2, new Binder());
+        final ContextSurface surface =
+                mScreenWhisperRenderer.mintAutofillSurface(autofillId, activityId);
+
+        assertThat(surface.getComponentId()).isEqualTo(mComponentId);
+        assertThat(surface.getDestination().getDestinationSpec())
+                .isEqualTo(RemoteAutofillDestinationSpec.INSTANCE);
+    }
+
+    @Test
+    public void testRender_invalidContextSurface_noAction() throws Exception {
+        final ContextSurface invalidSurface =
+                new ContextSurface(mComponentId, mock(DestinationSpec.class));
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), invalidSurface);
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge, never()).showWhisper(any(), any());
+        verify(mIScreenWhisperBridge, never())
+                .showRemoteAutofill(any(), any(), any(), anyInt(), any());
+    }
+
+    @Test
+    public void testRender_whisperSurface_validInsight_showsWhisper() throws Exception {
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(createPromptInsight("hint"));
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface();
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge).showWhisper(
+                any(ContextInsightWrapper.class), any(IScreenWhisperBridgeCallback.class));
+    }
+
+    @Test
+    public void testRender_whisperSurface_invalidInsightType_noAction() throws Exception {
+        final PromptInsight invalidInsight = createPromptInsight("hint");
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface();
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), invalidInsight, null), surface);
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge, never()).showWhisper(any(), any());
+    }
+
+    @Test
+    public void testRender_remoteAutofillSurface_validInsight_showsRemoteAutofill()
+            throws Exception {
+        final ScreenWhisperAutofillInsight insight =
+                createScreenWhisperAutofillInsight(createPromptInsight("hint"));
+        final AutofillId autofillId = new AutofillId(123);
+        final ActivityId activityId = new ActivityId(456, new Binder());
+        final ContextSurface surface =
+                mScreenWhisperRenderer.mintAutofillSurface(autofillId, activityId);
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge).showRemoteAutofill(
+                any(ContextInsightWrapper.class),
+                eq(autofillId),
+                eq(activityId.getToken()),
+                eq(activityId.getTaskId()),
+                any(IScreenWhisperBridgeCallback.class));
+    }
+
+    @Test
+    public void testRender_remoteAutofillSurface_invalidInsightType_noAction()
+            throws Exception {
+        final PromptInsight invalidInsight = createPromptInsight("hint");
+        final AutofillId autofillId = new AutofillId(123);
+        final ActivityId activityId = new ActivityId(456, new Binder());
+        final ContextSurface surface =
+                mScreenWhisperRenderer.mintAutofillSurface(autofillId, activityId);
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), invalidInsight, null), surface);
+        mFakeExecutor.runAll();
+
+        verify(mIScreenWhisperBridge, never())
+                .showRemoteAutofill(any(), any(), any(), anyInt(), any());
+    }
+
+    @Test
+    public void testOnWhisperClicked_promptInsight_triggersPromptDisambiguation()
+            throws Exception {
+        final PromptInsight promptInsight = createPromptInsight("hint");
+        final ScreenWhisperAutofillInsight insight =
+                createScreenWhisperAutofillInsight(promptInsight);
+        final ContextSurface surface =
+                mScreenWhisperRenderer.mintAutofillSurface(
+                        new AutofillId(10), new ActivityId(20, new Binder()));
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        final IScreenWhisperBridgeCallback callback = captureShowRemoteAutofillCallback();
+        callback.onWhisperClicked(
+                new ContextInsightWrapper(HintConversionUtils.toApp(insight)));
+
+        verify(mPersonalContextManagerInternal).triggerPromptDisambiguation(
+                eq(promptInsight), any(), eq(TEST_USER_ID));
+    }
+
+    @Test
+    public void testOnWhisperClicked_nullManagerInternal_noCrash() throws Exception {
+        LocalServices.removeServiceForTest(PersonalContextManagerInternal.class);
+        final PromptInsight promptInsight = createPromptInsight("hint");
+        final ScreenWhisperAutofillInsight insight =
+                createScreenWhisperAutofillInsight(promptInsight);
+
+        mScreenWhisperRenderer.onWhisperClicked(
+                insight, mScreenWhisperRenderer.mintWhisperSurface());
+
+        verify(mPersonalContextManagerInternal, never())
+                .triggerPromptDisambiguation(any(), any(), anyInt());
+    }
+
+    @Test
+    public void testOnWhisperClicked_actionableInsight_sendsPendingIntent()
+            throws Exception {
+        final PendingIntent pendingIntent = mock(PendingIntent.class);
+        final ActionableInsight actionableInsight =
+                createActionableInsight(pendingIntent, "Title");
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(actionableInsight);
+
+        mScreenWhisperRenderer.onWhisperClicked(
+                insight, mScreenWhisperRenderer.mintWhisperSurface());
+
+        verify(pendingIntent).send(
+                eq(mContext), eq(0), isNull(), isNull(), isNull(), isNull(), any());
+    }
+
+    private void connectBridgeService() {
+        final ArgumentCaptor<ServiceConnection> connectionCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        verify(mContext).bindServiceAsUser(
+                any(), connectionCaptor.capture(), anyInt(), any());
+        connectionCaptor.getValue().onServiceConnected(
+                new ComponentName(TEST_PACKAGE_NAME, "ScreenWhisperBridgeService"),
+                mIBinder);
+    }
+
+    private IScreenWhisperBridgeCallback captureShowRemoteAutofillCallback()
+            throws RemoteException {
+        final ArgumentCaptor<IScreenWhisperBridgeCallback> captor =
+                ArgumentCaptor.forClass(IScreenWhisperBridgeCallback.class);
+        verify(mIScreenWhisperBridge).showRemoteAutofill(
+                any(), any(), any(), anyInt(), captor.capture());
+        return captor.getValue();
+    }
+
+    private PromptInsight createPromptInsight(String title) {
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder(title).build();
+        return new PromptInsight.Builder(displayDetails).build();
+    }
+
+    private ScreenWhisperInsight createScreenWhisperInsight(PromptInsight innerInsight) {
+        return new ScreenWhisperInsight.Builder(innerInsight).build();
+    }
+
+    private ScreenWhisperInsight createScreenWhisperInsight(
+            ActionableInsight innerInsight) {
+        return new ScreenWhisperInsight.Builder(innerInsight).build();
+    }
+
+    private ScreenWhisperAutofillInsight createScreenWhisperAutofillInsight(
+            PromptInsight innerInsight) {
+        return new ScreenWhisperAutofillInsight.Builder(innerInsight).build();
+    }
+
+    private ActionableInsight createActionableInsight(
+            PendingIntent pendingIntent, String title) {
+        final InsightActionDetails actionDetails =
+                new InsightActionDetails.Builder().setPendingIntent(pendingIntent).build();
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder(title).build();
+        return new ActionableInsight.Builder(actionDetails, displayDetails).build();
+    }
+}
