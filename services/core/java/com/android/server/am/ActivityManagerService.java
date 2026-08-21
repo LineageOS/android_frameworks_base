@@ -19132,7 +19132,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         public void cleanUpServices(int userId, ComponentName component, Intent baseIntent) {
             synchronized(ActivityManagerService.this) {
-                mServices.cleanUpServices(userId, component, baseIntent);
+                mServices.cleanUpServicesLocked(userId, component, baseIntent);
             }
         }
 

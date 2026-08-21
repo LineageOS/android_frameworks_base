@@ -8241,7 +8241,7 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
-    void cleanUpServices(int userId, ComponentName component, Intent baseIntent) {
+    void cleanUpServicesLocked(int userId, ComponentName component, Intent baseIntent) {
         final int callingUid = mAm.mInjector.getCallingUid();
         final int callingPid = mAm.mInjector.getCallingPid();
         ArrayList<ServiceRecord> services = new ArrayList<>();
