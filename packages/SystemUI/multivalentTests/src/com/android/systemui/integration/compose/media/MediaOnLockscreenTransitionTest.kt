@@ -45,6 +45,7 @@ import com.android.systemui.integration.simulateFold
 import com.android.systemui.integration.simulateUnfold
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.ui.composable.lockscreenScene
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.lifecycle.rememberViewModel
@@ -72,6 +73,8 @@ import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.notification.ui.viewbinder.sharedNotificationContainerBinderNotifier
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
+import com.android.systemui.statusbar.policy.fakeSecurityController
+import com.android.systemui.statusbar.policy.securityController
 import com.android.systemui.util.settings.fakeSettings
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,6 +89,10 @@ import org.robolectric.annotation.LooperMode
 @EnableFlags(FLAG_STATUS_BAR_HEADLINE, FLAG_HEADLINE_UMO)
 @SystemUiIntegrationTest
 class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
+
+    override fun setUpKosmos(kosmos: Kosmos): Kosmos {
+        return super.setUpKosmos(kosmos).apply { securityController = fakeSecurityController }
+    }
 
     @Test
     fun showingUmoOnLockscreen() {
@@ -103,8 +110,6 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
                         hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
                 )
                 .assertIsDisplayed()
-
-            cleanupComposeContent()
         }
     }
 
@@ -122,8 +127,6 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             composeTestRule
                 .onNode(hasContentDescription(EXPECTED_UMO_TITLE, substring = true))
                 .assertDoesNotExist()
-
-            cleanupComposeContent()
         }
     }
 
