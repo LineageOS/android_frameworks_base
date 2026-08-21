@@ -36,6 +36,8 @@ import androidx.test.filters.SmallTest
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.sysui.KeyguardChangeListener
+import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystemViewContainer
 import com.android.wm.shell.windowdecor.education.DesktopWindowingEducationTooltipController.TooltipArrowDirection
 import com.android.wm.shell.windowdecor.education.DesktopWindowingEducationTooltipController.TooltipColorScheme
@@ -52,6 +54,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -63,6 +66,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
     @Mock private lateinit var mockWindowManager: WindowManager
     @Mock private lateinit var mockViewContainerFactory: AdditionalSystemViewContainer.Factory
     @Mock private lateinit var mockDisplayController: DisplayController
+    @Mock private lateinit var mockShellController: ShellController
     @Mock private lateinit var mockPopupWindow: AdditionalSystemViewContainer
     private lateinit var testableResources: TestableResources
     private lateinit var testableContext: TestableContext
@@ -87,6 +91,7 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
                 testableContext,
                 mockViewContainerFactory,
                 mockDisplayController,
+                mockShellController,
             )
     }
 
@@ -341,6 +346,85 @@ class DesktopWindowingEducationTooltipControllerTest : ShellTestCase() {
         val tooltipTextView =
             tooltipViewArgumentCaptor.lastValue.findViewById<TextView>(R.id.tooltip_text)
         assertThat(tooltipTextView.textColors.defaultColor).isEqualTo(Color.Blue.toArgb())
+    }
+
+    @Test
+    fun showEducationTooltip_registersKeyguardChangeListener() {
+        val tooltipViewConfig = createTooltipConfig()
+
+        tooltipController.showEducationTooltip(tooltipViewConfig = tooltipViewConfig, taskId = 123)
+
+        verify(mockShellController).addKeyguardChangeListener(any())
+    }
+
+    @Test
+    fun hideEducationTooltip_unregistersKeyguardChangeListener() {
+        val tooltipViewConfig = createTooltipConfig()
+
+        tooltipController.showEducationTooltip(tooltipViewConfig = tooltipViewConfig, taskId = 123)
+        tooltipController.hideEducationTooltip()
+
+        verify(mockShellController).removeKeyguardChangeListener(any())
+    }
+
+    @Test
+    fun onKeyguardVisibilityChanged_visible_hidesEducationTooltip() {
+        whenever(
+                mockViewContainerFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    anyOrNull(),
+                )
+            )
+            .thenReturn(mockPopupWindow)
+        val tooltipViewConfig = createTooltipConfig()
+        val keyguardChangeListenerCaptor = argumentCaptor<KeyguardChangeListener>()
+
+        tooltipController.showEducationTooltip(tooltipViewConfig = tooltipViewConfig, taskId = 123)
+        verify(mockShellController)
+            .addKeyguardChangeListener(keyguardChangeListenerCaptor.capture())
+
+        keyguardChangeListenerCaptor.firstValue.onKeyguardVisibilityChanged(true, false, false)
+
+        verify(mockPopupWindow).releaseView()
+        verify(mockShellController).removeKeyguardChangeListener(any())
+    }
+
+    @Test
+    fun onKeyguardVisibilityChanged_notVisible_doesNotHideEducationTooltip() {
+        whenever(
+                mockViewContainerFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    anyOrNull(),
+                )
+            )
+            .thenReturn(mockPopupWindow)
+        val tooltipViewConfig = createTooltipConfig()
+        val keyguardChangeListenerCaptor = argumentCaptor<KeyguardChangeListener>()
+
+        tooltipController.showEducationTooltip(tooltipViewConfig = tooltipViewConfig, taskId = 123)
+        verify(mockShellController)
+            .addKeyguardChangeListener(keyguardChangeListenerCaptor.capture())
+
+        keyguardChangeListenerCaptor.firstValue.onKeyguardVisibilityChanged(false, false, false)
+
+        verify(mockPopupWindow, never()).releaseView()
+        verify(mockShellController, never()).removeKeyguardChangeListener(any())
     }
 
     private fun createTooltipConfig(
