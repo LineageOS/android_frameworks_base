@@ -25,6 +25,7 @@ import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Uniquely identifies a Sensor, with the combination of Type and Name.
@@ -34,7 +35,7 @@ public class SensorData {
     public static final String TEMPERATURE_TYPE_DISPLAY = "DISPLAY";
     public static final String TEMPERATURE_TYPE_SKIN = "SKIN";
     private static final SensorData UNSPECIFIED_SENSOR_DATA = new SensorData(
-            /* type= */null, /* name= */ null);
+            /* type= */ null, /* name= */ null);
 
     @Nullable
     public final String type;
@@ -69,6 +70,28 @@ public class SensorData {
         return (isNameSpecified || isTypeSpecified)
                 && (!isNameSpecified || sensorName.equals(name))
                 && (!isTypeSpecified || sensorType.equals(type));
+    }
+
+    //equals() and hashCode() methods will be removed in a follow-up CL: b/546034122
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        SensorData that = (SensorData) o;
+        return Float.compare(that.minRefreshRate, minRefreshRate) == 0
+                && Float.compare(that.maxRefreshRate, maxRefreshRate) == 0
+                && Objects.equals(type, that.type)
+                && Objects.equals(name, that.name)
+                && Objects.equals(supportedModes, that.supportedModes);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(type, name, minRefreshRate, maxRefreshRate, supportedModes);
     }
 
     @Override
@@ -222,5 +245,4 @@ public class SensorData {
         return new SensorData(sensorDetails.getType(), sensorDetails.getName(), minRefreshRate,
                 maxRefreshRate, supportedModes);
     }
-
 }

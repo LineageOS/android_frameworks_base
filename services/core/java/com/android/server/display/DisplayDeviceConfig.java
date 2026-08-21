@@ -64,7 +64,6 @@ import com.android.server.display.config.HysteresisLevels;
 import com.android.server.display.config.IdleScreenRefreshRateTimeout;
 import com.android.server.display.config.IdleScreenRefreshRateTimeoutLuxThresholdPoint;
 import com.android.server.display.config.IdleScreenRefreshRateTimeoutLuxThresholds;
-import com.android.server.display.config.IntegerArray;
 import com.android.server.display.config.LuxDeltaRampLimitPoint;
 import com.android.server.display.config.LuxThrottling;
 import com.android.server.display.config.NitsMap;
@@ -79,6 +78,7 @@ import com.android.server.display.config.RefreshRateData;
 import com.android.server.display.config.RefreshRateRange;
 import com.android.server.display.config.RefreshRateZone;
 import com.android.server.display.config.SensorData;
+import com.android.server.display.config.SensorsConfigData;
 import com.android.server.display.config.ThermalStatus;
 import com.android.server.display.config.ThermalThrottlingData;
 import com.android.server.display.config.UsiVersion;
@@ -743,36 +743,13 @@ public class DisplayDeviceConfig {
     // Length of the ambient light horizon used to calculate short-term estimate of ambient light.
     private static final int AMBIENT_LIGHT_SHORT_HORIZON_MILLIS = 2000;
 
-    @VisibleForTesting
-    static final float HDR_PERCENT_OF_SCREEN_REQUIRED_DEFAULT = 0.5f;
-
-    private static final int KEEP_CURRENT_BRIGHTNESS = -1;
-
     // The default value to 0 which will signify that the stylus usage immediately stopped
     // after it was started. This will make the system behave as if the stylus was never used
     private static final int DEFAULT_IDLE_STYLUS_TIMEOUT_MILLIS = 0;
 
     private final Context mContext;
 
-    // The details of the ambient light sensor associated with this display.
-    private SensorData mAmbientLightSensor;
-
-    // The details of the doze brightness sensor associated with this display.
-    private SensorData mScreenOffBrightnessSensor;
-
-    // The details of the color sensor associated with this display.
-    private SensorData mColorSensor;
-
-    // The details of the proximity sensor associated with this display.
-    // Is null when no sensor should be used for that display
-    @Nullable
-    private SensorData mProximitySensor;
-
-    // The details of the temperature sensor associated with this display.
-    // Throttling will be based on thermal status of this sensor.
-    // For empty values default back to sensor of TYPE_SKIN.
-    @NonNull
-    private SensorData mTempSensor;
+    private SensorsConfigData mSensorsConfigData = SensorsConfigData.loadDefaultValues();
 
     private final List<RefreshRateLimitation> mRefreshRateLimitations =
             new ArrayList<>(2 /*initialCapacity*/);
@@ -822,8 +799,7 @@ public class DisplayDeviceConfig {
     private HysteresisLevels mAmbientBrightnessIdleHysteresis =
             HysteresisLevels.loadAmbientBrightnessIdleConfig(null, null);
 
-    // A mapping between screen off sensor values and lux values
-    private int[] mScreenOffBrightnessSensorValueToLux;
+
 
     private Spline mBrightnessToBacklightSpline;
     private Spline mBacklightToBrightnessSpline;
@@ -948,9 +924,7 @@ public class DisplayDeviceConfig {
 
     private boolean mArrSupportEnabled;
 
-    @Nullable
-    private float[] mDozeBrightnessSensorValueToBrightness;
-    private float mDefaultDozeBrightness;
+
 
     /**
      * Frame rate / velocity thresholds mappings for Adaptive Refresh Rate (ARR).
@@ -1405,31 +1379,35 @@ public class DisplayDeviceConfig {
         return mScreenBrightnessIdleHysteresis;
     }
 
+    public SensorsConfigData getSensorsConfigData() {
+        return mSensorsConfigData;
+    }
+
     public SensorData getAmbientLightSensor() {
-        return mAmbientLightSensor;
+        return mSensorsConfigData.sensorsData().ambientLightSensor();
     }
 
     /**
      * @return The details of the color sensor associated with this display.
      */
     public SensorData getColorSensor() {
-        return mColorSensor;
+        return mSensorsConfigData.sensorsData().colorSensor();
     }
 
     public SensorData getScreenOffBrightnessSensor() {
-        return mScreenOffBrightnessSensor;
+        return mSensorsConfigData.screenOffBrightnessData().sensor();
     }
 
     @Nullable
     public SensorData getProximitySensor() {
-        return mProximitySensor;
+        return mSensorsConfigData.sensorsData().proximitySensor();
     }
 
     /**
      * @return temperature sensor data associated with the display.
      */
     public SensorData getTempSensor() {
-        return mTempSensor;
+        return mSensorsConfigData.sensorsData().tempSensor();
     }
 
     boolean isAutoBrightnessAvailable() {
@@ -1675,7 +1653,7 @@ public class DisplayDeviceConfig {
      * the ambient lux when the screen is off to determine the initial brightness
      */
     public int[] getScreenOffBrightnessSensorValueToLux() {
-        return mScreenOffBrightnessSensorValueToLux;
+        return mSensorsConfigData.screenOffBrightnessData().sensorValueToLux();
     }
 
     /**
@@ -1723,7 +1701,7 @@ public class DisplayDeviceConfig {
      */
     @Nullable
     public float[] getDozeBrightnessSensorValueToBrightness() {
-        return mDozeBrightnessSensorValueToBrightness;
+        return mSensorsConfigData.dozeBrightnessData().sensorValueToBrightness();
     }
 
     /**
@@ -1731,7 +1709,7 @@ public class DisplayDeviceConfig {
      * be {@link PowerManager#BRIGHTNESS_INVALID_FLOAT} if undefined.
      */
     public float getDefaultDozeBrightness() {
-        return mDefaultDozeBrightness;
+        return mSensorsConfigData.dozeBrightnessData().defaultDozeBrightness();
     }
 
     /**
@@ -1791,10 +1769,7 @@ public class DisplayDeviceConfig {
                 + "\n"
                 + "mScreenBrightnessIdleHysteresis=" + mScreenBrightnessIdleHysteresis
                 + "\n"
-                + "mAmbientLightSensor=" + mAmbientLightSensor
-                + ", mScreenOffBrightnessSensor=" + mScreenOffBrightnessSensor
-                + ", mProximitySensor=" + mProximitySensor
-                + ", mTempSensor=" + mTempSensor
+                + "mSensorsConfigData=" + mSensorsConfigData
                 + ", mRefreshRateLimitations= " + Arrays.toString(mRefreshRateLimitations.toArray())
                 + ", mDensityMapping= " + mDensityMapping
                 + ", mAutoBrightnessConfigData= " + mAutoBrightnessConfigData
@@ -1819,9 +1794,7 @@ public class DisplayDeviceConfig {
                 + ", mHighAmbientBrightnessThresholds= "
                 + Arrays.toString(mHighAmbientBrightnessThresholds)
                 + "\n"
-                + "mScreenOffBrightnessSensorValueToLux= " + Arrays.toString(
-                mScreenOffBrightnessSensorValueToLux)
-                + "\n"
+
                 + "mUsiVersion= " + mHostUsiVersion + "\n"
                 + "mHdrBrightnessData= " + mHdrBrightnessData + "\n"
                 + "mBrightnessCapForWearBedtimeMode= " + mBrightnessCapForWearBedtimeMode
@@ -1830,9 +1803,6 @@ public class DisplayDeviceConfig {
                 ? mEvenDimmerBrightnessData.toString() : "null")
                 + "\n"
                 + "mArrSupported= " + mArrSupportEnabled + "\n"
-                + "mDozeBrightnessSensorValueToBrightness= "
-                + Arrays.toString(mDozeBrightnessSensorValueToBrightness) + "\n"
-                + "mDefaultDozeBrightness= " + mDefaultDozeBrightness + "\n"
                 + "mFrameRateVelocityMapping=" + mFrameRateVelocityMapping + "\n"
                 + "}";
     }
@@ -1914,26 +1884,20 @@ public class DisplayDeviceConfig {
                 mBrightnessAnimationConfigData =
                         BrightnessAnimationConfigData.loadBrightnessAnimationConfigData(config,
                                 mContext.getResources());
-                mAmbientLightSensor = SensorData.loadAmbientLightSensorConfig(config,
-                        mContext.getResources());
-                mScreenOffBrightnessSensor = SensorData.loadScreenOffBrightnessSensorConfig(config);
-                mColorSensor = SensorData.loadColorSensorConfig(config, mContext.getResources());
-                mProximitySensor = SensorData.loadProxSensorConfig(config);
-                mTempSensor = SensorData.loadTempSensorConfig(config);
+                mSensorsConfigData = SensorsConfigData.load(
+                        config, mContext.getResources(), this::getBrightnessFromBacklight);
                 mRefreshRateData = RefreshRateData
                         .load(config, mContext.getResources());
                 loadAmbientHorizonFromDdc(config);
                 loadBrightnessChangeThresholds(config);
                 loadAutoBrightnessConfigValues(config);
                 loadRefreshRateSetting(config);
-                loadScreenOffBrightnessSensorValueToLuxFromDdc(config);
                 loadUsiVersion(config);
                 mHdrBrightnessData = HdrBrightnessData.loadConfig(config, transitionPointProvider);
                 loadBrightnessCapForWearBedtimeMode(config);
                 loadIdleScreenRefreshRateTimeoutConfigs(config);
                 loadBrightnessCapForMinMode(config);
                 mArrSupportEnabled = config.getSupportsVrr();
-                loadDozeBrightness(config);
                 loadFrameRateVelocityMapping(config);
             } else {
                 Slog.w(TAG, "DisplayDeviceConfig file is null");
@@ -1954,10 +1918,7 @@ public class DisplayDeviceConfig {
         // New brightness class
         mBrightnessAnimationConfigData = BrightnessAnimationConfigData.loadFromConfigXml(
                     mContext.getResources(), DisplayConfigSourceReason.REASON_DISPLAY_MISSING);
-        mAmbientLightSensor = SensorData.loadAmbientLightSensorConfig(mContext.getResources());
-        mColorSensor = SensorData.loadColorSensorConfig(mContext.getResources());
-        mProximitySensor = SensorData.loadSensorUnspecifiedConfig();
-        mTempSensor = SensorData.loadTempSensorUnspecifiedConfig();
+        mSensorsConfigData = SensorsConfigData.loadFromConfigXml(mContext.getResources());
         mRefreshRateData = RefreshRateData
                 .load(null, mContext.getResources());
         loadBrightnessChangeThresholdsFromXml();
@@ -1969,7 +1930,6 @@ public class DisplayDeviceConfig {
         loadRefreshRateSetting(null);
         loadBrightnessCapForWearBedtimeModeFromConfigXml();
         loadIdleScreenRefreshRateTimeoutConfigs(null);
-        loadDozeBrightness(null);
         mLoadedFrom = "<config.xml>";
     }
 
@@ -1984,10 +1944,7 @@ public class DisplayDeviceConfig {
                 DisplayConfigSourceReason.REASON_DISPLAY_MISSING
                         | DisplayConfigSourceReason.REASON_GLOBAL_MISSING);
         setSimpleMappingStrategyValues();
-        mAmbientLightSensor = SensorData.loadAmbientLightSensorConfig(mContext.getResources());
-        mColorSensor = SensorData.loadColorSensorConfig(mContext.getResources());
-        mProximitySensor = SensorData.loadSensorUnspecifiedConfig();
-        mTempSensor = SensorData.loadTempSensorUnspecifiedConfig();
+        mSensorsConfigData = SensorsConfigData.loadFromConfigXml(mContext.getResources());
         loadAutoBrightnessAvailableFromConfigXml();
         mAutoBrightnessConfigData = AutoBrightnessConfigData.loadDefaultValues(
                 DisplayConfigSourceReason.REASON_DISPLAY_MISSING
@@ -2665,34 +2622,7 @@ public class DisplayDeviceConfig {
         }
     }
 
-    private void loadDozeBrightness(DisplayConfiguration config) {
-        if (config != null && config.getDozeBrightnessSensorValueToBrightness() != null) {
-            List<BigDecimal> values = config.getDozeBrightnessSensorValueToBrightness().getItem();
-            mDozeBrightnessSensorValueToBrightness = new float[values.size()];
-            for (int i = 0; i < values.size(); i++) {
-                float backlight = values.get(i).floatValue();
-                if (backlight != KEEP_CURRENT_BRIGHTNESS) {
-                    mDozeBrightnessSensorValueToBrightness[i] =
-                            getBrightnessFromBacklight(backlight);
-                } else {
-                    mDozeBrightnessSensorValueToBrightness[i] = KEEP_CURRENT_BRIGHTNESS;
-                }
-            }
-        }
 
-        if (config != null && config.getDefaultDozeBrightness() != null) {
-            float backlight = config.getDefaultDozeBrightness().floatValue();
-            mDefaultDozeBrightness = getBrightnessFromBacklight(backlight);
-        } else {
-            mDefaultDozeBrightness = mContext.getResources().getFloat(
-                    com.android.internal.R.dimen.config_screenBrightnessDozeFloat);
-            if (mDefaultDozeBrightness == INVALID_BRIGHTNESS_IN_CONFIG) {
-                mDefaultDozeBrightness = BrightnessSynchronizer.brightnessIntToFloat(
-                        mContext.getResources().getInteger(
-                                com.android.internal.R.integer.config_screenBrightnessDoze));
-            }
-        }
-    }
 
     private void validateIdleScreenRefreshRateTimeoutConfig(
             IdleScreenRefreshRateTimeout idleScreenRefreshRateTimeoutConfig) {
@@ -2785,18 +2715,7 @@ public class DisplayDeviceConfig {
                 && mDdcAutoBrightnessAvailable;
     }
 
-    private void loadScreenOffBrightnessSensorValueToLuxFromDdc(DisplayConfiguration config) {
-        IntegerArray sensorValueToLux = config.getScreenOffBrightnessSensorValueToLux();
-        if (sensorValueToLux == null) {
-            return;
-        }
 
-        List<BigInteger> items = sensorValueToLux.getItem();
-        mScreenOffBrightnessSensorValueToLux = new int[items.size()];
-        for (int i = 0; i < items.size(); i++) {
-            mScreenOffBrightnessSensorValueToLux[i] = items.get(i).intValue();
-        }
-    }
 
     private void loadUsiVersion(DisplayConfiguration config) {
         final UsiVersion usiVersion = config.getUsiVersion();

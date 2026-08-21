@@ -20,6 +20,7 @@ import android.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Supported display mode data. Display mode is uniquely identified by refreshRate-vsync pair
@@ -31,6 +32,25 @@ public class SupportedModeData {
     public SupportedModeData(float refreshRate, float vsyncRate) {
         this.refreshRate = refreshRate;
         this.vsyncRate = vsyncRate;
+    }
+
+    //equals() and hashCode() methods will be removed in a follow-up CL: b/546068518
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        SupportedModeData that = (SupportedModeData) o;
+        return Float.compare(that.refreshRate, refreshRate) == 0
+                && Float.compare(that.vsyncRate, vsyncRate) == 0;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(refreshRate, vsyncRate);
     }
 
     @Override
