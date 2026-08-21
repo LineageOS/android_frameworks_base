@@ -313,6 +313,79 @@ public class PersonalContextBridgeImplTest {
         Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
         Flags.FLAG_ENABLE_TEXT_CLASSIFIER
     })
+    public void testMergedCallback_onFailure_withPersonalContextActions_returnsMergedResult()
+            throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
+        givenPersonalContextActions(Lists.newArrayList(mPersonalContextRemoteAction));
+        mPersonalContextBridgeImpl =
+                new PersonalContextBridgeImpl(
+                        new Config(TEST_TIMEOUT_MILLIS, DEFAULT_PRIORITY),
+                        mPersonalContextAsyncReceiver);
+
+        final ITextClassifierCallback mergedCallback =
+                mPersonalContextBridgeImpl.wrap(
+                        mContext, TEST_SESSION_ID, TEST_REQUEST, mSystemCallback);
+        mergedCallback.onFailure();
+
+        final Bundle mergedResult = captureMergedResult();
+        assertThat(
+                        ((TextClassification) TextClassifierService.getResponse(mergedResult))
+                                .getActions())
+                .containsExactly(mPersonalContextRemoteAction);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
+    public void testMergedCallback_onFailure_withNoPersonalContextActions_returnsFailure()
+            throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
+        givenPersonalContextActions(Lists.newArrayList());
+        mPersonalContextBridgeImpl =
+                new PersonalContextBridgeImpl(
+                        new Config(TEST_TIMEOUT_MILLIS, DEFAULT_PRIORITY),
+                        mPersonalContextAsyncReceiver);
+
+        final ITextClassifierCallback mergedCallback =
+                mPersonalContextBridgeImpl.wrap(
+                        mContext, TEST_SESSION_ID, TEST_REQUEST, mSystemCallback);
+        mergedCallback.onFailure();
+
+        verify(mSystemCallback).onFailure();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
+    public void testMergedCallback_onFailure_withTimeout_returnsFailure()
+            throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
+        givenPersonalContextErrored();
+        mPersonalContextBridgeImpl =
+                new PersonalContextBridgeImpl(
+                        new Config(TEST_TIMEOUT_MILLIS, DEFAULT_PRIORITY),
+                        mPersonalContextAsyncReceiver);
+
+        final ITextClassifierCallback mergedCallback =
+                mPersonalContextBridgeImpl.wrap(
+                        mContext, TEST_SESSION_ID, TEST_REQUEST, mSystemCallback);
+        mergedCallback.onFailure();
+
+        verify(mSystemCallback).onFailure();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
     public void testMergedCallback_requestHasNoTimeout_usesConfigTimeout() throws Exception {
         givenPersonalContextManagerEnabled(true);
         givenPersonalContextManagerInternal(mMockPcmi);
