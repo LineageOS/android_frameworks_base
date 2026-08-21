@@ -678,7 +678,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     @Deprecated
     public int onShellCommand(@NonNull ShellCommand shell) {
         PrintWriter pw = shell.getOutPrintWriter();
-        pw.println("Command deprecated. Please use 'cmd protolog_configuration' instead.");
+        pw.println("Command deprecated. Please use 'cmd protolog' instead.");
         return -1;
     }
 

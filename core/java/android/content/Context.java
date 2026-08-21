@@ -7286,6 +7286,16 @@ public abstract class Context {
      * @see ProtoLogConfigurationService
      */
     @Hide
+    public static final String PROTOLOG_SERVICE = "protolog";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve the
+     * {@link ProtoLogConfigurationService} for registering ProtoLog clients.
+     *
+     * @see #getSystemService(String)
+     * @see ProtoLogConfigurationService
+     */
+    @Hide
     public static final String PROTOLOG_CONFIGURATION_SERVICE = "protolog_configuration";
 
     /**
