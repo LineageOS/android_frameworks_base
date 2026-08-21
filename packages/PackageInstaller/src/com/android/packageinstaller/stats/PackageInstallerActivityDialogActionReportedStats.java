@@ -16,8 +16,8 @@
 
 package com.android.packageinstaller.stats;
 
-import com.android.packageinstaller.stats.StatsUtil.PiaInstallStage;
 import com.android.packageinstaller.stats.StatsUtil.PiaDialogAction;
+import com.android.packageinstaller.stats.StatsUtil.PiaInstallStage;
 
 import java.util.List;
 import java.util.Objects;
@@ -104,7 +104,8 @@ public final class PackageInstallerActivityDialogActionReportedStats {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof PackageInstallerActivityDialogActionReportedStats)) return false;
-        PackageInstallerActivityDialogActionReportedStats that = (PackageInstallerActivityDialogActionReportedStats) o;
+        PackageInstallerActivityDialogActionReportedStats that =
+                (PackageInstallerActivityDialogActionReportedStats) o;
         return mSessionId == that.mSessionId
                 && Objects.equals(mInstallStages, that.mInstallStages)
                 && Objects.equals(mUserActions, that.mUserActions);

@@ -28,7 +28,7 @@ import java.util.List;
 /**
  * Helper class for tracking and reporting latency of Package Installer Activity (PIA) stages.
  */
-public class PiaStagesLatencyTracker {
+public class PiaTelemetryTracker {
 
     private @PiaInstallStage int mCurrentStage;
     private long mCurrentStageStartTime;
@@ -37,28 +37,36 @@ public class PiaStagesLatencyTracker {
 
     private final StatsdLogger mPiaLogger;
 
-    List<Integer> mStagesList;
+    List<Integer> mStagesListForLatency;
 
     List<Integer> mStagesLatencyList;
+
+    List<Integer> mStagesListForActions;
+
+    List<Integer> mActionsList;
 
     /**
      * Initializes the latency tracker.
      *
      * @param apkSize The size of the APK being installed, in bytes.
      */
-    public PiaStagesLatencyTracker(
+    public PiaTelemetryTracker(
             int apkSize, StatsdLogger statsdLogger) {
         mPiaLogger = statsdLogger;
-        mStagesList = new ArrayList<>();
+        mStagesListForLatency = new ArrayList<>();
         mStagesLatencyList = new ArrayList<>();
+        mActionsList = new ArrayList<>();
+        mStagesListForActions = new ArrayList<>();
         mApkSize = apkSize;
         mCurrentStage = PIA_INSTALL_STAGE_UNKNOWN;
     }
 
-    public PiaStagesLatencyTracker(StatsdLogger statsdLogger) {
+    public PiaTelemetryTracker(StatsdLogger statsdLogger) {
         mPiaLogger = statsdLogger;
-        mStagesList = new ArrayList<>();
+        mStagesListForLatency = new ArrayList<>();
         mStagesLatencyList = new ArrayList<>();
+        mActionsList = new ArrayList<>();
+        mStagesListForActions = new ArrayList<>();
     }
 
     /**
@@ -99,16 +107,33 @@ public class PiaStagesLatencyTracker {
         }
         long currentTime = SystemClock.elapsedRealtime();
         long currentStageDuration = currentTime - mCurrentStageStartTime;
-        mStagesList.add(mCurrentStage);
+        mStagesListForLatency.add(mCurrentStage);
         mStagesLatencyList.add((int) currentStageDuration);
+    }
+
+    /**
+     * Records a dialog action along with the current install stage.
+     */
+    public void recordDialogAction(int stage, @StatsUtil.PiaDialogAction int action) {
+        mStagesListForActions.add(stage);
+        mActionsList.add(action);
+    }
+
+
+    /**
+     * Stops recording and logs both latency and dialog action telemetry.
+     */
+    public void stopRecordingAndLog() {
+        stopRecordingAndLogLatency();
+        stopRecordingAndLogActions();
     }
 
     /**
      * Ends the final active stage and logs the aggregated stages and their respective
      * latencies to the StatsD logger.
      */
-    public void stopRecordingAndLog() {
-        if (mCurrentStageStartTime == PIA_INSTALL_STAGE_UNKNOWN) {
+    public void stopRecordingAndLogLatency() {
+        if (mCurrentStageStartTime == 0) {
             return;
         }
         endAndStorePreviousStage();
@@ -116,9 +141,33 @@ public class PiaStagesLatencyTracker {
         PiaInstallStagesReportedStats stats = PiaInstallStagesReportedStats.builder()
                 .setSessionId(mSessionId)
                 .setApkSize(mApkSize)
-                .setInstallStages(mStagesList)
-                .setInstallStagesLatency(mStagesLatencyList)
+                .setInstallStages(new ArrayList<>(mStagesListForLatency))
+                .setInstallStagesLatency(new ArrayList<>(mStagesLatencyList))
                 .build();
         mPiaLogger.logInstallStageStats(stats);
+
+        mCurrentStageStartTime = 0;
+        mStagesListForLatency.clear();
+        mStagesLatencyList.clear();
+    }
+
+    /**
+     * Logs the recorded dialog actions to the StatsD logger.
+     */
+    public void stopRecordingAndLogActions() {
+        if (mStagesListForActions.isEmpty()) {
+            return;
+        }
+
+        PackageInstallerActivityDialogActionReportedStats stats =
+                PackageInstallerActivityDialogActionReportedStats.builder()
+                        .setSessionId(mSessionId)
+                        .setInstallStages(new ArrayList<>(mStagesListForActions))
+                        .setUserActions(new ArrayList<>(mActionsList))
+                        .build();
+        mPiaLogger.logDialogActionStats(stats);
+
+        mStagesListForActions.clear();
+        mActionsList.clear();
     }
 }
