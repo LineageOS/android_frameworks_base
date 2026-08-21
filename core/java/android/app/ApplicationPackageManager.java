@@ -69,12 +69,12 @@ import android.content.pm.InstantAppInfo;
 import android.content.pm.InstrumentationInfo;
 import android.content.pm.IntentFilterVerificationInfo;
 import android.content.pm.KeySet;
+import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.ModuleInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInfoList;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageItemInfo;
-import android.content.pm.MemoryBudgetInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ParceledListSlice;
 import android.content.pm.PermissionGroupInfo;
@@ -2000,9 +2000,11 @@ public class ApplicationPackageManager extends PackageManager {
     public Drawable getDrawableInternal(String packageName, @DrawableRes int resId,
             @Nullable ApplicationInfo appInfo, boolean isIcon) {
         final ResourceName name = new ResourceName(packageName, resId);
-        final Drawable cachedIcon = getCachedIcon(name);
-        if (cachedIcon != null) {
-            return cachedIcon;
+        if (isIcon) {
+            final Drawable cachedIcon = getCachedIcon(name);
+            if (cachedIcon != null) {
+                return cachedIcon;
+            }
         }
 
         if (appInfo == null) {
@@ -2020,7 +2022,7 @@ public class ApplicationPackageManager extends PackageManager {
                         ? r.getDrawableForDensityCapped(
                                 resId, /* density= */ 0, /* theme= */ null)
                         : r.getDrawable(resId, null);
-                if (dr != null) {
+                if (dr != null && isIcon) {
                     putCachedIcon(name, dr);
                 }
 
