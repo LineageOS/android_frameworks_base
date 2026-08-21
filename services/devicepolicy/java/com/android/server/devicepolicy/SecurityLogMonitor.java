@@ -252,8 +252,8 @@ class SecurityLogMonitor implements Runnable {
     /**
      * Returns whether multi-user security logging is enabled.
      *
-     * <p>Requires both {@link Flags#policyStreamliningSecurityLoggingEnabled()} and
-     * {@link Flags#multiUserManagementReporting()} to be enabled.
+     * <p>Requires both {@link Flags#policyStreamliningSecurityLoggingEnabled()} and {@link
+     * Flags#multiUserManagementReporting()} to be enabled.
      */
     private static boolean isMultiUserLoggingEnabled() {
         return Flags.policyStreamliningSecurityLoggingEnabled()
@@ -322,10 +322,7 @@ class SecurityLogMonitor implements Runnable {
      * @param auditLogEnabled Whether audit logging is enabled.
      */
     void setLoggingParams(
-            int enabledUser,
-            boolean deviceWide,
-            boolean batchLogEnabled,
-            boolean auditLogEnabled) {
+            int enabledUser, boolean deviceWide, boolean batchLogEnabled, boolean auditLogEnabled) {
         if (!Flags.multiUserManagementReporting()) {
             Slogf.wtf(TAG, "Multi-user management reporting is not enabled.");
             return;
@@ -684,7 +681,7 @@ class SecurityLogMonitor implements Runnable {
                             userLogs,
                             state.canAccessNonUserSpecificEvent(),
                             (state.mTargetUserId == UserHandle.USER_ALL
-                                    || state.mUserSpecificSecurityLoggingEnabled)
+                                            || state.mUserSpecificSecurityLoggingEnabled)
                                     ? state.mTargetUserId
                                     : UserHandle.USER_NULL);
                     // Copy the event and assign new id as the original event might be
