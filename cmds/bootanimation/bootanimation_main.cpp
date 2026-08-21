@@ -19,7 +19,6 @@
 #include <stdint.h>
 #include <inttypes.h>
 
-#include <binder/IPCThreadState.h>
 #include <binder/ProcessState.h>
 #include <binder/IServiceManager.h>
 #include <cutils/properties.h>
@@ -49,11 +48,9 @@ int main()
 
         waitForSurfaceFlinger();
 
-        boot->run("BootAnimation", PRIORITY_DISPLAY);
-
-        ALOGV("Boot animation set up. Joining pool.");
-
-        IPCThreadState::self()->joinThreadPool();
+        ALOGV("Boot animation starting.");
+        boot->run();
+        ALOGV("Boot animation finished.");
     }
     return 0;
 }
