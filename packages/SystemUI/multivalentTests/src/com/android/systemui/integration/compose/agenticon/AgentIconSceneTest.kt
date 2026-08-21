@@ -27,11 +27,13 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.media.swipeDownFromTopCenter
 import com.android.systemui.plugins.activityStarter
@@ -100,10 +102,16 @@ class AgentIconSceneTest : AgentIconTestBase() {
         assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
     }
 
-    // TODO(b/548484104): Add a new case to test interaction in QS.
     @Test
-    fun interactionInShadeHeader() = kosmos.runTest {
-        setupAgentIconContent(initialScene = Scenes.Shade)
+    fun interactionInShadeHeader() = kosmos.runTest { verifyAgentIconClickInScene(Scenes.Shade) }
+
+    @Test
+    fun interactionInQsHeader() = kosmos.runTest {
+        verifyAgentIconClickInScene(Scenes.QuickSettings)
+    }
+
+    private suspend fun Kosmos.verifyAgentIconClickInScene(scene: SceneKey) {
+        setupAgentIconContent(initialScene = scene)
 
         val pendingIntent = createPendingIntent(context)
         whenever(
@@ -112,21 +120,21 @@ class AgentIconSceneTest : AgentIconTestBase() {
                     anyOrNull<Intent>(),
                 )
             )
-            .then { sceneInteractor.changeScene(Scenes.Gone, "agent_icon_clicked") }
+            .thenAnswer { sceneInteractor.changeScene(Scenes.Gone, "agent_icon_clicked") }
 
         setAgentTask(clickAction = pendingIntent)
 
-        // Verify we are on the Shade scene.
-        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+        // Verify we are on the expected scene.
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(scene)
 
-        // Verify icon is shown in the Shade header.
+        // Verify icon is shown in the scene header.
         assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
 
-        // Click the agent icon in the shade header.
+        // Click the agent icon in the scene header.
         composeTestRule
             .onNode(
                 hasContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION, substring = true) and
-                    hasAnyAncestor(hasTestTag(Scenes.Shade.testTag)),
+                    hasAnyAncestor(hasTestTag(scene.testTag)),
                 useUnmergedTree = true,
             )
             .assertIsDisplayed()
