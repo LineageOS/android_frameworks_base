@@ -18,6 +18,8 @@ package com.android.settingslib.metadata
 
 import android.content.Context
 import androidx.annotation.IntDef
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 
 /** Caller source for Settings API operations. */
 @Target(AnnotationTarget.TYPE, AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER)
@@ -125,9 +127,7 @@ interface PreferenceRemoteOpMetricsLogger {
     fun logGraphApi(context: Context, callingUid: Int, success: Boolean, latencyMs: Long)
 }
 
-/**
- * Interface for logging App Function events.
- */
+/** Interface for logging App Function events. */
 interface AppFunctionMetricsLoggerInterface {
 
     /** Logs app function execution. */
@@ -169,9 +169,7 @@ interface AppFunctionMetricsLoggerInterface {
     )
 }
 
-/**
- * Metrics logger for Settings API provider operations.
- */
+/** Metrics logger for Settings API provider operations. */
 interface SettingsApiProviderMetricsLogger {
 
     /** Logs a Settings API provider operation. */
@@ -184,4 +182,36 @@ interface SettingsApiProviderMetricsLogger {
         @SettingsApiResult result: Int,
         latencyMs: Long,
     )
+
+    companion object {
+        // Operation Types
+        const val OPERATION_UNKNOWN = 0
+        const val OPERATION_GET_PREFERENCES = 1
+        const val OPERATION_GET_TYPE_SPECS = 2
+        const val OPERATION_GET_SCREENS = 3
+        const val OPERATION_SET_PREFERENCES = 4
+
+        // Result Codes
+        const val RESULT_UNKNOWN = 0
+        const val RESULT_SUCCESS = 1
+        const val RESULT_FAILED = 2
+        const val RESULT_PRECONDITION_FAILED = 3
+        const val RESULT_PERMISSION_DENIED = 4
+        const val RESULT_NOT_FOUND = 5
+        const val RESULT_TIMEOUT = 6
+        const val RESULT_INVALID_ARGUMENT = 7
+        const val RESULT_CANCELLED = 8
+
+        // Caller Sources
+        const val CALLER_SOURCE_UNKNOWN = 0
+        const val CALLER_SOURCE_INTERNAL = 1
+        const val CALLER_SOURCE_API = 2
+        const val CALLER_SOURCE_APP_FUNCTION = 3
+    }
+}
+
+/** Coroutine context element for propagating the caller source invoking Settings API providers. */
+class SettingsApiCallerSourceContext(@SettingsApiCallerSource val callerSource: Int) :
+    AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<SettingsApiCallerSourceContext>
 }
