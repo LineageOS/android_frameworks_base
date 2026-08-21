@@ -37,6 +37,7 @@ import android.window.WindowContainerTransaction
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringForce
+import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.common.DisplayChangeController.OnDisplayChangingListener
 import com.android.wm.shell.common.DisplayController
@@ -207,16 +208,36 @@ class DesktopWindowingEducationTooltipController(
 
     private fun View.setTooltipColorScheme(tooltipColorScheme: TooltipColorScheme) {
         requireViewById<LinearLayout>(R.id.tooltip_container).apply {
-            background.setTint(tooltipColorScheme.container)
+            val bg =
+                if (Flags.mutableEduDrawables()) {
+                    background.mutate()
+                } else {
+                    background
+                }
+            bg.setTint(tooltipColorScheme.container)
         }
         requireViewById<ImageView>(R.id.arrow_icon).apply {
-            val wrappedDrawable = DrawableCompat.wrap(this.drawable)
+            val baseDrawable =
+                if (Flags.mutableEduDrawables()) {
+                    drawable.mutate()
+                } else {
+                    drawable
+                }
+            val wrappedDrawable = DrawableCompat.wrap(baseDrawable)
             DrawableCompat.setTint(wrappedDrawable, tooltipColorScheme.container)
             if (isRtl()) scaleX = -1f
         }
-        requireViewById<TextView>(R.id.tooltip_text).apply { setTextColor(tooltipColorScheme.text) }
+        requireViewById<TextView>(R.id.tooltip_text).apply {
+            setTextColor(tooltipColorScheme.text)
+        }
         requireViewById<ImageView>(R.id.tooltip_icon).apply {
-            val wrappedDrawable = DrawableCompat.wrap(this.drawable)
+            val baseDrawable =
+                if (Flags.mutableEduDrawables()) {
+                    drawable.mutate()
+                } else {
+                    drawable
+                }
+            val wrappedDrawable = DrawableCompat.wrap(baseDrawable)
             DrawableCompat.setTint(wrappedDrawable, tooltipColorScheme.icon)
         }
     }
