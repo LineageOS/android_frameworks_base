@@ -668,6 +668,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     void stopAllForegroundServicesLocked(final int uid, final String packageName) {
         final ServiceMap smap = getServiceMapLocked(UserHandle.getUserId(uid));
         final int N = smap.mServicesByInstanceName.size();
@@ -918,6 +919,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     ServiceRecord getServiceByNameLocked(ComponentName name, int callingUser) {
         // TODO: Deal with global services
         if (DEBUG_MU)
@@ -925,11 +927,13 @@ public final class ActiveServices {
         return getServiceMapLocked(callingUser).mServicesByInstanceName.get(name);
     }
 
+    @GuardedBy("mAm")
     boolean hasBackgroundServicesLocked(int callingUser) {
         ServiceMap smap = mServiceMap.get(callingUser);
         return smap != null ? smap.mStartingBackground.size() >= mMaxStartingBackground : false;
     }
 
+    @GuardedBy("mAm")
     boolean hasForegroundServiceNotificationLocked(String pkg, int userId, String channelId) {
         final ServiceMap smap = mServiceMap.get(userId);
         if (smap != null) {
@@ -951,6 +955,7 @@ public final class ActiveServices {
         return false;
     }
 
+    @GuardedBy("mAm")
     private ServiceMap getServiceMapLocked(int callingUser) {
         ServiceMap smap = mServiceMap.get(callingUser);
         if (smap == null) {
@@ -960,6 +965,7 @@ public final class ActiveServices {
         return smap;
     }
 
+    @GuardedBy("mAm")
     ArrayMap<ComponentName, ServiceRecord> getServicesLocked(int callingUser) {
         return getServiceMapLocked(callingUser).mServicesByInstanceName;
     }
@@ -1026,6 +1032,7 @@ public final class ActiveServices {
                 message + serviceName + "; fgsType: " + service.getForegroundServiceType());
     }
 
+    @GuardedBy("mAm")
     ComponentName startServiceLocked(IApplicationThread caller, Intent service, String resolvedType,
             int callingPid, int callingUid, boolean fgRequired, String callingPackage,
             @Nullable String callingFeatureId, final int userId, boolean isSdkSandboxService,
@@ -1037,6 +1044,7 @@ public final class ActiveServices {
                 instanceName);
     }
 
+    @GuardedBy("mAm")
     ComponentName startServiceLocked(IApplicationThread caller, Intent service, String resolvedType,
             int callingPid, int callingUid, boolean fgRequired,
             String callingPackage, @Nullable String callingFeatureId, final int userId,
@@ -1047,6 +1055,7 @@ public final class ActiveServices {
                 false /* isSdkSandboxService */, INVALID_UID, null, null);
     }
 
+    @GuardedBy("mAm")
     ComponentName startServiceLocked(IApplicationThread caller, Intent service, String resolvedType,
             int callingPid, int callingUid, boolean fgRequired,
             String callingPackage, @Nullable String callingFeatureId,
@@ -1292,6 +1301,7 @@ public final class ActiveServices {
         return true;
     }
 
+    @GuardedBy("mAm")
     private ComponentName startServiceInnerLocked(ServiceRecord r, Intent service,
             int callingUid, int callingPid, String callingProcessName,
             int callingProcessState, boolean fgRequired, boolean callerFg,
@@ -1419,6 +1429,7 @@ public final class ActiveServices {
         return cmp;
     }
 
+    @GuardedBy("mAm")
     private boolean requestStartTargetPermissionsReviewIfNeededLocked(ServiceRecord r,
             String callingPackage, @Nullable String callingFeatureId, int callingUid,
             int callingPid, Intent service, boolean callerFg, final int userId,
@@ -1625,6 +1636,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     ComponentName startServiceInnerLocked(ServiceMap smap, Intent service, ServiceRecord r,
             boolean callerFg, boolean addToStarting, int callingUid, int callingPid,
             String callingProcessName, int callingProcessState, boolean wasStartRequested,
@@ -1754,6 +1766,7 @@ public final class ActiveServices {
         return cn != null ? cn.getShortClassName() : null;
     }
 
+    @GuardedBy("mAm")
     private void stopServiceLocked(ServiceRecord service, boolean enqueueOomAdj,
             @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy,
             int callingUid, int callingPid) {
@@ -1815,6 +1828,7 @@ public final class ActiveServices {
 
     }
 
+    @GuardedBy("mAm")
     int stopServiceLocked(IApplicationThread caller, Intent service,
             String resolvedType, @CanBeCURRENT @UserIdInt int userId, boolean isSdkSandboxService,
             int sdkSandboxClientAppUid, String sdkSandboxClientAppPackage, String instanceName,
@@ -1940,6 +1954,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     IBinder peekServiceLocked(Intent service, String resolvedType, String callingPackage) {
         final int callingUid = mAm.mInjector.getCallingUid();
         final int callingPid = mAm.mInjector.getCallingPid();
@@ -1985,6 +2000,7 @@ public final class ActiveServices {
         return ret;
     }
 
+    @GuardedBy("mAm")
     boolean stopServiceTokenLocked(ComponentName className, IBinder token,
             int startId, int callingUid, int callingPid) {
         if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "stopServiceToken: " + className
@@ -2087,6 +2103,7 @@ public final class ActiveServices {
      * @param token IBinder token.
      * @return current foreground service type.
      */
+    @GuardedBy("mAm")
     public int getForegroundServiceTypeLocked(ComponentName className, IBinder token) {
         final int userId = UserHandle.getCallingUserId();
         final long origId = mAm.mInjector.clearCallingIdentity();
@@ -2102,6 +2119,7 @@ public final class ActiveServices {
         return ret;
     }
 
+    @GuardedBy("mAm")
     boolean foregroundAppShownEnoughLocked(ActiveForegroundApp aa, long nowElapsed) {
         if (DEBUG_FOREGROUND_SERVICE) Slog.d(TAG, "Shown enough: pkg=" + aa.mPackageName + ", uid="
                 + aa.mUid);
@@ -2208,6 +2226,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private void requestUpdateActiveForegroundAppsLocked(ServiceMap smap, long timeElapsed) {
         Message msg = smap.obtainMessage(ServiceMap.MSG_UPDATE_FOREGROUND_APPS);
         if (timeElapsed != 0) {
@@ -2219,6 +2238,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private void decActiveForegroundAppLocked(ServiceMap smap, ServiceRecord r) {
         ActiveForegroundApp active = smap.mActiveForegroundApps.get(r.packageName);
         if (active != null) {
@@ -2238,6 +2258,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     void updateScreenStateLocked(boolean screenOn) {
         if (mScreenOn != screenOn) {
             mScreenOn = screenOn;
@@ -2290,6 +2311,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     void foregroundServiceProcStateChangedLocked(UidRecord uidRec) {
         ServiceMap smap = mServiceMap.get(UserHandle.getUserId(uidRec.getUid()));
         if (smap != null) {
@@ -2365,18 +2387,21 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     void logFgsApiBeginLocked(int uid, int pid, int apiType) {
         synchronized (mFGSLogger) {
             mFGSLogger.logForegroundServiceApiEventBegin(uid, pid, apiType, "");
         }
     }
 
+    @GuardedBy("mAm")
     void logFgsApiEndLocked(int uid, int pid, int apiType) {
         synchronized (mFGSLogger) {
             mFGSLogger.logForegroundServiceApiEventEnd(uid, pid, apiType);
         }
     }
 
+    @GuardedBy("mAm")
     void logFgsApiStateChangedLocked(int uid, int pid, int apiType, int state) {
         synchronized (mFGSLogger) {
             mFGSLogger.logForegroundServiceApiStateChanged(uid, pid, apiType, state);
@@ -3092,6 +3117,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private boolean withinFgsDeferRateLimit(ServiceRecord sr, final long now) {
         // If we're still within the service's deferral period, then by definition
         // deferral is not rate limited.
@@ -3283,6 +3309,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     ServiceNotificationPolicy applyForegroundServiceNotificationLocked(Notification notification,
             final String tag, final int id, final String pkg, final int userId) {
         // By nature of the FGS API, all FGS notifications have a null tag
@@ -3349,6 +3376,7 @@ public final class ActiveServices {
     // No legacy-app behavior skew intended but there's a runtime E-stop if a need
     // arises, so note that
     @SuppressWarnings("AndroidFrameworkCompatChange")
+    @GuardedBy("mAm")
     private boolean shouldShowFgsNotificationLocked(ServiceRecord r) {
         final long now = SystemClock.uptimeMillis();
 
@@ -3418,6 +3446,7 @@ public final class ActiveServices {
     // Target SDK consultation here is strictly for logging purposes, not
     // behavioral variation.
     @SuppressWarnings("AndroidFrameworkCompatChange")
+    @GuardedBy("mAm")
     private void startFgsDeferralTimerLocked(ServiceRecord r) {
         final long now = SystemClock.uptimeMillis();
         final int uid = getServiceUid(r);
@@ -3511,6 +3540,7 @@ public final class ActiveServices {
      *
      * @param enable false to suppress rate-limit policy; true to reenable it.
      */
+    @GuardedBy("mAm")
     boolean enableFgsNotificationRateLimitLocked(final boolean enable) {
         if (enable != mFgsDeferralRateLimited) {
             mFgsDeferralRateLimited = enable;
@@ -3522,6 +3552,7 @@ public final class ActiveServices {
         return enable;
     }
 
+    @GuardedBy("mAm")
     private void removeServiceNotificationDeferralsLocked(String packageName,
             final @UserIdInt int userId) {
         for (int i = mPendingFgsNotifications.size() - 1; i >= 0; i--) {
@@ -3544,6 +3575,7 @@ public final class ActiveServices {
      * visibility, starting with both Service.startForeground() and
      * NotificationManager.notify().
      */
+    @GuardedBy("mAm")
     public void onForegroundServiceNotificationUpdateLocked(boolean shown,
             Notification notification, final int id, final String pkg,
             @UserIdInt final int userId) {
@@ -3590,6 +3622,7 @@ public final class ActiveServices {
     }
 
     /** Registers an AppOpCallback for monitoring special AppOps for this foreground service. */
+    @GuardedBy("mAm")
     private void registerAppOpCallbackLocked(@NonNull ServiceRecord r) {
         if (r.getHostProcess() == null) {
             return;
@@ -3604,6 +3637,7 @@ public final class ActiveServices {
     }
 
     /** Unregisters a foreground service's AppOpCallback. */
+    @GuardedBy("mAm")
     private void unregisterAppOpCallbackLocked(@NonNull ServiceRecord r) {
         final int uid = getServiceUid(r);
         final AppOpCallback callback = mFgsAppOpCallbacks.get(uid);
@@ -3779,6 +3813,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private void cancelForegroundNotificationLocked(ServiceRecord r) {
         if (r.foregroundNoti != null) {
             // First check to see if this app has any other active foreground services
@@ -3807,6 +3842,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private void updateServiceForegroundLocked(ProcessServiceRecord psr, boolean oomAdj) {
         boolean anyForeground = false;
         int fgServiceTypes = 0;
@@ -3826,6 +3862,7 @@ public final class ActiveServices {
         psr.setHasReportedForegroundServices(anyForeground);
     }
 
+    @GuardedBy("mAm")
     void unscheduleShortFgsTimeoutLocked(ServiceRecord sr) {
         mShortFGSAnrTimer.cancel(sr);
         mAm.mHandler.removeMessages(ActivityManagerService.SERVICE_SHORT_FGS_PROCSTATE_TIMEOUT_MSG,
@@ -3840,6 +3877,7 @@ public final class ActiveServices {
      * If the {@link ServiceRecord} is not a short-FGS, then we'll stop the timeout and clear
      * the {@link ShortFgsInfo}.
      */
+    @GuardedBy("mAm")
     private void maybeUpdateShortFgsTrackingLocked(ServiceRecord sr,
             boolean extendTimeout) {
         if (!sr.isShortFgs()) {
@@ -3882,6 +3920,7 @@ public final class ActiveServices {
     /**
      * Stop the timeout for a ServiceRecord, if it's of a short-FGS.
      */
+    @GuardedBy("mAm")
     private void maybeStopShortFgsTimeoutLocked(ServiceRecord sr) {
         sr.clearShortFgsInfo(); // Always clear, just in case.
         if (!sr.isShortFgs()) {
@@ -3935,6 +3974,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     boolean shouldServiceTimeOutLocked(ComponentName className, IBinder token) {
         final int userId = UserHandle.getCallingUserId();
         final long ident = mAm.mInjector.clearCallingIdentity();
@@ -4064,6 +4104,7 @@ public final class ActiveServices {
         return fgsInfo.getLastFgsStartTime() + Math.max(0, timeLimit - fgsInfo.getTotalRuntime());
     }
 
+    @GuardedBy("mAm")
     private TimeLimitedFgsInfo getFgsTimeLimitedInfo(int uid, int fgsType) {
         final SparseArray<TimeLimitedFgsInfo> fgsInfo = mTimeLimitedFgsInfo.get(uid);
         if (fgsInfo != null) {
@@ -4072,6 +4113,7 @@ public final class ActiveServices {
         return null;
     }
 
+    @GuardedBy("mAm")
     private void maybeUpdateFgsTrackingLocked(ServiceRecord sr, int previousFgsType) {
         final int previouslyTimeLimitedType = getTimeLimitedFgsType(previousFgsType);
         if (previouslyTimeLimitedType == ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE
@@ -4132,6 +4174,7 @@ public final class ActiveServices {
         mAm.mHandler.sendMessageAtTime(msg, timeoutCallbackTime);
     }
 
+    @GuardedBy("mAm")
     private void maybeStopFgsTimeoutLocked(ServiceRecord sr) {
         final int timeLimitedType = getTimeLimitedFgsType(sr.getForegroundServiceType());
         if (timeLimitedType == ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE) {
@@ -4150,11 +4193,13 @@ public final class ActiveServices {
         mAm.mHandler.removeMessages(ActivityManagerService.SERVICE_FGS_CRASH_TIMEOUT_MSG, sr);
     }
 
+    @GuardedBy("mAm")
     void onUidRemovedLocked(int uid) {
         // Remove all time-limited fgs tracking info stored for this uid.
         mTimeLimitedFgsInfo.delete(uid);
     }
 
+    @GuardedBy("mAm")
     boolean hasServiceTimedOutLocked(ComponentName className, IBinder token) {
         final int userId = UserHandle.getCallingUserId();
         final long ident = mAm.mInjector.clearCallingIdentity();
@@ -4272,6 +4317,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private void updateAllowlistManagerLocked(ProcessServiceRecord psr) {
         psr.mAllowlistManager = false;
         for (int i = psr.numberOfRunningServices() - 1; i >= 0; i--) {
@@ -4283,6 +4329,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private void stopServiceAndUpdateAllowlistManagerLocked(ServiceRecord service) {
         maybeStopShortFgsTimeoutLocked(service);
         final ProcessServiceRecord psr = service.getHostProcess().mServices;
@@ -4293,6 +4340,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     void updateServiceConnectionActivitiesLocked(ProcessServiceRecord clientPsr) {
         ArraySet<ProcessRecord> updatedProcesses = null;
         for (int i = 0; i < clientPsr.numberOfConnections(); i++) {
@@ -4350,6 +4398,7 @@ public final class ActiveServices {
         return false;
     }
 
+    @GuardedBy("mAm")
     int bindServiceLocked(IApplicationThread caller, IBinder token, Intent service,
             String resolvedType, final IServiceConnection connection, long flags,
             String instanceName, boolean isSdkSandboxService, int sdkSandboxClientAppUid,
@@ -4806,6 +4855,7 @@ public final class ActiveServices {
                 .write();
     }
 
+    @GuardedBy("mAm")
     void publishServiceLocked(ServiceRecord r, IntentBindRecord b, IBinder service,
             int callingUid, int callingPid) {
         final long origId = mAm.mInjector.clearCallingIdentity();
@@ -4898,6 +4948,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     void updateServiceGroupLocked(IServiceConnection connection, int group, int importance) {
         final IBinder binder = connection.asBinder();
         if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "updateServiceGroup: conn=" + binder);
@@ -4932,6 +4983,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     boolean unbindServiceConnectionsLocked(IBinder binder,
                                            ArrayList<ConnectionRecord> clist, int callingUid,
                                            int callingPid) {
@@ -4970,6 +5022,7 @@ public final class ActiveServices {
         return needOomAdj;
     }
 
+    @GuardedBy("mAm")
     boolean unbindServiceLocked(IServiceConnection connection, int callingUid, int callingPid) {
         IBinder binder = connection.asBinder();
         if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "unbindService: conn=" + binder);
@@ -5054,6 +5107,7 @@ public final class ActiveServices {
         return (flags & ~EXTERNAL_SERVICE_FLAGS) | baseExternalFlags;
     }
 
+    @GuardedBy("mAm")
     boolean rebindServiceConnectionsLocked(IBinder binder,
                                            ArrayList<ConnectionRecord> clist,
                                            long flags) {
@@ -5078,6 +5132,7 @@ public final class ActiveServices {
         return needOomAdj;
     }
 
+    @GuardedBy("mAm")
     private IBinder createPccProxyIfNeeded(ConnectionRecord cr, IBinder binder) {
         if (cr.binding.service.serviceInfo.shouldRunInPccSandbox()) {
             boolean hasSysConfigExemption = mAm.isPccAssociationAllowedBySysConfigLocked(
@@ -5097,6 +5152,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private boolean updateServiceBindingsSingleUnbindLocked(IBinder binder,
                                           ArrayList<ConnectionRecord> clist, int callingUid,
                                           int callingPid) {
@@ -5115,6 +5171,7 @@ public final class ActiveServices {
         return needOomAdj;
     }
 
+    @GuardedBy("mAm")
     private boolean updateServiceBindingsSingleRebindLocked(IBinder binder,
                                           ArrayList<ConnectionRecord> clist,
                                           long flags) {
@@ -5133,6 +5190,7 @@ public final class ActiveServices {
         return needOomAdj;
     }
 
+    @GuardedBy("mAm")
     private boolean updateServiceBindingsSingleLocked(BindUpdateInfo update, int callingUid,
             int callingPid) {
         final IBinder binder = update.connection;
@@ -5152,6 +5210,7 @@ public final class ActiveServices {
         return needOomAdj;
     }
 
+    @GuardedBy("mAm")
     void updateServiceBindingsLocked(List<BindUpdateInfo> updates, int callingUid,
             int callingPid) {
         final long origId = mAm.mInjector.clearCallingIdentity();
@@ -5181,6 +5240,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     void unbindFinishedLocked(ServiceRecord r, IntentBindRecord b) {
         final long origId = mAm.mInjector.clearCallingIdentity();
         try {
@@ -5224,6 +5284,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private final ServiceRecord findServiceLocked(ComponentName name,
             IBinder token, int userId) {
         ServiceRecord r = getServiceByNameLocked(name, userId);
@@ -5267,6 +5328,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private ServiceLookupResult retrieveServiceLocked(Intent service,
             String instanceName, String resolvedType, String callingPackage, int callingPid,
             int callingUid, int userId, boolean createIfNeeded, boolean callingFromFg,
@@ -5329,6 +5391,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private ServiceLookupResult retrieveServiceLocked(Intent service,
             String instanceName, boolean isSdkSandboxService, int sdkSandboxClientAppUid,
             String sdkSandboxClientAppPackage, String resolvedType,
@@ -5343,6 +5406,7 @@ public final class ActiveServices {
                 inPrivateSharedIsolatedProcess, false /* matchQuarantined */);
     }
 
+    @GuardedBy("mAm")
     private ServiceLookupResult retrieveServiceLocked(
             Intent service, String instanceName, boolean isSdkSandboxService,
             int sdkSandboxClientAppUid, String sdkSandboxClientAppPackage, String resolvedType,
@@ -5744,6 +5808,7 @@ public final class ActiveServices {
      * @param oomAdjReason The caller requests it to perform the oomAdjUpdate not {@link
      *                     ActivityManagerInternal#OOM_ADJ_REASON_NONE}.
      */
+    @GuardedBy("mAm")
     private void bumpServiceExecutingLocked(
             ServiceRecord r, boolean fg, String why, @OomAdjReason int oomAdjReason,
             boolean skipTimeoutIfPossible,
@@ -5845,6 +5910,7 @@ public final class ActiveServices {
         r.executingStart = SystemClock.uptimeMillis();
     }
 
+    @GuardedBy("mAm")
     private final boolean requestServiceBindingLocked(ServiceRecord r, IntentBindRecord b,
             boolean execInFg, boolean rebind,
             @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy)
@@ -6317,6 +6383,7 @@ public final class ActiveServices {
         return mAm.mConstants.mExtraServiceRestartDelayOnMemPressure[memFactor];
     }
 
+    @GuardedBy("mAm")
     final void performServiceRestartLocked(ServiceRecord r) {
         if (!mRestartingServices.contains(r)) {
             return;
@@ -6360,6 +6427,7 @@ public final class ActiveServices {
      * Called when a process is unfrozen. Triggers restarts of any services it binds to
      * that were deferred due to the client being frozen.
      */
+    @GuardedBy("mAm")
     void onProcessUnfrozenLocked(@NonNull ProcessServiceRecord psr) {
         final long now = SystemClock.uptimeMillis();
         for (int i = 0; i < psr.numberOfConnections(); i++) {
@@ -6408,6 +6476,7 @@ public final class ActiveServices {
         return true;
     }
 
+    @GuardedBy("mAm")
     private void clearRestartingIfNeededLocked(ServiceRecord r) {
         if (r.restartTracker != null) {
             // If this is the last restarting record with this tracker, then clear
@@ -6478,6 +6547,7 @@ public final class ActiveServices {
         return !mRestartBackoffDisabledPackages.contains(packageName);
     }
 
+    @GuardedBy("mAm")
     String bringUpServiceLocked(ServiceRecord r, int intentFlags, boolean execInFg,
             boolean whileRestarting, boolean permissionsReviewRequired, boolean packageFrozen,
             boolean enqueueOomAdj, @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy)
@@ -6495,6 +6565,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private String bringUpServiceInnerLocked(ServiceRecord r, int intentFlags, boolean execInFg,
             boolean whileRestarting, boolean permissionsReviewRequired, boolean packageFrozen,
             boolean enqueueOomAdj, @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy)
@@ -6744,6 +6815,7 @@ public final class ActiveServices {
         return HostingRecord.TRIGGER_TYPE_UNKNOWN;
     }
 
+    @GuardedBy("mAm")
     private void requestServiceBindingsLocked(ServiceRecord r, boolean execInFg,
             @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy)
             throws TransactionTooLargeException {
@@ -6756,6 +6828,7 @@ public final class ActiveServices {
     }
 
     @ServiceBindingOomAdjPolicy
+    @GuardedBy("mAm")
     private int getServiceBindingOomAdjPolicyForAddLocked(ProcessRecord clientApp,
             ProcessRecord hostApp, ConnectionRecord cr) {
         @ServiceBindingOomAdjPolicy int policy = SERVICE_BIND_OOMADJ_POLICY_LEGACY;
@@ -6781,6 +6854,7 @@ public final class ActiveServices {
     }
 
     @ServiceBindingOomAdjPolicy
+    @GuardedBy("mAm")
     private int getServiceBindingOomAdjPolicyForRemovalLocked(ProcessRecord clientApp,
             ProcessRecord hostApp, ConnectionRecord cr) {
         @ServiceBindingOomAdjPolicy int policy = SERVICE_BIND_OOMADJ_POLICY_LEGACY;
@@ -6803,6 +6877,7 @@ public final class ActiveServices {
      * The "start" here means bring up the instance in the client, and this method is called
      * from bindService() as well.
      */
+    @GuardedBy("mAm")
     void realStartServiceLocked(ServiceRecord r, ProcessRecord app,
             IApplicationThread thread, int pid, UidRecord uidRecord, boolean execInFg,
             boolean enqueueOomAdj, @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy)
@@ -6953,6 +7028,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private final void sendServiceArgsLocked(ServiceRecord r, boolean execInFg,
             boolean oomAdjusted) throws TransactionTooLargeException {
         final int N = r.pendingStarts.size();
@@ -7071,6 +7147,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private void bringDownServiceIfNeededLocked(ServiceRecord r, boolean knowConn,
             boolean hasConn, boolean enqueueOomAdj,
             @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy, String debugReason,
@@ -7092,6 +7169,7 @@ public final class ActiveServices {
                 callingPid);
     }
 
+    @GuardedBy("mAm")
     private void bringDownServiceLocked(ServiceRecord r, boolean enqueueOomAdj,
             @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy, int callingUid,
             int callingPid) {
@@ -7395,6 +7473,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private void dropFgsNotificationStateLocked(ServiceRecord r) {
         if (r.foregroundNoti == null) {
             return;
@@ -7432,6 +7511,7 @@ public final class ActiveServices {
      * @return The ServiceBindingOomAdjPolicy used in this removal.
      */
     @ServiceBindingOomAdjPolicy
+    @GuardedBy("mAm")
     int removeConnectionLocked(ConnectionRecord c, ProcessRecord skipApp,
             ActivityServiceConnectionsHolder skipAct, boolean enqueueOomAdj, int callingUid,
             int callingPid) {
@@ -7606,6 +7686,7 @@ public final class ActiveServices {
                 .emit();
     }
 
+    @GuardedBy("mAm")
     void serviceDoneExecutingLocked(ServiceRecord r, int type, int startId, int res,
             boolean enqueueOomAdj) {
         boolean inDestroying = mDestroyingServices.contains(r);
@@ -7718,6 +7799,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private void serviceProcessGoneLocked(ServiceRecord r, boolean enqueueOomAdj) {
         if (r.tracker != null) {
             synchronized (mAm.mProcessStats.mLock) {
@@ -7732,6 +7814,7 @@ public final class ActiveServices {
         serviceDoneExecutingLocked(r, true, true, enqueueOomAdj, OOM_ADJ_REASON_PROCESS_END);
     }
 
+    @GuardedBy("mAm")
     private void serviceDoneExecutingLocked(ServiceRecord r, boolean inDestroying,
             boolean finishing, boolean enqueueOomAdj, @OomAdjReason int oomAdjReason) {
         if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "<<< DONE EXECUTING " + r
@@ -7928,6 +8011,7 @@ public final class ActiveServices {
         return didSomething;
     }
 
+    @GuardedBy("mAm")
     void processStartTimedOutLocked(ProcessRecord proc) {
         final int callingUid = mAm.mInjector.getCallingUid();
         final int callingPid = mAm.mInjector.getCallingPid();
@@ -7960,6 +8044,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private boolean collectPackageServicesLocked(String packageName, Set<String> filterByClasses,
             boolean evenPersistent, boolean doit, @OomAdjust int minOomAdj,
             ArrayMap<ComponentName, ServiceRecord> services,
@@ -7996,6 +8081,7 @@ public final class ActiveServices {
         return didSomething;
     }
 
+    @GuardedBy("mAm")
     boolean bringDownDisabledPackageServicesLocked(String packageName, Set<String> filterByClasses,
             int userId, boolean evenPersistent, boolean fullStop, boolean doit,
             int callingUid, int callingPid) {
@@ -8003,6 +8089,7 @@ public final class ActiveServices {
                 evenPersistent, fullStop, doit, INVALID_ADJ, callingUid, callingPid);
     }
 
+    @GuardedBy("mAm")
     boolean bringDownDisabledPackageServicesLocked(String packageName, Set<String> filterByClasses,
             int userId, boolean evenPersistent, boolean fullStop, boolean doit,
             @OomAdjust int minOomAdj, int callingUid, int callingPid) {
@@ -8127,6 +8214,7 @@ public final class ActiveServices {
         return true;
     }
 
+    @GuardedBy("mAm")
     void forceStopPackageLocked(String packageName, int userId) {
         ServiceMap smap = mServiceMap.get(userId);
         if (smap != null && smap.mActiveForegroundApps.size() > 0) {
@@ -8151,6 +8239,7 @@ public final class ActiveServices {
         removeServiceNotificationDeferralsLocked(packageName, userId);
     }
 
+    @GuardedBy("mAm")
     void cleanUpServices(int userId, ComponentName component, Intent baseIntent) {
         final int callingUid = mAm.mInjector.getCallingUid();
         final int callingPid = mAm.mInjector.getCallingPid();
@@ -8202,6 +8291,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     final void killServicesLocked(ProcessRecord app, boolean allowRestart) {
         final ProcessServiceRecord psr = app.mServices;
         final int callingUid = mAm.mInjector.getCallingUid();
@@ -8440,6 +8530,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     ActivityManager.RunningServiceInfo makeRunningServiceInfoLocked(ServiceRecord r) {
         ActivityManager.RunningServiceInfo info =
             new ActivityManager.RunningServiceInfo();
@@ -8484,6 +8575,7 @@ public final class ActiveServices {
         return info;
     }
 
+    @GuardedBy("mAm")
     List<ActivityManager.RunningServiceInfo> getRunningServiceInfoLocked(int maxNum, int flags,
         int callingUid, boolean allowed, boolean canInteractAcrossUsers) {
         ArrayList<ActivityManager.RunningServiceInfo> res
@@ -8538,6 +8630,10 @@ public final class ActiveServices {
         return res;
     }
 
+    /**
+     * Returns the control panel pending intent for the specified service.
+     */
+    @GuardedBy("mAm")
     public PendingIntent getRunningServiceControlPanelLocked(ComponentName name) {
         int userId = UserHandle.getUserId(mAm.mInjector.getCallingUid());
         ServiceRecord r = getServiceByNameLocked(name, userId);
@@ -8558,6 +8654,7 @@ public final class ActiveServices {
     /**
      * Create a ConnectionInfo for test verification from a ConnectionRecord
      */
+    @GuardedBy("mAm")
     ActivityManager.ConnectionInfo makeConnectionInfoLocked(ConnectionRecord r) {
         final ActivityManager.ConnectionInfo info =
                 new ActivityManager.ConnectionInfo(r.getFlags(),
@@ -8569,6 +8666,7 @@ public final class ActiveServices {
     /**
      * Get a list of connections to a given service for test verification.
      */
+    @GuardedBy("mAm")
     public List<ActivityManager.ConnectionInfo> getRunningServiceConnectionsLocked(
                     ComponentName name) {
 
@@ -8833,6 +8931,10 @@ public final class ActiveServices {
         mAm.mAnrHelper.appNotResponding(app, timeoutRecord);
     }
 
+    /**
+     * Updates the ApplicationInfo for all services in the specified application.
+     */
+    @GuardedBy("mAm")
     public void updateServiceApplicationInfoLocked(ApplicationInfo applicationInfo) {
         final int userId = UserHandle.getUserId(applicationInfo.uid);
         ServiceMap serviceMap = mServiceMap.get(userId);
@@ -8903,6 +9005,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     void scheduleServiceTimeoutLocked(ProcessRecord proc) {
         if (proc.mServices.numberOfExecutingServices() == 0 || proc.getThread() == null) {
             return;
@@ -8912,6 +9015,7 @@ public final class ActiveServices {
         proc.mServices.noteScheduleServiceTimeoutPending(false);
     }
 
+    @GuardedBy("mAm")
     void scheduleServiceForegroundTransitionTimeoutLocked(ServiceRecord r) {
         if (r.getHostProcess().mServices.numberOfExecutingServices() == 0
                 || r.getHostProcess().getThread() == null) {
@@ -9341,6 +9445,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     ServiceDumper newServiceDumperLocked(FileDescriptor fd, PrintWriter pw, String[] args,
             int opti, boolean dumpAll, String dumpPackage) {
         return new ServiceDumper(fd, pw, args, opti, dumpAll, dumpPackage);
@@ -9467,6 +9572,7 @@ public final class ActiveServices {
         }
     }
 
+    @GuardedBy("mAm")
     private void setFgsRestrictionLocked(String callingPackage,
             int callingPid, int callingUid, Intent intent, ServiceRecord r,
             BackgroundStartPrivileges backgroundStartPrivileges, boolean isBindService) {
@@ -9488,6 +9594,7 @@ public final class ActiveServices {
      * @param forBoundFgs set to true if it's called from Service.startForeground() for a
      *                    service that's not started but bound.
      */
+    @GuardedBy("mAm")
     private void setFgsRestrictionLocked(String callingPackage,
             int callingPid, int callingUid, Intent intent, ServiceRecord r,
             BackgroundStartPrivileges backgroundStartPrivileges, boolean inBindService,
@@ -9560,6 +9667,7 @@ public final class ActiveServices {
     /**
      * Reset various while-in-use and BFSL related information.
      */
+    @GuardedBy("mAm")
     void resetFgsRestrictionLocked(ServiceRecord r) {
         r.clearFgsAllowWiu();
         r.clearFgsAllowStart();
@@ -9570,6 +9678,7 @@ public final class ActiveServices {
         r.updateAllowUiJobScheduling(r.isFgsAllowedWiu_forStart());
     }
 
+    @GuardedBy("mAm")
     boolean canStartForegroundServiceLocked(int callingPid, int callingUid, String callingPackage) {
         if (!mAm.mConstants.mFlagBackgroundFgsStartRestrictionEnabled) {
             return true;
@@ -9740,6 +9849,7 @@ public final class ActiveServices {
      * - It's bound by a TOP app
      * - or, bound by a persistent process with BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS.
      */
+    @GuardedBy("mAm")
     private @ReasonCode int shouldAllowFgsWhileInUsePermissionByBindingsLocked(int callingUid) {
         final ArraySet<Integer> checkedClientUids = new ArraySet<>();
         final Integer result = mAm.mProcessList.searchEachLruProcessesLOSP(
@@ -9796,6 +9906,7 @@ public final class ActiveServices {
      * @return The first binding client's packageName that can start FGS. Return null if no client
      *         can start FGS.
      */
+    @GuardedBy("mAm")
     private String canBindingClientStartFgsLocked(int uid) {
         String bindFromPackage = null;
         final ArraySet<Integer> checkedClientUids = new ArraySet<>();
@@ -9872,6 +9983,7 @@ public final class ActiveServices {
      * @param r the service to start.
      * @return {@link ReasonCode}
      */
+    @GuardedBy("mAm")
     private @ReasonCode int shouldAllowFgsStartForegroundWithBindingCheckLocked(
             @ReasonCode int allowWhileInUse, String callingPackage, int callingPid,
             int callingUid, Intent intent, ServiceRecord r,
@@ -9934,6 +10046,7 @@ public final class ActiveServices {
         return ret;
     }
 
+    @GuardedBy("mAm")
     private @ReasonCode int shouldAllowFgsStartForegroundNoBindingCheckLocked(
             @ReasonCode int allowWhileInUse, int callingPid, int callingUid, String callingPackage,
             @Nullable ServiceRecord targetService,
@@ -10117,6 +10230,7 @@ public final class ActiveServices {
                 && code != REASON_UID_VISIBLE;
     }
 
+    @GuardedBy("mAm")
     private void showFgsBgRestrictedNotificationLocked(ServiceRecord r) {
         if (!mAm.mConstants.mFgsStartRestrictionNotificationEnabled /* default is false */) {
             return;
@@ -10232,6 +10346,7 @@ public final class ActiveServices {
      * @param fgsStopReason why was this FGS stopped.
      * @param fgsTypeCheckCode The FGS type policy check result.
      */
+    @GuardedBy("mAm")
     private void logFGSStateChangeLocked(ServiceRecord r, int state, int durationMs,
             @FgsStopReason int fgsStopReason,
             @ForegroundServicePolicyCheckCode int fgsTypeCheckCode,
@@ -10403,10 +10518,12 @@ public final class ActiveServices {
         return hasDeclaredNotificationPermission;
     }
 
+    @GuardedBy("mAm")
     private void updateNumForegroundServicesLocked() {
         sNumForegroundServices.set(mAm.mProcessList.getNumForegroundServices());
     }
 
+    @GuardedBy("mAm")
     boolean canAllowWhileInUsePermissionInFgsLocked(int callingPid, int callingUid,
             String callingPackage) {
         return shouldAllowFgsWhileInUsePermissionLocked(callingPackage, callingPid, callingUid,
@@ -10415,6 +10532,7 @@ public final class ActiveServices {
                 != REASON_DENIED;
     }
 
+    @GuardedBy("mAm")
     boolean canAllowWhileInUsePermissionInFgsLocked(int callingPid, int callingUid,
             String callingPackage, @Nullable ProcessRecord targetProcess,
             @NonNull BackgroundStartPrivileges backgroundStartPrivileges) {
@@ -10459,6 +10577,7 @@ public final class ActiveServices {
      *        {@link ForegroundServiceDelegationOptions#mClientPackageName} or the resolved
      *        package's UID is not same as {@link ForegroundServiceDelegationOptions#mClientUid}
      */
+    @GuardedBy("mAm")
     boolean startForegroundServiceDelegateLocked(
             @NonNull ForegroundServiceDelegationOptions options,
             @Nullable ServiceConnection connection) {
@@ -10580,6 +10699,7 @@ public final class ActiveServices {
      *
      * @param options an ForegroundServiceDelegationOptions object.
      */
+    @GuardedBy("mAm")
     void stopForegroundServiceDelegateLocked(@NonNull ForegroundServiceDelegationOptions options) {
         final int callingUid = mAm.mInjector.getCallingUid();
         final int callingPid = mAm.mInjector.getCallingPid();
@@ -10607,6 +10727,7 @@ public final class ActiveServices {
      *
      * @param connection an ServiceConnection object.
      */
+    @GuardedBy("mAm")
     void stopForegroundServiceDelegateLocked(@NonNull ServiceConnection connection) {
         final int callingUid = mAm.mInjector.getCallingUid();
         final int callingPid = mAm.mInjector.getCallingPid();
@@ -10637,6 +10758,7 @@ public final class ActiveServices {
      * @param userId The user ID associated with the service.
      * @param notificationId The ID of the media notification associated with the service.
      */
+    @GuardedBy("mAm")
     void notifyActiveMediaForegroundServiceLocked(@NonNull String packageName,
             @UserIdInt int userId, int notificationId) {
         final ServiceMap smap = mServiceMap.get(userId);
@@ -10696,6 +10818,7 @@ public final class ActiveServices {
      * @param notificationId The ID of the media notification associated with the foreground
      *                      service.
      */
+    @GuardedBy("mAm")
     void notifyInactiveMediaForegroundServiceLocked(@NonNull String packageName,
             @UserIdInt int userId, int notificationId) {
         final ServiceMap smap = mServiceMap.get(userId);
@@ -10758,6 +10881,7 @@ public final class ActiveServices {
     /**
      * Return all client package names of a service.
      */
+    @GuardedBy("mAm")
     ArraySet<String> getClientPackagesLocked(@NonNull String servicePackageName) {
         var results = new ArraySet<String>();
         int[] users = mAm.mUserController.getUsers();
@@ -10773,6 +10897,7 @@ public final class ActiveServices {
         return results;
     }
 
+    @GuardedBy("mAm")
     private boolean isDeviceProvisioningPackage(String packageName) {
         if (mCachedDeviceProvisioningPackage == null) {
             mCachedDeviceProvisioningPackage = mAm.mContext.getResources().getString(
