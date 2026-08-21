@@ -860,12 +860,18 @@ constructor(
                 results.addAll(deniedResults)
                 return SetPreferencesResult(deniedResults)
             } catch (e: Exception) {
+                val failureReason = if (e.message.isNullOrBlank()) {
+                    e.javaClass.simpleName
+                } else {
+                    "${e.javaClass.simpleName}: ${e.message}"
+                }
+
                 val errorResults =
                     request.requests.map { req ->
                         SetResult(
                             req.preferenceKey,
                             SetResult.STATUS_FAILURE_INTERNAL_ERROR,
-                            e.message
+                            failureReason
                         )
                     }
                 results.addAll(errorResults)
@@ -986,10 +992,15 @@ constructor(
 
             SetResult(request.preferenceKey, status, e.message)
         } catch (e: Exception) {
+            val failureReason = if (e.message.isNullOrBlank()) {
+                e.javaClass.simpleName
+            } else {
+                "${e.javaClass.simpleName}: ${e.message}"
+            }
             SetResult(
                 request.preferenceKey,
                 SetResult.STATUS_FAILURE_INTERNAL_ERROR,
-                e.message
+                failureReason
             )
         }
     }

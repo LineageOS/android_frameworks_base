@@ -1784,10 +1784,10 @@ class CatalystV2ProviderTest {
             assertThat(response.results).hasSize(2)
             assertThat(response.results[0].preferenceKey).isEqualTo("pref_1")
             assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_INTERNAL_ERROR)
-            assertThat(response.results[0].failureReason).isEqualTo("Permission checker internal error")
+            assertThat(response.results[0].failureReason).isEqualTo("RuntimeException: Permission checker internal error")
             assertThat(response.results[1].preferenceKey).isEqualTo("pref_2")
             assertThat(response.results[1].status).isEqualTo(SetResult.STATUS_FAILURE_INTERNAL_ERROR)
-            assertThat(response.results[1].failureReason).isEqualTo("Permission checker internal error")
+            assertThat(response.results[1].failureReason).isEqualTo("RuntimeException: Permission checker internal error")
         }
 
     @Test
@@ -1815,7 +1815,7 @@ class CatalystV2ProviderTest {
             assertThat(response.results).hasSize(1)
             assertThat(response.results[0].preferenceKey).isEqualTo("pref_with_set_string")
             assertThat(response.results[0].status).isEqualTo(SetResult.STATUS_FAILURE_INTERNAL_ERROR)
-            assertThat(response.results[0].failureReason).isEqualTo("Permission checker internal error")
+            assertThat(response.results[0].failureReason).isEqualTo("RuntimeException: Permission checker internal error")
         }
 
     @Test
