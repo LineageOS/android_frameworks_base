@@ -5,6 +5,7 @@
 package com.android.changelogging.tool
 
 import com.google.common.truth.Truth.assertThat
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class FieldMutationInstrumentorTest : TestBase() {
@@ -581,7 +582,7 @@ class FieldMutationInstrumentorTest : TestBase() {
                 }
 
                 void multipleCollectionMutationsInSameStatement2() {
-                    boolean removed = getNextWindow().mList1.remove(10) || getNextWindow().mList2.remove(11);
+                    boolean removed = getNextWindow().mList1.remove(10) | getNextWindow().mList2.remove(11);
                 }
             }
             """
@@ -616,7 +617,7 @@ class FieldMutationInstrumentorTest : TestBase() {
                     }
 
                     void multipleCollectionMutationsInSameStatement2() {
-                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_9 = getNextWindow(); com.android.server.wm.WindowState ${'$'}ChangeLog_scope_10 = getNextWindow(); ${'$'}ChangeLog_scope_9.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(0); ${'$'}ChangeLog_scope_10.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(1); boolean removed = ${'$'}ChangeLog_scope_9.mList1.remove(10) || ${'$'}ChangeLog_scope_10.mList2.remove(11);
+                        com.android.server.wm.WindowState ${'$'}ChangeLog_scope_9 = getNextWindow(); com.android.server.wm.WindowState ${'$'}ChangeLog_scope_10 = getNextWindow(); ${'$'}ChangeLog_scope_9.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(0); ${'$'}ChangeLog_scope_10.${'$'}ChangeLog_com${'$'}android${'$'}server${'$'}wm${'$'}WindowState_setDirty(1); boolean removed = ${'$'}ChangeLog_scope_9.mList1.remove(10) | ${'$'}ChangeLog_scope_10.mList2.remove(11);
                     }
                 }
                 """
@@ -705,6 +706,222 @@ class FieldMutationInstrumentorTest : TestBase() {
                     void assign() {
                         int ${'$'}ChangeLog_oldValue_0 = mTrackedField; mTrackedField++; if (${'$'}ChangeLog_oldValue_0 != mTrackedField) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); }
                         int ${'$'}ChangeLog_oldValue_1 = mTrackedField; ++mTrackedField; if (${'$'}ChangeLog_oldValue_1 != mTrackedField) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); }
+                    }
+                }
+                """
+                    .trimIndent()
+            )
+    }
+
+    @Test
+    fun assignmentInVariableDeclaration() {
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
+
+        val code =
+            """
+            package com.example;
+
+            class MyClass {
+                int mTrackedField;
+
+                void assignment() {
+                    int a = mTrackedField = 5;
+                }
+            }
+            """
+                .trimIndent()
+
+        val instrumentedCode = instrument(code, types)
+        assertThat(instrumentedCode)
+            .isEqualTo(
+                """
+                package com.example;
+
+                class MyClass {
+                    int mTrackedField;
+
+                    void assignment() {
+                        int ${'$'}ChangeLog_oldValue_0 = mTrackedField; int a = mTrackedField = 5; if (${'$'}ChangeLog_oldValue_0 != mTrackedField) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); }
+                    }
+                }
+                """
+                    .trimIndent()
+            )
+    }
+
+    @Test
+    fun assignmentInReturnStatement() {
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields =
+                        listOf(
+                            RawType.Field("mTrackedField1", "int", isNested = false),
+                            RawType.Field("mTrackedField2", "int", isNested = false),
+                        ),
+                )
+            )
+
+        val code =
+            """
+            package com.example;
+
+            class MyClass {
+                int mTrackedField1;
+                int mTrackedField2;
+                int mUntrackedField1;
+                int mUntrackedField2;
+
+                int singleAssignment(int x) {
+                    return mTrackedField1 = x;
+                }
+
+                int multipleAssignments() {
+                   return mUntrackedField1 = mTrackedField1 = mUntrackedField2 = mTrackedField2 = 10;
+                }
+
+                int assignmentWithParenthesis(int x) {
+                   return mUntrackedField1 = (mTrackedField1 = mUntrackedField2);
+                }
+
+                int assignmentWithMethodCall() {
+                   return mTrackedField1 = foo(mTrackedField2 = mUntrackedField1);
+                }
+
+                int foo(int x) { return x + 1; }
+            }
+            """
+                .trimIndent()
+
+        val instrumentedCode = instrument(code, types)
+
+        assertThat(instrumentedCode)
+            .isEqualTo(
+                """
+                package com.example;
+
+                class MyClass {
+                    int mTrackedField1;
+                    int mTrackedField2;
+                    int mUntrackedField1;
+                    int mUntrackedField2;
+
+                    int singleAssignment(int x) {
+                        int ${'$'}ChangeLog_oldValue_0 = mTrackedField1; int ${'$'}ChangeLog_returnValue_1 = mTrackedField1 = x; if (${'$'}ChangeLog_oldValue_0 != mTrackedField1) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); } return ${'$'}ChangeLog_returnValue_1;
+                    }
+
+                    int multipleAssignments() {
+                       int ${'$'}ChangeLog_oldValue_2 = mTrackedField1; int ${'$'}ChangeLog_oldValue_3 = mTrackedField2; int ${'$'}ChangeLog_returnValue_4 = mUntrackedField1 = mTrackedField1 = mUntrackedField2 = mTrackedField2 = 10; if (${'$'}ChangeLog_oldValue_2 != mTrackedField1) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); } if (${'$'}ChangeLog_oldValue_3 != mTrackedField2) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); } return ${'$'}ChangeLog_returnValue_4;
+                    }
+
+                    int assignmentWithParenthesis(int x) {
+                       int ${'$'}ChangeLog_oldValue_5 = mTrackedField1; int ${'$'}ChangeLog_returnValue_6 = mUntrackedField1 = (mTrackedField1 = mUntrackedField2); if (${'$'}ChangeLog_oldValue_5 != mTrackedField1) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); } return ${'$'}ChangeLog_returnValue_6;
+                    }
+
+                    int assignmentWithMethodCall() {
+                       int ${'$'}ChangeLog_oldValue_7 = mTrackedField1; int ${'$'}ChangeLog_oldValue_8 = mTrackedField2; int ${'$'}ChangeLog_returnValue_9 = mTrackedField1 = foo(mTrackedField2 = mUntrackedField1); if (${'$'}ChangeLog_oldValue_7 != mTrackedField1) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); } if (${'$'}ChangeLog_oldValue_8 != mTrackedField2) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(1); } return ${'$'}ChangeLog_returnValue_9;
+                    }
+
+                    int foo(int x) { return x + 1; }
+                }
+                """
+                    .trimIndent()
+            )
+    }
+
+    @Test
+    fun assignmentInMethodCall() {
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
+                )
+            )
+
+        val code =
+            """
+            package com.example;
+
+            class MyClass {
+                int mTrackedField;
+
+                void foo(int val) {}
+
+                void test() {
+                    foo(mTrackedField = 5);
+                }
+            }
+            """
+                .trimIndent()
+
+        val instrumentedCode = instrument(code, types)
+        assertThat(instrumentedCode)
+            .isEqualTo(
+                """
+                package com.example;
+
+                class MyClass {
+                    int mTrackedField;
+
+                    void foo(int val) {}
+
+                    void test() {
+                        int ${'$'}ChangeLog_oldValue_0 = mTrackedField; foo(mTrackedField = 5); if (${'$'}ChangeLog_oldValue_0 != mTrackedField) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); }
+                    }
+                }
+                """
+                    .trimIndent()
+            )
+    }
+
+    @Test
+    fun assignmentInIfCondition() {
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTrackedField", "boolean", isNested = false)),
+                )
+            )
+
+        val code =
+            """
+            package com.example;
+
+            class MyClass {
+                boolean mTrackedField;
+
+                void test() {
+                    if (mTrackedField = true) {
+                        // do something
+                    }
+                }
+            }
+            """
+                .trimIndent()
+
+        val instrumentedCode = instrument(code, types)
+
+        assertThat(instrumentedCode)
+            .isEqualTo(
+                """
+                package com.example;
+
+                class MyClass {
+                    boolean mTrackedField;
+
+                    void test() {
+                        boolean ${'$'}ChangeLog_oldValue_0 = mTrackedField; boolean ${'$'}ChangeLog_condition_1 = mTrackedField = true; if (${'$'}ChangeLog_oldValue_0 != mTrackedField) { ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_setDirty(0); } if (${'$'}ChangeLog_condition_1) {
+                            // do something
+                        }
                     }
                 }
                 """
@@ -936,62 +1153,8 @@ class FieldMutationInstrumentorTest : TestBase() {
         assertThat(instrumentedCode).isEqualTo(code)
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun assignmentInReturnIsNotSupported() {
-        val types =
-            listOf(
-                RawType(
-                    classFqn = "com.android.server.wm.WindowState",
-                    fields = listOf(RawType.Field("mTrackedField3", "String", isNested = false)),
-                )
-            )
-
-        val code =
-            """
-            import com.android.server.wm.WindowState;
-
-            class MyClass {
-                String updateState(WindowState windowState, String newVal) {
-                    return windowState.mTrackedField3 = newVal;
-                }
-            }
-            """
-                .trimIndent()
-
-        instrument(code, types)
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun assignmentInMethodCallIsNotSupported() {
-        val types =
-            listOf(
-                RawType(
-                    classFqn = "com.example.MyClass",
-                    fields = listOf(RawType.Field("mTrackedField", "int", isNested = false)),
-                )
-            )
-
-        val code =
-            """
-            package com.example;
-
-            class MyClass {
-                int mTrackedField;
-
-                void foo(int val) {}
-
-                void test() {
-                    foo(mTrackedField = 5);
-                }
-            }
-            """
-                .trimIndent()
-
-        instrument(code, types)
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun assignmentInIfConditionIsNotSupported() {
+    @Test
+    fun assignmentInElseIfConditionIsNotSupported() {
         val types =
             listOf(
                 RawType(
@@ -1008,7 +1171,9 @@ class FieldMutationInstrumentorTest : TestBase() {
                 boolean mTrackedField;
 
                 void test() {
-                    if (mTrackedField = true) {
+                    if (false) {
+                        // do something
+                    } else if (mTrackedField = true) {
                         // do something
                     }
                 }
@@ -1016,10 +1181,10 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, types)
+        checkInvalidMutationContextError(code, types, "mTrackedField")
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun assignmentInWhileConditionIsNotSupported() {
         val types =
             listOf(
@@ -1047,10 +1212,10 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, types)
+        checkInvalidMutationContextError(code, types, "mTrackedField")
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun assignmentInForControlBlockIsNotSupported1() {
         val types =
             listOf(
@@ -1076,10 +1241,10 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, types)
+        checkInvalidMutationContextError(code, types, "mTrackedField")
     }
 
-    @Test(expected = IllegalArgumentException::class)
+    @Test
     fun assignmentInForControlBlockIsNotSupported2() {
         val types =
             listOf(
@@ -1105,7 +1270,7 @@ class FieldMutationInstrumentorTest : TestBase() {
             """
                 .trimIndent()
 
-        instrument(code, types)
+        checkInvalidMutationContextError(code, types, "mTrackedField")
     }
 
     private fun instrument(
@@ -1125,5 +1290,85 @@ class FieldMutationInstrumentorTest : TestBase() {
         } finally {
             cleanUpTestEnvironment()
         }
+    }
+
+    @Test
+    fun mutationWithinLogicalAndIsNotSupported() {
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTracked", "int", isNested = false)),
+                )
+            )
+        val code =
+            """
+            package com.example;
+            class MyClass {
+                int mTracked = 0;
+                void testMethod() {
+                    boolean result = (mTracked == 0) && ((mTracked = 1) == 1);
+                }
+            }
+            """
+                .trimIndent()
+        checkInvalidMutationContextError(code, types, "mTracked")
+    }
+
+    @Test
+    fun mutationWithinLogicalOrIsNotSupported() {
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTracked", "int", isNested = false)),
+                )
+            )
+        val code =
+            """
+            package com.example;
+            class MyClass {
+                int mTracked = 0;
+                void testMethod() {
+                    boolean result = (mTracked == 1) || ((mTracked = 2) == 2);
+                }
+            }
+            """
+                .trimIndent()
+        checkInvalidMutationContextError(code, types, "mTracked")
+    }
+
+    @Test
+    fun mutationWithinTernaryOperatorIsNotSupported() {
+        val types =
+            listOf(
+                RawType(
+                    classFqn = "com.example.MyClass",
+                    fields = listOf(RawType.Field("mTracked", "int", isNested = false)),
+                )
+            )
+        val code =
+            """
+            package com.example;
+            class MyClass {
+                int mTracked = 0;
+                void testMethod(boolean condition) {
+                    int result = condition ? (mTracked = 1) : 0;
+                }
+            }
+            """
+                .trimIndent()
+        checkInvalidMutationContextError(code, types, "mTracked")
+    }
+
+    private fun checkInvalidMutationContextError(
+        code: String,
+        types: List<RawType>,
+        fieldName: String,
+    ) {
+        val e = assertThrows(IllegalArgumentException::class.java) { instrument(code, types) }
+        assertThat(e)
+            .hasMessageThat()
+            .contains("Please refactor the mutation of the tracked field \"$fieldName\"")
     }
 }

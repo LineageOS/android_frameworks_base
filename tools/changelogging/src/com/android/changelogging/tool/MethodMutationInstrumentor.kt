@@ -17,7 +17,6 @@
 package com.android.changelogging.tool
 
 import com.android.changelogging.tool.MutationInstrumentorUtils as Utils
-import com.intellij.psi.PsiCodeBlock
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiExpression
 import com.intellij.psi.PsiMethodCallExpression
@@ -60,17 +59,6 @@ class MethodMutationInstrumentor(private val graph: TrackedGraph) {
         instrumentation.methodSetDirtyExpr = setDirtyExpr
 
         return instrumentation
-    }
-
-    // Check that the mutation occurs in a context where we can safely insert the instrumentation
-    // statements
-    fun isValidMutationContext(expression: PsiElement): Boolean {
-        // The enclosing statement (not the direct parent) must be either inside a block, or the
-        // direct body of a control statement. This accepts mutations in a return statement, but not
-        // in loop control blocks.
-        val enclosingStatement = Utils.getEnclosingStatement(expression)
-        return enclosingStatement.parent is PsiCodeBlock ||
-            Utils.isBodyOfControlStatement(enclosingStatement)
     }
 
     private fun PsiMethodCallExpression.isTrackedCollectionMutation(
