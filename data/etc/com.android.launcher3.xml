@@ -40,5 +40,6 @@
         <permission name="android.permission.PERSONAL_CONTEXT_READ_SETTINGS"/>
         <permission name="android.permission.GET_ROLE_HOLDERS"/>
         <permission name="android.permission.OBSERVE_ROLE_HOLDERS"/>
+        <permission name="android.permission.READ_WALLPAPER_INTERNAL"/>
     </privapp-permissions>
 </permissions>
