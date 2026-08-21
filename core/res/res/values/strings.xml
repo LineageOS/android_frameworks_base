@@ -7500,9 +7500,9 @@
     <!-- Toast message shown when a clip is transferred to nearby devices [CHAR LIMIT=NONE] -->
     <string name="universal_clipboard_transferred_to_nearby_devices">Copied to your synced devices</string>
     <!-- Toast message shown when synced clip is accessed by a user on a remote device [CHAR LIMIT=NONE] -->
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices">Pasted from <xliff:g id="device_name" example="Pixel tablet">%1$s</xliff:g></string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices">Pasted from your clipboard on <xliff:g id="device_name" example="Pixel tablet">%1$s</xliff:g></string>
     <!-- Toast message shown when synced clip is accessed by an app on a remote device [CHAR LIMIT=NONE] -->
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices"><xliff:g id="app_name" example="Chrome">%1$s</xliff:g> pasted from <xliff:g id="device_name" example="Pixel tablet">%2$s</xliff:g></string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices"><xliff:g id="app_name" example="Chrome">%1$s</xliff:g> pasted from your clipboard on <xliff:g id="device_name" example="Pixel tablet">%2$s</xliff:g></string>
 
     <!-- Registered App Store (RAS) transition dialog strings -->
     <!-- Title of the dialog shown when an app store loses its registered status [CHAR LIMIT=40] -->
