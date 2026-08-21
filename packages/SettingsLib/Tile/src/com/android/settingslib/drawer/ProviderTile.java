@@ -50,8 +50,15 @@ public class ProviderTile extends Tile {
 
     ProviderTile(Parcel in) {
         super(in);
-        mAuthority = ((ProviderInfo) mComponentInfo).authority;
-        mKey = getMetaData().getString(META_DATA_PREFERENCE_KEYHINT);
+        mAuthority = in.readString();
+        mKey = in.readString();
+    }
+
+    @Override
+    public void writeToParcel(Parcel dest, int flags) {
+        super.writeToParcel(dest, flags);
+        dest.writeString(mAuthority);
+        dest.writeString(mKey);
     }
 
     @Override

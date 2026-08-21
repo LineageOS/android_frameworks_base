@@ -407,8 +407,6 @@ public abstract class Tile implements Parcelable {
             new Creator<Tile>() {
                 public Tile createFromParcel(Parcel source) {
                     final boolean isProviderTile = source.readBoolean();
-                    // reset the Parcel pointer before delegating to the real constructor.
-                    source.setDataPosition(0);
                     return isProviderTile ? new ProviderTile(source) : new ActivityTile(source);
                 }
 
