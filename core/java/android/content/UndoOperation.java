@@ -28,6 +28,7 @@ import android.os.Parcelable;
  * managed in an {@link UndoManager}.
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class UndoOperation<DATA> implements Parcelable {
     UndoOwner mOwner;
 
