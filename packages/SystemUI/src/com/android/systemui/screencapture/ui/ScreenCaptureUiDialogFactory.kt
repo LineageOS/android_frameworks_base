@@ -21,13 +21,12 @@ import android.view.Display
 import android.view.Window
 import android.view.WindowManager
 import androidx.compose.animation.core.Transition
-import androidx.compose.animation.core.TransitionState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -106,17 +105,7 @@ constructor(
                 setupWindow(window!!)
                 setCancelable(false)
                 setCanceledOnTouchOutside(false)
-                setDismissOverride {
-                    if (
-                        dialogViewModel.visibleTransitionState.isIdleAt(
-                            ScreenCaptureUiDialogVisibilityState.invisible
-                        )
-                    ) {
-                        dismissImmediately()
-                    } else {
-                        dialogViewModel.dismiss()
-                    }
-                }
+                setDismissOverride { dialogViewModel.dismiss() }
             }
     }
 
@@ -153,17 +142,7 @@ constructor(
                 setupWindow(window!!)
                 setCancelable(false)
                 setCanceledOnTouchOutside(false)
-                setDismissOverride {
-                    if (
-                        dialogViewModel.visibleTransitionState.isIdleAt(
-                            ScreenCaptureUiDialogVisibilityState.invisible
-                        )
-                    ) {
-                        dismissImmediately()
-                    } else {
-                        dialogViewModel.dismiss()
-                    }
-                }
+                setDismissOverride { dialogViewModel.dismiss() }
             }
     }
 
@@ -189,7 +168,7 @@ constructor(
         val viewModel =
             rememberViewModel("ScreenCaptureUi#viewModel") { viewModelFactory.create(type) }
         var parametersState: ScreenCaptureUiParameters? by remember { mutableStateOf(null) }
-        LaunchedEffect(viewModel.state) {
+        SideEffect(viewModel.state) {
             (viewModel.state as? ScreenCaptureUiState.Visible)?.parameters?.let {
                 parametersState = it
             }
@@ -213,32 +192,23 @@ constructor(
             }
         Box(modifier = Modifier.focusable()) { component.screenCaptureContent.Content() }
 
-        DisposableEffect(dialogViewModel) {
+        SideEffect(dialogViewModel) {
             // set off the animation once after ScreenCaptureContent#Content has a chance to
             // populate the transition with its animation
             dialogViewModel.show()
-            onDispose {}
         }
-        DisposableEffect(transition.isIdle) {
+        SideEffect(transition.isIdle) {
             if (transition.isIdle) {
                 if (dialogViewModel.isDismissed) {
-                    dismissImmediately()
+                    setDismissOverride(null)
+                    dismissWithoutAnimation()
                 } else {
                     viewModel.onFinishedChangingVisibility()
                 }
             }
-            onDispose {}
         }
     }
 }
-
-private fun SystemUIDialog.dismissImmediately() {
-    setDismissOverride(null)
-    dismissWithoutAnimation()
-}
-
-private fun <T> TransitionState<T>.isIdleAt(state: T): Boolean =
-    currentState == state && targetState == state
 
 private val Transition<*>.isIdle
     get() = (currentState == targetState) && !isRunning
