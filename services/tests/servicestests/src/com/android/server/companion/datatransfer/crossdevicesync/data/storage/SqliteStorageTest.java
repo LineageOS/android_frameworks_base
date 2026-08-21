@@ -112,6 +112,30 @@ public final class SqliteStorageTest {
     }
 
     @Test
+    public void persistDocument_payloadTooLarge_throwsException() {
+        String id = "id";
+        // Simulate a payload slightly larger than 2MB
+        byte[] doc = new byte[2 * 1024 * 1024 + 1];
+
+        assertThrows(
+                IllegalArgumentException.class, () -> mSqliteStorage.persistDocument(id, doc));
+    }
+
+    @Test
+    public void persistDocument_docIdTooLarge_throwsException() {
+        // Build a massive string docId
+        StringBuilder idBuilder = new StringBuilder();
+        for (int i = 0; i < 2 * 1024 * 1024 + 1; i++) {
+            idBuilder.append("a");
+        }
+        String id = idBuilder.toString();
+        byte[] doc = new byte[] {1, 2, 3, 4};
+
+        assertThrows(
+                IllegalArgumentException.class, () -> mSqliteStorage.persistDocument(id, doc));
+    }
+
+    @Test
     public void persistMetadata_docInserted() throws Exception {
         mSqliteStorage
                 .runInIoThread(
