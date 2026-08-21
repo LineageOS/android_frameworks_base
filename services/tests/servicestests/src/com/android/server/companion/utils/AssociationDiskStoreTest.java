@@ -17,6 +17,7 @@ package com.android.server.companion.utils;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import android.companion.AssociationInfo;
 import android.os.PersistableBundle;
@@ -33,8 +34,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.xmlpull.v1.XmlPullParserException;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 
 @Presubmit
@@ -88,5 +91,68 @@ public class AssociationDiskStoreTest {
         assertEquals(1, metadata.getPersistableBundle("feature1").getInt("version"));
         assertEquals("test", metadata.getPersistableBundle("feature1").getString("data"));
         assertEquals("test", metadata.getPersistableBundle("feature2").getString("data"));
+    }
+
+    /**
+     * Verifies that valid XML payload restored from backup is successfully parsed
+     * into an {@link Associations} instance.
+     */
+    @Test
+    public void readAssociationsFromPayload_validPayload_returnsAssociations() {
+        String xml = "<state persistence-version=\"1\">"
+                + "  <associations max-id=\"1\">"
+                + "    <association id=\"1\" package=\"com.test.app\" "
+                + "mac_address=\"AA:BB:CC:DD:EE:FF\" />"
+                + "  </associations>"
+                + "</state>";
+
+        Associations associations = AssociationDiskStore.readAssociationsFromPayload(
+                xml.getBytes(StandardCharsets.UTF_8), 0);
+
+        assertNotNull(associations);
+        assertEquals(1, associations.getAssociations().size());
+        AssociationInfo info = associations.getAssociations().get(0);
+        assertEquals(1, info.getId());
+        assertEquals("com.test.app", info.getPackageName());
+        assertEquals("AA:BB:CC:DD:EE:FF", info.getDeviceMacAddressAsString());
+    }
+
+    /**
+     * Verifies that corrupted or malformed payload data is gracefully handled and returns an
+     * empty {@link Associations} object without throwing unhandled exceptions.
+     */
+    @Test
+    public void readAssociationsFromPayload_corruptedPayload_returnsEmptyAssociations() {
+        byte[] corruptedPayload = "<invalid>xml data".getBytes(StandardCharsets.UTF_8);
+
+        Associations associations = AssociationDiskStore.readAssociationsFromPayload(
+                corruptedPayload, 0);
+
+        assertNotNull(associations);
+        assertTrue(associations.getAssociations().isEmpty());
+    }
+
+    /**
+     * Verifies that legacy V0 schema associations (which lacked explicit association IDs)
+     * are properly parsed and assigned auto-generated sequential IDs based on the user ID.
+     */
+    @Test
+    public void readAssociationsFromInputStream_v0Schema_assignsGeneratedIds() throws Exception {
+        String xml = "<associations>"
+                + "  <association package=\"com.test.app1\" device=\"AA:BB:CC:DD:EE:01\" />"
+                + "  <association package=\"com.test.app2\" device=\"AA:BB:CC:DD:EE:02\" />"
+                + "</associations>";
+
+        InputStream stream = new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8));
+        Associations associations = AssociationDiskStore.readAssociationsFromInputStream(
+                0, stream, "associations");
+
+        assertNotNull(associations);
+        assertEquals(2, associations.getAssociations().size());
+        assertEquals(0, associations.getVersion());
+        // For user 0, generated IDs start at 1
+        assertEquals(1, associations.getAssociations().get(0).getId());
+        assertEquals(2, associations.getAssociations().get(1).getId());
+        assertEquals(2, associations.getMaxId());
     }
 }

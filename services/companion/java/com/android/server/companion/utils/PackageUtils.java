@@ -216,9 +216,15 @@ public final class PackageUtils {
      */
     public static int getUidFromPackageName(int userId, Context context, String packageName) {
         PackageManager packageManager = context.getPackageManager();
+        if (packageManager == null) {
+            return PACKAGE_NOT_FOUND;
+        }
         try {
             ApplicationInfo applicationInfo = packageManager.getApplicationInfoAsUser(
                     packageName, 0, userId);
+            if (applicationInfo == null) {
+                return PACKAGE_NOT_FOUND;
+            }
             return applicationInfo.uid;
         } catch (PackageManager.NameNotFoundException e) {
             Slog.w(TAG, packageName + " is not found");

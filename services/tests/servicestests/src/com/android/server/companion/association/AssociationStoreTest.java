@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 
 import android.companion.AssociationInfo;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.net.MacAddress;
 import android.os.UserManager;
 
@@ -54,12 +55,15 @@ public class AssociationStoreTest {
         mContext = mock(Context.class);
         mUserManager = mock(UserManager.class);
         mDiskStore = mock(AssociationDiskStore.class);
+        PackageManager packageManager = mock(PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(packageManager);
 
         when(mDiskStore.readAssociationsByUsers(Collections.emptyList()))
                 .thenReturn(Collections.emptyMap());
         when(mUserManager.getAliveUsers()).thenReturn(Collections.emptyList());
 
         mAssociationStore = new AssociationStore(mContext, mUserManager, mDiskStore);
+        mAssociationStore.refreshCache();
     }
 
     @Test
