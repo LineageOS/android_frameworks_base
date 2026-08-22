@@ -69,7 +69,7 @@ public final class PolicyDefinition<V> {
     public static final int POLICY_FLAG_LOCAL_ONLY_POLICY = 1 << 1;
 
     // Only use this flag if a policy is inheritable by child profile from parent.
-    static final int POLICY_FLAG_INHERITABLE = 1 << 2;
+    public static final int POLICY_FLAG_INHERITABLE = 1 << 2;
 
     // Use this flag if admin policies should be treated independently of each other and should not
     // have any resolution logic applied, this should only be used for very limited policies were
@@ -83,7 +83,7 @@ public final class PolicyDefinition<V> {
     // Add this flag to any policy that is a user restriction, the reason for this is that there
     // are some special APIs to handle user restriction policies and this is the way we can identify
     // them.
-    static final int POLICY_FLAG_USER_RESTRICTION_POLICY = 1 << 4;
+    public static final int POLICY_FLAG_USER_RESTRICTION_POLICY = 1 << 4;
 
     // Only invoke the policy enforcer callback when the policy value changes, and do not invoke the
     // callback in other cases such as device reboots.
@@ -506,7 +506,7 @@ public final class PolicyDefinition<V> {
      * Returns {@code true} if the policy engine should not try to resolve policies set by different
      * admins and should just store it and pass it on to the enforcing logic.
      */
-    boolean isNonCoexistablePolicy() {
+    public boolean isNonCoexistablePolicy() {
         return (mPolicyFlags & POLICY_FLAG_NON_COEXISTABLE_POLICY) != 0;
     }
 
