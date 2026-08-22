@@ -1,2 +1,3 @@
-# Bug component: 136048
+# Bug component: 1721149
+# (Android > Android OS & Apps > Framework (Java + Native) > Input Flinger > Test failures)
 include /INPUT_OWNERS
