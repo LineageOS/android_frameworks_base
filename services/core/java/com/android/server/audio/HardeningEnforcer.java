@@ -241,26 +241,28 @@ public class HardeningEnforcer {
     }
 
     public void updateScheduleExactAlarmCache(int uid, String packageName) {
-        if (!mPermissionProvider.hasScheduleExactAlarm(uid)) {
-            if (packageName != null) {
-                long ident = Binder.clearCallingIdentity();
-                try {
-                    boolean canScheduleExactAlarms = mContext.getSystemService(AlarmManager.class)
-                            .hasScheduleExactAlarm(packageName, UserHandle.getUserId(uid));
+        if (packageName != null) {
+            final long ident = Binder.clearCallingIdentity();
+            try {
+                boolean canScheduleExactAlarms = mContext.getSystemService(AlarmManager.class)
+                        .hasScheduleExactAlarm(packageName, UserHandle.getUserId(uid));
 
-                    if (!canScheduleExactAlarms) {
-                        DeviceIdleInternal deviceIdle = LocalServices.getService(DeviceIdleInternal.class);
-                        if (deviceIdle != null && deviceIdle.isAppOnWhitelist(UserHandle.getAppId(uid))) {
-                            canScheduleExactAlarms = true;
-                        }
+                if (!canScheduleExactAlarms) {
+                    DeviceIdleInternal deviceIdle =
+                            LocalServices.getService(DeviceIdleInternal.class);
+                    if (deviceIdle != null
+                            && deviceIdle.isAppOnWhitelist(UserHandle.getAppId(uid))) {
+                        canScheduleExactAlarms = true;
                     }
-
-                    if (canScheduleExactAlarms) {
-                        mPermissionProvider.addScheduleExactAlarm(uid);
-                    }
-                } finally {
-                    Binder.restoreCallingIdentity(ident);
                 }
+
+                if (canScheduleExactAlarms) {
+                    mPermissionProvider.addScheduleExactAlarm(uid);
+                } else {
+                    mPermissionProvider.removeScheduleExactAlarm(uid);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(ident);
             }
         }
     }

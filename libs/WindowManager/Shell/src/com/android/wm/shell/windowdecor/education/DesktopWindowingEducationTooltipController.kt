@@ -41,6 +41,8 @@ import com.android.wm.shell.R
 import com.android.wm.shell.common.DisplayChangeController.OnDisplayChangingListener
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.shared.animation.PhysicsAnimator
+import com.android.wm.shell.sysui.KeyguardChangeListener
+import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystemViewContainer
 
@@ -52,6 +54,7 @@ class DesktopWindowingEducationTooltipController(
     private val context: Context,
     private val additionalSystemViewContainerFactory: AdditionalSystemViewContainer.Factory,
     private val displayController: DisplayController,
+    private val shellController: ShellController,
 ) : OnDisplayChangingListener {
     private var tooltipView: View? = null
     private var animator: PhysicsAnimator<View>? = null
@@ -62,6 +65,7 @@ class DesktopWindowingEducationTooltipController(
         )
     }
     private var popupWindow: AdditionalSystemViewContainer? = null
+    private var keyguardChangeListener: EducationTooltipKeyguardChangeListener? = null
 
     override fun onDisplayChange(
         displayId: Int,
@@ -89,10 +93,16 @@ class DesktopWindowingEducationTooltipController(
         animator = createAnimator()
         animateShowTooltipTransition()
         displayController.addDisplayChangingController(this)
+        keyguardChangeListener =
+            EducationTooltipKeyguardChangeListener().also {
+                shellController.addKeyguardChangeListener(it)
+            }
     }
 
     /** Hide the current education view if visible */
-    fun hideEducationTooltip() = animateHideTooltipTransition { cleanUp() }
+    fun hideEducationTooltip() {
+        animateHideTooltipTransition { cleanUp() }
+    }
 
     /** Create education view by inflating layout provided. */
     private fun createEducationTooltipView(
@@ -180,6 +190,23 @@ class DesktopWindowingEducationTooltipController(
         popupWindow?.releaseView()
         popupWindow = null
         displayController.removeDisplayChangingController(this)
+        removeKeyguardChangeListener()
+    }
+
+    private fun removeKeyguardChangeListener() {
+        keyguardChangeListener?.let { shellController.removeKeyguardChangeListener(it) }
+        keyguardChangeListener = null
+    }
+
+    /** Listens to keyguard changes to hide tooltip when keyguard is visible. */
+    inner class EducationTooltipKeyguardChangeListener : KeyguardChangeListener {
+        override fun onKeyguardVisibilityChanged(
+            visible: Boolean,
+            occluded: Boolean,
+            animatingDismiss: Boolean,
+        ) {
+            if (visible) hideEducationTooltip()
+        }
     }
 
     private fun createTooltipPopupWindow(

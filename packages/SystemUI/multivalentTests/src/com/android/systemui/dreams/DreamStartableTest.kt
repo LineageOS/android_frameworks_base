@@ -410,6 +410,19 @@ class DreamStartableTest : SysuiTestCase() {
         assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
     }
 
+    @Test
+    fun hydratesDreamOverlayState_onStartDreamAndWakeUp() = kosmos.runTest {
+        val dreamingModel by collectLastValue(keyguardRepository.dreamingModel)
+
+        assertThat(dreamingModel?.isOverlayActive).isFalse()
+
+        dreamOverlayCallbackController.onStartDream()
+        assertThat(dreamingModel?.isOverlayActive).isTrue()
+
+        dreamOverlayCallbackController.onWakeUp()
+        assertThat(dreamingModel?.isOverlayActive).isFalse()
+    }
+
     private companion object {
         // A delay to move past the initial dreaming delay.
         const val DREAMING_DELAY_MS = KeyguardInteractor.IS_DREAMING_NOT_DOZING_DELAY_MS + 100L

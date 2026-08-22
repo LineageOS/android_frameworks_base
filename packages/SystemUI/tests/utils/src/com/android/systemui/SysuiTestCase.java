@@ -50,6 +50,7 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
+import org.junit.rules.TestName;
 import org.mockito.Mockito;
 
 import java.io.File;
@@ -157,6 +158,9 @@ public abstract class SysuiTestCase {
     // set the highest order so it's the innermost rule
     @Rule(order = Integer.MAX_VALUE)
     public TestWithLooperRule mlooperRule = new TestWithLooperRule();
+
+    @Rule
+    public TestName mTestName = new TestName();
 
     public TestableDependency mDependency;
     private Instrumentation mRealInstrumentation;

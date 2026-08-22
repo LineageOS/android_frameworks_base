@@ -19,6 +19,8 @@ package com.android.systemui.bouncer.ui.composable
 import android.content.testableContext
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
+import android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -35,10 +37,15 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.TestContentScope
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
+import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.bouncer.ui.viewmodel.bouncerOverlayContentViewModelFactory
+import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFaceAuthRepository
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.res.R
+import com.android.systemui.securelockdevice.data.repository.fakeSecureLockDeviceRepository
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -186,6 +193,35 @@ class BouncerContentComposeTest : SysuiTestCase() {
         composeTestRule
             .onNodeWithTag(BOUNCER_CONTENT_ROOT_TAG)
             .performCustomAccessibilityActionWithLabel(context.getString(R.string.retry_face))
+    }
+
+    @Test
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE, FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    fun passwordOutputArea_omitted_whenSldBiometricAuthRequired() {
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
+            AuthenticationMethodModel.Password
+        )
+        kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
+        kosmos.fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
+        kosmos.testScope.testScheduler.advanceUntilIdle()
+
+        composeTestRule.setContent { BouncerContentUnderTest() }
+        kosmos.testScope.testScheduler.advanceUntilIdle()
+
+        composeTestRule.onNodeWithTag(resIdToTestTag("passwordEntry")).assertDoesNotExist()
+    }
+
+    @Test
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE, FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    fun passwordOutputArea_displayed_whenSldBiometricAuthNotRequired() {
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
+            AuthenticationMethodModel.Password
+        )
+
+        composeTestRule.setContent { BouncerContentUnderTest() }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(resIdToTestTag("passwordEntry")).assertIsDisplayed()
     }
 
     private fun SemanticsNodeInteraction.assertMissingCustomAction(

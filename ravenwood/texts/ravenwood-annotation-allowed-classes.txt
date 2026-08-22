@@ -114,6 +114,9 @@ android.content.IntentFilter
 android.content.OperationApplicationException
 android.content.ReceiverCallNotAllowedException
 android.content.SharedPreferences
+android.content.UndoManager
+android.content.UndoOperation
+android.content.UndoOwner
 android.content.UriMatcher
 android.content.UriRelativeFilter
 android.content.UriRelativeFilterGroup
@@ -705,6 +708,7 @@ android.text.style.UpdateLayout
 android.text.style.WrapTogetherSpan
 android.text.util.Rfc822Token
 android.text.util.Rfc822Tokenizer
+android.tracing.changelogging.DirtySet
 android.transition.AutoTransition
 android.transition.ChangeBounds
 android.transition.ChangeClipBounds

@@ -5861,7 +5861,6 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      */
     @PublicKey
     @NonNull
-    @FlaggedApi(Flags.FLAG_CAMERA_DEVICE_TYPE_API)
     public static final Key<Integer> INFO_DEVICE_TYPE =
             new Key<Integer>("android.info.deviceType", int.class);
 

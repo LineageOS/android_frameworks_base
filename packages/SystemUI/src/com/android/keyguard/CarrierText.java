@@ -18,12 +18,13 @@ package com.android.keyguard;
 
 import android.content.Context;
 import android.content.res.TypedArray;
-import android.text.TextUtils;
 import android.text.method.SingleLineTransformationMethod;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
+
+import androidx.annotation.Nullable;
 
 import com.android.systemui.res.R;
 
@@ -35,6 +36,9 @@ public class CarrierText extends TextView {
     private final boolean mShowAirplaneMode;
 
     private final String mDebugLocation;
+
+    @Nullable
+    private OnVisibilityChangedListener mOnVisibilityChangedListener;
 
     public CarrierText(Context context) {
         this(context, null);
@@ -58,11 +62,8 @@ public class CarrierText extends TextView {
     @Override
     protected void onVisibilityChanged(View changedView, int visibility) {
         super.onVisibilityChanged(changedView, visibility);
-        // Only show marquee when visible
-        if (visibility == VISIBLE) {
-            setEllipsize(TextUtils.TruncateAt.MARQUEE);
-        } else {
-            setEllipsize(TextUtils.TruncateAt.END);
+        if (mOnVisibilityChangedListener != null) {
+            mOnVisibilityChangedListener.onVisibilityChanged(visibility);
         }
     }
 
@@ -84,6 +85,16 @@ public class CarrierText extends TextView {
 
     public String getDebugLocation() {
         return mDebugLocation;
+    }
+
+    public void setOnVisibilityChangedListener(@Nullable OnVisibilityChangedListener listener) {
+        mOnVisibilityChangedListener = listener;
+    }
+
+    /** Defines interface for classes that can listen for visibility changes. */
+    public interface OnVisibilityChangedListener {
+        /** Notifies that the visibility of the {@link CarrierText} has changed. */
+        void onVisibilityChanged(int visibility);
     }
 
     private static class CarrierTextTransformationMethod extends SingleLineTransformationMethod {

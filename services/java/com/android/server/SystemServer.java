@@ -181,6 +181,7 @@ import com.android.server.display.color.ColorDisplayService;
 import com.android.server.dreams.DreamManagerService;
 import com.android.server.emergency.EmergencyAffordanceService;
 import com.android.server.files.FileService;
+import com.android.server.gesture.GestureIntentService;
 import com.android.server.gpu.GpuService;
 import com.android.server.grammaticalinflection.GrammaticalInflectionService;
 import com.android.server.graphics.fonts.FontManagerService;
@@ -1745,6 +1746,15 @@ public final class SystemServer implements Dumpable {
                     InputManagerService.Lifecycle.class).getService();
             t.traceEnd();
 
+            if (android.view.flags.Flags.enableGestureIntent()
+                    && context.getResources().getBoolean(
+                            R.bool.config_enableGestureIntentService)) {
+                // TODO(b/493654322): make the config a compile time constant.
+                t.traceBegin("StartGestureIntentService");
+                mSystemServiceManager.startService(GestureIntentService.Lifecycle.class);
+                t.traceEnd();
+            }
+
             t.traceBegin("DeviceStateManagerService");
             mSystemServiceManager.startService(DeviceStateManagerService.class);
             t.traceEnd();
@@ -2268,7 +2278,7 @@ public final class SystemServer implements Dumpable {
                 t.traceEnd();
             }
 
-            if (android.net.wifi.flags.Flags.usd() && context.getResources().getBoolean(
+            if (context.getResources().getBoolean(
                     com.android.internal.R.bool.config_deviceSupportsWifiUsd)) {
                 t.traceBegin("StartWifiUsd");
                 mSystemServiceManager.startServiceFromJar(WIFI_USD_SERVICE_CLASS,
@@ -2470,7 +2480,8 @@ public final class SystemServer implements Dumpable {
             }
 
             if (android.server.Flags.enableThemeService()) {
-                if (!isWatch || android.server.Flags.enableWearThemeService()) {
+                if ((!isWatch || android.server.Flags.enableWearThemeService())
+                        && !isAutomotive) {
                     t.traceBegin("StartThemeService");
                     mSystemServiceManager.startService(ThemeManagerService.class);
                     t.traceEnd();

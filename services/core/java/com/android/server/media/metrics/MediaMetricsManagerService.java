@@ -187,8 +187,9 @@ public final class MediaMetricsManagerService extends SystemService {
 
     // dump this service's state
     private void dumpInternal(PrintWriter pw) {
-        pw.println("media_metrics keeps no statistics."
-                       + " You likely want media.metrics instead of media_metrics");
+        pw.println(
+                "media_metrics keeps no statistics."
+                        + " You likely want media.metrics instead of media_metrics");
     }
 
     private final class BinderService extends IMediaMetricsManager.Stub {
@@ -227,8 +228,9 @@ public final class MediaMetricsManagerService extends SystemService {
         public boolean checkPermission(String permission, int pid, int uid) {
             boolean result = false;
             try {
-                Slog.v(TAG, "checking permission " + permission
-                                + " on pid " + pid + ", uid " + uid);
+                Slog.v(
+                        TAG,
+                        "checking permission " + permission + " on pid " + pid + ", uid " + uid);
                 int permissionStatus = getContext().checkPermission(permission, -1, uid);
                 if (permissionStatus == PackageManager.PERMISSION_GRANTED) {
                     result = true;
@@ -242,8 +244,8 @@ public final class MediaMetricsManagerService extends SystemService {
         }
 
         @Override
-        public void reportPlaybackMetrics(String sessionId,
-                        ReportedPlaybackMetrics metrics, int userId) {
+        public void reportPlaybackMetrics(
+                String sessionId, ReportedPlaybackMetrics metrics, int userId) {
             int level = loggingLevel();
             if (level == LOGGING_LEVEL_BLOCKED) {
                 return;
@@ -271,17 +273,26 @@ public final class MediaMetricsManagerService extends SystemService {
                             .writeLong(metrics.networkTransferDurationMillis)
                             // Raw bytes type not allowed in atoms
                             .writeString(
-                                    Base64.encodeToString(
-                                            metrics.drmSessionId, Base64.DEFAULT))
+                                    Base64.encodeToString(metrics.drmSessionId, Base64.DEFAULT))
                             .usePooledBuffer()
                             .build();
             StatsLog.write(statsEvent);
         }
 
         public void reportBundleMetrics(String sessionId, PersistableBundle metrics, int userId) {
-            int level = loggingLevel();
+            int uid = Binder.getCallingUid();
+            if (metrics.containsKey("bundlesession-original-uid")
+                    && mContext.checkCallingPermission(
+                                    android.Manifest.permission.UPDATE_DEVICE_STATS)
+                            == PackageManager.PERMISSION_GRANTED) {
+                uid = metrics.getInt("bundlesession-original-uid", uid);
+            }
+            int level = loggingLevel(uid);
             if (level == LOGGING_LEVEL_BLOCKED) {
                 return;
+            }
+            if (level != LOGGING_LEVEL_EVERYTHING) {
+                uid = 0;
             }
 
             int atomid = metrics.getInt(BundleSession.KEY_STATSD_ATOM);
@@ -316,7 +327,6 @@ public final class MediaMetricsManagerService extends SystemService {
                     StatsLog.write(statsEvent);
                     return;
                 case 1279: // MediaProcessingEventReported
-                    int uid = level == LOGGING_LEVEL_EVERYTHING ? Binder.getCallingUid() : 0;
                     String processorName =
                             metrics.getString("mediaprocessingevent-processor-name", "");
                     int event = metrics.getInt("mediaprocessingevent-event", 0);
@@ -425,9 +435,8 @@ public final class MediaMetricsManagerService extends SystemService {
                     StatsEvent.newBuilder()
                             .setAtomId(1316)
                             .writeString(sessionId)
-                            .writeInt(level == LOGGING_LEVEL_EVERYTHING
-                                      ? Binder.getCallingUid()
-                                      : 0)
+                            .writeInt(
+                                    level == LOGGING_LEVEL_EVERYTHING ? Binder.getCallingUid() : 0)
                             .writeInt(sessionType)
                             .usePooledBuffer()
                             .build();
@@ -510,8 +519,8 @@ public final class MediaMetricsManagerService extends SystemService {
         }
 
         @Override
-        public void reportTrackChangeEvent(String sessionId,
-                        ReportedTrackChangeEvent event, int userId) {
+        public void reportTrackChangeEvent(
+                String sessionId, ReportedTrackChangeEvent event, int userId) {
             int level = loggingLevel();
             if (level == LOGGING_LEVEL_BLOCKED) {
                 return;
@@ -543,8 +552,8 @@ public final class MediaMetricsManagerService extends SystemService {
         }
 
         @Override
-        public void reportEditingEndedEvent(String sessionId,
-                        ReportedEditingEndedEvent event, int userId) {
+        public void reportEditingEndedEvent(
+                String sessionId, ReportedEditingEndedEvent event, int userId) {
             // Editing ended events use the same blocklist as player metrics.
             int level = loggingLevel();
             if (level == LOGGING_LEVEL_BLOCKED) {
@@ -762,9 +771,11 @@ public final class MediaMetricsManagerService extends SystemService {
         }
 
         private int loggingLevel() {
-            synchronized (mLock) {
-                int uid = Binder.getCallingUid();
+            return loggingLevel(Binder.getCallingUid());
+        }
 
+        private int loggingLevel(int uid) {
+            synchronized (mLock) {
                 if (mMode == null) {
                     final long identity = Binder.clearCallingIdentity();
                     try {
@@ -933,8 +944,7 @@ public final class MediaMetricsManagerService extends SystemService {
     }
 
     private static int getThroughputFps(ReportedEditingEndedEvent reported) {
-        ReportedMediaItemInfo outputMediaItemInfo =
-                        reported.outputMediaItemInfo;
+        ReportedMediaItemInfo outputMediaItemInfo = reported.outputMediaItemInfo;
         if (outputMediaItemInfo == null) {
             return -1;
         }

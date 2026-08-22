@@ -362,6 +362,9 @@
     <!-- Be allowed to send commands to Flinger via SurfaceControl. -->
     <uses-permission android:name="android.permission.ACCESS_SURFACE_FLINGER" />
 
+    <!-- Allow systemUI to use out-of-process rendering. -->
+    <uses-permission android:name="android.permission.ACCESS_OUT_OF_PROCESS_RENDERING" />
+
     <!-- Restore settings (used by QS) even if they have been modified -->
     <uses-permission android:name="android.permission.MODIFY_SETTINGS_OVERRIDEABLE_BY_RESTORE" />
 
@@ -732,7 +735,8 @@
         <activity android:name=".usb.UsbAuthorizationActivity"
             android:exported="true"
             android:permission="android.permission.MANAGE_USB"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:theme="@style/Theme.Usb.DialogActivity"
+            android:showWhenLocked="true"
             android:excludeFromRecents="true">
         </activity>
 
@@ -912,7 +916,7 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:permission="android.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS"
-            android:theme="@style/Theme.SystemUI.Dialog.Alert">
+            android:theme="@style/Theme.SystemUI.Dialog.Alert.Attribution">
             <intent-filter android:priority="1">
                 <action android:name="android.service.personalcontext.action.SHOW_PERSONAL_CONTEXT_ATTRIBUTION" />
                 <category android:name="android.intent.category.DEFAULT" />

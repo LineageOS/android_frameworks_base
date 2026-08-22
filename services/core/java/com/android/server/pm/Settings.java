@@ -3274,6 +3274,33 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         }
     }
 
+    /**
+     * Blocks until any in-flight asynchronous settings, package list, or package restrictions
+     * disk writes and fsync operations complete.
+     */
+    void waitForInFlightWrites() {
+        synchronized (mSettingsWriteLock) {
+            if (PackageManagerService.DEBUG_SETTINGS) {
+                Slog.v(PackageManagerService.TAG,
+                        "In-flight settings write completed at seq="
+                                + mLastCommittedSettingsSequence);
+            }
+        }
+        synchronized (mPackageListWriteLock) {
+            if (PackageManagerService.DEBUG_SETTINGS) {
+                Slog.v(PackageManagerService.TAG,
+                        "In-flight package list write completed at seq="
+                                + mLastCommittedPackageListSequence);
+            }
+        }
+        synchronized (mPackageRestrictionsWriteLock) {
+            if (PackageManagerService.DEBUG_SETTINGS) {
+                Slog.v(PackageManagerService.TAG,
+                        "In-flight package restrictions write completed");
+            }
+        }
+    }
+
     private void writeKernelRemoveUserLPr(int userId) {
         if (mKernelMappingFilename == null) return;
 

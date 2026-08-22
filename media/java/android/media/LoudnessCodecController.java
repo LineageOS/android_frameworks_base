@@ -96,6 +96,9 @@ public class LoudnessCodecController implements SafeCloseable {
     @GuardedBy("mControllerLock")
     private final HashMap<LoudnessCodecInfo, Set<MediaCodec>> mMediaCodecs = new HashMap<>();
 
+    @GuardedBy("mControllerLock")
+    private boolean mIsClosed;
+
     /**
      * Creates a new instance of {@link LoudnessCodecController}
      *
@@ -325,9 +328,14 @@ public class LoudnessCodecController implements SafeCloseable {
     @Override
     public void close() {
         synchronized (mControllerLock) {
+            if (mIsClosed) {
+                return;
+            }
+            mIsClosed = true;
             mMediaCodecs.clear();
         }
         mLcDispatcher.stopLoudnessCodecUpdates(mSessionId);
+        mLcDispatcher.removeLoudnessCodecListener(this);
     }
 
     @Hide

@@ -23,7 +23,7 @@ import android.app.admin.PolicyValue;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 
-final class FlagUnion implements ResolutionMechanism<Integer> {
+public final class FlagUnion implements ResolutionMechanism<Integer> {
 
     @Override
     public ResolvedPolicy<Integer> resolve(

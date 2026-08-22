@@ -6849,6 +6849,9 @@
   <java-symbol type="string" name="universal_clipboard_clip_accessed_by_app_from_remote_devices" />
   <java-symbol type="integer" name="config_defaultExternalDisplayPosition" />
 
+  <!-- Whether the GestureIntentService is enabled. -->
+  <java-symbol type="bool" name="config_enableGestureIntentService" />
+
   <!-- Vibration primitives fallback patterns -->
   <java-symbol type="array" name="config_primitiveClickWaveformVibePattern" />
   <java-symbol type="array" name="config_primitiveTickWaveformVibePattern" />

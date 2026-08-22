@@ -34,6 +34,7 @@ import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
 import android.util.IntProperty;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.SurfaceControl;
 import android.view.View;
@@ -598,7 +599,8 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     public void setDragging(boolean isDragging) {
         if (isDragging != mIsDragging) {
             mIsDragging = isDragging;
-
+            // While dragging, disable rounded corners optimization to avoid flickers
+            toggleClientDrawnRoundedCornersOpt(!mIsDragging);
             if (isDragging && mPositioner.isImeVisible()) {
                 // Hide the IME when dragging begins
                 mManager.hideCurrentInputMethod();
@@ -837,6 +839,20 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
             }
             invalidateOutline();
         }
+    }
+
+    /**
+     * Enable/disable client drawn rounded corners optimization for the underlying task view.
+     * See {@link SurfaceControl.Transaction#toggleClientDrawnRoundedCornersOpt}
+     */
+    @VisibleForTesting
+    void toggleClientDrawnRoundedCornersOpt(boolean enable) {
+        if (mTaskView == null) return;
+        final SurfaceControl sc = mTaskView.getSurfaceControl();
+        if (sc == null || !sc.isValid()) return;
+        SurfaceControl.Transaction tx = new SurfaceControl.Transaction();
+        tx.toggleClientDrawnRoundedCornersOpt(sc, enable);
+        tx.apply();
     }
 
     @Override

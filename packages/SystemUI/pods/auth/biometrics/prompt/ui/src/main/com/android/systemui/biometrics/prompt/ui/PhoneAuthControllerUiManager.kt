@@ -40,8 +40,8 @@ constructor(
 
     override fun createAuthControllerUi(
         config: AuthControllerUi.Config,
-        fpProps: List<FingerprintSensorPropertiesInternal>,
-        faceProps: List<FaceSensorPropertiesInternal>,
+        fpProps: List<FingerprintSensorPropertiesInternal>?,
+        faceProps: List<FaceSensorPropertiesInternal>?,
     ) {
         promptViewModelProvider.get().also { vm ->
             promptViewModel = vm
@@ -51,8 +51,8 @@ constructor(
 
     override fun onConfigurationChanged(
         config: AuthControllerUi.Config,
-        fpProps: List<FingerprintSensorPropertiesInternal>,
-        faceProps: List<FaceSensorPropertiesInternal>,
+        fpProps: List<FingerprintSensorPropertiesInternal>?,
+        faceProps: List<FaceSensorPropertiesInternal>?,
     ) {
         val promptViewModel = promptViewModel
         if (promptViewModel == null) {

@@ -124,13 +124,13 @@
     <!-- Tile Details start -->
     <dimen
         name="tile_details_title_row_button_size"
-        android:featureFlag="com.android.systemui.desktop_sizing">36dp</dimen>
+        android:featureFlag="com.android.systemui.desktop_sizing">48dp</dimen>
     <dimen
         name="tile_details_title_row_start"
-        android:featureFlag="com.android.systemui.desktop_sizing">14dp</dimen>
+        android:featureFlag="com.android.systemui.desktop_sizing">8dp</dimen>
     <dimen
         name="tile_details_title_row_end"
-        android:featureFlag="com.android.systemui.desktop_sizing">14dp</dimen>
+        android:featureFlag="com.android.systemui.desktop_sizing">8dp</dimen>
     <!-- Tile Details end -->
 
     <dimen name="notification_footer_button_text_size">13sp</dimen>

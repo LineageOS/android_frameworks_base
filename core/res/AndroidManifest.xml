@@ -6406,6 +6406,15 @@
         android:protectionLevel="signature|privileged"
         android:featureFlag="com.android.hardware.input.create_virtual_keyboard_api" />
 
+    <!-- @SystemApi Allows an application to inject Gesture Intents into the system.
+         <p>Not for use by third-party applications.
+         @hide
+         @FlaggedApi(android.view.flags.Flags.FLAG_ENABLE_GESTURE_INTENT)
+    -->
+    <permission android:name="android.permission.INJECT_GESTURE_INTENTS"
+        android:protectionLevel="signature|privileged"
+        android:featureFlag="android.view.flags.enable_gesture_intent" />
+
     <!-- @hide Allows an application to register an input filter which filters the stream
          of user events (keys, touch, trackball) before they are dispatched to any window. -->
     <permission android:name="android.permission.FILTER_EVENTS"
@@ -7506,6 +7515,14 @@
          @hide
     -->
     <permission android:name="android.permission.WAKEUP_SURFACE_FLINGER"
+        android:protectionLevel="signature|recents" />
+
+    <!-- Allows an application to use Out of Process Rendering (OOPR) allowing the process to
+         render in SurfaceFlinger.
+         <p>Not for use by third-party applications.
+         @hide
+    -->
+    <permission android:name="android.permission.ACCESS_OUT_OF_PROCESS_RENDERING"
         android:protectionLevel="signature|recents" />
 
     <!-- Allows an application to take screen shots and more generally

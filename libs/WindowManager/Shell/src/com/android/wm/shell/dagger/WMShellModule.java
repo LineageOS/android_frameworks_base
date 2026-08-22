@@ -1400,12 +1400,13 @@ public abstract class WMShellModule {
             DesktopState desktopState,
             Optional<SplitScreenController> splitScreenController,
             ShellController shellController,
+            Optional<DesktopDisplayModeController> desktopDisplayModeController,
             ShellInit shellInit
     ) {
         return new FullscreenReconnectHandler(keyguardManager, displayController, transitions,
                 shellTaskOrganizer, recentTasksController.orElse(null),
                 rootTaskDisplayAreaOrganizer, desktopState, splitScreenController, shellController,
-                shellInit);
+                desktopDisplayModeController, shellInit);
     }
 
     @WMSingleton
@@ -2055,7 +2056,8 @@ public abstract class WMShellModule {
             DesktopState desktopState,
             Transitions transitions,
             KeyguardManager keyguardManager,
-            Optional<DisplayDisconnectTransitionHandler> displayDisconnectTransitionHandler
+            Optional<DisplayDisconnectTransitionHandler> displayDisconnectTransitionHandler,
+            FullscreenReconnectHandler fullscreenReconnectHandler
     ) {
         if (!desktopState.canEnterDesktopMode()) {
             return Optional.empty();
@@ -2077,7 +2079,8 @@ public abstract class WMShellModule {
                         desktopState,
                         transitions,
                         keyguardManager,
-                        displayDisconnectTransitionHandler.orElse(null)));
+                        displayDisconnectTransitionHandler.orElse(null),
+                        fullscreenReconnectHandler));
     }
 
     @WMSingleton
@@ -2129,12 +2132,13 @@ public abstract class WMShellModule {
     @WMSingleton
     @Provides
     static DesktopWindowingEducationTooltipController
-    provideDesktopWindowingEducationTooltipController(
-            Context context,
-            AdditionalSystemViewContainer.Factory additionalSystemViewContainerFactory,
-            DisplayController displayController) {
+            provideDesktopWindowingEducationTooltipController(
+                    Context context,
+                    AdditionalSystemViewContainer.Factory additionalSystemViewContainerFactory,
+                    DisplayController displayController,
+                    ShellController shellController) {
         return new DesktopWindowingEducationTooltipController(
-                context, additionalSystemViewContainerFactory, displayController);
+                context, additionalSystemViewContainerFactory, displayController, shellController);
     }
 
     @WMSingleton

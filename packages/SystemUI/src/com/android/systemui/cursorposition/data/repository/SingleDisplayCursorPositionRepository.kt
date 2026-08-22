@@ -17,6 +17,7 @@
 package com.android.systemui.cursorposition.data.repository
 
 import android.content.Context
+import android.hardware.input.InputManager
 import android.os.Looper
 import android.util.Log
 import android.view.Choreographer
@@ -69,6 +70,7 @@ constructor(
     @Assisted displayId: Int,
     @Assisted private val context: Context,
     @Main private val mainCoroutineContext: CoroutineContext,
+    private val inputManager: InputManager,
     @Assisted
     private val listenerBuilder: InputEventListenerBuilder = defaultInputEventListenerBuilder,
     @Assisted private val inputMonitorBuilder: InputMonitorBuilder = defaultInputMonitorBuilder,
@@ -90,6 +92,17 @@ constructor(
                         listenerBuilder.build(this),
                     )
                 scope = this
+                inputManager.getCursorPosition(displayId)?.let {
+                    trySendWithFailureLogging(
+                        CursorPosition(
+                            x = it.x,
+                            y = it.y,
+                            displayId = displayId,
+                            source = SOURCE_MOUSE,
+                        ),
+                        TAG,
+                    )
+                }
                 awaitClose {
                     inputMonitor.dispose()
                     inputReceiver.dispose()

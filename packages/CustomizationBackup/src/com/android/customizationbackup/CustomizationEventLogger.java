@@ -21,15 +21,13 @@ import android.app.backup.BackupRestoreEventLogger;
 
 import com.android.internal.annotations.VisibleForTesting;
 
-/**
- * Log backup / restore related events using {@link BackupRestoreEventLogger}.
- */
+/** Log backup / restore related events using {@link BackupRestoreEventLogger}. */
 public class CustomizationEventLogger {
 
     // Telemetry Data Types
-    private static final String DATA_TYPE_CLOCK_DESCRIPTION = "clock_description";
-    private static final String DATA_TYPE_CLOCK_ASSET = "clock_asset";
-    private static final String DATA_TYPE_GENERAL_CLOCK = "clock_general";
+    @VisibleForTesting static final String DATA_TYPE_CLOCK_DESCRIPTION = "clock_description";
+    @VisibleForTesting static final String DATA_TYPE_CLOCK_ASSET = "clock_asset";
+    @VisibleForTesting static final String DATA_TYPE_GENERAL_CLOCK = "clock_general";
 
     private final BackupRestoreEventLogger mLogger;
 
@@ -72,8 +70,7 @@ public class CustomizationEventLogger {
     }
 
     void onClockAssetMissing(String assetName) {
-        mLogger.logItemsBackupFailed(
-                DATA_TYPE_CLOCK_ASSET, 1, "Missing asset: " + assetName);
+        mLogger.logItemsBackupFailed(DATA_TYPE_CLOCK_ASSET, 1, "Missing asset: " + assetName);
     }
 
     void onClockDescriptionBackupSuccess() {
@@ -91,8 +88,8 @@ public class CustomizationEventLogger {
     }
 
     /**
-     * Helper method to safely extract a meaningful error string from an Exception
-     * without exceeding potential max string length limits in telemetry events.
+     * Helper method to safely extract a meaningful error string from an Exception without exceeding
+     * potential max string length limits in telemetry events.
      */
     private String getErrorMessage(Exception e) {
         if (e == null) {

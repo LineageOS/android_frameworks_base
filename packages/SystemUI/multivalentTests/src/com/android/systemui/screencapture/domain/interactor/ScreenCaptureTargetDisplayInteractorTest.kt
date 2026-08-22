@@ -194,4 +194,24 @@ class ScreenCaptureTargetDisplayInteractorTest : SysuiTestCase() {
             assertThat(targetDisplay?.displayId).isEqualTo(display1.displayId)
         }
     }
+
+    @Test
+    fun targetDisplay_onStartup_bothSignalsPresent_noIntermediateJumpToFocusedDisplay() =
+        kosmos.runTest {
+            val display1 = display(id = 1)
+            val display2 = display(id = 2)
+            kosmos.displayRepository.removeDisplay(Display.DEFAULT_DISPLAY)
+            kosmos.displayRepository.addDisplays(display1, display2)
+
+            // Both focused display and cursor position arrive before subscription (e.g. on startup)
+            kosmos.fakeFocusedDisplayRepository.setDisplayId(display1.displayId)
+            kosmos.fakeMultiDisplayCursorPositionRepository.addCursorPosition(
+                CursorPosition(0f, 0f, display2.displayId)
+            )
+
+            val targetDisplay by collectLastValue(underTest.targetDisplay)
+
+            // Verify combine + scan synchronously resolves cursor over focus on startup
+            assertThat(targetDisplay?.displayId).isEqualTo(display2.displayId)
+        }
 }

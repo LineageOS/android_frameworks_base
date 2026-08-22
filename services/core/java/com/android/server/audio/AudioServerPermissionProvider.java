@@ -369,6 +369,31 @@ public class AudioServerPermissionProvider {
         }
     }
 
+    /** Called when a package is determined to no longer hold SCHEDULE_EXACT_ALARM */
+    public void removeScheduleExactAlarm(int uid) {
+        synchronized (mLock) {
+            int[] perms = mPermMap[PermissionEnum.SCHEDULE_EXACT_ALARM];
+            int ind = Arrays.binarySearch(perms, uid);
+            if (ind < 0) {
+                return;
+            }
+            int[] newPerms = new int[perms.length - 1];
+            System.arraycopy(perms, 0, newPerms, 0, ind);
+            System.arraycopy(perms, ind + 1, newPerms, ind, perms.length - ind - 1);
+
+            mPermMap[PermissionEnum.SCHEDULE_EXACT_ALARM] = newPerms;
+            if (mDest == null) {
+                return;
+            }
+            try {
+                mDest.populatePermissionState(PermissionEnum.SCHEDULE_EXACT_ALARM, newPerms);
+            } catch (RemoteException e) {
+                // We will re-init the state when the service comes back up
+                mDest = null;
+            }
+        }
+    }
+
     /** Return a package name for the given uid from the internal cache */
     @Nullable
     public String getPackageName(int uid) {

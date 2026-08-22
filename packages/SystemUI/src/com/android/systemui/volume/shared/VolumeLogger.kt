@@ -20,12 +20,21 @@ import android.media.session.MediaController
 import com.android.settingslib.volume.shared.AudioLogger
 import com.android.settingslib.volume.shared.AudioSharingLogger
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.VolumeLog
+import com.android.systemui.volume.Util
 import com.android.systemui.volume.panel.component.mediaoutput.domain.model.PreloadedMediaController
 import com.android.systemui.volume.panel.component.mediaoutput.shared.model.MediaDeviceSession
 import javax.inject.Inject
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.consumeAsFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 
 private const val TAG = "SysUI_Volume"
 
@@ -36,6 +45,7 @@ class VolumeLogger(
     currentAudioDeviceLogger: CurrentAudioDeviceLogger,
     audioLogger: AudioLogger,
 ) :
+    ExclusiveActivatable(),
     AudioLogger by audioLogger,
     AudioSharingLogger,
     CurrentAudioDeviceLogger by currentAudioDeviceLogger {
@@ -48,31 +58,57 @@ class VolumeLogger(
         audioLogger = AudioLoggerImpl(logBuffer, TAG),
     )
 
+    private val showVolumeDialogParameters: Channel<ShowVolumeDialogParameters?> =
+        Channel(capacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    override suspend fun onActivated(): Unit = coroutineScope {
+        showVolumeDialogParameters
+            .consumeAsFlow()
+            .distinctUntilChanged()
+            .onEach { params ->
+                params ?: return@onEach
+                logBuffer.log(
+                    TAG,
+                    LogLevel.DEBUG,
+                    {
+                        str1 = params.source
+                        str2 = Util.audioManagerFlagsToString(params.flags)
+                        int2 = params.wakefulness
+                        bool1 = params.deviceInteractive
+                    },
+                    {
+                        "should show volume dialog: " +
+                            "source=$str1 " +
+                            "wakefulness=$int2 " +
+                            "deviceInteractive=$bool1" +
+                            "flags=$str2 "
+                    },
+                )
+            }
+            .launchIn(this)
+    }
+
+    fun resetVolumeDialogShow() {
+        showVolumeDialogParameters.trySend(null)
+    }
+
     fun shouldShowVolumeDialog(
         source: String,
+        currentlyActiveStream: Int,
+        invokingStream: Int,
         flags: Int,
         wakefulness: Int,
         deviceInteractive: Boolean,
-        showVolumeDialog: Boolean,
     ) {
-        logBuffer.log(
-            TAG,
-            LogLevel.DEBUG,
-            {
-                str1 = source
-                int1 = flags
-                int2 = wakefulness
-                bool1 = deviceInteractive
-                bool2 = showVolumeDialog
-            },
-            {
-                "should show volume dialog: " +
-                    "source=$str1 " +
-                    "flags=$int1 " +
-                    "wakefulness=$int2 " +
-                    "deviceInteractive=$bool1 " +
-                    "showVolumeDialog=$bool2"
-            },
+        showVolumeDialogParameters.trySend(
+            ShowVolumeDialogParameters(
+                currentlyActiveStream = currentlyActiveStream,
+                invokingStream = invokingStream,
+                source = source,
+                flags = flags,
+                wakefulness = wakefulness,
+                deviceInteractive = deviceInteractive,
+            )
         )
     }
 
@@ -156,6 +192,16 @@ class VolumeLogger(
         )
     }
 }
+
+private data class ShowVolumeDialogParameters(
+    // changes in stream will trigger logs
+    val currentlyActiveStream: Int,
+    val invokingStream: Int,
+    val source: String,
+    val flags: Int,
+    val wakefulness: Int,
+    val deviceInteractive: Boolean,
+)
 
 fun Boolean.toActiveString(): String = if (this) "active" else "inactive"
 

@@ -53,6 +53,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +67,7 @@ import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
@@ -85,8 +87,10 @@ import com.android.compose.modifiers.fadedEndEdge
 import com.android.compose.modifiers.size
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.Flags
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.common.ui.compose.gestures.handleMouseClick
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.flags.DesktopSizing
@@ -135,6 +139,8 @@ fun LargeTileContent(
             animateColorAsState(colors.iconBackground, label = "QSTileDualTargetBackgroundColor")
         val focusBorderColor = MaterialTheme.colorScheme.secondary
         val interactionSource = remember { MutableInteractionSource() }
+        val currentToggleClick by rememberUpdatedState(toggleClick)
+        val currentOnLongClick by rememberUpdatedState(onLongClick)
         Box(
             modifier =
                 Modifier.size(CommonTileDefaults.ToggleTargetSize).thenIf(isDualTarget) {
@@ -150,6 +156,14 @@ fun LargeTileContent(
                             interactionSource = interactionSource,
                             indication = ripple(focusRingShape = iconShape),
                         )
+                        .thenIf(Flags.qsInterceptMouseClicks()) {
+                            Modifier.pointerInput(Unit) {
+                                handleMouseClick(
+                                    onPrimaryClick = { currentToggleClick?.invoke() },
+                                    onSecondaryClick = { currentOnLongClick?.invoke() },
+                                )
+                            }
+                        }
                         .thenIf(accessibilityUiState != null) {
                             Modifier.semantics {
                                     accessibilityUiState as AccessibilityUiState

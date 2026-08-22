@@ -25,30 +25,57 @@ import android.util.Log
 import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.compose.foundation.background
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Headset
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Keyboard
+import androidx.compose.material.icons.outlined.Mouse
+import androidx.compose.material.icons.outlined.Print
+import androidx.compose.material.icons.outlined.SdCard
+import androidx.compose.material.icons.outlined.Usb
+import androidx.compose.material.icons.outlined.Videocam
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import com.android.compose.PlatformButton
 import com.android.compose.PlatformOutlinedButton
 import com.android.compose.dialog.AlertDialogContent
@@ -94,15 +121,17 @@ constructor(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        overridePendingTransition(0, 0)
-        setShowWhenLocked(true)
 
         // Helps avoid unnecessary transition animations
         window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
 
         try {
             helper = factory.create(this, this)
-            helper?.newDeviceIntent(intent)
+            if (savedInstanceState != null) {
+                helper?.restoreState(savedInstanceState)
+            } else {
+                helper?.newDeviceIntent(intent)
+            }
             updateAlert()
             showDialog()
         } catch (e: IllegalStateException) {
@@ -110,6 +139,11 @@ constructor(
             helper = null
             finish()
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        helper?.saveState(outState)
     }
 
     private fun showDialog() {
@@ -145,37 +179,90 @@ constructor(
                     },
             ) { dialog ->
                 AlertDialogContent(
-                    modifier = Modifier.widthIn(min = 356.dp, max = 520.dp).heightIn(max = 488.dp),
+                    modifier =
+                        Modifier.widthIn(
+                                min = dimensionResource(R.dimen.usb_auth_dialog_min_width),
+                                max = dimensionResource(R.dimen.usb_auth_dialog_max_width),
+                            )
+                            .heightIn(max = dimensionResource(R.dimen.usb_auth_dialog_max_height)),
                     scrollable = false,
+                    contentBottomPadding =
+                        dimensionResource(R.dimen.usb_auth_dialog_content_bottom_padding),
                     title = { Text(titleText) },
                     content = {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.verticalScroll(rememberScrollState()),
-                        ) {
-                            Text(text = messageText, modifier = Modifier.padding(bottom = 12.dp))
+                        Column {
                             Column(
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.verticalScroll(rememberScrollState()),
                             ) {
-                                items.forEach { device ->
-                                    Box(
-                                        modifier =
-                                            Modifier.fillMaxWidth()
-                                                .height(48.dp)
-                                                .background(
-                                                    color =
-                                                        MaterialTheme.colorScheme.surfaceContainer,
-                                                    shape = RoundedCornerShape(4.dp),
+                                Text(
+                                    text = messageText,
+                                    modifier =
+                                        Modifier.padding(
+                                            bottom =
+                                                dimensionResource(
+                                                    R.dimen
+                                                        .usb_auth_dialog_message_text_bottom_padding
                                                 )
-                                                .padding(horizontal = 16.dp),
-                                        contentAlignment = Alignment.CenterStart,
-                                    ) {
-                                        Text(
-                                            text = helper?.getProductNameString(device) ?: "",
-                                            style = MaterialTheme.typography.bodyLarge,
+                                        ),
+                                )
+                                Column(
+                                    verticalArrangement =
+                                        Arrangement.spacedBy(
+                                            dimensionResource(
+                                                R.dimen.usb_auth_dialog_listview_vertical_spacing
+                                            )
+                                        ),
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .clip(
+                                                RoundedCornerShape(
+                                                    dimensionResource(
+                                                        R.dimen
+                                                            .usb_auth_dialog_listview_corner_radius
+                                                    )
+                                                )
+                                            ),
+                                ) {
+                                    items.forEach { device -> makeItemRow(device) }
+                                }
+                            }
+                            if (helper?.isUntrusted == true) {
+                                Spacer(
+                                    modifier =
+                                        Modifier.height(
+                                            dimensionResource(
+                                                R.dimen.usb_auth_dialog_untrusted_spacer2
+                                            )
                                         )
-                                    }
+                                )
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.Start,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Info,
+                                        contentDescription = null,
+                                    )
+                                    Spacer(
+                                        modifier =
+                                            Modifier.height(
+                                                dimensionResource(
+                                                    R.dimen.usb_auth_dialog_untrusted_spacer1
+                                                )
+                                            )
+                                    )
+                                    Text(
+                                        text =
+                                            if (items.size == 1) {
+                                                stringResource(R.string.usb_untrusted_info_single)
+                                            } else {
+                                                stringResource(R.string.usb_untrusted_info_multi)
+                                            },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        textAlign = TextAlign.Start,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
                                 }
                             }
                         }
@@ -218,6 +305,85 @@ constructor(
         sysDialog?.show()
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    fun makeItemRow(device: UsbDevice) {
+        // Use the deviceName as the key (since it is unique) instead of the item position.
+        key(device.deviceName) {
+            val deviceDescription =
+                helper?.getDeviceDescription(device)
+                    ?: DeviceDescription(
+                        UsbIconType.GENERIC_USB,
+                        R.string.usb_known_interface_generic,
+                    )
+
+            val icon = getIconForUsbIconType(deviceDescription.iconType)
+            val supportingText = stringResource(id = deviceDescription.supportingTextResId)
+            val primaryText = helper?.getProductNameString(device) ?: ""
+
+            val interactionSource = remember { MutableInteractionSource() }
+            val isHovered by interactionSource.collectIsHoveredAsState()
+
+            val backgroundColor =
+                if (isHovered) {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.11f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceBright
+                }
+
+            val tooltipState = rememberTooltipState()
+            TooltipBox(
+                positionProvider =
+                    TooltipDefaults.rememberTooltipPositionProvider(
+                        positioning = TooltipAnchorPosition.Above
+                    ),
+                tooltip = { PlainTooltip { Text(supportingText) } },
+                state = tooltipState,
+            ) {
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .height(dimensionResource(R.dimen.usb_auth_dialog_listitem_height))
+                            .background(
+                                color = backgroundColor,
+                                shape =
+                                    RoundedCornerShape(
+                                        dimensionResource(
+                                            R.dimen.usb_auth_dialog_listitem_corner_radius
+                                        )
+                                    ),
+                            )
+                            .hoverable(interactionSource)
+                            .semantics(mergeDescendants = true) {}
+                            .padding(
+                                horizontal =
+                                    dimensionResource(
+                                        R.dimen.usb_auth_dialog_listitem_horizontal_padding
+                                    )
+                            ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement =
+                        Arrangement.spacedBy(
+                            dimensionResource(R.dimen.usb_auth_dialog_listitem_horizontal_spacing)
+                        ),
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = supportingText,
+                        modifier =
+                            Modifier.size(dimensionResource(R.dimen.usb_auth_dialog_icon_size))
+                                .clip(CircleShape),
+                    )
+                    Text(
+                        text = primaryText,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         try {
@@ -251,9 +417,16 @@ constructor(
         super.onStop()
     }
 
-    override fun finish() {
-        super.finish()
-        overridePendingTransition(0, 0)
+    private fun getIconForUsbIconType(type: UsbIconType): ImageVector {
+        return when (type) {
+            UsbIconType.AUDIO -> Icons.Outlined.Headset
+            UsbIconType.KEYBOARD -> Icons.Outlined.Keyboard
+            UsbIconType.MOUSE -> Icons.Outlined.Mouse
+            UsbIconType.PRINTER -> Icons.Outlined.Print
+            UsbIconType.STORAGE -> Icons.Outlined.SdCard
+            UsbIconType.WEBCAM -> Icons.Outlined.Videocam
+            UsbIconType.GENERIC_USB -> Icons.Outlined.Usb
+        }
     }
 
     companion object {

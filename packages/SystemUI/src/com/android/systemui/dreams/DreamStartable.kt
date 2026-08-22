@@ -63,6 +63,7 @@ constructor(
     private val dreamManager: DreamManager,
     private val keyguardInteractor: KeyguardInteractor,
     private val authenticationInteractor: AuthenticationInteractor,
+    private val dreamOverlayCallbackController: DreamOverlayCallbackController,
     @param:DreamLog private val logBuffer: LogBuffer,
     private val sceneFamilyResolvers: Lazy<Map<SceneKey, @JvmSuppressWildcards SceneResolver>>,
 ) : CoreStartable {
@@ -71,6 +72,8 @@ constructor(
 
     @RequiresPermission(WRITE_DREAM_STATE)
     override fun start() {
+        hydrateDreamOverlayState()
+
         if (SceneContainerFlag.isEnabled) {
             handleStopDreamWhenGoingToGone()
             if (!DriveDreamStateFromOcclusion.isEnabled) {
@@ -78,6 +81,26 @@ constructor(
             }
             handleShowLockscreenAfterDreamWhenUnsecured()
         }
+    }
+
+    /**
+     * Hydrates [KeyguardInteractor.dreamingModel] with dream overlay lifecycle events from
+     * [DreamOverlayCallbackController].
+     */
+    private fun hydrateDreamOverlayState() {
+        val callback =
+            object : DreamOverlayCallbackController.Callback {
+                override fun onStartDream() {
+                    keyguardInteractor.setDreamOverlayActive(true)
+                }
+
+                override fun onWakeUp() {
+                    keyguardInteractor.setDreamOverlayActive(false)
+                }
+            }
+
+        dreamOverlayCallbackController.addCallback(callback)
+        keyguardInteractor.setDreamOverlayActive(dreamOverlayCallbackController.isDreaming)
     }
 
     /** Manages scene transitions to and from the Dream scene. */

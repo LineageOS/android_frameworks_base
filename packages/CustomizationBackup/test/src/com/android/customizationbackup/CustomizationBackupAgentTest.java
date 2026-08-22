@@ -16,17 +16,23 @@
 
 package com.android.customizationbackup;
 
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static com.android.customizationbackup.CustomizationEventLogger.DATA_TYPE_CLOCK_ASSET;
+import static com.android.customizationbackup.CustomizationEventLogger.DATA_TYPE_CLOCK_DESCRIPTION;
+import static com.android.customizationbackup.CustomizationEventLogger.DATA_TYPE_GENERAL_CLOCK;
+
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.atLeastOnce;
 
+import android.app.backup.BackupAnnotations;
 import android.app.backup.BackupManager;
+import android.app.backup.BackupRestoreEventLogger;
+import android.app.backup.BackupRestoreEventLogger.DataTypeResult;
 import android.app.backup.FullBackupDataOutput;
 import android.app.customization.clock.ClockDescription;
 import android.app.customization.clock.ClockInstance;
@@ -72,6 +78,7 @@ public class CustomizationBackupAgentTest {
 
     private TestCustomizationBackupAgent mAgent;
     private File mFilesDir;
+    private CustomizationEventLogger mEventLogger;
 
     // A list to track which files the agent attempted to back up
     private List<String> mBackedUpFiles = new ArrayList<>();
@@ -93,11 +100,14 @@ public class CustomizationBackupAgentTest {
         // Instantiate the test agent
         mAgent = new TestCustomizationBackupAgent();
 
-        // Inject the mocked dependencies using reflection to bypass standard onCreate system
-        // service lookups
+        BackupRestoreEventLogger logger =
+                new BackupRestoreEventLogger(BackupAnnotations.OperationType.BACKUP);
+        mEventLogger = new CustomizationEventLogger(logger);
+
+        // Inject dependencies
         injectField(mAgent, "mClockManager", mMockClockManager);
         injectField(mAgent, "mBackupManager", mMockBackupManager);
-        injectField(mAgent, "mEventLogger", mock(CustomizationEventLogger.class));
+        injectField(mAgent, "mEventLogger", mEventLogger);
     }
 
     @After
@@ -111,8 +121,15 @@ public class CustomizationBackupAgentTest {
 
         mAgent.onFullBackup(mMockBackupDataOutput);
 
-        assertTrue(mBackedUpFiles.contains(CustomizationBackupAgent.EMPTY_SENTINEL));
-        assertFalse(mBackedUpFiles.contains(CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE));
+        assertThat(mBackedUpFiles).contains(CustomizationBackupAgent.EMPTY_SENTINEL);
+        assertThat(mBackedUpFiles).doesNotContain(CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE);
+        // Verify Event Logger tracked the skip (0 items backed up)
+        DataTypeResult result =
+                getLoggingResult(
+                        DATA_TYPE_GENERAL_CLOCK,
+                        mEventLogger.getBackupRestoreLogger().getLoggingResults());
+        assertThat(result).isNotNull();
+        assertThat(result.getSuccessCount()).isEqualTo(0);
     }
 
     @Test
@@ -142,14 +159,30 @@ public class CustomizationBackupAgentTest {
 
         mAgent.onFullBackup(mMockBackupDataOutput);
 
-        assertTrue(mBackedUpFiles.contains(CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE));
-        assertTrue(mBackedUpFiles.contains(assetName));
+        assertThat(mBackedUpFiles).contains(CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE);
+        assertThat(mBackedUpFiles).contains(assetName);
         verify(mMockEditor).putString(CustomizationBackupAgent.BACKUP_CLOCK_ID, "clock_id");
         verify(mMockEditor).apply();
+        // Verify Event Logger tracked successes
+        List<DataTypeResult> logResults = mEventLogger.getBackupRestoreLogger().getLoggingResults();
+
+        DataTypeResult descResult = getLoggingResult(DATA_TYPE_CLOCK_DESCRIPTION, logResults);
+        assertThat(descResult).isNotNull();
+        assertThat(descResult.getSuccessCount()).isEqualTo(1);
+
+        DataTypeResult assetResult = getLoggingResult(DATA_TYPE_CLOCK_ASSET, logResults);
+        assertThat(assetResult).isNotNull();
+        assertThat(assetResult.getSuccessCount()).isEqualTo(1);
     }
 
     @Test
     public void testOnRestoreFinished_clearsStagingFilesButKeepsPrefs() throws Exception {
+        // Swap to RESTORE mode logger for this specific test
+        BackupRestoreEventLogger restoreLogger =
+                new BackupRestoreEventLogger(BackupAnnotations.OperationType.RESTORE);
+        mEventLogger = new CustomizationEventLogger(restoreLogger);
+        injectField(mAgent, "mEventLogger", mEventLogger);
+
         File xmlStage = new File(mFilesDir, CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE);
         File assetStage = new File(mFilesDir, "clock_asset_1.png");
         File prefsFile =
@@ -162,11 +195,20 @@ public class CustomizationBackupAgentTest {
         // will throw an internal XmlPullParserException, catch it, log an error, and return null.
         mAgent.onRestoreFinished();
 
-        assertFalse(xmlStage.exists());
-        assertFalse(assetStage.exists());
-        assertTrue(prefsFile.exists());
+        assertThat(xmlStage.exists()).isFalse();
+        assertThat(assetStage.exists()).isFalse();
+        assertThat(prefsFile.exists()).isTrue();
         verify(mMockEditor).putString(CustomizationBackupAgent.BACKUP_CLOCK_ID, "");
         verify(mMockEditor).apply();
+        // Verify Event Logger captured the parsing/restore exception properly
+        DataTypeResult result =
+                getLoggingResult(
+                        DATA_TYPE_GENERAL_CLOCK,
+                        mEventLogger.getBackupRestoreLogger().getLoggingResults());
+        assertThat(result).isNotNull();
+        assertThat(result.getFailCount()).isEqualTo(1);
+        assertThat(result.getErrors())
+                .containsKey("XmlPullParserException: No START_TAG found in XML");
     }
 
     @Test
@@ -201,8 +243,8 @@ public class CustomizationBackupAgentTest {
         mAgent.onFullBackup(mMockBackupDataOutput);
 
         // Assert the description was backed up, but the malicious file was completely ignored.
-        assertTrue(mBackedUpFiles.contains(CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE));
-        assertFalse(mBackedUpFiles.contains(maliciousAssetName));
+        assertThat(mBackedUpFiles).contains(CustomizationBackupAgent.CLOCK_DESCRIPTION_STAGE);
+        assertThat(mBackedUpFiles).doesNotContain(maliciousAssetName);
     }
 
     @Test
@@ -231,11 +273,11 @@ public class CustomizationBackupAgentTest {
         assetMap.put(absolutePathAsset, dummyAssetPfd);
         when(mMockClockInstance.getAssets()).thenReturn(assetMap);
 
-        // Execute
+        // Execute the backup
         mAgent.onFullBackup(mMockBackupDataOutput);
 
         // Assert
-        assertFalse(mBackedUpFiles.contains(absolutePathAsset));
+        assertThat(mBackedUpFiles).doesNotContain(absolutePathAsset);
     }
 
     @Test
@@ -263,6 +305,15 @@ public class CustomizationBackupAgentTest {
 
         // Verify the finally block safely closed the PFD despite the runtime exception
         verify(dummyXmlPfd, atLeastOnce()).close();
+        // Verify Event Logger captured the exception
+        DataTypeResult result =
+                getLoggingResult(
+                        DATA_TYPE_GENERAL_CLOCK,
+                        mEventLogger.getBackupRestoreLogger().getLoggingResults());
+        assertThat(result).isNotNull();
+        assertThat(result.getFailCount()).isEqualTo(1);
+        assertThat(result.getErrors())
+                .containsKey("RuntimeException: Simulated exception to test finally block");
     }
 
     @Test
@@ -297,11 +348,20 @@ public class CustomizationBackupAgentTest {
         // Tell the agent to crash exactly when it tries to back up the asset
         mAgent.setThrowExceptionOnFileName(assetName);
 
-        // Execute
+        // Execute the backup
         mAgent.onFullBackup(mMockBackupDataOutput);
 
         // Verify the finally block safely closed the asset PFD despite the exception
         verify(dummyAssetPfd, atLeastOnce()).close();
+        // Verify Event Logger captured the runtime exception
+        DataTypeResult result =
+                getLoggingResult(
+                        DATA_TYPE_GENERAL_CLOCK,
+                        mEventLogger.getBackupRestoreLogger().getLoggingResults());
+        assertThat(result).isNotNull();
+        assertThat(result.getFailCount()).isEqualTo(1);
+        assertThat(result.getErrors())
+                .containsKey("RuntimeException: Simulated exception to test finally block");
     }
 
     /**
@@ -348,5 +408,15 @@ public class CustomizationBackupAgentTest {
         Field field = target.getClass().getSuperclass().getDeclaredField(fieldName);
         field.setAccessible(true);
         field.set(target, value);
+    }
+
+    /** Helper to pull the specific logging result based on data type */
+    private static DataTypeResult getLoggingResult(String dataType, List<DataTypeResult> results) {
+        for (DataTypeResult result : results) {
+            if ((result.getDataType()).equals(dataType)) {
+                return result;
+            }
+        }
+        return null;
     }
 }

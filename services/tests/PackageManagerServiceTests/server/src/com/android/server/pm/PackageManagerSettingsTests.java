@@ -3096,4 +3096,11 @@ public class PackageManagerSettingsTests {
             executor.awaitTermination(5, TimeUnit.SECONDS);
         }
     }
+
+    @Test
+    public void testWaitForInFlightWrites() {
+        Settings settings = makeSettings();
+        // Verifies that waiting for in-flight writes completes safely without deadlocks or errors.
+        settings.waitForInFlightWrites();
+    }
 }

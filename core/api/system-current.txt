@@ -212,6 +212,7 @@ package android {
     field @FlaggedApi("android.xr.xr_manifest_entries") public static final String IMPORT_XR_ANCHOR = "android.permission.IMPORT_XR_ANCHOR";
     field @FlaggedApi("android.os.initiate_bugreport_as_non_admin") public static final String INITIATE_BUGREPORT_AS_NON_ADMIN = "android.permission.INITIATE_BUGREPORT_AS_NON_ADMIN";
     field public static final String INJECT_EVENTS = "android.permission.INJECT_EVENTS";
+    field @FlaggedApi("android.view.flags.enable_gesture_intent") public static final String INJECT_GESTURE_INTENTS = "android.permission.INJECT_GESTURE_INTENTS";
     field @FlaggedApi("com.android.hardware.input.create_virtual_keyboard_api") public static final String INJECT_KEY_EVENTS = "android.permission.INJECT_KEY_EVENTS";
     field @Deprecated public static final String INSTALL_DEPENDENCY_SHARED_LIBRARIES = "android.permission.INSTALL_DEPENDENCY_SHARED_LIBRARIES";
     field public static final String INSTALL_DPC_PACKAGES = "android.permission.INSTALL_DPC_PACKAGES";

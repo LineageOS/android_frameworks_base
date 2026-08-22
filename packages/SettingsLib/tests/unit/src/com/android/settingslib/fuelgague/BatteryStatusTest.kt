@@ -172,11 +172,11 @@ open class BatteryStatusTest {
             @JvmStatic
             fun parameters() =
                 arrayListOf(
-                    arrayOf("withAC_returnsTrue", BATTERY_PLUGGED_AC, true),
-                    arrayOf("withDock_returnsTrue", BATTERY_PLUGGED_DOCK, true),
-                    arrayOf("withUSB_returnsTrue", BATTERY_PLUGGED_USB, true),
-                    arrayOf("withWireless_returnsTrue", BATTERY_PLUGGED_WIRELESS, true),
-                    arrayOf("pluggedNone_returnsTrue", BATTERY_PLUGGED_NONE, false),
+                    arrayOf<Any?>("withAC_returnsTrue", BATTERY_PLUGGED_AC, true),
+                    arrayOf<Any?>("withDock_returnsTrue", BATTERY_PLUGGED_DOCK, true),
+                    arrayOf<Any?>("withUSB_returnsTrue", BATTERY_PLUGGED_USB, true),
+                    arrayOf<Any?>("withWireless_returnsTrue", BATTERY_PLUGGED_WIRELESS, true),
+                    arrayOf<Any?>("pluggedNone_returnsTrue", BATTERY_PLUGGED_NONE, false),
                 )
         }
     }
@@ -205,11 +205,11 @@ open class BatteryStatusTest {
             @JvmStatic
             fun parameters() =
                 arrayListOf(
-                    arrayOf("withAC_returnsTrue", BATTERY_PLUGGED_AC, false),
-                    arrayOf("withDock_returnsTrue", BATTERY_PLUGGED_DOCK, true),
-                    arrayOf("withUSB_returnsTrue", BATTERY_PLUGGED_USB, false),
-                    arrayOf("withWireless_returnsTrue", BATTERY_PLUGGED_WIRELESS, false),
-                    arrayOf("pluggedNone_returnsTrue", BATTERY_PLUGGED_NONE, false),
+                    arrayOf<Any?>("withAC_returnsTrue", BATTERY_PLUGGED_AC, false),
+                    arrayOf<Any?>("withDock_returnsTrue", BATTERY_PLUGGED_DOCK, true),
+                    arrayOf<Any?>("withUSB_returnsTrue", BATTERY_PLUGGED_USB, false),
+                    arrayOf<Any?>("withWireless_returnsTrue", BATTERY_PLUGGED_WIRELESS, false),
+                    arrayOf<Any?>("pluggedNone_returnsTrue", BATTERY_PLUGGED_NONE, false),
                 )
         }
     }
@@ -240,10 +240,10 @@ open class BatteryStatusTest {
             @JvmStatic
             fun parameters() =
                 arrayListOf(
-                    arrayOf(BATTERY_STATUS_FULL, 99, true),
-                    arrayOf(BATTERY_STATUS_UNKNOWN, 100, true),
-                    arrayOf(BATTERY_STATUS_FULL, 100, true),
-                    arrayOf(BATTERY_STATUS_UNKNOWN, 99, false),
+                    arrayOf<Any?>(BATTERY_STATUS_FULL, 99, true),
+                    arrayOf<Any?>(BATTERY_STATUS_UNKNOWN, 100, true),
+                    arrayOf<Any?>(BATTERY_STATUS_FULL, 100, true),
+                    arrayOf<Any?>(BATTERY_STATUS_UNKNOWN, 99, false),
                 )
         }
     }

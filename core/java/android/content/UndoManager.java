@@ -53,6 +53,7 @@ import java.util.ArrayList;
  * undo/redo them as a single stream.</p>
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class UndoManager {
     // The common case is a single undo owner (e.g. for a TextView), so default to that capacity.
     private final ArrayMap<String, UndoOwner> mOwners =

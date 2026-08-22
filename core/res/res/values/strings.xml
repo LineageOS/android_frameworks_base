@@ -602,6 +602,8 @@
     <!-- If MMS discovers there isn't much space left on the device, it will show a toast with this message. [CHAR LIMIT=TOAST] -->
     <string name="low_memory" product="tv">Android TV device storage is full. Delete some files to free space.</string>
     <!-- If MMS discovers there isn't much space left on the device, it will show a toast with this message. [CHAR LIMIT=TOAST] -->
+    <string name="low_memory" product="desktop">Device storage is full. Delete some files to free space.</string>
+    <!-- If MMS discovers there isn't much space left on the device, it will show a toast with this message. [CHAR LIMIT=TOAST] -->
     <string name="low_memory" product="default">Phone storage is full. Delete some files to free space.</string>
 
     <!-- SSL CA cert notification --> <skip />
@@ -776,6 +778,9 @@
     <!-- Shutdown Confirmation Dialog.  When the user chooses to power off the watch, there will
          be a confirmation dialog.  This is the message. -->
     <string name="shutdown_confirm" product="watch">Your watch will shut down.</string>
+    <!-- Shutdown Confirmation Dialog.  When the user chooses to power off the desktop device, there will
+         be a confirmation dialog.  This is the message. -->
+    <string name="shutdown_confirm" product="desktop">Your device will shut down.</string>
     <!-- Shutdown Confirmation Dialog.  When the user chooses to power off the phone, there will
          be a confirmation dialog.  This is the message. -->
     <string name="shutdown_confirm" product="default">Your phone will shut down.</string>
@@ -4938,6 +4943,9 @@
     <!-- Placeholder text to show when no devices have been found. [CHAR LIMIT=50] -->
     <string name="media_route_chooser_searching">Searching for devices\u2026</string>
 
+    <!-- Text outlining what will happen when the user selects a device to cast their screen to. [CHAR LIMIT=200] -->
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring">While casting, your screen and device audio will be shared, except for sensitive notifications. Be mindful of displaying personal info.</string>
+
     <!-- Button to access extended settings.  [CHAR LIMIT=30] -->
     <string name="media_route_chooser_extended_settings">Settings</string>
 
@@ -7492,9 +7500,9 @@
     <!-- Toast message shown when a clip is transferred to nearby devices [CHAR LIMIT=NONE] -->
     <string name="universal_clipboard_transferred_to_nearby_devices">Copied to your synced devices</string>
     <!-- Toast message shown when synced clip is accessed by a user on a remote device [CHAR LIMIT=NONE] -->
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices">Pasted from <xliff:g id="device_name" example="Pixel tablet">%1$s</xliff:g></string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices">Pasted from your clipboard on <xliff:g id="device_name" example="Pixel tablet">%1$s</xliff:g></string>
     <!-- Toast message shown when synced clip is accessed by an app on a remote device [CHAR LIMIT=NONE] -->
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices"><xliff:g id="app_name" example="Chrome">%1$s</xliff:g> pasted from <xliff:g id="device_name" example="Pixel tablet">%2$s</xliff:g></string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices"><xliff:g id="app_name" example="Chrome">%1$s</xliff:g> pasted from your clipboard on <xliff:g id="device_name" example="Pixel tablet">%2$s</xliff:g></string>
 
     <!-- Registered App Store (RAS) transition dialog strings -->
     <!-- Title of the dialog shown when an app store loses its registered status [CHAR LIMIT=40] -->
@@ -7533,7 +7541,7 @@
     <string name="pcc_egress_reminder_title">Proactive Assistance is on</string>
 
     <!-- Content text for the notification. [CHAR LIMIT=150] -->
-    <string name="pcc_egress_reminder_text">You\'re getting personalized suggestions based on what\'s on your screen, notifications, location, and info from apps you choose</string>
+    <string name="pcc_egress_reminder_text">You\'re getting personalized suggestions based on what\'s on your screen, notifications, location</string>
 
     <!-- Action button label to permanently disable future privacy reminders [CHAR LIMIT=30] -->
     <string name="pcc_egress_reminder_action_do_not_show_again">Don\'t show again</string>

@@ -100,11 +100,8 @@ final class SysfsNodeMonitor {
             }
             return;
         }
-        final String sysfsRootPath = mNative.getSysfsRootPath(deviceId);
-        // Kernel UEvents do not include the "/sys" prefix in their DEVPATHs, so we must strip the
-        // prefix from the path when registering the observer.
-        final var uEventDevPath = formatDevPath(sysfsRootPath);
-        if (uEventDevPath == null) {
+        final var sysfsRootPath = formatDevPath(mNative.getSysfsRootPath(deviceId));
+        if (sysfsRootPath == null) {
             if (Log.isLoggable(TAG, Log.DEBUG)) {
                 Log.d(TAG, "Sysfs node not found for external input device: " + deviceId);
             }
@@ -112,7 +109,7 @@ final class SysfsNodeMonitor {
         }
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "Start listening to sysfs node changes for input device: " + deviceId
-                    + ", node: " + uEventDevPath);
+                    + ", node: " + sysfsRootPath);
         }
         final var listener = new SysfsNodeAddedListener();
         mUEventListenersByDeviceId.put(deviceId, listener);
@@ -122,11 +119,7 @@ final class SysfsNodeMonitor {
         // catch any changes that happened between the input device's creation and the UEvent
         // listener being added.
         // NOTE: This relies on the fact that the following `addListener` call is fully synchronous.
-        mUEventManager.addListener(listener, uEventDevPath);
-        // EventHub finds devices by prefix-matching absolute sysfs paths (which start with
-        // "/sys/").
-        // We must pass the unstripped sysfsRootPath because uEventDevPath is stripped for the
-        // UEvent observer.
+        mUEventManager.addListener(listener, sysfsRootPath);
         mNative.sysfsNodeChanged(sysfsRootPath);
 
         // Always stop listening for new sysfs nodes after the timeout.

@@ -20,6 +20,7 @@ import static android.security.Flags.secureLockDevice;
 import static com.android.systemui.DejankUtils.whitelistIpcs;
 
 import android.content.res.Resources;
+import android.security.Flags;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 
@@ -99,7 +100,7 @@ public class KeyguardSecurityModel {
     }
 
     public SecurityMode getSecurityMode(int userId) {
-        if (secureLockDevice()
+        if (secureLockDevice() && !Flags.secureLockDeviceFlexiglass()
                 && (mRequiresBiometricForSecureLockDevice || mAuthenticatedInSecureLockDevice)) {
             return SecurityMode.SecureLockDeviceBiometricAuth;
         }

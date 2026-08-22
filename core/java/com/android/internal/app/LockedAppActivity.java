@@ -1262,13 +1262,18 @@ public final class LockedAppActivity extends Activity {
                 Slog.d(TAG, "Sending target intent: " + target);
             }
             try {
-                // Use MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE to allow PendingIntents to
-                // be launched even if the creator app is in the background.
+                // Use MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS to allow PendingIntents to
+                // be launched even if the creator app is in the background. DO NOT use
+                // MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE because finish() is called
+                // right before sending, causing LockedAppActivity to evaluate as invisible.
+                // MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS is safe because this is a
+                // privileged system component authorizing the launch after explicit user
+                // authentication.
                 final ActivityOptions activityOptions = ActivityOptions.makeBasic()
                         .setPendingIntentBackgroundActivityStartMode(
-                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE);
+                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
                 activity.startIntentSenderForResult(target, /* requestCode= */ -1,
-                        /* fillIntIntent= */ null, /* flagsMask= */ 0, /* flagsValues= */ 0,
+                        /* fillInIntent= */ null, /* flagsMask= */ 0, /* flagsValues= */ 0,
                         /* extraFlags= */ 0, activityOptions.toBundle());
             } catch (IntentSender.SendIntentException e) {
                 Slog.w(TAG, "Unable to send intent", e);

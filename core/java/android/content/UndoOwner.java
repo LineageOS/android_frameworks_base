@@ -22,6 +22,7 @@ import android.annotation.Hide;
  * Representation of an owner of {@link UndoOperation} objects in an {@link UndoManager}.
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class UndoOwner {
     final String mTag;
     final UndoManager mManager;

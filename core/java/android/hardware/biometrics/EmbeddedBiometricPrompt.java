@@ -57,6 +57,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -1132,6 +1133,7 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
             Log.d(TAG, "showEmbeddedContent: hostDisplayId=" + hostDisplayId + ", maxWidth="
                     + maxWidth + ", maxHeight=" + maxHeight + ", rotation=" + rotation);
 
+            boolean hostChanged = false;
             // If the hostToken or rotation has changed, release the previous host and reset the
             // content view.
             if (mSurfaceControlViewHost != null
@@ -1144,11 +1146,11 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                 mEmbeddedContentWidth = 0;
                 mEmbeddedContentHeight = 0;
                 mHasReportedSurfacePackage = false;
+                hostChanged = true;
             }
 
             mCurrentHostToken = hostToken;
             mCurrentRotation = rotation;
-            mHasReportedSurfacePackage = false;
 
             if (mEmbeddedContent == null && mEmbeddedContentFactory != null) {
                 if (targetDisplay == null) {
@@ -1222,21 +1224,25 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                             if (mSurfaceControlViewHost != null) {
                                 mSurfaceControlViewHost.relayout(mEmbeddedContentWidth,
                                         mEmbeddedContentHeight);
-                                try {
-                                    long activeSessionId =
-                                            mBiometricPrompt.getExistingAuthSessionIdInternal();
-                                    if (activeSessionId != BIOMETRIC_REQUEST_ID_UNSET) {
-                                        mService.onSurfacePackageAvailable(
-                                                mBiometricPrompt.getTokenInternal(),
-                                                activeSessionId,
-                                                mSurfaceControlViewHost.getSurfacePackage(),
-                                                mEmbeddedContentWidth,
-                                                mEmbeddedContentHeight
-                                        );
-                                        mHasReportedSurfacePackage = true;
+                                mEmbeddedContent.sendAccessibilityEvent(
+                                        AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+                                if (!mHasReportedSurfacePackage) {
+                                    try {
+                                        long activeSessionId =
+                                                mBiometricPrompt.getExistingAuthSessionIdInternal();
+                                        if (activeSessionId != BIOMETRIC_REQUEST_ID_UNSET) {
+                                            mService.onSurfacePackageAvailable(
+                                                    mBiometricPrompt.getTokenInternal(),
+                                                    activeSessionId,
+                                                    mSurfaceControlViewHost.getSurfacePackage(),
+                                                    mEmbeddedContentWidth,
+                                                    mEmbeddedContentHeight
+                                            );
+                                            mHasReportedSurfacePackage = true;
+                                        }
+                                    } catch (RemoteException e) {
+                                        Log.e(TAG, "RemoteException in onSurfacePackageAvailable: ", e);
                                     }
-                                } catch (RemoteException e) {
-                                    Log.e(TAG, "RemoteException in onSurfacePackageAvailable: ", e);
                                 }
                             } else {
                                 Log.w(TAG, "SurfaceControlViewHost is null, cannot "
@@ -1253,8 +1259,6 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                     }
                 }
             }
-
-            boolean hostChanged = false;
 
             if (mSurfaceControlViewHost == null) {
                 Log.d(TAG, "Creating new SurfaceControlViewHost with initial maxWidth="
@@ -1369,6 +1373,8 @@ public final class EmbeddedBiometricPrompt implements BiometricPrompt.EmbeddedPr
                 mSurfaceControlViewHost.relayout(mEmbeddedContentWidth, mEmbeddedContentHeight);
                 mEmbeddedContent.forceLayout();
                 mEmbeddedContent.invalidate();
+                mEmbeddedContent.sendAccessibilityEvent(
+                        AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
             }
 
             long sessionId = mBiometricPrompt.getExistingAuthSessionIdInternal();

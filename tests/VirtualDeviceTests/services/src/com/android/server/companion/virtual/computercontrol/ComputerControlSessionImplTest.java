@@ -35,7 +35,6 @@ import static android.companion.virtual.computercontrol.ComputerControlSession.C
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.KEY_EVENT_DELAY_MS;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.LONG_PRESS_TIMEOUT_MULTIPLIER;
-import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.PRODUCT_ID_DPAD;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.PRODUCT_ID_TOUCHSCREEN;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.SWIPE_STEPS;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlSessionImpl.TOUCH_EVENT_DELAY_MS;
@@ -113,9 +112,9 @@ import android.hardware.display.DisplayManagerGlobal;
 import android.hardware.display.IDisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.hardware.display.VirtualDisplayConfig;
-import android.hardware.input.VirtualDpad;
-import android.hardware.input.VirtualDpadConfig;
-import android.hardware.input.VirtualKeyEvent;
+import android.hardware.input.IInputManager;
+import android.hardware.input.InputManager;
+import android.hardware.input.InputManagerGlobal;
 import android.hardware.input.VirtualKeyboardConfig;
 import android.hardware.input.VirtualTouchEvent;
 import android.hardware.input.VirtualTouchscreen;
@@ -125,6 +124,7 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.SystemClock;
@@ -400,7 +400,8 @@ public class ComputerControlSessionImplTest {
     @Mock
     private IRemoteComputerControlInputConnection mRemoteComputerControlInputConnection;
     @Mock
-    private VirtualDpad mVirtualDpad;
+    private IInputManager mIInputManager;
+    private InputManagerGlobal.TestSession mInputManagerGlobalSession;
     @Mock
     private VirtualTouchscreen mVirtualTouchscreen;
     @Mock
@@ -452,8 +453,6 @@ public class ComputerControlSessionImplTest {
     private ArgumentCaptor<VirtualDisplayConfig> mVirtualDisplayConfigArgumentCaptor;
     @Captor
     private ArgumentCaptor<VirtualTouchscreenConfig> mVirtualTouchscreenConfigArgumentCaptor;
-    @Captor
-    private ArgumentCaptor<VirtualDpadConfig> mVirtualDpadConfigArgumentCaptor;
     @Captor
     private ArgumentCaptor<VirtualKeyboardConfig> mVirtualKeyboardConfigArgumentCaptor;
     @Captor
@@ -546,12 +545,12 @@ public class ComputerControlSessionImplTest {
         when(mVirtualDeviceFactory.createVirtualDevice(any(), any(), any()))
                 .thenReturn(mVirtualDevice);
 
+        mInputManagerGlobalSession = InputManagerGlobal.createTestSession(mIInputManager);
         when(mVirtualDevice.createVirtualDisplay(any(), any(), any())).thenReturn(mVirtualDisplay);
         when(mVirtualDisplay.getDisplay()).thenReturn(mDisplay);
         when(mDisplay.getDisplayId()).thenReturn(VIRTUAL_DISPLAY_ID);
 
         when(mVirtualDevice.createVirtualTouchscreen(any())).thenReturn(mVirtualTouchscreen);
-        when(mVirtualDevice.createVirtualDpad(any())).thenReturn(mVirtualDpad);
         when(mViewConfiguration.getLongPressTimeoutMillis()).thenReturn(1000);
         when(mVirtualDevice.createVirtualAudioDevice(any(), any(), any())).thenReturn(
                 mVirtualAudioDevice);
@@ -614,6 +613,9 @@ public class ComputerControlSessionImplTest {
         }
         LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
         mMockitoSession.close();
+        if (mInputManagerGlobalSession != null) {
+            mInputManagerGlobalSession.close();
+        }
     }
 
     @Test
@@ -655,12 +657,6 @@ public class ComputerControlSessionImplTest {
 
         verify(mVirtualDevice).setDisplayImePolicy(
                 VIRTUAL_DISPLAY_ID, WindowManager.DISPLAY_IME_POLICY_HIDE);
-
-        verify(mVirtualDevice).createVirtualDpad(mVirtualDpadConfigArgumentCaptor.capture());
-        VirtualDpadConfig virtualDpadConfig = mVirtualDpadConfigArgumentCaptor.getValue();
-        assertThat(virtualDpadConfig.getAssociatedDisplayId()).isEqualTo(VIRTUAL_DISPLAY_ID);
-        assertThat(virtualDpadConfig.getInputDeviceName()).matches(RANDOM_UUID_REGEX);
-        assertThat(virtualDpadConfig.getProductId()).isEqualTo(PRODUCT_ID_DPAD);
 
         verify(mVirtualDevice).createVirtualTouchscreen(
                 mVirtualTouchscreenConfigArgumentCaptor.capture());
@@ -1233,7 +1229,7 @@ public class ComputerControlSessionImplTest {
 
         verify(mInteractionResultReceiver)
                 .onInteractionResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
-        verify(mVirtualDpad, never()).sendKeyEvent(any());
+        verify(mIInputManager, never()).injectInputEventToTarget(any(), anyInt(), anyInt());
     }
 
     @Test
@@ -1599,10 +1595,14 @@ public class ComputerControlSessionImplTest {
         waitForIdle();
         verify(mInteractionResultReceiver).onInteractionResult(
                 IInteractionResultReceiver.Result.SUCCESS);
-        verify(mVirtualDpad).sendKeyEvent(argThat(
-                new MatchesVirtualKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_DOWN)));
-        verify(mVirtualDpad).sendKeyEvent(argThat(
-                new MatchesVirtualKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_UP)));
+        verify(mIInputManager).injectInputEventToTarget(
+                argThat(new MatchesKeyEvent(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_DOWN)),
+                eq(InputManager.INJECT_INPUT_EVENT_MODE_ASYNC),
+                eq(Process.INVALID_UID));
+        verify(mIInputManager).injectInputEventToTarget(
+                argThat(new MatchesKeyEvent(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_UP)),
+                eq(InputManager.INJECT_INPUT_EVENT_MODE_ASYNC),
+                eq(Process.INVALID_UID));
     }
 
     @Test
@@ -2268,7 +2268,7 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
 
         final var interactionDevices = List.of(
-                mVirtualDpad,
+                mIInputManager,
                 mVirtualTouchscreen,
                 mRemoteComputerControlInputConnection
         );
@@ -2291,7 +2291,7 @@ public class ComputerControlSessionImplTest {
         createComputerControlSession(mDefaultParams);
 
         final var interactionDevices = List.of(
-                mVirtualDpad,
+                mIInputManager,
                 mVirtualTouchscreen,
                 mRemoteComputerControlInputConnection
         );
@@ -4005,20 +4005,6 @@ public class ComputerControlSessionImplTest {
         }
     }
 
-    private static final class MatchesVirtualKeyEvent implements ArgumentMatcher<VirtualKeyEvent> {
-        private final int mKeyCode;
-        private final int mAction;
-
-        MatchesVirtualKeyEvent(int keyCode, int action) {
-            mKeyCode = keyCode;
-            mAction = action;
-        }
-
-        @Override
-        public boolean matches(VirtualKeyEvent event) {
-            return event.getKeyCode() == mKeyCode && event.getAction() == mAction;
-        }
-    }
 
     private static final class MatchesKeyEvent implements ArgumentMatcher<KeyEvent> {
         private final int mKeyCode;

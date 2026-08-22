@@ -105,8 +105,8 @@ public class AndroidKeyStoreSecretKeyFactorySpi extends SecretKeyFactorySpi {
                                 a.keyParameter.value.getOrigin());
                         break;
                     case KeymasterDefs.KM_TAG_KEY_SIZE:
-                        if (key.getAlgorithm()
-                                .equalsIgnoreCase(KeyProperties.KEY_ALGORITHM_ML_DSA)) {
+                        if (key.getAlgorithm().equalsIgnoreCase(KeyProperties.KEY_ALGORITHM_ML_DSA)
+                                || key.getAlgorithm().equalsIgnoreCase(KeyProperties.ED25519_OID)) {
                             // Keep the default value of -1. Casting to an unsigned integer causes
                             // an overflow that fails the "Key too large" check.
                             break;
@@ -219,9 +219,14 @@ public class AndroidKeyStoreSecretKeyFactorySpi extends SecretKeyFactorySpi {
             throw new ProviderException("Unsupported key characteristic", e);
         }
 
-        // Key size is ignored for ML-DSA.
+        // Key size is ignored for ML-DSA and Ed25519.
+        // Why compare with the Ed25519 OID? Conscrypt's EdDSA private keys return the OID from
+        // their `getAlgorithm()` method in order to be backwards-compatible with AndroidKeyStore
+        // provider implementations in the wild that use the OID and shipped prior to full
+        // Ed25519 support existing in Conscrypt (which was pushed to devices via mainline).
         if (keySize == -1
-                && !key.getAlgorithm().equalsIgnoreCase(KeyProperties.KEY_ALGORITHM_ML_DSA)) {
+                && !key.getAlgorithm().equalsIgnoreCase(KeyProperties.KEY_ALGORITHM_ML_DSA)
+                && !key.getAlgorithm().equalsIgnoreCase(KeyProperties.ED25519_OID)) {
             throw new ProviderException("Key size not available");
         }
         if (origin == -1) {

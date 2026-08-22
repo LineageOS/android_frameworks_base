@@ -983,6 +983,15 @@ public class DesktopModeTouchEventListener
         mCurrentPointerIconType = iconType;
     }
 
+    void cancelDrag() {
+        if (mDragPositioningCallback != null) {
+            mDragPositioningCallback.onDragCancelled();
+        }
+        mIsDragging = false;
+        mDragInterrupted = true;
+        mDragPointerId = -1;
+    }
+
     private void updateDragStatus(WindowDecorationWrapper decor, MotionEvent e) {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
