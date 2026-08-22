@@ -258,6 +258,40 @@ public class FluidResizeTaskPositioner implements TaskPositioner, Transitions.Tr
     }
 
     @Override
+    public void onDragCancelled() {
+        if (isResizing()) {
+            for (DragPositioningCallbackUtility.DragEventListener listener : mDragEventListeners) {
+                listener.onDragResizeEnded(
+                        mWindowDecoration.getTaskInfo().taskId,
+                        mResizeTrigger,
+                        mInputMethod,
+                        new Rect(mTaskBoundsAtDragStart));
+            }
+            if (mHasDragResized) {
+                final WindowContainerTransaction wct = new WindowContainerTransaction();
+                wct.setDragResizing(mWindowDecoration.getTaskInfo().token,
+                        false /* dragResizing */);
+                wct.setBounds(mWindowDecoration.getTaskInfo().token, mTaskBoundsAtDragStart);
+                mTaskOrganizer.applyTransaction(wct);
+            }
+            mInteractionJankMonitor.cancel(CUJ_DESKTOP_MODE_RESIZE_WINDOW);
+        } else if (mHasDragPositioningMoved) {
+            final SurfaceControl.Transaction t = mTransactionSupplier.get();
+            t.setPosition(mWindowDecoration.getTaskSurface(),
+                    mTaskBoundsAtDragStart.left, mTaskBoundsAtDragStart.top);
+            t.apply();
+            mInteractionJankMonitor.cancel(CUJ_DESKTOP_MODE_DRAG_WINDOW);
+            mInteractionJankMonitor.cancel(CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW);
+        }
+        mTaskBoundsAtDragStart.setEmpty();
+        mRepositionStartPoint.set(0, 0);
+        mCtrlType = CTRL_TYPE_UNDEFINED;
+        mHasDragResized = false;
+        mHasDragPositioningMoved = false;
+        mIsResizingOrAnimatingResize = false;
+    }
+
+    @Override
     public void close() {}
 
     private boolean isResizing() {

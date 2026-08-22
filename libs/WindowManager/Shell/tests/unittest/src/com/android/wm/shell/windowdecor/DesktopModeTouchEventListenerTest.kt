@@ -63,6 +63,7 @@ import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.createAppHead
 import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.createCustomAppHeaderTask
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
 import com.android.wm.shell.windowdecor.common.WindowDecorationGestureExclusionTracker
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback
 import com.android.wm.shell.windowdecor.dragresize.FixedAspectRatioTaskPositionerDecorator
 import com.android.wm.shell.windowdecor.dragresize.ResizeTaskPositioner
 import com.google.common.truth.Truth.assertThat
@@ -497,6 +498,67 @@ class DesktopModeTouchEventListenerTest : ShellTestCase() {
             .isNotEqualTo(PointerIcon.TYPE_NO_DROP)
         upEvent.recycle()
     }
+
+    @Test
+    fun testCancelDrag_cancelsDragPositioning() =
+        runTest(StandardTestDispatcher(TestCoroutineScheduler())) {
+            val task = createAppHeaderTask(bounds = TASK_BOUNDS)
+            val decor = setUpWindowDecoration(task)
+            val appHeader = assertNotNull(decor.findViewById(R.id.desktop_mode_caption))
+            val mockPositioner = mock<DragPositioningCallback>()
+            whenever(mockPositioner.onDragPositioningStart(any(), any(), any(), any(), any()))
+                .thenReturn(TASK_BOUNDS)
+            whenever(mockPositioner.onDragPositioningMove(any(), any(), any()))
+                .thenReturn(DragPositioningCallback.OnDragPositioningResult(TASK_BOUNDS, false))
+            val listener =
+                DesktopModeTouchEventListener(
+                    context,
+                    task,
+                    mockPositioner,
+                    { taskId: Int -> windowDecorations[taskId] },
+                    mockDesktopTasksController,
+                    mockTaskOperations,
+                    mock(),
+                    mockWindowDecorationActions,
+                    userRepositories,
+                    mockWindowDecorationExclusionTracker,
+                    testInputPilferer,
+                    mock(),
+                    mock(),
+                    mock(),
+                    { mock() },
+                    mock(),
+                    mock(),
+                    mockPinnedLayerController,
+                )
+
+            val startTime = SystemClock.uptimeMillis()
+            val downEvent =
+                MotionEvent.obtain(
+                    startTime,
+                    startTime,
+                    MotionEvent.ACTION_DOWN,
+                    TASK_BOUNDS.left.toFloat() + 10f,
+                    TASK_BOUNDS.top.toFloat() + 10f,
+                    0,
+                )
+            listener.onTouch(appHeader, downEvent)
+
+            val moveEvent =
+                MotionEvent.obtain(
+                    startTime,
+                    startTime + 100,
+                    MotionEvent.ACTION_MOVE,
+                    TASK_BOUNDS.left.toFloat() + 50f,
+                    TASK_BOUNDS.top.toFloat() + 50f,
+                    0,
+                )
+            listener.onTouch(appHeader, moveEvent)
+
+            listener.cancelDrag()
+
+            verify(mockPositioner).onDragCancelled()
+        }
 
     private fun setUpWindowDecoration(
         taskInfo: ActivityManager.RunningTaskInfo

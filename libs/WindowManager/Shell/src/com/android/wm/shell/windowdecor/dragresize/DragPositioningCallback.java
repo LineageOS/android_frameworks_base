@@ -88,6 +88,11 @@ public interface DragPositioningCallback {
     Rect onDragPositioningEnd(int displayId, float x, float y);
 
     /**
+     * Called when an active drag-resize or drag-move operation is cancelled.
+     */
+    void onDragCancelled();
+
+    /**
      * The result of a drag-positioning event.
      */
     class OnDragPositioningResult {

@@ -592,6 +592,15 @@ private constructor(
             else -> error("Expected Non-null default or desktop window decoration")
         }
 
+    /** Cancels any active drag resize session. */
+    fun cancelDrag() =
+        when {
+            defaultWindowDecor != null -> requireDefaultWindowDecor().cancelDrag()
+            desktopWindowDecor != null -> requireDesktopWindowDecor().cancelDrag()
+            captionWindowDecoration != null -> {}
+            else -> error("Expected Non-null default, desktop or caption window decoration")
+        }
+
     /** Updates the window decorations when keyguard visibility changes. */
     fun onKeyguardStateChanged(visible: Boolean, occluded: Boolean) =
         when {
