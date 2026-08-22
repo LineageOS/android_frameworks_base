@@ -45,9 +45,9 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                ${'$'}ChangeLog_writer.logChange(com.protos.FIELD_0, mField0);
-                ${'$'}ChangeLog_writer.logChange(com.protos.FIELD_1, mField1);
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.writeField(com.protos.FIELD_0, mField0);
+                ${'$'}ChangeLog_writer.writeField(com.protos.FIELD_1, mField1);
                 ${'$'}ChangeLog_bitset = 0;
             }
             """
@@ -86,7 +86,7 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.writeEmptyMessage(com.protos.FIELD_0);
                 if (mNested != null) {
                     ${'$'}ChangeLog_writer.startMessage(com.protos.FIELD_0);
@@ -137,7 +137,7 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.writeEmptyMessage(com.protos.FIELD_0);
                 ${'$'}ChangeLog_writer.startMessage(com.protos.FIELD_0);
                 mFinalField.${'$'}ChangeLog_com${'$'}example${'$'}NestedClass_logAll(${'$'}ChangeLog_writer);
@@ -172,7 +172,7 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.writeEmptyMessage(com.protos.FIELD);
                 ${'$'}ChangeLog_writer.startMessage(com.protos.FIELD);
                 com.example.ImmutableClass_ChangeLogCompanion.logAll(mField, ${'$'}ChangeLog_writer);
@@ -205,8 +205,8 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                ${'$'}ChangeLog_writer.logChange(com.protos.FIELD, System.identityHashCode(mObj));
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.writeField(com.protos.FIELD, System.identityHashCode(mObj));
                 ${'$'}ChangeLog_bitset = 0;
             }
             """
@@ -226,9 +226,9 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.IDENTIFIER);
-                ${'$'}ChangeLog_writer.logChange(com.protos.HASH_CODE, System.identityHashCode(this));
+                ${'$'}ChangeLog_writer.writeField(com.protos.HASH_CODE, System.identityHashCode(this));
                 ${'$'}ChangeLog_writer.endMessage();
             }
             """
@@ -258,10 +258,10 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 if (mArray != null && mArray.length > 0) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mArray.length; ++${'$'}ChangeLog_i) {
-                        ${'$'}ChangeLog_writer.logChange(com.protos.FIELD, mArray[${'$'}ChangeLog_i]);
+                        ${'$'}ChangeLog_writer.writeField(com.protos.FIELD, mArray[${'$'}ChangeLog_i]);
                     }
                 }
                 ${'$'}ChangeLog_bitset = 0;
@@ -308,7 +308,7 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 if (mList != null && mList.size() > 0) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
                         ${'$'}ChangeLog_writer.startMessage(com.protos.FIELD);
@@ -348,10 +348,10 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 if (mList != null && mList.size() > 0) {
                     for (int ${'$'}ChangeLog_i = 0; ${'$'}ChangeLog_i < mList.size(); ++${'$'}ChangeLog_i) {
-                        ${'$'}ChangeLog_writer.logChange(com.protos.FIELD, System.identityHashCode(mList.get(${'$'}ChangeLog_i)));
+                        ${'$'}ChangeLog_writer.writeField(com.protos.FIELD, System.identityHashCode(mList.get(${'$'}ChangeLog_i)));
                     }
                 }
                 ${'$'}ChangeLog_bitset = 0;
@@ -399,11 +399,11 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.PARENT_SECTION);
                 super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
                 ${'$'}ChangeLog_writer.endMessage();
-                ${'$'}ChangeLog_writer.logChange(com.protos.C_FIELD, mChildField);
+                ${'$'}ChangeLog_writer.writeField(com.protos.C_FIELD, mChildField);
                 ${'$'}ChangeLog_bitset = 0;
             }
             """
@@ -452,11 +452,11 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ChildClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.PARENT_SECTION);
                 super.${'$'}ChangeLog_com${'$'}example${'$'}ParentClass_logAll(${'$'}ChangeLog_writer);
                 ${'$'}ChangeLog_writer.endMessage();
-                ${'$'}ChangeLog_writer.logChange(com.protos.C_FIELD, mChildField);
+                ${'$'}ChangeLog_writer.writeField(com.protos.C_FIELD, mChildField);
                 ${'$'}ChangeLog_bitset = 0;
             }
             """
@@ -481,7 +481,7 @@ class GeneratorLogAllMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public void changeLoggingLogAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.ENTRY_POINT);
                 ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(${'$'}ChangeLog_writer);
                 ${'$'}ChangeLog_writer.endMessage();
