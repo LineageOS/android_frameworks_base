@@ -487,17 +487,16 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             }
             mInferencePriorityBindingManager.invalidateConnections();
         } else if (phase == SystemService.PHASE_BOOT_COMPLETED) {
-            updateCachedBackends();
             mPackageMonitor.register(mContext, BackgroundThread.getHandler().getLooper(),
                     UserHandle.ALL, true);
             Slog.i(TAG, "PackageMonitor registered");
-            recomputeShouldUseIsolatedProcess();
         }
     }
 
     @Override
     public void onUserUnlocked(@NonNull TargetUser user) {
         updateCachedBackends();
+        recomputeShouldUseIsolatedProcess();
     }
 
     private void onDeviceConfigChange(@NonNull Set<String> keys) {
@@ -2394,7 +2393,8 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
         }
     }
 
-    private boolean shouldUseIsolatedProcess() {
+    @VisibleForTesting
+    boolean shouldUseIsolatedProcess() {
         synchronized (mUseIsolatedProcessLock) {
             return computeShouldUseIsolatedProcessLocked();
         }
@@ -2417,7 +2417,9 @@ public class OnDeviceIntelligenceManagerService extends SystemService {
             // NameNotFoundException will be thrown.
             var unused =
                     mContext.getPackageManager().getServiceInfo(
-                    mDefaultGatewayComponentName, /* flags= */ 0);
+                    mDefaultGatewayComponentName,
+                    PackageManager.MATCH_DIRECT_BOOT_AWARE
+                            | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
             mShouldUseIsolatedProcess = false;
         } catch (PackageManager.NameNotFoundException | SecurityException e) {
             Slog.w(TAG, "Failed to get service info for " + mDefaultGatewayComponentName, e);
