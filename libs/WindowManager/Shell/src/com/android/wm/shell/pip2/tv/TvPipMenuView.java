@@ -52,6 +52,7 @@ import android.widget.ImageView;
 import androidx.annotation.NonNull;
 
 import com.android.internal.protolog.ProtoLog;
+import com.android.internal.widget.DefaultItemAnimator;
 import com.android.internal.widget.LinearLayoutManager;
 import com.android.internal.widget.RecyclerView;
 import com.android.wm.shell.R;
@@ -465,6 +466,12 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
 
     @Override
     public void onActionsChanged(int added, int updated, int startIndex) {
+        if (mA11yManager.isEnabled()) {
+            mActionButtonsRecyclerView.setItemAnimator(null);
+        } else if (mActionButtonsRecyclerView.getItemAnimator() == null) {
+            mActionButtonsRecyclerView.setItemAnimator(new DefaultItemAnimator());
+        }
+
         mRecyclerViewAdapter.notifyItemRangeChanged(startIndex, updated);
         if (added > 0) {
             mRecyclerViewAdapter.notifyItemRangeInserted(startIndex + updated, added);

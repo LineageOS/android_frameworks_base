@@ -21,9 +21,12 @@ import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.os.Handler;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.ImageView;
 import android.widget.RelativeLayout;
 
@@ -108,10 +111,23 @@ public class TvWindowMenuActionButton extends RelativeLayout {
     }
 
     /**
-     * Sets the text for description the with the given string.
+     * Sets the text for description with the given string. If the description changes while the
+     * button is focused, send a11y event to announce the new action accordingly.
      */
     public void setTextAndDescription(CharSequence text) {
+        final boolean changed = !TextUtils.equals(getContentDescription(), text);
         setContentDescription(text);
+        if (changed && (hasFocus() || isAccessibilityFocused())) {
+            final AccessibilityManager a11yManager =
+                    getContext().getSystemService(AccessibilityManager.class);
+            if (a11yManager != null && a11yManager.isEnabled()) {
+                final AccessibilityEvent event =
+                        new AccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+                event.setContentChangeTypes(
+                        AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION);
+                sendAccessibilityEventUnchecked(event);
+            }
+        }
     }
 
     /**
