@@ -2182,6 +2182,53 @@ class KeyGestureControllerTests {
 
     @Test
     @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
+    fun testExecuteUriAction_openUrl_launchesExpectedUrlWithBrowsableCategory() {
+        setupKeyGestureController()
+        keyGestureController.setCurrentUserId(USER_ID)
+        Settings.Secure.putIntForUser(
+            testableContext.contentResolver,
+            Settings.Secure.USER_SETUP_COMPLETE,
+            1,
+            USER_ID,
+        )
+        val keyCode = KeyEvent.KEYCODE_F1
+        val peripheralDeviceId = 20
+        val testUri = Uri.parse("https://www.google.com")
+        mockPeripheralKeyboard(peripheralDeviceId)
+
+        keyGestureController.registerPeripheralCustomization(
+            USER_ID,
+            peripheralDeviceId,
+            KeyCustomizationTrigger(keyCode),
+            UriCustomizationAction(UriCustomizationAction.TYPE_OPEN_URL, testUri),
+        )
+
+        // Intercept the key to trigger the action.
+        val downEvent = createKeyEvent(KeyEvent.ACTION_DOWN, keyCode, 0, 0, peripheralDeviceId)
+        keyGestureController.interceptKeyBeforeDispatching(null, downEvent, 0)
+        testLooper.dispatchAll()
+
+        // Use Mockito.mockingDetails instead of Mockito.verify to avoid IllegalAccessError
+        // caused by the package-private Task parameter in
+        // ActivityTaskManagerInternal#startActivityInPackage.
+        // TODO(b/549610756): Switch to Mockito.verify once
+        // ActivityTaskManagerInternal#startActivityInPackage is mockable.
+        val invocations =
+            Mockito.mockingDetails(atmInternal).invocations.filter {
+                it.method.name == "startActivityInPackage"
+            }
+        assertEquals(1, invocations.size)
+        val launchedIntent = invocations[0].arguments[5] as Intent
+        assertEquals(Intent.ACTION_VIEW, launchedIntent.action)
+        assertEquals(testUri, launchedIntent.data)
+        assertTrue(
+            "Intent should contain CATEGORY_BROWSABLE",
+            launchedIntent.hasCategory(Intent.CATEGORY_BROWSABLE),
+        )
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_SUPPORT_POEM_INPUT_CUSTOMIZATION)
     fun testInterceptPeripheralKeyCustomization_AppCustomizationAction() {
         setupKeyGestureController()
         keyGestureController.setCurrentUserId(USER_ID)
