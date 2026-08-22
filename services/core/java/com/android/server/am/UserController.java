@@ -2763,7 +2763,7 @@ class UserController implements Handler.Callback {
      * scheduled stopping, if the need arises.
      */
     private boolean isBackgroundUserEligibleForAutomaticStopping(@UserIdInt int userId) {
-        if (UserManager.isVisibleBackgroundUsersEnabled()) {
+        if (UserManager.isVisibleBackgroundFullUsersEnabled()) {
             // Feature is not enabled on this device. Consider enabling it after testing it.
             return false;
         }
@@ -4747,7 +4747,7 @@ class UserController implements Handler.Callback {
         }
 
         boolean isUsersOnSecondaryDisplaysEnabled() {
-            return UserManager.isVisibleBackgroundUsersEnabled();
+            return UserManager.isVisibleBackgroundFullUsersEnabled();
         }
 
         void onUserStarting(@UserIdInt int userId) {

@@ -18,7 +18,7 @@ package com.android.server.autofill;
 
 import static android.Manifest.permission.MANAGE_AUTO_FILL;
 import static android.content.Context.AUTOFILL_SERVICE;
-import static android.os.UserManager.isVisibleBackgroundUsersEnabled;
+import static android.os.UserManager.isVisibleBackgroundFullUsersEnabled;
 import static android.view.autofill.AutofillManager.MAX_TEMP_AUGMENTED_SERVICE_DURATION_MS;
 import static android.view.autofill.AutofillManager.getSmartSuggestionModeToString;
 
@@ -162,7 +162,7 @@ public final class AutofillManagerService
     private static int sVisibleDatasetsMaxCount = 0;
 
     public static boolean sSupportMultiUserMultiDisplay = Flags.supportMultiUserMultiDisplay()
-            && isVisibleBackgroundUsersEnabled();
+            && isVisibleBackgroundFullUsersEnabled();
 
     /**
      * Object used to set the name of the augmented autofill service.

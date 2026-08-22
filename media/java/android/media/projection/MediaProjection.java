@@ -115,7 +115,7 @@ public final class MediaProjection {
         }
 
         final UserManager userManager = context.getSystemService(UserManager.class);
-        mDisplayId = userManager.isVisibleBackgroundUsersSupported()
+        mDisplayId = userManager.isVisibleBackgroundFullUsersSupported()
                 ? userManager.getMainDisplayIdAssignedToUser()
                 : DEFAULT_DISPLAY;
     }

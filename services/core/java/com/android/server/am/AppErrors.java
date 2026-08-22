@@ -1257,14 +1257,14 @@ class AppErrors {
      * Returns the user ID of the visible user associated with the error occurrence.
      *
      * <p>For most cases it will return the current foreground user ID, but on devices that
-     * {@link UserManager#isVisibleBackgroundUsersEnabled() support visible background users},
+     * {@link UserManager#isVisibleBackgroundFullUsersEnabled() support visible background users},
      * it will return the given app user ID passed as parameter.
      *
      * @param appUserId The user ID of the app where the error occurred.
      * @return The ID of the visible user associated with the error.
      */
     private int getVisibleUserId(int appUserId) {
-        if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+        if (!UserManager.isVisibleBackgroundFullUsersEnabled()) {
             return mService.mUserController.getCurrentUserId();
         }
         return appUserId;

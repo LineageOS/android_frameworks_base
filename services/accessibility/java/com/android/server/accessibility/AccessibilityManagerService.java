@@ -697,12 +697,12 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         mFlashNotificationsController = new FlashNotificationsController(mContext);
         mInputManager = context.getSystemService(InputManager.class);
 
-        if (UserManager.isVisibleBackgroundUsersEnabled()) {
+        if (UserManager.isVisibleBackgroundFullUsersEnabled()) {
             mVisibleBgUserIds = new SparseBooleanArray();
         } else {
             mVisibleBgUserIds = null;
         }
-        if (UserManager.isVisibleBackgroundUsersEnabled()
+        if (UserManager.isVisibleBackgroundFullUsersEnabled()
                 || enableConcurrentUiAutomation()) {
             mUmi.addUserVisibilityListener((u, v) -> onUserVisibilityChanged(u, v));
         }
@@ -4384,7 +4384,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         final int targetUserId = enableConcurrentUiAutomation()
                 ? userState.mUserId : mCurrentUserId;
         final boolean isVisibleBackgroundUsersEnabled =
-                UserManager.isVisibleBackgroundUsersEnabled();
+                UserManager.isVisibleBackgroundFullUsersEnabled();
         for (int i = 0; i < displays.size(); i++) {
             final Display display = displays.get(i);
             if (display != null) {

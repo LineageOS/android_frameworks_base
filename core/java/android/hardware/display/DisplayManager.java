@@ -2200,7 +2200,7 @@ public final class DisplayManager {
     private int getDisplayIdToMirror() {
         if (mDisplayIdToMirror == INVALID_DISPLAY) {
             final UserManager userManager = mContext.getSystemService(UserManager.class);
-            mDisplayIdToMirror = userManager.isVisibleBackgroundUsersSupported()
+            mDisplayIdToMirror = userManager.isVisibleBackgroundFullUsersSupported()
                     ? userManager.getMainDisplayIdAssignedToUser()
                     : DEFAULT_DISPLAY;
         }

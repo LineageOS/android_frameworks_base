@@ -1279,7 +1279,7 @@ public class BrightnessTracker {
         }
 
         public RootTaskInfo getFocusedStack() throws RemoteException {
-            if (UserManager.isVisibleBackgroundUsersEnabled()) {
+            if (UserManager.isVisibleBackgroundFullUsersEnabled()) {
                 // In MUMD (Multiple Users on Multiple Displays) system, the top most focused stack
                 // could be on the secondary display with a user signed on its display so get the
                 // root task info only on the default display.

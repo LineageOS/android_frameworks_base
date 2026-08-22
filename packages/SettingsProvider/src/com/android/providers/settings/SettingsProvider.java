@@ -2782,7 +2782,7 @@ public class SettingsProvider extends ContentProvider {
     // In such cases, it is desired that Non-current user (ex. visible background users) can
     // only change settings for certain namespaces.
     private void assertCallingUserDenyList(@NonNull Set<String> flags) {
-        if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+        if (!UserManager.isVisibleBackgroundFullUsersEnabled()) {
             // enforce the deny list only on devices supporting visible background user.
             return;
         }

@@ -3107,7 +3107,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
                 Slogf.d(TAG, "calling startUserInBackgroundWithListener(%d)", userId);
                 success = mInterface.startUserInBackgroundWithListener(userId, waiter);
             } else {
-                if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+                if (!UserManager.isVisibleBackgroundFullUsersEnabled()) {
                     pw.println("Not supported");
                     return -1;
                 }

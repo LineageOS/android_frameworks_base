@@ -127,7 +127,7 @@ public final class UiAutomationTest {
     }
 
     private void mockVisibleBackgroundUsersSupported(boolean supported) {
-        when(mUserManager.isVisibleBackgroundUsersSupported()).thenReturn(supported);
+        when(mUserManager.isVisibleBackgroundFullUsersSupported()).thenReturn(supported);
     }
 
     private void mockContextDisplay(int displayId) {

@@ -480,7 +480,7 @@ public abstract class UserManagerInternal {
      * one display (for example, the "main" display and a smaller display used for input).
      *
      * <p><b>NOTE: </b>this call will be ignored on devices that do not
-     * {@link UserManager#isVisibleBackgroundUsersSupported() support visible background users}.
+     * {@link UserManager#isVisibleBackgroundFullUsersSupported() support visible background users}.
      *
      * @return whether the operation succeeded, in which case the user would be visible on the
      * display.
@@ -503,7 +503,7 @@ public abstract class UserManagerInternal {
      * one display (for example, the "main" display and a smaller display used for input).
      *
      * <p><b>NOTE: </b>this call will be ignored on devices that do not
-     * {@link UserManager#isVisibleBackgroundUsersSupported() support visible background users}.
+     * {@link UserManager#isVisibleBackgroundFullUsersSupported() support visible background users}.
      *
      * @return whether the operation succeeded, i.e., the user was previously
      *         {@link #assignUserToExtraDisplay(int, int) assigned to an extra display}.
@@ -525,7 +525,7 @@ public abstract class UserManagerInternal {
     /**
      * Checks if the given user is a visible background full user, which is a full background user
      * assigned to secondary displays on the devices that have
-     * {@link UserManager#isVisibleBackgroundUsersEnabled()
+     * {@link UserManager#isVisibleBackgroundFullUsersEnabled()
      * config_multiuserVisibleBackgroundUsers enabled} (for example, passenger users on
      * automotive builds, using the display associated with their seats).
      *

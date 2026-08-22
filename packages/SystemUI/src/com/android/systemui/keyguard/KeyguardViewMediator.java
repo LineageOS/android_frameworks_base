@@ -4067,7 +4067,7 @@ public class KeyguardViewMediator implements CoreStartable,
             // TODO(b/155663717): After restart, status bar will not properly hide home button
             //  unless disable is called to show un-hide it once first
             if (forceClearFlags) {
-                if (UserManager.isVisibleBackgroundUsersEnabled()
+                if (UserManager.isVisibleBackgroundFullUsersEnabled()
                         && !mProcessWrapper.isSystemUser()
                         && !mProcessWrapper.isForegroundUserOrProfile()) {
                     // TODO(b/341604160): Support visible background users properly.
@@ -4099,7 +4099,7 @@ public class KeyguardViewMediator implements CoreStartable,
             }
 
             if (!SceneContainerFlag.isEnabled()) {
-                if (UserManager.isVisibleBackgroundUsersEnabled()
+                if (UserManager.isVisibleBackgroundFullUsersEnabled()
                         && !mProcessWrapper.isSystemUser()
                         && !mProcessWrapper.isForegroundUserOrProfile()) {
                     // TODO(b/341604160): Support visible background users properly.

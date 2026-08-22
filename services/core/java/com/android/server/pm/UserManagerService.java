@@ -3297,7 +3297,7 @@ public class UserManagerService extends IUserManager.Stub {
      * user. Visible background users are not valid calling users.
      */
     public static void enforceCurrentUserIfVisibleBackgroundEnabled() {
-        if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+        if (!UserManager.isVisibleBackgroundFullUsersEnabled()) {
             return;
         }
         final int callingUserId = UserHandle.getCallingUserId();
@@ -9373,7 +9373,7 @@ public class UserManagerService extends IUserManager.Stub {
 
         @Override
         public boolean isVisibleBackgroundFullUser(@UserIdInt int userId) {
-            if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+            if (!UserManager.isVisibleBackgroundFullUsersEnabled()) {
                 return false;
             }
             boolean isForeground = userId == getCurrentUserId();

@@ -39,7 +39,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.Build.VERSION_CODES.M;
 import static android.os.Build.VERSION_CODES.O;
 import static android.os.IInputConstants.INVALID_INPUT_DEVICE_ID;
-import static android.os.UserManager.isVisibleBackgroundUsersEnabled;
+import static android.os.UserManager.isVisibleBackgroundFullUsersEnabled;
 import static android.provider.Settings.Secure.VOLUME_HUSH_OFF;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
@@ -722,7 +722,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     // Whether or not the device supports interactive doze.
     private boolean mInteractiveDozeEnabled;
 
-    private final boolean mVisibleBackgroundUsersEnabled = isVisibleBackgroundUsersEnabled();
+    private final boolean mVisibleBackgroundUsersEnabled = isVisibleBackgroundFullUsersEnabled();
 
     private static final int MSG_DISPATCH_MEDIA_KEY_WITH_WAKE_LOCK = 3;
     private static final int MSG_DISPATCH_MEDIA_KEY_REPEAT_WITH_WAKE_LOCK = 4;

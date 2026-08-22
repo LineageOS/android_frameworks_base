@@ -205,7 +205,7 @@ public class KeyguardPasswordViewController
                 final Context context = getContext();
                 return context.getPackageManager().hasSystemFeature(
                         PackageManager.FEATURE_AUTOMOTIVE)
-                        && UserManager.isVisibleBackgroundUsersEnabled()
+                        && UserManager.isVisibleBackgroundFullUsersEnabled()
                         && context.getResources().getBoolean(
                         android.R.bool.config_perDisplayFocusEnabled);
             }

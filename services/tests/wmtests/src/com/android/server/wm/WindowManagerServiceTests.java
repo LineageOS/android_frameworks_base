@@ -2142,7 +2142,7 @@ public class WindowManagerServiceTests extends WindowTestsBase {
 
     @Test
     public void testAddOverlayWindowToUnassignedDisplay_notAllowed_ForVisibleBackgroundUsers() {
-        doReturn(true).when(() -> UserManager.isVisibleBackgroundUsersEnabled());
+        doReturn(true).when(() -> UserManager.isVisibleBackgroundFullUsersEnabled());
         int uid = 100000; // uid for non-system user
         Session session = createTestSession(mAtm, 1234 /* pid */, uid);
         DisplayContent dc = createNewDisplay();

@@ -1633,7 +1633,7 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     private void mockIsVisibleBackgroundUsersSupported(boolean supported) {
-        when(mUm.isVisibleBackgroundUsersSupported()).thenReturn(supported);
+        when(mUm.isVisibleBackgroundFullUsersSupported()).thenReturn(supported);
     }
 
     private void mockIsUserVisible(int displayId, boolean visible) {
