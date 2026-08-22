@@ -95,6 +95,8 @@ public abstract class BaseServiceTest {
     private AppErrors mAppErrors;
     @Mock
     private IntentFirewall mIntentFirewall;
+    @Mock
+    private BatteryStatsService mBatteryStatsService;
 
     protected ActivityManagerService mAms;
     protected ProcessList mProcessList;
@@ -145,6 +147,7 @@ public abstract class BaseServiceTest {
         realAms.mProcessesReady = true;
         mAms = spy(realAms);
         realProcessList.mService = mAms;
+        setFieldValue(ActiveServices.class, mActiveServices, "mAm", mAms);
 
         doReturn(false).when(mPackageManagerInt).filterAppAccess(anyString(), anyInt(), anyInt());
         setupCallingUid(CALLING_PACKAGE_NAME);
@@ -155,6 +158,12 @@ public abstract class BaseServiceTest {
         doNothing().when(mAms.mAppProfiler).updateLowMemStateLSP(anyInt(), anyInt(), anyLong());
         doReturn(true).when(mUserControllerInt).exists(anyInt());
         doReturn(true).when(mUserControllerInt).hasStartedUserState(anyInt());
+        doReturn(true).when(mAms).validateAssociationAllowedLocked(any(), anyInt(), any(), anyInt(),
+                anyInt(), any());
+        doReturn(android.app.ActivityManager.APP_START_MODE_NORMAL).when(mAms)
+                .appRestrictedInBackgroundLOSP(anyInt(), anyString(), anyInt());
+        doReturn(android.app.ActivityManager.APP_START_MODE_NORMAL).when(mAms)
+                .appServicesRestrictedInBackgroundLOSP(anyInt(), anyString(), anyInt());
     }
 
     /** Clean up anything that can affect subsequent tests. */
@@ -244,6 +253,11 @@ public abstract class BaseServiceTest {
         @Override
         public IntentFirewall getIntentFirewall() {
             return mIntentFirewall;
+        }
+
+        @Override
+        public BatteryStatsService getBatteryStatsService() {
+            return mBatteryStatsService;
         }
     }
 
