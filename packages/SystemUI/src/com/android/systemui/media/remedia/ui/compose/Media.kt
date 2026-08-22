@@ -443,10 +443,13 @@ private fun CardCarouselContent(
                             shape = cornerShape
                             clip = true
                         }
+                        // Tag container with legacy scroller ID for bounds calculation,
+                        // screenshot finders, and media HUN transitions.
+                        .sysuiResTag(MediaRes.MEDIA_CAROUSEL_SCROLLER)
             ) {
                 @Composable
                 fun PagerContent() {
-                    Box(modifier = Modifier.sysuiResTag(MediaRes.MEDIA_CAROUSEL_SCROLLER)) {
+                    Box {
                         val expansionFactor = if (Flags.umoHeadsUp()) carouselExpansion() else 1f
                         val currentSmallItemWidth = 48.dp * expansionFactor
                         val currentItemSpacing = 8.dp * expansionFactor
