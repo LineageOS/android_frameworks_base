@@ -177,10 +177,14 @@ public class UserManager {
     public static final String USER_TYPE_FULL_DEMO = "android.os.usertype.full.DEMO";
 
     /**
-     * User type representing a kiosk user, which is a full user.
+     * User type representing a dedicated task user.
+     *
+     * A dedicated task user is a full user that is intended to display just a single task or app
+     * in a given session, similar to the notion of a kiosk.
      */
     @Hide
-    public static final String USER_TYPE_FULL_KIOSK = "android.os.usertype.full.KIOSK";
+    public static final String USER_TYPE_FULL_DEDICATED_TASK =
+            "android.os.usertype.full.DEDICATED_TASK";
 
     /**
      * User type representing a "restricted profile" user, which is a full user that is subject to
@@ -3486,12 +3490,13 @@ public class UserManager {
     }
 
     /**
-     * Returns whether the user type is a {@link UserManager#USER_TYPE_FULL_KIOSK kiosk user}.
+     * Returns whether the user type is a
+     * {@link UserManager#USER_TYPE_FULL_DEDICATED_TASK dedicated task user}.
      */
     @Hide
     @android.ravenwood.annotation.RavenwoodKeep
-    public static boolean isUserTypeKiosk(@Nullable String userType) {
-        return USER_TYPE_FULL_KIOSK.equals(userType);
+    public static boolean isUserTypeDedicatedTask(@Nullable String userType) {
+        return USER_TYPE_FULL_DEDICATED_TASK.equals(userType);
     }
 
     /**
