@@ -38,7 +38,9 @@ import android.content.IntentSender;
 import android.os.Binder;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.util.ArrayMap;
+import android.util.SparseArray;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -46,6 +48,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
@@ -300,10 +303,8 @@ public final class AppInteractionManager {
     private final IAppInteractionManager mService;
     private final Context mContext;
 
-    private final ArrayMap<
-                    OnAppInteractionAccessChangedListener,
-                    OnAppInteractionAccessChangeListenerDelegate>
-            mListeners = new ArrayMap<>();
+    private final SparseArray<ArrayMap<OnAppInteractionAccessChangedListener,
+            OnAppInteractionAccessChangeListenerDelegate>> mListeners = new SparseArray<>();
 
     /**
      * Creates an instance.
@@ -465,21 +466,51 @@ public final class AppInteractionManager {
     @RequiresPermission(
             allOf = {MANAGE_APP_INTERACTION_ACCESS, INTERACT_ACROSS_USERS_FULL},
             conditional = true)
-    public void addAccessChangedListener(
-            @NonNull Executor executor, @NonNull OnAppInteractionAccessChangedListener listener) {
+    public void addAccessChangedListener(@CallbackExecutor @NonNull Executor executor,
+            @NonNull OnAppInteractionAccessChangedListener listener) {
+        addAccessChangedListenerAsUser(executor, listener, mContext.getUser());
+    }
+
+    /**
+     * Register an {@link OnAppInteractionAccessChangedListener} for changes to app interaction
+     * access for a user. If the listener is already registered for this user, this method is a
+     * no-op. If the target user is different from the calling user, this method requires the
+     * {@link INTERACT_ACROSS_USERS_FULL} permission.
+     *
+     * @param executor The executor to run the listener callbacks on
+     * @param listener The listener to add
+     * @param user The user to add the listener for, or {@link UserHandle.ALL} for all users
+     */
+    @Hide
+    @RequiresPermission(
+            allOf = {MANAGE_APP_INTERACTION_ACCESS, INTERACT_ACROSS_USERS_FULL},
+            conditional = true)
+    public void addAccessChangedListenerAsUser(@CallbackExecutor @NonNull Executor executor,
+            @NonNull OnAppInteractionAccessChangedListener listener, @NonNull UserHandle user) {
+        Objects.requireNonNull(executor, "executor cannot be null");
+        Objects.requireNonNull(listener, "listener cannot be null");
+        Objects.requireNonNull(user, "user cannot be null");
+        int userId = user.getIdentifier();
         synchronized (mListeners) {
-            if (mListeners.containsKey(listener)) {
-                return;
+            ArrayMap<OnAppInteractionAccessChangedListener,
+                    OnAppInteractionAccessChangeListenerDelegate> listeners =
+                            mListeners.get(userId);
+            if (listeners == null) {
+                listeners = new ArrayMap<>();
+                mListeners.put(userId, listeners);
+            } else {
+                if (listeners.containsKey(listener)) {
+                    return;
+                }
             }
-            final OnAppInteractionAccessChangeListenerDelegate delegate =
-                    new OnAppInteractionAccessChangeListenerDelegate(
-                            listener, executor, mContext.getUserId());
+            OnAppInteractionAccessChangeListenerDelegate listenerDelegate =
+                    new OnAppInteractionAccessChangeListenerDelegate(listener, executor);
             try {
-                mService.addOnAccessChangedListener(delegate, mContext.getUserId());
+                mService.addOnAccessChangedListener(listenerDelegate, userId);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
-            mListeners.put(listener, delegate);
+            listeners.put(listener, listenerDelegate);
         }
     }
 
@@ -497,18 +528,47 @@ public final class AppInteractionManager {
             conditional = true)
     public void removeAccessChangedListener(
             @NonNull OnAppInteractionAccessChangedListener listener) {
+        removeAccessChangedListenerAsUser(listener, mContext.getUser());
+    }
+
+    /**
+     * Remove an {@link OnAppInteractionAccessChangedListener} for a user. If the target user is
+     * different from the calling user, this method requires the {@link INTERACT_ACROSS_USERS_FULL}
+     * permission.
+     *
+     * @param listener The listener to remove
+     * @param user The user to remove the listener for, or {@link UserHandle.ALL} for all users
+     */
+    @Hide
+    @RequiresPermission(
+            allOf = {MANAGE_APP_INTERACTION_ACCESS, INTERACT_ACROSS_USERS_FULL},
+            conditional = true)
+    public void removeAccessChangedListenerAsUser(
+            @NonNull OnAppInteractionAccessChangedListener listener, @NonNull UserHandle user) {
+        Objects.requireNonNull(listener, "listener cannot be null");
+        Objects.requireNonNull(user, "user cannot be null");
+        int userId = user.getIdentifier();
         synchronized (mListeners) {
-            if (!mListeners.containsKey(listener)) {
+            ArrayMap<OnAppInteractionAccessChangedListener,
+                    OnAppInteractionAccessChangeListenerDelegate> listeners =
+                            mListeners.get(userId);
+            if (listeners == null) {
+                return;
+            }
+            OnAppInteractionAccessChangeListenerDelegate listenerDelegate =
+                    listeners.get(listener);
+            if (listenerDelegate == null) {
                 return;
             }
             try {
-                final OnAppInteractionAccessChangeListenerDelegate delegate =
-                        mListeners.get(listener);
-                mService.removeOnAccessChangedListener(delegate, delegate.mUserId);
+                mService.removeOnAccessChangedListener(listenerDelegate, userId);
             } catch (RemoteException e) {
                 throw e.rethrowFromSystemServer();
             }
-            mListeners.remove(listener);
+            listeners.remove(listener);
+            if (listeners.isEmpty()) {
+                mListeners.remove(userId);
+            }
         }
     }
 
@@ -590,13 +650,11 @@ public final class AppInteractionManager {
 
         private final OnAppInteractionAccessChangedListener mListener;
         private final Executor mExecutor;
-        private final int mUserId;
 
         private OnAppInteractionAccessChangeListenerDelegate(
-                OnAppInteractionAccessChangedListener listener, Executor executor, int userId) {
+                OnAppInteractionAccessChangedListener listener, Executor executor) {
             mListener = listener;
             mExecutor = executor;
-            mUserId = userId;
         }
 
         @Override
