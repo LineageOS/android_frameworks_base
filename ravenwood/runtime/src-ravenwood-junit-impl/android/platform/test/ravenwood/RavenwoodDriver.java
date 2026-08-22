@@ -58,6 +58,7 @@ import com.android.internal.pm.parsing.PackageParserException;
 import com.android.internal.pm.parsing.pkg.ParsedPackage;
 import com.android.internal.pm.pkg.component.ParsedInstrumentation;
 import com.android.internal.ravenwood.RavenwoodHelperBridge.CompatIdsForTest;
+import com.android.internal.ravenwood.RavenwoodHelperBridge_ravenwood;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.ravenwood.common.SneakyThrow;
 import com.android.ravenwood.jdkpatch.OpenJdkWorkaround;
@@ -295,6 +296,11 @@ public class RavenwoodDriver {
         // Initialize compatibility rules.
         CompatibilityRules.loadSystemRules();
         timings.mark("CompatibilityRules Init");
+
+        // Start method call log.
+        // (We don't want to log class static initializers before this,
+        // which would be too noisy.)
+        RavenwoodHelperBridge_ravenwood.sMethodCallHookEnabled = true;
 
         // Create a PlatformCompat instance backed by a fake context
         sBootstrapCompat = new PlatformCompat(new RavenwoodBootstrapContext());
