@@ -194,6 +194,11 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
                 tv.hashCode());
         mTaskViewRepo.remove(tv);
         cleanUpPendingTransitions(tv);
+        if (Flags.fixTaskViewRotationRedirect()) {
+            if (mTaskViewRepo.isEmpty()) {
+                executePendingRedirectTransition();
+            }
+        }
         // Note: Don't unregister handler since this is a singleton with lifetime bound to Shell
     }
 
@@ -688,6 +693,9 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         if (state == null || Objects.equals(boundsOnScreen, state.mBounds)) {
             ProtoLog.d(WM_SHELL_BUBBLES, "Transitions.setTaskBoundsInTransition(): "
                     + "Skipping, same bounds");
+            if (Flags.fixTaskViewRotationRedirect()) {
+                executePendingRedirectTransition();
+            }
             return;
         }
         state.mBounds.set(boundsOnScreen);
@@ -695,6 +703,9 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             // Task view isn't visible, the bounds will next visibility update.
             ProtoLog.d(WM_SHELL_BUBBLES, "Transitions.setTaskBoundsInTransition(): "
                     + "Skipping, not visible");
+            if (Flags.fixTaskViewRotationRedirect()) {
+                executePendingRedirectTransition();
+            }
             return;
         }
         if (Flags.fixTaskViewRotationBounds()) {
@@ -708,12 +719,18 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
                         boundsOnScreen);
                 updateTaskViewTaskBounds(
                         pendingChange.mWct, taskView.getTaskInfo(), boundsOnScreen);
+                if (Flags.fixTaskViewRotationRedirect()) {
+                    executePendingRedirectTransition();
+                }
                 return;
             }
             if (hasUnclaimed(taskView)) {
                 BubbleLog.d(
                         "TaskViewTransitions.setTaskBoundsInTransition() Skipping bounds update,"
                                 + " has unclaimed pending transition");
+                if (Flags.fixTaskViewRotationRedirect()) {
+                    executePendingRedirectTransition();
+                }
                 return;
             }
         } else {
@@ -724,6 +741,9 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
                         WM_SHELL_BUBBLES,
                         "Transitions.setTaskBoundsInTransition(): "
                                 + "Skipping, pending transition");
+                if (Flags.fixTaskViewRotationRedirect()) {
+                    executePendingRedirectTransition();
+                }
                 return;
             }
         }
@@ -1057,9 +1077,18 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         if (changingDisplayId > -1) {
             // Wait for setTaskBoundsInTransition -> mergeAnimation to let DefaultTransitionHandler
             // run display level animation after the new bounds of TaskView is set.
-            mPendingRedirectTransition = new PendingRedirectTransition(() ->
-                    mTransitions.dispatchTransition(transition, info, startTransaction,
-                            finishTransaction, finishCallback, this), wct);
+            mPendingRedirectTransition =
+                    new PendingRedirectTransition(
+                            () -> {
+                                mTransitions.dispatchTransition(
+                                        transition,
+                                        info,
+                                        startTransaction,
+                                        finishTransaction,
+                                        finishCallback,
+                                        this);
+                            },
+                            wct);
             mTransitions.getMainExecutor().executeDelayed(() -> {
                 if (mPendingRedirectTransition != null) {
                     Slog.w(TAG, "Timed out to wait for transition of setTaskBounds");
