@@ -35,6 +35,7 @@ import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.ui.composable.agentIconComposer
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.integration.SystemUiIntegrationTest
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.scene.shared.model.Scenes
@@ -52,18 +53,22 @@ import org.robolectric.annotation.LooperMode
 @SystemUiIntegrationTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class AgentIconJourneyTest : AgentIconTestBase() {
+    private val newTaskEvent =
+        AgentTaskEventModel(
+            mainContent =
+                EventMainContentModel(
+                    text = WHISPER_TEXT,
+                    leadingIcons = listOf(customStateIcon),
+                    trailingIcons = emptyList(),
+                ),
+            background = null,
+            clickAction = null,
+            contentDescription = WHISPER_DESCRIPTION,
+        )
+
     @Test
     fun updateAgentIcon() = kosmos.runTest {
-        setupAgentIconContent(initialScene = Scenes.Gone) {
-            agentIconComposer.Content(
-                viewModel = agentIconViewModel,
-                iconColor = Color.Black,
-                insetStart = 0.dp,
-                onAgentIconWidthChangedForStatusBar = {},
-                onAgentIconBoundsChangedForExternalApp = {},
-                modifier = Modifier.padding(start = 36.dp, top = 16.dp),
-            )
-        }
+        setupAgentIconComposer()
         composeTestRule.waitForIdle()
 
         // Verify default icon is shown.
@@ -72,20 +77,6 @@ class AgentIconJourneyTest : AgentIconTestBase() {
                 requireNotNull(defaultAgentIconState.icon.contentDescription)
             )
             .assertIsDisplayed()
-
-        // Prepare task update with event (whisper) and new state icon.
-        val newTaskEvent =
-            AgentTaskEventModel(
-                mainContent =
-                    EventMainContentModel(
-                        text = WHISPER_TEXT,
-                        leadingIcons = listOf(customStateIcon),
-                        trailingIcons = emptyList(),
-                    ),
-                background = null,
-                clickAction = null,
-                contentDescription = WHISPER_DESCRIPTION,
-            )
 
         setAgentTask(event = newTaskEvent, async = true)
 
@@ -105,5 +96,71 @@ class AgentIconJourneyTest : AgentIconTestBase() {
             .onNodeWithContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION)
             .assertIsDisplayed()
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+
+        cleanupComposeContent()
+    }
+
+    @Test
+    fun clearAgentTask_revertsToDefaultIcon() = kosmos.runTest {
+        setupAgentIconComposer()
+        composeTestRule.waitForIdle()
+
+        // Set active task with custom icon.
+        setAgentTask()
+        composeTestRule
+            .onNodeWithContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+            .assertIsDisplayed()
+
+        // Clear agent task.
+        clearAgentTask()
+
+        // Verify custom icon is gone and default icon is restored.
+        composeTestRule
+            .onNodeWithContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+            .assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun clearAgentTask_whileWhisperActive_clearsWhisperAndIcon() = kosmos.runTest {
+        setupAgentIconComposer()
+        composeTestRule.waitForIdle()
+
+        // Dispatch whisper task asynchronously.
+        setAgentTask(event = newTaskEvent, async = true)
+
+        // Verify whisper text is actively displayed on screen.
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+
+        // Clear the task while the whisper is still displayed mid-flight.
+        clearAgentTask()
+
+        // Verify whisper and custom state icon are immediately cleared, restoring default icon.
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+            .assertDoesNotExist()
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertIsDisplayed()
+    }
+
+    private fun Kosmos.setupAgentIconComposer() {
+        setupAgentIconContent(initialScene = Scenes.Gone) {
+            agentIconComposer.Content(
+                viewModel = agentIconViewModel,
+                iconColor = Color.Black,
+                insetStart = 0.dp,
+                onAgentIconWidthChangedForStatusBar = {},
+                onAgentIconBoundsChangedForExternalApp = {},
+                modifier = Modifier.padding(start = 36.dp, top = 16.dp),
+            )
+        }
     }
 }

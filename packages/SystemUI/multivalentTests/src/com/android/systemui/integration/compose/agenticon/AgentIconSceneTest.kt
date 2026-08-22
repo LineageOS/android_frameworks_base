@@ -24,6 +24,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -69,7 +70,8 @@ class AgentIconSceneTest : AgentIconTestBase() {
 
         // Send task update and verify icon is shown in the Lockscreen status bar.
         setAgentTask()
-        assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+
+        assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
 
         cleanupComposeContent()
     }
@@ -83,7 +85,7 @@ class AgentIconSceneTest : AgentIconTestBase() {
         assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
 
         // Verify icon is shown in the QQS / Shade status bar header.
-        assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+        assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
     }
 
     @Test
@@ -99,7 +101,7 @@ class AgentIconSceneTest : AgentIconTestBase() {
         assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.QuickSettings)
 
         // Verify icon is shown in the Quick Settings header.
-        assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+        assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
     }
 
     @Test
@@ -108,6 +110,32 @@ class AgentIconSceneTest : AgentIconTestBase() {
     @Test
     fun interactionInQsHeader() = kosmos.runTest {
         verifyAgentIconClickInScene(Scenes.QuickSettings)
+    }
+
+    @Test
+    fun clearAgentTask_revertsToDefaultIcon() = kosmos.runTest {
+        setupAgentIconContent(initialScene = Scenes.Shade)
+
+        setAgentTask()
+
+        // Verify custom icon is shown and default icon is replaced.
+        assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertDoesNotExist()
+
+        // Clear agent task.
+        clearAgentTask()
+
+        // Verify custom icon is removed and default icon is restored in the Shade header.
+        composeTestRule
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
+            .assertDoesNotExist()
+        assertAtLeastOneNodeIsDisplayed(
+            requireNotNull(defaultAgentIconState.icon.contentDescription)
+        )
     }
 
     private suspend fun Kosmos.verifyAgentIconClickInScene(scene: SceneKey) {
@@ -127,14 +155,16 @@ class AgentIconSceneTest : AgentIconTestBase() {
         // Verify we are on the expected scene.
         assertThat(sceneInteractor.currentScene.value).isEqualTo(scene)
 
-        // Verify icon is shown in the scene header.
-        assertAtLeastOneNodeIsDisplayed(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+        // Verify icon is shown in the Shade header.
+        assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
 
         // Click the agent icon in the scene header.
         composeTestRule
             .onNode(
-                hasContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION, substring = true) and
-                    hasAnyAncestor(hasTestTag(scene.testTag)),
+                hasContentDescription(
+                    requireNotNull(customStateIcon.contentDescription),
+                    substring = true,
+                ) and hasAnyAncestor(hasTestTag(scene.testTag)),
                 useUnmergedTree = true,
             )
             .assertIsDisplayed()

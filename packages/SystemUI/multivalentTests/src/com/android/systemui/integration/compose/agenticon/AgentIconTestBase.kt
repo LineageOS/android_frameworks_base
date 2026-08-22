@@ -36,16 +36,20 @@ import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.scene.initialSceneKey
 import com.android.systemui.scene.ui.composable.sceneContainerSetup
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.statusbar.policy.fakeSecurityController
 import com.android.systemui.statusbar.policy.securityController
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Before
 
+@OptIn(ExperimentalCoroutinesApi::class)
 open class AgentIconTestBase : IntegrationTestBase() {
 
     protected open val customStateIcon =
@@ -112,6 +116,17 @@ open class AgentIconTestBase : IntegrationTestBase() {
             agentIconInteractor.setAgentTask(update)
             runCurrentAndIdle()
         }
+    }
+
+    /** Clears the active agent task and reverts the icon state to default. */
+    protected suspend fun Kosmos.clearAgentTask() {
+        agentIconInteractor.setAgentTask(null)
+        composeTestRule.runOnUiThread {
+            runCurrent()
+            testScope.testScheduler.advanceTimeBy(500)
+            runCurrent()
+        }
+        composeTestRule.waitForIdle()
     }
 
     protected companion object {
