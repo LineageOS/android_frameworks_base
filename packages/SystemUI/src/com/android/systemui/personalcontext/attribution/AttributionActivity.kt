@@ -20,7 +20,9 @@ import android.app.personalcontext.PersonalContextManager
 import android.app.personalcontext.hint.AttributionHint
 import android.app.personalcontext.insight.ContextInsight
 import android.app.personalcontext.understander.AttributionRequest
+import android.content.Context
 import android.os.Bundle
+import android.os.ServiceManager
 import android.service.personalcontext.embedded.InsightSurfaceClient
 import android.service.personalcontext.embedded.InsightSurfaceSession
 import android.service.personalcontext.embedded.InsightSurfaceSessionException
@@ -46,6 +48,7 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setBackgroundDrawableResource(android.R.color.transparent)
         val request: AttributionRequest? =
             intent.getParcelableExtra(
                 PersonalContextManager.EXTRA_ATTRIBUTION_REQUEST,
@@ -77,19 +80,63 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
             SurfaceView(this).apply {
                 setZOrderOnTop(true)
                 layoutParams =
-                    FrameLayout.LayoutParams(targetWidth, FrameLayout.LayoutParams.WRAP_CONTENT)
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                    )
             }
         container.addView(surfaceView)
+
+        container.addOnLayoutChangeListener(
+            object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(
+                    v: View,
+                    left: Int,
+                    top: Int,
+                    right: Int,
+                    bottom: Int,
+                    oldLeft: Int,
+                    oldTop: Int,
+                    oldRight: Int,
+                    oldBottom: Int,
+                ) {
+                    val availableWidth = right - left
+                    if (availableWidth > 0 && surfaceClient == null) {
+                        Log.d(TAG, "Container laid out with availableWidth=$availableWidth")
+                        try {
+                            initSurfaceClient(availableWidth, surfaceView, insight)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Failed to initialize surface client", e)
+                            finish()
+                        }
+                    }
+                }
+            }
+        )
+
+        showDialog(container, targetWidth)
+    }
+
+    private fun initSurfaceClient(width: Int, surfaceView: SurfaceView, insight: ContextInsight) {
+        if (isFinishing || isDestroyed) return
+
+        if (ServiceManager.getService(Context.PERSONAL_CONTEXT_SERVICE) == null) {
+            Log.d(
+                TAG,
+                "personal_context service not published, skipping surface client registration",
+            )
+            return
+        }
 
         surfaceClient =
             InsightSurfaceClient.Builder(this)
                 .setMeasureSpecs(
-                    View.MeasureSpec.makeMeasureSpec(targetWidth, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                 )
                 .build()
 
-        Log.d(TAG, "Registering InsightSurfaceClient")
+        Log.d(TAG, "Registering InsightSurfaceClient with width=$width")
         surfaceClient?.register(
             mainExecutor,
             object : InsightSurfaceClient.ClientCallback {
@@ -117,8 +164,8 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
 
                 override fun onSizeChanged(width: Int, height: Int) {
                     Log.d(TAG, "onSizeChanged: width=$width, height=$height")
-                    surfaceView.layoutParams = FrameLayout.LayoutParams(targetWidth, height)
-                    surfaceView.requestLayout()
+                    surfaceView.layoutParams =
+                        FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height)
                 }
 
                 override fun onError(exception: InsightSurfaceSessionException) {
@@ -134,8 +181,6 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
         if (serviceHint != null) {
             surfaceClient?.publishHints(setOf(serviceHint))
         }
-
-        showDialog(container, targetWidth)
     }
 
     private fun showDialog(view: View, width: Int) {
@@ -156,7 +201,11 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        surfaceClient?.unregister()
+        try {
+            surfaceClient?.unregister()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error unregistering InsightSurfaceClient", e)
+        }
         surfaceClient = null
         session = null
         dialog?.dismiss()

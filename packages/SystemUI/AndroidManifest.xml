@@ -915,7 +915,7 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:permission="android.permission.MANAGE_PERSONAL_CONTEXT_UNDERSTANDERS"
-            android:theme="@style/Theme.SystemUI.Dialog.Alert">
+            android:theme="@style/Theme.SystemUI.Dialog.Alert.Attribution">
             <intent-filter android:priority="1">
                 <action android:name="android.service.personalcontext.action.SHOW_PERSONAL_CONTEXT_ATTRIBUTION" />
                 <category android:name="android.intent.category.DEFAULT" />
