@@ -504,8 +504,17 @@ fun Modifier.tileCombinedClickable(
     val currentEnabled by rememberUpdatedState(enabled)
     val longPressLabel =
         if (iconOnly && isDualTarget) longPressLabelMoreDetails() else longPressLabelSettings()
-    val mouseClickModifier =
-        if (Flags.qsInterceptMouseClicks()) {
+
+    return this.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongClick,
+            onClickLabel = accessibilityUiState.clickLabel,
+            onLongClickLabel = longPressLabel,
+            hapticFeedbackEnabled = false, // Haptics handled separately
+            interactionSource = interactionSource,
+            enabled = enabled,
+        )
+        .thenIf(Flags.qsInterceptMouseClicks()) {
             Modifier.pointerInput(Unit) {
                 handleMouseClick(
                     onPrimaryClick = {
@@ -520,20 +529,7 @@ fun Modifier.tileCombinedClickable(
                     },
                 )
             }
-        } else {
-            Modifier
         }
-
-    return this.then(mouseClickModifier)
-        .combinedClickable(
-            onClick = onClick,
-            onLongClick = onLongClick,
-            onClickLabel = accessibilityUiState.clickLabel,
-            onLongClickLabel = longPressLabel,
-            hapticFeedbackEnabled = false, // Haptics handled separately
-            interactionSource = interactionSource,
-            enabled = enabled,
-        )
         .semantics {
             val accessibilityRole =
                 if (iconOnly && isDualTarget) {
