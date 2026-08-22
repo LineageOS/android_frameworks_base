@@ -63,6 +63,7 @@ import android.content.res.Resources;
 import android.database.Cursor;
 import android.database.DatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
+import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -3464,6 +3465,32 @@ public class AccountManagerServiceTest extends AndroidTestCase {
         assertTrue("Errors: " + errors, errors.isEmpty());
         Log.i(TAG, "testConcurrencyRead: readTotalTime=" + readTotalTime + " avg="
                 + (readTotalTime.doubleValue() / readerCount / loopSize));
+    }
+
+    @SmallTest
+    public void testGetAuthTokenLabel_nonSystemCaller_throwsAndDoesNotLeakIdentity() {
+        final int nonSystemUid = 10001;
+        final long testCallerToken = (((long) nonSystemUid) << 32) | 12345;
+        final long origThreadToken = Binder.clearCallingIdentity();
+
+        try {
+            Binder.restoreCallingIdentity(testCallerToken);
+            assertEquals(nonSystemUid, Binder.getCallingUid());
+
+            try {
+                mAms.getAuthTokenLabel(mMockAccountManagerResponse, "type", "label");
+                fail("Expected SecurityException for non-system caller");
+            } catch (SecurityException expected) {
+                // Expected
+            } catch (RemoteException e) {
+                fail("Unexpected RemoteException: " + e);
+            }
+
+            assertEquals("Calling UID must be preserved after SecurityException",
+                    nonSystemUid, Binder.getCallingUid());
+        } finally {
+            Binder.restoreCallingIdentity(origThreadToken);
+        }
     }
 
     private void waitForCyclicBarrier(CyclicBarrier cyclicBarrier) {
