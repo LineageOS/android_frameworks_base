@@ -27,16 +27,16 @@ class FakeAuthControllerUiManager(private val dialogs: List<AuthControllerUi> = 
 
     override fun createAuthControllerUi(
         config: AuthControllerUi.Config,
-        fpProps: List<FingerprintSensorPropertiesInternal>,
-        faceProps: List<FaceSensorPropertiesInternal>,
+        fpProps: List<FingerprintSensorPropertiesInternal>?,
+        faceProps: List<FaceSensorPropertiesInternal>?,
     ) {
         updateDialog()
     }
 
     override fun onConfigurationChanged(
         config: AuthControllerUi.Config,
-        fpProps: List<FingerprintSensorPropertiesInternal>,
-        faceProps: List<FaceSensorPropertiesInternal>,
+        fpProps: List<FingerprintSensorPropertiesInternal>?,
+        faceProps: List<FaceSensorPropertiesInternal>?,
     ) {
         updateDialog()
     }

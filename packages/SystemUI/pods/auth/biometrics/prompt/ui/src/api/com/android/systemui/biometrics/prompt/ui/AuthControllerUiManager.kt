@@ -25,15 +25,15 @@ interface AuthControllerUiManager {
     /** Creates a new biometric session. */
     fun createAuthControllerUi(
         config: AuthControllerUi.Config,
-        fpProps: List<FingerprintSensorPropertiesInternal>,
-        faceProps: List<FaceSensorPropertiesInternal>,
+        fpProps: List<FingerprintSensorPropertiesInternal>?,
+        faceProps: List<FaceSensorPropertiesInternal>?,
     )
 
     /** Recreates the view for a configuration change, preserving state. */
     fun onConfigurationChanged(
         config: AuthControllerUi.Config,
-        fpProps: List<FingerprintSensorPropertiesInternal>,
-        faceProps: List<FaceSensorPropertiesInternal>,
+        fpProps: List<FingerprintSensorPropertiesInternal>?,
+        faceProps: List<FaceSensorPropertiesInternal>?,
     )
 
     /** Returns the current view instance. */
