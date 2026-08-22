@@ -7541,7 +7541,7 @@
     <string name="pcc_egress_reminder_title">Proactive Assistance is on</string>
 
     <!-- Content text for the notification. [CHAR LIMIT=150] -->
-    <string name="pcc_egress_reminder_text">You\'re getting personalized suggestions based on what\'s on your screen, notifications, location, and info from apps you choose</string>
+    <string name="pcc_egress_reminder_text">You\'re getting personalized suggestions based on what\'s on your screen, notifications, location</string>
 
     <!-- Action button label to permanently disable future privacy reminders [CHAR LIMIT=30] -->
     <string name="pcc_egress_reminder_action_do_not_show_again">Don\'t show again</string>
