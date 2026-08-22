@@ -37,7 +37,7 @@ class PanelTaskViewController(
     private val uiExecutor: Executor,
     private val pendingIntent: PendingIntent,
     val taskView: TaskView,
-    private val hide: () -> Unit = {}
+    private val hide: () -> Unit = {},
 ) {
 
     init {
@@ -58,7 +58,7 @@ class PanelTaskViewController(
                     ActivityOptions.makeCustomAnimation(
                         activityContext,
                         0 /* enterResId */,
-                        0 /* exitResId */
+                        0, /* exitResId */
                     )
                 options.taskAlwaysOnTop = true
 
@@ -77,7 +77,7 @@ class PanelTaskViewController(
                         pendingIntent,
                         fillInIntent,
                         options,
-                        taskView.boundsOnScreen
+                        taskView.boundsOnScreen,
                     )
                     Trace.instant(Trace.TRACE_TAG_APP, "PanelTaskViewController - startActivity")
                 }
@@ -103,11 +103,15 @@ class PanelTaskViewController(
     /** Call when the taskView is no longer being used, shouldn't be called before removeTask. */
     @VisibleForTesting
     fun release() {
+        taskView.alpha = 0f
+        taskView.holder?.removeCallback(taskView)
         taskView.release()
     }
 
     /** Call to explicitly remove the task from window manager. */
     fun removeTask() {
+        taskView.alpha = 0f
+        taskView.holder?.removeCallback(taskView)
         taskView.removeTask()
     }
 

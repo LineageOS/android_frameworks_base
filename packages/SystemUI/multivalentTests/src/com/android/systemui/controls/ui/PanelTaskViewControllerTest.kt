@@ -26,6 +26,7 @@ import android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.graphics.Rect
 import android.testing.TestableLooper
+import android.view.SurfaceHolder
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -59,6 +60,7 @@ class PanelTaskViewControllerTest : SysuiTestCase() {
 
     @Mock private lateinit var activityContext: Context
     @Mock private lateinit var taskView: TaskView
+    @Mock private lateinit var holder: SurfaceHolder
     @Mock private lateinit var pendingIntent: PendingIntent
     @Mock private lateinit var hideRunnable: () -> Unit
 
@@ -71,6 +73,7 @@ class PanelTaskViewControllerTest : SysuiTestCase() {
     fun setUp() {
         MockitoAnnotations.initMocks(this)
 
+        whenever(taskView.holder).thenReturn(holder)
         whenever(taskView.boundsOnScreen).thenAnswer { (it.arguments[0] as Rect).set(FAKE_BOUNDS) }
         whenever(taskView.post(any())).thenAnswer {
             uiExecutor.execute(it.arguments[0] as Runnable)
@@ -86,7 +89,7 @@ class PanelTaskViewControllerTest : SysuiTestCase() {
                 uiExecutor,
                 pendingIntent,
                 taskView,
-                hideRunnable
+                hideRunnable,
             )
     }
 
@@ -117,7 +120,7 @@ class PanelTaskViewControllerTest : SysuiTestCase() {
                 eq(pendingIntent),
                 /* fillInIntent */ capture(intentCaptor),
                 capture(optionsCaptor),
-                eq(FAKE_BOUNDS)
+                eq(FAKE_BOUNDS),
             )
 
         assertThat(intentCaptor.value.flags)
@@ -158,6 +161,14 @@ class PanelTaskViewControllerTest : SysuiTestCase() {
 
         listenerCaptor.value.onTaskRemovalStarted(0)
         verify(taskView).release()
+    }
+
+    @Test
+    fun testRemoveTask() {
+        underTest.removeTask()
+        verify(taskView, org.mockito.Mockito.times(2)).alpha = 0f
+        verify(holder).removeCallback(taskView)
+        verify(taskView).removeTask()
     }
 
     @Test
