@@ -735,7 +735,8 @@
         <activity android:name=".usb.UsbAuthorizationActivity"
             android:exported="true"
             android:permission="android.permission.MANAGE_USB"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:theme="@style/Theme.Usb.DialogActivity"
+            android:showWhenLocked="true"
             android:excludeFromRecents="true">
         </activity>
 
