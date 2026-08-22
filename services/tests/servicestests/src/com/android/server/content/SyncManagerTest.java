@@ -23,12 +23,17 @@ import static android.content.pm.UserProperties.SHOW_IN_SETTINGS_WITH_PARENT;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.accounts.Account;
 import android.accounts.AccountManagerInternal;
+import android.app.job.JobScheduler;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.UserInfo;
@@ -40,12 +45,18 @@ import android.provider.ContactsContract;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.SmallTest;
 
+import com.android.server.LocalServices;
+import com.android.server.job.JobSchedulerInternal;
+
 import junit.framework.TestCase;
 
 import org.jetbrains.annotations.NotNull;
+import org.junit.After;
 import org.junit.Before;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+
+import java.util.Collections;
 
 /**
  * Tests for SyncManager.
@@ -65,26 +76,74 @@ public class SyncManagerTest extends TestCase {
     private UserManager mUserManager;
     @Mock
     private AccountManagerInternal mAccountManagerInternal;
+    @Mock
+    private JobScheduler mJobScheduler;
+    @Mock
+    private JobSchedulerInternal mJobSchedulerInternal;
 
-    private class SyncManagerWithMockedServices extends SyncManager {
+    /**
+     * Test subclass of {@link SyncManager} that injects mocked services.
+     * <p>
+     * Must be {@code public static} so that Mockito/Dexmaker can subclass it when creating a spy.
+     * Static mock references are populated in {@link #prepareMocks(Context,
+     * AccountManagerInternal, JobScheduler)} before calling {@code super()} because
+     * {@link SyncManager}'s constructor calls {@link #getAccountManagerInternal()} during base
+     * class initialization.
+     */
+    public static class SyncManagerWithMockedServices extends SyncManager {
+        private static AccountManagerInternal sAccountManagerInternal;
+        private static JobScheduler sJobScheduler;
+
+        private static void resetMocks() {
+            sAccountManagerInternal = null;
+            sJobScheduler = null;
+        }
 
         @Override
         protected AccountManagerInternal getAccountManagerInternal() {
-            return mAccountManagerInternal;
+            return sAccountManagerInternal;
         }
 
-        private SyncManagerWithMockedServices(Context context, boolean factoryTest) {
-            super(context, factoryTest);
+        @Override
+        JobScheduler getJobScheduler() {
+            return sJobScheduler;
+        }
+
+        private static Context prepareMocks(Context context,
+                AccountManagerInternal accountManagerInternal, JobScheduler jobScheduler) {
+            sAccountManagerInternal = accountManagerInternal;
+            sJobScheduler = jobScheduler;
+            return context;
+        }
+
+        public SyncManagerWithMockedServices(Context context, boolean factoryTest,
+                AccountManagerInternal accountManagerInternal, JobScheduler jobScheduler) {
+            super(prepareMocks(context, accountManagerInternal, jobScheduler), factoryTest);
         }
     }
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
+        super.setUp();
         MockitoAnnotations.initMocks(this);
+        LocalServices.removeServiceForTest(JobSchedulerInternal.class);
+        LocalServices.addService(JobSchedulerInternal.class, mJobSchedulerInternal);
+        when(mJobSchedulerInternal.getSystemScheduledOwnJobs(any()))
+                .thenReturn(Collections.emptyList());
+        when(mJobSchedulerInternal.getPersistStats())
+                .thenReturn(new JobSchedulerInternal.JobStorePersistStats());
         mContext = spy(ApplicationProvider.getApplicationContext());
         when(mContext.getSystemService(Context.USER_SERVICE)).thenReturn(mUserManager);
         doNothing().when(mAccountManagerInternal).addOnAppPermissionChangeListener(any());
-        mSyncManager = spy(new SyncManagerWithMockedServices(mContext, true));
+        mSyncManager = spy(new SyncManagerWithMockedServices(mContext, true,
+                mAccountManagerInternal, mJobScheduler));
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        SyncManagerWithMockedServices.resetMocks();
+        LocalServices.removeServiceForTest(JobSchedulerInternal.class);
+        super.tearDown();
     }
 
     public void testSyncExtrasEquals_WithNull() throws Exception {
@@ -236,4 +295,26 @@ public class SyncManagerTest extends TestCase {
         assertThat(mSyncManager.shouldDisableSyncForUser(primaryUserInfo,
                 ContactsContract.AUTHORITY)).isFalse();
     }
+
+    public void testScheduleSyncOperationH_HandlesJobSchedulerIllegalStateException()
+            throws Exception {
+        when(mJobScheduler.scheduleAsPackage(any(), anyString(), anyInt(), anyString()))
+                .thenThrow(new IllegalStateException("Schedule limit exceeded"));
+
+        Account account = new Account("test", "test_type");
+        SyncStorageEngine.EndPoint ep =
+                new SyncStorageEngine.EndPoint(account, "provider", /* userId= */ 0);
+        SyncOperation op = new SyncOperation(ep, /* owningUid= */ 1000, "pkg",
+                /* reason= */ 0, /* source= */ 0, new Bundle(),
+                /* allowParallelSyncs= */ false, /* isPeriodic= */ false,
+                SyncOperation.NO_JOB_ID, /* periodMillis= */ 0L, /* flexMillis= */ 0L,
+                ContentResolver.SYNC_EXEMPTION_NONE);
+
+        // Verify that scheduleSyncOperationH catches IllegalStateException thrown by JobScheduler
+        // without propagating it out to the caller.
+        mSyncManager.scheduleSyncOperationH(op, /* minDelay= */ 0L);
+
+        verify(mJobScheduler).scheduleAsPackage(any(), anyString(), anyInt(), anyString());
+    }
+
 }
