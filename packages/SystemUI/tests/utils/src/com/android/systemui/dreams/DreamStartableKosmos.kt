@@ -35,6 +35,7 @@ val Kosmos.dreamStartable by Fixture {
         dreamManager = dreamManager,
         keyguardInteractor = keyguardInteractor,
         authenticationInteractor = authenticationInteractor,
+        dreamOverlayCallbackController = dreamOverlayCallbackController,
         logBuffer = logcatLogBuffer("DreamStartableTest"),
         sceneFamilyResolvers = { sceneFamilyResolvers },
     )
