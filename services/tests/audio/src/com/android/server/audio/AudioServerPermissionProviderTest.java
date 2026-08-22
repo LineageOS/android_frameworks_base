@@ -592,6 +592,37 @@ public final class AudioServerPermissionProviderTest {
     }
 
     @Test
+    public void testOnRemoveScheduleExactAlarm() throws Exception {
+        var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue,
+                mMockPackageState_10001_two_sdk33_capfalse);
+        mPermissionProvider = new AudioServerPermissionProvider(
+                generatePackageMap(initPackageListData), mMockPermPred, mMockUserIdSupplier);
+        mPermissionProvider.onServiceStart(mMockPc);
+        clearInvocations(mMockPc);
+
+        // Add the perm
+        mPermissionProvider.addScheduleExactAlarm(1_10000);
+        assertTrue(mPermissionProvider.hasScheduleExactAlarm(1_10000));
+        clearInvocations(mMockPc);
+
+        // Remove the perm
+        mPermissionProvider.removeScheduleExactAlarm(1_10000);
+        verify(mMockPc).populatePermissionState(
+                eq(PermissionEnum.SCHEDULE_EXACT_ALARM), argThat(array -> {
+                    for (int uid : array) {
+                        if (uid == 1_10000) return false;
+                    }
+                    return true;
+                }));
+        assertFalse(mPermissionProvider.hasScheduleExactAlarm(1_10000));
+        clearInvocations(mMockPc);
+
+        // Removing again is a no-op
+        mPermissionProvider.removeScheduleExactAlarm(1_10000);
+        verify(mMockPc, never()).populatePermissionState(anyByte(), any());
+    }
+
+    @Test
     public void testHasScheduleExactAlarm() throws Exception {
         var initPackageListData = List.of(mMockPackageState_10000_one_sdk33_captrue,
                 mMockPackageState_10001_two_sdk33_capfalse);
