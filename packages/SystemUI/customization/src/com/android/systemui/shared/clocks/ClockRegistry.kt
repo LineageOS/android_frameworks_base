@@ -298,7 +298,23 @@ open class ClockRegistry(
 
     private val userSwitchObserver =
         object : UserSwitchObserver() {
+            var currentListeningUserId = UserHandle.USER_NULL
+
             override fun onUserSwitchComplete(newUserId: Int) {
+                // Shift the ClockManager listener to the new user profile
+                val clockManager = ClockManager.getInstance(context)
+                if (currentListeningUserId != UserHandle.USER_NULL) {
+                    clockManager?.removeOnClockChangedListenerAsUser(
+                        clockChangedListener,
+                        currentListeningUserId,
+                    )
+                }
+                currentListeningUserId = newUserId
+                clockManager?.addOnClockChangedListenerAsUser(
+                    clockChangedListener,
+                    currentListeningUserId,
+                )
+
                 scope.launch(bgDispatcher) { querySettings() }
             }
         }
@@ -799,6 +815,15 @@ open class ClockRegistry(
         settings: ClockSettings,
         assets: ClockAssets? = null,
     ): ClockController? {
+        if (handleAllUsers && settings.clockId == "DIGITAL_CLOCK_ATLAS" && assets == null) {
+            val currentUserId = ActivityManager.getCurrentUser()
+            val currentUserHandle = UserHandle.of(currentUserId)
+            val userContext = ctx.createContextAsUser(currentUserHandle, 0 /* flags */)
+
+            return availableClocks[settings.clockId]
+                ?.provider
+                ?.createClock(userContext, settings, assets)
+        }
         return availableClocks[settings.clockId]?.provider?.createClock(ctx, settings, assets)
     }
 
