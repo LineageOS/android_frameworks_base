@@ -145,7 +145,7 @@ constructor(
      */
     private suspend fun trackSeenNotificationsWhileLocked(
         notificationsSeenWhileLocked: MutableSet<NotificationEntry>
-    ) = coroutineScope {
+    ): Unit = coroutineScope {
         // Remove removed notifications from the set
         launch {
             unseenEntryRemoved.collect { entry ->
@@ -170,7 +170,7 @@ constructor(
      */
     private suspend fun trackSeenNotificationsWhileLockedAndNotDozing(
         notificationsSeenWhileLocked: MutableSet<NotificationEntry>
-    ) = coroutineScope {
+    ): Unit = coroutineScope {
         // All child tracking jobs will be cancelled automatically when this is cancelled.
         val trackingJobsByEntry = mutableMapOf<NotificationEntry, Job>()
 
@@ -189,13 +189,14 @@ constructor(
         }
 
         /** Stop any unseen tracking when a notification is removed. */
-        suspend fun stopTrackingRemovedNotifs(): Nothing =
+        suspend fun stopTrackingRemovedNotifs() {
             unseenEntryRemoved.collect { entry ->
                 trackingJobsByEntry.remove(entry)?.let {
                     it.cancel()
                     logger.logStopTrackingLockscreenSeenDuration(entry)
                 }
             }
+        }
 
         /** Start tracking new notifications when they are posted. */
         suspend fun trackNewUnseenNotifs(): Nothing = coroutineScope {
