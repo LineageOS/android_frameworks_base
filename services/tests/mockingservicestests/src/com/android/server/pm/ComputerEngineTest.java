@@ -443,4 +443,47 @@ public final class ComputerEngineTest {
                 TEST_PID, TEST_UID, TEST_USER_ID, true /* requireFullOrSingletonPermission */,
                 false /* checkShell */, "test");
     }
+
+    @Test
+    public void testFilterAppAccess_sdkSandboxUid_callingUidIsSandbox_returnsFalse() {
+        final int clientAppUid = 10123;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(clientAppUid);
+
+        expect.withMessage("Sandbox querying itself should not be filtered")
+                .that(mCe.filterAppAccess(sdkSandboxUid, sdkSandboxUid))
+                .isFalse();
+    }
+
+    @Test
+    public void testFilterAppAccess_sdkSandboxUid_callingUidIsClientApp_returnsFalse() {
+        final int clientAppUid = 10123;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(clientAppUid);
+
+        expect.withMessage("Client app querying its sdk sandbox process should not be filtered")
+                .that(mCe.filterAppAccess(sdkSandboxUid, clientAppUid))
+                .isFalse();
+    }
+
+    @Test
+    public void testFilterAppAccess_sdkSandboxUid_callingUidIsOtherApp_returnsTrue() {
+        final int clientAppUid = 10123;
+        final int otherAppUid = 10124;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(clientAppUid);
+
+        expect.withMessage("Other app querying sdk sandbox process must be filtered")
+                .that(mCe.filterAppAccess(sdkSandboxUid, otherAppUid))
+                .isTrue();
+    }
+
+    @Test
+    public void testFilterAppAccess_sdkSandboxUid_callingUidIsOtherSandbox_returnsTrue() {
+        final int clientAppUid1 = 10123;
+        final int clientAppUid2 = 10124;
+        final int sdkSandboxUid1 = Process.toSdkSandboxUid(clientAppUid1);
+        final int sdkSandboxUid2 = Process.toSdkSandboxUid(clientAppUid2);
+
+        expect.withMessage("Different sdk sandbox querying this sandbox process must be filtered")
+                .that(mCe.filterAppAccess(sdkSandboxUid1, sdkSandboxUid2))
+                .isTrue();
+    }
 }
