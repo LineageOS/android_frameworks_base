@@ -34,6 +34,8 @@ import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserIdInt;
+import android.app.Notification;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.role.RoleManager;
 import android.companion.AssociationInfo;
@@ -801,17 +803,30 @@ public final class VirtualDeviceManager {
     }
 
     /**
-     * Sets the peripheral notification for a computer control session.
+     * Sets the peripheral notification parameters for a computer control session.
      *
-     * @param token The remote device association token, which is passed to
-     * {@link AuthenticationPolicyManager#createCrossDeviceAuthenticationRequest(UUID, Executor, OutcomeReceiver)}
+     * <p>The notification gets posted by the system on behalf of the caller when the session is
+     * created on the hub device. It cannot be dismissed by the user, or canceled by the caller as
+     * long as the computer control session isn't closed on the hub device. However, the caller can
+     * update the contents of the notification at any time, by using {@link
+     * NotificationManager#notify}. In fact, callers should re-use the same notification for their
+     * own foreground service (if any), to avoid any duplicate notifications.
+     *
+     * <p>{@link Notification#hasPromotableCharacteristics()} must return {@code true} for the
+     * notification that is passed, otherwise {@link IllegalArgumentException} is thrown.
+     *
+     * @param token The remote device association token, which is passed to {@link
+     *     AuthenticationPolicyManager#createCrossDeviceAuthenticationRequest(UUID, Executor,
+     *     OutcomeReceiver)}
      * @param params {@link ComputerControlNotificationParams} for the notification
+     * @see AuthenticationPolicyManager#createCrossDeviceAuthenticationRequest(UUID, Executor,
+     *     OutcomeReceiver)
+     * @see AssociationInfo#getAssociationToken
      */
-    // TODO(b/522271783): Update javadoc once the behavior is implemented.
     @Hide
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
-    public void setComputerControlPeripheralNotification(@NonNull UUID token,
-            @NonNull ComputerControlNotificationParams params) {
+    public void setComputerControlPeripheralNotification(
+            @NonNull UUID token, @NonNull ComputerControlNotificationParams params) {
         Objects.requireNonNull(token);
         Objects.requireNonNull(params);
         if (mService == null) {
