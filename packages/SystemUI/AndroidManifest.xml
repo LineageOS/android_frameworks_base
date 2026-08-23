@@ -1268,7 +1268,7 @@
         <provider android:name=".keyguard.KeyguardSliceProvider"
                   android:authorities="com.android.systemui.keyguard"
                   android:grantUriPermissions="true"
-                  android:exported="true">
+                  android:exported="false">
         </provider>
 
         <receiver android:name=".media.dialog.MediaOutputDialogReceiver"
