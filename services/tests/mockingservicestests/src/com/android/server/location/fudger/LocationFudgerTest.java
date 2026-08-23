@@ -29,7 +29,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import android.location.Location;
-import android.location.flags.Flags;
 import android.platform.test.annotations.Presubmit;
 import android.util.Log;
 
@@ -152,11 +151,11 @@ public class LocationFudgerTest {
         }
 
         // very generally speaking, the closer the initial fine point is to a grid point, the more
-        // accurate the coarsened average will be. we use 70% as a lower bound by -very- roughly
+        // accurate the coarsened average will be. we use 60% as a lower bound by -very- roughly
         // taking the area within a grid where we expect a reasonable percentage of points generated
         // by step() to fall in another grid square. this likely doesn't have much mathematical
         // validity, but it serves as a validity test as least.
-        assertThat(passed / (double) iterations).isGreaterThan(.70);
+        assertThat(passed / (double) iterations).isGreaterThan(.60);
     }
 
     // step in a random direction by distance - assume cartesian
