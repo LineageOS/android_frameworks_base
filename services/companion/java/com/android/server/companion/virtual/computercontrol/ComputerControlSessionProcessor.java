@@ -18,6 +18,7 @@ package com.android.server.companion.virtual.computercontrol;
 
 import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
 import static android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT;
+import static android.Manifest.permission.POST_NOTIFICATIONS;
 import static android.app.AppInteractionManagerInternal.ACCESS_DENIED;
 import static android.app.AppInteractionManagerInternal.ACCESS_REQUESTABLE;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
@@ -29,8 +30,10 @@ import static com.android.server.companion.virtual.computercontrol.ComputerContr
 import static com.android.server.companion.virtual.computercontrol.ComputerControlStatsLog.COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__MANAGED_POLICY_DISABLED;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlStatsLog.COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__NAME_NOT_UNIQUE;
 import static com.android.server.companion.virtual.computercontrol.ComputerControlStatsLog.COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__SESSION_PENDING_NOTIFICATION_FAILED;
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.getApplicationInfo;
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.getPackageUid;
 import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.hasComputerControlAccessPermission;
-import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isPackageTestOnly;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -42,6 +45,7 @@ import android.app.KeyguardManager;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
+import android.app.role.RoleManager;
 import android.companion.CompanionDeviceManager;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceParams;
@@ -56,7 +60,9 @@ import android.companion.virtualdevice.flags.Flags;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.IntentSender;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.UserInfo;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
@@ -78,7 +84,6 @@ import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
-import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils;
 import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
@@ -127,7 +132,6 @@ public final class ComputerControlSessionProcessor {
     private final NotificationManagerInternal mNotificationManagerInternal;
     private final VirtualDeviceFactory mVirtualDeviceFactory;
     private final ComputerControlPendingIntentFactory mPendingIntentFactory;
-    private final ComputerControlAllowlistController mAllowlistController;
     private final ComputerControlConsentController mConsentController;
     private final PermissionManagerServiceInterface mPermissionManager;
     @Nullable
@@ -196,7 +200,7 @@ public final class ComputerControlSessionProcessor {
             VirtualDeviceFactory virtualDeviceFactory) {
         this(context, virtualDeviceManagerInternal, virtualDeviceFactory,
                 ComputerControlPendingIntentFactory.DEFAULT,
-                new ComputerControlAllowlistController(context),
+                new ComputerControlPackageManager(context),
                 new ComputerControlConsentController(context, BackgroundThread.getExecutor()),
                 LocalServices.getService(PermissionManagerServiceInterface.class));
     }
@@ -206,7 +210,7 @@ public final class ComputerControlSessionProcessor {
             Context context, VirtualDeviceManagerInternal virtualDeviceManagerInternal,
             VirtualDeviceFactory virtualDeviceFactory,
             ComputerControlPendingIntentFactory pendingIntentFactory,
-            ComputerControlAllowlistController allowlistController,
+            ComputerControlPackageManager computerControlPackageManager,
             ComputerControlConsentController consentController,
             PermissionManagerServiceInterface permissionManager) {
         mContext = context;
@@ -221,15 +225,13 @@ public final class ComputerControlSessionProcessor {
         mActivityTaskManagerInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
         mNotificationManagerInternal = LocalServices.getService(NotificationManagerInternal.class);
         mCompanionDeviceManager = context.getSystemService(CompanionDeviceManager.class);
-        mAllowlistController = allowlistController;
         mConsentController = consentController;
         mConsentController.setConsentRevocationListener(this::onConsentRevoked);
         mPermissionManager = permissionManager;
         mAppInteractionAccessService = appInteractionAccessControlEnabled()
                 ? LocalServices.getService(AppInteractionAccessServiceInterface.class)
                 : null;
-        mComputerControlPackageManager = new ComputerControlPackageManager(context,
-                allowlistController);
+        mComputerControlPackageManager = computerControlPackageManager;
         mDisplayConfig = ComputerControlDisplayConfig.loadFromResources(context);
     }
 
@@ -256,7 +258,7 @@ public final class ComputerControlSessionProcessor {
         final boolean isWatch =
                 mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
         if (!isWatch) {
-            mAllowlistController.initialize();
+            mComputerControlPackageManager.initialize();
             mConsentController.initialize();
         }
 
@@ -523,7 +525,7 @@ public final class ComputerControlSessionProcessor {
                     "Managed profiles are not allowed to use Computer Control.");
         }
 
-        if (!mAllowlistController.isPackageAllowedToCreateSession(
+        if (!isPackageAllowedToCreateSession(
                 request.ownerPackageName(), request.ownerUid(), request.ownerPackageManager())) {
             ComputerControlStatsController.writeFailedSessionWithStatsReason(
                     mPackageManager, request.attributionSource(), request.params(),
@@ -548,9 +550,8 @@ public final class ComputerControlSessionProcessor {
         for (int i = 0; i < request.params().getTargetPackageNames().size(); i++) {
             final String packageName = request.params().getTargetPackageNames().get(i);
 
-            if (!mAllowlistController.isPackageAutomatable(
-                    packageName, request.ownerUserId(), request.ownerPackageName(),
-                    request.ownerPackageManager())) {
+            if (!mComputerControlPackageManager.isPackageTargetableForInteractor(
+                    packageName, request.ownerPackageName(), request.ownerUserId())) {
                 ComputerControlStatsController.writeFailedSessionWithStatsReason(
                         mPackageManager, request.attributionSource(), request.params(),
                         COMPUTER_CONTROL_FAILED_SESSION_REPORTED__REASON__INVALID_TARGET_APPLICATION
@@ -559,6 +560,83 @@ public final class ComputerControlSessionProcessor {
                         "Invalid target package for ComputerControl: " + packageName);
             }
         }
+    }
+
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    private boolean isPackageAllowedToCreateSession(@Nullable String packageName, int uid,
+            @NonNull PackageManager packageManager) {
+        if (packageName == null) {
+            return false;
+        }
+
+        final UserHandle callingUser = UserHandle.getUserHandleForUid(uid);
+        final int callingUserId = callingUser.getIdentifier();
+        final int packageUid = getPackageUid(packageName, packageManager, callingUserId);
+        // Check if the caller actually has this packageName.
+        if (packageUid != uid) {
+            Slog.w(TAG, "Package with name " + packageName + " is not owned by calling uid "
+                    + uid);
+            return false;
+        }
+
+        if (mComputerControlPackageManager.isSuperAgent(packageName, callingUserId)) {
+            Slog.i(TAG, "isPackageAllowedToCreateSession: Found super agent " + packageName);
+            return true;
+        }
+
+        // Manually enforce the computer control session creation permission for non-super-agents.
+        mContext.enforceCallingOrSelfPermission(
+                ACCESS_COMPUTER_CONTROL, "Requires ACCESS_COMPUTER_CONTROL permission");
+        mContext.enforceCallingOrSelfPermission(
+                POST_NOTIFICATIONS, "Requires POST_NOTIFICATIONS permission");
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            RoleManager roleManager = mContext.getSystemService(RoleManager.class);
+            UserManager userManager = mContext.getSystemService(UserManager.class);
+            UserHandle userToCheck = callingUser;
+            if (roleManager != null && userManager != null) {
+                // If the calling user is a profile (Work Profile, Clone Profile, Private
+                // Space), check the Assistant role holder on the parent user instead.
+                UserInfo parentInfo = userManager.getProfileParent(callingUserId);
+                if (parentInfo != null) {
+                    userToCheck = UserHandle.of(parentInfo.id);
+                }
+                if (!roleManager
+                        .getRoleHoldersAsUser(RoleManager.ROLE_ASSISTANT, userToCheck)
+                        .contains(packageName)) {
+                    Slog.i(
+                            TAG,
+                            "isPackageAllowedToCreateSession: Calling application "
+                                    + packageName
+                                    + " is not the ASSISTANT role holder for user "
+                                    + userToCheck.getIdentifier());
+                    return false;
+                }
+            }
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+
+        if (!hasComputerControlAccessPermission(packageUid, mPermissionManager)
+                || packageUid == Process.SHELL_UID) {
+            final ApplicationInfo appInfo = getApplicationInfo(packageName, packageManager);
+            if (appInfo == null) {
+                return false;
+            }
+
+            // Being here means that the permission was obtained via shell permission identity.
+            if (isPackageTestOnly(appInfo)) {
+                Slog.i(TAG, "isPackageAllowedToCreateSession: Found test agent " + packageName);
+                return true;
+            } else {
+                Slog.e(TAG, "isPackageAllowedToCreateSession: Test agent " + packageName
+                        + " is not testOnly app");
+                return false;
+            }
+        }
+        return mComputerControlPackageManager.isPackageApprovedToRunAutomation(
+                packageName, callingUserId);
     }
 
     @Nullable
@@ -588,11 +666,10 @@ public final class ComputerControlSessionProcessor {
         final PackageManager ownerPackageManager = ownerContext.getPackageManager();
         final String ownerPackageName = attributionSource.getPackageName();
         try {
-            return mAllowlistController.isPackageAllowedToCreateSession(ownerPackageName,
+            return isPackageAllowedToCreateSession(ownerPackageName,
                     attributionSource.getUid(), ownerPackageManager);
         } catch (SecurityException e) {
-            Slog.e(TAG, "Exception in"
-                    + " ComputerControlAllowlistController#isPackageAllowedToCreateSession", e);
+            Slog.e(TAG, "Exception in isPackageAllowedToCreateSession", e);
             return false;
         }
     }
@@ -641,8 +718,8 @@ public final class ComputerControlSessionProcessor {
                 == PackageManager.PERMISSION_GRANTED) {
             return mConsentController.getUserConsent(agentUid, agentPackageName, targetPackageName);
         }
-        if (mAllowlistController.isSuperAgent(agentPackageName,
-                getPackageManagerForUser(UserHandle.getUserId(agentUid)))) {
+        if (mComputerControlPackageManager.isSuperAgent(agentPackageName,
+                UserHandle.getUserId(agentUid))) {
             return mConsentController.getUserConsent(agentUid, agentPackageName, targetPackageName);
         }
         if (!hasComputerControlAccessPermission(agentUid, mPermissionManager)) {
@@ -683,10 +760,7 @@ public final class ComputerControlSessionProcessor {
      * the provided user.
      */
     public boolean isPackageApprovedToRunAutomation(@NonNull String packageName, int userId) {
-        if (!isComputerControlAvailableForUser(userId)) {
-            return false;
-        }
-        return mAllowlistController.isPackageApprovedToRunAutomation(packageName, userId);
+        return mComputerControlPackageManager.isPackageApprovedToRunAutomation(packageName, userId);
     }
 
     /**
@@ -707,39 +781,32 @@ public final class ComputerControlSessionProcessor {
         // Allow Settings or other internal components to query targetable packages for any user
         if (mContext.checkCallingPermission(MANAGE_COMPUTER_CONTROL_CONSENT)
                 == PackageManager.PERMISSION_GRANTED) {
-            return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */false);
+            return mComputerControlPackageManager.isPackageTargetableForAutomation(
+                    targetPackage, userId);
         }
-        int callingUserId = UserHandle.getUserId(callingUid);
-        if (callingUserId != userId) {
+        if (UserHandle.getUserId(callingUid) != userId) {
             throw new SecurityException("Provided UserId does not match calling UserId");
         }
-        final PackageManager packageManager = getPackageManagerForUser(userId);
-        if (mAllowlistController.isSuperAgent(callingPackageName, packageManager)) {
-            return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */false);
+        if (mComputerControlPackageManager.isSuperAgent(callingPackageName, userId)) {
+            return mComputerControlPackageManager.isPackageTargetableForInteractor(
+                    targetPackage, callingPackageName, userId);
         }
         mContext.enforceCallingOrSelfPermission(
                 ACCESS_COMPUTER_CONTROL, "Requires ACCESS_COMPUTER_CONTROL permission");
-        if (isTestAgent(callingUid, callingPackageName, packageManager, mPermissionManager)) {
-            return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */true);
+        if (mComputerControlPackageManager.isTestAgent(callingPackageName, userId)) {
+            return mComputerControlPackageManager.isPackageTargetableForInteractor(
+                    targetPackage, callingPackageName, userId);
         }
         if (!hasComputerControlAccessPermission(callingUid, mPermissionManager)) {
             throw new SecurityException(
                     "Caller doesn't have the required ACCESS_COMPUTER_CONTROL permission");
         }
-        if (!mAllowlistController.isPackageApprovedToRunAutomation(callingPackageName,
-                callingUserId)) {
+        if (!mComputerControlPackageManager.isPackageApprovedToRunAutomation(
+                callingPackageName, userId)) {
             throw new SecurityException("Caller is not approved to run automation");
         }
-        return isPackageTargetableForAutomation(targetPackage, userId, /* isTestAgent= */false);
-    }
-
-    private boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
-            int userId, boolean isTestAgent) {
-        if (!isComputerControlAvailableForUser(userId)) {
-            return false;
-        }
-        return mAllowlistController.isPackageTargetableForAutomation(targetPackage, userId,
-                isTestAgent);
+        return mComputerControlPackageManager.isPackageTargetableForInteractor(
+                targetPackage, callingPackageName, userId);
     }
 
     /** Returns the {@link ComputerControlPackageManager} instance. */
@@ -789,7 +856,7 @@ public final class ComputerControlSessionProcessor {
         final long token = Binder.clearCallingIdentity();
         try {
             session = new ComputerControlSessionImpl(
-                    mContext, mAllowlistController, request, mVirtualDeviceFactory,
+                    mContext, mComputerControlPackageManager, request, mVirtualDeviceFactory,
                     (closedSession) -> {
                         synchronized (mSessions) {
                             mSessions.remove(closedSession);
@@ -874,8 +941,8 @@ public final class ComputerControlSessionProcessor {
     @GuardedBy("mSessions")
     private boolean checkSessionCreationPreconditionsLocked(
             @NonNull ComputerControlSessionRequest request) {
-        final boolean isSuperAgent = mAllowlistController.isSuperAgent(
-                request.ownerPackageName(), request.ownerPackageManager());
+        final boolean isSuperAgent = mComputerControlPackageManager.isSuperAgent(
+                request.ownerPackageName(), request.ownerUserId());
         if (mSessions.size() >= MAXIMUM_CONCURRENT_SESSIONS && !isSuperAgent) {
             dispatchSessionCreationFailed(request,
                     ComputerControlSession.ERROR_SESSION_LIMIT_REACHED);
@@ -1024,7 +1091,7 @@ public final class ComputerControlSessionProcessor {
         }
         synchronized (mSessionLifecycleListeners) { /* no-op */ }
         synchronized (mHandlerThreadLock) { /* no-op */ }
-        mAllowlistController.monitor();
+        mComputerControlPackageManager.monitor();
     }
 
 

@@ -2350,10 +2350,8 @@ final class KeyGestureController {
                 reason = "executeUriAction:OPEN_URL";
                 // TODO(b/503220746): Move scheme validation to UriCustomizationAction constructor.
                 // For now, we rely on the system resolver to handle invalid URIs.
-                // Selector Intent: Forces resolution to target the browser category.
-                Intent selectorIntent = Intent.makeMainSelectorActivity(
-                        Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER);
-                intent.setSelector(selectorIntent);
+                intent.setDataAndNormalize(uri);
+                intent.addCategory(Intent.CATEGORY_BROWSABLE);
             }
             default ->
                 throw new IllegalArgumentException("Unknown action type: " + actionType);

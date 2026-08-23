@@ -41,6 +41,7 @@ import com.android.hardware.input.test.app.model.InputDeviceInfo
 import com.android.hardware.input.test.app.model.Mapping
 import com.android.hardware.input.test.app.model.TriggerOption
 import com.android.hardware.input.test.app.ui.screens.Screen
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
@@ -191,11 +192,12 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                                 trigger.keyCode,
                             )
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (t: Exception) {
-                        Log.e(
+                        Log.w(
                             TAG,
-                            "Failed to check customization support for trigger: ${trigger.label}",
-                            t,
+                            "Failed to check customization support for trigger ${trigger.label}: ${t.message}",
                         )
                         false
                     }
@@ -253,8 +255,10 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                         )
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to check existing mapping", e)
+                Log.w(TAG, "Failed to check existing mapping: ${e.message}")
             }
         }
     }
@@ -334,8 +338,10 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                     if (isActive) {
                         withContext(Dispatchers.Main) { mappings = mapped }
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
-                    Log.e(TAG, "Failed to refresh mappings from system", e)
+                    Log.w(TAG, "Failed to refresh mappings from system: ${e.message}")
                 }
             }
     }
@@ -424,6 +430,8 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                     showToast(context.getString(R.string.mapping_saved), Toast.LENGTH_SHORT)
                     currentScreen = Screen.Details
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to save customization", e)
                 withContext(Dispatchers.Main) {
@@ -458,6 +466,8 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                         mappings = mappings.filterNot { it == mapping }
                         showToast(context.getString(R.string.mapping_deleted), Toast.LENGTH_SHORT)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (t: Exception) {
                     Log.e(TAG, "Failed to remove customization for key: ${mapping.triggerLabel}", t)
                     withContext(Dispatchers.Main) {
@@ -483,6 +493,8 @@ class PeripheralCustomizationViewModel(application: Application) : AndroidViewMo
                     mappings = mappings.filterNot { it.device == device }
                     showToast("All Customizations Removed", Toast.LENGTH_SHORT)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (t: Exception) {
                 Log.e(TAG, "Failed to remove all customizations for device: ${device.name}", t)
                 withContext(Dispatchers.Main) {

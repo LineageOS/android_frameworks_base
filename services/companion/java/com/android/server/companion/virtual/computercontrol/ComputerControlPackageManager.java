@@ -16,8 +16,6 @@
 
 package com.android.server.companion.virtual.computercontrol;
 
-import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
-
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -75,9 +73,8 @@ class ComputerControlPackageManager
     @GuardedBy("mCacheLock")
     private final SparseArray<List<Target>> mTargetsCache = new SparseArray<>();
 
-    ComputerControlPackageManager(@NonNull Context context,
-            @NonNull ComputerControlAllowlistController allowlistController) {
-        this(context, allowlistController,
+    ComputerControlPackageManager(@NonNull Context context) {
+        this(context, new ComputerControlAllowlistController(context),
                 LocalServices.getService(DevicePolicyManagerInternal.class),
                 context.getSystemService(DevicePolicyManager.class),
                 context.getSystemService(UserManager.class),
@@ -159,6 +156,14 @@ class ComputerControlPackageManager
         }
     }
 
+    void initialize() {
+        mAllowlistController.initialize();
+    }
+
+    void monitor() {
+        mAllowlistController.monitor();
+    }
+
     @Override
     @Nullable
     @WorkerThread
@@ -192,10 +197,7 @@ class ComputerControlPackageManager
         final List<String> targetPackageNames = new ArrayList<>(targets.size());
         for (int i = 0; i < targets.size(); i++) {
             final Target target = targets.get(i);
-            if (interactor.type() == Interactor.TYPE_SUPER || (
-                    interactor.type() == Interactor.TYPE_TEST && target.isTestTarget())
-                    || (interactor.type() == Interactor.TYPE_STANDARD
-                    && target.isTargetableByAgent())) {
+            if (isTargetableBy(interactor, target)) {
                 targetPackageNames.add(target.packageName());
             }
         }
@@ -213,31 +215,68 @@ class ComputerControlPackageManager
         }
 
         final Target target = getTarget(targetPackageName, userId);
-        final boolean isTargetable = target != null && target.isTargetableByAgent();
-        final boolean isTestTargetable = target != null && target.isTestTarget();
-
         final List<String> targetableInteractors = new ArrayList<>();
 
         for (int i = 0; i < interactors.size(); i++) {
             final Interactor interactor = interactors.get(i);
-            if (interactor.type() == Interactor.TYPE_SUPER) {
+            if (isTargetableBy(interactor, target)) {
                 targetableInteractors.add(interactor.packageName());
-            } else if (interactor.type() == Interactor.TYPE_STANDARD) {
-                if (isTargetable) {
-                    targetableInteractors.add(interactor.packageName());
-                }
-            } else if (interactor.type() == Interactor.TYPE_TEST) {
-                if (isTestTargetable) {
-                    targetableInteractors.add(interactor.packageName());
-                }
             }
         }
 
         // For non-targetable apps in absence of super agent or test agent, we should return null
+        final boolean isTargetable = target != null && target.isTargetableByAgent();
         if (!isTargetable && targetableInteractors.isEmpty()) {
             return null;
         }
         return targetableInteractors;
+    }
+
+    boolean isPackageApprovedToRunAutomation(@NonNull String packageName,
+            @UserIdInt int userId) {
+        final Interactor interactor = getInteractor(packageName, userId);
+        return interactor != null && (interactor.type() == Interactor.TYPE_STANDARD
+                || interactor.type() == Interactor.TYPE_SUPER);
+    }
+
+    boolean isPackageTargetableForAutomation(@NonNull String targetPackageName,
+            @UserIdInt int userId) {
+        final Target target = getTarget(targetPackageName, userId);
+        return target != null && target.isTargetableByAgent();
+    }
+
+    boolean isPackageTargetableForInteractor(@NonNull String targetPackageName,
+            @NonNull String interactorPackageName, @UserIdInt int userId) {
+        final Interactor interactor = getInteractor(interactorPackageName, userId);
+        if (interactor == null) {
+            return false;
+        }
+        final Target target = getTarget(targetPackageName, userId);
+        return isTargetableBy(interactor, target);
+    }
+
+    boolean isSuperAgent(@NonNull String packageName, @UserIdInt int userId) {
+        final Interactor interactor = getInteractor(packageName, userId);
+        return interactor != null && interactor.type() == Interactor.TYPE_SUPER;
+    }
+
+    boolean isTestAgent(@NonNull String packageName, @UserIdInt int userId) {
+        final Interactor interactor = getInteractor(packageName, userId);
+        return interactor != null && interactor.type() == Interactor.TYPE_TEST;
+    }
+
+    private boolean isTargetableBy(@Nullable Interactor interactor, @Nullable Target target) {
+        if (target == null || interactor == null) {
+            return false;
+        }
+        if (interactor.type() == Interactor.TYPE_SUPER) {
+            return true;
+        } else if (interactor.type() == Interactor.TYPE_TEST) {
+            return target.isTestTarget();
+        } else if (interactor.type() == Interactor.TYPE_STANDARD) {
+            return target.isTargetableByAgent();
+        }
+        return false;
     }
 
     @Nullable
@@ -286,7 +325,8 @@ class ComputerControlPackageManager
         final List<InstrumentationInfo> testPackages = pm.queryInstrumentation(null, 0);
         for (int i = 0; i < testPackages.size(); i++) {
             String pkgName = testPackages.get(i).packageName;
-            if (!seen.contains(pkgName) && isTestAgent(pkgName, userId, pm, mPermissionManager)) {
+            if (!seen.contains(pkgName)
+                    && ComputerControlUtils.isTestAgent(pkgName, userId, pm, mPermissionManager)) {
                 seen.add(pkgName);
                 interactors.add(new Interactor(pkgName, Interactor.TYPE_TEST));
             }

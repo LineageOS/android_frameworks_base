@@ -16,34 +16,20 @@
 
 package com.android.server.companion.virtual.computercontrol.allowlist;
 
-import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
-import static android.Manifest.permission.POST_NOTIFICATIONS;
-
 import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.getApplicationInfo;
-import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.hasComputerControlAccessPermission;
 import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isPackageTestOnly;
-import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.SuppressLint;
-import android.annotation.UserIdInt;
-import android.app.KeyguardManager;
-import android.app.role.RoleManager;
 import android.companion.virtualdevice.flags.Flags;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningDetails;
-import android.content.pm.UserInfo;
 import android.content.res.Resources;
-import android.os.Binder;
 import android.os.Build;
 import android.os.Environment;
-import android.os.Process;
-import android.os.UserHandle;
-import android.os.UserManager;
 import android.os.allowlist.AllowlistManager;
 import android.util.Slog;
 
@@ -51,8 +37,6 @@ import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
-import com.android.server.LocalServices;
-import com.android.server.pm.permission.PermissionManagerServiceInterface;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -79,7 +63,6 @@ public final class ComputerControlAllowlistController {
     @Nullable
     private final AllowlistManagerBackend mAllowlistManagerBackend;
     private final boolean mBuildIsDebuggable;
-    private final PermissionManagerServiceInterface mPermissionManager;
     // In debuggable builds, we can have a list of "super agents" (defined by a config resource)
     // which are allowed to automate any app.
     private final SignedPackageList mSuperAgentPackages = new SignedPackageList();
@@ -97,7 +80,6 @@ public final class ComputerControlAllowlistController {
                         AUTOMATABLE_APP_ALLOWLIST_FILE_NAME),
                 new File(new File(Environment.getDataSystemDirectory(), COMPUTER_CONTROL_DIR),
                         AUTOMATABLE_APP_DENYLIST_FILE_NAME),
-                LocalServices.getService(PermissionManagerServiceInterface.class),
                 Build.isDebuggable());
     }
 
@@ -105,10 +87,8 @@ public final class ComputerControlAllowlistController {
     ComputerControlAllowlistController(@NonNull Context context, @NonNull Executor executor,
             @Nullable AllowlistManager allowlistManager, @NonNull File agentAllowlistFile,
             @NonNull File automatableAppsAllowlistFile, @NonNull File automatableAppsDenylistFile,
-            @NonNull PermissionManagerServiceInterface permissionManager,
             boolean buildIsDebuggable) {
         mContext = context;
-        mPermissionManager = permissionManager;
         mBuildIsDebuggable = buildIsDebuggable;
 
         if (Flags.computerControlDisableDeviceConfig()) {
@@ -200,99 +180,6 @@ public final class ComputerControlAllowlistController {
         }
     }
 
-    /**
-     * Returns whether the given {@code packageName} and {@code uid} can create a computer
-     * control session, by having all required agent privileges such as holding the correct
-     * permission, being allowlisted (as an agent) and being set as the default assistant.
-     */
-    @SuppressLint("AndroidFrameworkRequiresPermission")
-    public boolean isPackageAllowedToCreateSession(@Nullable String packageName, int uid,
-            @NonNull PackageManager packageManager) {
-        if (packageName == null) {
-            return false;
-        }
-
-        final UserHandle callingUser = UserHandle.getUserHandleForUid(uid);
-        final int callingUserId = callingUser.getIdentifier();
-        final int packageUid = getPackageUid(packageName, packageManager, callingUserId);
-        // Check if the caller actually has this packageName.
-        if (packageUid != uid) {
-            Slog.w(TAG, "Package with name " + packageName + " is not owned by calling uid "
-                    + uid);
-            return false;
-        }
-
-        final SigningDetails signingDetails = getSigningDetails(packageName, packageManager);
-        if (isSuperAgent(packageName, signingDetails)) {
-            Slog.i(TAG, "isPackageAllowedToCreateSession: Found super agent " + packageName);
-            return true;
-        }
-
-        // Manually enforce the computer control session creation permission for non-super-agents.
-        mContext.enforceCallingOrSelfPermission(
-                ACCESS_COMPUTER_CONTROL, "Requires ACCESS_COMPUTER_CONTROL permission");
-        mContext.enforceCallingOrSelfPermission(
-                POST_NOTIFICATIONS, "Requires POST_NOTIFICATIONS permission");
-
-        final long token = Binder.clearCallingIdentity();
-        try {
-            RoleManager roleManager = mContext.getSystemService(RoleManager.class);
-            UserManager userManager = mContext.getSystemService(UserManager.class);
-            UserHandle userToCheck = callingUser;
-            if (roleManager != null && userManager != null) {
-                // If the calling user is a profile (Work Profile, Clone Profile, Private
-                // Space), check the Assistant role holder on the parent user instead.
-                UserInfo parentInfo = userManager.getProfileParent(callingUserId);
-                if (parentInfo != null) {
-                    userToCheck = UserHandle.of(parentInfo.id);
-                }
-                if (!roleManager
-                        .getRoleHoldersAsUser(RoleManager.ROLE_ASSISTANT, userToCheck)
-                        .contains(packageName)) {
-                    Slog.i(
-                            TAG,
-                            "isPackageAllowedToCreateSession: Calling application "
-                                    + packageName
-                                    + " is not the ASSISTANT role holder for user "
-                                    + userToCheck.getIdentifier());
-                    return false;
-                }
-            }
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
-
-        if (!hasComputerControlAccessPermission(packageUid, mPermissionManager)
-                || packageUid == Process.SHELL_UID) {
-            final ApplicationInfo appInfo = getApplicationInfo(packageName, packageManager);
-            if (appInfo == null) {
-                return false;
-            }
-
-            // Being here means that the permission was obtained via shell permission identity.
-            if (isPackageTestOnly(appInfo)) {
-                Slog.i(TAG, "isPackageAllowedToCreateSession: Found test agent " + packageName);
-                return true;
-            } else {
-                Slog.e(TAG, "isPackageAllowedToCreateSession: Test agent " + packageName
-                        + " is not testOnly app");
-                return false;
-            }
-        }
-        return isPackageApprovedToRunAutomation(packageName, callingUserId);
-    }
-
-    /**
-     * Returns whether the given {@code packageName} is allowlisted as a computer control agent.
-     *
-     * @param packageName package name of the package
-     * @param userId      user id where the package is running
-     */
-    public boolean isPackageApprovedToRunAutomation(@NonNull String packageName,
-            @UserIdInt int userId) {
-        final PackageManager packageManager = getPackageManagerForUser(userId);
-        return isPackageApprovedToRunAutomation(packageName, packageManager);
-    }
 
     /**
      * Returns whether the given {@code packageName} is allowlisted as a computer control agent.
@@ -334,80 +221,6 @@ public final class ComputerControlAllowlistController {
         return isPackageApprovedToRunAutomation(packageName, signingDetails);
     }
 
-    /**
-     * Returns whether the given {@code targetPackage} is automatable in a computer control session.
-     *
-     * @param targetPackage    package name of the package that is being considered to be automated
-     * @param userId           userId of the package that is being considered to be automated
-     * @param isTestSession    whether the session is a test session
-     * @param agentPackageName package name of the agent package
-     * @param packageManager   package manager for the user of the agent package
-     * @param keyguardManager  keyguard manager for the user of the agent package
-     */
-    public boolean isPackageAutomatable(@Nullable String targetPackage, @UserIdInt int userId,
-            boolean isTestSession, @Nullable String agentPackageName,
-            @NonNull PackageManager packageManager, @Nullable KeyguardManager keyguardManager) {
-        if (isTestSession) {
-            if (targetPackage == null) {
-                return false;
-            }
-            final ApplicationInfo appInfo = getApplicationInfo(targetPackage, packageManager);
-            if (appInfo == null || !isPackageTestOnly(appInfo)) {
-                Slog.e(TAG, "isPackageAutomatable: Test automation requires testOnly target "
-                        + "package");
-                return false;
-            }
-            if (keyguardManager != null && keyguardManager.isKeyguardSecure()) {
-                Slog.e(TAG, "isPackageAutomatable: Test automation requires insecure keyguard");
-                return false;
-            }
-            return true;
-        }
-
-        return isPackageAutomatable(targetPackage, userId, agentPackageName, packageManager);
-    }
-
-    /**
-     * Returns whether the given {@code targetPackage} is automatable by the provided agent package.
-     *
-     * @param targetPackage  package name of the package that is being considered to be automated
-     * @param userId         userId where the target package is running
-     * @param agentPackage   package name of the package that is automating {@code targetPackage}
-     * @param packageManager package manager for the user of the agent package that is initiating
-     *                       the automation request
-     */
-    public boolean isPackageAutomatable(@Nullable String targetPackage, @UserIdInt int userId,
-            @Nullable String agentPackage, @NonNull PackageManager packageManager) {
-        if (targetPackage == null || agentPackage == null) {
-            return false;
-        }
-
-        final SigningDetails sessionOwnerPackageSigningDetails =
-                getSigningDetails(agentPackage, packageManager);
-        if (isSuperAgent(agentPackage, sessionOwnerPackageSigningDetails)) {
-            Slog.i(TAG, "isPackageAutomatable: Found super agent " + agentPackage);
-            return true;
-        }
-
-        final int sessionOwnerUid = getPackageUid(agentPackage, packageManager, userId);
-        final boolean isTestAgent = isTestAgent(sessionOwnerUid, agentPackage, packageManager,
-                mPermissionManager);
-        return isPackageTargetableForAutomation(targetPackage, userId, isTestAgent);
-    }
-
-    /**
-     * Returns whether the given {@code targetPackage} is an approved computer control session
-     * target. This method checks whether the target package is a launchable app, is not
-     * denylisted and is part of device allowlist of automatable apps.
-     *
-     * @param targetPackage package name of the package that is being automated
-     * @param userId        user id of the target package
-     */
-    public boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
-            @UserIdInt int userId, boolean isTestAgent) {
-        final PackageManager packageManager = getPackageManagerForUser(userId);
-        return isPackageTargetableForAutomation(targetPackage, packageManager, isTestAgent);
-    }
 
     /**
      * Returns whether the given {@code targetPackage} is an approved computer control session
@@ -420,20 +233,20 @@ public final class ComputerControlAllowlistController {
     public boolean isPackageTargetableForAutomation(@NonNull String targetPackage,
             @NonNull PackageManager packageManager, boolean isTestAgent) {
         if (packageManager.getLaunchIntentForPackage(targetPackage) == null) {
-            Slog.i(TAG, "isPackageAutomatable: No launch intent for package "
+            Slog.i(TAG, "isPackageTargetableForAutomation: No launch intent for package "
                     + targetPackage);
             return false;
         }
 
         if (Objects.equals(packageManager.getPermissionControllerPackageName(), targetPackage)) {
-            Slog.i(TAG, "isPackageAutomatable: Cannot automate permission controller");
+            Slog.i(TAG, "isPackageTargetableForAutomation: Cannot automate permission controller");
             return false;
         }
         if (isTestAgent) {
             final ApplicationInfo appInfo = getApplicationInfo(targetPackage, packageManager);
             if (appInfo == null || !isPackageTestOnly(appInfo)) {
-                Slog.e(TAG, "isPackageAutomatable: Test automation requires testOnly target "
-                        + "package");
+                Slog.e(TAG, "isPackageTargetableForAutomation: Test automation requires"
+                        + " testOnly target package");
                 return false;
             } else {
                 return true;
@@ -447,16 +260,14 @@ public final class ComputerControlAllowlistController {
         final SigningDetails targetPackageSigningDetails =
                 getSigningDetails(targetPackage, packageManager);
         if (targetPackageSigningDetails == null) {
-            Slog.e(TAG, "isPackageAutomatable: Failed to fetch signing details for target package "
-                    + targetPackage);
+            Slog.e(TAG, "isPackageTargetableForAutomation: Failed to fetch signing details for"
+                    + " target package " + targetPackage);
             return false;
         }
 
         if (isPackageApprovedToRunAutomation(targetPackage, targetPackageSigningDetails)) {
-            Slog.i(
-                    TAG,
-                    "isPackageAutomatable: Cannot automate an approved agent application: "
-                            + targetPackage);
+            Slog.i(TAG, "isPackageTargetableForAutomation: Cannot automate an approved agent"
+                    + " application: " + targetPackage);
             return false;
         }
 
@@ -465,7 +276,8 @@ public final class ComputerControlAllowlistController {
                 backend ->
                         backend.isAutomatableAppDenylisted(
                                 targetPackage, targetPackageSigningDetails))) {
-            Slog.i(TAG, "isPackageAutomatable: Found denylist entry for " + targetPackage);
+            Slog.i(TAG, "isPackageTargetableForAutomation: Found denylist entry for "
+                    + targetPackage);
             return false;
         }
         final ApplicationInfo appInfo = getApplicationInfo(targetPackage, packageManager);
@@ -477,29 +289,9 @@ public final class ComputerControlAllowlistController {
                                         targetPackage,
                                         targetPackageSigningDetails,
                                         isPreinstalled));
-        Slog.i(TAG, "isPackageAutomatable: Is there any allowlist entry for " + targetPackage
-                + " : " + isInAllowlist);
+        Slog.i(TAG, "isPackageTargetableForAutomation: Is there any allowlist entry for "
+                + targetPackage + " : " + isInAllowlist);
         return isInAllowlist;
-    }
-
-    private PackageManager getPackageManagerForUser(int userId) {
-        final UserHandle user = UserHandle.of(userId);
-        final long token = Binder.clearCallingIdentity();
-        try {
-            return mContext.createContextAsUser(user, /* flags = */ 0).getPackageManager();
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
-    }
-
-    private static int getPackageUid(@NonNull String packageName,
-            @NonNull PackageManager packageManager, int userId) {
-        try {
-            return packageManager.getPackageUidAsUser(packageName, userId);
-        } catch (PackageManager.NameNotFoundException e) {
-            Slog.e(TAG, "Failed to get uid for " + packageName, e);
-            return Process.INVALID_UID;
-        }
     }
 
     /**
