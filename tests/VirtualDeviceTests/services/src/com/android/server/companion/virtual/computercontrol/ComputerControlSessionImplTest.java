@@ -153,7 +153,6 @@ import com.android.internal.util.FunctionalUtils;
 import com.android.server.LocalServices;
 import com.android.server.appinteraction.AppInteractionService;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
-import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
@@ -415,7 +414,7 @@ public class ComputerControlSessionImplTest {
     @Mock
     private IntentSender mIntentSender;
     @Mock
-    private ComputerControlAllowlistController mAllowlistController;
+    private ComputerControlPackageManager mComputerControlPackageManager;
     @Mock
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
@@ -556,8 +555,8 @@ public class ComputerControlSessionImplTest {
                 mVirtualAudioDevice);
         when(mVirtualAudioDevice.startAudioCapture(any())).thenReturn(mAudioCapture);
         when(mVirtualAudioDevice.startAudioInjection(any())).thenReturn(mAudioInjection);
-        when(mAllowlistController.isPackageAutomatable(
-                anyString(), anyInt(), anyBoolean(), anyString(), any(), any())).thenReturn(true);
+        when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                anyString(), anyString(), anyInt())).thenReturn(true);
         when(mOwnerPackageManager.getLaunchIntentForPackage(anyString()))
                 .thenAnswer(invocation -> {
                     String pkg = invocation.getArgument(0);
@@ -1802,8 +1801,8 @@ public class ComputerControlSessionImplTest {
     public void addPackagesForAutomation_success() throws Exception {
         createComputerControlSession(mDefaultParams);
         final String newPackage = "com.android.new";
-        when(mAllowlistController.isPackageAutomatable(
-                eq(newPackage), anyInt(), anyBoolean(), anyString(), any(), any()))
+        when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                eq(newPackage), anyString(), anyInt()))
                 .thenReturn(true);
         IntentSender intentSender = Mockito.mock(IntentSender.class);
         PendingIntent pendingIntent = Mockito.mock(PendingIntent.class);
@@ -1837,8 +1836,8 @@ public class ComputerControlSessionImplTest {
     public void addPackagesForAutomation_appInteractionConsentEnabled_success() throws Exception {
         createComputerControlSession(mDefaultParams);
         final String newPackage = "com.android.new";
-        when(mAllowlistController.isPackageAutomatable(
-                eq(newPackage), anyInt(), anyBoolean(), anyString(), any(), any()))
+        when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                eq(newPackage), anyString(), anyInt()))
                 .thenReturn(true);
         IntentSender mockIntentSender = Mockito.mock(IntentSender.class);
         when(mAppInteractionAccessService.createRequestAccessIntentSender(
@@ -1872,8 +1871,8 @@ public class ComputerControlSessionImplTest {
     public void addPackagesForAutomation_nonAutomatable_throws() {
         createComputerControlSession(mDefaultParams);
         final String newPackage = "com.android.new";
-        when(mAllowlistController.isPackageAutomatable(
-                eq(newPackage), anyInt(), anyBoolean(), anyString(), any(), any()))
+        when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                eq(newPackage), anyString(), anyInt()))
                 .thenReturn(false);
 
         assertThrows(IllegalArgumentException.class,
@@ -3800,7 +3799,7 @@ public class ComputerControlSessionImplTest {
         var request = ComputerControlSessionRequest.create(
                 mContext, mAppThread, attributionSource, params, mCallback);
         mSession = new ComputerControlSessionImpl(
-                mContext, displayManagerGlobal, mAllowlistController, mViewConfiguration,
+                mContext, displayManagerGlobal, mComputerControlPackageManager, mViewConfiguration,
                 globalSessionTimeoutDurationMs, () -> mTransaction, request,
                 mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
                 displayConfig, mScheduler, mBinderDelegate,
@@ -3810,10 +3809,10 @@ public class ComputerControlSessionImplTest {
                 .registerTaskStackListener(mTaskStackListenerCaptor.capture());
 
         // Ensure custom target packages are considered automatable by mocking the
-        // allowlist controller
+        // package manager
         for (String pkg : params.getTargetPackageNames()) {
-            when(mAllowlistController.isPackageAutomatable(
-                eq(pkg), anyInt(), anyBoolean(), anyString(), any(), any())).thenReturn(true);
+            when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                eq(pkg), anyString(), anyInt())).thenReturn(true);
         }
     }
 
@@ -4468,7 +4467,7 @@ public class ComputerControlSessionImplTest {
         var request = ComputerControlSessionRequest.create(
                 mContext, mAppThread, attributionSource, params, mCallback);
         mSession = new ComputerControlSessionImpl(
-                mContext, displayManagerGlobal, mAllowlistController, mViewConfiguration,
+                mContext, displayManagerGlobal, mComputerControlPackageManager, mViewConfiguration,
                 GLOBAL_TIMEOUT_MILLIS, () -> mTransaction, request,
                 mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
                 ComputerControlDisplayConfig.EMPTY_DISPLAY_CONFIG, mScheduler, mBinderDelegate,

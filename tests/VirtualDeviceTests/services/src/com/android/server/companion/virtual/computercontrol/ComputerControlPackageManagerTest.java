@@ -17,7 +17,9 @@
 package com.android.server.companion.virtual.computercontrol;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -702,6 +704,194 @@ public class ComputerControlPackageManagerTest {
         org.junit.Assert.assertTrue(output.contains("User " + CALLING_USER_ID));
         org.junit.Assert.assertTrue(output.contains(agent));
         org.junit.Assert.assertTrue(output.contains(target));
+    }
+
+    @Test
+    public void initialize_delegatesToAllowlistController() {
+        mComputerControlPackageManager.initialize();
+        verify(mAllowlistController).initialize();
+    }
+
+    @Test
+    public void monitor_delegatesToAllowlistController() {
+        mComputerControlPackageManager.monitor();
+        verify(mAllowlistController).monitor();
+    }
+
+    @Test
+    public void isPackageApprovedToRunAutomation_standardAgent_returnsTrue() {
+        String agent = "com.agent.pkg";
+        when(mPackageManager.getPackagesHoldingPermissions(any(), any())).thenReturn(
+                List.of(createPackageInfo(agent)));
+        when(mAllowlistController.isPackageApprovedToRunAutomation(eq(agent), any()))
+                .thenReturn(true);
+
+        assertTrue(mComputerControlPackageManager.isPackageApprovedToRunAutomation(
+                agent, CALLING_USER_ID));
+    }
+
+    @Test
+    public void isPackageApprovedToRunAutomation_superAgent_returnsTrue() {
+        String superAgent = "com.super.agent";
+        when(mPackageManager.getPackagesHoldingPermissions(any(), any())).thenReturn(
+                List.of(createPackageInfo(superAgent)));
+        when(mAllowlistController.isSuperAgent(eq(superAgent), any())).thenReturn(true);
+
+        assertTrue(mComputerControlPackageManager.isPackageApprovedToRunAutomation(
+                superAgent, CALLING_USER_ID));
+    }
+
+    @Test
+    public void isPackageApprovedToRunAutomation_notApproved_returnsFalse() {
+        String agent = "com.agent.pkg";
+        when(mPackageManager.getPackagesHoldingPermissions(any(), any())).thenReturn(
+                List.of(createPackageInfo(agent)));
+        when(mAllowlistController.isPackageApprovedToRunAutomation(eq(agent), any()))
+                .thenReturn(false);
+
+        assertFalse(mComputerControlPackageManager.isPackageApprovedToRunAutomation(
+                agent, CALLING_USER_ID));
+    }
+
+    @Test
+    public void isSuperAgent_superAgent_returnsTrue() {
+        String superAgent = "com.super.agent";
+        when(mPackageManager.getPackagesHoldingPermissions(any(), any())).thenReturn(
+                List.of(createPackageInfo(superAgent)));
+        when(mAllowlistController.isSuperAgent(eq(superAgent), any())).thenReturn(true);
+
+        assertTrue(mComputerControlPackageManager.isSuperAgent(superAgent, CALLING_USER_ID));
+    }
+
+    @Test
+    public void isSuperAgent_standardAgent_returnsFalse() {
+        String agent = "com.agent.pkg";
+        when(mPackageManager.getPackagesHoldingPermissions(any(), any())).thenReturn(
+                List.of(createPackageInfo(agent)));
+        when(mAllowlistController.isPackageApprovedToRunAutomation(eq(agent), any()))
+                .thenReturn(true);
+        when(mAllowlistController.isSuperAgent(eq(agent), any())).thenReturn(false);
+
+        assertFalse(mComputerControlPackageManager.isSuperAgent(agent, CALLING_USER_ID));
+    }
+
+    @Test
+    public void isTestAgent_testAgent_returnsTrue() throws Exception {
+        String testAgent = "com.test.agent";
+        when(mPackageManager.getPackagesHoldingPermissions(any(), any())).thenReturn(
+                List.of(createPackageInfo(testAgent)));
+        InstrumentationInfo testInstrumentation = new InstrumentationInfo();
+        testInstrumentation.packageName = testAgent;
+        when(mPackageManager.queryInstrumentation(any(), anyInt())).thenReturn(
+                List.of(testInstrumentation));
+        when(mPackageManager.getPackageUidAsUser(eq(testAgent), eq(CALLING_USER_ID)))
+                .thenReturn(10001);
+        when(mPermissionManager.checkUidPermission(eq(10001), any(), any()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        ApplicationInfo appInfo = createAppInfo(testAgent);
+        appInfo.flags |= ApplicationInfo.FLAG_TEST_ONLY;
+        when(mPackageManager.getApplicationInfo(eq(testAgent), any())).thenReturn(appInfo);
+
+        assertTrue(mComputerControlPackageManager.isTestAgent(testAgent, CALLING_USER_ID));
+    }
+
+    @Test
+    public void isPackageTargetableForAutomation_standardTarget_returnsTrue() {
+        String target = "com.target.pkg";
+        when(mPackageManager.getInstalledApplications(any())).thenReturn(
+                List.of(createAppInfo(target)));
+        when(mAllowlistController.isPackageTargetableForAutomation(eq(target), any(), eq(false)))
+                .thenReturn(true);
+
+        assertTrue(mComputerControlPackageManager.isPackageTargetableForAutomation(
+                target, CALLING_USER_ID));
+    }
+
+    @Test
+    public void isPackageTargetableForAutomation_nonTargetable_returnsFalse() {
+        String target = "com.target.pkg";
+        when(mPackageManager.getInstalledApplications(any())).thenReturn(
+                List.of(createAppInfo(target)));
+        when(mAllowlistController.isPackageTargetableForAutomation(eq(target), any(), eq(false)))
+                .thenReturn(false);
+
+        assertFalse(mComputerControlPackageManager.isPackageTargetableForAutomation(
+                target, CALLING_USER_ID));
+    }
+
+    @Test
+    public void isPackageTargetableForInteractor_superAgent_returnsTrue() {
+        String superAgent = "com.super.agent";
+        String target = "com.target.pkg";
+        when(mPackageManager.getPackagesHoldingPermissions(any(), any())).thenReturn(
+                List.of(createPackageInfo(superAgent)));
+        when(mAllowlistController.isSuperAgent(eq(superAgent), any())).thenReturn(true);
+        when(mPackageManager.getInstalledApplications(any())).thenReturn(
+                List.of(createAppInfo(target)));
+
+        assertTrue(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                target, superAgent, CALLING_USER_ID));
+    }
+
+    @Test
+    public void isPackageTargetableForInteractor_standardAgent_targetableTarget_returnsTrue() {
+        String agent = "com.agent.pkg";
+        String target = "com.target.pkg";
+        when(mPackageManager.getPackagesHoldingPermissions(any(), any())).thenReturn(
+                List.of(createPackageInfo(agent)));
+        when(mAllowlistController.isPackageApprovedToRunAutomation(eq(agent), any()))
+                .thenReturn(true);
+        when(mPackageManager.getInstalledApplications(any())).thenReturn(
+                List.of(createAppInfo(target)));
+        when(mAllowlistController.isPackageTargetableForAutomation(eq(target), any(), eq(false)))
+                .thenReturn(true);
+
+        assertTrue(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                target, agent, CALLING_USER_ID));
+    }
+
+    @Test
+    public void isPackageTargetableForInteractor_standardAgent_nonTargetableTarget_returnsFalse() {
+        String agent = "com.agent.pkg";
+        String target = "com.target.pkg";
+        when(mPackageManager.getPackagesHoldingPermissions(any(), any())).thenReturn(
+                List.of(createPackageInfo(agent)));
+        when(mAllowlistController.isPackageApprovedToRunAutomation(eq(agent), any()))
+                .thenReturn(true);
+        when(mPackageManager.getInstalledApplications(any())).thenReturn(
+                List.of(createAppInfo(target)));
+        when(mAllowlistController.isPackageTargetableForAutomation(eq(target), any(), eq(false)))
+                .thenReturn(false);
+
+        assertFalse(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                target, agent, CALLING_USER_ID));
+    }
+
+
+    @Test
+    public void isPackageTargetableForInteractor_testAgent_testOnlyApp_returnsTrue()
+            throws Exception {
+        String testAgent = "com.test.agent";
+        String testPkg = "com.test.app";
+        InstrumentationInfo testInstrumentation = new InstrumentationInfo();
+        testInstrumentation.packageName = testAgent;
+        when(mPackageManager.queryInstrumentation(any(), anyInt())).thenReturn(
+                List.of(testInstrumentation));
+        when(mPackageManager.getPackageUidAsUser(eq(testAgent), eq(CALLING_USER_ID)))
+                .thenReturn(10001);
+        when(mPermissionManager.checkUidPermission(eq(10001), any(), any()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        ApplicationInfo agentAppInfo = createAppInfo(testAgent);
+        agentAppInfo.flags |= ApplicationInfo.FLAG_TEST_ONLY;
+        when(mPackageManager.getApplicationInfo(eq(testAgent), any())).thenReturn(agentAppInfo);
+
+        when(mPackageManager.getInstalledApplications(any())).thenReturn(
+                List.of(createAppInfo(testPkg)));
+        when(mAllowlistController.isPackageTargetableForAutomation(eq(testPkg), any(), eq(true)))
+                .thenReturn(true);
+
+        assertTrue(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                testPkg, testAgent, CALLING_USER_ID));
     }
 
     private PackageInfo createPackageInfo(String packageName) {
