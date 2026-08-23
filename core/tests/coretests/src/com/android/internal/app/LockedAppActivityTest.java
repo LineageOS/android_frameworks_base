@@ -1409,7 +1409,7 @@ public class LockedAppActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
-    public void onBackInvoked_inLockedTaskMode_doesNotFinishActivity() {
+    public void onBackInvoked_inLockedTaskMode_showsPromptAndDoesNotFinishActivity() {
         Intent intent = createTestLockedAppActivityIntent(ActivityMode.LOCKED_TASK);
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
@@ -1417,9 +1417,16 @@ public class LockedAppActivityTest {
                     eq(OnBackInvokedDispatcher.PRIORITY_DEFAULT),
                     mBackInvokedCallbackCaptor.capture());
 
+            // Mock an authentication error to clear the first prompt.
+            captureAuthenticationCallback().onAuthenticationError(
+                    BiometricPrompt.BIOMETRIC_ERROR_CANCELED, "User canceled");
+
             // Manually trigger the onBackInvoked callback.
             mBackInvokedCallbackCaptor.getValue().onBackInvoked();
 
+            // Verify that authenticate was called a second time.
+            verify(mBiometricPrompt, times(2)).authenticateUser(any(), any(), any(),
+                    eq(TEST_USER_ID));
             scenario.onActivity(activity -> assertThat(activity.isFinishing()).isFalse());
         }
     }
