@@ -137,7 +137,7 @@ public interface PackageAbiHelper {
             pkg.setPrimaryCpuAbi(primary)
                     .setSecondaryCpuAbi(secondary);
         }
-        public void applyTo(PackageSetting pkgSetting) {
+        public void applyTo(@Nullable PackageSetting pkgSetting) {
             // pkgSetting might be null during rescan following uninstall of updates
             // to a bundled app, so accommodate that possibility.  The settings in
             // that case will be established later from the parsed package.
