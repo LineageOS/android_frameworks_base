@@ -43,12 +43,15 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import android.Manifest;
+import android.app.ActivityManagerInternal;
 import android.app.ActivityManagerInternal.ForegroundServiceStateListener;
+import android.app.ActivityOptions;
 import android.app.AnrTypes;
 import android.app.IApplicationThread;
 import android.app.IServiceConnection;
 import android.app.Notification;
 import android.app.NotificationChannel;
+import android.app.PendingIntent;
 import android.app.compat.CompatChanges;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.ComponentName;
@@ -60,10 +63,15 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
+import android.os.UserHandle;
+import android.provider.Settings;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -122,6 +130,7 @@ public final class ActiveServicesTest {
     private static final String PACKAGE_NAME_2 = "com.bar";
     private static final String PACKAGE_NAME_PCC = "com.android.pcc";
     private static final String SERVICE_NAME = "barService";
+    private static final String TEST_CHANNEL_ID = "test_channel";
     private static final String PROCESS_NAME_1 = PACKAGE_NAME_1;
     private static final String TRUSTED_ISOLATED_PROCESS_NAME_1 =
             PACKAGE_NAME_1 + ":trusted_isolated";
@@ -1041,6 +1050,99 @@ public final class ActiveServicesTest {
                     .onForegroundServiceNotificationUpdated(
                             eq(PACKAGE_NAME_PCC), eq(TEST_UID_PCC), eq(42), eq(false));
 
+        } finally {
+            LocalServices.removeServiceForTest(NotificationManagerInternal.class);
+        }
+    }
+
+    @Test
+    public void testPostNotification_missingSmallIcon_setsBalDeniedOnPendingIntent()
+            throws Exception {
+        setMockHandlerOnAms();
+        mContext = mock(Context.class);
+        when(mService.getPackageManagerInternal()).thenReturn(mPackageManagerInternal);
+        setFieldValue(ActivityManagerService.class, mService, "mContext", mContext);
+        ActivityManagerInternal ami = mock(ActivityManagerInternal.class);
+        setFieldValue(ActivityManagerService.class, mService, "mInternal", ami);
+        when(mContext.getPackageName()).thenReturn("android");
+        when(mContext.createPackageContextAsUser(anyString(), anyInt(), any(UserHandle.class)))
+                .thenReturn(mContext);
+        when(mContext.getPackageManager()).thenReturn(mock(PackageManager.class));
+        ApplicationInfo testAppInfo = new ApplicationInfo();
+        testAppInfo.targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
+        testAppInfo.icon = 12345;
+        testAppInfo.packageName = PACKAGE_NAME_PCC;
+        testAppInfo.uid = TEST_UID_PCC;
+        when(mContext.getApplicationInfo()).thenReturn(testAppInfo);
+        when(mContext.getColor(anyInt())).thenReturn(0);
+        when(mContext.getString(anyInt(), any())).thenReturn("Test App");
+
+        PendingIntent mockPendingIntent = mock(PendingIntent.class);
+        when(ami.getPendingIntentActivityAsApp(
+                        anyInt(),
+                        any(Intent.class),
+                        anyInt(),
+                        any(),
+                        eq(PACKAGE_NAME_PCC),
+                        eq(TEST_UID_PCC)))
+                .thenReturn(mockPendingIntent);
+
+        NotificationManagerInternal nmi = mock(NotificationManagerInternal.class);
+        NotificationChannel nc = mock(NotificationChannel.class);
+        when(nmi.getNotificationChannel(
+                        eq(PACKAGE_NAME_PCC),
+                        eq(TEST_UID_PCC),
+                        eq(TEST_CHANNEL_ID)))
+                .thenReturn(nc);
+        when(nmi.areNotificationsEnabledForPackage(eq(PACKAGE_NAME_PCC), eq(TEST_UID_PCC)))
+                .thenReturn(true);
+        LocalServices.removeServiceForTest(NotificationManagerInternal.class);
+        LocalServices.addService(NotificationManagerInternal.class, nmi);
+
+        try {
+            final ServiceRecord r = createPccServiceRecord();
+            r.appInfo = testAppInfo;
+            when(r.isForeground()).thenReturn(true);
+            Notification notification = mock(Notification.class);
+            when(notification.getSmallIcon()).thenReturn(null);
+            when(notification.getChannelId()).thenReturn(TEST_CHANNEL_ID);
+            r.foregroundNoti = notification;
+            r.foregroundId = 42;
+
+            final ProcessRecord pr = mock(ProcessRecord.class);
+            when(pr.getPid()).thenReturn(1234);
+            when(r.getHostProcess()).thenReturn(pr);
+
+            doCallRealMethod().when(r).postNotification(anyBoolean());
+
+            r.postNotification(true);
+
+            ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+            ArgumentCaptor<Integer> flagsCaptor = ArgumentCaptor.forClass(Integer.class);
+            ArgumentCaptor<Bundle> optionsCaptor = ArgumentCaptor.forClass(Bundle.class);
+            verify(ami).getPendingIntentActivityAsApp(
+                    eq(0),
+                    intentCaptor.capture(),
+                    flagsCaptor.capture(),
+                    optionsCaptor.capture(),
+                    eq(PACKAGE_NAME_PCC),
+                    eq(TEST_UID_PCC));
+
+            Intent capturedIntent = intentCaptor.getValue();
+            assertThat(capturedIntent).isNotNull();
+            assertThat(capturedIntent.getAction())
+                    .isEqualTo(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            assertThat(capturedIntent.getData())
+                    .isEqualTo(Uri.fromParts("package", PACKAGE_NAME_PCC, null));
+
+            assertThat(flagsCaptor.getValue())
+                    .isEqualTo(PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            Bundle capturedOptions = optionsCaptor.getValue();
+            assertThat(capturedOptions).isNotNull();
+            ActivityOptions options = ActivityOptions.fromBundle(capturedOptions);
+            assertThat(options.getPendingIntentCreatorBackgroundActivityStartMode())
+                    .isEqualTo(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_DENIED);
         } finally {
             LocalServices.removeServiceForTest(NotificationManagerInternal.class);
         }
