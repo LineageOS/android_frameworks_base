@@ -265,4 +265,12 @@ public interface PackageUserState {
      */
     @Hide
     boolean dataExists();
+
+    /**
+     * The transition state of the registered app store for this user.
+     * @see PackageManager.RegisteredAppStoreTransitionStatus
+     */
+    @Hide
+    @PackageManager.RegisteredAppStoreTransitionStatus
+    int getRegisteredAppStoreTransitionState();
 }

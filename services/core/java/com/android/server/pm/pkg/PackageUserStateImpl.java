@@ -129,6 +129,10 @@ public class PackageUserStateImpl extends WatchableImpl implements PackageUserSt
     @PackageManager.PersonalContextMode
     private int mPersonalContextMode = PackageManager.PERSONAL_CONTEXT_MODE_UNSET;
 
+    @PackageManager.RegisteredAppStoreTransitionStatus
+    private int mRegisteredAppStoreTransitionState =
+            PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
+
     /**
      * Suspending package to suspend params
      */
@@ -198,6 +202,7 @@ public class PackageUserStateImpl extends WatchableImpl implements PackageUserSt
         mMinAspectRatio = other.mMinAspectRatio;
         mVirtualGamepadUserOption = other.mVirtualGamepadUserOption;
         mPersonalContextMode = other.mPersonalContextMode;
+        mRegisteredAppStoreTransitionState = other.mRegisteredAppStoreTransitionState;
         mSuspendParams = other.mSuspendParams == null ? null : other.mSuspendParams.snapshot();
         mComponentLabelIconOverrideMap = other.mComponentLabelIconOverrideMap == null
                 ? null : other.mComponentLabelIconOverrideMap.snapshot();
@@ -643,6 +648,23 @@ public class PackageUserStateImpl extends WatchableImpl implements PackageUserSt
                 PackageManager.PersonalContextMode.class, null, mPersonalContextMode);
         onChanged();
         return this;
+    }
+
+    /**
+     * Sets the transition state of the registered app store for this user.
+     * @see PackageManager.RegisteredAppStoreTransitionStatus
+     */
+    public @NonNull PackageUserStateImpl setRegisteredAppStoreTransitionState(
+            @PackageManager.RegisteredAppStoreTransitionStatus int value) {
+        mRegisteredAppStoreTransitionState = value;
+        onChanged();
+        return this;
+    }
+
+    @Override
+    public @PackageManager.RegisteredAppStoreTransitionStatus int
+            getRegisteredAppStoreTransitionState() {
+        return mRegisteredAppStoreTransitionState;
     }
 
     /**

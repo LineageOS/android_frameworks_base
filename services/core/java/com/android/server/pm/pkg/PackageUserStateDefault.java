@@ -233,4 +233,9 @@ class PackageUserStateDefault implements PackageUserStateInternal {
     public boolean dataExists() {
         return true;
     }
+
+    @Override
+    public int getRegisteredAppStoreTransitionState() {
+        return PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE;
+    }
 }
