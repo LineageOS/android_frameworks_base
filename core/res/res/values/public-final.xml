@@ -3930,17 +3930,17 @@
 
   <staging-public-group-final type="attr" first-id="0x01b70000">
     <public name="removed_" />
-    <!-- @FlaggedApi("android.media.tv.flags.enable_ad_service_fw") -->
+    <!-- @FlaggedApi(android.media.tv.flags.Flags.FLAG_ENABLE_AD_SERVICE_FW) -->
     <public name="adServiceTypes" />
     <public name="languageSettingsActivity"/>
     <!-- @FlaggedApi(android.service.controls.flags.Flags.FLAG_HOME_PANEL_DREAM) -->
     <public name="dreamCategory"/>
-    <!-- @FlaggedApi("android.permission.flags.replace_body_sensor_permission_enabled")
+    <!-- @FlaggedApi(android.permission.flags.Flags.FLAG_REPLACE_BODY_SENSOR_PERMISSION_ENABLED)
          @hide @SystemApi -->
     <public name="backgroundPermission"/>
-    <!-- @FlaggedApi("android.view.accessibility.supplemental_description") -->
+    <!-- @FlaggedApi(android.view.accessibility.Flags.FLAG_SUPPLEMENTAL_DESCRIPTION) -->
     <public name="supplementalDescription"/>
-    <!-- @FlaggedApi("android.security.enable_intent_matching_flags") -->
+    <!-- @FlaggedApi(android.security.Flags.FLAG_ENABLE_INTENT_MATCHING_FLAGS) -->
     <public name="intentMatchingFlags"/>
     <public name="layoutLabel"/>
     <public name="removed_" />
@@ -3956,17 +3956,17 @@
     <public name="removed_" />
   </staging-public-group-final>
 
-  <!-- @FlaggedApi("android.media.tv.flags.enable_ad_service_fw") -->
+  <!-- @FlaggedApi(android.media.tv.flags.Flags.FLAG_ENABLE_AD_SERVICE_FW) -->
   <public type="attr" name="adServiceTypes" id="0x010106a4" />
   <public type="attr" name="languageSettingsActivity" id="0x010106a5" />
   <!-- @FlaggedApi(android.service.controls.flags.Flags.FLAG_HOME_PANEL_DREAM) -->
   <public type="attr" name="dreamCategory" id="0x010106a6" />
-  <!-- @FlaggedApi("android.permission.flags.replace_body_sensor_permission_enabled")
+  <!-- @FlaggedApi(android.permission.flags.Flags.FLAG_REPLACE_BODY_SENSOR_PERMISSION_ENABLED)
        @hide @SystemApi -->
   <public type="attr" name="backgroundPermission" id="0x010106a7" />
-  <!-- @FlaggedApi("android.view.accessibility.supplemental_description") -->
+  <!-- @FlaggedApi(android.view.accessibility.Flags.FLAG_SUPPLEMENTAL_DESCRIPTION) -->
   <public type="attr" name="supplementalDescription" id="0x010106a8" />
-  <!-- @FlaggedApi("android.security.enable_intent_matching_flags") -->
+  <!-- @FlaggedApi(android.security.Flags.FLAG_ENABLE_INTENT_MATCHING_FLAGS) -->
   <public type="attr" name="intentMatchingFlags" id="0x010106a9" />
   <public type="attr" name="layoutLabel" id="0x010106aa" />
   <!-- @FlaggedApi(android.content.pm.Flags.FLAG_APP_COMPAT_OPTION_16KB) -->
@@ -4006,11 +4006,11 @@
   <staging-public-group-final type="id" first-id="0x01b20000">
     <!-- @FlaggedApi(android.appwidget.flags.Flags.FLAG_ENGAGEMENT_METRICS) -->
     <public name="removed_remoteViewsMetricsId"/>
-    <!-- @FlaggedApi("android.view.accessibility.a11y_selection_api")  -->
+    <!-- @FlaggedApi(android.view.accessibility.Flags.FLAG_A11Y_SELECTION_API) -->
     <public name="accessibilityActionSetExtendedSelection"/>
   </staging-public-group-final>
 
-  <!-- @FlaggedApi("android.view.accessibility.a11y_selection_api")  -->
+  <!-- @FlaggedApi(android.view.accessibility.Flags.FLAG_A11Y_SELECTION_API) -->
   <public type="id" name="accessibilityActionSetExtendedSelection" id="0x0102005f" />
 
   <staging-public-group-final type="dimen" first-id="0x01af0000">
