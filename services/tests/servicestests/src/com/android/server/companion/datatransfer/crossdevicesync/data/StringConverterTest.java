@@ -58,13 +58,13 @@ public class StringConverterTest extends CrossDeviceSyncServiceTestBase {
     @Test
     public void testDeserialize_emptyBytes_throwsException() {
         assertThrows(
-                IllegalArgumentException.class, () -> mStringConverter.deserialize(new byte[0]));
+                SerializationException.class, () -> mStringConverter.deserialize(new byte[0]));
     }
 
     @Test
     public void testDeserialize_illegalFlag_throwsException() {
         assertThrows(
-                IllegalArgumentException.class,
+                SerializationException.class,
                 () -> mStringConverter.deserialize(new byte[] {0x02}));
     }
 }

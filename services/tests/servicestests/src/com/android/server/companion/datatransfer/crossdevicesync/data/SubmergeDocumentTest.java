@@ -21,6 +21,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import androidx.annotation.Nullable;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -54,7 +55,9 @@ import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @RunWith(AndroidJUnit4.class)
 public class SubmergeDocumentTest extends SharedDataStoreTestBase {
@@ -78,6 +81,32 @@ public class SubmergeDocumentTest extends SharedDataStoreTestBase {
         mDocument.close();
         mSubmergeDataStore.close();
         mFakeStorage.close();
+    }
+
+    @Test
+    public void testMergeNetworkUpdate_throwsSerializationException() throws Exception {
+        SubmergeDocument<String> document =
+                new SubmergeDocument<>(
+                        mDataStoreName,
+                        DOC_ID,
+                        mMockTransaction,
+                        mDeviceNodeId,
+                        new DocumentMetadata(0, new ArrayList<>(), new byte[0]));
+        byte[] update = new byte[0];
+
+        SubmergeMap<String> mockRoot = mock(SubmergeMap.class);
+        when(mMockTransaction.getRoot()).thenReturn(mockRoot);
+
+        Set<String> keys = new HashSet<>();
+        keys.add("node1");
+        when(mockRoot.keySet()).thenReturn(keys);
+
+        SubmergeRegister<String> mockRegister = mock(SubmergeRegister.class);
+        // Specifically testing proper casting in forEachNode traversal
+        when(mockRoot.getChild("node1")).thenReturn((SubmergeDataType) mockRegister);
+        when(mockRegister.get()).thenThrow(new SerializationException("mock exception"));
+
+        assertThrows(SerializationException.class, () -> document.mergeNetworkUpdate(update));
     }
 
     @Test
