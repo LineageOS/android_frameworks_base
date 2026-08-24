@@ -107,7 +107,7 @@ class ShortcutRequestPinProcessor {
          * Called when the launcher calls {@link PinItemRequest#accept}.
          */
         @Override
-        public boolean accept(Bundle options) {
+        public boolean accept(@Nullable Bundle options) {
             // Make sure the options are unparcellable by the FW. (e.g. not containing unknown
             // classes.)
             if (!isCallerValid()) {
@@ -170,7 +170,7 @@ class ShortcutRequestPinProcessor {
         }
 
         @Override
-        protected boolean tryAccept(Bundle options) {
+        protected boolean tryAccept(@Nullable Bundle options) {
             if (options != null) {
                 int widgetId = options.getInt(
                         AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
@@ -263,8 +263,9 @@ class ShortcutRequestPinProcessor {
      * One of {@code inShortcut} and {@code inAppWidget} is always non-null and the other is
      * always null.
      */
-    public boolean requestPinItemLocked(ShortcutInfo inShortcut, AppWidgetProviderInfo inAppWidget,
-        Bundle extras, int userId, IntentSender resultIntent) {
+    public boolean requestPinItemLocked(@Nullable ShortcutInfo inShortcut,
+            AppWidgetProviderInfo inAppWidget, Bundle extras, int userId,
+            IntentSender resultIntent) {
 
         // First, make sure the launcher supports it.
 

@@ -16,13 +16,12 @@
 
 package com.android.server.pm;
 
+import android.annotation.Nullable;
 import android.content.pm.PackageInstaller.PreapprovalDetails;
 import android.content.pm.PackageInstaller.SessionInfo;
 import android.content.pm.PackageInstaller.SessionParams;
 import android.content.pm.verify.domain.DomainSet;
-
 import com.android.internal.util.IndentingPrintWriter;
-
 import java.io.CharArrayWriter;
 import java.io.File;
 
@@ -91,8 +90,8 @@ public final class PackageInstallerHistoricalSession {
             String finalMessage, SessionParams params, int parentSessionId,
             int[] childSessionIds, boolean sessionApplied, boolean sessionFailed,
             boolean sessionReady, int sessionErrorCode, String sessionErrorMessage,
-            PreapprovalDetails preapprovalDetails, DomainSet preVerifiedDomains,
-            String packageNameFromApk, int initialVerificationPolicy,
+            @Nullable PreapprovalDetails preapprovalDetails, @Nullable DomainSet preVerifiedDomains,
+            @Nullable String packageNameFromApk, int initialVerificationPolicy,
             int currentVerificationPolicy) {
         this.sessionId = sessionId;
         this.userId = userId;

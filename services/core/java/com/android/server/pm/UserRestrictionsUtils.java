@@ -392,7 +392,7 @@ public class UserRestrictionsUtils {
     /**
      * Returns whether the given restriction name is valid (and logs it if it isn't).
      */
-    public static boolean isValidRestriction(@NonNull String restriction) {
+    public static boolean isValidRestriction(@Nullable String restriction) {
         if (!USER_RESTRICTIONS.contains(restriction)) {
             // Log this, with severity depending on the source.
             final int uid = Binder.getCallingUid();
@@ -425,7 +425,7 @@ public class UserRestrictionsUtils {
     }
 
     /** Returns whether the given uid (or corresponding packageList) is for a System app. */
-    private static boolean isSystemApp(int uid, String[] packageList) {
+    private static boolean isSystemApp(int uid, @Nullable String[] packageList) {
         if (UserHandle.isCore(uid)) {
             return true;
         }
@@ -966,7 +966,8 @@ public class UserRestrictionsUtils {
         }
     }
 
-    public static void dumpRestrictions(PrintWriter pw, String prefix, Bundle restrictions) {
+    public static void dumpRestrictions(PrintWriter pw, String prefix,
+            @Nullable Bundle restrictions) {
         boolean noneSet = true;
         if (restrictions != null) {
             for (String key : restrictions.keySet()) {
