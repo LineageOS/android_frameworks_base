@@ -869,8 +869,6 @@ class InstallRepository(private val context: Context) : EventResultPersister.Eve
         val (existingUpdateOwner, requestedUpdateOwner) =
             getUpdateOwners(newPackageInfo, userActionReason, isAppUpdating)
 
-        // TODO(b/452944332): for this installation path, we need to parse the APK first before
-        // committing the session.
         val registeredAppStoreInfo: PackageInstaller.RegisteredAppStoreInfo? =
             if (isInstallingRegisteredAppStore) {
                 newPackageInfo?.takeIf { it.signingInfo != null }?.let {

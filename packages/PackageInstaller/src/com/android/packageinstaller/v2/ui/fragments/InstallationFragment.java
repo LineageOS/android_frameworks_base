@@ -58,7 +58,7 @@ import android.text.TextUtils;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.UnderlineSpan;
+import android.text.style.URLSpan;
 import android.util.Log;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
@@ -1046,12 +1046,8 @@ public class InstallationFragment extends DialogFragment {
                     : R.string.registered_app_store_perm_install_manage;
             mRegisteredAppStorePermText.setText(permTextResId);
         }
-        mStoreInformationLayout.setVisibility(View.VISIBLE);
         if (mDivider1 != null) {
             mDivider1.setVisibility(View.VISIBLE);
-        }
-        if (mDivider2 != null) {
-            mDivider2.setVisibility(View.VISIBLE);
         }
 
         // Set text for reviews managed item
@@ -1066,27 +1062,35 @@ public class InstallationFragment extends DialogFragment {
         // Format links with primary accent color
         int primaryColor = requireContext().getColor(R.color.primaryColor);
 
-        CharSequence aboutText = requireContext().getText(
-                R.string.registered_app_store_about_registered_stores);
-        SpannableStringBuilder learnMoreSpannable = new SpannableStringBuilder(aboutText);
-        Annotation[] annotations = learnMoreSpannable.getSpans(0, learnMoreSpannable.length(),
-                Annotation.class);
-        for (Annotation annotation : annotations) {
-            if ("link".equals(annotation.getValue())) {
-                int start = learnMoreSpannable.getSpanStart(annotation);
-                int end = learnMoreSpannable.getSpanEnd(annotation);
-                learnMoreSpannable.setSpan(new UnderlineSpan(), start, end,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                learnMoreSpannable.setSpan(new ForegroundColorSpan(primaryColor), start, end,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        boolean isLearnMoreVisible = false;
+        if (mLearnMoreLink != null) {
+            String learnMoreLink = getRegisteredAppStoreHelpUrl();
+            if (!TextUtils.isEmpty(learnMoreLink)) {
+                CharSequence aboutText = requireContext().getText(
+                        R.string.registered_app_store_about_registered_stores);
+                SpannableStringBuilder learnMoreSpannable = new SpannableStringBuilder(aboutText);
+                Annotation[] annotations = learnMoreSpannable.getSpans(0,
+                        learnMoreSpannable.length(), Annotation.class);
+                for (Annotation annotation : annotations) {
+                    if ("link".equals(annotation.getValue())) {
+                        int start = learnMoreSpannable.getSpanStart(annotation);
+                        int end = learnMoreSpannable.getSpanEnd(annotation);
+                        learnMoreSpannable.setSpan(new URLSpan(learnMoreLink),
+                                start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        learnMoreSpannable.setSpan(new ForegroundColorSpan(primaryColor),
+                                start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                }
+                mLearnMoreLink.setText(learnMoreSpannable);
+                mLearnMoreLink.setMovementMethod(LinkMovementMethod.getInstance());
+                mLearnMoreLink.setVisibility(View.VISIBLE);
+                isLearnMoreVisible = true;
+            } else {
+                mLearnMoreLink.setVisibility(View.GONE);
             }
         }
-        mLearnMoreLink.setText(learnMoreSpannable);
-        mLearnMoreLink.setOnClickListener(v -> {
-            // TODO(b/452944332): Implement learn more action
-            Log.i(LOG_TAG, "Learn more clicked");
-        });
 
+        boolean isSeeTermsVisible = false;
         if (mSeeStoreTermsLink != null) {
             if (installStage.getLink() != null) {
                 mSeeStoreTermsLink.setVisibility(View.VISIBLE);
@@ -1099,9 +1103,22 @@ public class InstallationFragment extends DialogFragment {
                             Uri.parse(installStage.getLink().toString()));
                     startActivity(intent);
                 });
+                isSeeTermsVisible = true;
             } else {
                 mSeeStoreTermsLink.setVisibility(View.GONE);
             }
+        }
+
+        // The store information section is shown if either Learn more URL or developer URL is
+        // available, or both are available.
+        boolean hasStoreInformation = isLearnMoreVisible || isSeeTermsVisible;
+        if (mStoreInformationLayout != null) {
+            mStoreInformationLayout.setVisibility(
+                    hasStoreInformation ? View.VISIBLE : View.GONE);
+        }
+        if (mDivider2 != null) {
+            mDivider2.setVisibility(
+                    hasStoreInformation ? View.VISIBLE : View.GONE);
         }
 
         final int positiveBtnTextRes = installStage.isAppUpdating()
@@ -1556,6 +1573,29 @@ public class InstallationFragment extends DialogFragment {
         return verificationPolicy == DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_CLOSED
                 && verificationUserActionNeededReason
                 == DEVELOPER_VERIFICATION_USER_ACTION_NEEDED_REASON_NETWORK_UNAVAILABLE;
+    }
+
+    // TODO(b/550478008): Expose config_registeredAppStoreHelpUrl as a proper API instead of loading
+    // hidden resource dynamically.
+    @Nullable
+    private String getRegisteredAppStoreHelpUrl() {
+        try {
+            Context context = getContext();
+            if (context == null) {
+                return null;
+            }
+            int resId = context.getResources().getIdentifier(
+                    "config_registeredAppStoreHelpUrl", "string", "android");
+            if (resId != 0) {
+                String helpUrl = context.getString(resId);
+                if (!TextUtils.isEmpty(helpUrl)) {
+                    return helpUrl;
+                }
+            }
+        } catch (Exception e) {
+            Log.e(LOG_TAG, "Failed to load config_registeredAppStoreHelpUrl", e);
+        }
+        return null;
     }
 
     public boolean isRegisteredAppStoreUI() {
