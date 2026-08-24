@@ -40,6 +40,9 @@ interface IJobScheduler {
     Map<String, ParceledListSlice<JobInfo>> getAllPendingJobs();
     ParceledListSlice<JobInfo> getAllPendingJobsInNamespace(String namespace);
     JobInfo getPendingJob(String namespace, int jobId);
+    @EnforcePermission("DUMP")
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.DUMP)")
+    JobInfo getPendingJobForPackage(int userId, String packageName, String namespace, int jobId);
     int getPendingJobReason(String namespace, int jobId);
     int[] getPendingJobReasons(String namespace, int jobId);
     List<PendingJobReasonsInfo> getPendingJobReasonsHistory(String namespace, int jobId);

@@ -16,10 +16,12 @@
 
 package android.app;
 
+import android.Manifest;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.UserIdInt;
 import android.app.job.IJobScheduler;
 import android.app.job.IUserVisibleJobObserver;
 import android.app.job.JobInfo;
@@ -36,6 +38,7 @@ import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -162,6 +165,19 @@ public class JobSchedulerImpl extends JobScheduler {
     public JobInfo getPendingJob(int jobId) {
         try {
             return mBinder.getPendingJob(mNamespace, jobId);
+        } catch (RemoteException e) {
+            return null;
+        }
+    }
+
+    @Override
+    @Nullable
+    @RequiresPermission(Manifest.permission.DUMP)
+    public JobInfo getPendingJobForPackage(@UserIdInt int userId, @NonNull String packageName,
+            @Nullable String namespace, int jobId) {
+        Objects.requireNonNull(packageName, "packageName cannot be null");
+        try {
+            return mBinder.getPendingJobForPackage(userId, packageName, namespace, jobId);
         } catch (RemoteException e) {
             return null;
         }

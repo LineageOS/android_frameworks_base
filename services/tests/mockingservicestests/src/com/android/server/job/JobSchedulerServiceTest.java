@@ -83,6 +83,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
@@ -118,6 +119,7 @@ import android.os.BatteryManagerInternal.ChargingPolicyChangeListener;
 import android.os.HandlerThread;
 import android.os.Parcel;
 import android.os.ParcelDuration;
+import android.os.PermissionEnforcer;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteException;
@@ -184,6 +186,9 @@ public class JobSchedulerServiceTest {
     private static final String TEST_NAMESPACE = "JobSchedulerServiceTest";
     private static final int TEST_MAX_JOBS_PER_APP = 5;
     private static final String TEST_PCC_PACKAGE = "com.example.pcc";
+    private static final String TEST_PACKAGE = "com.example.app";
+    private static final int TEST_JOB_ID = 10;
+    private static final int DEFAULT_JOB_ID = 20;
     private static final ComponentName TEST_PCC_COMPONENT =
             new ComponentName(TEST_PCC_PACKAGE, "PccJobService");
     private static final int TEST_MAX_PROXIED_JOBS_PER_APP = 2;
@@ -279,6 +284,10 @@ public class JobSchedulerServiceTest {
                 .thenReturn(mock(ConnectivityManager.class));
         when(mContext.getSystemService(NetworkPolicyManager.class))
                 .thenReturn(mock(NetworkPolicyManager.class));
+        when(mContext.getSystemService(Context.PERMISSION_ENFORCER_SERVICE))
+                .thenReturn(new PermissionEnforcer(mContext));
+        when(mContext.getSystemService(PermissionEnforcer.class))
+                .thenReturn(new PermissionEnforcer(mContext));
         // Called in DeviceIdleJobsController constructor.
         doReturn(mock(DeviceIdleInternal.class))
                 .when(() -> LocalServices.getService(DeviceIdleInternal.class));
@@ -291,6 +300,10 @@ public class JobSchedulerServiceTest {
         // Called via IdleController constructor.
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.getResources()).thenReturn(mock(Resources.class));
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkPermission(
+                        eq(android.Manifest.permission.DUMP),
+                        anyInt(), anyInt());
         // Called in QuotaController constructor.
         doReturn(mock(PowerAllowlistInternal.class))
                 .when(() -> LocalServices.getService(PowerAllowlistInternal.class));
@@ -3933,5 +3946,160 @@ public class JobSchedulerServiceTest {
         si.permission = android.Manifest.permission.BIND_JOB_SERVICE;
         doReturn(si).when(mockPackageManager)
                 .getServiceInfo(eq(job.getService()), anyInt());
+    }
+
+    @Test
+    public void testGetPendingJobForPackage_success() throws Exception {
+        final int testUid = Process.myUid();
+        final int testUserId = UserHandle.getUserId(testUid);
+
+        JobInfo job = createJobInfo(TEST_JOB_ID).build();
+        setupValidJobRequestMocking(testUid, job);
+        JobInfo defaultJob = createJobInfo(DEFAULT_JOB_ID).build();
+        setupValidJobRequestMocking(testUid, defaultJob);
+
+        doReturn(testUid).when(mIPackageManager)
+                .getPackageUid(eq(TEST_PACKAGE), anyLong(), eq(testUserId));
+        doReturn(testUid).when(mPackageManagerInternal)
+                .getPackageUid(eq(TEST_PACKAGE), anyLong(), eq(testUserId));
+
+        // Schedule jobs in TEST_NAMESPACE and default namespace (null)
+        mService.mJobSchedulerStub.schedule(TEST_NAMESPACE, job);
+        mService.mJobSchedulerStub.schedule(null, defaultJob);
+
+        // Query job in TEST_NAMESPACE
+        JobInfo retrievedJob = mService.mJobSchedulerStub
+                .getPendingJobForPackage(testUserId, TEST_PACKAGE, TEST_NAMESPACE, TEST_JOB_ID);
+        assertNotNull(retrievedJob);
+        assertEquals(TEST_JOB_ID, retrievedJob.getId());
+
+        // Query job in default namespace (null)
+        JobInfo retrievedDefaultJob = mService.mJobSchedulerStub
+                .getPendingJobForPackage(testUserId, TEST_PACKAGE, null, DEFAULT_JOB_ID);
+        assertNotNull(retrievedDefaultJob);
+        assertEquals(DEFAULT_JOB_ID, retrievedDefaultJob.getId());
+    }
+
+    @Test
+    public void testGetPendingJobForPackage_crossNamespace_returnsNull() throws Exception {
+        final int testUid = Process.myUid();
+        final int testUserId = UserHandle.getUserId(testUid);
+
+        JobInfo job = createJobInfo(TEST_JOB_ID).build();
+        setupValidJobRequestMocking(testUid, job);
+        JobInfo defaultJob = createJobInfo(DEFAULT_JOB_ID).build();
+        setupValidJobRequestMocking(testUid, defaultJob);
+
+        doReturn(testUid).when(mIPackageManager)
+                .getPackageUid(eq(TEST_PACKAGE), anyLong(), eq(testUserId));
+        doReturn(testUid).when(mPackageManagerInternal)
+                .getPackageUid(eq(TEST_PACKAGE), anyLong(), eq(testUserId));
+
+        mService.mJobSchedulerStub.schedule(TEST_NAMESPACE, job);
+        mService.mJobSchedulerStub.schedule(null, defaultJob);
+
+        // Cross-namespace queries return null
+        assertNull(mService.mJobSchedulerStub
+                .getPendingJobForPackage(testUserId, TEST_PACKAGE, null, TEST_JOB_ID));
+        assertNull(mService.mJobSchedulerStub
+                .getPendingJobForPackage(testUserId, TEST_PACKAGE, TEST_NAMESPACE, DEFAULT_JOB_ID));
+        assertNull(mService.mJobSchedulerStub
+                .getPendingJobForPackage(testUserId, TEST_PACKAGE, "wrong_namespace", TEST_JOB_ID));
+    }
+
+    @Test
+    public void testGetPendingJobForPackage_notFound_returnsNull() throws Exception {
+        final int testUid = Process.myUid();
+        final int testUserId = UserHandle.getUserId(testUid);
+
+        JobInfo job = createJobInfo(TEST_JOB_ID).build();
+        setupValidJobRequestMocking(testUid, job);
+
+        doReturn(testUid).when(mIPackageManager)
+                .getPackageUid(eq(TEST_PACKAGE), anyLong(), eq(testUserId));
+        doReturn(testUid).when(mPackageManagerInternal)
+                .getPackageUid(eq(TEST_PACKAGE), anyLong(), eq(testUserId));
+
+        mService.mJobSchedulerStub.schedule(TEST_NAMESPACE, job);
+
+        // Non-existent jobId returns null
+        JobInfo notFoundJobId = mService.mJobSchedulerStub
+                .getPendingJobForPackage(testUserId, TEST_PACKAGE, TEST_NAMESPACE, 999);
+        assertNull(notFoundJobId);
+
+        // Unknown package returns null
+        doReturn(-1).when(mPackageManagerInternal)
+                .getPackageUid(eq("com.unknown.app"), anyLong(), eq(testUserId));
+        JobInfo notFoundPackage = mService.mJobSchedulerStub
+                .getPendingJobForPackage(
+                        testUserId, "com.unknown.app", TEST_NAMESPACE, TEST_JOB_ID);
+        assertNull(notFoundPackage);
+
+        // Invalid userId (< 0) returns null
+        doReturn(-1).when(mPackageManagerInternal)
+                .getPackageUid(eq(TEST_PACKAGE), anyLong(), eq(-1));
+        JobInfo notFoundUser = mService.mJobSchedulerStub
+                .getPendingJobForPackage(-1, TEST_PACKAGE, TEST_NAMESPACE, TEST_JOB_ID);
+        assertNull(notFoundUser);
+    }
+
+    @Test
+    public void testGetPendingJobForPackage_userIsolation() throws Exception {
+        final int testUid = Process.myUid();
+        final int testUserId = UserHandle.getUserId(testUid);
+
+        JobInfo job = createJobInfo(TEST_JOB_ID).build();
+        setupValidJobRequestMocking(testUid, job);
+
+        doReturn(testUid).when(mIPackageManager)
+                .getPackageUid(eq(TEST_PACKAGE), anyLong(), eq(testUserId));
+        doReturn(testUid).when(mPackageManagerInternal)
+                .getPackageUid(eq(TEST_PACKAGE), anyLong(), eq(testUserId));
+
+        mService.mJobSchedulerStub.schedule(TEST_NAMESPACE, job);
+
+        // User isolation: query for another distinct valid user ID returns null
+        final int secondUserId = testUserId + 10;
+        final int secondUserUid = UserHandle.getUid(secondUserId, UserHandle.getAppId(testUid));
+        doReturn(secondUserUid).when(mPackageManagerInternal)
+                .getPackageUid(eq(TEST_PACKAGE), anyLong(), eq(secondUserId));
+        JobInfo secondUserJob = mService.mJobSchedulerStub
+                .getPendingJobForPackage(secondUserId, TEST_PACKAGE, TEST_NAMESPACE, TEST_JOB_ID);
+        assertNull(secondUserJob);
+    }
+
+    @Test
+    public void testGetPendingJobForPackage_nullPackageName_throwsNullPointerException() {
+        assertThrows(NullPointerException.class, () ->
+                mService.mJobSchedulerStub.getPendingJobForPackage(
+                        0, null, TEST_NAMESPACE, TEST_JOB_ID));
+    }
+
+    @Test
+    public void testGetPendingJobForPackage_invalidNamespace_throwsIllegalArgumentException() {
+        final int testUserId = 0;
+
+        // Empty namespace throws IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () ->
+                mService.mJobSchedulerStub.getPendingJobForPackage(
+                        testUserId, TEST_PACKAGE, "", TEST_JOB_ID));
+
+        // Namespace over 1000 characters throws IllegalArgumentException
+        final String longNamespace = "a".repeat(1001);
+        assertThrows(IllegalArgumentException.class, () ->
+                mService.mJobSchedulerStub.getPendingJobForPackage(
+                        testUserId, TEST_PACKAGE, longNamespace, TEST_JOB_ID));
+    }
+
+    @Test
+    public void testGetPendingJobForPackage_permissionEnforcement() {
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkPermission(
+                        eq(android.Manifest.permission.DUMP),
+                        anyInt(), anyInt());
+
+        assertThrows(SecurityException.class, () ->
+                mService.mJobSchedulerStub.getPendingJobForPackage(
+                        0, TEST_PACKAGE, "ns", TEST_JOB_ID));
     }
 }
