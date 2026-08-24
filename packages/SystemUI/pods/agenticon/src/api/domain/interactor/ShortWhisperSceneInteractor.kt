@@ -28,7 +28,4 @@ interface ShortWhisperSceneInteractor {
     val contentDescription: CharSequence?
     val attributionCallback: (() -> Unit)?
     val currentTimeout: Duration?
-
-    /** Dismisses the current whisper. */
-    fun dismiss()
 }
