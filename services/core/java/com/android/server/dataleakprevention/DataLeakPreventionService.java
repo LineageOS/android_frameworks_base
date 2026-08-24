@@ -546,8 +546,14 @@ public final class DataLeakPreventionService {
                 @Nullable String sourcePackage,
                 @UserIdInt int targetUserId,
                 @Nullable String targetPackage,
-                @Nullable Intent intent) {
+                @NonNull Intent intent) {
+            // TODO: b/519363785 - Double confirm if null means activity launch from the system.
             if (sourcePackage == null || targetPackage == null) {
+                return new DataLeakPreventionVerdictAllow();
+            }
+
+            // Skip deeper policy checks (e.g. content URIs) when sharing within the same app.
+            if (sourceUserId == targetUserId && Objects.equals(sourcePackage, targetPackage)) {
                 return new DataLeakPreventionVerdictAllow();
             }
 
@@ -574,7 +580,32 @@ public final class DataLeakPreventionService {
                 return new DataLeakPreventionVerdictBlock();
             }
 
-            // TODO: b/519363785 - Validate content URIs in the Intent against files DLP policy.
+            int modeFlags =
+                    intent.getFlags()
+                            & (Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            if (modeFlags == 0) {
+                return new DataLeakPreventionVerdictAllow();
+            }
+
+            int targetUid = mPackageManagerInternal.getPackageUid(targetPackage, 0, targetUserId);
+            if (targetUid < 0) {
+                return new DataLeakPreventionVerdictAllow();
+            }
+
+            Bundle options = new Bundle();
+            options.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, modeFlags);
+
+            Set<Uri> uris = collectContentUris(intent);
+            for (Uri uri : uris) {
+                Uri userAwareUri = ContentProvider.maybeAddUserId(uri, sourceUserId);
+                DataLeakPreventionVerdict verdict =
+                        checkContentUriAccessInternal(userAwareUri, targetUid, options);
+                if (verdict instanceof DataLeakPreventionVerdictBlock) {
+                    return verdict;
+                }
+            }
+
             // TODO: b/519363785 - Report DLP event when rule's reporting is enabled.
 
             return new DataLeakPreventionVerdictAllow();
