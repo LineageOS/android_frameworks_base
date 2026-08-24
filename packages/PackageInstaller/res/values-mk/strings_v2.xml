@@ -64,12 +64,9 @@
     <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
     <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Програмерот, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>, управува со сите рецензии, преземања и ажурирања на апликациите"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"Програмерот на продавницата управува со сите рецензии, преземања и ажурирања на апликациите"</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"Погледнете ги условите, правилата и поддршката на продавницата"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Дознајте повеќе"</annotation>" за регистрираните продавници за апликации"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Продавницата е инсталирана"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Продавницата е ажурирана"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Апликацијава обично добива ажурирања од &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Со ажурирање од друг извор, може да добивате идни ажурирања од кој било извор на вашиот таблет. Функционалноста на апликацијата може да се промени."</string>

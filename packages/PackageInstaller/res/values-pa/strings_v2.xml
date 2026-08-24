@@ -64,12 +64,9 @@
     <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
     <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ਐਪ ਦੀਆਂ ਸਾਰੀਆਂ ਸਮੀਖਿਆਵਾਂ, ਡਾਊਨਲੋਡਾਂ ਅਤੇ ਅੱਪਡੇਟਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਵਿਕਾਸਕਾਰ, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> ਵੱਲੋਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ਐਪ ਦੀਆਂ ਸਾਰੀਆਂ ਸਮੀਖਿਆਵਾਂ, ਡਾਊਨਲੋਡਾਂ ਅਤੇ ਅੱਪਡੇਟਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਸਟੋਰ ਵਿਕਾਸਕਾਰ ਵੱਲੋਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ"</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"ਸਟੋਰ ਦੇ ਨਿਯਮ, ਨੀਤੀਆਂ ਅਤੇ ਸਹਾਇਤਾ"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"ਰਜਿਸਟਰ ਕੀਤੇ ਐਪ ਸਟੋਰਾਂ ਬਾਰੇ "<annotation id="link">"ਹੋਰ ਜਾਣੋ"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"ਸਟੋਰ ਸਥਾਪਤ ਕੀਤਾ ਗਿਆ"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"ਸਟੋਰ ਨੂੰ ਅੱਪਡੇਟ ਕੀਤਾ ਗਿਆ"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ਇਹ ਐਪ ਆਮ ਤੌਰ \'ਤੇ &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; ਤੋਂ ਅੱਪਡੇਟ ਪ੍ਰਾਪਤ ਕਰਦੀ ਹੈ। ਕਿਸੇ ਵੱਖਰੇ ਸਰੋਤ ਦੀ ਵਰਤੋਂ ਕਰ ਕੇ ਅੱਪਡੇਟ ਕਰਨ ਨਾਲ, ਤੁਸੀਂ ਆਪਣੇ ਟੈਬਲੈੱਟ \'ਤੇ ਕਿਸੇ ਵੀ ਸਰੋਤ ਤੋਂ ਭਵਿੱਖੀ ਅੱਪਡੇਟ ਪ੍ਰਾਪਤ ਕਰ ਸਕਦੇ ਹੋ। ਐਪ ਪ੍ਰਕਾਰਜਾਤਮਕਤਾ ਬਦਲ ਸਕਦੀ ਹੈ।"</string>
