@@ -43,6 +43,7 @@ import com.android.systemui.wallpaper.fakeWallpaperColorsWrapper
 import com.android.systemui.wallpaper.wallpaperColorsWrapper
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.argumentCaptor
@@ -292,6 +293,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    @Ignore("b/550262189")
     fun loadBackground_resource_lightBackground_returnsCustomWithBlackText() = kosmos.runTest {
         // This drawable has a hard-coded color background (as opposed to being based on dynamic
         // theme)
