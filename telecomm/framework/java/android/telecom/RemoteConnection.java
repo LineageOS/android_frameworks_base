@@ -1584,7 +1584,14 @@ public final class RemoteConnection {
         if (mExtras == null) {
             mExtras = new Bundle();
         }
+
         try {
+            if (extras.containsKey(Connection.EXTRA_TELEMETRY_ID)) {
+                if (mTelemetryId == -1) {
+                    mTelemetryId = extras.getInt(Connection.EXTRA_TELEMETRY_ID, -1);
+                }
+                extras.remove(Connection.EXTRA_TELEMETRY_ID);
+            }
             mExtras.putAll(extras);
         } catch (BadParcelableException bpe) {
             Log.w(this, "putExtras: could not unmarshal extras; exception = " + bpe);
