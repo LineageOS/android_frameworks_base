@@ -552,33 +552,61 @@ public final class OverlayManagerService extends SystemService {
      * update its overlays by using a Listener mechanism rather than a Broadcast mechanism. This
      * is especially important for {@link UserManager#isHeadlessSystemUserMode() HSUM}'s MainUser,
      * which is created and switched-to immediately on first boot.
+     *
+     * <p>With loadConfigResourcesFromUserContext enabled, this also includes the initial boot
+     * user (e.g. USER_SYSTEM or HSUM's first human user) to prevent SettingsProvider race
+     * conditions during boot.
      */
-    private static boolean isHighPriorityUserCreation(UserInfo user) {
-        // TODO: Consider extending this to all created users (guarded behind a flag in that case).
-        return user != null && user.isMain();
+    private boolean isHighPriorityUserCreation(@Nullable UserInfo user) {
+        if (user == null) {
+            return false;
+        }
+        if (com.android.providers.settings.Flags.loadConfigResourcesFromUserContext()) {
+            // TODO(b/522303280): Non-priority users still rely on ACTION_USER_ADDED broadcast
+            // timing. Properly handle non-priority users (e.g. via an async handler or
+            // SettingsProvider config change listener) to avoid race conditions.
+            return user.isMain() || isBootUser(user);
+        }
+        return user.isMain();
+    }
+
+    private boolean isBootUser(@NonNull UserInfo user) {
+        try {
+            UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
+            return umi != null && user.id == umi.getBootUser(/* waitUntilSet= */ false);
+        } catch (UserManager.CheckedUserOperationException e) {
+            Slog.w(TAG, "Failed to get boot user", e);
+            return false;
+        }
+    }
+
+    private void onUserCreatedInternal(@NonNull UserInfo user) {
+        if (isHighPriorityUserCreation(user)) {
+            int userId = user.id;
+            Slog.i(TAG, "Updating overlays for onUserCreated " + userId);
+            traceBegin(TRACE_TAG_RRO, "OMS#onUserCreated " + userId);
+            try {
+                synchronized (mLock) {
+                    updatePackageManagerLocked(mImpl.updateOverlaysForUser(userId));
+                }
+            } finally {
+                traceEnd(TRACE_TAG_RRO);
+            }
+        }
     }
 
     private final class UserLifecycleListener implements UserManagerInternal.UserLifecycleListener {
         @Override
         public void onUserCreated(UserInfo user, Object token) {
-            if (isHighPriorityUserCreation(user)) {
-                final int userId = user.id;
-                try {
-                    Slog.i(TAG, "Updating overlays for onUserCreated " + userId);
-                    traceBegin(TRACE_TAG_RRO, "OMS#onUserCreated " + userId);
-                    synchronized (mLock) {
-                        updatePackageManagerLocked(mImpl.updateOverlaysForUser(userId));
-                    }
-                } finally {
-                    traceEnd(TRACE_TAG_RRO);
-                }
+            if (!com.android.providers.settings.Flags.loadConfigResourcesFromUserContext()) {
+                onUserCreatedInternal(user);
             }
         }
     }
 
     private final class UserReceiver extends BroadcastReceiver {
         @Override
-        public void onReceive(@NonNull final Context context, @NonNull final Intent intent) {
+        public void onReceive(@NonNull Context context, @NonNull Intent intent) {
             final int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, UserHandle.USER_NULL);
             switch (intent.getAction()) {
                 case ACTION_USER_ADDED:
@@ -1204,6 +1232,11 @@ public final class OverlayManagerService extends SystemService {
     };
 
     private final OverlayManagerInternal mInternal = new OverlayManagerInternal() {
+        @Override
+        public void onUserCreated(@NonNull UserInfo user) {
+            onUserCreatedInternal(user);
+        }
+
         public IOverlayManager getService() {
             return IOverlayManager.Stub.asInterface(mService);
         }

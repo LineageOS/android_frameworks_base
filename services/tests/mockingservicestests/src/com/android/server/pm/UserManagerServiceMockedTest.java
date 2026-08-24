@@ -72,6 +72,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.annotation.Nullable;
@@ -118,6 +119,7 @@ import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
 import com.android.server.am.UserState;
 import com.android.server.locksettings.LockSettingsInternal;
+import com.android.server.om.OverlayManagerInternal;
 import com.android.server.pm.UserManagerService.BootStrategy;
 import com.android.server.pm.UserManagerService.UserData;
 import com.android.server.storage.DeviceStorageMonitorInternal;
@@ -142,6 +144,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -227,6 +231,7 @@ public final class UserManagerServiceMockedTest {
     private @Mock StorageManagerInternal mStorageManagerInternal;
     private @Mock LockSettingsInternal mLockSettingsInternal;
     private @Mock PackageManagerInternal mPackageManagerInternal;
+    private @Mock OverlayManagerInternal mOverlayManagerInternal;
     // NOTE: do not call mockGetLocalService() to set DevicePolicyManagerInternal on
     // setFixtures() as some tests exercise the scenario where it's null
     private @Mock DevicePolicyManagerInternal mDevicePolicyManagerInternal;
@@ -257,6 +262,7 @@ public final class UserManagerServiceMockedTest {
         when(mDeviceStorageMonitorInternal.isMemoryLow()).thenReturn(false);
         mockGetLocalService(DeviceStorageMonitorInternal.class, mDeviceStorageMonitorInternal);
         mockGetLocalService(StorageManagerInternal.class, mStorageManagerInternal);
+        mockGetLocalService(OverlayManagerInternal.class, mOverlayManagerInternal);
         doReturn(mKeyguardManager).when(mSpiedContext).getSystemService(KeyguardManager.class);
         doReturn(mPowerManager).when(mSpiedContext).getSystemService(PowerManager.class);
         doReturn(mTelecomManager).when(mSpiedContext).getSystemService(TelecomManager.class);
@@ -711,6 +717,67 @@ public final class UserManagerServiceMockedTest {
             throws IOException, XmlPullParserException {
         UserInfo user = mUms.createUserWithThrow("Test", USER_TYPE_FULL_SECONDARY, 0);
         assertTrue(hasRestrictionsInUserXMLFile(user.id));
+    }
+
+    @Test
+    public void testUserLifecycleListener_onUserCreated() throws Exception {
+        AtomicReference<UserInfo> createdUser = new AtomicReference<>();
+        UserManagerInternal.UserLifecycleListener listener =
+                new UserManagerInternal.UserLifecycleListener() {
+                    @Override
+                    public void onUserCreated(UserInfo user, Object token) {
+                        createdUser.set(user);
+                    }
+                };
+        mUmi.addUserLifecycleListener(listener);
+        UserInfo user = mUms.createUserWithThrow("Test User", USER_TYPE_FULL_SECONDARY, 0);
+        assertThat(user).isNotNull();
+        UserInfo callbackUser = createdUser.get();
+        assertThat(callbackUser).isNotNull();
+        expect.that(callbackUser.id).isEqualTo(user.id);
+        expect.that(callbackUser.name).isEqualTo("Test User");
+    }
+
+    @Test
+    public void testUserLifecycleListener_onUserCreated_multipleListeners() throws Exception {
+        AtomicInteger callCountOne = new AtomicInteger();
+        AtomicInteger callCountTwo = new AtomicInteger();
+        UserManagerInternal.UserLifecycleListener listenerOne =
+                new UserManagerInternal.UserLifecycleListener() {
+                    @Override
+                    public void onUserCreated(UserInfo user, Object token) {
+                        callCountOne.incrementAndGet();
+                    }
+                };
+        UserManagerInternal.UserLifecycleListener listenerTwo =
+                new UserManagerInternal.UserLifecycleListener() {
+                    @Override
+                    public void onUserCreated(UserInfo user, Object token) {
+                        callCountTwo.incrementAndGet();
+                    }
+                };
+        mUmi.addUserLifecycleListener(listenerOne);
+        mUmi.addUserLifecycleListener(listenerTwo);
+        UserInfo user = mUms.createUserWithThrow("Test User Multi", USER_TYPE_FULL_SECONDARY, 0);
+        assertThat(user).isNotNull();
+        expect.that(callCountOne.get()).isEqualTo(1);
+        expect.that(callCountTwo.get()).isEqualTo(1);
+    }
+
+    @Test
+    @EnableFlags(com.android.providers.settings.Flags.FLAG_LOAD_CONFIG_RESOURCES_FROM_USER_CONTEXT)
+    public void testCreateUser_notifiesOverlayManagerInternal() throws Exception {
+        UserInfo user = mUms.createUserWithThrow("Test User", USER_TYPE_FULL_SECONDARY, 0);
+        assertThat(user).isNotNull();
+        verify(mOverlayManagerInternal).onUserCreated(eq(user));
+    }
+
+    @Test
+    @DisableFlags(com.android.providers.settings.Flags.FLAG_LOAD_CONFIG_RESOURCES_FROM_USER_CONTEXT)
+    public void testCreateUser_doesNotNotifyOverlayManager_flagDisabled() throws Exception {
+        UserInfo user = mUms.createUserWithThrow("Test User", USER_TYPE_FULL_SECONDARY, 0);
+        assertThat(user).isNotNull();
+        Mockito.verify(mOverlayManagerInternal, Mockito.never()).onUserCreated(any());
     }
 
     @Test
