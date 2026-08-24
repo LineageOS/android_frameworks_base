@@ -271,7 +271,6 @@ class HandleMenuAnimator(
         val handleHeightDelta = targetHeight - handleHeight
 
         val handleMenuLayerType = handleMenu.layerType
-        val handleViewLayerType = handleView.layerType
 
         val showMenuAnimation =
             if (expand) {
@@ -296,7 +295,12 @@ class HandleMenuAnimator(
                     doOnEnd {
                         if (Flags.enableAppHandleMenuAnimation()) {
                             handleMenu.setLayerType(handleMenuLayerType, null)
-                            handleView.setLayerType(handleViewLayerType, null)
+                            // Handle must be a DrawingHandle when enableAppHandleMenuAnimation
+                            // is enabled.
+                            require(handleView is DrawingHandle) {
+                                "Handle view must be a DrawingHandle"
+                            }
+                            handleView.restoreLayerType()
                         }
                     }
                     addUpdateListener { animator ->
