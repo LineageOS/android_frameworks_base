@@ -46,10 +46,30 @@ public class AudioRoutingCache implements AutoCloseable {
     private static final boolean DEBUG = false;
 
     private static final int MAGIC = 0x41524348;  // "ARCH"
-    // Minimum expected size of AudioRoutingStateQueueLayout structure (2 * 698416 bytes).
+    // Size of a single AudioRoutingStateQueue structure.
+    // NOTE: This value is derived from sizeof(AudioRoutingStateQueue) in native
+    // (AudioRoutingCache.h: kMaxDevicesPerAttribute = 4, kMaxDevicesAddressLen = 32,
+    // kMaxCachedAttributes = 64). If any limits or structures in AudioRoutingCache.h change,
+    // QUEUE_BYTE_SIZE, MIN_LAYOUT_SIZE, and related tests (AudioRoutingCacheTest,
+    // AudioServiceTest) MUST also be updated.
+    @VisibleForTesting
+    static final int QUEUE_BYTE_SIZE = 53808;
+
+    // Minimum expected size of AudioRoutingStateQueueLayout structure
+    // (2 * QUEUE_BYTE_SIZE = 107616 bytes).
     // Serves as an early defensive check in Java; definitive layout bounds check is enforced
     // dynamically via sizeof(AudioRoutingStateQueueLayout) in JNI.
-    private static final int MIN_LAYOUT_SIZE = 1396832;
+    private static final int MIN_LAYOUT_SIZE = 2 * QUEUE_BYTE_SIZE;
+
+    // Maximum length in bytes for a device address in native shared memory
+    // (including null terminator). Matches AUDIO_DEVICE_MAX_ADDRESS_LEN in <system/audio.h>
+    // and kMaxDevicesAddressLen in AudioRoutingCache.h.
+    @VisibleForTesting
+    static final int MAX_DEVICE_ADDRESS_LEN = 32;
+
+    // Maximum string character length for a device address excluding null terminator.
+    @VisibleForTesting
+    static final int MAX_DEVICE_ADDRESS_STRING_LEN = MAX_DEVICE_ADDRESS_LEN - 1;
 
     private SharedMemory mSharedMemory;
     /** Direct map buffer backed by SharedMemory */
