@@ -18,12 +18,12 @@ package com.android.systemui.keyguard.ui.view
 
 import android.content.Context
 import android.os.Handler
-import android.os.SystemProperties
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -130,14 +130,7 @@ constructor(
         val composeView =
             ComposeView(context).apply {
                 setContent {
-                    val windowState by
-                        windowViewModel.windowState.collectAsStateWithLifecycle(
-                            initialValue =
-                                DeviceEntryWindowViewModel.WindowState(
-                                    shouldAddWindow = false,
-                                    shouldConsumeTouches = false,
-                                )
-                        )
+                    val windowState by windowViewModel.windowState.collectAsStateWithLifecycle()
 
                     // Track active showing state for each overlay in a Compose state map.
                     // Key = DeviceEntryOverlay, Value = true if visible/animating, false
@@ -172,72 +165,7 @@ constructor(
                             if (isVisibleOrAnimating) {
                                 overlay.Overlay(
                                     onHideOverlayFinished = {
-                                        if (isActiveIlluminationEnabled()) {
-                                            // TODO: fix race condition b/543145665
-
-                                            // Mark this overlay as completely hidden after its exit
-                                            // animation completes.
-                                            isOverlayShowingMap[overlay] = false
-
-                                            // Check if none of the overlays are showing (ie: all
-                                            // hidden)
-                                            val areAllOverlaysHidden =
-                                                isOverlayShowingMap.values.none { isShowing ->
-                                                    isShowing
-                                                }
-
-                                            logBuffer.log(
-                                                TAG,
-                                                LogLevel.DEBUG,
-                                                {
-                                                    str1 = overlay.toString()
-                                                    bool1 = areAllOverlaysHidden
-                                                    bool2 = windowState.shouldAddWindow
-                                                },
-                                                {
-                                                    "onHideOverlayFinished: overlay=$str1 allHidden=$bool1 shouldAdd=$bool2"
-                                                },
-                                            )
-
-                                            uiHandler.post {
-                                                // Detach window ONLY if no overlay requires the
-                                                // window AND all overlay exit animations have
-                                                // completed.
-                                                if (
-                                                    !windowState.shouldAddWindow &&
-                                                        areAllOverlaysHidden
-                                                ) {
-                                                    logBuffer.log(
-                                                        TAG,
-                                                        LogLevel.DEBUG,
-                                                        "Removing DeviceEntryView window from WindowManager",
-                                                    )
-                                                    view = null
-                                                    if (root.isAttachedToWindow) {
-                                                        windowManager.removeView(root)
-                                                    } else {
-                                                        pendingRemoval = true
-                                                    }
-                                                }
-                                            }
-                                        } else {
-                                            // When activeIllumination isn't enabled, there's only
-                                            // one overlay, so we can always remove the window when
-                                            // the single overlay is hidden.
-                                            uiHandler.post {
-                                                logBuffer.log(
-                                                    TAG,
-                                                    LogLevel.DEBUG,
-                                                    "Removing DeviceEntryView window from WindowManager",
-                                                )
-                                                view = null
-                                                if (root.isAttachedToWindow) {
-                                                    windowManager.removeView(root)
-                                                } else {
-                                                    pendingRemoval = true
-                                                }
-                                            }
-                                        }
+                                        isOverlayShowingMap[overlay] = false
                                     },
                                     coroutineContext =
                                         if (Flags.alternateBouncerHandlerThread()) {
@@ -246,6 +174,34 @@ constructor(
                                             EmptyCoroutineContext
                                         },
                                 )
+                            }
+                        }
+                    }
+
+                    val areAllOverlaysHidden = isOverlayShowingMap.values.none { it }
+                    LaunchedEffect(windowState.shouldAddWindow, areAllOverlaysHidden) {
+                        if (!windowState.shouldAddWindow && areAllOverlaysHidden) {
+                            uiHandler.post {
+                                if (!windowViewModel.windowState.value.shouldAddWindow) {
+                                    logBuffer.log(
+                                        TAG,
+                                        LogLevel.DEBUG,
+                                        "Removing window. " +
+                                            "All overlays hidden and shouldAddWindow is false.",
+                                    )
+                                    view = null
+                                    if (root.isAttachedToWindow) {
+                                        windowManager.removeView(root)
+                                    } else {
+                                        pendingRemoval = true
+                                    }
+                                } else {
+                                    logBuffer.log(
+                                        TAG,
+                                        LogLevel.DEBUG,
+                                        "Skipping removeWindow. windowState.shouldAddWindow is true.",
+                                    )
+                                }
                             }
                         }
                     }
@@ -284,13 +240,6 @@ constructor(
     }
 
     private var view: View? = null
-
-    private fun isActiveIlluminationEnabled(): Boolean {
-        return SystemProperties.getBoolean(
-            "persist.com.google.hardware.biometrics.face.exp1.enabled",
-            false,
-        )
-    }
 
     private companion object {
         private const val TAG = "DeviceEntryWindowViewBinder"
