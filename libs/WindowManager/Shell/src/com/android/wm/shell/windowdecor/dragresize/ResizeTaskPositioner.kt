@@ -419,11 +419,7 @@ class ResizeTaskPositioner(
 
     private fun createLongTimeoutJankConfigBuilder(
         @com.android.internal.jank.Cuj.CujType cujType: Int
-    ) = windowDecoration.createJankConfigBuilder(
-        cujType,
-        LONG_CUJ_TIMEOUT_MS,
-        handler,
-    )
+    ) = windowDecoration.createJankConfigBuilder(cujType, LONG_CUJ_TIMEOUT_MS, handler)
 
     companion object {
         private const val TAG = "ResizeTaskPositioner"
