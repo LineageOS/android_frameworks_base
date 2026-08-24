@@ -17,7 +17,6 @@
 package com.android.compose.animation
 
 import android.content.Context
-import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroupOverlay
@@ -77,7 +76,6 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.UnplacedAwareModifierNode
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.findViewTreeLifecycleOwner
@@ -415,34 +413,8 @@ private fun Modifier.expandable(
 
     val isAnimating = controller.isAnimating
     val showDialog = controller.isDialogShowing
-    val overlayView = controller.overlayView
-    val isOverlayAttached = overlayView?.isAttachedToWindow
-    val localView = LocalView.current
-
-    Log.d(
-        "DrawExpandable",
-        "expandable check detail:\n" +
-            " - isAnimating=$isAnimating\n" +
-            " - showDialog=$showDialog\n" +
-            " - overlayView=$overlayView (isAttached=$isOverlayAttached)\n" +
-            " - localView=$localView (isAttached=${localView.isAttachedToWindow})\n" +
-            " - composeViewRoot=${controller.composeViewRoot} (isAttached=${controller.composeViewRoot.isAttachedToWindow})\n" +
-            " - dynamicTargetResolutionEnabled=${dynamicTargetResolutionEnabled()}\n" +
-            " - controller.overlay=${controller.overlay}",
-    )
 
     if (isAnimating || (dynamicTargetResolutionEnabled() && showDialog)) {
-        Log.d(
-            "DrawExpandable",
-            "expandable: meets criteria to draw in overlay. Initiating FullScreenComposeViewInOverlay",
-        )
-        check(controller.composeViewRoot.isAttachedToWindow) {
-            "Attempting to draw Expandable in overlay with an unattached controller view root.\n" +
-                " - LocalView: $localView (isAttached=${localView.isAttachedToWindow})\n" +
-                " - Controller ViewRoot: ${controller.composeViewRoot} (isAttached=${controller.composeViewRoot.isAttachedToWindow})\n" +
-                " - Animation State: isAnimating=$isAnimating, showDialog=$showDialog\n" +
-                " - Flag State: dynamicTargetResolutionEnabled=${dynamicTargetResolutionEnabled()}"
-        }
         FullScreenComposeViewInOverlay(controller.overlay) { view ->
             Modifier.then(DrawExpandableInOverlayElement(view, controller, graphicsLayer))
         }
