@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Хранилището на таблета е пълно. Изтрийте файлове, за да освободите място."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Хранилището на часовника е пълно. Изтрийте файлове, за да освободите място."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Хранилището на устройството с Android TV е пълно. Изтрийте файлове, за да освободите място."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"Хранилището на телефона е пълно. Изтрийте файлове, за да освободите място."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Сертифициращият орган е инсталиран}other{Сертифициращите органи са инсталирани}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"От неизвестна трета страна"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Таблетът ви ще се изключи."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Устройството с Android TV ще се изключи."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Часовникът ви ще се изключи."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Телефонът ви ще се изключи."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Искате ли да изключите?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Рестартиране в безопасен режим"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Разрешава на приложението да включва екрана."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"използване на хардуера за биометрични данни"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Разрешава на приложението да използва хардуера за биометрични данни с цел удостоверяване"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"използване на невронния процесор"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"Разрешава на приложението да използва невронния процесор"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"управление на хардуера за отпечатъци"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Разрешава на приложението да извиква начини за добавяне и изтриване на шаблони за отпечатъци, които да се използват."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"използване на хардуера за отпечатъци"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Преместете устройството надясно"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Гледайте по-директно към камерата си"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Лицето не се вижда. Задръжте на нивото на очите."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Не е открито лице."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Твърде много движение. Дръжте телефона неподвижно."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Твърде много движение. Дръжте у-вото стабилно."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Моля, регистрирайте лицето си отново."</string>
@@ -1521,9 +1524,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Докоснете, за да я настроите"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Часовата ви зона се промени"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Вече сте във: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Промяна на часовника"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Часовниците бяха преместени напред с <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Вече сте в зоната <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Часовниците бяха върнати назад с <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Вече сте в зоната <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Задаване на часа"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Задаване на дата"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Задаване"</string>
@@ -1822,6 +1843,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Свързване с устройство"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Предаване на екран към устройство"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Търсят се устройства…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Настройки"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Прекратяване на връзката"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Сканира се..."</string>
@@ -2223,7 +2246,7 @@
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Съдържанието на известията ще бъде скрито"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Приспособленията и преките пътища ще бъдат премахнати"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Агентите и услугите с AI, на които сте разрешили достъп до %1$s, ще продължат да имат достъп до съответните данни"</string>
-    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"+ закл. на прилож."</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Добав. на закл. на прилож."</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Снимките ви може да продължат да се показват в други прилож."</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Приложения с достъп до снимките ви"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Файловете ви може да продължат да се показват в други прил."</string>
@@ -2732,6 +2755,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Смяна на потребителя"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Спиране на звука"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Докоснете, за да спрете звука"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Браузър"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Контакти"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Имейл"</string>
@@ -2787,10 +2812,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Връзката с(ъс) <xliff:g id="DEVICE_NAME">%1$s</xliff:g> е прекратена"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Автоматизиране на екрана за различни устройства"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Копирано на синхронизираните ви устройства"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Поставени данни от <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> постави данни от <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Състоянието на магазина е променено"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Този магазин за приложения вече не е регистриран в Android. &lt;a href=%1$s&gt;Научете повече&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Имайте предвид следното"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Това приложение има разрешение да инсталира и управлява приложения на устройството ви. Можете да актуализирате предпочитанията си от "<annotation id="settings_link">"настройките"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Затваряне"</string>
@@ -2802,8 +2831,9 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Общи условия, правила и поддръжка за магазина"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Разбрах"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Сигурност и поверителност"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Данни за „Проактивна помощ“"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Функцията „Проактивна помощ“ е включена. Данните от приложенията ви се споделят с(ъс) <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> за предложения"</string>
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Настройката „Проактивна помощ“ е включена"</string>
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Да не се показва отново"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Доверие между устройствата"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Надежден агент за различни устройства"</string>

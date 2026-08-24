@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"የጡባዊ ተኮ ማከማቻ ሙሉ ነው! ቦታ ነፃ ለማድረግ አንዳንድ ፋይሎች ሰርዝ።"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"የእጅ ሰዓት ማከማቻ ሙሉ ነው። ቦታ ለማስለቀቅ አንዳንድ ፋይሎችን ይሰርዙ።"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV መሣሪያ ማከማቻ ሙሉ ነው። ባዶ ቦታን ነፃ ለማድረግ አንዳንድ ፋይሎችን ይሰርዙ።"</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"የስልክ ማከማቻ ሙሉ ነው! ቦታ ነፃ ለማድረግ አንዳንድ ፋይሎች ሰርዝ።"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{የእውቅና ማረጋገጫ ባለስልጣን ተጭኗል}one{የእውቅና ማረጋገጫ ባለስልጣናት ተጭነዋል}other{የእውቅና ማረጋገጫ ባለስልጣናት ተጭነዋል}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"ባልታወቀ ሶስተኛ ወገን"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"ጡባዊዎ ይዘጋል።"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"የእርስዎ Android TV መሣሪያ ይዘጋል።"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"የእርስዎ የእጅ ሰዓት ይዘጋል።"</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"ስልክዎ ይዘጋል።"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"ዘግተህ መውጣት  ትፈልጋለህ?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"በአስተማማኝ ኹነታ ውስጥ ዳግም አስጀምር"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"መተግበሪያው ማያ ገጹን እንዲያበራ ይፈቅድለታል።"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"ባዮሜትራዊ ሃርድዌርን መጠቀም"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"መተግበሪያው የባዮሜትራዊ ሃርድዌር ለማረጋገጥ ሥራ እንዲጠቀም ያስችለዋል"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"የነርቭ ማሰናጃ አሃድ ሃርድዌርን ይጠቀሙ"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"መተግበሪያው የነርቭ ማሰናጃ ክፍል ሃርድዌርን እንዲጠቀም ያስችለዋል"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"የጣት አሻራ ሃርድዌርን አስተዳድር"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"መተግበሪያው ጥቅም ላይ እንዲውሉ የጣት አሻራ ቅንብር ደንቦችን ለማከል እና ለመሰረዝ የሚያስችሉ ስልቶችን እንዲያስጀምር ያስችለዋል።"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"የጣት አሻራ ሃርድዌርን ተጠቀም"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"መሣሪያውን ወደ ቀኝዎ ያንቀሳቅሱ"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"ካሜራዎን ይበልጥ በቀጥታ ይመልከቱ"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"የእርስዎን መልክ ማየት አይችልም። ስልክዎን በዓይን ትክክል ይያዙ።"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"መልክ አልተገኘም።"</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"ከልክ በላይ ብዙ እንቅስቃሴ። ስልኩን ቀጥ አድርገው ይያዙት።"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"ከልክ በላይ ብዙ እንቅስቃሴ። መሣሪያውን እንዳይንቀሳቀስ አድርገው ይያዙ።"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"እባክዎ ፊትዎን እንደገና ያስመዝግቡ"</string>
@@ -1521,9 +1524,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"ለማዋቀር መታ ያድርጉ"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"የእርስዎ የሰዓት ሰቅ ተለውጧል"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ውስጥ ነዎት"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"የሰዓት ለውጥ"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"ሰዓቶች በ<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ወደፊት ተንቀሳቅሰዋል። አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ውስጥ ነዎት።"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"ሰዓቶች በ<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ወደ ኋላ ተንቀሳቅሰዋል። አሁን <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ውስጥ ነዎት።"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"ጊዜ አዘጋጅ"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"ውሂብ አዘጋጅ"</string>
     <string name="date_time_set" msgid="4603445265164486816">"አዘጋጅ"</string>
@@ -1822,6 +1843,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"ከመሳሪያ ጋር ያገናኙ"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ማያ ገጽን ወደ መሣሪያ ይውሰዱ"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"መሳሪያዎችን በመፈለግ ላይ…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"ቅንብሮች"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"ግንኙነት አቋርጥ"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"በመቃኘት ላይ..."</string>
@@ -2732,6 +2755,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"ተጠቃሚ ቀይር"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"ድምፀ-ከል አድርግ"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"ድምፀ-ከል አድርግ ለማድረግ መታ ያድርጉ"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"አሳሽ"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"ዕውቂያዎች"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ኢሜይል"</string>
@@ -2787,10 +2812,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"ከ<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ጋር ያለው ግንኙነት ተቋርጧል"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"የመሣሪያ ተሻጋሪ የማያ ገጽ አውቶሜሽን"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ወደ የተሰመሩ መሣሪያዎችዎ ተቀድቷል"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"ከ<xliff:g id="DEVICE_NAME">%1$s</xliff:g> ተለጥፏል"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> ከ<xliff:g id="DEVICE_NAME">%2$s</xliff:g> ተለጥፏል"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"የመደብር ሁኔታ ተለውጧል"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ይህ የመተግበሪያ መደብር ከእንግዲህ በAndroid አልተመዘገበም። &lt;a href=%1$s&gt;የበለጠ ለመረዳት&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ከግምት ውስጥ ያስገቡ"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"ይህ መተግበሪያ በመሣሪያዎ ላይ መተግበሪያዎችን ለመጫን እና ለማስተዳደር ፈቃድ አለው። ምርጫዎን "<annotation id="settings_link">"ቅንብሮች"</annotation>" ውስጥ ማዘመን ይችላሉ"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ዝጋ"</string>
@@ -2802,8 +2831,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"የመደብር ደንቦች፣ መመሪያዎች እና ድጋፍን ይመልከቱ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ገባኝ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ደኅንነት እና ግላዊነት"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"የንቁ ረዳት ውሂብ"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ንቁ ረዳት በርቷል፣ የአስተያየት ጥቆማዎች ለማግኘት ከመተግበሪያዎችዎ የመጣ ውሂብ ለ<xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> ይጋራል"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ዳግም አታሳይ"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"የመሣሪያ ተሻጋሪ እምነት"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"የመሣሪያ ተሻጋሪ የተዓማኒነት ወኪል"</string>

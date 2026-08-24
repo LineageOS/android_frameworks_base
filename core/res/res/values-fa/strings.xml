@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"‏فضای ذخیره‌سازی رایانهٔ لوحی پر است! برخی از فایل‎ها را حذف کنید تا فضا آزاد شود."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"حافظه ساعت پر است. برای آزادسازی فضا، چند فایل را حذف کنید."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"‏فضای ذخیره‌سازی دستگاه Android TV پر است. برخی از فایل‌ها را حذف کنید تا فضا آزاد شود."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"فضای ذخیره‌سازی تلفن پر است. بعضی از فایل‌ها را حذف کنید تا فضا آزاد شود."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{مرجع صدور گواهی نصب شد}one{مرجع صدور گواهی نصب شد}other{مراجع صدور گواهی نصب شد}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"توسط یک شخص ثالث ناشناس"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"رایانهٔ لوحی شما خاموش می‌شود."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"‏دستگاه Android TV شما خاموش خواهد شد."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"ساعت شما خاموش می‌شود."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"گوشی شما خاموش می‌شود."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"‏آیا می‎خواهید تلفن خاموش شود؟"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"بازراه‌اندازی به حالت امن"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"به برنامه اجازه می‌دهد صفحه‌نمایش را روشن کند."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"استفاده از سخت‌افزار بیومتریک"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"به برنامه امکان می‌دهد از سخت‌افزار بیومتریک برای اصالت‌سنجی استفاده کند"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"استفاده کردن از سخت‌افزار واحد پردازش عصبی"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"به برنامه اجازه می‌دهد از سخت‌افزار واحد پردازش عصبی استفاده کند"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"مدیریت سخت‌افزار اثر انگشت"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"به برنامه امکان می‌دهد روش‌هایی را برای افزودن و حذف الگوهای اثر انگشت جهت استفاده، فعال کند."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"استفاده از سخت‌افزار اثر انگشت"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"دستگاه را به‌سمت راست ببرید"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"مستقیم‌تر به دوربین نگاه کنید"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"چهره دیده نمی‌شود. تلفن را هم‌سطح چشمانتان نگه دارید."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"چهره تشخیص داده نشد."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"حرکت خیلی زیاد است. تلفن را ثابت نگه‌دارید."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"حرکت خیلی زیاد است. دستگاه را ثابت نگه دارید."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"لطفاً چهره‌تان را مجدداً ثبت کنید."</string>
@@ -1521,9 +1524,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"برای تنظیم آن تک‌ضرب بزنید"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"منطقه زمانی‌تان تغییر کرد"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) هستید"</string>
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) هستید که <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> از منطقه زمانی مبدأ شما جلوتر است."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) هستید که <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> از منطقه زمانی مبدأ شما عقب‌تر است."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) هستید که ساعت آن با منطقه زمانی مبدأ شما یکسان است."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"تغییر ساعت رسمی"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"ساعت‌ها <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> به‌جلو کشیده شدند. درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) هستید."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"ساعت‌ها <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> به‌جلو کشیده شدند. درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) هستید که <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> از منطقه زمانی مبدأ شما جلوتر است."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"ساعت‌ها <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> به‌جلو کشیده شدند. درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) هستید که <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> از منطقه زمانی مبدأ شما عقب‌تر است."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"ساعت‌ها <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> به‌جلو کشیده شدند. درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) هستید که ساعت آن با منطقه زمانی مبدأ شما یکسان است."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"ساعت‌ها <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> به‌عقب کشیده شدند. درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) هستید."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"ساعت‌ها <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> به‌عقب کشیده شدند. درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) هستید که <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> از منطقه زمانی مبدأ شما جلوتر است."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"ساعت‌ها <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> به‌عقب کشیده شدند. درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) هستید که <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> از منطقه زمانی مبدأ شما عقب‌تر است."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"ساعت‌ها <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> به‌عقب کشیده شدند. درحال‌حاضر در <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) هستید که ساعت آن با منطقه زمانی مبدأ شما یکسان است."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"تنظیم زمان"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"تاریخ تنظیم"</string>
     <string name="date_time_set" msgid="4603445265164486816">"تعیین کردن"</string>
@@ -1822,6 +1834,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"برقراری ارتباط با دستگاه"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"فرستادن محتوای صفحه به دستگاه"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"درحال جستجوی دستگاه‌ها…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"تنظیمات"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"قطع ارتباط"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"در حال اسکن کردن…"</string>
@@ -2224,7 +2238,7 @@
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"ابزاره‌ها و میان‌برها برداشته خواهند شد"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"‏عامل‌ها و سرویس‌های هوشواره‌ای که به آن‌ها اجازه دسترسی به %1$s را داده‌اید همچنان می‌توانند به داده‌های آن دست یابند"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"افزودن قفل برنامه"</string>
-    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"شاید عکس‌هایتان هنوز در برنامه‌های دیگر نمایش داده شوند."</string>
+    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"شاید عکس‌هایتان هنوز در برنامه‌های دیگر نمایش داده شوند"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"برنامه‌های دارای دسترسی به عکس‌هایتان"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"شاید فایل‌هایتان هنوز در برنامه‌های دیگر نمایش داده شوند."</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"برنامه‌های دارای دسترسی به فایل‌هایتان"</string>
@@ -2732,6 +2746,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"تعویض کاربر"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"صامت کردن"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"تک‌ضرب برای صامت کردن"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"مرورگر"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"مخاطبین"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ایمیل"</string>
@@ -2787,10 +2803,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"اتصال از <xliff:g id="DEVICE_NAME">%1$s</xliff:g> قطع شد"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"خودکارسازی صفحه بین‌دستگاهی"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"در دستگاه‌های همگام‌سازی‌شده شما کپی شد"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"از <xliff:g id="DEVICE_NAME">%1$s</xliff:g> جای‌گذاری شد"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> از <xliff:g id="DEVICE_NAME">%2$s</xliff:g> جای‌گذاری کرد"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"وضعیت فروشگاه تغییر کرده است"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"‏این فروشگاه برنامه‌ها ثبت با Android را ازدست داده است. &lt;a href=%1$s&gt;بیشتر بدانید&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"به‌خاطر داشته باشید"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"این برنامه اجازه دارد برنامه‌ها را در دستگاهتان نصب و مدیریت کند. می‌توانید اولویتتان را در "<annotation id="settings_link">"تنظیمات"</annotation>" به‌روز کنید"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"بستن"</string>
@@ -2802,8 +2822,9 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"دیدن شرایط، خط‌مشی‌ها، و پشتیبانی فروشگاه"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"متوجهم"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"امنیت و حریم خصوصی"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"داده‌های «دستیاری پیش‌کنشی»"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"«دستیاری پیش‌کنشی» روشن است، داده‌های برنامه‌هایتان برای ارائه پیشنهاد با <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> هم‌رسانی می‌شوند"</string>
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"«دستیاری پیش‌کنشی» روشن است"</string>
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"دیگر نشان داده نشود"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"معتبر بین‌دستگاهی"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"عامل معتبر بین‌دستگاهی"</string>

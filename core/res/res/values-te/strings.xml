@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"టాబ్లెట్ స్టోరేజ్‌ నిండింది. స్థలాన్ని ఖాళీ చేయడానికి కొన్ని ఫైళ్లను తొలగించండి."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"వాచ్ స్టోరేజ్‌ నిండింది. స్థలాన్ని ఖాళీ చేయడానికి కొన్ని ఫైళ్లను తొలగించండి."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV పరికరం స్టోరేజ్‌ నిండింది. కొంత ప్రదేశాన్ని ఖాళీ చేయడానికి కొన్ని ఫైల్‌‌‌లను తొలగించండి."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"ఫోన్ స్టోరేజ్‌ నిండింది. స్థలాన్ని ఖాళీ చేయడానికి కొన్ని ఫైళ్లను తొలగించండి."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{సర్టిఫికెట్ అధికార యంత్రాంగం ఇన్‌స్టాల్ చేయబడింది}other{సర్టిఫికెట్ అధికార యంత్రాంగాలు ఇన్‌స్టాల్ చేయబడ్డాయి}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"తెలియని మూడవ పక్షం ద్వారా"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"మీ టాబ్లెట్ షట్‌డౌన్ చేయబడుతుంది."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"మీ Android TV పరికరం ఆఫ్ అవుతుంది."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"మీ వాచ్ షట్ డౌన్ చేయబడుతుంది."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"మీ ఫోన్ షట్‌డౌన్ చేయబడుతుంది."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"మీరు షట్ డౌన్ చేయాలనుకుంటున్నారా?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"సురక్షిత మోడ్‌కు రీబూట్ చేయండి"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"స్క్రీన్‌ను ఆన్ చేయడానికి యాప్‌ను అనుమతిస్తుంది."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"బయోమెట్రిక్ హార్డ్‌వేర్‌ని ఉపయోగించండి"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"ప్రమాణీకరణ కోసం బయోమెట్రిక్ హార్డ్‌వేర్‌ను ఉపయోగించడానికి యాప్‌ని అనుమతిస్తుంది"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"న్యూరల్ ప్రాసెసింగ్ యూనిట్ హార్డ్‌వేర్‌ను ఉపయోగించడం"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"న్యూరల్ ప్రాసెసింగ్ యూనిట్ హార్డ్‌వేర్‌ను ఉపయోగించడానికి ఈ యాప్‌ను అనుమతిస్తుంది"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"వేలిముద్ర హార్డ్‌వేర్‌ని మేనేజ్ చేయడానికి అనుమతి"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"వినియోగం కోసం వేలిముద్ర టెంప్లేట్‌లను జోడించే, తొలగించే పద్ధతులను అమలు చేయడానికి యాప్‌ను అనుమతిస్తుంది."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"వేలిముద్ర హార్డ్‌వేర్‌ని ఉపయోగించడానికి అనుమతి"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"డివైజ్‌ను మీ కుడి వైపునకు జరపండి"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"మీ కెమెరా వైపు మరింత నేరుగా చూడండి"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"మీ ముఖం కనిపించడం లేదు. మీ ఫోన్‌ను కళ్లకు ఎదురుగా పట్టుకోండి."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"ముఖం కనిపించడం లేదు"</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"బాగా కదుపుతున్నారు. ఫోన్‌ను స్థిరంగా పట్టుకోండి"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"మోషన్ ఎక్కువ ఉంది. డివైజ్‌ను స్థిరంగా పట్టుకోండి."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"దయచేసి మీ ముఖాన్ని మళ్లీ నమోదు చేయండి."</string>
@@ -1521,9 +1524,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"దీన్ని సెటప్ చేయడానికి నొక్కండి"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"మీ టైమ్ జోన్ మారింది"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>‌లో (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ఉన్నారు"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"గడియారం మార్పు"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"గడియారాలలోని సమయం <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ముందుకు తిప్పబడ్డాయి. మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‌లో (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ఉన్నారు."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"గడియారాలలోని సమయం <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> వెనక్కి తిప్పబడ్డాయి. మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‌లో (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ఉన్నారు."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"సమయాన్ని సెట్ చేయండి"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"తేదీని సెట్ చేయండి"</string>
     <string name="date_time_set" msgid="4603445265164486816">"సెట్ చేయి"</string>
@@ -1822,6 +1843,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"పరికరానికి కనెక్ట్ చేయండి"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"స్క్రీన్‌ను డివైజ్‌కు ప్రసారం చేయండి"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"డివైజ్‌ల కోసం వెతుకుతోంది…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"సెట్టింగ్‌లు"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"డిస్‌కనెక్ట్ చేయి"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"స్కాన్ చేస్తోంది..."</string>
@@ -2196,7 +2219,7 @@
     <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"స్క్రీన్ లాక్‌ను జోడించండి"</string>
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"మీ స్క్రీన్ లాక్ PIN, ఆకృతి లేదా పాస్‌వర్డ్ కావచ్చు. మీ డివైజ్‌ను అన్‌లాక్ చేయడానికి, లాక్ చేసిన యాప్‌లను యాక్సెస్ చేయడానికి మీరు దీన్ని ఉపయోగిస్తారు."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"ముందుగా, స్క్రీన్ లాక్‌ను జోడించండి"</string>
-    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> లాక్ చేయబడింది"</string>
+    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> లాక్ అయ్యింది"</string>
     <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌ను లాక్ చేయడం సాధ్యపడదు"</string>
     <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"యాప్ లాక్‌ను తీసివేశారు"</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌కు యాప్ లాక్ జోడించబడుతుంది"</string>
@@ -2732,6 +2755,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"యూజర్‌ను మార్చండి"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"మ్యూట్ చేయండి"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"సౌండ్‌ను మ్యూట్ చేయడానికి ట్యాప్ చేయండి"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"బ్రౌజర్"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"కాంటాక్ట్‌లు"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ఈమెయిల్"</string>
@@ -2787,10 +2812,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> నుండి డిస్‌కనెక్ట్ అయ్యింది"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"క్రాస్-డివైజ్ స్క్రీన్ ఆటోమేషన్"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"సింక్ అయిన మీ డివైజ్‌లకు కాపీ చేయబడింది"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> నుండి పేస్ట్ చేయబడింది"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> నుండి <xliff:g id="APP_NAME">%1$s</xliff:g> పేస్ట్ చేయబడింది"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"స్టోర్ స్టేటస్ మారింది"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ఈ యాప్ స్టోర్ ఇకపై Androidతో రిజిస్టర్ అయి ఉండదు. &lt;a href=%1$s&gt;మరింత తెలుసుకోండి&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"గుర్తుంచుకోండి"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"మీ డివైజ్‌లో యాప్‌లను ఇన్‌స్టాల్ చేయడానికి, మేనేజ్ చేయడానికి ఈ యాప్‌నకు అనుమతి ఉంది. మీరు "<annotation id="settings_link">"సెట్టింగ్‌ల"</annotation>"లో మీ ప్రాధాన్యతను అప్‌డేట్ చేయవచ్చు"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"మూసివేయండి"</string>
@@ -2802,8 +2831,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"స్టోర్ నియమాలు, పాలసీలు &amp; సపోర్ట్‌ను చూడండి"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"అర్థమైంది"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"సెక్యూరిటీ &amp; గోప్యత"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ముందస్తు సహాయం డేటా"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ముందస్తు సహాయం ఆన్‌లో ఉంది. సూచనల కోసం మీ యాప్‌ల డేటా <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>‌తో షేర్ అవుతోంది"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"మళ్లీ చూపవద్దు"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"క్రాస్-డివైజ్ ట్రస్ట్"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"క్రాస్-డివైజ్ విశ్వసనీయ ఏజెంట్"</string>
