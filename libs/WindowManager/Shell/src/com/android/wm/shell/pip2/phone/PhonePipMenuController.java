@@ -842,6 +842,9 @@ public class PhonePipMenuController implements PipMenuController,
         if (extra == null) {
             return false;
         }
+        if (extra.getBoolean(PipTransition.PIP_IS_DISPLAY_CHANGE, false)) {
+            return true;
+        }
         Rect destinationBounds = extra.getParcelable(
                 PipTransition.PIP_DESTINATION_BOUNDS, Rect.class);
         if (destinationBounds == null) {
