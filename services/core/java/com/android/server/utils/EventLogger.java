@@ -129,10 +129,10 @@ public class EventLogger {
 
     /** Dumps events using {@link PrintWriter} with a certain indent. */
     public synchronized void dump(PrintWriter pw, String indent) {
-        pw.println(getDumpTitle());
+        pw.println(indent + getDumpTitle());
 
         for (Event evt : mEvents) {
-            pw.println(indent + evt.toString());
+            pw.println(indent + "  " + evt.toString());
         }
     }
 
@@ -187,7 +187,8 @@ public class EventLogger {
                 ALOGI,
                 ALOGE,
                 ALOGW,
-                ALOGV }
+                ALOGV,
+                ALOGD }
         )
         @Retention(RetentionPolicy.SOURCE)
         public @interface LogType {}
@@ -196,10 +197,12 @@ public class EventLogger {
         public static final int ALOGE = 1;
         public static final int ALOGW = 2;
         public static final int ALOGV = 3;
+        public static final int ALOGD = 4;
 
         /**
          * Same as {@link #printLog(String)} with a log type
-         * @param type one of {@link #ALOGI}, {@link #ALOGE}, {@link #ALOGV}, {@link #ALOGW}
+         * @param type one of {@link #ALOGI}, {@link #ALOGE}, {@link #ALOGV}, {@link #ALOGW},
+         *             {@link #ALOGD}
          * @param tag the tag the log entry will be printed under
          * @return the event itself
          */
@@ -214,6 +217,9 @@ public class EventLogger {
                 case ALOGW:
                     Log.w(tag, eventToString());
                     break;
+                case ALOGD:
+                    Log.d(tag, eventToString());
+                    break;
                 case ALOGV:
                 default:
                     Log.v(tag, eventToString());
@@ -224,7 +230,8 @@ public class EventLogger {
 
         /**
          * Causes the string message for the event to appear in the system log.
-         * @param type one of {@link #ALOGI}, {@link #ALOGE}, {@link #ALOGV}, {@link #ALOGW}
+         * @param type one of {@link #ALOGI}, {@link #ALOGE}, {@link #ALOGV}, {@link #ALOGW},
+         *             {@link #ALOGD}
          * @param tag the tag the log entry will be printed under
          * @return the event itself
          * @see #printLog(int, String)
@@ -239,6 +246,9 @@ public class EventLogger {
                     break;
                 case ALOGW:
                     Slog.w(tag, eventToString());
+                    break;
+                case ALOGD:
+                    Slog.d(tag, eventToString());
                     break;
                 case ALOGV:
                 default:

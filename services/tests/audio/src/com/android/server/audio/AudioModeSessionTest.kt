@@ -35,6 +35,8 @@ import android.platform.test.annotations.Presubmit
 import android.platform.test.ravenwood.RavenwoodRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import java.io.PrintWriter
+import java.io.StringWriter
 import java.util.concurrent.CompletableFuture
 import org.junit.Rule
 import org.junit.Test
@@ -1298,5 +1300,40 @@ class AudioModeSessionTest {
         session.setMode(MODE_IN_COMMUNICATION)
         val restoreCommReqId = verifySetCommDevice(mScoHeadset)
         session.onRequestFulfilled(restoreCommReqId, true, mScoHeadset)
+    }
+
+    @Test
+    fun dump_includesAllSessionPropertiesAndState() {
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+        val reqId = session.setRequestedRoute(mScoHeadset)
+        session.onRequestFulfilled(reqId, true, mScoHeadset)
+
+        val stringWriter = StringWriter()
+        val printWriter = PrintWriter(stringWriter)
+        session.dump(printWriter, "  ")
+        val dumpOutput = stringWriter.toString()
+
+        assertThat(dumpOutput).contains("AudioModeSession [${session.shortId}]:")
+        assertThat(dumpOutput).contains("actual caller: uid=1000 pid=1234 pkg=com.test")
+        assertThat(dumpOutput).contains("on-behalf-of: none")
+        assertThat(dumpOutput).contains("mode: MODE_IN_COMMUNICATION (3)")
+        assertThat(dumpOutput).contains("isDisplayActiveUseCase: false")
+        assertThat(dumpOutput).contains("clientPaused=false")
+        assertThat(dumpOutput).contains("serverPaused=false")
+        assertThat(dumpOutput).contains("closed=false")
+        assertThat(dumpOutput).contains("isLive=true")
+        assertThat(dumpOutput).contains("requestedRoute: $mScoHeadset")
+        assertThat(dumpOutput).contains("selectedRoute: $mScoHeadset")
+        assertThat(dumpOutput).contains("appliedRoute: $mScoHeadset")
+        assertThat(dumpOutput).contains("pendingRequest: reqId=0")
+        assertThat(dumpOutput).contains("availableRoutes: [$mSpeaker, $mScoHeadset]")
+        assertThat(dumpOutput).contains("filteredRoutes: [$mSpeaker, $mScoHeadset]")
+
+        val eventWriter = StringWriter()
+        val eventPrintWriter = PrintWriter(eventWriter)
+        AudioModeSession.dumpEvents(eventPrintWriter, "  ")
+        val eventOutput = eventWriter.toString()
+        assertThat(eventOutput).contains("AudioModeSession events:")
+        assertThat(eventOutput).contains("[${session.shortId}]")
     }
 }
