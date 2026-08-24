@@ -192,12 +192,16 @@ public class AttestationVerifier {
         try {
             TrustTokenVerificationResult result =
                     trustTokenManager.verifyTrustToken(token, responseBytes, expectedChallenge);
-            boolean verified = result.getResultCode() == TrustTokenVerificationResult.SUCCESS;
-            if (!verified) {
+            if (result.getResultCode() != TrustTokenVerificationResult.SUCCESS) {
                 Slog.e(TAG, "TrustToken verification failed with error code: "
                         + result.getResultCode());
+                return new Result(false, ATTESTATION_LEVEL_NOT_SET);
             }
-            return new Result(verified, result.getAttestationLevel());
+            if (!result.isCallingPackageSystem()) {
+                Slog.e(TAG, "TrustToken verification failed: calling package is not system");
+                return new Result(false, ATTESTATION_LEVEL_NOT_SET);
+            }
+            return new Result(true, result.getAttestationLevel());
         } catch (Exception e) {
             throw new SecureChannelException("TrustToken verification failed", e);
         }
