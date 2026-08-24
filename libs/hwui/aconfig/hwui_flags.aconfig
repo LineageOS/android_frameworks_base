@@ -303,3 +303,11 @@ flag {
   bug: "546510731"
 }
 
+flag {
+  name: "wide_color_gamut_by_default"
+  namespace: "core_graphics"
+  description: "Streamline ViewRootImpl and HardwareRenderer color mode policy and allow wide color gamut by default on supported devices"
+  bug: "544887353"
+}
+
+
