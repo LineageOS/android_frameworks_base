@@ -187,6 +187,16 @@ flag {
 }
 
 flag {
+  name: "animate_non_top_rotation_change"
+  namespace: "windowing_frontend"
+  description: "Animate non-top visible activity when its rotation changes"
+  bug: "546434111"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "legacy_focusability_cleanup"
   namespace: "windowing_frontend"
   description: "Clean up redundant focusability checks and optimize canReceiveTouchInput"

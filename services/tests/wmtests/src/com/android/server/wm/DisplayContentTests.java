@@ -2101,6 +2101,31 @@ public class DisplayContentTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ANIMATE_NON_TOP_ROTATION_CHANGE)
+    public void testNonTopVisibleUnspecifiedOrientation_collectVisibleChange() {
+        spyOn(mWm.mAppCompatConfiguration);
+        doReturn(false).when(mWm.mAppCompatConfiguration).isTranslucentLetterboxingEnabled();
+        makeDisplayPortrait(mDisplayContent);
+        mDisplayContent.setIgnoreOrientationRequest(false);
+        final ActivityRecord bottom = new ActivityBuilder(mAtm).setCreateTask(true)
+                .setScreenOrientation(SCREEN_ORIENTATION_UNSPECIFIED).build();
+        final ActivityRecord top = new ActivityBuilder(mAtm).setTask(bottom.getTask())
+                .setActivityTheme(android.R.style.Theme_Translucent)
+                .setScreenOrientation(SCREEN_ORIENTATION_LANDSCAPE).build();
+        top.getWindowConfiguration().setRotation(top.getWindowConfiguration().getRotation() + 1);
+
+        final TransitionController transitionController = mDisplayContent.mTransitionController;
+        spyOn(transitionController);
+        mDisplayContent.updateOrientation();
+        mDisplayContent.setFixedRotationLaunchingAppUnchecked(top);
+        mDisplayContent.applyFixedRotationForNonTopVisibleActivityIfNeeded(bottom);
+
+        verify(bottom).linkFixedRotationTransform(top);
+        verify(transitionController).collect(bottom);
+        verify(transitionController).collectVisibleChange(bottom);
+    }
+
+    @Test
     public void testSecondaryInternalDisplayRotationFollowsDefaultDisplay() {
         final DisplayRotationCoordinator coordinator =
                 mRootWindowContainer.getDisplayRotationCoordinator();

@@ -2277,7 +2277,9 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
             if (!ar.isVisibleRequested()) {
                 return true;
             }
-            applyFixedRotationForNonTopVisibleActivityIfNeeded(ar, topOrientation);
+            if (!Flags.animateNonTopRotationChange() || ar != orientationSrcApp) {
+                applyFixedRotationForNonTopVisibleActivityIfNeeded(ar, topOrientation);
+            }
             return false;
         }, true /* traverseTopToBottom */);
     }
@@ -2295,10 +2297,14 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         if (orientationSrcApp == null) {
             return;
         }
+        if (Flags.animateNonTopRotationChange()
+                && mTransitionController.isTransientLaunch(orientationSrcApp)) {
+            // Transient launch won't affect display orientation.
+            return;
+        }
         final int topOrientation = orientationSrcApp.getRequestedOrientation();
         if (topOrientation != SCREEN_ORIENTATION_LOCKED) {
-            applyFixedRotationForNonTopVisibleActivityIfNeeded(ar,
-                    orientationSrcApp.getRequestedOrientation());
+            applyFixedRotationForNonTopVisibleActivityIfNeeded(ar, topOrientation);
         }
     }
 
@@ -2318,7 +2324,23 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
                 orientation = nextCandidate.getRequestedOrientation();
             }
         }
-        if (orientation == topOrientation || orientation == SCREEN_ORIENTATION_UNSPECIFIED) {
+        if (Flags.animateNonTopRotationChange()) {
+            if (orientation == topOrientation || !ActivityInfo.isFixedOrientation(orientation)) {
+                if (mFixedRotationLaunchingApp != null) {
+                    // Reuse the transform if the non-top activity has the same orientation as
+                    // the rotated launching top.
+                    if (!ar.isVisible()) {
+                        ar.linkFixedRotationTransform(mFixedRotationLaunchingApp);
+                    } else if (mFixedRotationLaunchingApp.getWindowConfiguration().getRotation()
+                            != ar.getWindowConfiguration().getRotation()) {
+                        mTransitionController.collect(ar);
+                        mTransitionController.collectVisibleChange(ar);
+                        ar.linkFixedRotationTransform(mFixedRotationLaunchingApp);
+                    }
+                }
+                return;
+            }
+        } else if (orientation == topOrientation || orientation == SCREEN_ORIENTATION_UNSPECIFIED) {
             if (mFixedRotationLaunchingApp != null) {
                 // Reuse the transform if the non-top-visible activity has the same orientation as
                 // the rotated launching top.

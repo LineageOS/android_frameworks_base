@@ -49,6 +49,7 @@ import android.app.ActivityManager.RunningTaskInfo;
 import android.content.Context;
 import android.graphics.Point;
 import android.graphics.PointF;
+import android.graphics.Rect;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
@@ -56,6 +57,7 @@ import android.os.Looper;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.Log;
+import android.view.Surface;
 import android.view.SurfaceControl;
 import android.view.animation.AlphaAnimation;
 import android.window.TransitionInfo;
@@ -655,6 +657,28 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         mTransitionHandler.onTransitionConsumed(token, false, finishT);
 
         verify(mInteractionJankMonitor).cancel(eq(CUJ_DEFAULT_TASK_TO_TASK_ANIMATION));
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ANIMATE_NON_TOP_ROTATION_CHANGE)
+    public void startAnimation_fixedRotationWithSnapshot_startsRotationAnimation() {
+        final IBinder token = new Binder();
+        final SurfaceControl snapshot = mock(SurfaceControl.class);
+        when(snapshot.isValid()).thenReturn(true);
+        final TransitionInfo.Change change = ChangeBuilder.withMode(TRANSIT_CHANGE)
+                .setBounds(new Rect(0, 0, 1080, 2400), new Rect(0, 0, 2400, 1080))
+                .setSnapshot(snapshot, 1f)
+                .build();
+        change.setEndFixedRotation(Surface.ROTATION_90);
+
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(change)
+                .build();
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+
+        assertTrue(mTransitionHandler.startAnimation(token, info, startT, finishT,
+                mock(Transitions.TransitionFinishCallback.class)));
     }
 
     private static void mergeSync(Transitions.TransitionHandler handler, IBinder token) {
