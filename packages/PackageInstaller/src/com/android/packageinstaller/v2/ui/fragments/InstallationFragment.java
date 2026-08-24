@@ -53,6 +53,7 @@ import android.text.Html;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
@@ -821,6 +822,12 @@ public class InstallationFragment extends DialogFragment {
                     widget.setClickable(false);
                     mInstallActionListener.sendUnknownAppsIntent(
                             installStage.getUnknownSourcePackageName(), false);
+                }
+
+                @Override
+                public void updateDrawState(@NonNull TextPaint ds) {
+                    super.updateDrawState(ds);
+                    ds.setColor(requireContext().getColor(R.color.onSurfaceVariantColor));
                 }
             }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
