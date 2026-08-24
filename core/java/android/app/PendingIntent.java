@@ -40,6 +40,7 @@ import android.compat.annotation.EnabledAfter;
 import android.compat.annotation.EnabledSince;
 import android.compat.annotation.Overridable;
 import android.compat.annotation.UnsupportedAppUsage;
+import android.content.AttributionSource;
 import android.content.Context;
 import android.content.IIntentReceiver;
 import android.content.IIntentSender;
@@ -55,6 +56,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.util.AndroidException;
@@ -382,6 +384,7 @@ public final class PendingIntent implements Parcelable {
             }
         }
         public void run() {
+            prepareIntentForDispatcher(mIntent);
             mWho.onSendFinished(mPendingIntent, mIntent, mResultCode,
                     mResultData, mResultExtras);
         }
@@ -1590,5 +1593,26 @@ public final class PendingIntent implements Parcelable {
         }
 
         return mCachedInfo;
+    }
+
+    /**
+     * Prepares the intent returned in the OnFinished callback of PendingIntent and IntentSender.
+     * This ensures that nested intents are properly sanitized and security flags are applied
+     * before the caller processes them.
+     * <p>
+     * If the {@link android.security.Flags#preventIntentRedirectInFinishedDispatcher()} flag
+     * is enabled, this resolves an {@link AttributionSource} for the current process via
+     * {@link AttributionSource#myAttributionSource()} and calls
+     * {@link Intent#prepareToEnterProcess} on the intent.
+     *
+     * @param intent The intent to prepare before dispatching.
+     */
+    @Hide
+    public static void prepareIntentForDispatcher(@Nullable Intent intent) {
+        if (intent == null || !android.security.Flags.preventIntentRedirectInFinishedDispatcher()) {
+            return;
+        }
+        intent.prepareToEnterProcess(
+                /* fromProtectedComponent= */ false, AttributionSource.myAttributionSource());
     }
 }

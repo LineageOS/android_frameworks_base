@@ -246,6 +246,16 @@ flag {
 }
 
 flag {
+    name: "prevent_intent_redirect_in_finished_dispatcher"
+    namespace: "backstage_power"
+    description: "Call prepareToEnterProcess in FinishedDispatcher to prevent intent redirect"
+    bug: "525098566"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "strict_mode_violation_for_implicit_uri_grants_enabled"
     namespace: "permissions"
     description: "Flag for strict mode violation for implicit uri grants"

@@ -19,8 +19,6 @@ package android.content;
 import static android.os.Build.VERSION_CODES.BAKLAVA;
 import static android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM;
 
-
-
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.Nullable;
@@ -29,6 +27,7 @@ import android.app.ActivityManager.PendingIntentInfo;
 import android.app.ActivityOptions;
 import android.app.ActivityThread;
 import android.app.IApplicationThread;
+import android.app.PendingIntent;
 import android.app.StackTrace;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
@@ -165,6 +164,7 @@ public class IntentSender implements Parcelable {
             }
         }
         public void run() {
+            PendingIntent.prepareIntentForDispatcher(mIntent);
             mWho.onSendFinished(mIntentSender, mIntent, mResultCode,
                     mResultData, mResultExtras);
         }
