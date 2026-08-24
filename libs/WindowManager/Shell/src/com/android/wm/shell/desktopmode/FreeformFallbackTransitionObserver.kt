@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.app.ActivityManager
 import android.app.TaskInfo
 import android.graphics.Rect
 import android.os.IBinder
@@ -25,6 +26,7 @@ import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
@@ -55,13 +57,40 @@ class FreeformFallbackTransitionObserver(
     private val freeformFallbackTransitionHandler: Optional<FreeformFallbackTransitionHandler>,
     private val displayController: DisplayController,
     private val desktopMixedTransitionHandler: Optional<DesktopMixedTransitionHandler>,
+    private val shellTaskOrganizer: ShellTaskOrganizer,
 ) {
+    private val invisibleTaskCandidatesInPendingTransitions = mutableMapOf<IBinder, List<Int>>()
+
+    private val nonTransitionInvisibleTaskRescuedListeners =
+        mutableListOf<(ActivityManager.RunningTaskInfo) -> Unit>()
+
+    /**
+     * Adds a listener to be notified when a task invisible to the shell transition system is
+     * successfully rescued and moved to a desk.
+     */
+    fun addOnNonTransitionInvisibleTaskRescuedListener(
+        listener: (ActivityManager.RunningTaskInfo) -> Unit
+    ) {
+        nonTransitionInvisibleTaskRescuedListeners.add(listener)
+    }
 
     /**
      * Called when any transition is ready, which may include transitions not tracked by this
      * observer.
      */
     fun onTransitionReady(transition: IBinder, info: TransitionInfo) {
+        invisibleTaskCandidatesInPendingTransitions[transition]?.let { pendingTaskIds ->
+            // Filter out tasks that have visible changes in the transition.
+            val invisibleTasks = pendingTaskIds.filter { taskId ->
+                info.changes.none { it.taskInfo?.taskId == taskId }
+            }
+            if (invisibleTasks.isEmpty()) {
+                invisibleTaskCandidatesInPendingTransitions.remove(transition)
+            } else {
+                invisibleTaskCandidatesInPendingTransitions[transition] = invisibleTasks
+            }
+        }
+
         if (
             desktopMixedTransitionHandler.orElse(null)?.hasHideAndRemoveTransition(transition)
                 ?: false
@@ -187,7 +216,36 @@ class FreeformFallbackTransitionObserver(
                         wct,
                         freeformFallbackTransitionHandler.orElse(null),
                     )
+                // Track all rescued tasks (including "visible" changes) here. We will filter out
+                // the transition-eligible tasks for this `transition` later in `onTransitionReady`.
+                invisibleTaskCandidatesInPendingTransitions[transition] =
+                    pendingMoveToDeskTasks.map {
+                        it.requireTaskInfo().taskId
+                    }
                 runAllOnTransitStart.forEach { onTransitStart -> onTransitStart.invoke(transition) }
+            }
+        }
+    }
+
+    /**
+     * Called when a transition has finished animating, or immediately if the transition was
+     * aborted.
+     */
+    fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
+        // We intentionally do not early-return in an aborted case. If the transition contains
+        // only invisible changes (i.e., it ends up being an "empty" transition), `aborted` will be
+        // `true`. In this empty transition case, we still want to fire the callback.
+        // If the transition is genuinely aborted for any other reason, running the following logic
+        // acts safely as a no-op because the desk ID will not have been set.
+
+        val taskIds = invisibleTaskCandidatesInPendingTransitions.remove(transition) ?: return
+        for (taskId in taskIds) {
+            val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId) ?: continue
+            val deskId = desksOrganizer.getDeskIdFromTaskInfo(taskInfo)
+            if (deskId != null) {
+                // A rescued task which was not in the transition got a desk ID assigned. We fire
+                // the callbacks for it here.
+                nonTransitionInvisibleTaskRescuedListeners.forEach { it.invoke(taskInfo) }
             }
         }
     }

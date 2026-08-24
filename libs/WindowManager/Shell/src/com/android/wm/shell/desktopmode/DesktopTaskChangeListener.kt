@@ -31,6 +31,7 @@ import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.sysui.ShellController
 import dagger.Lazy
+import java.util.Optional
 
 /** Manages tasks handling specific to Android Desktop Mode. */
 class DesktopTaskChangeListener(
@@ -40,6 +41,8 @@ class DesktopTaskChangeListener(
     private val pinnedController: PinnedLayerController?,
     private val desksOrganizer: DesksOrganizer,
     private val desktopScrimController: Lazy<DesktopScrimController>,
+    private val freeformFallbackTransitionObserver:
+        Lazy<Optional<FreeformFallbackTransitionObserver>>,
 ) : TaskChangeListener {
     private val perceptibleTasks: MutableSet<Int> = mutableSetOf()
 
@@ -48,6 +51,12 @@ class DesktopTaskChangeListener(
         // propagated from [TransitionObserver] in [onTaskClosing]. It is recommended to
         // use [onTaskClosing] instead of this method where possible.
         desksOrganizer.addOnDesktopTaskVanishedListener { task -> onNonTransitionTaskClosing(task) }
+        freeformFallbackTransitionObserver
+            .get()
+            .orElse(null)
+            ?.addOnNonTransitionInvisibleTaskRescuedListener { task ->
+                onNonTransitionInvisibleTaskRescued(task)
+            }
     }
 
     override fun onTaskOpening(taskInfo: RunningTaskInfo) {
@@ -225,6 +234,15 @@ class DesktopTaskChangeListener(
             repository.removeClosingTask(taskInfo.taskId)
             repository.removeTask(taskInfo.taskId)
         }
+    }
+
+    // This method should only be used for scenarios where task rescued events are not propagated
+    // to [DesktopTaskChangeListener#onTaskOpening] via [TransitionsObserver].
+    // Any changes to [DesktopRepository] from this method should be made carefully to minimize risk
+    // of race conditions and possible duplications with [onTaskOpening].
+    private fun onNonTransitionInvisibleTaskRescued(taskInfo: RunningTaskInfo) {
+        val desktopRepository = desktopUserRepositories.getProfile(taskInfo.userId)
+        addTask(desktopRepository, taskInfo)
     }
 
     override fun onTaskMovingToFront(taskInfo: RunningTaskInfo) {
