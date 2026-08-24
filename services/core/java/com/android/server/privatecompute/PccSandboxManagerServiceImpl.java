@@ -82,7 +82,6 @@ import android.os.ResultReceiver;
 import android.os.ShellCallback;
 import android.os.ShellCommand;
 import android.os.SystemClock;
-import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.service.personalcontext.UnderstanderSettings;
@@ -445,8 +444,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         }
 
         long auditModeDatabaseMaxSize() {
-            return SystemProperties.getLong(
-                    "persist.pcc.audit_mode.database_max_size_bytes", 100 * 1024 * 1024L);
+            int maxSizeKb =
+                    PccProperties.audit_mode_log_file_max_size_kb()
+                            .orElse(AuditModeContext.DEFAULT_MAX_SIZE_KB);
+            if (maxSizeKb <= 0) {
+                maxSizeKb = AuditModeContext.DEFAULT_MAX_SIZE_KB;
+            }
+            return (long) maxSizeKb * 1024L; // Convert KB to Bytes
         }
 
         PermissionEnforcer getPermissionEnforcer(Context context) {

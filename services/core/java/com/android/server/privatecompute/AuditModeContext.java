@@ -23,7 +23,6 @@ import android.content.Context;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.SystemClock;
-import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.sysprop.PccProperties;
 import android.util.Log;
@@ -61,9 +60,9 @@ class AuditModeContext {
     // `persist.pcc.audit_mode.log_file_max_size_kb` if set.
     private static final int MAX_SIZE_KILOBYTES = 10 * 1024; // 10 MB
 
-    // Max size in bytes of the SQLite audit log database. Overridden by the system property
-    // `persist.pcc.audit_mode.database_max_size_bytes` if set.
-    private static final long MAX_DATABASE_SIZE_BYTES = 100 * 1024 * 1024L; // 100 MB
+    // Default max size in KB of the SQLite audit log database. Reuses the system property
+    // `persist.pcc.audit_mode.log_file_max_size_kb` for overrides if set.
+    static final int DEFAULT_MAX_SIZE_KB = 100 * 1024; // 100 MB in KB
 
     // We have two kind of background tasks: serializing to a byte array, then writing to disk.
     // They are isolated to avoid one kind of task starving the other.
@@ -196,8 +195,13 @@ class AuditModeContext {
         }
 
         long auditModeDatabaseMaxSize() {
-            return SystemProperties.getLong(
-                    "persist.pcc.audit_mode.database_max_size_bytes", MAX_DATABASE_SIZE_BYTES);
+            int maxSizeKb =
+                    PccProperties.audit_mode_log_file_max_size_kb()
+                            .orElse(DEFAULT_MAX_SIZE_KB);
+            if (maxSizeKb <= 0) {
+                maxSizeKb = DEFAULT_MAX_SIZE_KB;
+            }
+            return (long) maxSizeKb * 1024L; // Convert KB to Bytes
         }
     }
 
