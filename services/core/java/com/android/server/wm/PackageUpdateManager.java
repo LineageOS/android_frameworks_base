@@ -19,6 +19,7 @@ package com.android.server.wm;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_PACKAGE_UPDATE;
 import static com.android.server.wm.RootWindowContainer.MATCH_ATTACHED_TASK_ONLY;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
@@ -58,8 +59,7 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
     /**
      * A map to store tasks with persistent state for packages undergoing an update.
      * The outer map is keyed by {@code packageName}, and the value is another map of {@code taskId}
-     * to
-     * {@code persistentState} associated with it.
+     * to {@code PersistableBundle} associated with it.
      */
     private final Map<String, Map<Integer, PersistableBundle>> mUpdatingPackageToPersistentTasks =
             new ArrayMap<>();
@@ -94,13 +94,29 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
     }
 
     /**
-     * Retrieves the correct persistent state to used for the start of the given task.
-     * Returns null if no such state is found.
+     * Retrieves the persistent state for the task while validating that the starting Activity is
+     * the task root and its package and UID match the task's base package and UID that saved the
+     * state.
      */
     @Nullable
-    PersistableBundle getPersistentStateForTask(Task task) {
-        final String pkg = task.getBasePackageName();
-        final Map<Integer, PersistableBundle> tasks = mUpdatingPackageToPersistentTasks.get(pkg);
+    PersistableBundle getPersistentStateForTask(@NonNull Task task,
+            @NonNull ActivityRecord startingActivity) {
+        if (!startingActivity.isRootOfTask()) {
+            return null;
+        }
+
+        final String basePkg = task.getBasePackageName();
+        if (!basePkg.equals(startingActivity.info.packageName)
+                || task.effectiveUid != startingActivity.getUid()) {
+            ProtoLog.d(WM_DEBUG_PACKAGE_UPDATE,
+                    "Package or UID mismatch for task= %d: basePkg=%s, targetPkg=%s, uid=%d",
+                    task.mTaskId, basePkg, startingActivity.info.packageName,
+                    startingActivity.getUid());
+            return null;
+        }
+
+        final Map<Integer, PersistableBundle> tasks =
+                mUpdatingPackageToPersistentTasks.get(basePkg);
 
         if (tasks == null) {
             ProtoLog.d(WM_DEBUG_PACKAGE_UPDATE, "Couldn't find a persistent state for task= %d",
@@ -108,30 +124,19 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
             return null;
         }
 
-        final PersistableBundle persistentStateMatchingTaskId = tasks.remove(task.mTaskId);
+        final PersistableBundle bundle = tasks.remove(task.mTaskId);
 
         // If the inner map is now empty, remove it from the outer map to prevent leaks.
         if (tasks.isEmpty()) {
-            mUpdatingPackageToPersistentTasks.remove(pkg);
+            mUpdatingPackageToPersistentTasks.remove(basePkg);
         }
 
-        // If a matching persistent state was found.
-        if (persistentStateMatchingTaskId != null) {
+        if (bundle != null) {
             ProtoLog.d(WM_DEBUG_PACKAGE_UPDATE,
-                    "Found a persistent state for task= %d through id match!", task.mTaskId);
-            return persistentStateMatchingTaskId;
+                    "Found a persistent state for task= %d matching pkg= %s and uid= %d",
+                    task.mTaskId, basePkg, startingActivity.getUid());
         }
-
-        ProtoLog.d(WM_DEBUG_PACKAGE_UPDATE,
-                "Package found but couldn't find a persistent state for task= %d", task.mTaskId);
-
-        // TODO: b/457451784 - Handle if a launch is using a new task.
-
-        // TODO: b/457393309 - For multi-instance applications we should provide the correct
-        // persistentState for the correct task
-
-        // TODO: b/457453769 - Remove tasks when they are removed from recents
-        return null;
+        return bundle;
     }
 
     void addUpdatingTasksForPackage(String pkg, ArraySet<Task> updatingTasks) {
@@ -211,12 +216,13 @@ class PackageUpdateManager extends PackageMonitor implements RecentTasks.Callbac
         }
         boolean hasSameBasePackage = task.getBasePackageName().equals(
                 replacingTask.getBasePackageName());
+        boolean hasSameUid = task.effectiveUid == replacingTask.effectiveUid;
         boolean hasSameAffinity = Objects.equals(task.affinity, replacingTask.affinity);
         boolean hasSameIntent = task.intent != null && replacingTask.intent != null
                 && task.intent.getComponent().equals(replacingTask.intent.getComponent());
         ProtoLog.d(WM_DEBUG_PACKAGE_UPDATE,
-                "hasSameBasePackage: %b, hasSameAffinity: %b, hasSameIntent: %b",
-                hasSameBasePackage, hasSameAffinity, hasSameIntent);
-        return hasSameBasePackage && hasSameAffinity && hasSameIntent;
+                "hasSameBasePackage: %b, hasSameUid: %b, hasSameAffinity: %b, hasSameIntent: %b",
+                hasSameBasePackage, hasSameUid, hasSameAffinity, hasSameIntent);
+        return hasSameBasePackage && hasSameUid && hasSameAffinity && hasSameIntent;
     }
 }

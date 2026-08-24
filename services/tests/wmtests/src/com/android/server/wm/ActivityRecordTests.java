@@ -1237,7 +1237,7 @@ public class ActivityRecordTests extends WindowTestsBase {
         activity.activityStopped(savedState, persistentSavedState, null, "desc");
         assertTrue(activity.hasSavedState());
         assertEquals(persistentSavedState,
-                mAtm.mPackageUpdateManager.getPersistentStateForTask(activity.getTask()));
+                mAtm.mPackageUpdateManager.getPersistentStateForTask(activity.getTask(), activity));
     }
 
     @Test

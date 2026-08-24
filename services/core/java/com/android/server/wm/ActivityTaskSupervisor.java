@@ -1070,7 +1070,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         final int deviceId = getContextDeviceIdForDisplayId(r.getDisplayId());
         final PersistableBundle persistentState =
                 r.getPersistentSavedState() != null ? r.getPersistentSavedState()
-                        : mService.mPackageUpdateManager.getPersistentStateForTask(task);
+                        : mService.mPackageUpdateManager.getPersistentStateForTask(task, r);
         final LaunchActivityItem launchActivityItem = new LaunchActivityItem(r.token,
                 r.intent, System.identityHashCode(r), r.info,
                 procConfig, overrideConfig, deviceId,
