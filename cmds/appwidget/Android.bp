@@ -17,8 +17,7 @@ license {
     ],
 }
 
-java_binary {
+sh_binary {
     name: "appwidget",
-    wrapper: "appwidget.sh",
-    srcs: ["**/*.java"],
+    src: "appwidget.sh",
 }
