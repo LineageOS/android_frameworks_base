@@ -105,3 +105,10 @@ flag {
   description: "Detaching the autofill ui rendering logic from the AOSP system server process"
   bug: "503125843"
 }
+
+flag {
+  name: "enable_autofill_ui_service"
+  namespace: "autofill"
+  description: "Enables connecting to the remote ui service via RemoteAutofillUiPresenter in the system server"
+  bug: "516389692"
+}

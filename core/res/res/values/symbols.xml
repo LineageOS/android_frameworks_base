@@ -4376,6 +4376,8 @@
   <java-symbol type="string" name="time_zone_offset_change_notification_body_forward" />
   <java-symbol type="string" name="time_zone_offset_change_notification_body_backward" />
   <java-symbol type="string" name="config_defaultAutofillService" />
+  <java-symbol type="string" name="config_autofillUiService" />
+  <java-symbol type="string" name="config_fallbackAutofillUiService" />
   <java-symbol type="string" name="config_defaultFieldClassificationService" />
   <java-symbol type="string" name="config_defaultOnDeviceSpeechRecognitionService" />
   <java-symbol type="string" name="config_defaultTextClassifierPackage" />
