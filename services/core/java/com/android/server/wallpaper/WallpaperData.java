@@ -16,6 +16,7 @@
 
 package com.android.server.wallpaper;
 
+import static android.app.Flags.dimByAppId;
 import static android.app.WallpaperManager.FLAG_LOCK;
 import static android.app.WallpaperManager.ORIENTATION_UNKNOWN;
 
@@ -119,9 +120,9 @@ class WallpaperData {
 
     /**
      * A map to keep track of the dimming set by different applications. The key is the calling
-     * UID and the value is the dim amount.
+     * appId and the value is the dim amount.
      */
-    SparseArray<Float> mUidToDimAmount = new SparseArray<>();
+    SparseArray<Float> mAppIdToDimAmount = new SparseArray<>();
 
     /**
      * Whether we need to extract the wallpaper colors again to calculate the dark hints
@@ -218,6 +219,9 @@ class WallpaperData {
         this.allowBackup = source.allowBackup;
         this.primaryColors = source.primaryColors;
         this.mWallpaperDimAmount = source.mWallpaperDimAmount;
+        if (dimByAppId()) {
+            this.mAppIdToDimAmount = source.mAppIdToDimAmount.clone();
+        }
         // NB: this is a shallow copy of the connection. The caller is responsible for updating
         // fields in the connection as needed, particularly its mWallpaper field. This is preferable
         // to updating mWallpaper here, which has side effects (see b/447140523).
