@@ -27,6 +27,7 @@ import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.NotificationEvent;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.PromptInsight;
+import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.view.textclassifier.TextClassification;
 
 import java.util.Set;
@@ -99,4 +100,16 @@ public abstract class PersonalContextManagerInternal {
             @NonNull PromptInsight promptInsight,
             @Nullable Consumer<ContextInsight> onInsightSelected,
             @UserIdInt int userId);
+
+    /**
+     * Reports an event that occurred on this insight from a Renderer back to the Understander that
+     * published it.
+     *
+     * @param insight Insight the event occurred on
+     * @param eventType Type of event that occurred (see {@code InsightEvent.EVENT_*})
+     */
+    public abstract void reportInsightEvent(
+            @UserIdInt int userId,
+            @NonNull ContextInsight insight,
+            @InsightEvent.EventType int eventType);
 }

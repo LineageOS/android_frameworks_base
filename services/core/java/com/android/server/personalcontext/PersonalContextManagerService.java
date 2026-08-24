@@ -534,7 +534,7 @@ public class PersonalContextManagerService extends SystemService {
                     : null;
             final ScreenWhisperRenderer screenWhisperRenderer = screenWhisperServiceInfo != null
                     ? new ScreenWhisperRenderer(userContext, accessController, UUID.randomUUID(),
-                            screenWhisperServiceInfo, user.getUserHandle(), operatingModeProvider)
+                            screenWhisperServiceInfo, user, operatingModeProvider)
                     : null;
 
             final AugmentedAutofillRenderer augmentedAutofillRenderer;
@@ -2873,6 +2873,21 @@ public class PersonalContextManagerService extends SystemService {
                             InsightConversionUtils.toApp(promptInsight);
             runOnExecutor(() -> handleTriggerPromptDisambiguation(
                     appPromptInsight, onInsightSelected, userId));
+        }
+
+        @Override
+        public void reportInsightEvent(
+                @UserIdInt int userId,
+                ContextInsight insight,
+                @InsightEvent.EventType int eventType) {
+            final InsightEvent event =
+                    new InsightEvent(eventType, insight, System.currentTimeMillis());
+
+            runOnExecutor(() ->reportEvent(
+                        userId,
+                        SYSTEM_PACKAGE,
+                        insight,
+                        event));
         }
     }
 }

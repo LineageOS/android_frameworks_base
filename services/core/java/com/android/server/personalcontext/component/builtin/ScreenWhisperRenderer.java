@@ -45,6 +45,7 @@ import android.service.personalcontext.insight.InsightActionDetails;
 import android.service.personalcontext.insight.PromptInsight;
 import android.service.personalcontext.insight.ScreenWhisperAutofillInsight;
 import android.service.personalcontext.insight.ScreenWhisperInsight;
+import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
@@ -57,6 +58,7 @@ import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
+import com.android.server.SystemService;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.InsightRenderParams;
@@ -105,19 +107,21 @@ public final class ScreenWhisperRenderer
         }
     }
 
+    private final SystemService.TargetUser mUser;
+
     public ScreenWhisperRenderer(
             Context context,
             AccessController accessController,
             UUID componentId,
             ServiceInfo serviceInfo,
-            UserHandle userHandle,
+            SystemService.TargetUser user,
             OperatingModeProvider operatingModeProvider) {
         this(
                 context,
                 accessController,
                 componentId,
                 serviceInfo,
-                userHandle,
+                user,
                 Executors.newSingleThreadExecutor(),
                 new Handler(Looper.getMainLooper()),
                 operatingModeProvider);
@@ -129,7 +133,7 @@ public final class ScreenWhisperRenderer
             AccessController accessController,
             UUID componentId,
             ServiceInfo serviceInfo,
-            UserHandle userHandle,
+            SystemService.TargetUser user,
             Executor executor,
             Handler handler,
             OperatingModeProvider operatingModeProvider) {
@@ -138,10 +142,11 @@ public final class ScreenWhisperRenderer
                 accessController,
                 componentId,
                 serviceInfo,
-                userHandle,
+                user.getUserHandle(),
                 executor,
                 handler,
                 operatingModeProvider);
+        mUser = user;
     }
 
     /** Mints a surface that supports displaying a whisper. */
@@ -184,6 +189,23 @@ public final class ScreenWhisperRenderer
                             ScreenWhisperRenderer.this.onWhisperClicked(
                                     insight, contextSurface);
                         }
+
+                        @Override
+                        @RequiresNoPermission
+                        public void onWhisperLongClicked(ContextInsightWrapper insight) {
+                            final PersonalContextManagerInternal internalService =
+                                    LocalServices.getService(PersonalContextManagerInternal.class);
+                            if (internalService == null) {
+                                Slog.e(TAG, "PersonalContextManagerInternal is null");
+                                return;
+                            }
+
+                            internalService.reportInsightEvent(
+                                    mUser.getUserIdentifier(),
+                                    params.getInsight(),
+                                    InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED
+                            );
+                        }
                     };
 
             runWithScopedBinder(
@@ -211,6 +233,23 @@ public final class ScreenWhisperRenderer
                         public void onWhisperClicked(ContextInsightWrapper clickedInsight) {
                             ScreenWhisperRenderer.this.onWhisperClicked(
                                     insight, contextSurface);
+                        }
+
+                        @Override
+                        @RequiresNoPermission
+                        public void onWhisperLongClicked(ContextInsightWrapper insight) {
+                            final PersonalContextManagerInternal internalService =
+                                    LocalServices.getService(PersonalContextManagerInternal.class);
+                            if (internalService == null) {
+                                Slog.e(TAG, "PersonalContextManagerInternal is null");
+                                return;
+                            }
+
+                            internalService.reportInsightEvent(
+                                    mUser.getUserIdentifier(),
+                                    params.getInsight(),
+                                    InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED
+                            );
                         }
                     };
             runWithScopedBinder(
