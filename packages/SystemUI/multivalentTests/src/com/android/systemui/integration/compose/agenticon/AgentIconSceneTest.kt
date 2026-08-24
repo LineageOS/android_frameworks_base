@@ -32,11 +32,11 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.createPendingIntent
+import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.media.swipeDownFromTopCenter
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
@@ -62,45 +62,50 @@ class AgentIconSceneTest : AgentIconTestBase() {
     fun visibleInLockScreenStatusBar() = kosmos.runTest {
         setupAgentIconContent(initialScene = Scenes.Lockscreen)
 
-        // Verify we are on the Lockscreen scene.
+        // Verify we are on the Lockscreen scene and default icon is shown.
         assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Lockscreen)
         assertAtLeastOneNodeIsDisplayed(
             requireNotNull(defaultAgentIconState.icon.contentDescription)
         )
 
-        // Send task update and verify icon is shown in the Lockscreen status bar.
-        setAgentTask()
+        // Send task update
+        setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
 
+        // verify we are still on the Lockscreen scene, and new icon is shown.
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Lockscreen)
         assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
-
-        cleanupComposeContent()
     }
 
     @Test
     fun visibleInQqsHeader_duringActiveTask() = kosmos.runTest {
         setupAgentIconContent(initialScene = Scenes.Shade)
-        setAgentTask()
 
-        // Verify we are on the Shade scene.
+        // Verify we are on the Shade scene and default icon is shown.
         assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
+        assertAtLeastOneNodeIsDisplayed(
+            requireNotNull(defaultAgentIconState.icon.contentDescription)
+        )
 
-        // Verify icon is shown in the QQS / Shade status bar header.
+        // Send task update
+        setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
+
+        // Verify new icon is shown in the QQS / Shade status bar header.
+        assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.Shade)
         assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
     }
 
     @Test
     fun visibleInQsHeader_duringActiveTask() = kosmos.runTest {
-        setupAgentIconContent(initialScene = Scenes.Shade)
+        setupAgentIconContent(initialScene = Scenes.QuickSettings)
 
-        setAgentTask()
-
-        composeTestRule.swipeDownFromTopCenter()
-        runCurrentAndIdle()
-
-        // Verify we are on the QS.
+        // Verify we are on the QuickSettings scene and default icon is shown.
         assertThat(sceneInteractor.currentScene.value).isEqualTo(Scenes.QuickSettings)
+        assertAtLeastOneNodeIsDisplayed(
+            requireNotNull(defaultAgentIconState.icon.contentDescription)
+        )
 
-        // Verify icon is shown in the Quick Settings header.
+        // Send task update and verify icon is shown in the Quick Settings header.
+        setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
         assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
     }
 
@@ -116,7 +121,7 @@ class AgentIconSceneTest : AgentIconTestBase() {
     fun clearAgentTask_revertsToDefaultIcon() = kosmos.runTest {
         setupAgentIconContent(initialScene = Scenes.Shade)
 
-        setAgentTask()
+        setAgentTask(state = AgentTaskStateModel(icon = customStateIcon, clickAction = null))
 
         // Verify custom icon is shown and default icon is replaced.
         assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
@@ -150,12 +155,14 @@ class AgentIconSceneTest : AgentIconTestBase() {
             )
             .thenAnswer { sceneInteractor.changeScene(Scenes.Gone, "agent_icon_clicked") }
 
-        setAgentTask(clickAction = pendingIntent)
+        setAgentTask(
+            state = AgentTaskStateModel(icon = customStateIcon, clickAction = pendingIntent)
+        )
 
         // Verify we are on the expected scene.
         assertThat(sceneInteractor.currentScene.value).isEqualTo(scene)
 
-        // Verify icon is shown in the Shade header.
+        // Verify icon is shown in the scene header.
         assertAtLeastOneNodeIsDisplayed(requireNotNull(customStateIcon.contentDescription))
 
         // Click the agent icon in the scene header.
