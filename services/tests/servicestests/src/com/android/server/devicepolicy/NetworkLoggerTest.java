@@ -49,6 +49,7 @@ import org.mockito.ArgumentCaptor;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class NetworkLoggerTest extends DpmTestBase {
@@ -529,6 +530,183 @@ public class NetworkLoggerTest extends DpmTestBase {
         // Verify specific user is rejected when USER_ALL is enabled
         assertThat(networkLogger.setLoggingEnabled(userId1, true)).isFalse();
         assertThat(networkLogger.setLoggingEnabled(userId1, false)).isFalse();
+    }
+
+    @Test
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
+    public void testNetworkLoggerRetrieveLogs_invalidBatchTokenReturnsNull() throws Exception {
+        DevicePolicyManagerServiceTestable dpms = createDpms();
+        ArgumentCaptor<INetdEventCallback> callbackCaptor =
+                ArgumentCaptor.forClass(INetdEventCallback.class);
+
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
+
+        int userId1 = 10;
+        int userId2 = 11;
+        assertThat(networkLogger.setLoggingEnabled(userId1, true)).isTrue();
+        assertThat(networkLogger.setLoggingEnabled(userId2, true)).isTrue();
+
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
+        INetdEventCallback callback = callbackCaptor.getValue();
+
+        int uid1 = UserHandle.getUid(userId1, 10001);
+        int uid2 = UserHandle.getUid(userId2, 10002);
+        when(getServices().packageManagerInternal.getNameForUid(uid1)).thenReturn("app.user1");
+        when(getServices().packageManagerInternal.getNameForUid(uid2)).thenReturn("app.user2");
+
+        callback.onDnsEvent(
+                0,
+                0,
+                0,
+                "user1.com",
+                new String[] {"1.1.1.1"},
+                1,
+                System.currentTimeMillis(),
+                uid1);
+        callback.onDnsEvent(
+                0,
+                0,
+                0,
+                "user2.com",
+                new String[] {"2.2.2.2"},
+                1,
+                System.currentTimeMillis(),
+                uid2);
+        flushHandler(networkLogger.getHandler(userId1));
+        flushHandler(networkLogger.getHandler(userId2));
+
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.forceBatchFinalization();
+                });
+
+        // Retrieving with an invalid token should return null for each user
+        assertThat(networkLogger.retrieveLogs(userId1, 999L)).isNull();
+        assertThat(networkLogger.retrieveLogs(userId1, -1L)).isNull();
+        assertThat(networkLogger.retrieveLogs(userId2, 999L)).isNull();
+        assertThat(networkLogger.retrieveLogs(userId2, -1L)).isNull();
+
+        // Retrieving with the correct token returns the events for each user
+        List<NetworkEvent> logs1 = networkLogger.retrieveLogs(userId1, 1L);
+        assertThat(logs1).isNotNull();
+        assertThat(logs1.size()).isEqualTo(1);
+        assertThat(logs1.get(0)).isInstanceOf(DnsEvent.class);
+
+        List<NetworkEvent> logs2 = networkLogger.retrieveLogs(userId2, 1L);
+        assertThat(logs2).isNotNull();
+        assertThat(logs2.size()).isEqualTo(1);
+        assertThat(logs2.get(0)).isInstanceOf(DnsEvent.class);
+    }
+
+    @Test
+    @DisableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
+    public void testNetworkLoggerSingleUser_retrieveLogs_invalidBatchTokenReturnsNull()
+            throws Exception {
+        DevicePolicyManagerServiceTestable dpms = createDpms();
+        int user = 10;
+        NetworkLogger networkLogger =
+                new NetworkLogger(dpms, getServices().packageManagerInternal, user);
+
+        ArgumentCaptor<INetdEventCallback> callbackCaptor =
+                ArgumentCaptor.forClass(INetdEventCallback.class);
+
+        assertThat(networkLogger.startNetworkLogging()).isTrue();
+
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
+        INetdEventCallback callback = callbackCaptor.getValue();
+
+        int uid = UserHandle.getUid(user, 10001);
+        when(getServices().packageManagerInternal.getNameForUid(uid)).thenReturn("app.user");
+
+        callback.onDnsEvent(
+                0,
+                0,
+                0,
+                "example.com",
+                new String[] {"1.1.1.1"},
+                1,
+                System.currentTimeMillis(),
+                uid);
+        flushHandler(networkLogger.getHandler(user));
+
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.forceBatchFinalization();
+                });
+
+        // Retrieving with an invalid token returns null
+        assertThat(networkLogger.retrieveLogs(999L)).isNull();
+        assertThat(networkLogger.retrieveLogs(-1L)).isNull();
+
+        // Retrieving with valid token returns the events
+        List<NetworkEvent> logs = networkLogger.retrieveLogs(1L);
+        assertThat(logs).isNotNull();
+        assertThat(logs.size()).isEqualTo(1);
+    }
+
+    @Test
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
+    public void testNetworkLoggerResume_alreadyRetrievedBatch_doesNotSendNotification()
+            throws Exception {
+        DevicePolicyManagerServiceTestable dpms = createDpms();
+        ArgumentCaptor<INetdEventCallback> callbackCaptor =
+                ArgumentCaptor.forClass(INetdEventCallback.class);
+
+        // Instantiate NetworkLogger
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
+
+        int userId = UserHandle.USER_ALL;
+        assertThat(networkLogger.setLoggingEnabled(userId, true)).isTrue();
+
+        // Capture callback
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
+        INetdEventCallback callback = callbackCaptor.getValue();
+
+        // Mock PM
+        int uid = UserHandle.getUid(10, 10001);
+        when(getServices().packageManagerInternal.getNameForUid(uid)).thenReturn("app.user1");
+
+        // Pause logging to capture events without immediate broadcast
+        networkLogger.pause();
+
+        callback.onDnsEvent(
+                0, 0, 0, "user1.com", new String[] {"1.1.1.1"}, 1, System.currentTimeMillis(), uid);
+        flushHandler(networkLogger.getHandler(userId));
+
+        // Force finalization
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.forceBatchFinalization();
+                });
+
+        // Verify NO broadcast was sent because it is paused
+        verify(mMockContext.spiedContext, never()).sendBroadcastAsUser(any(), any());
+
+        // Retrieve the batch before resuming
+        List<NetworkEvent> logs = networkLogger.retrieveLogs(userId, 1L);
+        assertThat(logs).isNotNull();
+        assertThat(logs.size()).isEqualTo(1);
+        // Flush handler to ensure scheduleRetrievedBatchCleanupOnHandlerThread is processed
+        flushHandler(networkLogger.getHandler(userId));
+
+        // Test Resume
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.resume();
+                });
+        flushHandler(networkLogger.getHandler(userId));
+
+        // Verify NO broadcast was sent because the batch was already retrieved
+        verify(mMockContext.spiedContext, never()).sendBroadcastAsUser(any(), any());
     }
 
     private void flushHandler(Handler handler) throws Exception {

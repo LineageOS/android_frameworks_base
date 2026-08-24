@@ -43,8 +43,8 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * A Handler class for managing network logging on a background thread.
  *
- * <p>All internal state mutations and queries are confined to the handler thread (Looper),
- * ensuring thread-safety without explicit synchronization locks.
+ * <p>All internal state mutations and queries are confined to the handler thread (Looper), ensuring
+ * thread-safety without explicit synchronization locks.
  */
 final class NetworkLoggingHandler extends Handler {
 
@@ -206,9 +206,16 @@ final class NetworkLoggingHandler extends Handler {
     long forceBatchFinalization() {
         final AtomicLong waitMillis = new AtomicLong();
         final AtomicReference<Bundle> notificationExtras = new AtomicReference<>();
-        runWithScissors(() -> {
-            waitMillis.set(forceBatchFinalizationOnHandlerThread(notificationExtras));
-        }, HANDLER_SYNC_TIMEOUT_MS);
+        final boolean success =
+                runWithScissors(
+                        () -> {
+                            waitMillis.set(
+                                    forceBatchFinalizationOnHandlerThread(notificationExtras));
+                        },
+                        HANDLER_SYNC_TIMEOUT_MS);
+        if (!success) {
+            Slog.w(TAG, "Timed out waiting for handler thread to force batch finalization.");
+        }
         if (notificationExtras.get() != null) {
             post(() -> notifyDeviceManagementApp(notificationExtras.get()));
         }
@@ -344,9 +351,7 @@ final class NetworkLoggingHandler extends Handler {
         return extras;
     }
 
-    /**
-     * Sends a notification to the device management app.
-     */
+    /** Sends a notification to the device management app. */
     private void notifyDeviceManagementApp(Bundle extras) {
         checkHandlerThread();
         Slog.d(
@@ -362,20 +367,36 @@ final class NetworkLoggingHandler extends Handler {
 
     List<NetworkEvent> retrieveFullLogBatch(final long batchToken) {
         final AtomicReference<List<NetworkEvent>> result = new AtomicReference<>();
-        runWithScissors(() -> {
-            result.set(retrieveFullLogBatchOnHandlerThread(batchToken));
-        }, HANDLER_SYNC_TIMEOUT_MS);
+        runWithScissors(
+                () -> {
+                    result.set(getBatchOnHandlerThread(batchToken));
+                },
+                HANDLER_SYNC_TIMEOUT_MS);
+        if (result.get() == null) {
+            Slog.w(TAG, "Failed to retrieve full log batch for token " + batchToken);
+            return null;
+        }
+        post(() -> markBatchAsRetrieved(batchToken));
         return result.get();
     }
 
-    private List<NetworkEvent> retrieveFullLogBatchOnHandlerThread(final long batchToken) {
+    private List<NetworkEvent> getBatchOnHandlerThread(final long batchToken) {
         checkHandlerThread();
         final int index = mBatches.indexOfKey(batchToken);
         if (index < 0) {
-            // Invalid token or batch has already been discarded.
+            Slog.w(
+                    TAG,
+                    "Failed to retrieve batch for token "
+                            + batchToken
+                            + ": batch not found or already discarded.");
             return null;
         }
+        return mBatches.valueAt(index);
+    }
 
+    private void markBatchAsRetrieved(final long batchToken) {
+        checkHandlerThread();
+        mLastRetrievedBatchToken = batchToken;
         // Schedule this and older batches to be discarded after a delay to lessen memory load
         // without interfering with the admin's ability to collect logs out-of-order.
         // It isn't critical and we allow it to be delayed further if the phone sleeps, so we
@@ -383,9 +404,6 @@ final class NetworkLoggingHandler extends Handler {
         postDelayed(
                 () -> discardRetrievedBatchesOnHandlerThread(batchToken),
                 RETRIEVED_BATCH_DISCARD_DELAY_MS);
-
-        mLastRetrievedBatchToken = batchToken;
-        return mBatches.valueAt(index);
     }
 
     private void discardRetrievedBatchesOnHandlerThread(final long batchToken) {
