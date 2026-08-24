@@ -35,6 +35,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.ProviderInfo;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.os.UserHandle;
 
 import org.junit.Before;
@@ -271,6 +272,55 @@ public class ProviderTileTest {
         final Tile tile = new ProviderTile(mProviderInfo, "category", mMetaData);
 
         assertThat(tile.isSearchable()).isFalse();
+    }
+
+    @Test
+    public void parcelableRoundtrip_standalone_shouldRestoreAuthorityAndKeyWithoutNpe() {
+        final Parcel parcel = Parcel.obtain();
+        try {
+            mTile.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+
+            final Tile restored = Tile.CREATOR.createFromParcel(parcel);
+            assertThat(restored).isInstanceOf(ProviderTile.class);
+            assertThat(restored.getId()).isEqualTo(mTile.getId());
+            assertThat(restored.getDescription()).isEqualTo("authority/key");
+            assertThat(restored.getPackageName()).isEqualTo(mProviderInfo.packageName);
+            assertThat(restored.getCategory()).isEqualTo("category");
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    public void parcelableRoundtrip_insideDashboardCategory_shouldRestoreProviderTiles() {
+        final DashboardCategory category = new DashboardCategory("category_key");
+        category.addTile(mTile);
+
+        final ProviderInfo provider2 = new ProviderInfo();
+        provider2.packageName = mContext.getPackageName();
+        provider2.name = "provider2";
+        provider2.authority = "authority2";
+        final Bundle metaData2 = new Bundle();
+        metaData2.putString(META_DATA_PREFERENCE_KEYHINT, "key2");
+        final Tile tile2 = new ProviderTile(provider2, "category_key", metaData2);
+        category.addTile(tile2);
+
+        final Parcel parcel = Parcel.obtain();
+        try {
+            category.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+
+            final DashboardCategory restored = DashboardCategory.CREATOR.createFromParcel(parcel);
+            assertThat(restored.key).isEqualTo("category_key");
+            assertThat(restored.getTilesCount()).isEqualTo(2);
+            assertThat(restored.getTile(0).getId()).isEqualTo(mTile.getId());
+            assertThat(restored.getTile(0).getDescription()).isEqualTo("authority/key");
+            assertThat(restored.getTile(1).getId()).isEqualTo(tile2.getId());
+            assertThat(restored.getTile(1).getDescription()).isEqualTo("authority2/key2");
+        } finally {
+            parcel.recycle();
+        }
     }
 
     @Implements(TileUtils.class)
