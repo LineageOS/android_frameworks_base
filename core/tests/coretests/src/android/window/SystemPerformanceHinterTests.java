@@ -36,6 +36,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import org.mockito.ArgumentCaptor;
@@ -455,6 +456,82 @@ public class SystemPerformanceHinterTests {
         verify(mTransaction).setEarlyWakeupEnd(any(EarlyWakeupInfo.class));
         verify(mTransaction).applyAsyncUnsafe();
         verify(mAdpfSession).sendHint(eq(CPU_LOAD_RESET));
+    }
+
+    /**
+     * Verifies that calling {@link SystemPerformanceHinter#onDisplayRemoved(int)} ends active
+     * sessions registered to the removed display and cleans up display-specific surface hints.
+     * Also verifies that active sessions on other displays remain unaffected and global hints
+     * are only disabled when all requesting sessions are ended.
+     */
+    @Test
+    public void testOnDisplayRemoved_closesSessionsForDisplay() {
+        mHinter.setAdpfSession(mAdpfSession);
+        final SystemPerformanceHinter.HighPerfSession session1 =
+                mHinter.startSession(HINT_ALL, DEFAULT_DISPLAY_ID, TEST_REASON);
+        final SystemPerformanceHinter.HighPerfSession session2 =
+                mHinter.startSession(HINT_ALL, SECONDARY_DISPLAY_ID, TEST_OTHER_REASON);
+
+        verify(mTransaction, times(2)).setFrameRateSelectionStrategy(
+                mSurfaceControlCaptor.capture(),
+                eq(FRAME_RATE_SELECTION_STRATEGY_OVERRIDE_CHILDREN));
+        SurfaceControl boostedSurface1 = mSurfaceControlCaptor.getAllValues().get(0);
+        SurfaceControl boostedSurface2 = mSurfaceControlCaptor.getAllValues().get(1);
+
+        reset(mTransaction);
+        reset(mAdpfSession);
+
+        // Notify that the default display was removed
+        mHinter.onDisplayRemoved(DEFAULT_DISPLAY_ID);
+
+        // Verify frame rate hint for default display is cleared
+        verify(mTransaction).setFrameRateSelectionStrategy(
+                eq(boostedSurface1),
+                eq(FRAME_RATE_SELECTION_STRATEGY_PROPAGATE));
+        verify(mTransaction).setFrameRateCategory(
+                eq(boostedSurface1),
+                eq(FRAME_RATE_CATEGORY_DEFAULT),
+                eq(false));
+
+        // Global hints should NOT end yet because session2 on SECONDARY_DISPLAY_ID is still active
+        verify(mTransaction, never()).setEarlyWakeupEnd(any());
+        verify(mAdpfSession, never()).sendHint(eq(CPU_LOAD_RESET));
+
+        reset(mTransaction);
+        reset(mAdpfSession);
+
+        // Notify that the secondary display was removed
+        mHinter.onDisplayRemoved(SECONDARY_DISPLAY_ID);
+
+        // Verify session on secondary display ended and global hints are cleared
+        verify(mTransaction).setFrameRateSelectionStrategy(
+                eq(boostedSurface2),
+                eq(FRAME_RATE_SELECTION_STRATEGY_PROPAGATE));
+        verify(mTransaction).setFrameRateCategory(
+                eq(boostedSurface2),
+                eq(FRAME_RATE_CATEGORY_DEFAULT),
+                eq(false));
+        verify(mTransaction).setEarlyWakeupEnd(any(EarlyWakeupInfo.class));
+        verify(mAdpfSession).sendHint(eq(CPU_LOAD_RESET));
+    }
+
+    /**
+     * Verifies that calling {@link SystemPerformanceHinter#onDisplayRemoved(int)} for a display
+     * without active sessions is a no-op and does not clear active hints on other displays.
+     */
+    @Test
+    public void testOnDisplayRemoved_noActiveSessions_noOp() {
+        mHinter.setAdpfSession(mAdpfSession);
+        mHinter.startSession(HINT_ALL, DEFAULT_DISPLAY_ID, TEST_REASON);
+        reset(mTransaction);
+        reset(mAdpfSession);
+
+        // Notify removal of a display that has no active performance sessions
+        mHinter.onDisplayRemoved(SECONDARY_DISPLAY_ID);
+
+        // Verify no transactions or ADPF resets are performed
+        verify(mTransaction, never()).applyAsyncUnsafe();
+        verify(mAdpfSession, never()).sendHint(anyInt());
     }
 
     private class RootProvider implements SystemPerformanceHinter.DisplayRootProvider {
