@@ -89,7 +89,7 @@ final class RemovePackageHelper {
     }
 
     @GuardedBy("mPm.mInstallLock")
-    private void removeCodePathLI(File codePath) {
+    private void removeCodePathLI(@Nullable File codePath) {
         if (codePath == null || !codePath.exists()) {
             return;
         }

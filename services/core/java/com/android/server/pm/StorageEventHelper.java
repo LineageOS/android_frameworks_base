@@ -20,13 +20,13 @@ import static android.content.pm.parsing.ApkLiteParseUtils.isApkFile;
 import static android.os.storage.StorageManager.FLAG_STORAGE_CE;
 import static android.os.storage.StorageManager.FLAG_STORAGE_DE;
 import static android.os.storage.StorageManager.FLAG_STORAGE_EXTERNAL;
-
 import static com.android.server.pm.PackageManagerService.DEBUG_INSTALL;
 import static com.android.server.pm.PackageManagerService.SCAN_INITIAL;
 import static com.android.server.pm.PackageManagerService.TAG;
 import static com.android.server.pm.PackageManagerServiceUtils.logCriticalInfo;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ApplicationExitInfo;
 import android.app.ResourcesManager;
 import android.content.pm.PackageManager;
@@ -45,7 +45,6 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
 import android.util.Slog;
-
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.pm.pkg.parsing.ParsingPackageUtils;
@@ -54,7 +53,6 @@ import com.android.internal.util.IndentingPrintWriter;
 import com.android.server.StorageManagerInternal;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
-
 import java.io.File;
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -109,7 +107,7 @@ public final class StorageEventHelper extends StorageEventListener {
     }
 
     @Override
-    public void onVolumeForgotten(String fsUuid) {
+    public void onVolumeForgotten(@Nullable String fsUuid) {
         if (TextUtils.isEmpty(fsUuid)) {
             Slog.e(TAG, "Forgetting internal storage is probably a mistake; ignoring");
             return;

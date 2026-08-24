@@ -606,7 +606,8 @@ public class AppDataHelper {
         return prepareAppDataFuture;
     }
 
-    void clearAppDataLIF(AndroidPackage pkg, @CanBeALL @UserIdInt int userId, int flags) {
+    void clearAppDataLIF(@Nullable AndroidPackage pkg,
+            @CanBeALL @UserIdInt int userId, int flags) {
         if (pkg == null) {
             return;
         }

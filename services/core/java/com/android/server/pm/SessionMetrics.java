@@ -198,7 +198,7 @@ final class SessionMetrics {
         mInternalInstallationFinished = System.currentTimeMillis();
     }
 
-    public void onSessionFinished(int statusCode, String packageName) {
+    public void onSessionFinished(int statusCode, @Nullable String packageName) {
         mStatusCode = statusCode;
         mFinishedMillis = System.currentTimeMillis();
         if (statusCode == PackageManager.INSTALL_SUCCEEDED && packageName != null) {

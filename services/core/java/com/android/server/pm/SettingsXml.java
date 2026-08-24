@@ -353,7 +353,7 @@ public class SettingsXml {
         }
 
         @Override
-        public WriteSection attribute(String attrName, String value) throws IOException {
+        public WriteSection attribute(String attrName, @Nullable String value) throws IOException {
             if (value != null) {
                 mXmlSerializer.attribute(null, attrName, value);
             }

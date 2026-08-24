@@ -512,7 +512,7 @@ public class SaferIntentUtils {
      * Implicit broadcasts cannot be delivered to static BroadcastReceivers since API 25+.
      * So we only need to hook into Activity and runtime BroadcastReceiver intent resolution.
      */
-    public static void filterNonExportedComponents(IntentArgs args, List componentList) {
+    public static void filterNonExportedComponents(IntentArgs args, @Nullable List componentList) {
         if (componentList == null
                 || args.intent.getPackage() != null
                 || args.intent.getComponent() != null
