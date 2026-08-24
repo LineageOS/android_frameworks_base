@@ -1193,7 +1193,7 @@
 
     <!--
         @SystemApi
-        @FlaggedApi("android.media.tv.flags.media_quality_fw")
+        @FlaggedApi(android.media.tv.flags.Flags.FLAG_MEDIA_QUALITY_FW)
         Allows an application to access its picture profile from the media quality database.
         <p> Protection level: signature|privileged|vendor privileged
         @hide
@@ -1245,7 +1245,7 @@
 
     <!--
         @SystemApi
-        @FlaggedApi("android.media.tv.flags.media_quality_fw")
+        @FlaggedApi(android.media.tv.flags.Flags.FLAG_MEDIA_QUALITY_FW)
         Allows an application to access its sound profile from the media quality database.
         <p> Protection level: signature|privileged|vendor privileged
         @hide
@@ -2609,7 +2609,7 @@
     <!-- @SystemApi @hide Allows changing Thread network state and access to Thread network
         credentials such as Network Key and PSKc.
         <p>Not for use by third-party applications.
-        @FlaggedApi("com.android.net.thread.platform.flags.thread_enabled_platform") -->
+        @FlaggedApi(com.android.net.thread.platform.flags.Flags.FLAG_THREAD_ENABLED_PLATFORM) -->
     <permission android:name="android.permission.THREAD_NETWORK_PRIVILEGED"
                 android:protectionLevel="signature|privileged" />
 
@@ -2664,7 +2664,7 @@
     <!-- Allows system apps to call methods to register itself as a mDNS offload engine.
         <p>Not for use by third-party or privileged applications.
         @SystemApi
-        @FlaggedApi("android.net.platform.flags.register_nsd_offload_engine")
+        @FlaggedApi(android.net.platform.flags.Flags.FLAG_REGISTER_NSD_OFFLOAD_ENGINE)
         @hide This should only be used by system apps.
     -->
     <permission android:name="android.permission.REGISTER_NSD_OFFLOAD_ENGINE"
@@ -2740,7 +2740,7 @@
         android:featureFlag="android.permission.flags.access_local_network_permission_enabled" />
 
     <!-- Required to be able to range to devices using generic ranging module.
-         @FlaggedApi("android.permission.flags.ranging_permission_enabled")
+         @FlaggedApi(android.permission.flags.Flags.FLAG_RANGING_PERMISSION_ENABLED)
          <p>Protection level: dangerous -->
     <permission android:name="android.permission.RANGING"
         android:permissionGroup="android.permission-group.UNDEFINED"
@@ -2792,7 +2792,7 @@
 
     <!-- @SystemApi
          @hide
-         @FlaggedApi("android.content.pm.quarantined_enabled")
+         @FlaggedApi(android.content.pm.Flags.FLAG_QUARANTINED_ENABLED)
          Allows an application to quarantine other apps, which will prevent
          them from running without explicit user action.
     -->
@@ -3738,7 +3738,7 @@
     <!-- Used to provide the Telecom framework with access to the last known call ID.
          <p>Protection level: signature
          @SystemApi
-         @FlaggedApi("com.android.server.telecom.flags.telecom_resolve_hidden_dependencies")
+         @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
          @hide
     -->
     <permission android:name="android.permission.ACCESS_LAST_KNOWN_CELL_ID"
@@ -4530,7 +4530,7 @@
     href="https://www.threadgroup.org">Thread</a> network.
         <p>Protection level: internal|role
         <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
-        @FlaggedApi("com.android.net.thread.platform.flags.thread_user_restriction_enabled")
+        @FlaggedApi(com.android.net.thread.platform.flags.Flags.FLAG_THREAD_USER_RESTRICTION_ENABLED)
     -->
     <permission android:name="android.permission.MANAGE_DEVICE_POLICY_THREAD_NETWORK"
                 android:protectionLevel="internal|role" />
@@ -5051,7 +5051,7 @@
          the user.
          @see <a href="https://developer.android.com/guide/topics/large-screens/activity-embedding#trust_model">Activity Embedding: Trust Model</a>
          @SystemApi
-         @FlaggedApi("com.android.window.flags.untrusted_embedding_any_app_permission")
+         @FlaggedApi(com.android.window.flags.Flags.FLAG_UNTRUSTED_EMBEDDING_ANY_APP_PERMISSION)
          @hide
         -->
     <permission android:name="android.permission.EMBED_ANY_APP_IN_UNTRUSTED_MODE"
@@ -6891,7 +6891,7 @@
     <!-- Must be required by a android.media.tv.ad.TvAdService to ensure that only the system can
          bind to it.
          <p>Protection level: signature|privileged
-         @FlaggedApi("android.media.tv.flags.enable_ad_service_fw")
+         @FlaggedApi(android.media.tv.flags.Flags.FLAG_ENABLE_AD_SERVICE_FW)
     -->
     <permission android:name="android.permission.BIND_TV_AD_SERVICE"
                 android:protectionLevel="signature|privileged" />
@@ -7450,7 +7450,7 @@
     <!-- Allows an application to subscribe to notifications about the nearby devices' presence
          status change base on the UUIDs.
          <p>Not for use by third-party applications.</p>
-         @FlaggedApi("android.companion.device_presence")
+         @FlaggedApi(android.companion.Flags.FLAG_DEVICE_PRESENCE)
     -->
     <permission android:name="android.permission.REQUEST_OBSERVE_DEVICE_UUID_PRESENCE"
                 android:protectionLevel="signature|privileged" />
@@ -8885,7 +8885,7 @@
     <!-- Allows the holder to read blocked numbers. See
          {@link android.provider.BlockedNumberContract}.
          @SystemApi
-         @FlaggedApi("com.android.server.telecom.flags.telecom_resolve_hidden_dependencies")
+         @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
          @hide -->
     <permission android:name="android.permission.READ_BLOCKED_NUMBERS"
                 android:protectionLevel="signature"
@@ -8895,7 +8895,7 @@
     <!-- Allows the holder to read blocked numbers. See
          {@link android.provider.BlockedNumberContract}.
          @SystemApi
-         @FlaggedApi("com.android.server.telecom.flags.telecom_resolve_hidden_dependencies")
+         @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
          @hide -->
     <permission android:name="android.permission.READ_BLOCKED_NUMBERS"
                 android:protectionLevel="signature|role"
@@ -8905,7 +8905,7 @@
     <!-- Allows the holder to write blocked numbers. See
          {@link android.provider.BlockedNumberContract}.
          @SystemApi
-         @FlaggedApi("com.android.server.telecom.flags.telecom_resolve_hidden_dependencies")
+         @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
          @hide -->
     <permission android:name="android.permission.WRITE_BLOCKED_NUMBERS"
                 android:protectionLevel="signature" />
@@ -9354,7 +9354,7 @@
          {@link android.os.Build.VERSION_CODES#VANILLA_ICE_CREAM}
          that receive voice trigger from a sandboxed {@link HotwordDetectionService}.
          <p>Protection level: signature|privileged|appop
-         @FlaggedApi("android.permission.flags.voice_activation_permission_apis")
+         @FlaggedApi(android.permission.flags.Flags.FLAG_VOICE_ACTIVATION_PERMISSION_APIS)
          @hide -->
     <permission android:name="android.permission.RECEIVE_SANDBOX_TRIGGER_AUDIO"
                 android:protectionLevel="signature|privileged|appop"
@@ -10135,7 +10135,7 @@
 
     <!-- @hide @SystemApi Allows permitted apps to back up Health Connect data and settings.
              <p>Protection level: signature|knownSigner
-         @FlaggedApi("android.permission.flags.health_connect_backup_restore_permission_enabled")
+         @FlaggedApi(android.permission.flags.Flags.FLAG_HEALTH_CONNECT_BACKUP_RESTORE_PERMISSION_ENABLED)
     -->
     <permission
         android:name="android.permission.BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS"
@@ -10145,7 +10145,7 @@
 
     <!-- @hide @SystemApi Allows permitted apps to restore Health Connect data and settings.
              <p>Protection level: signature|knownSigner
-         @FlaggedApi("android.permission.flags.health_connect_backup_restore_permission_enabled")
+         @FlaggedApi(android.permission.flags.Flags.FLAG_HEALTH_CONNECT_BACKUP_RESTORE_PERMISSION_ENABLED)
     -->
     <permission
         android:name="android.permission.RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS"
@@ -10466,7 +10466,7 @@
                 android:protectionLevel="signature"/>
 
     <!-- @SystemApi
-        @FlaggedApi("android.media.tv.flags.kids_mode_tvdb_sharing")
+        @FlaggedApi(android.media.tv.flags.Flags.FLAG_KIDS_MODE_TVDB_SHARING)
         This permission is required when accessing information related to
         singleUser-ed TIS session.
         <p>This should only be used by OEM.
@@ -10478,7 +10478,7 @@
         android:featureFlag="android.media.tv.flags.kids_mode_tvdb_sharing"/>
 
     <!-- @SystemApi
-        @FlaggedApi("android.permission.flags.text_classifier_choice_api_enabled")
+        @FlaggedApi(android.permission.flags.Flags.FLAG_TEXT_CLASSIFIER_CHOICE_API_ENABLED)
         This permission is required to access the specific text classifier from the
         TextClassificationManager.
         <p>Protection level: signature|role|privileged

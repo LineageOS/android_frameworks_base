@@ -112,7 +112,7 @@
   <eat-comment/>
 
   <staging-public-group type="attr" first-id="0x01940000">
-      <!-- @FlaggedApi("android.content.pm.sdk_lib_independence") -->
+      <!-- @FlaggedApi(android.content.pm.Flags.FLAG_SDK_LIB_INDEPENDENCE) -->
     <public name="optional"/>
     <!-- @FlaggedApi(android.content.pm.Flags.FLAG_CHANGE_LAUNCHER_BADGING) -->
     <public name="alternateLauncherIcons"/>
