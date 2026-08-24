@@ -38,6 +38,7 @@ fun getTransactionMock(): SurfaceControl.Transaction =
         doReturn(this).`when`(this).setColorSpaceAgnostic(anyOrNull(), anyOrNull())
         doReturn(this).`when`(this).setPosition(anyOrNull(), any(), any())
         doReturn(this).`when`(this).setWindowCrop(anyOrNull(), any(), any())
+        doReturn(this).`when`(this).show(anyOrNull())
     }
 
 /** @return A [LetterboxInputSurfaceBuilder] mock to use in tests. */
