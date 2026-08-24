@@ -55,7 +55,9 @@ import android.os.Handler;
 import android.os.PermissionEnforcer;
 import android.os.SELinux;
 import android.os.UserHandle;
+import android.permission.flags.Flags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.system.Os;
@@ -636,5 +638,42 @@ public class PackageInstallerServiceTest {
 
         // Verify that handler.post WAS called (because schedule uses it)
         verify(mMockHandler, times(1)).post(any(Runnable.class));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testIsInstallingRegisteredAppStore_filteredSession_returnsFalse() throws Exception {
+        doReturn(mMockDeveloperVerifierController).when(
+                () -> DeveloperVerifierController.getInstance(any(), any(), eq(null))
+        );
+        when(mMockDeveloperVerifierController.getVerifierPackageName()).thenReturn(null);
+
+        final PackageInstallerService service = new PackageInstallerService(
+                rule.mocks().getContext(), mPms, null, null);
+        service.systemReady();
+
+        int callingUid = Binder.getCallingUid();
+        int otherUid = 10002;
+        String appPackageName = "com.app.b";
+
+        ApplicationInfo appBInfo = new ApplicationInfo();
+        appBInfo.uid = otherUid;
+        appBInfo.packageName = appPackageName;
+        when(mMockSnapshot.getApplicationInfo(eq(appPackageName), anyLong(), anyInt()))
+                .thenReturn(appBInfo);
+        when(mMockSnapshot.checkUidPermission(eq(android.Manifest.permission.INSTALL_PACKAGES),
+                eq(otherUid))).thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mMockSnapshot.getNameForUid(otherUid)).thenReturn(appPackageName);
+
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.appPackageName = appPackageName;
+        int sessionId = service.createSessionInternal(params, appPackageName, null, otherUid,
+                myPid(), TEST_USER_ID);
+
+        // When callingUid cannot query the package, shouldFilterSession returns true and
+        // isInstallingRegisteredAppStore returns false.
+        when(mMockSnapshot.canQueryPackage(callingUid, appPackageName)).thenReturn(false);
+        assertThat(service.isInstallingRegisteredAppStore(sessionId)).isFalse();
     }
 }
