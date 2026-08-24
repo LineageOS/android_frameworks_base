@@ -50,7 +50,7 @@ object InjectedNames {
         // special cases like generic types, inner classes, etc.
         val packageName = nonInstrumentableClassFqn.substringBeforeLast(".")
         val nonInstrumentableClassName = nonInstrumentableClassFqn.substringAfterLast(".")
-        val companionClassName = "ChangeLog_" + nonInstrumentableClassName
+        val companionClassName = nonInstrumentableClassName + "_ChangeLogCompanion"
         return "$packageName.$companionClassName"
     }
 

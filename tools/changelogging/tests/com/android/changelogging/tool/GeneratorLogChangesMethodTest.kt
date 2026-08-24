@@ -201,19 +201,19 @@ class GeneratorLogChangesMethodTest {
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                boolean mField_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0) || (mField != null && com.example.ChangeLog_MutableClass.isDirty(mField));
+                boolean mField_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0) || (mField != null && com.example.MutableClass_ChangeLogCompanion.isDirty(mField));
                 if (mField_isDirty) {
                     ${'$'}ChangeLog_writer.writeEmptyMessage(com.protos.FIELD);
                     if (mField != null) {
                         ${'$'}ChangeLog_writer.startMessage(com.protos.FIELD);
-                        com.example.ChangeLog_MutableClass.logAll(mField, ${'$'}ChangeLog_writer);
+                        com.example.MutableClass_ChangeLogCompanion.logAll(mField, ${'$'}ChangeLog_writer);
                         ${'$'}ChangeLog_writer.endMessage();
                     }
                 }
-                if (com.example.ChangeLog_MutableClass.isDirty(mFinalField)) {
+                if (com.example.MutableClass_ChangeLogCompanion.isDirty(mFinalField)) {
                     ${'$'}ChangeLog_writer.writeEmptyMessage(com.protos.FINAL_FIELD);
                     ${'$'}ChangeLog_writer.startMessage(com.protos.FINAL_FIELD);
-                    com.example.ChangeLog_MutableClass.logAll(mFinalField, ${'$'}ChangeLog_writer);
+                    com.example.MutableClass_ChangeLogCompanion.logAll(mFinalField, ${'$'}ChangeLog_writer);
                     ${'$'}ChangeLog_writer.endMessage();
                 }
                 ${'$'}ChangeLog_bitset = 0;
