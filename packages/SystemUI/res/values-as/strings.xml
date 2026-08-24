@@ -69,6 +69,66 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"অজ্ঞাত প্ৰ’ডাক্ট (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"অনুমতি দিয়ক"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"অনুমতি নিদিব"</string>
+    <!-- no translation found for usb_known_interface_unspecified (1035089173262791037) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_audio (513319181059262602) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_communications (5666035798319947284) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_hid (2939700204485346562) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_keyboard (5233117754558201363) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_mouse (5497238500175192487) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_physical (1313092240350103477) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_image (2225247216983311819) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_printer (2612224689542248259) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_storage (5201972020241555996) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_hub (7837920030152283928) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_cdc_data (4357287067665831523) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_smart_card (594754611248260464) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_content_security (6815729357024820544) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_video (360033620618698953) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_webcam (4930845898428577277) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_personal_healthcare (213370761006758629) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_audio_video (6854923290961152660) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_billboard (4534985275144384707) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_type_c_bridge (5390386202297080931) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_i3c (6988226247116701003) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_diagnostic (4626208918783965837) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_wireless_controller (7403868014520758210) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_miscellaneous (6297504170097922093) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_application_specific (9041950000169723101) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_vendor_specific (8067816310377439334) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_composite (3532275482255609853) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_generic (9023884745644860121) -->
+    <skip />
+    <!-- no translation found for usb_untrusted_info_single (252845414413170903) -->
+    <skip />
+    <!-- no translation found for usb_untrusted_info_multi (1537014761386733972) -->
+    <skip />
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"<xliff:g id="APP_NAME">%1$s</xliff:g>ক এটা মানৱ ইণ্টাৰফে’চ ডিভাইচ (HID) এক্সেছ কৰিবলৈ দিবনে?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g>ক তলত উল্লেখিত HIDৰ পোনপটীয়া এক্সেছৰ প্ৰয়োজন। আপুনি এই এপ্‌টো বিশ্বাস কৰাটো নিশ্চিত কৰক। মনত ৰাখিব যে, এবাৰত কেৱল এটা এপেহে আপোনাৰ HID এক্সেছ কৰিব পাৰে।"</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"অস্বীকাৰ কৰক"</string>
@@ -318,8 +378,7 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"নিশ্চিত কৰক"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"পৰিশোধ কৰিবলৈ নিশ্চিত কৰক"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"ছাইন ইন কৰিবলৈ নিশ্চিত কৰক"</string>
-    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
-    <skip />
+    <string name="biometric_dialog_delayed_auth_button" msgid="7830858746823680469">"বিশ্বাসযোগ্যতা প্ৰমাণীকৰণ অব্যাহত ৰাখক"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"আকৌ চেষ্টা কৰক"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"বিশ্বাসযোগ্যতা প্ৰমাণীকৰণ বাতিল কৰিবলৈ টিপক"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"অনুগ্ৰহ কৰি আকৌ চেষ্টা কৰক"</string>
@@ -371,8 +430,6 @@
     <string name="fingerprint_re_enroll_notification_title" msgid="4539432429683916604">"ফিংগাৰপ্ৰিণ্ট আনলক পুনৰ ছেট আপ কৰক"</string>
     <string name="fingerprint_re_enroll_notification_name" msgid="630798657797645704">"ফিংগাৰপ্ৰিণ্ট আনলক"</string>
     <string name="fingerprint_re_enroll_dialog_title" msgid="3526033128113925780">"ফিংগাৰপ্ৰিণ্ট আনলক ছেট আপ কৰক"</string>
-    <string name="fingerprint_re_enroll_dialog_content" msgid="4866561176695984879">"ফিংগাৰপ্ৰিণ্ট আনলক পুনৰ ছেট আপ কৰিবলৈ, আপোনাৰ বৰ্তমানৰ ফিংগাৰপ্ৰিণ্টৰ প্ৰতিচ্ছবি আৰু মডেলসমূহ মচা হ’ব।\n\nসেইসমূহ মচাৰ পাছত, আপোনাৰ ফ’নটো আনলক কৰিবলৈ অথবা এয়া আপুনিয়েই বুলি সত্যাপন কৰিবলৈ আপোনাৰ ফিংগাৰপ্ৰিণ্ট ব্যৱহাৰ কৰাৰ বাবে আপুনি ফিংগাৰপ্ৰিণ্ট আনলক পুনৰ ছেট আপ কৰিব লাগিব।"</string>
-    <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"ফিংগাৰপ্ৰিণ্ট আনলক পুনৰ ছেট আপ কৰিবলৈ, আপোনাৰ বৰ্তমানৰ ফিংগাৰপ্ৰিণ্টৰ প্ৰতিচ্ছবিসমূহ আৰু মডেলটো মচা হ’ব।\n\nসেইসমূহ মচাৰ পাছত, আপোনাৰ ফ’নটো আনলক কৰিবলৈ অথবা এয়া আপুনিয়েই বুলি সত্যাপন কৰিবলৈ আপোনাৰ ফিংগাৰপ্ৰিণ্ট ব্যৱহাৰ কৰাৰ বাবে আপুনি ফিংগাৰপ্ৰিণ্ট আনলক পুনৰ ছেট আপ কৰিব লাগিব।"</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"ফিংগাৰপ্ৰিণ্ট আনলক ছেট আপ কৰিব পৰা নগ’ল। পুনৰ চেষ্টা কৰিবলৈ ছেটিঙলৈ যাওক।"</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"ফিংগাৰপ্ৰিণ্ট ছেন্সৰটো স্পৰ্শ কৰক"</string>
     <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"পৰিশোধ কৰিবলৈ ফিংগাৰপ্ৰিণ্ট ছেন্সৰটো স্পৰ্শ কৰক"</string>
@@ -505,8 +562,7 @@
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"স্বয়ং-ঘূৰ্ণন স্ক্ৰীন"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"অৱস্থান"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"কেমেৰাৰ এক্সেছ"</string>
-    <!-- no translation found for quick_settings_camera_tile_label (5812354432333446833) -->
-    <skip />
+    <string name="quick_settings_camera_tile_label" msgid="5812354432333446833">"কেমেৰা"</string>
     <string name="quick_settings_mic_label" msgid="8392773746295266375">"মাইকৰ এক্সেছ"</string>
     <string name="quick_settings_camera_mic_available" msgid="1453719768420394314">"উপলব্ধ"</string>
     <string name="quick_settings_camera_mic_blocked" msgid="4710884905006788281">"অৱৰোধিত"</string>
@@ -969,7 +1025,6 @@
     <string name="status_bar_alarm" msgid="87160847643623352">"এলাৰ্ম"</string>
     <string name="active_mode_content_description" msgid="1627555562186515927">"<xliff:g id="MODENAME">%1$s</xliff:g> অন আছে"</string>
     <string name="wallet_title" msgid="5369767670735827105">"ৱালেট"</string>
-    <string name="wallet_empty_state_label" msgid="7776761245237530394">"আপোনাৰ ফ’নটোৰে দ্ৰুত তথা অধিক সুৰক্ষিত ক্ৰয় কৰিবলৈ ছেট আপ পাওক"</string>
     <string name="wallet_app_button_label" msgid="7123784239111190992">"আটাইবোৰ দেখুৱাওক"</string>
     <string name="wallet_secondary_label_no_card" msgid="8488069304491125713">"খুলিবলৈ টিপক"</string>
     <string name="wallet_secondary_label_updating" msgid="5726130686114928551">"আপডে’ট কৰি থকা হৈছে"</string>
@@ -1032,10 +1087,8 @@
     <string name="inline_ok_button" msgid="603075490581280343">"প্ৰয়োগ কৰক"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"অফ কৰক"</string>
     <string name="bridged_by_header_subtext" msgid="1545832586801138027">"<xliff:g id="BRIDGING_APP">%1$s</xliff:g>এ ছিংক কৰিছে"</string>
-    <!-- no translation found for bridged_source_device (5874764742374714062) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_device_settings (4776714441756475597) -->
-    <skip />
+    <string name="bridged_source_device" msgid="5874764742374714062">"ফ’ন"</string>
+    <string name="inline_bridged_open_device_settings" msgid="4776714441756475597">"ছেটিং"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"নীৰৱ"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"ডিফ’ল্ট"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"স্বয়ংক্ৰিয়"</string>
@@ -1046,8 +1099,7 @@
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"ডিভাইচৰ ছেটিঙৰ ওপৰত নিৰ্ভৰ কৰি ৰিং কৰিব অথবা কম্পন হ’ব পাৰে। <xliff:g id="APP_NAME">%1$s</xliff:g>ৰ বাৰ্তালাপ ডিফ’ল্টভাৱে বাবল হিচাপে প্ৰদৰ্শিত হয়।"</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"এই জাননীটোৱে ধ্বনি নে কম্পন সৃষ্টি কৰিব সেয়া ছিষ্টেমটোক নিৰ্ধাৰণ কৰিবলৈ দিয়ক"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;স্থিতি:&lt;/b&gt; ডিফ’ল্টলৈ বৃদ্ধি কৰা হৈছে"</string>
-    <!-- no translation found for notification_channel_summary_bridged (3822133173709429984) -->
-    <skip />
+    <string name="notification_channel_summary_bridged" msgid="3822133173709429984">"আপুনি ছেটিঙত <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>ৰ জাননীসমূহ পৰিচালনা কৰিব পাৰে"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;স্থিতি:&lt;/b&gt; নীৰৱলৈ হ্ৰাস কৰা হৈছে"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;স্থিতি:&lt;/b&gt; স্থান ওপৰলৈ কৰা হৈছে"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;স্থিতি:&lt;/b&gt; স্থান তললৈ কৰা হৈছে"</string>
@@ -1090,8 +1142,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"<xliff:g id="TIME_AMOUNT">%1$s</xliff:g>ৰ বাবে স্নুজ কৰক"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# ঘণ্টা}=2{# ঘণ্টা}one{# ঘণ্টা}other{# ঘণ্টা}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# মিনিট}one{# মিনিট}other{# মিনিট}}"</string>
-    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
-    <skip />
+    <string name="notification_heads_up_hide_action" msgid="6112721241465211235">"লুকুৱাওক"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"ডিম’শ্বন মেনু খোলক"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"<xliff:g id="APP_NAME">%1$s</xliff:g>ৰ পৰা অহা সময়-সংবেদনশীল জাননী হাইলাইট কৰক"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"বেটাৰী সঞ্চয়কাৰী"</string>
@@ -1509,9 +1560,7 @@
     <string name="controls_dialog_message" msgid="342066938390663844">"<xliff:g id="APP">%s</xliff:g>এ পৰামৰ্শ হিচাপে আগবঢ়োৱা"</string>
     <string name="controls_tile_locked" msgid="731547768182831938">"ডিভাইচ লক হৈ আছে"</string>
     <string name="controls_settings_show_controls_dialog_title" msgid="3357852503553809554">"লক স্ক্ৰীনৰ পৰা ডিভাইচসমূহ লক আৰু নিয়ন্ত্ৰণ কৰিবনে?"</string>
-    <string name="controls_settings_show_controls_dialog_message" msgid="7666211700524587969">"আপুনি লক স্ক্ৰীনত আপোনাৰ বাহ্যিক ডিভাইচৰ বাবে নিয়ন্ত্ৰণ যোগ দিব পাৰে।\n\nআপোনাৰ ডিভাইচ এপে আপোনাক আপোনাৰ ফ’ন অথবা টেবলেট আনলক নকৰাকৈ কিছুমান ডিভাইচ নিয়ন্ত্ৰণ কৰাৰ অনুমতি দিব পাৰে। \n\nআপুনি যিকোনো সময়তে ছেটিঙত সালসলনি কৰিব পাৰে।"</string>
     <string name="controls_settings_trivial_controls_dialog_title" msgid="7593188157655036677">"লক স্ক্ৰীনৰ পৰা ডিভাইচসমূহ নিয়ন্ত্ৰণ কৰিবনে?"</string>
-    <string name="controls_settings_trivial_controls_dialog_message" msgid="397178734990952575">"আপুনি আপোনাৰ ফ’ন অথবা টেবলেট আনলক নকৰাকৈ কিছুমান ডিভাইচ নিয়ন্ত্ৰণ কৰিব পাৰে।এইধৰণে কোনবোৰ ডিভাইচ নিয়ন্ত্ৰণ কৰিব পাৰি সেয়া আপোনাৰ ডিভাইচ এপে নিৰ্ধাৰণ কৰে।"</string>
     <string name="controls_settings_dialog_neutral_button" msgid="4514446354793124140">"নালাগে, ধন্যবাদ"</string>
     <string name="controls_settings_dialog_positive_button" msgid="436070672551674863">"হয়"</string>
     <string name="controls_pin_use_alphanumeric" msgid="8478371861023048414">"পিনত বৰ্ণ অথবা প্ৰতীকসমূহ থাকে"</string>
@@ -1540,7 +1589,6 @@
     <string name="controls_media_button_connecting" msgid="3138354625847598095">"সংযোগ কৰি থকা হৈছে"</string>
     <string name="controls_media_output_chip" msgid="324952606619594635">"আউটপুটৰ ছেটিং খোলক"</string>
     <string name="media_transfer_undo" msgid="1895606387620728736">"আনডু কৰক"</string>
-    <string name="media_move_closer_to_start_cast" msgid="2673104707465013176">"<xliff:g id="DEVICENAME">%1$s</xliff:g>ত প্লে’ কৰিবলৈ ওচৰলৈ যাওক"</string>
     <string name="media_move_closer_to_end_cast" msgid="7302555909119374738">"ইয়াত প্লে’ কৰিবলৈ, <xliff:g id="DEVICENAME">%1$s</xliff:g>ৰ ওচৰলৈ যাওক"</string>
     <string name="media_transfer_playing_different_device" msgid="7186806382609785610">"<xliff:g id="DEVICENAME">%1$s</xliff:g>ত প্লে\' কৰি থকা হৈছে"</string>
     <string name="media_transfer_failed" msgid="7955354964610603723">"কিবা ভুল হ’ল। পুনৰ চেষ্টা কৰক।"</string>
@@ -1625,7 +1673,6 @@
     <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"পিন দিয়ক"</string>
     <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"পাছৱৰ্ড দিয়ক"</string>
     <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"আৰ্হিটো দিয়ক"</string>
-    <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"ফিংগাৰপ্ৰিণ্ট ছেন্সৰটো স্পৰ্শ কৰক। এইটো হৈছে আপোনাৰ ফ’নটোৰ কাষৰফালে থকা চুটি বুটামটো"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"ফিংগাৰপ্ৰিণ্ট ছেন্সৰ"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"বিশ্বাসযোগ্যতা প্ৰমাণ কৰক"</string>
     <string name="accessibility_enter_hint" msgid="2617864063504824834">"ডিভাইচ আনলক কৰক"</string>
@@ -1637,8 +1684,7 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"চলিত"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"জাননী বিস্তাৰ কৰক"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"জাননী সংকোচন কৰক"</string>
-    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
-    <skip />
+    <string name="summarization_icon_content_description" msgid="7303504040115961257">"সাৰাংশ প্ৰস্তুত কৰা জাননী:"</string>
     <string name="headline_previous_content_description" msgid="2518528055715555507">"পূৰ্বৱৰ্তী চিপ"</string>
     <string name="headline_next_content_description" msgid="6355168597466861298">"পৰৱৰ্তী চিপ"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"ম’বাইল ডেটা"</string>
