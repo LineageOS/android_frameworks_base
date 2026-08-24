@@ -143,7 +143,7 @@ public class TaskPlanner implements ITransitionPlanner {
 
                 winAnim = PlannerAnimationHelper.setupWindowAnimation(
                         a, change, plannableInfo, mDisplayController, mRotator,
-                        mTransactionPool, mMainExecutor, mRoundedContentBounds);
+                        mTransactionPool, mMainExecutor, mRoundedContentBounds, startTransaction);
             }
 
             if (transitionWindowAnimation == null) {
