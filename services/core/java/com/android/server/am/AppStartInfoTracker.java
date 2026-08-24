@@ -38,6 +38,7 @@ import android.os.Debug;
 import android.os.FileUtils;
 import android.os.Handler;
 import android.os.IBinder.DeathRecipient;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.text.TextUtils;
@@ -544,6 +545,29 @@ public final class AppStartInfoTracker {
     }
 
     /**
+     * Resolves an isolated UID to its parent application's UID.
+     * Note: Resolving an isolated UID to its parent UID here does not allow an isolated process
+     * to query parent process start info or register for callbacks, as API entry points in
+     * ActivityManagerService enforce `enforceNotIsolatedCaller()`, which blocks isolated callers.
+     */
+    private int resolveUid(int uid) {
+        if (UserHandle.isIsolated(uid)) {
+            if (android.app.Flags.appStartInfoIsolatedProcess()) {
+                if (mService != null && mService.mProcessList != null) {
+                    return mService.mProcessList.getAppUidForIsolatedUid(uid);
+                }
+            }
+            return Process.INVALID_UID;
+        } else if (Process.isSdkSandboxUid(uid)) {
+            if (android.app.Flags.appStartInfoIsolatedProcess()) {
+                return uid;
+            }
+            return Process.INVALID_UID;
+        }
+        return uid;
+    }
+
+    /**
      * Helper functions for monitoring shell command.
      * > adb shell am start-info-detailed-monitoring [package-name]
      */
@@ -589,30 +613,59 @@ public final class AppStartInfoTracker {
 
     void addTimestampToStart(String packageName, int uid, long timeNs, int key, int pid,
             long startSeq) {
+        int resolvedUid = resolveUid(uid);
+        if (resolvedUid == Process.INVALID_UID) {
+            return;
+        }
         synchronized (mLock) {
-            AppStartInfoContainer container = mData.get(packageName, uid);
-            if (container == null) {
-                // Record was not created, discard new data.
-                if (DEBUG) {
-                    Slog.d(TAG, "No container found for package=" + packageName + " and uid=" + uid
-                            + ". Discarding timestamp key=" + key + " val=" + timeNs);
-                }
-                return;
+            AppStartInfoContainer container = mData.get(packageName, resolvedUid);
+            boolean wasTimestampSet = false;
+            if (container != null) {
+                container.addTimestampToStartLocked(key, timeNs, pid, startSeq);
+                wasTimestampSet = true;
             }
-            container.addTimestampToStartLocked(key, timeNs, pid, startSeq);
+
+            // SDK sandbox timestamps should update both the sandbox container and parent container
+            if (android.app.Flags.appStartInfoIsolatedProcess() && Process.isSdkSandboxUid(uid)) {
+                int parentUid = Process.getAppUidForSdkSandboxUid(uid);
+                AppStartInfoContainer parentContainer = mData.get(packageName, parentUid);
+                if (parentContainer != null) {
+                    parentContainer.addTimestampToStartLocked(key, timeNs, pid, startSeq);
+                    wasTimestampSet = true;
+                }
+            }
+
+            if (!wasTimestampSet && DEBUG) {
+                Slog.d(TAG, "No container found for package=" + packageName + " and uid=" + uid
+                        + ". Discarding timestamp key=" + key + " val=" + timeNs);
+            }
         }
     }
 
     void onProcessStarted(ProcessRecord app, int pid) {
         if (app == null || pid <= 0) return;
+        int resolvedUid = resolveUid(app.uid);
+        if (resolvedUid == Process.INVALID_UID) {
+            return;
+        }
         long startSeq;
         synchronized (app.mService) {
             startSeq = app.getStartSeq();
         }
         synchronized (mLock) {
-            AppStartInfoContainer container = mData.get(app.info.packageName, app.uid);
+            AppStartInfoContainer container = mData.get(app.info.packageName, resolvedUid);
             if (container != null) {
                 container.onProcessStartedLocked(startSeq, pid);
+            }
+
+            // SDK sandbox process starts should update both sandbox and parent containers
+            if (android.app.Flags.appStartInfoIsolatedProcess()
+                    && Process.isSdkSandboxUid(app.uid)) {
+                int parentUid = Process.getAppUidForSdkSandboxUid(app.uid);
+                AppStartInfoContainer parentContainer = mData.get(app.info.packageName, parentUid);
+                if (parentContainer != null) {
+                    parentContainer.onProcessStartedLocked(startSeq, pid);
+                }
             }
         }
     }
@@ -627,24 +680,38 @@ public final class AppStartInfoTracker {
 
         final ApplicationStartInfo info = new ApplicationStartInfo(raw);
         int uid = raw.getRealUid();
-
-        // Isolated process starts won't be reasonably accessible if stored by their uid, don't
-        // store them.
         if (UserHandle.isIsolated(uid)) {
-            return null;
+            if (android.app.Flags.appStartInfoIsolatedProcess()) {
+                addStartInfoInnerLocked(raw.getPackageName(), raw.getPackageUid(), info);
+            } else {
+                return null;
+            }
+        } else if (Process.isSdkSandboxUid(uid)) {
+            if (android.app.Flags.appStartInfoIsolatedProcess()) {
+                // SDK sandbox starts are stored under both real and package UID
+                addStartInfoInnerLocked(raw.getPackageName(), uid, info);
+                addStartInfoInnerLocked(raw.getPackageName(), raw.getPackageUid(), info);
+            } else {
+                return null;
+            }
+        } else {
+            addStartInfoInnerLocked(raw.getPackageName(), uid, info);
         }
-
-        AppStartInfoContainer container = mData.get(raw.getPackageName(), uid);
-        if (container == null) {
-            container = new AppStartInfoContainer(mAppStartInfoHistoryListSize);
-            container.mUid = uid;
-            mData.put(raw.getPackageName(), uid, container);
-        }
-        container.addStartInfoLocked(info);
 
         schedulePersistProcessStartInfo(false);
 
         return info;
+    }
+
+    @GuardedBy("mLock")
+    private void addStartInfoInnerLocked(String packageName, int uid, ApplicationStartInfo info) {
+        AppStartInfoContainer container = mData.get(packageName, uid);
+        if (container == null) {
+            container = new AppStartInfoContainer(mAppStartInfoHistoryListSize);
+            container.mUid = uid;
+            mData.put(packageName, uid, container);
+        }
+        container.addStartInfoLocked(info);
     }
 
     /**
@@ -653,11 +720,17 @@ public final class AppStartInfoTracker {
      * the object is complete.
      */
     private void checkCompletenessAndCallback(ApplicationStartInfo startInfo) {
+        if (android.app.Flags.appStartInfoIsolatedProcess()
+                && (UserHandle.isIsolated(startInfo.getRealUid())
+                        || Process.isSdkSandboxUid(startInfo.getRealUid()))) {
+            return;
+        }
         synchronized (mLock) {
             if (startInfo.getStartupState()
                     == ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN) {
+                int uid = startInfo.getRealUid();
                 final List<ApplicationStartInfoCompleteCallback> callbacks =
-                        mCallbacks.get(startInfo.getRealUid());
+                        mCallbacks.get(uid);
                 if (callbacks == null) {
                     return;
                 }
@@ -667,7 +740,7 @@ public final class AppStartInfoTracker {
                         callbacks.get(i).onApplicationStartInfoComplete(startInfo);
                     }
                 }
-                mCallbacks.remove(startInfo.getRealUid());
+                mCallbacks.remove(uid);
             }
         }
     }
@@ -677,13 +750,17 @@ public final class AppStartInfoTracker {
         if (maxNum == 0) {
             maxNum = mAppStartInfoHistoryListSize;
         }
+        int resolvedUid = resolveUid(filterUid);
+        if (resolvedUid == Process.INVALID_UID) {
+            return;
+        }
         final long identity = Binder.clearCallingIdentity();
         try {
             synchronized (mLock) {
                 boolean emptyPackageName = TextUtils.isEmpty(packageName);
                 if (!emptyPackageName) {
                     // fast path
-                    AppStartInfoContainer container = mData.get(packageName, filterUid);
+                    AppStartInfoContainer container = mData.get(packageName, resolvedUid);
                     if (container != null) {
                         container.getStartInfoLocked(filterPid, maxNum, results);
                     }
@@ -694,7 +771,7 @@ public final class AppStartInfoTracker {
                     // get all packages
                     forEachPackageLocked(
                             (name, records) -> {
-                                AppStartInfoContainer container = records.get(filterUid);
+                                AppStartInfoContainer container = records.get(resolvedUid);
                                 if (container != null) {
                                     list.addAll(container.mInfos);
                                 }
@@ -756,15 +833,19 @@ public final class AppStartInfoTracker {
     void addStartInfoCompleteListener(
             final IApplicationStartInfoCompleteListener listener, final int uid,
             final String packageName) {
+        int resolvedUid = resolveUid(uid);
+        if (resolvedUid == Process.INVALID_UID) {
+            return;
+        }
         synchronized (mLock) {
-            ArrayList<ApplicationStartInfoCompleteCallback> callbacks = mCallbacks.get(uid);
+            ArrayList<ApplicationStartInfoCompleteCallback> callbacks = mCallbacks.get(resolvedUid);
             if (callbacks == null) {
-                mCallbacks.set(uid,
+                mCallbacks.set(resolvedUid,
                         callbacks = new ArrayList<ApplicationStartInfoCompleteCallback>());
             }
             callbacks.add(new ApplicationStartInfoCompleteCallback(listener, uid));
 
-            AppStartInfoContainer container = mData.get(packageName, uid);
+            AppStartInfoContainer container = mData.get(packageName, resolvedUid);
             if (container != null) {
                 ApplicationStartInfo start = container.getLatestStartInfoLocked();
                 if (start != null) {
@@ -777,8 +858,13 @@ public final class AppStartInfoTracker {
     void removeStartInfoCompleteListener(
             final IApplicationStartInfoCompleteListener listener, final int uid,
             boolean unlinkDeathRecipient) {
+        int resolvedUid = resolveUid(uid);
+        if (resolvedUid == Process.INVALID_UID) {
+            return;
+        }
         synchronized (mLock) {
-            final ArrayList<ApplicationStartInfoCompleteCallback> callbacks = mCallbacks.get(uid);
+            final ArrayList<ApplicationStartInfoCompleteCallback> callbacks =
+                    mCallbacks.get(resolvedUid);
             if (callbacks == null) {
                 return;
             }
@@ -797,7 +883,7 @@ public final class AppStartInfoTracker {
                 callbacks.remove(index);
             }
             if (callbacks.isEmpty()) {
-                mCallbacks.remove(uid);
+                mCallbacks.remove(resolvedUid);
             }
         }
     }

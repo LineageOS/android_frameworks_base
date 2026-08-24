@@ -36,6 +36,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 
 import android.app.ApplicationStartInfo;
+import android.app.Flags;
 import android.app.IApplicationStartInfoCompleteListener;
 import android.content.ComponentName;
 import android.content.Context;
@@ -968,7 +969,13 @@ public class ApplicationStartInfoTest {
             boolean isNativeService) {
         ApplicationInfo ai = new ApplicationInfo();
         ai.packageName = packageName;
-        ProcessRecord app = new ProcessRecord(ams, ai, processName, uid);
+        ProcessRecord app;
+        if (Process.isSdkSandboxUid(uid)) {
+            app = new ProcessRecord(ams, ai, processName, uid, packageName,
+                    definingUid != null ? definingUid : 0, null);
+        } else {
+            app = new ProcessRecord(ams, ai, processName, uid);
+        }
         app.setPid(pid);
         app.info.uid = packageUid;
         if (definingUid != null) {
@@ -1445,6 +1452,187 @@ public class ApplicationStartInfoTest {
         mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
         assertEquals(1, list.size());
         assertEquals(APP_1_PID_1, list.get(0).getPid());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_START_INFO_ISOLATED_PROCESS)
+    @SuppressWarnings("GuardedBy")
+    public void testIsolatedProcessStartInfo() throws Exception {
+        mAppStartInfoTracker.clearProcessStartInfo(false);
+
+        final int isolatedPid = 12345;
+        final int isolatedUid = 99001;
+        final int parentUid = APP_1_UID;
+
+        // Start isolated process
+        ProcessRecord app = makeProcessRecord(
+                isolatedPid,                    // pid
+                isolatedUid,                    // uid
+                parentUid,                      // packageUid (parent UID)
+                null,                            // definingUid
+                APP_1_PROCESS_NAME,              // processName
+                APP_1_PACKAGE_NAME,              // packageName
+                false);                          // isNativeService
+
+        mAms.mProcessList.mIsolatedProcesses.put(isolatedUid, app);
+
+        // Trigger process start
+        mAppStartInfoTracker.handleProcessContentProviderStart(10000L, app);
+
+        // Verify it is stored under parent UID
+        ArrayList<ApplicationStartInfo> list = new ArrayList<ApplicationStartInfo>();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, parentUid, 0, 0, list);
+        assertEquals(1, list.size());
+        verifyApplicationStartInfo(list.get(0),
+                isolatedPid, isolatedUid, parentUid, null, APP_1_PROCESS_NAME,
+                ApplicationStartInfo.START_REASON_CONTENT_PROVIDER,
+                ApplicationStartInfo.STARTUP_STATE_STARTED,
+                ApplicationStartInfo.START_TYPE_COLD,
+                ApplicationStartInfo.LAUNCH_MODE_STANDARD,
+                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER, null);
+
+        // Add timestamp using isolated UID
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, isolatedUid, 15000L,
+                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, isolatedPid);
+
+        // Verify timestamp was added
+        list.clear();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, parentUid, 0, 0, list);
+        assertEquals(1, list.size());
+        assertEquals(15000L, list.get(0).getStartupTimestamps().get(
+                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME).longValue());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_START_INFO_ISOLATED_PROCESS)
+    @SuppressWarnings("GuardedBy")
+    public void testSdkSandboxProcessStartInfo() throws Exception {
+        mAppStartInfoTracker.clearProcessStartInfo(false);
+
+        final int parentUid = APP_1_UID;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(parentUid);
+        final int sdkSandboxPid = 12346;
+
+        // Start SDK sandbox process
+        ProcessRecord app = makeProcessRecord(
+                sdkSandboxPid,                  // pid
+                sdkSandboxUid,                  // uid
+                parentUid,                      // packageUid (parent UID)
+                null,                           // definingUid
+                APP_1_PROCESS_NAME,             // processName
+                APP_1_PACKAGE_NAME,             // packageName
+                false);                         // isNativeService
+
+        // Trigger process start
+        mAppStartInfoTracker.handleProcessContentProviderStart(10000L, app);
+
+        // Verify it is stored under parent UID
+        ArrayList<ApplicationStartInfo> list = new ArrayList<ApplicationStartInfo>();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, parentUid, 0, 0, list);
+        assertEquals(1, list.size());
+        verifyApplicationStartInfo(list.get(0),
+                sdkSandboxPid, sdkSandboxUid, parentUid, null, APP_1_PROCESS_NAME,
+                ApplicationStartInfo.START_REASON_CONTENT_PROVIDER,
+                ApplicationStartInfo.STARTUP_STATE_STARTED,
+                ApplicationStartInfo.START_TYPE_COLD,
+                ApplicationStartInfo.LAUNCH_MODE_STANDARD,
+                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER, null);
+
+        // Verify it is also stored under sdkSandboxUid
+        list.clear();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, sdkSandboxUid, 0, 0, list);
+        assertEquals(1, list.size());
+        verifyApplicationStartInfo(list.get(0),
+                sdkSandboxPid, sdkSandboxUid, parentUid, null, APP_1_PROCESS_NAME,
+                ApplicationStartInfo.START_REASON_CONTENT_PROVIDER,
+                ApplicationStartInfo.STARTUP_STATE_STARTED,
+                ApplicationStartInfo.START_TYPE_COLD,
+                ApplicationStartInfo.LAUNCH_MODE_STANDARD,
+                ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER, null);
+
+        // Add timestamp using SDK sandbox UID
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, sdkSandboxUid, 15000L,
+                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, sdkSandboxPid);
+
+        // Verify timestamp was added to parent container
+        list.clear();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, parentUid, 0, 0, list);
+        assertEquals(1, list.size());
+        assertEquals(15000L, list.get(0).getStartupTimestamps().get(
+                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME).longValue());
+
+        // Verify timestamp was added to sandbox container
+        list.clear();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, sdkSandboxUid, 0, 0, list);
+        assertEquals(1, list.size());
+        assertEquals(15000L, list.get(0).getStartupTimestamps().get(
+                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME).longValue());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_START_INFO_ISOLATED_PROCESS)
+    @SuppressWarnings("GuardedBy")
+    public void testSdkSandboxProcess_isolationFromParent() throws Exception {
+        mAppStartInfoTracker.clearProcessStartInfo(false);
+
+        final int parentUid = APP_1_UID;
+        final int parentPid = 12345;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(parentUid);
+        final int sdkSandboxPid = 12346;
+
+        // 1. Start regular parent process
+        ProcessRecord parentApp = makeProcessRecord(
+                parentPid, parentUid, parentUid, null,
+                APP_1_PROCESS_NAME, APP_1_PACKAGE_NAME, false);
+        mAppStartInfoTracker.handleProcessContentProviderStart(5000L, parentApp);
+
+        // 2. Start SDK sandbox process
+        ProcessRecord sandboxApp = makeProcessRecord(
+                sdkSandboxPid, sdkSandboxUid, parentUid, null,
+                APP_1_PROCESS_NAME, APP_1_PACKAGE_NAME, false);
+        mAppStartInfoTracker.handleProcessContentProviderStart(10000L, sandboxApp);
+
+        // 3. Parent queries without package name (null) -> should see both records
+        ArrayList<ApplicationStartInfo> parentList = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(null, parentUid, 0, 0, parentList);
+        assertEquals(2, parentList.size());
+
+        // 4. Sandbox queries without package name (null) -> should ONLY see its own sandbox start
+        ArrayList<ApplicationStartInfo> sandboxList = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(null, sdkSandboxUid, 0, 0, sandboxList);
+        assertEquals(1, sandboxList.size());
+        assertEquals(sdkSandboxPid, sandboxList.get(0).getPid());
+        assertEquals(sdkSandboxUid, sandboxList.get(0).getRealUid());
+    }
+
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_START_INFO_ISOLATED_PROCESS)
+    @SuppressWarnings("GuardedBy")
+    public void testIsolatedProcessCompletionCallbackBypassed() throws Exception {
+        mAppStartInfoTracker.clearProcessStartInfo(false);
+
+        final int isolatedPid = 12345;
+        final int isolatedUid = 99001;
+        final int parentUid = APP_1_UID;
+
+        IApplicationStartInfoCompleteListener listener =
+                mock(IApplicationStartInfoCompleteListener.class);
+        IBinder binder = mock(IBinder.class);
+        doReturn(binder).when(listener).asBinder();
+        mAppStartInfoTracker.addStartInfoCompleteListener(listener, parentUid, APP_1_PACKAGE_NAME);
+
+        ProcessRecord app = makeProcessRecord(
+                isolatedPid, isolatedUid, parentUid, null, APP_1_PROCESS_NAME,
+                APP_1_PACKAGE_NAME, false);
+        mAms.mProcessList.mIsolatedProcesses.put(isolatedUid, app);
+
+        mAppStartInfoTracker.handleProcessContentProviderStart(10000L, app);
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, isolatedUid, 15000L,
+                ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME, isolatedPid);
+
+        verify(listener, never()).onApplicationStartInfoComplete(any());
+        mAppStartInfoTracker.removeStartInfoCompleteListener(listener, parentUid, true);
     }
 
     // TODO: [b/302724778] Remove manual JNI load

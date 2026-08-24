@@ -1674,6 +1674,21 @@ public final class ProcessList extends ProcessListInternal
         return mProcessNames.get(processName, uid);
     }
 
+    /**
+     * Resolves an isolated UID to its parent application's UID using mIsolatedProcesses.
+     * @return The parent application UID, or Process.INVALID_UID if not an isolated UID or not
+     * found.
+     */
+    int getAppUidForIsolatedUid(int isolatedUid) {
+        if (!UserHandle.isIsolated(isolatedUid)) {
+            return Process.INVALID_UID;
+        }
+        synchronized (mService) {
+            final ProcessRecord app = mIsolatedProcesses.get(isolatedUid);
+            return app != null ? app.info.uid : Process.INVALID_UID;
+        }
+    }
+
     void getMemoryInfo(ActivityManager.MemoryInfo outInfo) {
         final long homeAppMem = getMemLevel(HOME_APP_ADJ);
         final long cachedAppMem = getMemLevel(CACHED_APP_MIN_ADJ);
