@@ -862,9 +862,19 @@ public class KeyguardViewMediatorTest extends SysuiTestCase {
     }
 
     @Test
-    public void testKeyguardGone_notGoingaway() {
+    @RequiresFlagsDisabled(com.android.systemui.Flags.FLAG_MOVE_KEYGUARD_GOING_AWAY)
+    public void testKeyguardGone_notGoingaway_flagDisabled() {
         mViewMediator.mViewMediatorCallback.keyguardGone();
         verify(mStatusBarKeyguardViewManager).setKeyguardGoingAwayState(eq(false));
+        verify(mKeyguardDisplayManager).hide();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.systemui.Flags.FLAG_MOVE_KEYGUARD_GOING_AWAY)
+    public void testKeyguardGone_notGoingaway_flagEnabled() {
+        mViewMediator.mViewMediatorCallback.keyguardGone();
+        verify(mStatusBarKeyguardViewManager, never()).setKeyguardGoingAwayState(anyBoolean());
+        verify(mKeyguardDisplayManager).hide();
     }
 
     @Test

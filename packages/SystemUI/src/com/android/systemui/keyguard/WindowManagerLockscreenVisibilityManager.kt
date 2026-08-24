@@ -30,11 +30,13 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardDismissTransition
 import com.android.systemui.keyguard.domain.interactor.KeyguardShowWhileAwakeInteractor
 import com.android.systemui.keyguard.ui.binder.KeyguardSurfaceBehindParamsApplier
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.statusbar.NotificationShadeWindowController
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.window.flags.Flags as WmFlags
 import com.android.wm.shell.keyguard.KeyguardTransitions
 import com.android.wm.shell.shared.compat.SurfaceTransition
+import dagger.Lazy
 import java.util.concurrent.Executor
 import javax.inject.Inject
 
@@ -56,8 +58,9 @@ constructor(
     private val selectedUserInteractor: SelectedUserInteractor,
     private val lockPatternUtils: LockPatternUtils,
     private val keyguardShowWhileAwakeInteractor: KeyguardShowWhileAwakeInteractor,
-    private val deviceEntryInteractor: dagger.Lazy<DeviceEntryInteractor>,
+    private val deviceEntryInteractor: Lazy<DeviceEntryInteractor>,
     private val trustManager: TrustManager,
+    private val notificationShadeWindowController: Lazy<NotificationShadeWindowController>,
 ) {
 
     /**
@@ -103,10 +106,16 @@ constructor(
      * - WM calls [onKeyguardGoingAwayRemoteAnimationCancelled] for another reason (such as the 10
      *   second timeout).
      */
-    private var isKeyguardGoingAway = false
+    var isKeyguardGoingAway = false
         private set(goingAway) {
             // TODO(b/278086361): Extricate the keyguard state controller.
             keyguardStateController.notifyKeyguardGoingAway(goingAway)
+            if (SysuiFlags.moveKeyguardGoingAway()) {
+                // Ensure updates happen on the main thread
+                executor.execute {
+                    notificationShadeWindowController.get().setKeyguardGoingAway(goingAway)
+                }
+            }
 
             if (goingAway) {
                 keyguardGoingAwayRequestedForUserId = selectedUserInteractor.getSelectedUserId()
