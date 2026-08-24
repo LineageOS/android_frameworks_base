@@ -739,7 +739,7 @@ constructor(
             dozingToLockscreenTransitionViewModel.lockscreenAlpha to "dozingToLockscreen",
             dozingToOccludedTransitionViewModel.lockscreenAlpha(viewState) to "dozingToOccluded",
             dozingToPrimaryBouncerTransitionViewModel.notificationAlpha to "dozingToPrimaryBouncer",
-            dreamingToLockscreenTransitionViewModel.lockscreenAlpha to "bouncerToGone",
+            dreamingToLockscreenTransitionViewModel.lockscreenAlpha to "dreamingToLockscreen",
             goneToAodTransitionViewModel.notificationAlpha to "goneToAod",
             goneToDreamingTransitionViewModel.lockscreenAlpha() to "goneToDreaming",
             goneToDozingTransitionViewModel.notificationAlpha to "goneToDozing",
