@@ -233,6 +233,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"O armazenamento do tablet está cheio. Elimine alguns ficheiros para libertar espaço."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"O armazenamento de visualizações está cheio. Elimine alguns ficheiros para libertar espaço."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"O armazenamento do dispositivo Android TV está cheio. Elimine alguns ficheiros para libertar espaço."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"O armazenamento do telemóvel está cheio. Elimine alguns ficheiros para libertar espaço."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Autoridade de certificação instalada}many{Autoridades de certificação instaladas}other{Autoridades de certificação instaladas}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Por um terceiro desconhecido"</string>
@@ -292,6 +294,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"O seu tablet irá encerrar."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"O dispositivo Android TV será encerrado."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"As suas visualizações vão ser encerradas."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"O seu telefone será encerrado."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Quer encerrar?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Reiniciar no modo de segurança"</string>
@@ -699,10 +703,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Permite que a app ative o ecrã."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"Usar hardware biométrico"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Permite que a app utilize hardware biométrico para autenticação."</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"usar hardware de unidade de processamento neural"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"Permite que a app use hardware de unidade de processamento neural"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"gerir o hardware de impressão digital"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Permite que a app invoque métodos para adicionar e eliminar modelos de impressão digital para utilização."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"utilizar o hardware de impressão digital"</string>
@@ -824,7 +826,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Mova o dispositivo para a sua direita"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Olhe mais diretamente para a câmara"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Rosto não detetado. Segure o telemóvel ao nível dos olhos"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Cara não detetada."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Demasiado movimento. Mantenha o telemóvel firme."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Demasiado movimento. Mantenha o dispositivo imóvel."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Volte a inscrever o rosto."</string>
@@ -1522,9 +1525,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Toque para configurar"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"O seu fuso horário foi alterado"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Está agora em <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Mudança de hora"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Os relógios adiantaram-se <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Está agora no fuso horário <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Os relógios atrasaram-se <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Está agora no fuso horário <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Definir hora"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Definir data"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Definir"</string>
@@ -1823,6 +1844,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Ligar ao dispositivo"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Transmita o ecrã para o dispositivo"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"A pesquisar dispositivos…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Definições"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Desligar"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"A procurar..."</string>
@@ -2733,6 +2756,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Mudar de utilizador"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Desativar som"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Toque para desativar o som"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Navegador"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Contactos"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Email"</string>
@@ -2788,10 +2813,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Desassociado do dispositivo <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatização de ecrãs multidispositivos"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copiado para os seus dispositivos sincronizados"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Colado do dispositivo <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> colou do dispositivo <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Estado da loja alterado"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Esta loja de apps já não está registada no Android. &lt;a href=%1$s&gt;Saiba mais&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Tenha em atenção"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Esta app tem autorização para instalar e gerir apps no seu dispositivo. Pode atualizar a sua preferência nas "<annotation id="settings_link">"definições"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Fechar"</string>
@@ -2803,8 +2832,9 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Veja termos, políticas e apoio técnico da loja"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Segurança e privacidade"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Dados da Assistência proativa"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"A Assistência proativa está ativada e os dados das suas apps são partilhados com o <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> para receber sugestões"</string>
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"A Assistência proativa está ativada"</string>
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Não mostrar novamente"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confiança multidispositivos"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agente fidedigno multidispositivos"</string>

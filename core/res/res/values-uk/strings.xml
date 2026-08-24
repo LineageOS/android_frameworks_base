@@ -234,6 +234,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Пам’ять планшетного ПК заповнено. Видаліть якісь файли, щоб звільнити місце."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Пам’ять годинника заповнено. Видаліть файли, щоб звільнити місце."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Пам\'ять пристрою Android TV заповнено. Видаліть непотрібні файли, щоб звільнити місце."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"Пам’ять телефону заповнено. Видаліть якісь файли, щоб звільнити місце."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Центр сертифікації встановлено}one{Центр сертифікації встановлено}few{Центри сертифікації встановлено}many{Центри сертифікації встановлено}other{Центри сертифікації встановлено}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Невідомою третьою стороною"</string>
@@ -293,6 +295,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Ваш пристрій буде вимкнено."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Пристрій Android TV буде вимкнено."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Годинник буде вимкнено."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Ваш телефон буде вимкнено."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Вимкнути?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Перейти в безпечний режим"</string>
@@ -700,10 +704,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Дозволяє додатку вмикати екран."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"використовувати біометричне апаратне забезпечення"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Додаток може використовувати біометричне апаратне забезпечення для автентифікації"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"використовувати апаратне забезпечення нейропроцесора"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"Додаток зможе використовувати апаратне забезпечення нейропроцесора"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"керувати сканером відбитків пальців"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Увімкнути в додатку функції для додавання й видалення шаблонів відбитків пальців."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"використання сканера відбитків пальців"</string>
@@ -825,7 +827,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Перемістіть пристрій праворуч"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Дивіться прямо в камеру"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Обличчя не видно. Утримуйте телефон на рівні очей."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Обличчя не розпізнано."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Забагато рухів. Тримайте телефон нерухомо."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Забагато рухів. Тримайте пристрій нерухомо."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Повторно проскануйте обличчя."</string>
@@ -1523,9 +1526,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Торкніться, щоб налаштувати"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Часовий пояс змінено"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Ви зараз у часовому поясі \"<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>\" (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Переведення годинників"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Годинники переведено вперед на <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Новий часовий пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Годинники переведено назад на <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Новий часовий пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Установити час"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Установити дату"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Застосувати"</string>
@@ -1824,6 +1845,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Під’єднатися до пристрою"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Транслювати екран на пристрій"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Пошук пристроїв…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Налаштування"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Від’єднатися"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Сканування..."</string>
@@ -2734,6 +2757,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Змінити користувача"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Вимкнути звук"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Натисніть, щоб вимкнути звук"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Вебпереглядач"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Контакти"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Електронна пошта"</string>
@@ -2767,7 +2792,7 @@
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Додаток призупинено"</string>
     <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Ліміт часу, установлений для додатка <xliff:g id="APP_NAME">%1$s</xliff:g> на цьому пристрої, на сьогодні вичерпано. Цей ліміт установили твої батьки. Новий відлік часу почнеться завтра."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Переглянути обмеження для додатків"</string>
-    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"Для додатка <xliff:g id="APP_NAME">%2$s</xliff:g> установлено ліміт у <xliff:g id="TIME_LIMIT">%1$s</xliff:g>"</string>
+    <string name="supervision_app_time_limit_set_content_v2" msgid="7964822132050978964">"Для додатка <xliff:g id="APP_NAME">%2$s</xliff:g> установлено ліміт: <xliff:g id="TIME_LIMIT">%1$s</xliff:g>"</string>
     <string name="supervision_app_time_limit_warning_title" msgid="5671402052323218939">"Додаток <xliff:g id="APP_NAME">%1$s</xliff:g> невдовзі буде призупинено"</string>
     <string name="supervision_app_time_limit_warning_content" msgid="6291401493077231670">"Залишилося: <xliff:g id="TIME_LEFT">%1$d</xliff:g> хв"</string>
     <string name="media_route_chooser_share_cast_others" android:featureFlag="com.android.media.flags.enable_share_cast_in_media_chooser_dialog" msgid="8797886650999355673">"Транслювати іншим"</string>
@@ -2789,10 +2814,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Відключено від пристрою (<xliff:g id="DEVICE_NAME">%1$s</xliff:g>)"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Автоматичні дії для кількох пристроїв"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Скопійовано на синхронізовані пристрої"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Вставлено з пристрою <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Додаток <xliff:g id="APP_NAME">%1$s</xliff:g> вставив дані з пристрою <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Статус магазину змінено"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Цей магазин додатків більше не зареєстровано в Android. &lt;a href=%1$s&gt;Докладніше&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Важливо"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Цей додаток має дозвіл установлювати додатки на вашому пристрої і керувати ними. Ви можете будь-коли змінити цей параметр у "<annotation id="settings_link">"налаштуваннях"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Закрити"</string>
@@ -2804,8 +2833,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Умови використання, правила й підтримка магазину"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Безпека й конфіденційність"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Дані для проактивної допомоги"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Проактивну допомогу ввімкнено, дані з ваших додатків надсилаються в <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> для отримання пропозицій"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Більше не показувати"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Довіра між пристроями"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Довірчий агент для кількох пристроїв"</string>

@@ -233,6 +233,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"L\'emmagatzematge de la tauleta és ple. Suprimeix uns quants fitxers per alliberar espai."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"L\'emmagatzematge del rellotge està ple. Suprimeix uns quants fitxers per alliberar espai."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"L\'espai d\'emmagatzematge del dispositiu Android TV és ple. Suprimeix alguns fitxers per alliberar espai."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"L\'emmagatzematge del telèfon és ple. Suprimeix uns quants fitxers per alliberar espai."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{L\'autoritat de certificació s\'ha instal·lat}many{Les autoritats de certificació s\'han instal·lat}other{Les autoritats de certificació s\'han instal·lat}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Per un tercer desconegut"</string>
@@ -292,6 +294,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"La tauleta s\'apagarà."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"El dispositiu Android TV s\'apagarà."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"El rellotge s\'apagarà."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"El telèfon s\'apagarà."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Vols apagar-lo?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Reinicia en mode segur"</string>
@@ -699,10 +703,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Permet a l\'aplicació activar la pantalla."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"utilitza maquinari biomètric"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Permet que l\'aplicació faci servir maquinari biomètric per a l\'autenticació"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"utilitzar el maquinari de la unitat de processament neuronal"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"Permet que l\'aplicació faci servir el maquinari de la unitat de processament neuronal"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"Gestionar el maquinari d\'empremtes digitals"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Permet que l\'aplicació invoqui mètodes per afegir i suprimir plantilles d\'empremtes dactilars que es puguin fer servir."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"Utilitzar el maquinari d\'empremtes digitals"</string>
@@ -824,7 +826,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Mou el dispositiu cap a la dreta"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Mira més directament a la càmera"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"No se\'t veu la cara. Mantén el telèfon a l\'altura dels ulls."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"No s\'ha detectat cap cara."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Massa moviment. Subjecta bé el telèfon."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Massa moviment. Subjecta bé el dispositiu."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Torna a registrar la teva cara."</string>
@@ -1522,9 +1525,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Toca per configurar-la"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"La zona horària ha canviat"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Ara ets a l\'<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Canvi d\'hora"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Els rellotges s\'han avançat <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ara la teva zona horària és <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Els rellotges s\'han endarrerit <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ara la teva zona horària és <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Defineix l\'hora"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Establiment de data"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Defineix"</string>
@@ -1823,6 +1844,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Connexió al dispositiu"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Emet la pantalla al dispositiu"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"S\'estan cercant dispositius…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Configuració"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Desconnecta"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"S\'està cercant…"</string>
@@ -2733,6 +2756,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Canvia d\'usuari"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Silencia"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Toca per silenciar el so"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Navegador"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Contactes"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Correu electrònic"</string>
@@ -2788,10 +2813,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"S\'ha desconnectat del dispositiu <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatització de la pantalla multidispositiu"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"S\'ha copiat als teus dispositius sincronitzats"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Ha enganxat dades de <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> ha enganxat dades de <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"S\'ha canviat l\'estat de la botiga"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Aquesta botiga d\'aplicacions ja no està registrada a Android. &lt;a href=%1$s&gt;Més informació&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Recordatori"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Aquesta aplicació té permís per instal·lar i gestionar aplicacions al dispositiu. Pots actualitzar les teves preferències a la "<annotation id="settings_link">"configuració"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Tanca"</string>
@@ -2803,8 +2832,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Consulta les condicions, les polítiques i el servei d\'assistència de la botiga"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entesos"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Seguretat i privadesa"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Dades d\'Assistència proactiva"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"L\'opció Assistència proactiva està activada. Les dades de les teves aplicacions es comparteixen amb <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> per obtenir suggeriments."</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"No ho tornis a mostrar"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confiança multidispositiu"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent de confiança multidispositiu"</string>

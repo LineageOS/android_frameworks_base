@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"ឧបករណ៍​ផ្ទុក​នៃ​​កុំព្យូទ័រ​បន្ទះ​ពេញ។ លុប​ឯកសារ​មួយ​ចំនួន​។"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"ឧបករណ៍​របស់​នាឡិកា​ពេញ។ លុប​ឯកសារ​មួយ​ចំនួន​។"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"ទំហំផ្ទុក​របស់ឧបករណ៍ Android TV ពេញហើយ។ សូមលុប​ឯកសារមួយចំនួន ដើម្បីបង្កើន​ទំហំ។"</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"ឧបករណ៍​ផ្ទុក​ទូរស័ព្ទ​ពេញ! លុប​ឯកសារ​មួយ​ចំនួន​ដើម្បី​បង្កើន​ទំហំ។"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{បានដំឡើងអាជ្ញាធរចេញវិញ្ញាបនបត្រ}other{បានដំឡើងអាជ្ញាធរចេញវិញ្ញាបនបត្រ}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"ដោយ​ភាគី​ទីបី​ដែល​មិន​ស្គាល់"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"កុំព្យូទ័រ​បន្ទះ​របស់​អ្នក​នឹង​បិទ។"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"ឧបករណ៍ Android TV របស់អ្នកនឹងបិទ។"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"នាឡិកា​របស់​អ្នក​នឹង​បិទ។"</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"ទូរស័ព្ទ​របស់​អ្នក​នឹង​បិទ។"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"តើ​អ្នក​ចង់​បិទ​?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"ចាប់ផ្ដើម​ឡើងវិញ​ដើម្បី​ចូល​របៀប​សុវត្ថិភាព"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"អនុញ្ញាតឱ្យកម្មវិធីបើកអេក្រង់។"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"ប្រើ​ឧបករណ៍​ស្កេន​ស្នាមម្រាមដៃ"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"អនុញ្ញាត​ឱ្យ​កម្មវិធី​ប្រើ​ឧបករណ៍​ស្កេន​ស្នាមម្រាមដៃ​សម្រាប់​ការផ្ទៀងផ្ទាត់"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"ប្រើហាតវែរអង្គដំណើរការប្រព័ន្ធប្រសាទ"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"អនុញ្ញាតឱ្យកម្មវិធីប្រើប្រាស់ហាតវែរអង្គដំណើរការប្រព័ន្ធប្រសាទ"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"គ្រប់គ្រងផ្នែករឹងស្នាមម្រាមដៃ"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"អនុញ្ញាតឲ្យកម្មវិធីប្រើវិធីនានា ដើម្បីបញ្ចូល និងលុបទម្រង់គំរូស្នាមម្រាមដៃសម្រាប់ប្រើប្រាស់។"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"ប្រើផ្នែករឹងស្នាមម្រាមដៃ"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"ផ្លាស់ទីឧបករណ៍ទៅខាងស្ដាំរបស់អ្នក"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"មើលឱ្យចំកាមេរ៉ារបស់អ្នកជាងនេះ"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"មើលមិនឃើញ​មុខរបស់អ្នកទេ។ កាន់ទូរសព្ទរបស់អ្នក​ដាក់ត្រឹមភ្នែក។"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"រកមិនឃើញមុខទេ។"</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"មាន​ចលនា​ខ្លាំងពេក។ សូមកាន់​ទូរសព្ទ​ឱ្យនឹង។"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"មាន​ចលនា​ខ្លាំងពេក។ កាន់ឧបករណ៍ឱ្យនឹង។"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"សូម​​ស្កេន​បញ្ចូល​មុខរបស់អ្នក​ម្ដងទៀត។"</string>
@@ -1521,9 +1524,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"ប៉ះដើម្បីដំឡើង"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"ល្វែងម៉ោងរបស់អ្នកបានផ្លាស់ប្ដូរ"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"ឥឡូវនេះ អ្នកស្ថិតនៅ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"ការប្ដូរម៉ោងនាឡិកា"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"បានប្ដូរម៉ោងនាឡិកាទៅមុខ <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>។ ឥឡូវនេះ អ្នកស្ថិតនៅ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)។"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"បានប្ដូរម៉ោងនាឡិកាថយក្រោយ <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>។ ឥឡូវនេះ អ្នកស្ថិតនៅ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)។"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"កំណត់​ម៉ោង​"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"កំណត់​កាល​បរិច្ឆេទ​"</string>
     <string name="date_time_set" msgid="4603445265164486816">"កំណត់"</string>
@@ -1822,6 +1843,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"ភ្ជាប់​ឧបករណ៍"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ភ្ជាប់អេក្រង់​ទៅ​ឧបករណ៍"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"កំពុង​ស្វែងរក​ឧបករណ៍..."</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"ការ​កំណត់"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"ផ្ដាច់"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"កំពុង​វិភាគ​រក…"</string>
@@ -2233,7 +2256,7 @@
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"មើលទាំងអស់"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"បន្ត"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"ឥឡូវនេះ អ្នកអាចបញ្ចូលការចាក់សោកម្មវិធីទៅកម្មវិធីច្រើនក្នុងពេលតែមួយ"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> ត្រូវបានចាក់សោ។ គ្រប់គ្រងការចាក់សោកម្មវិធីបានយ៉ាងរហ័សនៅពេលណាក៏បាននៅក្នុង \"ការកំណត់\"។ ដើម្បីសុវត្ថិភាពបន្ថែម អ្នកក៏អាចដាក់កំហិតលើសិទ្ធិចូលប្រើកម្មវិធីរបស់អ្នកដោយតម្រូវឱ្យប្រើជីវមាត្រតែប៉ុណ្ណោះ។"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g> ត្រូវបានចាក់សោ។ គ្រប់គ្រងការចាក់សោកម្មវិធីបានយ៉ាងរហ័សនៅពេលណាក៏បាននៅក្នុង \"ការកំណត់\"។ ដើម្បីសុវត្ថិភាពបន្ថែម អ្នកក៏អាចដាក់កំហិតលើសិទ្ធិចូលប្រើកម្មវិធីរបស់អ្នកដោយតម្រូវឱ្យប្រើជីវមាត្ររបស់អ្នកតែប៉ុណ្ណោះ។"</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"ឈប់ផ្អាកកម្មវិធីការងារឬ?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"ឈប់ផ្អាក"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"ពេលមានអាសន្ន"</string>
@@ -2732,6 +2755,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"ប្ដូរអ្នកប្រើប្រាស់"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"បិទសំឡេង"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"ចុចដើម្បីបិទសំឡេង"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"កម្មវិធី​រុករក​តាម​អ៊ីនធឺណិត"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"ទំនាក់ទំនង"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"អ៊ីមែល"</string>
@@ -2787,10 +2812,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"បាន​ផ្ដាច់​ពី <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"ស្វ័យប្រវត្តិកម្មអេក្រង់ឆ្លងកាត់ឧបករណ៍"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"បានចម្លងទៅឧបករណ៍ដែលអ្នកបានធ្វើសមកាលកម្ម"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"បានដាក់ចូលពី <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> បានដាក់ចូលពី <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"បានផ្លាស់ប្ដូរស្ថានភាពហាង"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ហាងកម្មវិធីនេះលែងត្រូវបានចុះឈ្មោះជាមួយ Android ទៀតហើយ។ &lt;a href=%1$s&gt;ស្វែងយល់​បន្ថែម&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"សូមចងចាំ"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"កម្មវិធីនេះមានការអនុញ្ញាតឱ្យដំឡើង និងគ្រប់គ្រងកម្មវិធីនៅលើឧបករណ៍របស់អ្នក។ អ្នកអាចធ្វើបច្ចុប្បន្នភាពចំណូលចិត្តរបស់អ្នកនៅក្នុង"<annotation id="settings_link">"ការកំណត់"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"បិទ"</string>
@@ -2802,8 +2831,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"មើលលក្ខខណ្ឌ គោលការណ៍ និងជំនួយរបស់ហាង"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"យល់ហើយ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"សន្តិសុខ និងឯកជនភាព"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ទិន្នន័យជំនួយរហ័ស"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ជំនួយរហ័សត្រូវបានបើក ទិន្នន័យពីកម្មវិធីរបស់អ្នកត្រូវបានចែករំលែកជាមួយ <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> សម្រាប់ការណែនាំ"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"កុំបង្ហាញទៀត"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ការជឿទុកចិត្តឆ្លងកាត់ឧបករណ៍"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ភ្នាក់ងារ​ទុកចិត្តឆ្លងកាត់ឧបករណ៍"</string>

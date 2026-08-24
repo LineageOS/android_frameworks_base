@@ -234,6 +234,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Память планшетного ПК заполнена. Удалите какие-нибудь файлы, чтобы освободить место."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Память устройства заполнена. Удалите файлы, чтобы освободить место."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Хранилище устройства Android TV заполнено. Удалите файлы, чтобы освободить место."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"Память телефона заполнена. Удалите какие-нибудь файлы, чтобы освободить место."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Установлен сертификат ЦС.}one{Установлен сертификат ЦС.}few{Установлены сертификаты ЦС.}many{Установлены сертификаты ЦС.}other{Установлены сертификаты ЦС.}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"администратором"</string>
@@ -293,6 +295,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Планшетный ПК будет отключен."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Устройство Android TV отключится."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Устройство будет отключено."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Телефон будет выключен."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Завершить работу?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Переход в безопасный режим"</string>
@@ -700,10 +704,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Приложение сможет включать экран."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"использование биометрического оборудования"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Приложение сможет использовать биометрическое оборудование для аутентификации"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"использование нейронного процессора"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"Приложение сможет использовать нейронный процессор."</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"управление сканером отпечатков пальцев"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Приложение сможет добавлять и удалять шаблоны отпечатков пальцев."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"использование сканера отпечатков"</string>
@@ -825,7 +827,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Переместите устройство вправо."</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Смотрите прямо в камеру"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Вашего лица не видно. Держите телефон на уровне глаз"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Лицо не обнаружено."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Не перемещайте устройство. Держите его неподвижно."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Не перемещайте устройство. Держите его неподвижно."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Повторите попытку."</string>
@@ -1523,9 +1526,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Нажмите, чтобы настроить."</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Ваш часовой пояс изменился"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Новый часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)."</string>
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Текущий часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>). Он опережает ваш домашний на <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Текущий часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>). Он отстает от вашего домашнего на <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Текущий часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>). Он совпадает с вашим домашним."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Перевод часов"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Время переведено на <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> вперед. Новый часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Время переведено на <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> вперед. Текущий часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>). Он опережает ваш домашний на <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Время переведено на <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> вперед. Текущий часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>). Он отстает от вашего домашнего на <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Время переведено на <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> вперед. Текущий часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>). Он совпадает с вашим домашним."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Время переведено на <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> назад. Новый часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Время переведено на <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> назад. Текущий часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>). Он опережает ваш домашний на <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Время переведено на <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> назад. Текущий часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>). Он отстает от вашего домашнего на <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Время переведено на <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> назад. Текущий часовой пояс: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>). Он совпадает с вашим домашним."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Настройка времени"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Настройка даты"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Установить"</string>
@@ -1824,6 +1836,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Подключение к устройству"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Трансляция экрана"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Поиск устройств…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Настройки"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Отключить"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Сканирование..."</string>
@@ -2199,8 +2213,8 @@
     <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Можно установить PIN-код, графический ключ или пароль. Вы будете вводить его, чтобы разблокировать устройство и использовать приложения с ограниченным доступом."</string>
     <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Сначала включите блокировку экрана"</string>
     <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g>: доступ закрыт."</string>
-    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"Не удалось заблокировать приложение \"<xliff:g id="APP_NAME">%1$s</xliff:g>\"."</string>
-    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Блокировка приложения отключена."</string>
+    <string name="enable_app_lock_failure_toast_message" msgid="1345949774115256643">"<xliff:g id="APP_NAME">%1$s</xliff:g>: не удалось закрыть доступ."</string>
+    <string name="disable_app_lock_success_toast_message" msgid="2311589241958773549">"Приложение разблокировано."</string>
     <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Блокировка приложения \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" будет включена."</string>
     <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Блокировка приложения \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" будет отключена."</string>
     <string name="locked_app_biometric_prompt_desc_one_app" msgid="8866403918321403469">"Это приложение защищено блокировкой."</string>
@@ -2214,7 +2228,7 @@
     <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"В целях безопасности это приложение будет доступно только вам по паролю."</string>
     <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"В целях безопасности это приложение будет доступно только вам по отпечатку пальца или PIN-коду."</string>
     <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"В целях безопасности это приложение будет доступно только вам по отпечатку пальца или графическому ключу."</string>
-    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"В целях безопасности это приложение доступно только вам по отпечатку пальца или паролю."</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"В целях безопасности это приложение будет доступно только вам по отпечатку пальца или паролю."</string>
     <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"В целях безопасности это приложение будет доступно только вам по фейсконтролю или PIN-коду."</string>
     <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"В целях безопасности это приложение будет доступно только вам по фейсконтролю или графическому ключу."</string>
     <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"В целях безопасности это приложение будет доступно только вам по фейсконтролю или паролю."</string>
@@ -2234,8 +2248,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"Приложения с доступом к вашим сообщениям"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Показать все"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Продолжить"</string>
-    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Теперь можно добавить блокировку сразу для нескольких приложений"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"<xliff:g id="APP_NAME">%1$s</xliff:g>: доступ закрыт. Управлять блокировкой приложений можно в любой момент в настройках. Для дополнительной защиты можно ограничить доступ к приложениям, разрешив разблокировку только с помощью биометрии."</string>
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"Теперь можно блокировать по несколько приложений за раз"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"Приложение \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" заблокировано. Управлять блокировкой можно в настройках. Для дополнительной защиты вы можете ограничить доступ к приложениям, разрешив разблокировку только с помощью биометрии."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Включить рабочие приложения?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Включить"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Экстренный вызов"</string>
@@ -2734,6 +2748,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Сменить пользователя"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Отключить звук"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Нажмите, чтобы отключить звук."</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Браузер"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Контакты"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Электронная почта"</string>
@@ -2789,10 +2805,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Отключено от устройства \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Автоматические действия для нескольких устройств"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Скопировано на синхронизированные устройства."</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Вставлено с устройства (<xliff:g id="DEVICE_NAME">%1$s</xliff:g>)."</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Приложение \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" вставило данные с устройства (<xliff:g id="DEVICE_NAME">%2$s</xliff:g>)."</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Статус магазина приложений изменен"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Этот магазин приложений больше не зарегистрирован в Android. &lt;a href=%1$s&gt;Подробнее…&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Важно!"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Этому приложению разрешено устанавливать приложения на ваше устройство и управлять ими. Изменить параметр можно в "<annotation id="settings_link">"настройках"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Закрыть"</string>
@@ -2804,8 +2824,9 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Условия использования, правила и служба поддержки магазина"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ОК"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Защита и конфиденциальность"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Данные проактивной помощи"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Проактивная помощь включена. Данные из ваших приложений передаются в <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> для генерации подсказок."</string>
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Проактивная помощь включена"</string>
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Больше не показывать"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Доверие между устройствами"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Агент доверия для нескольких устройств"</string>

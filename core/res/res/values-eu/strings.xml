@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Tabletaren memoria beteta dago. Tokia egiteko, ezabatu fitxategi batzuk."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Erlojuaren memoria beteta dago. Tokia egiteko, ezabatu fitxategi batzuk."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV gailuko biltegia beteta dago. Tokia egiteko, ezabatu fitxategi batzuk."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"Telefonoaren memoria beteta dago. Tokia egiteko, ezabatu fitxategi batzuk."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Autoritate ziurtagiri-emaile bat dago instalatuta}other{Autoritate ziurtagiri-emaile bat baino gehiago daude instalatuta}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Hirugarren alderdi ezezagun baten arabera"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Tableta itzali egingo da."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Itzali egingo da Android TV gailua."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Erlojua itzali egingo da."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Telefonoa itzali egingo da."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Itzali egin nahi duzu?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Berrabiarazi modu seguruan"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Pantaila pizteko baimena ematen die aplikazioei."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"erabili hardware biometrikoa"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Autentifikatzeko hardware biometrikoa erabiltzeko baimena ematen die aplikazioei."</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"erabili prozesatze-unitate neuronalaren hardwarea"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"Prozesatze-unitate neuronalaren hardwarea erabiltzeko baimena ematen dio aplikazioari"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"kudeatu hatz-marken hardwarea"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Aztarna digitalaren txantiloiak gehitzeko eta ezabatzeko metodoei dei egiteko baimena ematen die aplikazioei."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"erabili hatz-marken hardwarea"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Mugitu gailua eskuinera"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Begiratu zuzenago kamerari"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Ezin da hauteman aurpegia. Eutsi telefonoari begien parean."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Ez da hauteman aurpegia."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Mugimendu gehiegi dago. Eutsi tinko telefonoari."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Mugimendu gehiegi dago. Eutsi gailuari tinko."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Erregistratu berriro aurpegia."</string>
@@ -1521,9 +1524,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Sakatu konfiguratzeko"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Ordu-zonaz aldatu zara"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Oraingo ordu-zona: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Ordu-aldaketa"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Erlojuak <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> aurreratu dira. Oraingo ordu-zona: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Erlojuak <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> atzeratu dira. Oraingo ordu-zona: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Ezarri ordua"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Ezarri data"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Ezarri"</string>
@@ -1822,6 +1843,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Konektatu gailura"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Igorri pantaila gailura"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Gailuak bilatzen…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Ezarpenak"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Deskonektatu"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Bilatzen…"</string>
@@ -2732,6 +2755,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Aldatu erabiltzailea"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Desaktibatu audioa"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Sakatu audioa desaktibatzeko"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Arakatzailea"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Kontaktuak"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Posta elektronikoa"</string>
@@ -2787,10 +2812,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Deskonektatu egin zara <xliff:g id="DEVICE_NAME">%1$s</xliff:g> gailutik"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Gailuarteko pantailaren automatizazioa"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopiatu da gailu sinkronizatuetan"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Itsatsi da <xliff:g id="DEVICE_NAME">%1$s</xliff:g> gailutik"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Itsatsi da <xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g> gailutik"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Dendaren egoera aldatu da"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Aplikazio-denda hau jada ez dago erregistratuta Android-en. &lt;a href=%1$s&gt;Lortu informazio gehiago&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Gogoan izan"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Gailuan aplikazioak instalatzeko eta kudeatzeko baimena du aplikazioak "<annotation id="settings_link">"Ezarpenak"</annotation>" atalean egunera dezakezu hobespena."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Itxi"</string>
@@ -2802,8 +2831,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Ikusi dendaren baldintzak, gidalerroak eta laguntza-zerbitzua"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Ados"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Segurtasuna eta pribatutasuna"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Laguntza proaktiboa ezarpenaren datuak"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Laguntza proaktiboa aktibatuta dago; beraz, aplikazioetako datuak <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> zerbitzuarekin partekatzen dira iradokizunak jasotzeko"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ez erakutsi berriro"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Gailuarteko fidagarritasuna"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Gailuarteko fidagarritasun-agentea"</string>
