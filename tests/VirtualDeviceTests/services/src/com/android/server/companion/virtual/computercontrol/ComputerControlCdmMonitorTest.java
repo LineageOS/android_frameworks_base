@@ -50,6 +50,8 @@ import android.platform.test.annotations.Presubmit;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.server.companion.CompanionDeviceManagerServiceInternal;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -78,6 +80,8 @@ public class ComputerControlCdmMonitorTest {
     @Mock
     private ICompanionDeviceManager mMockService;
     @Mock
+    private CompanionDeviceManagerServiceInternal mMockServiceInternal;
+    @Mock
     private ComputerControlCdmMonitor.Listener mMockListener;
 
     private ComputerControlCdmMonitor mMonitor;
@@ -101,7 +105,7 @@ public class ComputerControlCdmMonitorTest {
         mTestLooperManager = InstrumentationRegistry.getInstrumentation().acquireLooperManager(
                 mHandlerThread.getLooper());
         mMonitor = new ComputerControlCdmMonitor(handler, () -> mUptimeMillis,
-                companionDeviceManager, USER_ID);
+                companionDeviceManager, mMockServiceInternal, USER_ID);
         mMonitor.addListener(mMockListener);
         mMonitor.start();
 
@@ -116,14 +120,51 @@ public class ComputerControlCdmMonitorTest {
 
     @Test
     public void start_subscribesToAssociations() throws RemoteException {
-        verify(mMockService).addOnAssociationsChangedListener(any(), eq(USER_ID));
+        verify(mMockServiceInternal).addOnAssociationsChangedListener(any(), eq(USER_ID));
+    }
+
+    @Test
+    public void getUserId_returnsUserId() {
+        assertThat(mMonitor.getUserId()).isEqualTo(USER_ID);
+    }
+
+    @Test
+    public void stop_unsubscribesFromEverything() throws RemoteException {
+        // Setup capturing listeners during start()
+        ArgumentCaptor<IOnAssociationsChangedListener> associationsCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockServiceInternal).addOnAssociationsChangedListener(associationsCaptor.capture(),
+                eq(USER_ID));
+
+        ArgumentCaptor<IOnMessageReceivedListener> messageCaptor =
+                ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
+        verify(mMockServiceInternal).addOnMessageReceivedListener(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD),
+                messageCaptor.capture());
+
+        ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
+                ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
+        verify(mMockServiceInternal).addOnTransportsChangedListener(transportCaptor.capture());
+
+        mMonitor.stop();
+        flushCurrentMessages();
+
+        verify(mMockServiceInternal).removeOnAssociationsChangedListener(
+                eq(associationsCaptor.getValue()),
+                eq(USER_ID));
+        verify(mMockServiceInternal).removeOnMessageReceivedListener(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD),
+                eq(messageCaptor.getValue()));
+        verify(mMockServiceInternal).removeOnTransportsChangedListener(
+                eq(transportCaptor.getValue()));
     }
 
     @Test
     public void associationsChanged_subscribesToPresence() throws RemoteException {
         ArgumentCaptor<IOnAssociationsChangedListener> captor =
                 ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
-        verify(mMockService).addOnAssociationsChangedListener(captor.capture(), eq(USER_ID));
+        verify(mMockServiceInternal).addOnAssociationsChangedListener(captor.capture(),
+                eq(USER_ID));
 
         AssociationInfo association = createAssociation(1, true);
 
@@ -138,7 +179,8 @@ public class ComputerControlCdmMonitorTest {
     public void associationsChanged_ignoresNonAgentAssociations() throws RemoteException {
         ArgumentCaptor<IOnAssociationsChangedListener> captor =
                 ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
-        verify(mMockService).addOnAssociationsChangedListener(captor.capture(), eq(USER_ID));
+        verify(mMockServiceInternal).addOnAssociationsChangedListener(captor.capture(),
+                eq(USER_ID));
 
         AssociationInfo association = createAssociation(1, false);
 
@@ -155,7 +197,8 @@ public class ComputerControlCdmMonitorTest {
     public void associationsChanged_ignoresUntrustedAssociations() throws RemoteException {
         ArgumentCaptor<IOnAssociationsChangedListener> captor =
                 ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
-        verify(mMockService).addOnAssociationsChangedListener(captor.capture(), eq(USER_ID));
+        verify(mMockServiceInternal).addOnAssociationsChangedListener(captor.capture(),
+                eq(USER_ID));
 
         AssociationInfo association = createAssociation(1, false /* trusted */,
                 new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION});
@@ -174,7 +217,8 @@ public class ComputerControlCdmMonitorTest {
             throws RemoteException {
         ArgumentCaptor<IOnAssociationsChangedListener> captor =
                 ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
-        verify(mMockService).addOnAssociationsChangedListener(captor.capture(), eq(USER_ID));
+        verify(mMockServiceInternal).addOnAssociationsChangedListener(captor.capture(),
+                eq(USER_ID));
 
         AssociationInfo association = createAssociation(1, true /* trusted */, new int[0]);
 
@@ -192,7 +236,8 @@ public class ComputerControlCdmMonitorTest {
             throws RemoteException {
         ArgumentCaptor<IOnAssociationsChangedListener> captor =
                 ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
-        verify(mMockService).addOnAssociationsChangedListener(captor.capture(), eq(USER_ID));
+        verify(mMockServiceInternal).addOnAssociationsChangedListener(captor.capture(),
+                eq(USER_ID));
 
         AssociationInfo agent = createAssociation(1, true);
         AssociationInfo nonAgent = createAssociation(2, false);
@@ -209,7 +254,7 @@ public class ComputerControlCdmMonitorTest {
     public void onMessageReceived_fromAgent_triggersListener() throws Exception {
         ArgumentCaptor<IOnMessageReceivedListener> captor =
                 ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
-        verify(mMockService).addOnMessageReceivedListener(
+        verify(mMockServiceInternal).addOnMessageReceivedListener(
                 eq(CompanionDeviceManager.MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD),
                 captor.capture());
 
@@ -228,7 +273,7 @@ public class ComputerControlCdmMonitorTest {
     public void onMessageReceived_fromNonAgent_isIgnored() throws Exception {
         ArgumentCaptor<IOnMessageReceivedListener> captor =
                 ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
-        verify(mMockService).addOnMessageReceivedListener(
+        verify(mMockServiceInternal).addOnMessageReceivedListener(
                 eq(CompanionDeviceManager.MESSAGE_ONEWAY_COMPUTER_CONTROL_CROSS_DEVICE_PAYLOAD),
                 captor.capture());
 
@@ -247,7 +292,8 @@ public class ComputerControlCdmMonitorTest {
     public void deviceDisconnect_triggersListener() throws RemoteException {
         ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
                 ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
-        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+        verify(mMockServiceInternal).addOnAssociationsChangedListener(assocCaptor.capture(),
+                eq(USER_ID));
 
         int associationId = 123;
         AssociationInfo association = createAssociation(associationId, true);
@@ -275,7 +321,8 @@ public class ComputerControlCdmMonitorTest {
     public void deviceConnect_requestsTransportActivation() throws Exception {
         ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
                 ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
-        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+        verify(mMockServiceInternal).addOnAssociationsChangedListener(assocCaptor.capture(),
+                eq(USER_ID));
 
         int associationId = 123;
         AssociationInfo association = createAssociation(associationId, true);
@@ -311,7 +358,8 @@ public class ComputerControlCdmMonitorTest {
     public void deviceDisconnect_requestsTransportDeactivation() throws Exception {
         ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
                 ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
-        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+        verify(mMockServiceInternal).addOnAssociationsChangedListener(assocCaptor.capture(),
+                eq(USER_ID));
 
         int associationId = 123;
         AssociationInfo association = createAssociation(associationId, true);
@@ -390,7 +438,7 @@ public class ComputerControlCdmMonitorTest {
         // Capture transport listener
         ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
                 ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
-        verify(mMockService).addOnTransportsChangedListener(transportCaptor.capture());
+        verify(mMockServiceInternal).addOnTransportsChangedListener(transportCaptor.capture());
         final IOnTransportsChangedListener transportsListener = transportCaptor.getValue();
 
         final byte[] payload = new byte[]{1, 2, 3};
@@ -436,7 +484,7 @@ public class ComputerControlCdmMonitorTest {
         // Capture transport listener
         ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
                 ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
-        verify(mMockService).addOnTransportsChangedListener(transportCaptor.capture());
+        verify(mMockServiceInternal).addOnTransportsChangedListener(transportCaptor.capture());
         final IOnTransportsChangedListener transportsListener = transportCaptor.getValue();
 
         final byte[] payload = new byte[]{1, 2, 3};
@@ -466,7 +514,7 @@ public class ComputerControlCdmMonitorTest {
         // Capture transport listener
         ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
                 ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
-        verify(mMockService).addOnTransportsChangedListener(transportCaptor.capture());
+        verify(mMockServiceInternal).addOnTransportsChangedListener(transportCaptor.capture());
         final IOnTransportsChangedListener transportsListener = transportCaptor.getValue();
 
         // Enqueue more than MAX_PENDING_MESSAGES
@@ -506,7 +554,7 @@ public class ComputerControlCdmMonitorTest {
         // Capture transport listener
         ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
                 ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
-        verify(mMockService).addOnTransportsChangedListener(transportCaptor.capture());
+        verify(mMockServiceInternal).addOnTransportsChangedListener(transportCaptor.capture());
         final IOnTransportsChangedListener transportsListener = transportCaptor.getValue();
 
         // Enqueue item

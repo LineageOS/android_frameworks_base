@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -104,6 +105,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.LocalServices;
+import com.android.server.SystemService.TargetUser;
+import com.android.server.companion.CompanionDeviceManagerServiceInternal;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
@@ -167,7 +170,7 @@ public class ComputerControlSessionProcessorTest {
     private static final int CROSS_DEVICE_ASSOCIATION_ID = 20;
     private static final AssociationInfo CROSS_DEVICE_ASSOCIATION_INFO =
             new AssociationInfo.Builder(CROSS_DEVICE_ASSOCIATION_ID, CALLING_USER_ID,
-                        OWNER_PACKAGE_NAME)
+                    OWNER_PACKAGE_NAME)
                     .setDisplayName("test")
                     .setMetadata(new PersistableBundle())
                     .build();
@@ -231,6 +234,8 @@ public class ComputerControlSessionProcessorTest {
     @Mock
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
+    private CompanionDeviceManagerServiceInternal mCompanionDeviceManagerInternal;
+    @Mock
     private PackageManager mPackageManager;
     @Mock
     private RoleManager mRoleManager;
@@ -282,6 +287,10 @@ public class ComputerControlSessionProcessorTest {
         LocalServices.removeServiceForTest(AppInteractionAccessServiceInterface.class);
         LocalServices.addService(AppInteractionAccessServiceInterface.class,
                 mAppInteractionAccessService);
+
+        LocalServices.removeServiceForTest(CompanionDeviceManagerServiceInternal.class);
+        LocalServices.addService(CompanionDeviceManagerServiceInternal.class,
+                mCompanionDeviceManagerInternal);
 
         mContext = spy(new ContextWrapper(
                 InstrumentationRegistry.getInstrumentation().getTargetContext()));
@@ -374,6 +383,7 @@ public class ComputerControlSessionProcessorTest {
     public void tearDown() throws Exception {
         LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
         LocalServices.removeServiceForTest(AppInteractionAccessServiceInterface.class);
+        LocalServices.removeServiceForTest(CompanionDeviceManagerServiceInternal.class);
         mMockitoSession.close();
     }
 
@@ -1528,6 +1538,46 @@ public class ComputerControlSessionProcessorTest {
     @Test
     public void getComputerControlSessionOwnerForDisplay_unknownDisplay_returnsInvalidUid() {
         assertEquals(Process.INVALID_UID, mProcessor.getComputerControlSessionOwnerForDisplay(999));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE_NOTIFICATIONS)
+    public void onUserSwitching_differentUser_updatesCdmMonitor() {
+        mProcessor.initialize();
+
+        verify(mCompanionDeviceManagerInternal,
+                timeout(CALLBACK_TIMEOUT_MS)).addOnAssociationsChangedListener(any(), anyInt());
+        clearInvocations(mCompanionDeviceManagerInternal);
+
+        int newUserId = 99;
+        UserInfo userInfo = new UserInfo();
+        userInfo.id = newUserId;
+        mProcessor.onUserSwitchingTo(new TargetUser(userInfo));
+
+        // Since processor was instantiated, it initialized CdmMonitor for the original userId.
+        // It then stops the old one and registers again for newUserId.
+        verify(mCompanionDeviceManagerInternal,
+                timeout(CALLBACK_TIMEOUT_MS)).removeOnAssociationsChangedListener(any(), anyInt());
+        verify(mCompanionDeviceManagerInternal,
+                timeout(CALLBACK_TIMEOUT_MS)).addOnAssociationsChangedListener(any(),
+                eq(newUserId));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_CROSS_DEVICE_NOTIFICATIONS)
+    public void onUserSwitching_sameUser_doesNotUpdateCdmMonitor() {
+        mProcessor.initialize();
+
+        verify(mCompanionDeviceManagerInternal,
+                timeout(CALLBACK_TIMEOUT_MS)).addOnAssociationsChangedListener(any(), anyInt());
+        clearInvocations(mCompanionDeviceManagerInternal);
+
+        UserInfo userInfo = new UserInfo();
+        userInfo.id = mContext.getUserId();
+        mProcessor.onUserSwitchingTo(new TargetUser(userInfo));
+
+        verify(mCompanionDeviceManagerInternal, never()).removeOnAssociationsChangedListener(any(),
+                anyInt());
     }
 
     private void verifySessionClosed() throws Exception {
