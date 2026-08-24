@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.shared.metrics
 
+import com.android.internal.logging.InstanceId
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -34,4 +35,10 @@ interface AgentIconEventLogger {
 
     /** Logs when a contextual event (whisper) is shown. */
     fun logContextualWhisperShown(packageName: String, event: AgentContextualEventModel)
+
+    /** Logs when a task event (whisper) is clicked. */
+    fun logTaskWhisperClicked(packageName: String, instanceId: InstanceId?)
+
+    /** Logs when a contextual event (whisper) is clicked. */
+    fun logContextualWhisperClicked(packageName: String, instanceId: InstanceId?)
 }

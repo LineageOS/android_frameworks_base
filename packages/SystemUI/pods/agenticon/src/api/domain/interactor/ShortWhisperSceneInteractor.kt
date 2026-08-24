@@ -30,4 +30,7 @@ interface ShortWhisperSceneInteractor {
     val attributionCallback: (() -> Unit)?
     val currentTimeout: Duration?
     val instanceId: InstanceId?
+
+    /** Logs a click on the current whisper (as a UI event). */
+    fun logClick()
 }

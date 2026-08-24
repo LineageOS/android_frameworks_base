@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.shared.metrics
 
+import com.android.internal.logging.InstanceId
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
@@ -64,6 +65,26 @@ constructor(private val uiEventLogger: UiEventLogger, @AgentIconLog logBuffer: L
             /* uid= */ 0,
             packageName,
             event.instanceId,
+        )
+    }
+
+    override fun logTaskWhisperClicked(packageName: String, instanceId: InstanceId?) {
+        logger.i({ "log task event clicked for pkg=$str1" }) { str1 = packageName }
+        uiEventLogger.logWithInstanceId(
+            AgentIconUiEvent.AGENT_TASK_EVENT_CLICKED,
+            /* uid= */ 0,
+            packageName,
+            instanceId,
+        )
+    }
+
+    override fun logContextualWhisperClicked(packageName: String, instanceId: InstanceId?) {
+        logger.i({ "log contextual event clicked for pkg=$str1" }) { str1 = packageName }
+        uiEventLogger.logWithInstanceId(
+            AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_CLICKED,
+            /* uid= */ 0,
+            packageName,
+            instanceId,
         )
     }
 }
