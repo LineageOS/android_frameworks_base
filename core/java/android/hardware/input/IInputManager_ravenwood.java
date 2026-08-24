@@ -23,6 +23,7 @@ import android.platform.test.ravenwood.RavenwoodNativeLoader;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.KeyCharacterMap;
+import android.view.View;
 import android.view.WindowManagerGlobal;
 
 import java.nio.file.Path;
@@ -67,23 +68,58 @@ public class IInputManager_ravenwood extends IInputManager.Default {
     public boolean injectInputEventToTarget(InputEvent ev, int mode, int targetUid) {
         onExperimentalApiCalledRawMethod();
         var wmg = WindowManagerGlobal.getInstance();
-        for (var name : wmg.getViewRootNames()) {
-            var view = wmg.getRootView(name);
-            if (view != null) {
-                var root = view.getViewRootImpl();
-                if (root != null) {
-                    InputEvent eventCopy = ev.copy();
-                    root.enqueueInputEvent(eventCopy);
-                    if (mode != 0 /* INJECT_INPUT_EVENT_MODE_ASYNC */) {
-                        android.platform.test.ravenwood.RavenwoodUtils.runOnHandlerAsAsyncAndWait(
-                                view.getHandler(), () -> {
-                                });
+        var names = wmg.getViewRootNames();
+        View targetView = null;
+        for (int i = names.length - 1; i >= 0; i--) {
+            var view = wmg.getRootView(names[i]);
+            if (view != null && view.getViewRootImpl() != null) {
+                if (view.hasWindowFocus() || targetView == null) {
+                    targetView = view;
+                    if (view.hasWindowFocus()) {
+                        break;
                     }
-                    return true;
                 }
             }
         }
+        if (targetView != null) {
+            var root = targetView.getViewRootImpl();
+            if (root != null) {
+                InputEvent eventCopy = ev.copy();
+                root.enqueueInputEvent(eventCopy);
+                if (mode != 0 /* INJECT_INPUT_EVENT_MODE_ASYNC */) {
+                    android.platform.test.ravenwood.RavenwoodUtils.runOnHandlerAsAsyncAndWait(
+                            targetView.getHandler(), () -> {
+                            });
+                }
+                return true;
+            }
+        }
         return false;
+    }
+
+    @Override
+    public boolean hasKeys(int deviceId, int sourceMask, int[] keyCodes, boolean[] results) {
+        onExperimentalApiCalledRawMethod();
+        if (keyCodes != null && results != null) {
+            int len = Math.min(keyCodes.length, results.length);
+            for (int i = 0; i < len; i++) {
+                results[i] = true;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void enableInputDevice(int deviceId) {
+        onExperimentalApiCalledRawMethod();
+        throw new SecurityException("Requires DISABLE_INPUT_DEVICE permission");
+    }
+
+    @Override
+    public void disableInputDevice(int deviceId) {
+        onExperimentalApiCalledRawMethod();
+        throw new SecurityException("Requires DISABLE_INPUT_DEVICE permission");
     }
 
     @Override
