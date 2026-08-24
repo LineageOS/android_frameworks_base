@@ -100,7 +100,7 @@ oneway interface IApplicationThread {
             in long[] enabledCompatChanges,
             in long[] loggableCompatChanges, in boolean logChangeChecksToStatsD,
             in SharedMemory serializedSystemFontMap, in FileDescriptor applicationSharedMemoryFd,
-            long startRequestedElapsedTime, long startRequestedUptime);
+            long startRequestedElapsedTime, long startRequestedUptime, boolean enableOopr);
     void runIsolatedEntryPoint(in String entryPoint, in String[] entryPointArgs);
     void scheduleExit();
     void scheduleServiceArgs(IBinder token, in ParceledListSlice args);
