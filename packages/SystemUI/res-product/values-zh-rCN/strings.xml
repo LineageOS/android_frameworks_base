@@ -25,6 +25,7 @@
     <string name="dock_alignment_not_charging" product="desktop" msgid="1650693501464120367">"请调整设备位置以便进行无线充电"</string>
     <string name="inattentive_sleep_warning_message" product="tv" msgid="6844464574089665063">"Android TV 设备即将关闭；按一下相应的按钮即可让设备保持开启状态。"</string>
     <string name="inattentive_sleep_warning_message" product="default" msgid="5693904520452332224">"设备即将关闭；按一下即可让设备保持开启状态。"</string>
+    <string name="inattentive_sleep_warning_message" product="desktop" msgid="5693904520452332224">"设备即将关闭；按一下即可让设备保持开启状态。"</string>
     <string name="keyguard_missing_sim_message" product="tablet" msgid="408124574073032188">"平板电脑中没有 SIM 卡。"</string>
     <string name="keyguard_missing_sim_message" product="default" msgid="2605468359948247208">"手机中没有 SIM 卡。"</string>
     <string name="keyguard_missing_sim_message" product="desktop" msgid="6678465505993388400">"设备中没有 SIM 卡。"</string>
@@ -127,4 +128,32 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"已通过刷脸完成解锁，按一下即可打开。"</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"已用人脸完成解锁"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"已通过刷脸完成解锁"</string>
+    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
+    <skip />
+    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
+    <skip />
+    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
+    <skip />
+    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
+    <skip />
+    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
+    <skip />
+    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
+    <skip />
+    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
+    <skip />
+    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
+    <skip />
+    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
+    <skip />
+    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
+    <skip />
+    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
+    <skip />
+    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
+    <skip />
+    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
+    <skip />
+    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
+    <skip />
 </resources>
