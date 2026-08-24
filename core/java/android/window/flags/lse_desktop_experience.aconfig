@@ -1790,6 +1790,21 @@ flag {
 }
 
 flag {
+    name: "task_restoration_on_boot_up"
+    namespace: "lse_desktop_experience"
+    description: "Allow users to choose to restore and reactivate previous desks and tasks on /n"
+                 "boot-ups."
+    bug: "545388145"
+}
+
+flag {
+    name: "task_restoration_on_sign_in"
+    namespace: "lse_desktop_experience"
+    description: "Restore and reactivate previous desks and tasks on user sign-ins."
+    bug: "545388145"
+}
+
+flag {
     name: "trampoline_launch_task_cleanup"
     namespace: "lse_desktop_experience"
     description: "Remove remaining trampoline tasks after trampoline launch."
