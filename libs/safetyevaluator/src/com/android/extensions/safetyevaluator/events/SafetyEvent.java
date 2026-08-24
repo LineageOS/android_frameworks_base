@@ -30,6 +30,7 @@ import com.android.extensions.safetyevaluator.SafetyEvaluationScope;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -57,11 +58,31 @@ public abstract class SafetyEvent implements AutoCloseable, Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         EVENT_TYPE_UNSPECIFIED,
+        EVENT_TYPE_APP_FUNCTION_EXECUTE_REQUEST,
+        EVENT_TYPE_APP_FUNCTION_EXECUTE_RESPONSE,
+        EVENT_TYPE_SESSION_CREATE,
+        EVENT_TYPE_SESSION_UPDATE,
     })
     public @interface EventType {}
 
     /** Unspecified event type. */
     public static final int EVENT_TYPE_UNSPECIFIED = 0;
+
+    // --- AppFunctions Range (2000 - 2999) ---
+
+    /** Event type for {@link ExecuteAppFunctionRequestSafetyEvent}. */
+    public static final int EVENT_TYPE_APP_FUNCTION_EXECUTE_REQUEST = 2000;
+
+    /** Event type for {@link ExecuteAppFunctionResponseSafetyEvent}. */
+    public static final int EVENT_TYPE_APP_FUNCTION_EXECUTE_RESPONSE = 2001;
+
+    // --- AppInteraction Session Range (3000 - 3999) ---
+
+    /** Event type for {@link AppInteractionSessionCreateSafetyEvent}. */
+    public static final int EVENT_TYPE_SESSION_CREATE = 3000;
+
+    /** Event type for {@link AppInteractionSessionUpdateSafetyEvent}. */
+    public static final int EVENT_TYPE_SESSION_UPDATE = 3001;
 
     @Hide
     @Retention(RetentionPolicy.SOURCE)
@@ -81,11 +102,23 @@ public abstract class SafetyEvent implements AutoCloseable, Parcelable {
     @EventType private final int mEventType;
     @EventFlags private final int mFlags;
 
-    SafetyEvent(@NonNull String eventId, long timestampNanos, @EventType int eventType, int flags) {
-        mEventId = eventId != null ? eventId : UUID.randomUUID().toString();
-        mTimestampNanos = timestampNanos > 0 ? timestampNanos : SystemClock.elapsedRealtimeNanos();
-        mEventType = eventType;
-        mFlags = flags;
+    SafetyEvent(
+            @NonNull String eventId,
+            long timestampNanos,
+            @EventType int eventType,
+            @EventFlags int flags) {
+        this.mEventId = Objects.requireNonNull(eventId);
+        this.mTimestampNanos = timestampNanos;
+        this.mEventType = eventType;
+        this.mFlags = flags;
+    }
+
+    SafetyEvent(@NonNull Parcel in, @EventType int eventType) {
+        this.mEventType = eventType;
+        String eventId = in.readString8();
+        this.mEventId = eventId != null ? eventId : UUID.randomUUID().toString();
+        this.mTimestampNanos = in.readLong();
+        this.mFlags = in.readInt();
     }
 
     /** Returns the unique identifier for this specific event instance. */
@@ -129,8 +162,19 @@ public abstract class SafetyEvent implements AutoCloseable, Parcelable {
                 @Override
                 public SafetyEvent createFromParcel(Parcel in) {
                     int eventType = in.readInt();
-                    throw new IllegalArgumentException(
-                            "Unknown SafetyEvent classification type: " + eventType);
+                    switch (eventType) {
+                        case EVENT_TYPE_APP_FUNCTION_EXECUTE_REQUEST:
+                            return ExecuteAppFunctionRequestSafetyEvent.createFromParcelBody(in);
+                        case EVENT_TYPE_APP_FUNCTION_EXECUTE_RESPONSE:
+                            return ExecuteAppFunctionResponseSafetyEvent.createFromParcelBody(in);
+                        case EVENT_TYPE_SESSION_CREATE:
+                            return AppInteractionSessionCreateSafetyEvent.createFromParcelBody(in);
+                        case EVENT_TYPE_SESSION_UPDATE:
+                            return AppInteractionSessionUpdateSafetyEvent.createFromParcelBody(in);
+                        default:
+                            throw new IllegalArgumentException(
+                                    "Unknown SafetyEvent classification type: " + eventType);
+                    }
                 }
 
                 @Override
@@ -145,4 +189,56 @@ public abstract class SafetyEvent implements AutoCloseable, Parcelable {
      */
     @Override
     public abstract void close();
+
+    /**
+     * Base builder for constructing {@link SafetyEvent} instances.
+     *
+     * @param <T> The concrete builder type for fluent method chaining.
+     */
+    @Hide
+    public abstract static class Builder<T extends Builder<T>> {
+        String mEventId = UUID.randomUUID().toString();
+        long mTimestampNanos = SystemClock.elapsedRealtimeNanos();
+        @EventFlags int mFlags = FLAG_NONE;
+
+        Builder() {}
+
+        @SuppressWarnings("unchecked")
+        T self() {
+            return (T) this;
+        }
+
+        /** Sets the unique string identifier for this event. */
+        @NonNull
+        public T setEventId(@NonNull String eventId) {
+            this.mEventId = Objects.requireNonNull(eventId);
+            return self();
+        }
+
+        /** Sets the event creation timestamp in nanoseconds since boot. */
+        @NonNull
+        public T setTimestampNanos(long timestampNanos) {
+            this.mTimestampNanos = timestampNanos;
+            return self();
+        }
+
+        /** Sets the bitmask flags for this event. */
+        @NonNull
+        public T setFlags(@EventFlags int flags) {
+            this.mFlags = flags;
+            return self();
+        }
+
+        /** Adds bitmask flags to this event. */
+        @NonNull
+        public T addFlags(@EventFlags int flags) {
+            this.mFlags |= flags;
+            return self();
+        }
+
+        /** Builds and returns the concrete {@link SafetyEvent} instance. */
+        @NonNull
+        public abstract SafetyEvent build();
+    }
 }
+
