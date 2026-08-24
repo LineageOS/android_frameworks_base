@@ -820,7 +820,7 @@ public final class VirtualDeviceManager {
         }
         try {
             mService.setComputerControlPeripheralNotification(new ParcelUuid(token), params,
-                    mContext.getAttributionSource());
+                    mContext.getAttributionSource(), new Binder());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

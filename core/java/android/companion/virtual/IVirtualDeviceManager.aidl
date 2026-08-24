@@ -197,5 +197,6 @@ interface IVirtualDeviceManager {
     @EnforcePermission("POST_NOTIFICATIONS")
     void setComputerControlPeripheralNotification(
             in ParcelUuid token, in ComputerControlNotificationParams params,
-            in AttributionSource attributionSource);
+            in AttributionSource attributionSource,
+            in IBinder clientToken);
 }
