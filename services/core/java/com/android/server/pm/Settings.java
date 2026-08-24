@@ -1134,11 +1134,12 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
      * Use this method instead of the constructor to ensure a settings object is created
      * with the correct base.
      */
-    static @NonNull PackageSetting createNewSetting(String pkgName, PackageSetting originalPkg,
-            PackageSetting disabledPkg, String realPkgName, SharedUserSetting sharedUser,
+    static @NonNull PackageSetting createNewSetting(String pkgName,
+            @Nullable PackageSetting originalPkg, @Nullable PackageSetting disabledPkg,
+            String realPkgName, @Nullable SharedUserSetting sharedUser,
             File codePath, String legacyNativeLibraryPath, String primaryCpuAbi,
             String secondaryCpuAbi, long versionCode, int pkgFlags, int pkgPrivateFlags,
-            UserHandle installUser, boolean allowInstall, boolean instantApp,
+            @Nullable UserHandle installUser, boolean allowInstall, boolean instantApp,
             boolean virtualPreload, boolean isStoppedSystemApp, UserManagerService userManager,
             String[] usesSdkLibraries, long[] usesSdkLibrariesVersions,
             boolean[] usesSdkLibrariesOptional, String[] usesStaticLibraries,
@@ -1285,7 +1286,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         return pkgSetting;
     }
 
-    private static Map<String, Set<String>> createMimeGroups(Set<String> mimeGroupNames) {
+    private static Map<String, Set<String>> createMimeGroups(@Nullable Set<String> mimeGroupNames) {
         if (mimeGroupNames == null) {
             return null;
         }
@@ -1484,7 +1485,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
      * Writes per-user package restrictions if the user state has changed. If the user
      * state has not changed, this does nothing.
      */
-    void writeUserRestrictionsLPw(PackageSetting newPackage, PackageSetting oldPackage) {
+    void writeUserRestrictionsLPw(PackageSetting newPackage, @Nullable PackageSetting oldPackage) {
         // package doesn't exist; do nothing
         if (getPackageLPr(newPackage.getPackageName()) == null) {
             return;
@@ -1531,7 +1532,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     // completes updating the shared user attributes and any restored
     // app link verification state
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
-    void addPackageSettingLPw(PackageSetting p, SharedUserSetting sharedUser) {
+    void addPackageSettingLPw(PackageSetting p, @Nullable SharedUserSetting sharedUser) {
         mPackages.put(p.getPackageName(), p);
         if (sharedUser != null) {
             SharedUserSetting existingSharedUserSetting = getSharedUserSettingLPr(p);
@@ -2792,7 +2793,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         }
     }
 
-    private void writeArchiveStateLPr(TypedXmlSerializer serializer, ArchiveState archiveState)
+    private void writeArchiveStateLPr(TypedXmlSerializer serializer,
+            @Nullable ArchiveState archiveState)
             throws IOException {
         if (archiveState == null) {
             return;
@@ -4280,8 +4282,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     }
 
     private void applyDefaultPreferredActivityLPw(PackageManagerInternal pmInternal, Intent intent,
-            int flags, ComponentName cn, String scheme, PatternMatcher ssp,
-            IntentFilter.AuthorityEntry auth, PatternMatcher path, int userId) {
+            int flags, ComponentName cn, @Nullable String scheme, @Nullable PatternMatcher ssp,
+            @Nullable IntentFilter.AuthorityEntry auth, @Nullable PatternMatcher path, int userId) {
         final List<ResolveInfo> ri =
                 pmInternal.queryIntentActivities(
                         intent, intent.getType(), flags, Binder.getCallingUid(), userId);
@@ -5046,7 +5048,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     }
 
     private void writeMimeGroupLPr(TypedXmlSerializer serializer,
-            Map<String, Set<String>> mimeGroups) throws IOException {
+            @Nullable Map<String, Set<String>> mimeGroups) throws IOException {
         if (mimeGroups == null) {
             return;
         }
@@ -5225,7 +5227,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
 
     void createNewUserLI(@NonNull PackageManagerService service, @NonNull Installer installer,
             @UserIdInt int userHandle, @Nullable Set<String> userTypeInstallablePackages,
-            String[] disallowedPackages) {
+            @Nullable String[] disallowedPackages) {
         final TimingsTraceAndSlog t = new TimingsTraceAndSlog(TAG + "Timing",
                 Trace.TRACE_TAG_PACKAGE_MANAGER);
         t.traceBegin("createNewUser-" + userHandle);
@@ -5405,7 +5407,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
      * if one exists, {@code null} otherwise.
      */
     @Nullable
-    public PackageSetting getDisabledSystemPkgLPr(PackageSetting enabledPackageSetting) {
+    public PackageSetting getDisabledSystemPkgLPr(@Nullable PackageSetting enabledPackageSetting) {
         if (enabledPackageSetting == null) {
             return null;
         }
@@ -5438,7 +5440,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     }
 
     @Nullable
-    SharedUserSetting getSharedUserSettingLPr(PackageSetting ps) {
+    SharedUserSetting getSharedUserSettingLPr(@Nullable PackageSetting ps) {
         if (ps == null || !ps.hasSharedUser()) {
             return null;
         }
@@ -5585,8 +5587,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     }
 
     @NeverCompile // Avoid size overhead of debugging code.
-    void dumpPackageLPr(PrintWriter pw, String prefix, String checkinTag,
-            ArraySet<String> permissionNames, @NonNull PackageSetting ps,
+    void dumpPackageLPr(PrintWriter pw, String prefix, @Nullable String checkinTag,
+            @Nullable ArraySet<String> permissionNames, @NonNull PackageSetting ps,
             LegacyPermissionState permissionsState, SimpleDateFormat sdf, Date date,
             List<UserInfo> users, boolean dumpAll, boolean dumpAllComponents) {
         AndroidPackage pkg = ps.getPkg();
@@ -6199,8 +6201,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         }
     }
 
-    void dumpPackagesLPr(PrintWriter pw, String packageName, ArraySet<String> permissionNames,
-            DumpState dumpState, boolean checkin) {
+    void dumpPackagesLPr(PrintWriter pw, @Nullable String packageName,
+            @Nullable ArraySet<String> permissionNames, DumpState dumpState, boolean checkin) {
         final SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         final Date date = new Date();
         boolean printedSomething = false;
@@ -6305,8 +6307,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                 mPermissionDataProvider.getAllAppOpPermissionPackages(), true, dumpState);
     }
 
-    void dumpSharedUsersLPr(PrintWriter pw, String packageName, ArraySet<String> permissionNames,
-            DumpState dumpState, boolean checkin) {
+    void dumpSharedUsersLPr(PrintWriter pw, @Nullable String packageName,
+            @Nullable ArraySet<String> permissionNames, DumpState dumpState, boolean checkin) {
         boolean printedSomething = false;
         for (SharedUserSetting su : mSharedUsers.values()) {
             if (packageName != null && su != dumpState.getSharedUser()) {
@@ -6417,7 +6419,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
         }
     }
 
-    void dumpRuntimePermissionsLPr(PrintWriter pw, String prefix, ArraySet<String> permissionNames,
+    void dumpRuntimePermissionsLPr(PrintWriter pw, String prefix,
+            @Nullable ArraySet<String> permissionNames,
             Collection<PermissionState> permissionStates, boolean dumpAll) {
         boolean hasRuntimePermissions = false;
         for (PermissionState permissionState : permissionStates) {
@@ -6469,8 +6472,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     }
 
     void dumpInstallPermissionsLPr(PrintWriter pw, String prefix,
-            ArraySet<String> filterPermissionNames, LegacyPermissionState permissionsState,
-            List<UserInfo> users) {
+            @Nullable ArraySet<String> filterPermissionNames,
+            LegacyPermissionState permissionsState, List<UserInfo> users) {
         ArraySet<String> dumpPermissionNames = new ArraySet<>();
         for (UserInfo user : users) {
             int userId = user.id;
@@ -7187,7 +7190,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     }
 
     /** This method takes a specific user id as well as UserHandle.USER_ALL. */
-    void clearPackagePreferredActivities(String packageName,
+    void clearPackagePreferredActivities(@Nullable String packageName,
             @NonNull SparseBooleanArray outUserChanged, @CanBeALL @UserIdInt int userId) {
         boolean changed = false;
         ArrayList<PreferredActivity> removed = null;
