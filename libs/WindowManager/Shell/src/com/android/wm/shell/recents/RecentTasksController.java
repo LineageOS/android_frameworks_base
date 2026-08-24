@@ -430,11 +430,6 @@ public class RecentTasksController implements TaskStackListenerCallback,
     }
 
     @Override
-    public void onTaskMovedToBackThroughTransition(RunningTaskInfo runningTaskInfo) {
-        notifyTaskMovedToBack(runningTaskInfo);
-    }
-
-    @Override
     public void onTaskChangedThroughTransition(@NonNull ActivityManager.RunningTaskInfo taskInfo) {
         notifyTaskInfoChanged(taskInfo);
     }
@@ -561,20 +556,31 @@ public class RecentTasksController implements TaskStackListenerCallback,
     }
 
     /**
-     * Notify the recents task listener that a task moved to back via a transition.
+     * Notify the recents task listener that a task was minimized via a transition.
+     *
+     * <p>This is a temporary workaround to a bug where launching Overview fails after tasks are
+     * minimized when the home behind desktop is enabled. Therefore, this method does nothing when
+     * the home behind desktop is disabled. A proper fix is WIP. See b/529376109 for more details.
+     *
+     * <p>DON'T CALL THIS METHOD FOR OTHER PURPOSES.
+     *
+     * <p>TODO(b/549859591): Remove this workaround.
      */
-    private void notifyTaskMovedToBack(ActivityManager.RunningTaskInfo taskInfo) {
+    public void notifyTaskMinimized(ActivityManager.RunningTaskInfo taskInfo) {
         if (mListener == null
-                || !DesktopModeFlags.ENABLE_TASK_STACK_OBSERVER_IN_SHELL.isTrue()
+                || !Flags.notifyRecentsMinimize()
+                // Do nothing when show home behind desktop is disabled because this is a restricted
+                // workaround.
+                || !mDesktopState.shouldShowHomeBehindDesktop(taskInfo.displayId)
                 || taskInfo.realActivity == null
                 || enableShellTopTaskTracking()
                 || excludeTaskFromGeneratedList(taskInfo)) {
             return;
         }
         try {
-            mListener.onTaskMovedToBack(taskInfo);
+            mListener.onTaskMinimized(taskInfo);
         } catch (RemoteException e) {
-            Slog.w(TAG, "Failed call onTaskMovedToBack", e);
+            Slog.w(TAG, "Failed call onTaskMinimized", e);
         }
     }
 
@@ -1284,8 +1290,8 @@ public class RecentTasksController implements TaskStackListenerCallback,
             }
 
             @Override
-            public void onTaskMovedToBack(ActivityManager.RunningTaskInfo taskInfo) {
-                mListener.call(l -> l.onTaskMovedToBack(taskInfo));
+            public void onTaskMinimized(ActivityManager.RunningTaskInfo taskInfo) {
+                mListener.call(l -> l.onTaskMinimized(taskInfo));
             }
 
             @Override

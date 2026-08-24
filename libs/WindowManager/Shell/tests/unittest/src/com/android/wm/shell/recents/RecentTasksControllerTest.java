@@ -70,6 +70,7 @@ import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.util.SparseArray;
+import android.view.Display;
 import android.view.SurfaceControl;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -944,19 +945,41 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL)
+    @EnableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
     @DisableFlags({
             com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING,
             Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME
     })
-    public void onTaskMovedToBack_TaskStackObserverEnabled_triggersOnTaskMovedToBack()
+    public void notifyTaskMinimized_flagEnabled_triggersOnTaskMinimized()
             throws Exception {
+        mDesktopState.setShouldShowHomeBehindDesktop(true);
+
         mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
         RunningTaskInfo taskInfo = makeRunningTaskInfo(/* taskId= */10);
+        taskInfo.displayId = Display.DEFAULT_DISPLAY;
 
-        mRecentTasksControllerReal.onTaskMovedToBackThroughTransition(taskInfo);
+        mRecentTasksControllerReal.notifyTaskMinimized(taskInfo);
 
-        verify(mRecentTasksListener).onTaskMovedToBack(eq(taskInfo));
+        verify(mRecentTasksListener).onTaskMinimized(eq(taskInfo));
+    }
+
+    @Test
+    @DisableFlags({
+            Flags.FLAG_NOTIFY_RECENTS_MINIMIZE,
+            com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING,
+            Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME
+    })
+    public void notifyTaskMinimized_flagDisabled_doesNotTriggerOnTaskMinimized()
+            throws Exception {
+        mDesktopState.setShouldShowHomeBehindDesktop(true);
+
+        mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
+        RunningTaskInfo taskInfo = makeRunningTaskInfo(/* taskId= */10);
+        taskInfo.displayId = Display.DEFAULT_DISPLAY;
+
+        mRecentTasksControllerReal.notifyTaskMinimized(taskInfo);
+
+        verify(mRecentTasksListener, never()).onTaskMinimized(any());
     }
 
     @Test

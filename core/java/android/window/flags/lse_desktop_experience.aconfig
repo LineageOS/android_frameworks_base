@@ -1594,10 +1594,9 @@ flag {
 }
 
 flag {
-    name: "notify_recents_to_back"
+    name: "notify_recents_minimize"
     namespace: "lse_desktop_experience"
-    description: "Notify recent tasks about TO_BACK changes in TaskStackTransitionObserver plus /n"
-                 "other necessary fixes."
+    description: "Notify recent tasks about task minimizing."
     bug: "529376109"
     metadata {
         purpose: PURPOSE_BUGFIX
