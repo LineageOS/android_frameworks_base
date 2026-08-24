@@ -57,7 +57,6 @@ public class StackScrollAlgorithm {
 
     private static final String TAG = "StackScrollAlgorithm";
     private static final SourceType STACK_SCROLL_ALGO = SourceType.from("StackScrollAlgorithm");
-    private static final float FULLY_EXPANDED_FRACTION = 1.0f;
     private final ViewGroup mHostView;
     private final HeadsUpAnimator mHeadsUpAnimator;
 
@@ -690,17 +689,10 @@ public class StackScrollAlgorithm {
         );
         if (view instanceof FooterView) {
             if (SceneContainerFlag.isEnabled()) {
-                if (Flags.nsslUnclippedSinglePassRendering()
-                        || !ambientState.isExpansionChanging()) {
+                if (!ambientState.isExpansionChanging()) {
                     final float footerEnd =
                             stackTop + viewState.getYTranslation() + view.getIntrinsicHeight();
-                    final boolean isBelowCutoff = footerEnd > ambientState.getStackCutoff();
-
-                    final boolean isFullyExpanded = Flags.nsslUnclippedSinglePassRendering()
-                            && ambientState.getExpansionFraction() >= FULLY_EXPANDED_FRACTION;
-
-                    final boolean noSpaceForFooter = isBelowCutoff && !isFullyExpanded;
-
+                    final boolean noSpaceForFooter = footerEnd > ambientState.getStackCutoff();
                     ((FooterView.FooterViewState) viewState).hideContent =
                             noSpaceForFooter || (ambientState.isClearAllInProgress()
                                     && !hasNonClearableNotifs(algorithmState));

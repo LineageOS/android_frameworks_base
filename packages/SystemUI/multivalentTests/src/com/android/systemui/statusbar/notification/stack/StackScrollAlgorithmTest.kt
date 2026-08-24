@@ -3,14 +3,12 @@ package com.android.systemui.statusbar.notification.stack
 import android.annotation.DimenRes
 import android.content.pm.PackageManager
 import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.view.View
 import android.widget.FrameLayout
 import androidx.test.filters.SmallTest
 import com.android.keyguard.BouncerPanelExpansionCalculator.aboutToShowBouncerProgress
 import com.android.systemui.Flags.FLAG_NOTIFICATION_EMPTY_SHADE_IN_COMPOSE
-import com.android.systemui.Flags.FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.ShadeInterpolation.getContentAlpha
 import com.android.systemui.dump.DumpManager
@@ -1217,46 +1215,12 @@ class StackScrollAlgorithmTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @EnableSceneContainer
-    @EnableFlags(FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING)
-    fun resetViewStates_noSpaceForFooterDuringExpansion_footerHidden_withSceneContainer() {
+    fun resetViewStates_noSpaceForFooterDuringExpansion_footerShown_withSceneContainer() {
         ambientState.isShadeExpanded = true
         ambientState.isExpansionChanging = true
         ambientState.stackScrollTop = 0f
         ambientState.stackBounds = YSpace(top = 0f, bottom = 100f)
         val footerView = mockFooterView(height = 200) // no space for the footer in the stack
-        hostView.addView(footerView)
-
-        stackScrollAlgorithm.resetViewStates(ambientState)
-
-        assertThat((footerView.viewState as FooterViewState).hideContent).isTrue()
-    }
-
-    @Test
-    @EnableSceneContainer
-    @DisableFlags(FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING)
-    fun resetViewStates_noSpaceForFooterDuringExpansion_footerShown_flagDisabled_withSceneContainer() {
-        ambientState.isShadeExpanded = true
-        ambientState.isExpansionChanging = true
-        ambientState.stackScrollTop = 0f
-        ambientState.stackBounds = YSpace(top = 0f, bottom = 100f)
-        val footerView = mockFooterView(height = 200) // no space for the footer in the stack
-        hostView.addView(footerView)
-
-        stackScrollAlgorithm.resetViewStates(ambientState)
-
-        assertThat((footerView.viewState as FooterViewState).hideContent).isFalse()
-    }
-
-    @Test
-    @EnableSceneContainer
-    @EnableFlags(FLAG_NSSL_UNCLIPPED_SINGLE_PASS_RENDERING)
-    fun resetViewStates_spaceForFooterDuringExpansion_footerShown_withSceneContainer() {
-        ambientState.isShadeExpanded = true
-        ambientState.isExpansionChanging = true
-        ambientState.expansionFraction = 0.5f
-        ambientState.stackScrollTop = 0f
-        ambientState.stackBounds = YSpace(top = 0f, bottom = 300f)
-        val footerView = mockFooterView(height = 200) // plenty of space for the footer in the stack
         hostView.addView(footerView)
 
         stackScrollAlgorithm.resetViewStates(ambientState)
