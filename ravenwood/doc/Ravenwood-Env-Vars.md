@@ -49,6 +49,7 @@ Setting `RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0` ensures that disable
 | [RAVENWOOD_RUN_DISABLED_TESTS](#ravenwood_run_disabled_tests) | Integer | Unset (0) | `-R`, `-S`, `-X` | Controls execution of disabled tests. |
 | [RAVENWOOD_SHOW_PENDING_MESSAGE_MAX](#ravenwood_show_pending_message_max) | Integer | `10` | None | Max pending messages to show on dump. |
 | [RAVENWOOD_SHOW_PENDING_MESSAGE_POSTERS](#ravenwood_show_pending_message_posters) | Boolean | Unset (false) | None | Prints looper pending message posters on dump. |
+| [RAVENWOOD_SKIP_BAD_TESTS](#ravenwood_skip_bad_tests) | Boolean | Unset (false) | `--skip-bad-tests` / `--presubmit` | Skips known bad tests from known-bad-tests file. |
 | [RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK](#ravenwood_skip_expected_failure_stack) | Boolean | Unset (false) | `--skip-expected-failure-stack` | Skips stack traces for expected failures. |
 | [RAVENWOOD_EXCLUDE_LARGE_TESTS](#ravenwood_exclude_large_tests) | Boolean | Unset (false) | `-L`, `--exclude-large` / `-s`, `--smoke` | Excludes `@LargeTest` and `:large` tests. |
 | [RAVENWOOD_EXCLUDE_FLAKY_TESTS](#ravenwood_exclude_flaky_tests) | Boolean | Unset (false) | None (Script always sets) | Excludes `@FlakyTest` tests. |
@@ -220,6 +221,11 @@ Setting `RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0` ensures that disable
 *   **Purpose**: When the runtime dumps state (e.g., during a timeout), enabling this will print detailed information about all pending messages currently posted to Looper message queues.
 *   **Values**: `1` (enable), `0` or unset (disable).
 *   **Script Integration**: None.
+
+### RAVENWOOD_SKIP_BAD_TESTS
+*   **Purpose**: If enabled, tests listed in the known bad tests file (`ravenwood-known-bad-tests.txt`) that have not yet expired will be skipped (marked as disabled).
+*   **Values**: `1` (enable skipping bad tests), `0` or unset (do not skip).
+*   **Script Integration**: `--skip-bad-tests` sets it to `1`. It is also automatically enabled in `--presubmit`.
 
 ### RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK
 *   **Purpose**: If a test is annotated/marked as an expected failure, and it indeed fails as expected, enabling this variable will suppress printing its stack trace. This keeps the test output clean of "normal" failure noise.

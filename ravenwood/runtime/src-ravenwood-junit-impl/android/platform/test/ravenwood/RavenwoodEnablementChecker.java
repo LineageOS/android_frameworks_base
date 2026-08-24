@@ -41,11 +41,18 @@ import org.junit.runner.manipulation.Filter;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
@@ -250,7 +257,8 @@ public abstract class RavenwoodEnablementChecker {
                     null, // filter regex
                     false, // dump only
                     false, // exclude flaky tests
-                    false // exclude large tests
+                    false, // exclude large tests
+                    false // skip bad tests
             ));
 
     /**
@@ -273,7 +281,7 @@ public abstract class RavenwoodEnablementChecker {
     }
 
     /**
-     * Reset to the default checker. Exposed for unit tets.
+     * Reset to the default checker. Exposed for unit tests.
      */
     @VisibleForTesting
     public static void setDefaultInstance() {
@@ -283,7 +291,8 @@ public abstract class RavenwoodEnablementChecker {
                 RavenwoodEnvironment.getInstance().getRunFilterRegex(),
                 RavenwoodEnvironment.getInstance().isDumpingTestsOnly(),
                 RavenwoodEnvironment.getInstance().isExcludingFlakyTests(),
-                RavenwoodEnvironment.getInstance().isExcludingLargeTests()
+                RavenwoodEnvironment.getInstance().isExcludingLargeTests(),
+                RavenwoodEnvironment.getInstance().shouldSkipBadTests()
         );
     }
 
@@ -298,7 +307,7 @@ public abstract class RavenwoodEnablementChecker {
             boolean dumpTestsOnly
     ) {
         overrideInstance(runMode, policyText, overridingPattern, dumpTestsOnly,
-                false, false);
+                false, false, null);
     }
 
     /**
@@ -312,7 +321,24 @@ public abstract class RavenwoodEnablementChecker {
             boolean dumpTestsOnly,
             boolean excludeFlakyTests,
             boolean excludeLargeTests
-    )  {
+    ) {
+        overrideInstance(runMode, policyText, overridingPattern, dumpTestsOnly,
+                excludeFlakyTests, excludeLargeTests, null);
+    }
+
+    /**
+     * Override the instance for testing with exclusion flags and known bad tests checker.
+     */
+    @VisibleForTesting
+    public static void overrideInstance(
+            @NonNull RunMode runMode,
+            @Nullable String policyText,
+            @Nullable String overridingPattern,
+            boolean dumpTestsOnly,
+            boolean excludeFlakyTests,
+            boolean excludeLargeTests,
+            @Nullable PolicyChecker knownBadTestsChecker
+    ) {
         try {
             var parser = new EnablementTextPolicyParser();
             if (policyText != null && !policyText.isEmpty()) {
@@ -323,10 +349,136 @@ public abstract class RavenwoodEnablementChecker {
                     dumpTestsOnly,
                     overridingPattern,
                     excludeFlakyTests,
-                    excludeLargeTests);
+                    excludeLargeTests,
+                    knownBadTestsChecker);
         } catch (IOException e) {
             SneakyThrow.sneakyThrow(e); // IOException shouldn't happen, but just in case
         }
+    }
+
+    private static final String KNOWN_BAD_TESTS_RESOURCE = "texts/ravenwood-known-bad-tests.txt";
+    private static final Pattern DATE_PATTERN = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
+
+    @Nullable
+    private static PolicyChecker loadKnownBadTestsChecker(@NonNull String moduleName) {
+        var is = RavenwoodEnablementChecker.class.getClassLoader()
+                .getResourceAsStream(KNOWN_BAD_TESTS_RESOURCE);
+        if (is == null) {
+            Log.w(TAG, "Known bad tests resource not found: " + KNOWN_BAD_TESTS_RESOURCE);
+            return null;
+        }
+        try (var reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            var checker = parseKnownBadTests(
+                    KNOWN_BAD_TESTS_RESOURCE, reader, moduleName, LocalDate.now());
+            Log.i(TAG, "Loaded known bad tests resource: " + KNOWN_BAD_TESTS_RESOURCE);
+            return checker;
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to read known bad tests resource", e);
+            return null;
+        }
+    }
+
+    /**
+     * Parse known bad tests file from reader.
+     */
+    @VisibleForTesting
+    public static PolicyChecker parseKnownBadTests(
+            @NonNull String filename,
+            @NonNull Reader inReader,
+            @NonNull String targetModuleName,
+            @NonNull LocalDate today) throws IOException {
+        var rd = new BufferedReader(inReader);
+        String line;
+        int lineNum = 0;
+        boolean disableAll = false;
+        Set<String> disabledClasses = new HashSet<>();
+        Map<String, Set<String>> disabledMethods = new HashMap<>();
+
+        while ((line = rd.readLine()) != null) {
+            lineNum++;
+            line = EnablementTextPolicyParser.INLINE_COMMENT.matcher(line).replaceFirst("").trim();
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+            var cols = EnablementTextPolicyParser.SPACE.split(line);
+            if (cols.length != 2) {
+                throw new ParseException(
+                        "Invalid line in known bad tests: '" + line + "'", filename, lineNum);
+            }
+            var dateStr = cols[0];
+            if (!DATE_PATTERN.matcher(dateStr).matches()) {
+                throw new ParseException(
+                        "Invalid date format '" + dateStr + "', must be yyyy-mm-dd",
+                        filename, lineNum);
+            }
+            LocalDate expirationDate;
+            try {
+                expirationDate = LocalDate.parse(dateStr, DateTimeFormatter.ISO_LOCAL_DATE);
+            } catch (DateTimeParseException e) {
+                throw new ParseException(
+                        "Invalid date '" + dateStr + "': " + e.getMessage(),
+                        filename, lineNum, e);
+            }
+
+            if (today.isAfter(expirationDate)) {
+                // Entry has expired, so it is no longer skipped.
+                continue;
+            }
+
+            var target = cols[1];
+            int colonIdx = target.indexOf(':');
+            String moduleName;
+            String className = null;
+            String methodName = null;
+            if (colonIdx < 0) {
+                if (target.contains("#")) {
+                    throw new ParseException(
+                            "Invalid target specifier without class: '" + target + "'",
+                            filename, lineNum);
+                }
+                moduleName = target;
+            } else {
+                moduleName = target.substring(0, colonIdx);
+                String rest = target.substring(colonIdx + 1);
+                if (rest.contains(":")) {
+                    throw new ParseException(
+                            "Invalid target specifier with multiple colons: '" + target + "'",
+                            filename, lineNum);
+                }
+                int hashIdx = rest.indexOf('#');
+                if (hashIdx < 0) {
+                    className = rest;
+                } else {
+                    className = rest.substring(0, hashIdx);
+                    methodName = rest.substring(hashIdx + 1);
+                    if (methodName.contains("#")) {
+                        throw new ParseException(
+                                "Invalid target specifier with multiple hashes: '" + target + "'",
+                                filename, lineNum);
+                    }
+                }
+            }
+
+            if (moduleName.isEmpty()
+                    || (className != null && className.isEmpty())
+                    || (methodName != null && methodName.isEmpty())) {
+                throw new ParseException(
+                        "Invalid target specifier: '" + target + "'", filename, lineNum);
+            }
+
+            if (!moduleName.equals(targetModuleName)) {
+                continue;
+            }
+
+            if (className == null) {
+                disableAll = true;
+            } else if (methodName == null) {
+                disabledClasses.add(className);
+            } else {
+                disabledMethods.computeIfAbsent(className, k -> new HashSet<>()).add(methodName);
+            }
+        }
+        return new KnownBadTestsPolicyChecker(disableAll, disabledClasses, disabledMethods);
     }
 
     /**
@@ -408,14 +560,17 @@ public abstract class RavenwoodEnablementChecker {
                 @Nullable String overridingPattern,
                 boolean dumpTestOnly,
                 boolean excludeFlakyTests,
-                boolean excludeLargeTests
+                boolean excludeLargeTests,
+                boolean skipBadTests
         ) {
             this(runMode,
                     EnablementTextPolicyParser.parsePolicyFiles(policyFiles, excludeLargeTests),
                     dumpTestOnly,
                     overridingPattern,
                     excludeFlakyTests,
-                    excludeLargeTests);
+                    excludeLargeTests,
+                    skipBadTests ? loadKnownBadTestsChecker(
+                            RavenwoodEnvironment.getInstance().getTestModuleName()) : null);
         }
 
         RavenwoodEnablementCheckerImpl(
@@ -424,7 +579,8 @@ public abstract class RavenwoodEnablementChecker {
                 boolean dumpTestOnly,
                 @Nullable String overridingPattern,
                 boolean excludeFlakyTests,
-                boolean excludeLargeTests) {
+                boolean excludeLargeTests,
+                @Nullable PolicyChecker knownBadTestsChecker) {
             this.mRunMode = runMode;
             var chain = new PolicyCheckerChain();
 
@@ -483,6 +639,11 @@ public abstract class RavenwoodEnablementChecker {
                     }
                 }
 
+                // Known bad tests policy
+                if (knownBadTestsChecker != null) {
+                    chain.add(knownBadTestsChecker);
+                }
+
                 // Text policy changes the default behavior.
                 chain.add(subChecker);
             }
@@ -515,6 +676,69 @@ public abstract class RavenwoodEnablementChecker {
         var parser = new EnablementTextPolicyParser();
         parser.parse(filename, text, excludeLargeTests);
         return parser.getResult();
+    }
+
+    /**
+     * Get known bad tests checker for unit tests.
+     */
+    @VisibleForTesting
+    public static PolicyChecker getKnownBadTestsCheckerForTest(
+            @NonNull String filename,
+            @NonNull String text,
+            @NonNull String targetModuleName,
+            @NonNull LocalDate today
+    ) throws Exception {
+        return parseKnownBadTests(filename, new StringReader(text), targetModuleName, today);
+    }
+
+    /**
+     * {@link PolicyChecker} based on known bad tests file.
+     */
+    static class KnownBadTestsPolicyChecker implements PolicyChecker {
+        private static final Pattern sParamMatcher = Pattern.compile("\\[.*$");
+        private final boolean mDisableAll;
+        private final Set<String> mDisabledClasses;
+        private final Map<String, Set<String>> mDisabledMethods;
+
+        KnownBadTestsPolicyChecker(
+                boolean disableAll,
+                @NonNull Set<String> disabledClasses,
+                @NonNull Map<String, Set<String>> disabledMethods) {
+            mDisableAll = disableAll;
+            mDisabledClasses = disabledClasses;
+            mDisabledMethods = disabledMethods;
+        }
+
+        @Override
+        public RunPolicy getClassPolicy(Class<?> testClass) {
+            if (mDisableAll) {
+                return RunPolicy.Disabled;
+            }
+            if (testClass != null && mDisabledClasses.contains(testClass.getName())) {
+                return RunPolicy.Disabled;
+            }
+            return RunPolicy.Unspecified;
+        }
+
+        @Override
+        public RunPolicy getMethodPolicy(Description description) {
+            if (mDisableAll) {
+                return RunPolicy.Disabled;
+            }
+            var className = description.getClassName();
+            if (className != null && mDisabledClasses.contains(className)) {
+                return RunPolicy.Disabled;
+            }
+            var methodName = description.getMethodName();
+            if (className != null && methodName != null) {
+                var cleanMethodName = sParamMatcher.matcher(methodName).replaceFirst("");
+                var methods = mDisabledMethods.get(className);
+                if (methods != null && methods.contains(cleanMethodName)) {
+                    return RunPolicy.Disabled;
+                }
+            }
+            return getClassPolicy(RavenwoodImplUtils.getDescriptionTestClass(description));
+        }
     }
 }
 
@@ -1083,3 +1307,4 @@ class CoreExceptionPolicyChecker implements PolicyChecker {
         return getClassPolicy(RavenwoodImplUtils.getDescriptionTestClass(description));
     }
 }
+

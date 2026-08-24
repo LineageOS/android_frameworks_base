@@ -24,4 +24,4 @@ cd "${0%/*}"
 rrt="./run-ravenwood-tests.sh"
 
 "$rrt" --only-tools-tests "$@"
-"$rrt" --ravenrunner --smoke "$@"
+"$rrt" --ravenrunner --smoke --skip-bad-tests "$@"
