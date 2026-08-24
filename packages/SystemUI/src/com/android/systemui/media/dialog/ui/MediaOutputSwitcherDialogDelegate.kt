@@ -53,7 +53,6 @@ constructor(
     @Assisted private val userHandle: android.os.UserHandle,
     @Assisted private val mediaSwitchingType: MediaSwitchingType?,
     @Assisted(USE_SYSTEM_COLORS) private val useSystemColors: Boolean,
-    @Assisted(ABOVE_STATUS_BAR) private val aboveStatusBar: Boolean,
     private val systemUIDialogFactory: SystemUIDialogFactory,
     private val viewModelFactory: MediaOutputViewModel.Factory,
 ) : SystemUIDialog.Delegate {
@@ -90,6 +89,7 @@ constructor(
                             uiState = uiState,
                             onQuickAccessButtonClick = viewModel::onQuickAccessButtonClick,
                             onGroupExpandClick = viewModel::toggleGroupList,
+                            onOngoingSessionClick = viewModel::onOngoingSessionButtonClick,
                         )
                     }
                 }
@@ -115,7 +115,6 @@ constructor(
             userHandle: UserHandle,
             mediaSwitchingType: MediaSwitchingType?,
             @Assisted(USE_SYSTEM_COLORS) useSystemColors: Boolean,
-            @Assisted(ABOVE_STATUS_BAR) aboveStatusBar: Boolean,
         ): MediaOutputSwitcherDialogDelegate
     }
 
@@ -151,7 +150,6 @@ constructor(
     }
 
     companion object {
-        private const val ABOVE_STATUS_BAR = "above_status_bar"
         private const val USE_SYSTEM_COLORS = "use_system_colors"
         private const val PACKAGE_NAME = "package_name"
     }

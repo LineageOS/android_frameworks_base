@@ -49,9 +49,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.window.TaskSnapshot
+import androidx.core.graphics.drawable.toDrawable
 import com.android.window.flags.Flags
 import com.android.wm.shell.shared.R
-import androidx.core.graphics.drawable.toDrawable
 
 /**
  * View for the All Windows menu option, used by both Desktop Windowing and Taskbar. The menu
@@ -353,7 +353,7 @@ abstract class ManageWindowsViewContainer(
                         closeIconBackgroundColor,
                         iconColor,
                         borderColorStateList,
-                        borderWidth
+                        borderWidth,
                     )
                 val container =
                     createItemViewContainer(
@@ -401,31 +401,35 @@ abstract class ManageWindowsViewContainer(
             closeButton.background = InsetDrawable(background, 2 * borderWidth)
 
             // Define the Outer Stroke with the same color state as the thumbnail's focus ring.
-            val outerBorder = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setStroke(borderWidth, borderColorStateList)
-            }
+            val outerBorder =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setStroke(borderWidth, borderColorStateList)
+                }
 
             // Define the Inner Stroke with the same color as the icon
-            val innerBorder = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setStroke(borderWidth, iconColor)
-            }
+            val innerBorder =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setStroke(borderWidth, iconColor)
+                }
 
             // Combine them into a LayerDrawable to create the "Double stroke" effect
-            val doubleBorderLayer = LayerDrawable(arrayOf(outerBorder, innerBorder)).apply {
-                // Inset the second border to make sure it doesn't overlap the first one
-                setLayerInset(1, borderWidth, borderWidth, borderWidth, borderWidth)
-            }
+            val doubleBorderLayer =
+                LayerDrawable(arrayOf(outerBorder, innerBorder)).apply {
+                    // Inset the second border to make sure it doesn't overlap the first one
+                    setLayerInset(1, borderWidth, borderWidth, borderWidth, borderWidth)
+                }
 
             // Wrap the double border in a StateList so it only shows when relevant
-            val stateListForeground = StateListDrawable().apply {
-                // Show the double border on focus or hover
-                addState(intArrayOf(android.R.attr.state_focused), doubleBorderLayer)
-                addState(intArrayOf(android.R.attr.state_hovered), doubleBorderLayer)
-                // Empty state (no border) when not focused/hovered
-                addState(intArrayOf(), Color.TRANSPARENT.toDrawable())
-            }
+            val stateListForeground =
+                StateListDrawable().apply {
+                    // Show the double border on focus or hover
+                    addState(intArrayOf(android.R.attr.state_focused), doubleBorderLayer)
+                    addState(intArrayOf(android.R.attr.state_hovered), doubleBorderLayer)
+                    // Empty state (no border) when not focused/hovered
+                    addState(intArrayOf(), Color.TRANSPARENT.toDrawable())
+                }
             closeButton.foreground = stateListForeground
 
             val closeButtonPadding = closeIconPadding + 2 * borderWidth
@@ -440,7 +444,12 @@ abstract class ManageWindowsViewContainer(
             val lp = FrameLayout.LayoutParams(totalSize, totalSize)
             lp.gravity = Gravity.TOP or Gravity.END
             val closeButtonMargin = closeIconMargin - 2 * borderWidth
-            lp.setMargins(closeButtonMargin, closeButtonMargin, closeButtonMargin, closeButtonMargin)
+            lp.setMargins(
+                closeButtonMargin,
+                closeButtonMargin,
+                closeButtonMargin,
+                closeButtonMargin,
+            )
             closeButton.layoutParams = lp
             closeButton.setOnClickListener {
                 onCloseInstanceClickListener?.invoke(taskId)

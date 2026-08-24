@@ -64,7 +64,6 @@ abstract class ShowAppDialogInDesktopMode(val rotation: Rotation = Rotation.ROTA
             wmHelper,
             BrowserAppHelper.getSpecialBrowserIntent(BrowserAppHelper.GOOGLE_INTENT),
         )
-        browserAppHelper.openThreeDotsMenu()
         browserAppHelper.clickAddToHomeScreenInMenu()
     }
 

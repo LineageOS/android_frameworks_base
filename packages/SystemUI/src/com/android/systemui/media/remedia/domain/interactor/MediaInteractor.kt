@@ -590,7 +590,6 @@ constructor(
         mediaOutputDialogManager.createAndShowWithController(
             userHandle = UserHandle.getUserHandleForUid(appUid),
             packageName,
-            aboveStatusBar = true,
             expandable?.dialogController(),
             dialogContext = if (Flags.mediaOutputDialogUseDisplayContext()) context else null,
             token = token,

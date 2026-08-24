@@ -1768,7 +1768,7 @@ final class ActivityRecord extends WindowToken {
     }
 
     @Override
-    void onDisplayChanged(DisplayContent dc) {
+    void onDisplayChanged(@NonNull DisplayContent dc) {
         DisplayContent prevDc = mDisplayContent;
         super.onDisplayChanged(dc);
         if (prevDc == mDisplayContent) {

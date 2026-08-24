@@ -29,9 +29,11 @@ import android.app.RemoteAction;
 import android.app.personalcontext.destination.TextClassificationDestinationSpec;
 import android.content.Intent;
 import android.graphics.drawable.Icon;
+import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.InsightActionDetails;
+import android.service.personalcontext.insight.InsightCollection;
 import android.service.personalcontext.insight.InsightDisplayDetails;
 import android.service.personalcontext.insight.TextClassificationInsight;
 import android.view.textclassifier.TextClassification;
@@ -80,42 +82,135 @@ public class TextClassificationActionRendererTest {
 
     @Test
     public void testRender_textClassificationInsight_merge() {
-        RemoteAction remoteAction =
+        final String title = "title";
+        final RemoteAction remoteAction =
                 new RemoteAction(
                         TEST_ICON,
-                        "title",
+                        title,
                         "content-description",
                         PendingIntent.getBroadcast(
                                 InstrumentationRegistry.getTargetContext(),
                                 0,
                                 new Intent(),
                                 PendingIntent.FLAG_IMMUTABLE));
-        InsightActionDetails actionDetails =
+        final InsightActionDetails actionDetails =
                 new InsightActionDetails.Builder()
                         .setRemoteAction(remoteAction)
                         .build();
-        InsightDisplayDetails displayDetails =
-                new InsightDisplayDetails.Builder("title", TEST_ICON).build();
-        TextClassificationInsight insight =
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder(title, TEST_ICON).build();
+        final TextClassificationInsight insight =
                 new TextClassificationInsight(actionDetails, displayDetails);
         final ContextSurface surface = mRenderer.mintSurface("sessionId", REQUEST);
 
         mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
 
-        ArgumentCaptor<TextClassificationKey> keyCaptor =
+        final ArgumentCaptor<TextClassificationKey> keyCaptor =
                 ArgumentCaptor.forClass(TextClassificationKey.class);
-        ArgumentCaptor<TextClassification> responseCaptor =
+        final ArgumentCaptor<TextClassification> responseCaptor =
                 ArgumentCaptor.forClass(TextClassification.class);
         verify(mPersonalContextBridge, times(1))
                 .merge(keyCaptor.capture(), responseCaptor.capture());
 
-        TextClassificationKey key = keyCaptor.getValue();
+        final TextClassificationKey key = keyCaptor.getValue();
         assertThat(key.sessionId()).isEqualTo("sessionId");
         assertThat(key).isEqualTo(new TextClassificationKey("sessionId", REQUEST));
-        TextClassification response = responseCaptor.getValue();
+
+        final TextClassification response = responseCaptor.getValue();
         assertThat(response.getActions()).hasSize(1);
-        RemoteAction action = response.getActions().getFirst();
-        assertThat(action.getTitle().toString()).isEqualTo("title");
+
+        final RemoteAction action = response.getActions().getFirst();
+        assertThat(action.getTitle().toString()).isEqualTo(title);
+        assertThat(action.getIcon()).isEqualTo(TEST_ICON);
+    }
+
+    @Test
+    public void testRender_actionableInsight_merge() {
+        final String title = "title";
+        final RemoteAction remoteAction =
+                new RemoteAction(
+                        TEST_ICON,
+                        title,
+                        "content-description",
+                        PendingIntent.getBroadcast(
+                                InstrumentationRegistry.getTargetContext(),
+                                0,
+                                new Intent(),
+                                PendingIntent.FLAG_IMMUTABLE));
+        final InsightActionDetails actionDetails =
+                new InsightActionDetails.Builder()
+                        .setRemoteAction(remoteAction)
+                        .build();
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder(title, TEST_ICON).build();
+        final ActionableInsight insight =
+                new ActionableInsight(actionDetails, displayDetails, null);
+        final ContextSurface surface = mRenderer.mintSurface("sessionId", REQUEST);
+
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+
+        final ArgumentCaptor<TextClassificationKey> keyCaptor =
+                ArgumentCaptor.forClass(TextClassificationKey.class);
+        final ArgumentCaptor<TextClassification> responseCaptor =
+                ArgumentCaptor.forClass(TextClassification.class);
+        verify(mPersonalContextBridge, times(1))
+                .merge(keyCaptor.capture(), responseCaptor.capture());
+
+        final TextClassificationKey key = keyCaptor.getValue();
+        assertThat(key.sessionId()).isEqualTo("sessionId");
+        assertThat(key).isEqualTo(new TextClassificationKey("sessionId", REQUEST));
+
+        final TextClassification response = responseCaptor.getValue();
+        assertThat(response.getActions()).hasSize(1);
+
+        final RemoteAction action = response.getActions().getFirst();
+        assertThat(action.getTitle().toString()).isEqualTo(title);
+        assertThat(action.getIcon()).isEqualTo(TEST_ICON);
+    }
+
+    @Test
+    public void testRender_insightCollection_merge() {
+        final String title = "title";
+        final RemoteAction remoteAction =
+                new RemoteAction(
+                        TEST_ICON,
+                        title,
+                        "content-description",
+                        PendingIntent.getBroadcast(
+                                InstrumentationRegistry.getTargetContext(),
+                                0,
+                                new Intent(),
+                                PendingIntent.FLAG_IMMUTABLE));
+        final InsightActionDetails actionDetails =
+                new InsightActionDetails.Builder()
+                        .setRemoteAction(remoteAction)
+                        .build();
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder(title, TEST_ICON).build();
+        final InsightCollection insight =
+                new InsightCollection.Builder()
+                        .addInsight(new ActionableInsight(actionDetails, displayDetails, null))
+                        .build();
+        final ContextSurface surface = mRenderer.mintSurface("sessionId", REQUEST);
+
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+
+        final ArgumentCaptor<TextClassificationKey> keyCaptor =
+                ArgumentCaptor.forClass(TextClassificationKey.class);
+        final ArgumentCaptor<TextClassification> responseCaptor =
+                ArgumentCaptor.forClass(TextClassification.class);
+        verify(mPersonalContextBridge, times(1))
+                .merge(keyCaptor.capture(), responseCaptor.capture());
+
+        final TextClassificationKey key = keyCaptor.getValue();
+        assertThat(key.sessionId()).isEqualTo("sessionId");
+        assertThat(key).isEqualTo(new TextClassificationKey("sessionId", REQUEST));
+
+        final TextClassification response = responseCaptor.getValue();
+        assertThat(response.getActions()).hasSize(1);
+
+        final RemoteAction action = response.getActions().getFirst();
+        assertThat(action.getTitle().toString()).isEqualTo(title);
         assertThat(action.getIcon()).isEqualTo(TEST_ICON);
     }
 
@@ -129,6 +224,23 @@ public class TextClassificationActionRendererTest {
                 new InsightDisplayDetails.Builder("title", TEST_ICON).build();
         TextClassificationInsight insight =
                 new TextClassificationInsight(actionDetails, displayDetails);
+        final ContextSurface surface = mRenderer.mintSurface("sessionId", REQUEST);
+
+        mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+
+        verify(mPersonalContextBridge, never()).merge(any(), any());
+    }
+
+    @Test
+    public void testRender_actionableInsight_noRemoteAction_noMerge() {
+        InsightActionDetails actionDetails =
+                new InsightActionDetails.Builder()
+                        .setPendingIntent(mock(PendingIntent.class))
+                        .build();
+        InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("title", TEST_ICON).build();
+        ActionableInsight insight =
+                new ActionableInsight(actionDetails, displayDetails, null);
         final ContextSurface surface = mRenderer.mintSurface("sessionId", REQUEST);
 
         mRenderer.render(new InsightRenderParams(UUID.randomUUID(), insight, null), surface);

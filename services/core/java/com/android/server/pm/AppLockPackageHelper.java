@@ -489,7 +489,7 @@ public final class AppLockPackageHelper {
      * @param packageName      package to set the App Lock enablement state for
      * @param userIds          Array of User Ids to set the App Lock enablement state for
      */
-    void onPackageAdded(String packageName, int[] userIds) {
+    void onPackageAdded(String packageName, @Nullable int[] userIds) {
         if (userIds == null) {
             return;
         }

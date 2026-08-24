@@ -20,8 +20,6 @@ import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
-import static android.window.TransitionInfo.FLAG_FILLS_TASK;
-import static android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY;
 import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
 import android.annotation.NonNull;
@@ -96,12 +94,7 @@ public class ActivityPlanner implements ITransitionPlanner {
 
             WindowAnimation winAnim = PlannerAnimationHelper.setupWindowAnimation(
                     a, change, plannableInfo, mDisplayController, mRotator,
-                    mTransactionPool, mMainExecutor, mRoundedContentBounds);
-            if (a.getExtensionEdges() != 0x0
-                    && (change.hasFlags(FLAG_FILLS_TASK | FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY))) {
-                startTransaction.setEdgeExtensionEffect(change.getLeash(),
-                        a.getExtensionEdges());
-            }
+                    mTransactionPool, mMainExecutor, mRoundedContentBounds, startTransaction);
 
             if (transitionWindowAnimation == null) {
                 transitionWindowAnimation = new TransitionWindowAnimation(mMainExecutor,

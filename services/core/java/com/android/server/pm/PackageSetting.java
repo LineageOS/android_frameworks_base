@@ -1272,13 +1272,13 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         onChanged();
     }
 
-    void setEnabledComponentsCopy(WatchedArraySet<String> components, int userId) {
+    void setEnabledComponentsCopy(@Nullable WatchedArraySet<String> components, int userId) {
         modifyUserState(userId).setEnabledComponents(components != null
                 ? components.untrackedStorage() : null);
         onChanged();
     }
 
-    void setDisabledComponentsCopy(WatchedArraySet<String> components, int userId) {
+    void setDisabledComponentsCopy(@Nullable WatchedArraySet<String> components, int userId) {
         modifyUserState(userId).setDisabledComponents(components != null
                 ? components.untrackedStorage() : null);
         onChanged();
@@ -1466,7 +1466,8 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         }
     }
 
-    private static void writeArchiveState(ProtoOutputStream proto, ArchiveState archiveState) {
+    private static void writeArchiveState(ProtoOutputStream proto,
+            @Nullable ArchiveState archiveState) {
         if (archiveState == null) {
             return;
         }

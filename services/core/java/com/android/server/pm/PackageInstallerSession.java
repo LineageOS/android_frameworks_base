@@ -1332,12 +1332,12 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             int sessionId, int userId, int installerUid,
             @NonNull InstallSource installSource,
             SessionParams params, long createdMillis, long committedMillis,
-            File stageDir, String stageCid, InstallationFile[] files,
-            ArrayMap<String, PerFileChecksum> checksums,
+            @Nullable File stageDir, @Nullable String stageCid, @Nullable InstallationFile[] files,
+            @Nullable ArrayMap<String, PerFileChecksum> checksums,
             boolean prepared, boolean committed, boolean destroyed, boolean sealed,
             @Nullable int[] childSessionIds, int parentSessionId, boolean isReady,
             boolean isFailed, boolean isApplied, int sessionErrorCode,
-            String sessionErrorMessage, DomainSet preVerifiedDomains,
+            @Nullable String sessionErrorMessage, DomainSet preVerifiedDomains,
             @NonNull DeveloperVerifierController developerVerifierController,
             @PackageInstaller.DeveloperVerificationPolicy int initialVerificationPolicy,
             @PackageInstaller.DeveloperVerificationPolicy int currentVerificationPolicy,
@@ -2344,7 +2344,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     private ParcelFileDescriptor doWriteInternal(String name, long offsetBytes, long lengthBytes,
-            ParcelFileDescriptor incomingFd) throws IOException {
+            @Nullable ParcelFileDescriptor incomingFd) throws IOException {
         // Quick validity check of state, and allocate a pipe for ourselves. We
         // then do heavy disk allocation outside the lock, but this open pipe
         // will block any attempted install transitions.
@@ -2761,7 +2761,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    private boolean isInstallationAllowed(PackageStateInternal psi) {
+    private boolean isInstallationAllowed(@Nullable PackageStateInternal psi) {
         if (psi == null || psi.getPkg() == null) {
             return true;
         }
@@ -2779,7 +2779,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     /**
      * Check if this package can be installed archived.
      */
-    private static boolean isArchivedInstallationAllowed(PackageStateInternal psi) {
+    private static boolean isArchivedInstallationAllowed(@Nullable PackageStateInternal psi) {
         if (psi == null) {
             return true;
         }
@@ -2789,7 +2789,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     /**
      * Checks if the package can be installed on IncFs.
      */
-    private static boolean isIncrementalInstallationAllowed(PackageStateInternal psi) {
+    private static boolean isIncrementalInstallationAllowed(@Nullable PackageStateInternal psi) {
         if (psi == null || psi.getPkg() == null) {
             return true;
         }
@@ -2990,7 +2990,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         dispatchSessionFinished(error, detailMessage, null);
     }
 
-    private void onSessionVerificationFailure(int error, String msg, Bundle extras) {
+    private void onSessionVerificationFailure(int error, String msg, @Nullable Bundle extras) {
         Slog.e(TAG, "Failed to verify session " + sessionId);
         // Logging of developer verification failure.
         if (extras != null && extras.containsKey(EXTRA_DEVELOPER_VERIFICATION_FAILURE_REASON)) {
@@ -3330,7 +3330,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
-    boolean shouldAllowDeveloperVerificationEmergencyBypass(String packageName) {
+    boolean shouldAllowDeveloperVerificationEmergencyBypass(@Nullable String packageName) {
         final String verifierPackageName = mDeveloperVerifierController.getVerifierPackageName();
         if (verifierPackageName == null) {
             // Impossible condition. The verifier must exist because otherwise we wouldn't get
@@ -6483,7 +6483,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         return mIsRegisteredAppStoreCandidate;
     }
 
-    private void dispatchSessionFinished(int returnCode, String msg, Bundle extras) {
+    private void dispatchSessionFinished(int returnCode, String msg, @Nullable Bundle extras) {
         // Session can be marked as finished due to user rejecting pre approval or commit request,
         // any internal error or after successful completion. As such, check whether
         // the session is in the preapproval stage or the commit stage.
@@ -6896,7 +6896,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     /**
      * Free up storage used by this session.
      */
-    private void destroyInternal(String reason) {
+    private void destroyInternal(@Nullable String reason) {
         if (reason != null) {
             Slog.i(TAG,
                     "Session [" + this.sessionId + "] was destroyed because of [" + reason + "]");
@@ -7015,7 +7015,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     /**
      * This method doesn't change internal states and is safe to call outside the lock.
      */
-    private static void sendOnUserActionRequired(Context context, IntentSender target,
+    private static void sendOnUserActionRequired(Context context, @Nullable IntentSender target,
             int sessionId, Intent intent) {
         if (target == null) {
             Slog.e(TAG, "Missing receiver for pending user action.");
@@ -7042,7 +7042,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      */
     private static void sendOnPackageInstalled(Context context, IntentSender target, int sessionId,
             boolean showNotification, int userId, String basePackageName, int returnCode,
-            boolean isPreapproval, String msg, Bundle extras) {
+            boolean isPreapproval, String msg, @Nullable Bundle extras) {
         if (INSTALL_SUCCEEDED == returnCode && showNotification) {
             boolean update = (extras != null) && extras.getBoolean(Intent.EXTRA_REPLACING);
             Notification notification = PackageInstallerService.buildSuccessNotification(context,
@@ -7116,8 +7116,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     /**
      * This method doesn't change internal states and is safe to call outside the lock.
      */
-    private static void sendPendingStreaming(Context context, IntentSender target, int sessionId,
-            @Nullable String cause) {
+    private static void sendPendingStreaming(Context context, @Nullable IntentSender target,
+            int sessionId, @Nullable String cause) {
         if (target == null) {
             Slog.e(TAG, "Missing receiver for pending streaming status.");
             return;

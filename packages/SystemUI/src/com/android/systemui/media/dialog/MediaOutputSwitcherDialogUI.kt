@@ -16,7 +16,6 @@
 package com.android.systemui.media.dialog
 
 import android.annotation.MainThread
-import android.content.Context
 import android.media.session.MediaSession
 import android.os.UserHandle
 import android.text.TextUtils
@@ -58,7 +57,6 @@ constructor(
             mMediaOutputDialogManager.createAndShow(
                 userHandle,
                 packageName,
-                aboveStatusBar = false,
                 dialogContext = displayContext,
                 view = null,
                 token = sessionToken,

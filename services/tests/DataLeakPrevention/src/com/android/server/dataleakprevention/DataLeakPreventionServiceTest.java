@@ -129,6 +129,7 @@ public class DataLeakPreventionServiceTest {
 
     @Mock private Context mContext;
     @Mock private PackageManager mPackageManager;
+    @Mock private PackageManagerInternal mPackageManagerInternal;
     @Mock private ActivityTaskManagerInternal mActivityTaskManagerInternal;
     @Mock private UserManagerInternal mUserManagerInternal;
 
@@ -160,6 +161,8 @@ public class DataLeakPreventionServiceTest {
         ExtendedMockito.doAnswer(invocation -> 0)
                 .when(() -> SecurityLog.writeDataLeakPreventionEvent(any()));
 
+        LocalServices.addService(PackageManagerInternal.class, mPackageManagerInternal);
+
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.createContextAsUser(any(), anyInt())).thenReturn(mContext);
         when(mContext.getContentResolver()).thenReturn(null);
@@ -187,6 +190,7 @@ public class DataLeakPreventionServiceTest {
 
     @After
     public void tearDown() {
+        LocalServices.removeServiceForTest(PackageManagerInternal.class);
         if (mMockitoSession != null) {
             mMockitoSession.finishMocking();
         }
@@ -2688,43 +2692,33 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testCheckContentUriAccess_isolatedUid_resolvesToOwnerUid() {
-        PackageManagerInternal packageManagerInternal = mock(PackageManagerInternal.class);
-        LocalServices.removeServiceForTest(PackageManagerInternal.class);
-        LocalServices.addService(PackageManagerInternal.class, packageManagerInternal);
-        try {
-            int isolatedUid = Process.FIRST_ISOLATED_UID + 1;
-            when(packageManagerInternal.getIsolatedUidOwner(isolatedUid)).thenReturn(TARGET_UID);
+        int isolatedUid = Process.FIRST_ISOLATED_UID + 1;
+        when(mPackageManagerInternal.getIsolatedUidOwner(isolatedUid)).thenReturn(TARGET_UID);
 
-            DataLeakPreventionService service = new DataLeakPreventionService(mContext, mExecutor);
-            DataLeakPreventionManagerInternal internalService = service.mLocalService;
+        ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt()))
+                .thenReturn(providerInfo);
 
-            ProviderInfo pi = new ProviderInfo();
-            pi.packageName = SOURCE_PACKAGE;
-            when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(
+                UserHandle.getUserId(TARGET_UID), policy);
 
-            DataLeakPreventionRules policy =
-                    createPolicyWithOneRule(
-                            "rule_block",
-                            createSourceMatcher(SOURCE_PACKAGE),
-                            createDestinationMatcher(
-                                    new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
-                                    TARGET_PACKAGE),
-                            null,
-                            new EnforcementAction(
-                                    EnforcementAction.VERDICT_BLOCKED,
-                                    /* reportingEnabled= */ false));
-            internalService.onDataLeakPreventionRulesPolicyChanged(
-                    UserHandle.getUserId(TARGET_UID), policy);
+        Uri uri = Uri.parse("content://authority/path");
 
-            Uri uri = Uri.parse("content://authority/path");
+        DataLeakPreventionVerdictTransport result =
+                mService.checkContentUriAccess(uri, isolatedUid, createReadOptions());
 
-            DataLeakPreventionVerdictTransport result =
-                    service.checkContentUriAccess(uri, isolatedUid, createReadOptions());
-
-            assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
-        } finally {
-            LocalServices.removeServiceForTest(PackageManagerInternal.class);
-        }
+        assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
 
     @Test
@@ -2872,6 +2866,389 @@ public class DataLeakPreventionServiceTest {
         DataLeakPreventionVerdict verdict =
                 mInternalService.checkIntentSharingAction(
                         USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_contentUriAccessBlocked_returnsBlock() {
+        when(mPackageManagerInternal.getPackageUid(TARGET_PACKAGE, 0, USER_ID_1))
+                .thenReturn(TARGET_UID);
+
+        ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt()))
+                .thenReturn(providerInfo);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://authority/path"));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, "com.other.source", USER_ID_1, TARGET_PACKAGE, intent);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_crossProfile_contentUriAccessBlocked_returnsBlock() {
+        int targetUserId = 0;
+        int targetUid = 10001;
+        when(mPackageManagerInternal.getPackageUid(TARGET_PACKAGE, 0, targetUserId))
+                .thenReturn(targetUid);
+        when(mPackageManager.getPackagesForUid(targetUid))
+                .thenReturn(new String[] {TARGET_PACKAGE});
+
+        ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt()))
+                .thenReturn(providerInfo);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://authority/path"));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, "com.other.source", targetUserId, TARGET_PACKAGE, intent);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_contentUriAccessAllowed_returnsAllow() {
+        when(mPackageManagerInternal.getPackageUid(TARGET_PACKAGE, 0, USER_ID_1))
+                .thenReturn(TARGET_UID);
+
+        ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt()))
+                .thenReturn(providerInfo);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_allow",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://authority/path"));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_multipleContentUris_oneBlocked_returnsBlock() {
+        when(mPackageManagerInternal.getPackageUid(TARGET_PACKAGE, 0, USER_ID_1))
+                .thenReturn(TARGET_UID);
+
+        ProviderInfo providerInfo1 = new ProviderInfo();
+        providerInfo1.packageName = "com.allowed.source";
+        when(mPackageManager.resolveContentProvider(eq("authority_allowed"), anyInt()))
+                .thenReturn(providerInfo1);
+
+        ProviderInfo providerInfo2 = new ProviderInfo();
+        providerInfo2.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority_blocked"), anyInt()))
+                .thenReturn(providerInfo2);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://authority_allowed/path"));
+        intent.setClipData(
+                ClipData.newRawUri("blocked_uri", Uri.parse("content://authority_blocked/path")));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, "com.allowed.source", USER_ID_1, TARGET_PACKAGE, intent);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_multipleContentUris_allAllowed_returnsAllow() {
+        when(mPackageManagerInternal.getPackageUid(TARGET_PACKAGE, 0, USER_ID_1))
+                .thenReturn(TARGET_UID);
+
+        ProviderInfo providerInfo1 = new ProviderInfo();
+        providerInfo1.packageName = "com.allowed.source1";
+        when(mPackageManager.resolveContentProvider(eq("authority1"), anyInt()))
+                .thenReturn(providerInfo1);
+
+        ProviderInfo providerInfo2 = new ProviderInfo();
+        providerInfo2.packageName = "com.allowed.source2";
+        when(mPackageManager.resolveContentProvider(eq("authority2"), anyInt()))
+                .thenReturn(providerInfo2);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_allow",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://authority1/path"));
+        intent.setClipData(ClipData.newRawUri("uri2", Uri.parse("content://authority2/path")));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void
+            testCheckIntentSharingAction_readAndWritePermissionGrant_writeBlocked_returnsBlock() {
+        when(mPackageManagerInternal.getPackageUid(TARGET_PACKAGE, 0, USER_ID_1))
+                .thenReturn(TARGET_UID);
+
+        ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt()))
+                .thenReturn(providerInfo);
+
+        List<DataLeakPreventionRule> rules = new ArrayList<>();
+        rules.add(
+                new DataLeakPreventionRule.Builder(
+                                "rule_allow_read",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_ALLOWED,
+                                        /* reportingEnabled= */ false))
+                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                        .setDestinationMatcher(
+                                createDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                        TARGET_PACKAGE))
+                        .build());
+        rules.add(
+                new DataLeakPreventionRule.Builder(
+                                "rule_block_write",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_BLOCKED,
+                                        /* reportingEnabled= */ false))
+                        .setSourceMatcher(createSourceMatcher(TARGET_PACKAGE))
+                        .setDestinationMatcher(
+                                createDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                        SOURCE_PACKAGE))
+                        .build());
+        DataLeakPreventionRules policy = new DataLeakPreventionRules(rules);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://authority/path"));
+        intent.addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, TARGET_PACKAGE, intent);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void
+            testCheckIntentSharingAction_readAndWritePermissionGrant_readBlocked_returnsBlock() {
+        when(mPackageManagerInternal.getPackageUid(TARGET_PACKAGE, 0, USER_ID_1))
+                .thenReturn(TARGET_UID);
+
+        ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt()))
+                .thenReturn(providerInfo);
+
+        List<DataLeakPreventionRule> rules = new ArrayList<>();
+        rules.add(
+                new DataLeakPreventionRule.Builder(
+                                "rule_block_read",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_BLOCKED,
+                                        /* reportingEnabled= */ false))
+                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                        .setDestinationMatcher(
+                                createDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                        TARGET_PACKAGE))
+                        .build());
+        rules.add(
+                new DataLeakPreventionRule.Builder(
+                                "rule_allow_write",
+                                new EnforcementAction(
+                                        EnforcementAction.VERDICT_ALLOWED,
+                                        /* reportingEnabled= */ false))
+                        .setSourceMatcher(createSourceMatcher(TARGET_PACKAGE))
+                        .setDestinationMatcher(
+                                createDestinationMatcher(
+                                        new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                        SOURCE_PACKAGE))
+                        .build());
+        DataLeakPreventionRules policy = new DataLeakPreventionRules(rules);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://authority/path"));
+        intent.addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, "com.other.source", USER_ID_1, TARGET_PACKAGE, intent);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_sameAppWithThirdPartyUriAndBlockPolicy_returnsAllow() {
+        when(mPackageManagerInternal.getPackageUid(SOURCE_PACKAGE, 0, USER_ID_1))
+                .thenReturn(SOURCE_UID);
+
+        ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.packageName = "com.third.party";
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt()))
+                .thenReturn(providerInfo);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block_third_party",
+                        createSourceMatcher("com.third.party"),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                SOURCE_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://authority/path"));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, SOURCE_PACKAGE, USER_ID_1, SOURCE_PACKAGE, intent);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_noUriPermissionFlags_returnsAllow() {
+        when(mPackageManagerInternal.getPackageUid(TARGET_PACKAGE, 0, USER_ID_1))
+                .thenReturn(TARGET_UID);
+
+        ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt()))
+                .thenReturn(providerInfo);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://authority/path"));
+        // Neither Intent.FLAG_GRANT_READ_URI_PERMISSION nor
+        // Intent.FLAG_GRANT_WRITE_URI_PERMISSION is set.
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, "com.other.source", USER_ID_1, TARGET_PACKAGE, intent);
+
+        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckIntentSharingAction_targetPackageNotFound_returnsAllow() {
+        when(mPackageManagerInternal.getPackageUid(TARGET_PACKAGE, 0, USER_ID_1)).thenReturn(-1);
+
+        ProviderInfo providerInfo = new ProviderInfo();
+        providerInfo.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt()))
+                .thenReturn(providerInfo);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule_block",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Intent intent = new Intent();
+        intent.setData(Uri.parse("content://authority/path"));
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        DataLeakPreventionVerdict verdict =
+                mInternalService.checkIntentSharingAction(
+                        USER_ID_1, "com.other.source", USER_ID_1, TARGET_PACKAGE, intent);
+
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
 

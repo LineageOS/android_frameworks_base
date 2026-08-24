@@ -352,7 +352,7 @@ class WindowToken extends WindowContainer<WindowState> {
     }
 
     @Override
-    void onDisplayChanged(DisplayContent dc) {
+    void onDisplayChanged(@NonNull DisplayContent dc) {
         // This check is needed to break recursion, as DisplayContent#reparentWindowToken also
         // triggers a WindowToken#onDisplayChanged.
         if (dc.getWindowToken(token) == null) {

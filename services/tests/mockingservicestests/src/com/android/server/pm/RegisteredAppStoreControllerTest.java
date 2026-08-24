@@ -35,6 +35,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.AppOpsManager;
 import android.app.role.RoleManager;
 import android.content.Context;
 import android.content.Intent;
@@ -55,6 +56,7 @@ import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistResponse;
 import android.permission.flags.Flags;
 import android.platform.test.annotations.Presubmit;
+import android.util.ArrayMap;
 import android.util.PackageUtils;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
@@ -100,6 +102,9 @@ public class RegisteredAppStoreControllerTest {
     private RegisteredAppStoreAllowlistConnector mConnector;
 
     @Mock
+    private AppOpsManager mAppOpsManager;
+
+    @Mock
     private Computer mComputer;
 
     private final Supplier<Computer> mSnapshotSupplier = () -> mComputer;
@@ -124,6 +129,10 @@ public class RegisteredAppStoreControllerTest {
             new PackageInstaller.RegisteredAppStoreInfo("Awesome Dev", Uri.parse("https://awesome.store"));
 
     private MockitoSession mMockitoSession;
+
+    private RegisteredAppStoreAllowlistConnector.Listener mListener;
+    private RegisteredAppStoreController mController;
+    private final ArrayMap<String, PackageStateInternal> mCurrentPackageStates = new ArrayMap<>();
 
     @Before
     public void setup() throws Exception {
@@ -154,6 +163,9 @@ public class RegisteredAppStoreControllerTest {
         }).when(mHandler).postDelayed(any(Runnable.class), anyLong());
 
         when(mContext.getSystemService(RoleManager.class)).thenReturn(mRoleManager);
+        when(mContext.getSystemService(AppOpsManager.class)).thenReturn(mAppOpsManager);
+        when(mAppOpsManager.unsafeCheckOpRawNoThrow(anyString(), anyInt(), anyString()))
+                .thenReturn(AppOpsManager.MODE_DEFAULT);
         when(mComputer.isInstallDisabledByExternalSourcesPolicy(anyString(), anyInt()))
                 .thenReturn(false);
         when(mComputer.getPackageUid(anyString(), anyLong(), anyInt())).thenReturn(1000);
@@ -188,9 +200,21 @@ public class RegisteredAppStoreControllerTest {
 
         mConnector = spy(new RegisteredAppStoreAllowlistConnector(mContext, mHandler));
 
+        mCurrentPackageStates.clear();
+        when(mComputer.getPackageStates()).thenAnswer(inv -> mCurrentPackageStates);
+
         // Setup Computer snapshot to return valid SignedPackage information for mock packages.
         setupMockPackageInfo(ALLOWED_PACKAGE_NAME, ALLOWLISTED_CERT_DIGEST);
         setupMockPackageInfo(DISALLOWED_PACKAGE_NAME, DISALLOWLISTED_CERT_DIGEST);
+
+        when(mComputer.getPackageUid(eq(ALLOWED_PACKAGE_NAME), anyLong(), eq(0)))
+                .thenReturn(10001);
+        when(mComputer.getPackageUid(eq(ALLOWED_PACKAGE_NAME), anyLong(), eq(10)))
+                .thenReturn(1010001);
+        when(mComputer.getPackageUid(eq(DISALLOWED_PACKAGE_NAME), anyLong(), eq(0)))
+                .thenReturn(10002);
+        when(mComputer.getPackageUid(eq(DISALLOWED_PACKAGE_NAME), anyLong(), eq(10)))
+                .thenReturn(1010002);
     }
 
     @After
@@ -213,11 +237,17 @@ public class RegisteredAppStoreControllerTest {
 
         // Mock PackageStateInternal
         PackageStateInternal packageState = mock(PackageStateInternal.class);
+        when(packageState.getPackageName()).thenReturn(packageName);
         AndroidPackageInternal pkg = mock(AndroidPackageInternal.class);
         doReturn(true).when(pkg).isRegisteredAppStoreCandidate();
+        doReturn(Collections.singleton(android.Manifest.permission.REQUEST_INSTALL_PACKAGES))
+                .when(pkg).getRequestedPermissions();
         doReturn(pkg).when(packageState).getPkg();
         SigningDetails signingDetails = mockSigningDetails(certDigest);
         doReturn(signingDetails).when(packageState).getSigningDetails();
+        InstallSource installSource = InstallSource.create(
+                null, null, null, -1, -1, null, null, null, 0);
+        doReturn(installSource).when(packageState).getInstallSource();
 
         // Mock user state installed status
         com.android.server.pm.pkg.PackageUserStateInternal userState =
@@ -226,6 +256,7 @@ public class RegisteredAppStoreControllerTest {
         doReturn(userState).when(packageState).getUserStateOrDefault(anyInt());
 
         doReturn(packageState).when(mComputer).getPackageStateInternal(eq(packageName));
+        mCurrentPackageStates.put(packageName, packageState);
     }
 
     @Test
@@ -1619,6 +1650,152 @@ public class RegisteredAppStoreControllerTest {
         assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT)).isFalse();
     }
 
+    @Test
+    public void testStatusLoss_withActiveInstalls_grantsRequestInstallPackagesAppOp() {
+        createAndInitController(0, 10);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+        setupInstalledApp("com.example.app", ALLOWED_PACKAGE_NAME, 0);
+
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+
+        verify(mAppOpsManager).setMode(
+                AppOpsManager.OP_REQUEST_INSTALL_PACKAGES,
+                10001,
+                ALLOWED_PACKAGE_NAME,
+                AppOpsManager.MODE_ALLOWED);
+    }
+
+    @Test
+    public void testStatusLoss_withoutActiveInstalls_doesNotGrantAppOp() {
+        createAndInitController(0, 10);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+
+        verify(mAppOpsManager, never()).setMode(
+                eq(AppOpsManager.OP_REQUEST_INSTALL_PACKAGES),
+                anyInt(),
+                any(),
+                anyInt());
+    }
+
+    @Test
+    public void testStatusLoss_multiUser_grantsOnlyForUserWithActiveInstalls() {
+        createAndInitController(0, 10);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRoleHolders(10, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+
+        // "com.example.app" is installed on User 0 by ALLOWED_PACKAGE_NAME, but NOT on User 10
+        PackageStateInternal appState = setupMockInstalledApp(
+                "com.example.app", ALLOWED_PACKAGE_NAME, 0, true);
+        PackageUserStateInternal userState10 = mock(PackageUserStateInternal.class);
+        when(userState10.isInstalled()).thenReturn(false);
+        when(appState.getUserStateOrDefault(10)).thenReturn(userState10);
+        mCurrentPackageStates.put("com.example.app", appState);
+
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+        triggerAllowlistChange(mAllowedPackage, 10, false);
+
+        // User 0 gets granted
+        verify(mAppOpsManager).setMode(
+                AppOpsManager.OP_REQUEST_INSTALL_PACKAGES,
+                10001,
+                ALLOWED_PACKAGE_NAME,
+                AppOpsManager.MODE_ALLOWED);
+
+        // User 10 does NOT get granted
+        verify(mAppOpsManager, never()).setMode(
+                eq(AppOpsManager.OP_REQUEST_INSTALL_PACKAGES),
+                eq(1010001),
+                eq(ALLOWED_PACKAGE_NAME),
+                anyInt());
+    }
+
+    @Test
+    public void testStatusLoss_withOnlySelfInstalled_doesNotCountAsActiveInstall() {
+        createAndInitController(0, 10);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+
+        // The store is its own installer (e.g. self-update), but no other apps installed
+        PackageStateInternal rasState = mCurrentPackageStates.get(ALLOWED_PACKAGE_NAME);
+        InstallSource selfInstallSource = InstallSource.create(
+                null, null, ALLOWED_PACKAGE_NAME, -1, -1, null, null, null, 0);
+        doReturn(selfInstallSource).when(rasState).getInstallSource();
+
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+
+        verify(mAppOpsManager, never()).setMode(
+                eq(AppOpsManager.OP_REQUEST_INSTALL_PACKAGES),
+                anyInt(),
+                any(),
+                anyInt());
+    }
+
+    @Test
+    public void testStatusLoss_withActiveInstalls_manifestMissingPermission_doesNotGrant() {
+        createAndInitController(0, 10);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+
+        // Store did NOT request REQUEST_INSTALL_PACKAGES in manifest
+        PackageStateInternal rasState = mCurrentPackageStates.get(ALLOWED_PACKAGE_NAME);
+        AndroidPackage pkg = rasState.getPkg();
+        doReturn(Collections.emptySet()).when(pkg).getRequestedPermissions();
+
+        setupInstalledApp("com.example.app", ALLOWED_PACKAGE_NAME, 0);
+
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+
+        verify(mAppOpsManager, never()).setMode(
+                eq(AppOpsManager.OP_REQUEST_INSTALL_PACKAGES),
+                anyInt(),
+                any(),
+                anyInt());
+    }
+
+    @Test
+    public void testStatusLoss_withActiveInstalls_alreadyAllowed_doesNotSetModeAgain() {
+        createAndInitController(0, 10);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+
+        // Store already has OP_REQUEST_INSTALL_PACKAGES as MODE_ALLOWED
+        when(mAppOpsManager.unsafeCheckOpRawNoThrow(
+                eq(AppOpsManager.OPSTR_REQUEST_INSTALL_PACKAGES),
+                anyInt(),
+                eq(ALLOWED_PACKAGE_NAME))).thenReturn(AppOpsManager.MODE_ALLOWED);
+
+        setupInstalledApp("com.example.app", ALLOWED_PACKAGE_NAME, 0);
+
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+
+        verify(mAppOpsManager, never()).setMode(
+                eq(AppOpsManager.OP_REQUEST_INSTALL_PACKAGES),
+                anyInt(),
+                any(),
+                anyInt());
+    }
+
+    private PackageStateInternal setupMockInstalledApp(
+            String packageName, String installerPackageName, int userId, boolean isInstalled) {
+        PackageStateInternal packageState = mock(PackageStateInternal.class);
+        when(packageState.getPackageName()).thenReturn(packageName);
+        InstallSource installSource = InstallSource.create(
+                null, null, installerPackageName, -1, -1, null, null, null, 0);
+        when(packageState.getInstallSource()).thenReturn(installSource);
+
+        PackageUserStateInternal userState = mock(PackageUserStateInternal.class);
+        when(userState.isInstalled()).thenReturn(isInstalled);
+        when(packageState.getUserStateOrDefault(eq(userId))).thenReturn(userState);
+
+        when(mComputer.getPackageStateInternal(eq(packageName))).thenReturn(packageState);
+        return packageState;
+    }
+
     private SigningDetails mockSigningDetails(SignedPackage pkg) {
         return mockSigningDetails(pkg.getCertificateDigest());
     }
@@ -1736,4 +1913,40 @@ public class RegisteredAppStoreControllerTest {
         assertThat(controller.isSameRegisteredAppStore(mAllowedPackage, ALLOWED_PACKAGE_NAME,
                 10100)).isFalse();
     }
+
+    private RegisteredAppStoreController createAndInitController(int... userIds) {
+        ArgumentCaptor<RegisteredAppStoreAllowlistConnector.Listener> captor =
+                ArgumentCaptor.forClass(RegisteredAppStoreAllowlistConnector.Listener.class);
+        mController = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        mController.initialize(userIds.length == 0 ? new int[]{0, 10} : userIds);
+        verify(mConnector).addListener(captor.capture(), any());
+        mListener = captor.getValue();
+        return mController;
+    }
+
+    private void triggerAllowlistChange(SignedPackage pkg, int userId, boolean allowlisted) {
+        mListener.onAllowlistStatusChanged(pkg, userId, allowlisted);
+    }
+
+    private void mockRoleHolders(int userId, String... packageNames) {
+        when(mRoleManager.getRoleHoldersAsUser(
+                eq(RoleManager.ROLE_REGISTERED_APP_STORE), eq(UserHandle.of(userId))))
+                .thenReturn(new ArrayList<>(Arrays.asList(packageNames)));
+    }
+
+    private void mockRemoveRoleHolderSuccess() {
+        doAnswer(invocation -> {
+            Consumer<Boolean> consumer = invocation.getArgument(5);
+            consumer.accept(true);
+            return null;
+        }).when(mRoleManager).removeRoleHolderAsUser(any(), any(), anyInt(), any(), any(), any());
+    }
+
+    private void setupInstalledApp(String appPackage, String installerPackage, int userId) {
+        PackageStateInternal appState = setupMockInstalledApp(
+                appPackage, installerPackage, userId, true);
+        mCurrentPackageStates.put(appPackage, appState);
+    }
 }
+

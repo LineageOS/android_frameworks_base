@@ -242,21 +242,28 @@ public final class PackageMetrics {
             String packageName = null;
             long versionCode = 0;
             // Fallback strategy depending on when/where the installation failed:
-            // 1. Late-stage failure: Retrieve from the scanned PackageSetting in InstallRequest.
-            // 2. Mid-stage failure: Retrieve from the parsed APK metadata in ParsedPackage.
-            // 3. Early-stage failure: Retrieve from the requested session label and
-            //    lightweight PackageLite parser.
-            final PackageSetting ps = mInstallRequest.getScannedPackageSetting();
-            if (ps != null) {
-                packageName = ps.getPackageName();
-                versionCode = ps.getVersionCode();
+            // 1. Fully parsed package (AndroidPackage): Prioritize manifest metadata from the
+            //    parsed APK instance.
+            // 2. Mid-stage parsed manifest (ParsedPackage): Retrieve from ParsedPackage if the
+            //    installation failed before AndroidPackage was built.
+            // 3. Early-stage lightweight parser (PackageLite): Retrieve from lightweight APK
+            //    header parser if full parsing failed or was bypassed.
+            // 4. Session label / Scanned PackageSetting fallback: Retrieve from session name or
+            //    scanned PackageSetting if available.
+            if (mInstallRequest.getPkg() != null) {
+                packageName = mInstallRequest.getPkg().getPackageName();
+                versionCode = mInstallRequest.getPkg().getLongVersionCode();
             } else if (mInstallRequest.getParsedPackage() != null) {
                 packageName = mInstallRequest.getParsedPackage().getPackageName();
                 versionCode = mInstallRequest.getParsedPackage().getLongVersionCode();
+            } else if (mInstallRequest.getPackageLite() != null) {
+                packageName = mInstallRequest.getPackageLite().getPackageName();
+                versionCode = mInstallRequest.getPackageLite().getVersionCode();
             } else {
                 packageName = mInstallRequest.getName();
-                if (mInstallRequest.getPackageLite() != null) {
-                    versionCode = mInstallRequest.getPackageLite().getVersionCode();
+                final PackageSetting ps = mInstallRequest.getScannedPackageSetting();
+                if (ps != null) {
+                    versionCode = ps.getVersionCode();
                 }
             }
             final String finalPackageName = packageName;
@@ -591,11 +598,9 @@ public final class PackageMetrics {
             return;
         }
         if (packageName != null) {
-            // TODO(b/528219045): Fill in more fields in followup CL.
             final PackageDetails event =
-                    new PackageDetails.Builder(packageName)
-                            .setVersionCode(versionCode)
-                            .build();
+                    PackageMetricsHelper.getPackageDetailsForUninstallFailed(
+                            packageName, versionCode, userId);
             SecurityLog.writeEvent(
                     SecurityLog.TAG_PACKAGE_UNINSTALL_FAILED,
                     userId,
@@ -611,7 +616,7 @@ public final class PackageMetrics {
      * {@code PackageManagerService.mLock} or {@code PackageManagerService.mInstallLock}.
      */
     private void reportInstallationFailureToSecurityLog(
-            String packageName, long versionCode, int userId) {
+            @Nullable String packageName, long versionCode, int userId) {
         if (!android.app.admin.flags.Flags.packageFailureSecurityLoggingEnabled()) {
             return;
         }
@@ -621,11 +626,9 @@ public final class PackageMetrics {
             return;
         }
         if (packageName != null) {
-            // TODO(b/528219045): Fill in more fields in followup CL.
             final PackageDetails event =
-                    new PackageDetails.Builder(packageName)
-                            .setVersionCode(versionCode)
-                            .build();
+                    PackageMetricsHelper.getPackageDetailsForInstallFailed(
+                            mInstallRequest, packageName, versionCode, userId);
             SecurityLog.writeEvent(
                     SecurityLog.TAG_PACKAGE_INSTALL_FAILED,
                     userId,
@@ -676,7 +679,7 @@ public final class PackageMetrics {
             return false;
         }
 
-        private boolean isSameComponent(ActivityInfo activityInfo) {
+        private boolean isSameComponent(@Nullable ActivityInfo activityInfo) {
             if (activityInfo == null) {
                 return false;
             }

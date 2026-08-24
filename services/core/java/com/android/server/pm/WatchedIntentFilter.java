@@ -18,16 +18,15 @@ package com.android.server.pm;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.Uri;
 import android.os.PatternMatcher;
 import android.util.Printer;
-
 import com.android.server.utils.Snappable;
 import com.android.server.utils.WatchableImpl;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -68,7 +67,7 @@ public class WatchedIntentFilter
     }
 
     // A convenience function to wrap an iterator result, but only if it is not null.
-    private <E> Iterator<E> maybeWatch(Iterator<E> i) {
+    private <E> Iterator<E> maybeWatch(@Nullable Iterator<E> i) {
         return i == null ? i : new WatchedIterator<>(i);
     }
 

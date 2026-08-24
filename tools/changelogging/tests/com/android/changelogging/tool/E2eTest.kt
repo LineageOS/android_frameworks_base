@@ -91,9 +91,9 @@ class E2eTest {
         runChangeLoggingTool("--emit-companion-classes")
 
         val zip = ZipFile(outputSrcJar)
-        assertThat(zip.getEntry("android/graphics/ChangeLog_Insets.java")).isNotNull()
-        assertThat(zip.getEntry("android/graphics/ChangeLog_Point.java")).isNotNull()
-        assertThat(zip.getEntry("android/graphics/ChangeLog_Rect.java")).isNotNull()
+        assertThat(zip.getEntry("android/graphics/Insets_ChangeLogCompanion.java")).isNotNull()
+        assertThat(zip.getEntry("android/graphics/Point_ChangeLogCompanion.java")).isNotNull()
+        assertThat(zip.getEntry("android/graphics/Rect_ChangeLogCompanion.java")).isNotNull()
     }
 
     @Test(expected = IllegalArgumentException::class)

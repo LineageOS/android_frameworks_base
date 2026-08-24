@@ -16,10 +16,10 @@
 package com.android.server.pm;
 
 import static android.content.pm.PackageManager.PROPERTY_LEGACY_UPDATE_OWNERSHIP_DENYLIST;
-
 import static com.android.server.pm.PackageManagerService.TAG;
 
 import android.Manifest;
+import android.annotation.Nullable;
 import android.app.ResourcesManager;
 import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
@@ -28,14 +28,11 @@ import android.content.res.XmlResourceParser;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
-
 import com.android.internal.pm.pkg.component.ParsedUsesPermission;
 import com.android.server.pm.parsing.pkg.AndroidPackageUtils;
 import com.android.server.pm.pkg.AndroidPackage;
-
-import org.xmlpull.v1.XmlPullParser;
-
 import java.util.Collection;
+import org.xmlpull.v1.XmlPullParser;
 
 /** Helper class for managing update ownership and optouts for the feature. */
 public class UpdateOwnershipHelper {
@@ -170,7 +167,7 @@ public class UpdateOwnershipHelper {
     /**
      * Returns {@code true} if the provided package name defines a valid update ownership deny list.
      */
-    public boolean isUpdateOwnershipDenyListProvider(String packageName) {
+    public boolean isUpdateOwnershipDenyListProvider(@Nullable String packageName) {
         if (packageName == null) {
             return false;
         }

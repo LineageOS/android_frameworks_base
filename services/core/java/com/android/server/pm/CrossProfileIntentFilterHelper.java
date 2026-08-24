@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.UserInfo;
 import android.content.pm.UserProperties;
@@ -80,7 +81,7 @@ public class CrossProfileIntentFilterHelper {
      *                     This can be null in which case it will clear for any target user.
      */
     public void clearCrossProfileIntentFilters(int sourceUserId, String ownerPackage,
-            Integer targetUserId) {
+            @Nullable Integer targetUserId) {
         synchronized (mLock) {
             CrossProfileIntentResolver resolver = mSettings
                     .editCrossProfileIntentResolverLPw(sourceUserId);

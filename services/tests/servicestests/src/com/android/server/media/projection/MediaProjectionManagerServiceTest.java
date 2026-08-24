@@ -17,6 +17,7 @@
 package com.android.server.media.projection;
 
 
+import static android.Manifest.permission.MANAGE_MEDIA_PROJECTION;
 import static android.Manifest.permission.RECORD_SENSITIVE_CONTENT;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.content.pm.ApplicationInfo.PRIVATE_FLAG_PRIVILEGED;
@@ -2152,5 +2153,70 @@ public class MediaProjectionManagerServiceTest {
                 any(), eq(outputUri),
                 eq(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION),
                 anyInt(), eq("com.android.systemui"), anyInt());
+    }
+
+    @Test
+    public void testHasProjectionPermission_matchingUidAndPackage_returnsTrueWhenAllowed() {
+        MediaProjectionManagerService.BinderService mediaProjectionBinderService =
+                mService.new BinderService(mContext);
+
+        when(mAppOpsManager.noteOpNoThrow(
+                AppOpsManager.OP_PROJECT_MEDIA, UID, PACKAGE_NAME))
+                .thenReturn(AppOpsManager.MODE_ALLOWED);
+
+        boolean hasPermission = mediaProjectionBinderService.hasProjectionPermission(
+                UID, PACKAGE_NAME);
+
+        assertThat(hasPermission).isTrue();
+    }
+
+    @Test
+    public void testHasProjectionPermission_differentUid_noPermission_throwsSecurityException() {
+        MediaProjectionManagerService.BinderService mediaProjectionBinderService =
+                mService.new BinderService(mContext);
+
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkCallingOrSelfPermission(MANAGE_MEDIA_PROJECTION);
+
+        int otherUid = UID + 1;
+        assertThrows(SecurityException.class,
+                () -> mediaProjectionBinderService.hasProjectionPermission(
+                        otherUid, PACKAGE_NAME));
+    }
+
+    @Test
+    public void testHasProjectionPermission_differentUid_withPermission_returnsTrueWhenAllowed()
+            throws Exception {
+        MediaProjectionManagerService.BinderService mediaProjectionBinderService =
+                mService.new BinderService(mContext);
+
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkCallingOrSelfPermission(MANAGE_MEDIA_PROJECTION);
+
+        int otherUid = UID + 1;
+        doReturn(otherUid).when(mPackageManager).getPackageUidAsUser(eq(PACKAGE_NAME), anyInt());
+        when(mAppOpsManager.noteOpNoThrow(
+                AppOpsManager.OP_PROJECT_MEDIA, otherUid, PACKAGE_NAME))
+                .thenReturn(AppOpsManager.MODE_ALLOWED);
+
+        boolean hasPermission = mediaProjectionBinderService.hasProjectionPermission(
+                otherUid, PACKAGE_NAME);
+
+        assertThat(hasPermission).isTrue();
+    }
+
+    @Test
+    public void testHasProjectionPermission_mismatchedPackage_throwsSecurityException()
+            throws Exception {
+        MediaProjectionManagerService.BinderService mediaProjectionBinderService =
+                mService.new BinderService(mContext);
+
+        String invalidPackage = "invalid.package";
+        doThrow(new PackageManager.NameNotFoundException())
+                .when(mPackageManager).getPackageUidAsUser(eq(invalidPackage), anyInt());
+
+        assertThrows(SecurityException.class,
+                () -> mediaProjectionBinderService.hasProjectionPermission(
+                        UID, invalidPackage));
     }
 }

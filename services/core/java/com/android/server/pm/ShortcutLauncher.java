@@ -71,7 +71,7 @@ class ShortcutLauncher extends ShortcutPackageItem {
 
     private ShortcutLauncher(@NonNull ShortcutUser shortcutUser,
             @UserIdInt int ownerUserId, @NonNull String packageName,
-            @UserIdInt int launcherUserId, ShortcutPackageInfo spi) {
+            @UserIdInt int launcherUserId, @Nullable ShortcutPackageInfo spi) {
         super(shortcutUser, launcherUserId, packageName,
                 spi != null ? spi : ShortcutPackageInfo.newEmpty());
         mOwnerUserId = ownerUserId;

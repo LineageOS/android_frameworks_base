@@ -17,7 +17,6 @@
 package com.android.compose.animation
 
 import android.content.ComponentName
-import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroupOverlay
@@ -70,8 +69,6 @@ class TransitionDelegate(
         var boundsInComposeViewRoot: Rect
         var activityControllerForDisposal: ActivityTransitionAnimator.Controller?
         var currentNodeInOverlay: DrawModifierNode?
-        // TODO(b/515763761): Remove this once the bug is completely analysed
-        var overlayView: View?
     }
 
     private val transitionSource: TransitionSource by lazy {
@@ -140,20 +137,7 @@ class TransitionDelegate(
 
             override fun onTransitionAnimationStart(isExpandingFullyAbove: Boolean) {
                 delegate.onTransitionAnimationStart(isExpandingFullyAbove)
-                val newOverlay = transitionContainer.overlay as ViewGroupOverlay
-                if (transitionContainer.isAttachedToWindow) {
-                    Log.d(
-                        TAG,
-                        "Setting overlay in activityController. transitionContainer: $transitionContainer (attached=true), newOverlay: $newOverlay",
-                    )
-                } else {
-                    Log.w(
-                        TAG,
-                        "Attempted to set overlay in activityController but transitionContainer is detached: $transitionContainer",
-                    )
-                }
-                mutableTransitionState.overlay = newOverlay
-                mutableTransitionState.overlayView = transitionContainer
+                mutableTransitionState.overlay = transitionContainer.overlay as ViewGroupOverlay
                 cujType?.let { InteractionJankMonitor.getInstance().begin(composeViewRoot, it) }
             }
 
@@ -161,7 +145,6 @@ class TransitionDelegate(
                 cujType?.let { InteractionJankMonitor.getInstance().end(it) }
                 delegate.onTransitionAnimationEnd(isExpandingFullyAbove)
                 mutableTransitionState.overlay = null
-                mutableTransitionState.overlayView = null
             }
         }
     }
@@ -195,18 +178,10 @@ class TransitionDelegate(
             }
 
             override fun shouldAnimateExit(): Boolean {
-                Log.d(
-                    TAG,
-                    "shouldAnimateExit: ${isComposed() && composeViewRoot.isAttachedToWindow && composeViewRoot.isShown}",
-                )
                 return isComposed() && composeViewRoot.isAttachedToWindow && composeViewRoot.isShown
             }
 
             override fun onExitAnimationCancelled() {
-                Log.d(
-                    TAG,
-                    "onExitAnimationCancelled: overlayView=${mutableTransitionState.overlayView}, isAttached=${mutableTransitionState.overlayView?.isAttachedToWindow}",
-                )
                 mutableTransitionState.isDialogShowing = false
                 mutableTransitionState.animatorState = null
                 stopDrawingInOverlay()
@@ -237,44 +212,14 @@ class TransitionDelegate(
         object : WindowSyncTransitionController {
             override fun startDrawingInOverlayOf(viewGroup: ViewGroup) {
                 val newOverlay = viewGroup.overlay as ViewGroupOverlay
-                Log.d(
-                    TAG,
-                    "startDrawingInOverlayOf setting overlay for viewGroup: $viewGroup. " +
-                        "Old overlay: ${mutableTransitionState.overlay}, New overlay: $newOverlay, " +
-                        "ViewGroup Attached: ${viewGroup.isAttachedToWindow}",
-                )
                 if (newOverlay != mutableTransitionState.overlay) {
                     mutableTransitionState.overlay = newOverlay
-                    mutableTransitionState.overlayView = viewGroup
-
-                    viewGroup.addOnAttachStateChangeListener(
-                        object : View.OnAttachStateChangeListener {
-                            override fun onViewAttachedToWindow(v: View) {
-                                Log.d(TAG, "overlayView $v ATTACHED to window")
-                            }
-
-                            override fun onViewDetachedFromWindow(v: View) {
-                                Log.d(
-                                    TAG,
-                                    "overlayView $v DETACHED from window. " +
-                                        "Current state: isAttachedToWindow=${v.isAttachedToWindow}, " +
-                                        "windowToken=${v.windowToken}, " +
-                                        "parent=${v.parent}, " +
-                                        "visibility=${v.visibility}",
-                                    Throwable("View detachment callstack"),
-                                )
-                                v.removeOnAttachStateChangeListener(this)
-                            }
-                        }
-                    )
                 }
             }
 
             override fun stopDrawingInOverlay() {
-                Log.d(TAG, "stopDrawingInOverlay resetting overlay and overlayView")
                 if (mutableTransitionState.overlay != null) {
                     mutableTransitionState.overlay = null
-                    mutableTransitionState.overlayView = null
                 }
             }
         }
@@ -286,18 +231,7 @@ class TransitionDelegate(
             override var transitionContainer: ViewGroup = composeViewRoot.rootView as ViewGroup
             override val isLaunching: Boolean = true
 
-            override fun onTransitionAnimationStart(isExpandingFullyAbove: Boolean) {
-                Log.d(
-                    TAG,
-                    "onTransitionAnimationStart: isExpandingFullyAbove=$isExpandingFullyAbove, overlayView=${mutableTransitionState.overlayView}, isAttached=${mutableTransitionState.overlayView?.isAttachedToWindow}",
-                )
-            }
-
             override fun onTransitionAnimationEnd(isExpandingFullyAbove: Boolean) {
-                Log.d(
-                    TAG,
-                    "onTransitionAnimationEnd: isExpandingFullyAbove=$isExpandingFullyAbove, overlayView=${mutableTransitionState.overlayView}, isAttached=${mutableTransitionState.overlayView?.isAttachedToWindow}",
-                )
                 mutableTransitionState.animatorState = null
                 mutableTransitionState.currentNodeInOverlay?.invalidateDraw()
             }
@@ -307,12 +241,6 @@ class TransitionDelegate(
                 progress: Float,
                 linearProgress: Float,
             ) {
-                val overlayView = this@TransitionDelegate.mutableTransitionState.overlayView
-                Log.d(
-                    TAG,
-                    "onTransitionAnimationProgress: progress=$progress, linearProgress=$linearProgress, overlayView $overlayView is attached ${overlayView?.isAttachedToWindow}, with overlay overlay is ${this@TransitionDelegate.mutableTransitionState.overlay}",
-                )
-
                 mutableTransitionState.animatorState =
                     TransitionAnimator.State(
                             state.top,

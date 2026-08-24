@@ -164,6 +164,7 @@ public class ActivityStartInterceptorTest {
     @Before
     public void setUp() throws RemoteException {
         MockitoAnnotations.initMocks(this);
+        mService.mContext = mContext;
         mService.mAmInternal = mAmInternal;
         mService.mRootWindowContainer = mRootWindowContainer;
         mService.mWindowManager = mWmService;
@@ -208,6 +209,8 @@ public class ActivityStartInterceptorTest {
 
         // Mock the activity start callbacks
         when(mService.getActivityInterceptorCallbacks()).thenReturn(mActivityInterceptorCallbacks);
+        when(mService.getSysUiServiceComponentLocked()).thenReturn(
+                new ComponentName("com.android.systemui", "SysUiService"));
 
         // Initialise activity info
         mAInfo.applicationInfo = new ApplicationInfo();
@@ -955,9 +958,17 @@ public class ActivityStartInterceptorTest {
         when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, TEST_USER_ID))
                 .thenReturn(TEST_REAL_CALLING_UID);
 
-        spyOn(mInterceptor);
-        doReturn(true).when(mInterceptor).hasForegroundActivitiesPackage(
-                TEST_PACKAGE_NAME, mPackageManagerInternal);
+        WindowProcessControllerMap processMap = new WindowProcessControllerMap();
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = TEST_PACKAGE_NAME;
+        appInfo.uid = TEST_REAL_CALLING_UID;
+        WindowProcessController wpc = new WindowProcessController(
+                mService, appInfo, "testProc", TEST_REAL_CALLING_UID, TEST_USER_ID,
+                mock(ProcessRecordInternal.class), mock(WindowProcessListener.class));
+        spyOn(wpc);
+        doReturn(true).when(wpc).hasForegroundActivities();
+        processMap.put(1001 /* pid */, wpc);
+        setProcessMap(mService, processMap);
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
@@ -1040,6 +1051,137 @@ public class ActivityStartInterceptorTest {
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testCheckSpeedbumpRestrictions_distractingPackage_returnsTrue() {
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        boolean result = ActivityStartInterceptor.checkSpeedbumpRestrictions(
+                mService, TEST_PACKAGE_NAME, TEST_USER_ID, TEST_REAL_CALLING_UID);
+
+        assertTrue(result);
+    }
+
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testCheckSpeedbumpRestrictions_flagDisabled_returnsFalse() {
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        boolean result = ActivityStartInterceptor.checkSpeedbumpRestrictions(
+                mService, TEST_PACKAGE_NAME, TEST_USER_ID, TEST_REAL_CALLING_UID);
+
+        assertFalse(result);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testCheckSpeedbumpRestrictions_hasForegroundActivities_returnsFalse() {
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, TEST_USER_ID))
+                .thenReturn(TEST_REAL_CALLING_UID);
+
+        WindowProcessControllerMap processMap = new WindowProcessControllerMap();
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.packageName = TEST_PACKAGE_NAME;
+        appInfo.uid = TEST_REAL_CALLING_UID;
+        WindowProcessController wpc = new WindowProcessController(
+                mService, appInfo, "testProc", TEST_REAL_CALLING_UID, TEST_USER_ID,
+                mock(ProcessRecordInternal.class), mock(WindowProcessListener.class));
+        spyOn(wpc);
+        doReturn(true).when(wpc).hasForegroundActivities();
+        processMap.put(1001 /* pid */, wpc);
+        setProcessMap(mService, processMap);
+
+        boolean result = ActivityStartInterceptor.checkSpeedbumpRestrictions(
+                mService, TEST_PACKAGE_NAME, TEST_USER_ID, TEST_REAL_CALLING_UID);
+
+        assertFalse(result);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testCheckSpeedbumpRestrictions_fromWellbeing_returnsFalse() {
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+        when(mPackageManagerInternal.getPackageUid("com.android.wellbeing", 0, TEST_USER_ID))
+                .thenReturn(TEST_REAL_CALLING_UID);
+
+        boolean result = ActivityStartInterceptor.checkSpeedbumpRestrictions(
+                mService, TEST_PACKAGE_NAME, TEST_USER_ID, TEST_REAL_CALLING_UID);
+
+        assertFalse(result);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testCheckSpeedbumpRestrictions_noWellbeingPackage_returnsFalse() {
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn(null);
+
+        boolean result = ActivityStartInterceptor.checkSpeedbumpRestrictions(
+                mService, TEST_PACKAGE_NAME, TEST_USER_ID, TEST_REAL_CALLING_UID);
+
+        assertFalse(result);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testCheckSpeedbumpRestrictions_noSpeedbumpRestriction_returnsFalse() {
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager.RESTRICTION_NONE);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        boolean result = ActivityStartInterceptor.checkSpeedbumpRestrictions(
+                mService, TEST_PACKAGE_NAME, TEST_USER_ID, TEST_REAL_CALLING_UID);
+
+        assertFalse(result);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testCheckSpeedbumpRestrictions_pmiNull_returnsFalse() {
+        when(mService.getPackageManagerInternalLocked()).thenReturn(null);
+
+        boolean result = ActivityStartInterceptor.checkSpeedbumpRestrictions(
+                mService, TEST_PACKAGE_NAME, TEST_USER_ID, TEST_REAL_CALLING_UID);
+
+        assertFalse(result);
     }
 
     public void addMockInterceptorCallback(
@@ -1146,6 +1288,17 @@ public class ActivityStartInterceptorTest {
         assertThat(resultIntent.hasExtra(Intent.EXTRA_INTENT)).isTrue();
         assertThat(resultIntent.getParcelableExtra(Intent.EXTRA_INTENT, IntentSender.class))
                 .isNotNull();
+    }
+
+    private static void setProcessMap(ActivityTaskManagerService service,
+            WindowProcessControllerMap processMap) {
+        try {
+            Field field = ActivityTaskManagerService.class.getDeclaredField("mProcessMap");
+            field.setAccessible(true);
+            field.set(service, processMap);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 
 }

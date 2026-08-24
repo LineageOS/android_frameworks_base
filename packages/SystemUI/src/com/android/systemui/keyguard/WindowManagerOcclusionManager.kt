@@ -220,8 +220,6 @@ constructor(
      * Animation runner provided to WindowManager, which will be used if an occluding activity is
      * finished and Window Manager wants us to animate it out. This is used as a signal that we are
      * no longer occluded, and should update our state accordingly.
-     *
-     * TODO(b/326464548): Restore dream specific animation.
      */
     val unoccludeAnimationRunner: IRemoteAnimationRunner =
         object : IRemoteAnimationRunner.Stub() {

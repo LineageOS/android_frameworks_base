@@ -2502,7 +2502,20 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
 
     @Test
     @EnableFlags(com.android.window.flags.Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
-    public void focusTopTask_collectsIntoActiveTransition() {
+    public void focusTopTask_withTransition_collectsIntoTransition() {
+        registerTestTransitionPlayer();
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        final Transition transition = mAtm.getTransitionController().createTransition(
+                WindowManager.TRANSIT_OPEN);
+
+        mAtm.focusTopTask(mDisplayContent.mDisplayId, transition);
+
+        assertTrue(transition.mParticipants.contains(task));
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
+    public void focusTopTask_withoutTransition_doesNotCollectIntoActiveTransition() {
         registerTestTransitionPlayer();
         final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
         final Transition transition = mAtm.getTransitionController().createTransition(
@@ -2510,7 +2523,7 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
 
         mAtm.focusTopTask(mDisplayContent.mDisplayId);
 
-        assertTrue(transition.mParticipants.contains(task));
+        assertFalse(transition.mParticipants.contains(task));
     }
 
     @Test

@@ -1325,6 +1325,16 @@ flag {
 }
 
 flag {
+    name: "move_keyguard_going_away"
+    namespace: "systemui"
+    description: "Moves keyguard going away changes to WindowManagerLockscreenVisibilityManager."
+    bug: "542300254"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
   name: "msdl_feedback"
   namespace: "systemui"
   description: "Enables MSDL feedback in SysUI surfaces."

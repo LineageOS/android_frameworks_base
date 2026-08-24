@@ -360,17 +360,15 @@ final class AppLockOverlayController {
         // According to WindowManager coding conventions, if a list will usually hold less than 10
         // items, then an ArrayList with a contains check is preferred over using an ArraySet.
         final ArrayList<String> packages = new ArrayList<>();
+        // It is possible that the realActivity is no longer part of the activities in the task,
+        // which was observed with a trampoline activity launch.
+        packages.add(task.realActivity.getPackageName());
         task.forAllActivities(activity -> {
             if (!activity.finishing && activity.packageName != null && !packages.contains(
                     activity.packageName)) {
                 packages.add(activity.packageName);
             }
         });
-        if (packages.isEmpty()) {
-            ProtoLog.d(WM_DEBUG_APP_LOCK, "onTaskVisibleRequestedChanged: %s, No non-finishing"
-                    + " packages.", task);
-            return;
-        }
 
         final String loggableTask = task.toString();
         mAtmService.mH.post(() -> {

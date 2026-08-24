@@ -101,9 +101,14 @@ filegroup {
         "android/view/InsetsFlags.java",
         "android/view/InsetsFrameProvider.java",
         "android/view/InsetsSource.java",
+        "android/view/InsetsSourceControl.java",
+        "android/view/InsetsState.java",
+        "android/view/DisplayCutout.java",
+        "android/view/DisplayInfo.java",
         "android/view/SurfaceControl.java",
         "android/view/WindowManager.java",
         "android/view/ViewGroup.java",
+        "com/android/internal/view/AppearanceRegion.java",
     ],
     visibility: ["//visibility:private"],
 }
@@ -593,10 +598,6 @@ java_library {
 filegroup {
     name: "framework-connectivity-shared-srcs",
     srcs: [
-        "android/util/IndentingPrintWriter.java",
-        "android/util/LocalLog.java",
-        // This should be android.util.IndentingPrintWriter, but it's not available in all branches.
-        "com/android/internal/util/IndentingPrintWriter.java",
         "com/android/internal/util/MessageUtils.java",
         "com/android/internal/util/WakeupMessage.java",
     ],

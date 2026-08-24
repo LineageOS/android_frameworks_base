@@ -442,6 +442,29 @@ public final class CachedAppOptimizerTest {
     }
 
     @Test
+    public void useFreezer_freezeAppAsyncImmediately_doesNotThrowNpe() {
+        mUseFreezer = true;
+        initActivityManagerService();
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+                CachedAppOptimizer.KEY_USE_FREEZER, "true", false);
+        mCachedAppOptimizerUnderTest.init();
+
+        assertThat(mAms.isAppFreezerSupported()).isTrue();
+        assertThat(mCachedAppOptimizerUnderTest.useFreezer()).isTrue();
+
+        ProcessRecord app = makeProcessRecord(1234, 2, 3, "test_app", "test_pkg");
+        synchronized (mAms) {
+            synchronized (mAms.mProcLock) {
+                // Verify that calling freezeAppAsyncLSP immediately after enabling the freezer
+                // does not throw NullPointerException even if mAm.mHandler has not drained,
+                // and correctly marks the process as pending freeze.
+                mCachedAppOptimizerUnderTest.freezeAppAsyncLSP(app);
+                assertThat(app.mOptRecord.isPendingFreeze()).isTrue();
+            }
+        }
+    }
+
+    @Test
     public void compactThrottle_listensToDeviceConfigChanges() throws InterruptedException {
         // When we override new reasonable throttle values after init...
         mCountDown = new CountDownLatch(8);

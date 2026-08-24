@@ -1112,9 +1112,9 @@ class FieldMutationInstrumentorTest : TestBase() {
                     Rect getRect() { return null; }
 
                     void mutateRect(Rect rect) {
-                        int ${'$'}ChangeLog_oldValue_0 = rect.left; rect.left = 10; if (${'$'}ChangeLog_oldValue_0 != rect.left) { android.graphics.ChangeLog_Rect.setDirty(rect); }
-                        int ${'$'}ChangeLog_oldValue_1 = rect.top; rect.top++; if (${'$'}ChangeLog_oldValue_1 != rect.top) { android.graphics.ChangeLog_Rect.setDirty(rect); }
-                        android.graphics.Rect ${'$'}ChangeLog_scope_2 = getRect(); int ${'$'}ChangeLog_oldValue_3 = ${'$'}ChangeLog_scope_2.left; ${'$'}ChangeLog_scope_2.left = 20; if (${'$'}ChangeLog_oldValue_3 != ${'$'}ChangeLog_scope_2.left) { android.graphics.ChangeLog_Rect.setDirty(${'$'}ChangeLog_scope_2); }
+                        int ${'$'}ChangeLog_oldValue_0 = rect.left; rect.left = 10; if (${'$'}ChangeLog_oldValue_0 != rect.left) { android.graphics.Rect_ChangeLogCompanion.setDirty(rect); }
+                        int ${'$'}ChangeLog_oldValue_1 = rect.top; rect.top++; if (${'$'}ChangeLog_oldValue_1 != rect.top) { android.graphics.Rect_ChangeLogCompanion.setDirty(rect); }
+                        android.graphics.Rect ${'$'}ChangeLog_scope_2 = getRect(); int ${'$'}ChangeLog_oldValue_3 = ${'$'}ChangeLog_scope_2.left; ${'$'}ChangeLog_scope_2.left = 20; if (${'$'}ChangeLog_oldValue_3 != ${'$'}ChangeLog_scope_2.left) { android.graphics.Rect_ChangeLogCompanion.setDirty(${'$'}ChangeLog_scope_2); }
                     }
                 }
                 """

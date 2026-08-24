@@ -359,7 +359,7 @@ public final class SELinuxMMAC {
     }
 
     private static int getTargetSdkVersionForSeInfo(AndroidPackage pkg,
-            SharedUserApi sharedUser, PlatformCompat compatibility) {
+            @Nullable SharedUserApi sharedUser, PlatformCompat compatibility) {
         // Apps which share a sharedUserId must be placed in the same selinux domain. If this
         // package is the first app installed as this shared user, set seInfoTargetSdkVersion to its
         // targetSdkVersion. These are later adjusted in PackageManagerService's constructor to be
@@ -739,7 +739,7 @@ final class Policy {
          * @param name the string to validate.
          * @return boolean indicating if the string was valid.
          */
-        private boolean validateValue(String name) {
+        private boolean validateValue(@Nullable String name) {
             if (name == null)
                 return false;
 

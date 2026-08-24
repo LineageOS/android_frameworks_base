@@ -55,6 +55,7 @@ import android.content.IIntentSender;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
 import android.content.pm.SuspendDialogInfo;
@@ -514,42 +515,16 @@ class ActivityStartInterceptor {
     }
 
     private boolean interceptDistractingPackageIfNeeded() {
-        if (!Flags.activityStartInterceptorSpeedbumps()) {
-            return false;
-        }
         if (mAInfo == null || mAInfo.applicationInfo == null) {
             return false;
         }
 
-        final PackageManagerInternal pmi = mService.getPackageManagerInternalLocked();
-        if (pmi == null) {
-            return false;
-        }
-
         final String packageName = mAInfo.applicationInfo.packageName;
-        final int restrictions = pmi.getDistractingPackageRestrictions(packageName, mUserId);
-        if ((restrictions & RESTRICTION_CONFIRM_WITH_SPEEDBUMP) == 0) {
+        if (!checkSpeedbumpRestrictions(mService, packageName, mUserId, mRealCallingUid)) {
             return false;
         }
 
-        if (hasForegroundActivitiesPackage(packageName, pmi)) {
-            return false;
-        }
-
-        // Safe to call getWellbeingPackageName() here. Both this interceptor and the
-        // PackageManager implementation reside in system_server, so the Binder call is local
-        // and doesn't incur IPC overhead.
         final String wellbeingPkg = mServiceContext.getPackageManager().getWellbeingPackageName();
-        if (wellbeingPkg == null) {
-            return false;
-        }
-
-        // Do not intercept if the intent is launched from the wellbeing app itself,
-        // otherwise it would result in an infinite interception loop.
-        final int wellbeingUid = pmi.getPackageUid(wellbeingPkg, 0, mUserId);
-        if (wellbeingUid < 0 || UserHandle.isSameApp(mRealCallingUid, wellbeingUid)) {
-            return false;
-        }
 
         final Intent newIntent = new Intent(Intent.ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP);
         newIntent.setPackage(wellbeingPkg);
@@ -615,15 +590,20 @@ class ActivityStartInterceptor {
 
     @VisibleForTesting
     boolean hasForegroundActivitiesPackage(String packageName, PackageManagerInternal pmi) {
-        final int packageUid = pmi.getPackageUid(packageName, 0, mUserId);
+        return hasForegroundActivitiesPackage(mService, packageName, pmi, mUserId);
+    }
+
+    private static boolean hasForegroundActivitiesPackage(ActivityTaskManagerService service,
+            String packageName, PackageManagerInternal pmi, int userId) {
+        final int packageUid = pmi.getPackageUid(packageName, 0, userId);
         if (packageUid < 0) {
             return false;
         }
-        if (mService.mProcessMap == null) {
+        if (service.mProcessMap == null) {
             return false;
         }
         final ArraySet<WindowProcessController> processes =
-                mService.mProcessMap.getProcesses(packageUid);
+                service.mProcessMap.getProcesses(packageUid);
         if (processes != null) {
             for (int i = processes.size() - 1; i >= 0; i--) {
                 final WindowProcessController wpc = processes.valueAt(i);
@@ -633,6 +613,54 @@ class ActivityStartInterceptor {
             }
         }
         return false;
+    }
+
+    /**
+     * Checks if the given package is subject to speedbump restrictions, does not have any
+     * foreground activities, and was not launched directly by the wellbeing app itself.
+     */
+    static boolean checkSpeedbumpRestrictions(ActivityTaskManagerService service,
+            String packageName, int userId, int callingUid) {
+        if (!Flags.activityStartInterceptorSpeedbumps()) {
+            return false;
+        }
+
+        if (service == null || service.mContext == null) {
+            return false;
+        }
+
+        final PackageManagerInternal pmi = service.getPackageManagerInternalLocked();
+        if (pmi == null) {
+            return false;
+        }
+
+        final int restrictions = pmi.getDistractingPackageRestrictions(packageName, userId);
+        if ((restrictions & RESTRICTION_CONFIRM_WITH_SPEEDBUMP) == 0) {
+            return false;
+        }
+
+        if (hasForegroundActivitiesPackage(service, packageName, pmi, userId)) {
+            return false;
+        }
+
+        final PackageManager pm = service.mContext.getPackageManager();
+        if (pm == null) {
+            return false;
+        }
+
+        final String wellbeingPkg = pm.getWellbeingPackageName();
+        if (wellbeingPkg == null) {
+            return false;
+        }
+
+        // Do not intercept if the intent is launched from the wellbeing app itself,
+        // otherwise it would result in an infinite interception loop.
+        final int wellbeingUid = pmi.getPackageUid(wellbeingPkg, 0, userId);
+        if (wellbeingUid < 0 || UserHandle.isSameApp(callingUid, wellbeingUid)) {
+            return false;
+        }
+
+        return true;
     }
 
     private boolean interceptLockedProfileIfNeeded() {

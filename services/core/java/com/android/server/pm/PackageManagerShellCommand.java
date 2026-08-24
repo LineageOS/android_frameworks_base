@@ -27,11 +27,11 @@ import static android.content.pm.PackageManager.RESTRICTION_CONFIRM_WITH_SPEEDBU
 import static android.content.pm.PackageManager.RESTRICTION_HIDE_FROM_SUGGESTIONS;
 import static android.content.pm.PackageManager.RESTRICTION_HIDE_NOTIFICATIONS;
 import static android.content.pm.PackageManager.RESTRICTION_NONE;
-
 import static com.android.server.LocalManagerRegistry.ManagerNotFoundException;
 
 import android.accounts.IAccountManager;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
@@ -114,7 +114,6 @@ import android.util.Pair;
 import android.util.PrintWriterPrinter;
 import android.util.Slog;
 import android.util.SparseArray;
-
 import com.android.internal.content.InstallLocationUtils;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.IndentingPrintWriter;
@@ -131,11 +130,6 @@ import com.android.server.pm.permission.LegacyPermissionManagerInternal;
 import com.android.server.pm.permission.PermissionAllowlist;
 import com.android.server.pm.verify.domain.DomainVerificationShell;
 import com.android.server.utils.Slogf;
-
-import libcore.io.IoUtils;
-import libcore.io.Streams;
-import libcore.util.HexEncoding;
-
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -161,6 +155,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import libcore.io.IoUtils;
+import libcore.io.Streams;
+import libcore.util.HexEncoding;
 
 class PackageManagerShellCommand extends ShellCommand {
     /** Path for streaming APK content */
@@ -217,7 +214,7 @@ class PackageManagerShellCommand extends ShellCommand {
     }
 
     @Override
-    public int onCommand(String cmd) {
+    public int onCommand(@Nullable String cmd) {
         if (cmd == null) {
             return handleDefaultCommands(cmd);
         }
@@ -574,7 +571,7 @@ class PackageManagerShellCommand extends ShellCommand {
         }
     }
 
-    private int uninstallSystemUpdates(String packageName) {
+    private int uninstallSystemUpdates(@Nullable String packageName) {
         final PrintWriter pw = getOutPrintWriter();
         boolean failedUninstalls = false;
         try {
@@ -4160,7 +4157,7 @@ class PackageManagerShellCommand extends ShellCommand {
         }
     }
 
-    private static String checkAbiArgument(String abi) {
+    private static String checkAbiArgument(@Nullable String abi) {
         if (TextUtils.isEmpty(abi)) {
             throw new IllegalArgumentException("Missing ABI argument");
         }
@@ -4409,7 +4406,7 @@ class PackageManagerShellCommand extends ShellCommand {
         return 0;
     }
 
-    private Pair<ParcelFileDescriptor, Long> openInFile(String inPath, long sizeBytes)
+    private Pair<ParcelFileDescriptor, Long> openInFile(@Nullable String inPath, long sizeBytes)
             throws IOException {
         final ParcelFileDescriptor fd;
         if (STDIN_PATH.equals(inPath)) {
@@ -4671,7 +4668,7 @@ class PackageManagerShellCommand extends ShellCommand {
         }
     }
 
-    private String loadText(PackageItemInfo pii, int res, CharSequence nonLocalized)
+    private String loadText(PackageItemInfo pii, int res, @Nullable CharSequence nonLocalized)
             throws RemoteException {
         if (nonLocalized != null) {
             return nonLocalized.toString();

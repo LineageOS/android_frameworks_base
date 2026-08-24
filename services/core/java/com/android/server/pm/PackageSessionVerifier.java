@@ -18,6 +18,7 @@ package com.android.server.pm;
 
 import static com.android.internal.pm.pkg.parsing.ParsingPackageUtils.PARSE_APEX;
 
+import android.annotation.Nullable;
 import android.apex.ApexInfo;
 import android.apex.ApexInfoList;
 import android.apex.ApexSessionInfo;
@@ -40,7 +41,6 @@ import android.os.UserHandle;
 import android.util.IntArray;
 import android.util.Slog;
 import android.util.apk.ApkSignatureVerifier;
-
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.InstallLocationUtils;
 import com.android.internal.pm.parsing.PackageParser2;
@@ -49,7 +49,6 @@ import com.android.internal.pm.parsing.pkg.ParsedPackage;
 import com.android.server.LocalServices;
 import com.android.server.SystemConfig;
 import com.android.server.rollback.RollbackManagerInternal;
-
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -252,7 +251,7 @@ final class PackageSessionVerifier {
      * Stores staged-sessions for checking package overlapping and rollback conflicts.
      */
     @VisibleForTesting
-    void storeSession(StagingManager.StagedSession session) {
+    void storeSession(@Nullable StagingManager.StagedSession session) {
         if (session != null) {
             mStagedSessions.add(session);
         }

@@ -110,7 +110,7 @@ public class ShortcutParser {
     private static List<ShortcutInfo> parseShortcutsOneFile(
             ShortcutService service,
             ActivityInfo activityInfo, String packageName, @UserIdInt int userId,
-            List<ShortcutInfo> result, @NonNull List<ShareTargetInfo> outShareTargets)
+            @Nullable List<ShortcutInfo> result, @NonNull List<ShareTargetInfo> outShareTargets)
             throws IOException, XmlPullParserException {
         if (ShortcutService.DEBUG) {
             Slog.d(TAG, String.format(

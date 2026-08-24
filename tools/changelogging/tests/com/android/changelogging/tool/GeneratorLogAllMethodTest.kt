@@ -175,7 +175,7 @@ class GeneratorLogAllMethodTest {
             public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.writeEmptyMessage(com.protos.FIELD);
                 ${'$'}ChangeLog_writer.startMessage(com.protos.FIELD);
-                com.example.ChangeLog_ImmutableClass.logAll(mField, ${'$'}ChangeLog_writer);
+                com.example.ImmutableClass_ChangeLogCompanion.logAll(mField, ${'$'}ChangeLog_writer);
                 ${'$'}ChangeLog_writer.endMessage();
                 ${'$'}ChangeLog_bitset = 0;
             }

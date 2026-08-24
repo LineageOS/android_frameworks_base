@@ -23,6 +23,7 @@ import android.content.om.OverlayConstraint;
 import android.content.om.OverlayIdentifier;
 import android.content.om.OverlayInfo;
 import android.content.om.OverlayManagerTransaction;
+import android.content.pm.UserInfo;
 import android.os.UserHandle;
 
 import java.util.List;
@@ -93,4 +94,11 @@ public interface OverlayManagerInternal {
      * @see OverlayManagerTransaction
      */
     void commit(@NonNull OverlayManagerTransaction transaction);
+
+    /**
+     * Called when a new user is created to prepare overlays early.
+     *
+     * @param user the newly created user
+     */
+    void onUserCreated(@NonNull UserInfo user);
 }

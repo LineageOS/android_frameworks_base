@@ -46,8 +46,8 @@ import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
 import android.app.ActivityOptions.LaunchCookie;
 import android.app.AppOpsManager;
-import android.app.ProcessObserver;
 import android.app.PendingIntent;
+import android.app.ProcessObserver;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
@@ -828,26 +828,20 @@ public final class MediaProjectionManagerService extends SystemService
     }
 
     /**
-     * Verifies whether the calling package name matches the calling app uid.
-     *
-     * @param context the context
-     * @param callingPackage the calling application package name
-     * @return {@code true} if the package name matches {@link Binder#getCallingUid()}, or
-     *   {@code false} otherwise
+     * @return {@code true} if the package name matches the given UID, or {@code false} otherwise
      */
-    private static boolean validateCallingPackageName(Context context, String callingPackage) {
-        final int callingUid = Binder.getCallingUid();
+    private static boolean validatePackageName(Context context, int uid, String packageName) {
         final long token = Binder.clearCallingIdentity();
         try {
             int packageUid = context.getPackageManager()
-                    .getPackageUidAsUser(callingPackage, UserHandle.getUserId(callingUid));
-            if (packageUid != callingUid) {
-                Slog.e(TAG, "validatePackageName: App with package name " + callingPackage
-                        + " is UID " + packageUid + " but caller is " + callingUid);
+                    .getPackageUidAsUser(packageName, UserHandle.getUserId(uid));
+            if (packageUid != uid) {
+                Slog.e(TAG, "validatePackageName: App with package name " + packageName
+                        + " is UID " + packageUid + " but expected UID is " + uid);
                 return false;
             }
         } catch (PackageManager.NameNotFoundException e) {
-            Slog.e(TAG, "validatePackageName: App with package name " + callingPackage
+            Slog.e(TAG, "validatePackageName: App with package name " + packageName
                     + " does not exist");
             return false;
         } finally {
@@ -876,6 +870,19 @@ public final class MediaProjectionManagerService extends SystemService
 
         @Override // Binder call
         public boolean hasProjectionPermission(int processUid, String packageName) {
+            final int callingUid = Binder.getCallingUid();
+            if (callingUid != processUid
+                    && mContext.checkCallingOrSelfPermission(MANAGE_MEDIA_PROJECTION)
+                            != PackageManager.PERMISSION_GRANTED) {
+                throw new SecurityException("processUid " + processUid
+                        + " does not match calling UID " + callingUid
+                        + " and caller does not hold MANAGE_MEDIA_PROJECTION");
+            }
+            if (!validatePackageName(mContext, processUid, packageName)) {
+                throw new SecurityException("Package " + packageName
+                        + " does not belong to UID " + processUid);
+            }
+
             final long token = Binder.clearCallingIdentity();
             boolean hasPermission = false;
             try {
@@ -1385,7 +1392,8 @@ public final class MediaProjectionManagerService extends SystemService
                     mCountStarts++;
                     return;
                 }
-                if (Flags.startUidCheck() && !validateCallingPackageName(mContext, packageName)) {
+                if (Flags.startUidCheck()
+                        && !validatePackageName(mContext, Binder.getCallingUid(), packageName)) {
                     throw new SecurityException(
                             "This MediaProjection session was not granted to this application.");
                 }

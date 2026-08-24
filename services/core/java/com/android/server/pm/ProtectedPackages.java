@@ -91,7 +91,7 @@ public class ProtectedPackages {
      */
     public synchronized void setDeviceAndProfileOwnerPackages(
             int deviceOwnerUserId, String deviceOwnerPackage,
-            SparseArray<String> profileOwnerPackages) {
+            @Nullable SparseArray<String> profileOwnerPackages) {
         mDeviceOwnerUserId = deviceOwnerUserId;
         mDeviceOwnerPackage =
                 (deviceOwnerUserId == UserHandle.USER_NULL) ? null : deviceOwnerPackage;

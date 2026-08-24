@@ -32,6 +32,7 @@ import static android.app.Flags.FLAG_NM_UPDATABLE_NAS;
 import static android.app.Flags.FLAG_REFACTOR_MODES_CODE;
 import static android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON;
 import static android.app.Flags.FLAG_STATUS_BAR_SETTINGS;
+import static android.app.Flags.nmOldNasMigrationCleanup;
 import static android.app.Flags.refactorModesCode;
 import static android.app.Notification.EXTRA_ALLOW_DURING_SETUP;
 import static android.app.Notification.EXTRA_MESSAGES;
@@ -933,6 +934,10 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         mGroupHelper = spy(mService.getGroupHelper());
 
         mRankingHandler = spy(mService.new RankingHandlerWorker(mTestableLooper.getLooper()));
+
+        if (!nmOldNasMigrationCleanup()) {
+            setNASMigrationDone(true, mZero.id);
+        }
 
         mService.init(mWorkerHandler, mRankingHandler, mBroadcastsHandler, mPackageManager,
                 mPackageManagerClient, mLightsManager, mListeners,

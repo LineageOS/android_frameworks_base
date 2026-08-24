@@ -25,6 +25,7 @@ import android.annotation.UserIdInt;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.companion.virtual.VirtualDeviceManager;
+import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -34,6 +35,7 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.Slog;
 
+import com.android.server.notification.NotificationManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 
 /**
@@ -152,5 +154,19 @@ public final class ComputerControlUtils {
         } finally {
             Binder.restoreCallingIdentity(token);
         }
+    }
+
+    /**
+     * Returns whether a caller has a notification channel for the given
+     * {@link ComputerControlNotificationParams}.
+     */
+    public static boolean callerHasNotificationChannel(
+            @NonNull String packageName, int uid,
+            @NonNull ComputerControlNotificationParams notificationParams,
+            @Nullable NotificationManagerInternal notificationManagerInternal) {
+        final String channelId = notificationParams.getNotification().getChannelId();
+        return notificationManagerInternal != null
+                && notificationManagerInternal.getNotificationChannel(
+                        packageName, uid, channelId) != null;
     }
 }

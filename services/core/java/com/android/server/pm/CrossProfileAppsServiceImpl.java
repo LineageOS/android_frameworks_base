@@ -27,6 +27,7 @@ import static android.content.pm.CrossProfileApps.ACTION_CAN_INTERACT_ACROSS_PRO
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AWARE;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
 
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
@@ -60,7 +61,6 @@ import android.permission.PermissionManager;
 import android.stats.devicepolicy.DevicePolicyEnums;
 import android.text.TextUtils;
 import android.util.Slog;
-
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.FunctionalUtils.ThrowingRunnable;
@@ -68,7 +68,6 @@ import com.android.internal.util.FunctionalUtils.ThrowingSupplier;
 import com.android.server.LocalServices;
 import com.android.server.pm.permission.PermissionManagerService;
 import com.android.server.wm.ActivityTaskManagerInternal;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -115,8 +114,8 @@ public class CrossProfileAppsServiceImpl extends ICrossProfileApps.Stub {
             ComponentName component,
             @UserIdInt int userId,
             boolean launchMainActivity,
-            IBinder targetTask,
-            Bundle options) throws RemoteException {
+            @Nullable IBinder targetTask,
+            @Nullable Bundle options) throws RemoteException {
         Objects.requireNonNull(callingPackage);
         Objects.requireNonNull(component);
 

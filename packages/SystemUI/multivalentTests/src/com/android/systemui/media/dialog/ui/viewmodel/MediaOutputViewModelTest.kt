@@ -16,9 +16,11 @@
 
 package com.android.systemui.media.dialog.ui.viewmodel
 
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
+import android.media.RouteListingPreference
 import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_GO_TO_APP
 import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_NONE
 import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_TRANSFER
@@ -57,6 +59,7 @@ import com.android.systemui.media.dialog.ui.model.ConnectionState
 import com.android.systemui.media.dialog.ui.model.DeviceClickAction
 import com.android.systemui.media.dialog.ui.model.GroupButtonState
 import com.android.systemui.media.dialog.ui.model.MediaItem
+import com.android.systemui.media.dialog.ui.model.OngoingSessionState
 import com.android.systemui.media.dialog.ui.model.QuickAccessAction
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.res.R
@@ -155,6 +158,8 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         isMutingExpectedDevice: Boolean = false,
         isInputDevice: Boolean = false,
         isRemote: Boolean = false,
+        hasOngoingSession: Boolean = false,
+        isHostForOngoingSession: Boolean = false,
     ) =
         MediaDeviceModel(
             id = id,
@@ -168,6 +173,8 @@ class MediaOutputViewModelTest : SysuiTestCase() {
             isMutingExpectedDevice = isMutingExpectedDevice,
             isInputDevice = isInputDevice,
             isRemote = isRemote,
+            hasOngoingSession = hasOngoingSession,
+            isHostForOngoingSession = isHostForOngoingSession,
         )
 
     @Before
@@ -181,7 +188,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         }
         inputDeviceRepository.stub { on { inputDeviceFlow } doReturn inputDeviceFlow }
 
-        mediaRouterRepository.stub { on { routerStateFlow } doReturn testRouterStateFlow }
+        mediaRouterRepository.stub { on { routerFlow } doReturn testRouterStateFlow }
         userRestrictionsRepository.stub {
             on { isVolumeAdjustmentRestricted() } doReturn isVolumeAdjustmentRestrictedFlow
         }
@@ -192,6 +199,16 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         runBlocking {
             whenever(mediaNavigationRepository.getBluetoothSettingsIntent())
                 .thenReturn(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+        }
+        whenever(mediaNavigationRepository.getInAppRoutingIntent(any(), any())).thenAnswer {
+            invocation ->
+            val componentName = invocation.getArgument<ComponentName>(0)
+            val routeId = invocation.getArgument<String>(1)
+            Intent(RouteListingPreference.ACTION_TRANSFER_MEDIA).apply {
+                component = componentName
+                putExtra(RouteListingPreference.EXTRA_ROUTE_ID, routeId)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         }
         mediaNavigationRepository.stub {
             on { getAudioSharingIntent() } doReturn
@@ -452,7 +469,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         val items = uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()
         val item = items?.find { it.id == "test_id" }
         assertThat(item).isNotNull()
-        assertThat(item?.statusIconResId).isEqualTo(R.drawable.media_output_status_failed)
+        assertThat(item?.statusIconResId).isNull()
         assertThat(item?.clickAction).isEqualTo(DeviceClickAction.None)
         assertThat(item?.isDisabled).isTrue()
     }
@@ -1216,5 +1233,109 @@ class MediaOutputViewModelTest : SysuiTestCase() {
 
         val intent = intentCaptor.firstValue
         assertThat(intent.action).isEqualTo("com.android.settings.BLUETOOTH_AUDIO_SHARING_SETTINGS")
+    }
+
+    @Test
+    fun createMediaItemList_hasOngoingSessionHost_populatesOngoingSessionStateHost() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val device =
+                createDeviceModel(
+                    id = "device_id",
+                    hasOngoingSession = true,
+                    isHostForOngoingSession = true,
+                )
+            testRouterStateFlow.tryEmit(testRouterStateFlow.value.copy(deviceList = listOf(device)))
+            runCurrent()
+
+            val items = uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()
+            assertThat(items).hasSize(1)
+            assertThat(items?.first()?.ongoingSessionState).isEqualTo(OngoingSessionState.HOST)
+        }
+
+    @Test
+    fun createMediaItemList_hasOngoingSessionMember_populatesOngoingSessionStateMember() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val device =
+                createDeviceModel(
+                    id = "device_id",
+                    hasOngoingSession = true,
+                    isHostForOngoingSession = false,
+                )
+            testRouterStateFlow.tryEmit(testRouterStateFlow.value.copy(deviceList = listOf(device)))
+            runCurrent()
+
+            val items = uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()
+            assertThat(items).hasSize(1)
+            assertThat(items?.first()?.ongoingSessionState).isEqualTo(OngoingSessionState.MEMBER)
+        }
+
+    @Test
+    fun createMediaItemList_noOngoingSession_populatesOngoingSessionStateNone() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+            val device = createDeviceModel(id = "device_id", hasOngoingSession = false)
+            testRouterStateFlow.tryEmit(testRouterStateFlow.value.copy(deviceList = listOf(device)))
+            runCurrent()
+
+            val items = uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()
+            assertThat(items).hasSize(1)
+            assertThat(items?.first()?.ongoingSessionState).isEqualTo(OngoingSessionState.NONE)
+        }
+
+    @Test
+    fun onOngoingSessionButtonClick_startsActivity() = testScope.runTest {
+        createViewModel()
+        val componentName = ComponentName("com.test.pkg", "com.test.pkg.Activity")
+        testRouterStateFlow.tryEmit(
+            testRouterStateFlow.value.copy(linkedItemComponentName = componentName)
+        )
+        runCurrent()
+
+        val deviceItem =
+            MediaItem.DeviceMediaItem(
+                id = "device_id",
+                title = "Device",
+                connectionState = ConnectionState.DISCONNECTED,
+            )
+
+        mediaOutputViewModel.onOngoingSessionButtonClick(deviceItem)
+        runCurrent()
+
+        val intentCaptor = argumentCaptor<Intent>()
+        verify(kosmos.activityStarter).startActivity(intentCaptor.capture(), eq(true))
+
+        val intent = intentCaptor.firstValue
+        assertThat(intent.action).isEqualTo(RouteListingPreference.ACTION_TRANSFER_MEDIA)
+        assertThat(intent.component).isEqualTo(componentName)
+        assertThat(intent.getStringExtra(RouteListingPreference.EXTRA_ROUTE_ID))
+            .isEqualTo("device_id")
+        assertThat(intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK).isNotEqualTo(0)
+    }
+
+    @Test
+    fun onOngoingSessionButtonClick_mismatchPackage_doesNotStartActivity() = testScope.runTest {
+        createViewModel()
+        val componentName = ComponentName("com.other.pkg", "com.other.pkg.Activity")
+        testRouterStateFlow.tryEmit(
+            testRouterStateFlow.value.copy(linkedItemComponentName = componentName)
+        )
+        runCurrent()
+
+        val deviceItem =
+            MediaItem.DeviceMediaItem(
+                id = "device_id",
+                title = "Device",
+                connectionState = ConnectionState.DISCONNECTED,
+            )
+
+        mediaOutputViewModel.onOngoingSessionButtonClick(deviceItem)
+        runCurrent()
+
+        verify(kosmos.activityStarter, never()).startActivity(any(), any())
     }
 }

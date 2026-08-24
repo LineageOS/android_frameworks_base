@@ -1031,8 +1031,8 @@ public class ShortcutService extends IShortcutService.Stub {
         writeTagValue(out, tag, name.flattenToString());
     }
 
-    static void writeTagExtra(TypedXmlSerializer out, String tag, PersistableBundle bundle)
-            throws IOException, XmlPullParserException {
+    static void writeTagExtra(TypedXmlSerializer out, String tag,
+            @Nullable PersistableBundle bundle) throws IOException, XmlPullParserException {
         if (bundle == null) return;
 
         out.startTag(null, tag);
@@ -1040,7 +1040,7 @@ public class ShortcutService extends IShortcutService.Stub {
         out.endTag(null, tag);
     }
 
-    static void writeAttr(TypedXmlSerializer out, String name, CharSequence value)
+    static void writeAttr(TypedXmlSerializer out, String name, @Nullable CharSequence value)
             throws IOException {
         if (TextUtils.isEmpty(value)) return;
 
@@ -1059,13 +1059,14 @@ public class ShortcutService extends IShortcutService.Stub {
         }
     }
 
-    static void writeAttr(TypedXmlSerializer out, String name, ComponentName comp)
+    static void writeAttr(TypedXmlSerializer out, String name, @Nullable ComponentName comp)
             throws IOException {
         if (comp == null) return;
         writeAttr(out, name, comp.flattenToString());
     }
 
-    static void writeAttr(TypedXmlSerializer out, String name, Intent intent) throws IOException {
+    static void writeAttr(TypedXmlSerializer out, String name, @Nullable Intent intent)
+            throws IOException {
         if (intent == null) return;
 
         writeAttr(out, name, intent.toUri(/* flags =*/ 0));
@@ -1857,7 +1858,7 @@ public class ShortcutService extends IShortcutService.Stub {
                 "Ephemeral apps can't use ShortcutManager");
     }
 
-    private void verifyShortcutInfoPackage(String callerPackage, ShortcutInfo si) {
+    private void verifyShortcutInfoPackage(String callerPackage, @Nullable ShortcutInfo si) {
         if (si == null) {
             return;
         }
@@ -2157,7 +2158,7 @@ public class ShortcutService extends IShortcutService.Stub {
      * @param si the shortcut to sanitize.
      * @return the sanitized shortcut (may be trimmed).
      */
-    private ShortcutInfo sanitizeShortcutSize(ShortcutInfo si) {
+    private ShortcutInfo sanitizeShortcutSize(@Nullable ShortcutInfo si) {
         if (si == null) {
             return null;
         }
@@ -2604,9 +2605,9 @@ public class ShortcutService extends IShortcutService.Stub {
                 injectBinderCallingPid(), injectBinderCallingUid());
     }
 
-    private boolean requestPinItem(String callingPackage, int userId, ShortcutInfo shortcut,
-            AppWidgetProviderInfo appWidget, Bundle extras, IntentSender resultIntent,
-            int callingPid, int callingUid) {
+    private boolean requestPinItem(String callingPackage, int userId,
+            @Nullable ShortcutInfo shortcut, AppWidgetProviderInfo appWidget, Bundle extras,
+            IntentSender resultIntent, int callingPid, int callingUid) {
         verifyCaller(callingPackage, userId);
         if (shortcut == null || !injectHasAccessShortcutsPermission(
                 callingPid, callingUid)) {
@@ -2650,7 +2651,8 @@ public class ShortcutService extends IShortcutService.Stub {
 
     @Override
     public void disableShortcuts(String packageName, List shortcutIds,
-            CharSequence disabledMessage, int disabledMessageResId, @UserIdInt int userId) {
+            @Nullable CharSequence disabledMessage, int disabledMessageResId,
+            @UserIdInt int userId) {
         verifyCaller(packageName, userId);
         Objects.requireNonNull(shortcutIds, "shortcutIds must be provided");
         List<ShortcutInfo> changedShortcuts = null;
@@ -4657,7 +4659,7 @@ public class ShortcutService extends IShortcutService.Stub {
         return mUserManagerInternal.getProfileParentId(userId);
     }
 
-    void injectSendIntentSender(IntentSender intentSender, Intent extras) {
+    void injectSendIntentSender(@Nullable IntentSender intentSender, Intent extras) {
         if (intentSender == null) {
             return;
         }
@@ -4823,7 +4825,7 @@ public class ShortcutService extends IShortcutService.Stub {
     // === Dump ===
 
     @Override
-    public void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+    public void dump(FileDescriptor fd, PrintWriter pw, @Nullable String[] args) {
         if (!DumpUtils.checkDumpAndUsageStatsPermission(mContext, TAG, pw)) return;
         dumpNoCheck(fd, pw, args);
     }
@@ -4851,7 +4853,7 @@ public class ShortcutService extends IShortcutService.Stub {
         }
     }
 
-    private static DumpFilter parseDumpArgs(String[] args) {
+    private static DumpFilter parseDumpArgs(@Nullable String[] args) {
         final DumpFilter filter = new DumpFilter();
         if (args == null) {
             return filter;
@@ -5178,8 +5180,9 @@ public class ShortcutService extends IShortcutService.Stub {
     // === Shell support ===
 
     @Override
-    public void onShellCommand(FileDescriptor in, FileDescriptor out, FileDescriptor err,
-            String[] args, ShellCallback callback, ResultReceiver resultReceiver) {
+    public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
+            @Nullable FileDescriptor err, String[] args, @Nullable ShellCallback callback,
+            ResultReceiver resultReceiver) {
 
         enforceShell();
 
@@ -5235,7 +5238,7 @@ public class ShortcutService extends IShortcutService.Stub {
         }
 
         @Override
-        public int onCommand(String cmd) {
+        public int onCommand(@Nullable String cmd) {
             if (cmd == null) {
                 return handleDefaultCommands(cmd);
             }
@@ -5502,7 +5505,7 @@ public class ShortcutService extends IShortcutService.Stub {
     }
 
     // Injection point.
-    void wtf(String message, Throwable e) {
+    void wtf(String message, @Nullable Throwable e) {
         if (e == null) {
             e = new RuntimeException("Stacktrace");
         }
@@ -5684,7 +5687,8 @@ public class ShortcutService extends IShortcutService.Stub {
      * 3- Reloads the final list to get the latest flags.
      */
     private List<ShortcutInfo> prepareChangedShortcuts(ArraySet<String> changedIds,
-            ArraySet<String> newIds, List<ShortcutInfo> deletedList, final ShortcutPackage ps) {
+            ArraySet<String> newIds, List<ShortcutInfo> deletedList,
+            @Nullable final ShortcutPackage ps) {
         if (ps == null) {
             // This can happen when package restore is not finished yet.
             return null;

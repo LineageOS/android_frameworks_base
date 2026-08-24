@@ -54,6 +54,7 @@ import com.android.keyguard.KeyguardViewController;
 import com.android.keyguard.TrustGrantFlags;
 import com.android.keyguard.ViewMediatorCallback;
 import com.android.systemui.DejankUtils;
+import com.android.systemui.Flags;
 import com.android.systemui.animation.back.FlingOnBackAnimationCallback;
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor;
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor;
@@ -1638,7 +1639,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
 
     @Override
     public void setKeyguardGoingAwayState(boolean isKeyguardGoingAway) {
-        mNotificationShadeWindowController.setKeyguardGoingAway(isKeyguardGoingAway);
+        if (!Flags.moveKeyguardGoingAway()) {
+            mNotificationShadeWindowController.setKeyguardGoingAway(isKeyguardGoingAway);
+        }
     }
 
     @Override

@@ -45,11 +45,13 @@ import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.KeyguardUpdateMonitorCallback;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 
 import java.util.Optional;
+import java.util.concurrent.Executor;
 
 import javax.inject.Inject;
 
@@ -112,9 +114,11 @@ public class BiometricNotificationService implements CoreStartable {
                         BiometricSourceType biometricSourceType) {
                     if (msgId == BiometricFaceConstants.BIOMETRIC_ERROR_RE_ENROLL
                             && biometricSourceType == BiometricSourceType.FACE) {
-                        Settings.Secure.putIntForUser(mContext.getContentResolver(),
-                                Settings.Secure.FACE_UNLOCK_RE_ENROLL, REENROLL_REQUIRED,
-                                UserHandle.USER_CURRENT);
+                        mBackgroundExecutor.execute(() -> {
+                            Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                                    Settings.Secure.FACE_UNLOCK_RE_ENROLL, REENROLL_REQUIRED,
+                                    UserHandle.USER_CURRENT);
+                        });
                     }
                 }
 
@@ -145,6 +149,8 @@ public class BiometricNotificationService implements CoreStartable {
         }
     };
 
+    private final Executor mBackgroundExecutor;
+
     @Inject
     public BiometricNotificationService(@NonNull @Main Context context,
             @NonNull KeyguardUpdateMonitor keyguardUpdateMonitor,
@@ -153,7 +159,8 @@ public class BiometricNotificationService implements CoreStartable {
             @NonNull BiometricNotificationBroadcastReceiver biometricNotificationBroadcastReceiver,
             @NonNull Optional<FingerprintReEnrollNotification> fingerprintReEnrollNotification,
             @Nullable FingerprintManager fingerprintManager,
-            @Nullable FaceManager faceManager) {
+            @Nullable FaceManager faceManager,
+            @Background Executor backgroundExecutor) {
         mContext = context;
         mKeyguardUpdateMonitor = keyguardUpdateMonitor;
         mKeyguardStateController = keyguardStateController;
@@ -164,6 +171,7 @@ public class BiometricNotificationService implements CoreStartable {
                 new FingerprintReEnrollNotificationImpl());
         mFingerprintManager = fingerprintManager;
         mFaceManager = faceManager;
+        mBackgroundExecutor = backgroundExecutor;
     }
 
     @Override
@@ -183,9 +191,11 @@ public class BiometricNotificationService implements CoreStartable {
         if (mFaceManager != null) {
             mFaceManager.registerBiometricStateListener(mFaceStateListener);
         }
-        Settings.Secure.putIntForUser(mContext.getContentResolver(),
-                Settings.Secure.FACE_UNLOCK_RE_ENROLL, REENROLL_NOT_REQUIRED,
-                UserHandle.USER_CURRENT);
+        mBackgroundExecutor.execute(() -> {
+            Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.FACE_UNLOCK_RE_ENROLL, REENROLL_NOT_REQUIRED,
+                    UserHandle.USER_CURRENT);
+        });
     }
 
     private void queueFaceReenrollNotification() {

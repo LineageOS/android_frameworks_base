@@ -205,7 +205,7 @@ public abstract class InstantAppResolver {
 
         final PhaseTwoCallback callback = new PhaseTwoCallback() {
             @Override
-            void onPhaseTwoResolved(List<InstantAppResolveInfo> instantAppResolveInfoList,
+            void onPhaseTwoResolved(@Nullable List<InstantAppResolveInfo> instantAppResolveInfoList,
                     long startTime) {
                 final Intent failureIntent;
                 if (instantAppResolveInfoList != null && instantAppResolveInfoList.size() > 0) {
@@ -279,7 +279,7 @@ public abstract class InstantAppResolver {
             @Nullable ComponentName installFailureActivity,
             @Nullable String token,
             boolean needsPhaseTwo,
-            List<AuxiliaryResolveInfo.AuxiliaryFilter> filters) {
+            @Nullable List<AuxiliaryResolveInfo.AuxiliaryFilter> filters) {
         // Construct the intent that launches the instant installer
         int flags = origIntent.getFlags();
         final Intent intent = new Intent();
@@ -474,7 +474,7 @@ public abstract class InstantAppResolver {
      */
     private static List<AuxiliaryResolveInfo.AuxiliaryFilter> computeResolveFilters(
             @NonNull Computer computer, @NonNull UserManagerService userManager, Intent origIntent,
-            String resolvedType, int userId, String packageName, String token,
+            String resolvedType, int userId, @Nullable String packageName, String token,
             InstantAppResolveInfo instantAppInfo) {
         if (instantAppInfo.shouldLetInstallerDecide()) {
             return Collections.singletonList(

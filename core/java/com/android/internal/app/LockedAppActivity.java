@@ -169,7 +169,11 @@ public final class LockedAppActivity extends Activity {
 
     private AppLockManager mAppLockManager;
     private final OnBackInvokedCallback mOnBackInvokedCallback = () -> {
-        // Do nothing.
+        if (DEBUG) {
+            Slog.d(TAG, "Back invoked in locked task mode, requesting to show biometric prompt if"
+                    + " needed");
+        }
+        requestShowBiometricPromptForLockedTask();
     };
     private final BiometricPrompt.AuthenticationCallback mAuthenticationCallback =
             new BiometricPrompt.AuthenticationCallback() {
@@ -444,9 +448,9 @@ public final class LockedAppActivity extends Activity {
             // immediately.
             showBiometricPrompt();
         } else {
-            // In locked task mode, disable the back button to prevent bypassing the
-            // BiometricPrompt. The BiometricPrompt will appear when the activity resumes in
-            // onResume().
+            // In locked task mode, handle the back button to re-trigger the BiometricPrompt
+            // instead of finishing the activity. The BiometricPrompt will also appear when the
+            // activity resumes in onResume().
             mInjector.getOnBackInvokedDispatcher(this).registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, mOnBackInvokedCallback);
         }

@@ -306,7 +306,7 @@ public class PackageStateMutator {
 
         @NonNull
         @Override
-        public PackageStateWrite setUpdateOwner(@NonNull String updateOwnerPackageName) {
+        public PackageStateWrite setUpdateOwner(@Nullable String updateOwnerPackageName) {
             if (mState != null) {
                 mState.setUpdateOwnerPackage(updateOwnerPackageName);
             }
@@ -408,7 +408,7 @@ public class PackageStateMutator {
 
             @NonNull
             @Override
-            public PackageUserStateWrite setOverlayPaths(@NonNull OverlayPaths overlayPaths) {
+            public PackageUserStateWrite setOverlayPaths(@Nullable OverlayPaths overlayPaths) {
                 if (mUserState != null) {
                     mUserState.setOverlayPaths(overlayPaths);
                 }

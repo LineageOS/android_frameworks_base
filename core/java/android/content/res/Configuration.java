@@ -60,6 +60,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
+import android.tracing.changelogging.TrackedField;
 import android.util.DisplayMetrics;
 import android.util.Slog;
 import android.util.proto.ProtoInputStream;
@@ -111,6 +112,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * {@link android.util.TypedValue#deriveDimension(int, float, DisplayMetrics)} to convert
      * between scaled font size dimensions and pixels.
      */
+    @TrackedField(proto = FONT_SCALE)
     public float fontScale;
 
     /**
@@ -118,6 +120,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * <a href="{@docRoot}guide/topics/resources/providing-resources.html#MccQualifier">mcc</a>
      * resource qualifier.  0 if undefined.
      */
+    @TrackedField(proto = MCC)
     public int mcc;
 
     /**
@@ -126,6 +129,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * resource qualifier.  0 if undefined. Note that the actual MNC may be 0; in order to check
      * for this use the {@link #MNC_ZERO} symbol.
      */
+    @TrackedField(proto = MNC)
     public int mnc;
 
     /**
@@ -158,6 +162,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Current user preference for the grammatical gender.
      */
+    @TrackedField(proto = GRAMMATICAL_GENDER)
     private int mGrammaticalGender;
 
     @Hide
@@ -260,6 +265,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * <p>See <a href="{@docRoot}guide/practices/screens_support.html">Supporting
      * Multiple Screens</a> for more information.</p>
      */
+    @TrackedField(proto = COLOR_MODE)
     public int colorMode;
 
     /** Constant for {@link #screenLayout}: bits that encode the size. */
@@ -394,6 +400,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * <p>See <a href="{@docRoot}guide/practices/screens_support.html">Supporting
      * Multiple Screens</a> for more information.</p>
      */
+    @TrackedField(proto = SCREEN_LAYOUT)
     public int screenLayout;
 
     /**
@@ -412,6 +419,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * @see android.graphics.fonts.FontStyle#FONT_WEIGHT_MIN
      * @see android.graphics.fonts.FontStyle#FONT_WEIGHT_MAX
      */
+    @TrackedField(proto = FONT_WEIGHT_ADJUSTMENT)
     public int fontWeightAdjustment;
 
     /**
@@ -420,6 +428,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * communicated and propagated at the same time as the rest of Configuration.
      */
     @TestApi
+    @TrackedField(proto = WINDOW_CONFIGURATION)
     public final WindowConfiguration windowConfiguration = new WindowConfiguration();
 
     @Hide
@@ -591,6 +600,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * The kind of touch screen attached to the device.
      * One of: {@link #TOUCHSCREEN_NOTOUCH}, {@link #TOUCHSCREEN_FINGER}.
      */
+    @TrackedField(proto = TOUCHSCREEN)
     public int touchscreen;
 
     /** Constant for {@link #keyboard}: a value indicating that no value has been set. */
@@ -613,6 +623,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * One of: {@link #KEYBOARD_NOKEYS}, {@link #KEYBOARD_QWERTY},
      * {@link #KEYBOARD_12KEY}.
      */
+    @TrackedField(proto = KEYBOARD)
     public int keyboard;
 
     /** Constant for {@link #keyboardHidden}: a value indicating that no value has been set. */
@@ -639,6 +650,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * keyboard available, it will be set to NO.  Value is one of:
      * {@link #KEYBOARDHIDDEN_NO}, {@link #KEYBOARDHIDDEN_YES}.
      */
+    @TrackedField(proto = KEYBOARD_HIDDEN)
     public int keyboardHidden;
 
     /** Constant for {@link #hardKeyboardHidden}: a value indicating that no value has been set. */
@@ -656,6 +668,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * user, when that mechanism is closed.  One of:
      * {@link #HARDKEYBOARDHIDDEN_NO}, {@link #HARDKEYBOARDHIDDEN_YES}.
      */
+    @TrackedField(proto = HARD_KEYBOARD_HIDDEN)
     public int hardKeyboardHidden;
 
     /** Constant for {@link #navigation}: a value indicating that no value has been set. */
@@ -682,6 +695,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * One of: {@link #NAVIGATION_NONAV}, {@link #NAVIGATION_DPAD},
      * {@link #NAVIGATION_TRACKBALL}, {@link #NAVIGATION_WHEEL}.
      */
+    @TrackedField(proto = NAVIGATION)
     public int navigation;
 
     /** Constant for {@link #navigationHidden}: a value indicating that no value has been set. */
@@ -701,6 +715,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * controls from the user, when that mechanism is closed.  One of:
      * {@link #NAVIGATIONHIDDEN_NO}, {@link #NAVIGATIONHIDDEN_YES}.
      */
+    @TrackedField(proto = NAVIGATION_HIDDEN)
     public int navigationHidden;
 
     @Hide
@@ -732,6 +747,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * {@link #ORIENTATION_LANDSCAPE}, {@link #ORIENTATION_PORTRAIT}.
      */
     @Orientation
+    @TrackedField(proto = ORIENTATION)
     public int orientation;
 
     /** Constant for {@link #uiMode}: bits that encode the mode type. */
@@ -804,6 +820,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * is in a special mode. They may be one of {@link #UI_MODE_NIGHT_UNDEFINED},
      * {@link #UI_MODE_NIGHT_NO} or {@link #UI_MODE_NIGHT_YES}.
      */
+    @TrackedField(proto = UI_MODE)
     public int uiMode;
 
     /**
@@ -858,6 +875,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * the display area available to an app or embedded activity excluding the
      * area occupied by window insets.
      */
+    @TrackedField(proto = SCREEN_WIDTH_DP)
     public int screenWidthDp;
 
     /**
@@ -912,6 +930,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * the display area available to an app or embedded activity excluding the
      * area occupied by window insets.
      */
+    @TrackedField(proto = SCREEN_HEIGHT_DP)
     public int screenHeightDp;
 
     /**
@@ -929,6 +948,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * landscape orientations. Defaults to
      * {@link #SMALLEST_SCREEN_WIDTH_DP_UNDEFINED} if no width is specified.
      */
+    @TrackedField(proto = SMALLEST_SCREEN_WIDTH_DP)
     public int smallestScreenWidthDp;
 
     /**
@@ -956,6 +976,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
      * resource qualifier.  Set to
      * {@link #DENSITY_DPI_UNDEFINED} if no density is specified.
      */
+    @TrackedField(proto = DENSITY_DPI)
     public int densityDpi;
 
     /**

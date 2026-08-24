@@ -36,6 +36,7 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.os.Binder;
 import android.os.IBinder;
+import android.platform.test.annotations.EnableFlags;
 import android.view.Surface;
 import android.view.SurfaceControl;
 import android.window.TransitionInfo;
@@ -192,6 +193,28 @@ public class RotationPlannerTest extends ShellTestCase {
 
         AnimationPlan plan = mock(AnimationPlan.class);
         SurfaceControl.Transaction startT = new StubTransaction();
+        mPlanner.plan(plan, info, token, info, startT);
+
+        verify(plan).setAnimation(eq(windowChange.getContainer()),
+                any(ITransitionAnimation.class));
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ANIMATE_NON_TOP_ROTATION_CHANGE)
+    public void testPlansIndependentWindowFixedRotation() {
+        final SurfaceControl mockSnapshot = mock(SurfaceControl.class);
+        // Start and end rotation remain the same (0 -> 0), but fixed rotation is present.
+        final TransitionInfo.Change windowChange = ChangeBuilder.withMode(TRANSIT_CHANGE)
+                .setSnapshot(mockSnapshot, 1.0f)
+                .build();
+        windowChange.setEndFixedRotation(Surface.ROTATION_90);
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(windowChange)
+                .build();
+        final AnimationPlan plan = mock(AnimationPlan.class);
+        final SurfaceControl.Transaction startT = new StubTransaction();
+
         mPlanner.plan(plan, info, token, info, startT);
 
         verify(plan).setAnimation(eq(windowChange.getContainer()),

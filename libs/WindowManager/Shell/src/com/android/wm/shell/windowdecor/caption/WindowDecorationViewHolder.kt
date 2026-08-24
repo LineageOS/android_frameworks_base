@@ -49,6 +49,9 @@ abstract class WindowDecorationViewHolder<T : Data> : AutoCloseable {
     /** Sets task focused state. */
     abstract fun setTaskFocusState(taskFocusState: Boolean)
 
+    /** Sets the app name in the caption. */
+    open fun setAppName(name: CharSequence) {}
+
     /** Sets the view's top padding. */
     fun setTopPadding(topPadding: Int) {
         rootView.setPadding(

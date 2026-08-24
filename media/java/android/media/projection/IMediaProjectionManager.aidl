@@ -48,6 +48,8 @@ interface IMediaProjectionManager {
      * @param processUid the process UID as returned by {@link android.os.Process.myUid()}.
      */
     @UnsupportedAppUsage
+    @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(value = "
+            + "android.Manifest.permission.MANAGE_MEDIA_PROJECTION, conditional = true)")
     boolean hasProjectionPermission(int processUid, String packageName);
 
     /**

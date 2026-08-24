@@ -18,6 +18,7 @@ package com.android.server.pm;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.pm.ArchivedPackageParcel;
 import android.content.pm.DataLoaderParams;
@@ -29,11 +30,7 @@ import android.os.ShellCommand;
 import android.service.dataloader.DataLoaderService;
 import android.util.Slog;
 import android.util.SparseArray;
-
 import com.android.internal.annotations.VisibleForTesting;
-
-import libcore.io.IoUtils;
-
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
@@ -43,6 +40,7 @@ import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.concurrent.atomic.AtomicLong;
+import libcore.io.IoUtils;
 
 /**
  * Callback data loader for PackageManagerShellCommand installations.
@@ -193,7 +191,7 @@ public class PackageManagerShellCommandDataLoader extends DataLoaderService {
             this.mSalt = salt;
         }
 
-        static Metadata fromByteArray(byte[] bytes) throws IOException {
+        static Metadata fromByteArray(@Nullable byte[] bytes) throws IOException {
             if (bytes == null || bytes.length < 5) {
                 return null;
             }

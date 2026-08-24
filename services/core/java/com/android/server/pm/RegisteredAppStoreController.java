@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.app.AppOpsManager;
 import android.app.role.RoleManager;
 import android.content.Context;
 import android.content.Intent;
@@ -33,6 +34,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteCallback;
 import android.os.UserHandle;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -428,8 +430,11 @@ public class RegisteredAppStoreController {
                                         + packageName + " for user " + user);
                             }
                             if (updateLostStatus) {
+                                final int userId = user.getIdentifier();
+                                if (android.permission.flags.Flags.registeredAppStore()) {
+                                    maybeGrantInstallPackagesAppOpOnStatusLoss(packageName, userId);
+                                }
                                 synchronized (mLock) {
-                                    int userId = user.getIdentifier();
                                     Set<String> gained = mGainedStatusPackages.get(userId);
                                     // If the package had gained status in this session but
                                     // hasn't been consumed yet, revoking it cancels out the
@@ -458,6 +463,92 @@ public class RegisteredAppStoreController {
             if (onComplete != null) {
                 onComplete.run();
             }
+        }
+    }
+
+    /**
+     * Checks if the given package currently has any active installs on the device for the
+     * specified user where this package is the installer of record.
+     */
+    private boolean hasActiveInstalls(@NonNull String packageName, int userId) {
+        final Computer snapshot = mSnapshotSupplier.get();
+        if (snapshot == null) {
+            return false;
+        }
+        final ArrayMap<String, ? extends PackageStateInternal> packageStates =
+                snapshot.getPackageStates();
+        if (packageStates == null) {
+            return false;
+        }
+        for (int i = 0; i < packageStates.size(); i++) {
+            final PackageStateInternal ps = packageStates.valueAt(i);
+            if (ps == null || packageName.equals(ps.getPackageName())) {
+                continue;
+            }
+            if (ps.getUserStateOrDefault(userId).isInstalled()
+                    && ps.getInstallSource() != null
+                    && packageName.equals(ps.getInstallSource().mInstallerPackageName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * If the store currently has active installs for the given user, grant
+     * {@link AppOpsManager#OP_REQUEST_INSTALL_PACKAGES} so that the store can continue
+     * updating the applications it previously installed.
+     */
+    private void maybeGrantInstallPackagesAppOpOnStatusLoss(
+            @NonNull String packageName, int userId) {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return;
+        }
+        final Computer snapshot = mSnapshotSupplier.get();
+        if (snapshot == null) {
+            return;
+        }
+        final PackageStateInternal ps = snapshot.getPackageStateInternal(packageName);
+        if (ps == null || ps.getPkg() == null) {
+            return;
+        }
+        // Only grant the app op if the store actually declared REQUEST_INSTALL_PACKAGES in its
+        // manifest.
+        final Set<String> requestedPermissions = ps.getPkg().getRequestedPermissions();
+        if (requestedPermissions == null
+                || !requestedPermissions.contains(
+                        android.Manifest.permission.REQUEST_INSTALL_PACKAGES)) {
+            return;
+        }
+        final int uid = snapshot.getPackageUid(packageName, 0, userId);
+        if (uid < 0) {
+            return;
+        }
+        final AppOpsManager appOpsManager = mContext.getSystemService(AppOpsManager.class);
+        if (appOpsManager == null) {
+            Slog.w(TAG, "AppOpsManager is null, cannot grant OP_REQUEST_INSTALL_PACKAGES for "
+                    + packageName);
+            return;
+        }
+        // Fast path: if the app already has the install packages app op allowed, no need to
+        // check active installs.
+        if (appOpsManager.unsafeCheckOpRawNoThrow(
+                AppOpsManager.OPSTR_REQUEST_INSTALL_PACKAGES, uid, packageName)
+                == AppOpsManager.MODE_ALLOWED) {
+            return;
+        }
+        // Only grant the app op if there is at least one active installation installed by this
+        // store on the target user.
+        if (!hasActiveInstalls(packageName, userId)) {
+            return;
+        }
+        try {
+            Slog.i(TAG, "Granting OP_REQUEST_INSTALL_PACKAGES to " + packageName
+                    + " for user " + userId + " (uid " + uid + ") due to active installs");
+            appOpsManager.setMode(AppOpsManager.OP_REQUEST_INSTALL_PACKAGES, uid, packageName,
+                    AppOpsManager.MODE_ALLOWED);
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to grant OP_REQUEST_INSTALL_PACKAGES to " + packageName, e);
         }
     }
 

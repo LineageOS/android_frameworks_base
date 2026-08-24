@@ -18,6 +18,8 @@ package com.android.wm.shell.transition;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.view.WindowManager.TRANSIT_CHANGE;
+import static android.window.TransitionInfo.FLAG_FILLS_TASK;
+import static android.window.TransitionInfo.FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY;
 import static android.window.TransitionInfo.FLAG_IS_WALLPAPER;
 import static android.window.TransitionInfo.FLAG_SHOW_WALLPAPER;
 
@@ -25,6 +27,7 @@ import android.annotation.NonNull;
 import android.content.Context;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.view.SurfaceControl;
 import android.view.animation.Animation;
 import android.window.TransitionInfo;
 
@@ -41,7 +44,8 @@ import com.android.wm.shell.shared.TransitionUtil;
 public class PlannerAnimationHelper {
 
     /**
-     * Sets up common animation constraints and builds WindowAnimation.
+     * Sets up common animation constraints and builds WindowAnimation adding to the existing start
+     * transaction.
      */
     public static WindowAnimation setupWindowAnimation(
             @NonNull Animation a,
@@ -51,7 +55,8 @@ public class PlannerAnimationHelper {
             @NonNull CounterRotatorHelper rotator,
             @NonNull TransactionPool transactionPool,
             @NonNull ShellExecutor mainExecutor,
-            @NonNull TransitionAnimationHelper.RoundedContentTracker roundedContentBounds) {
+            @NonNull TransitionAnimationHelper.RoundedContentTracker roundedContentBounds,
+            @NonNull SurfaceControl.Transaction startTransaction) {
 
         final boolean isClosingType = TransitionUtil.isClosingType(change.getMode());
 
@@ -88,6 +93,12 @@ public class PlannerAnimationHelper {
                     change.getEndAbsBounds().width(), change.getEndAbsBounds().height());
         }
         a.restrictDuration(TransitionAnimation.MAX_ANIMATION_DURATION);
+
+        if (a.getExtensionEdges() != 0x0
+                && (change.hasFlags(FLAG_FILLS_TASK | FLAG_IN_TASK_WITH_EMBEDDED_ACTIVITY))) {
+            startTransaction.setEdgeExtensionEffect(change.getLeash(), a.getExtensionEdges());
+        }
+
         return WindowAnimation.Builder
                 .withAnimation(change, a, transactionPool, change.getLeash())
                 .setEndBounds(animRelOffset, clipRect)

@@ -444,7 +444,7 @@ final class DefaultPermissionGrantPolicy {
     }
 
     private void grantRuntimePermissionsForSystemPackage(PackageManagerWrapper pm,
-            int userId, PackageInfo pkg, Set<String> filterPermissions) {
+            int userId, PackageInfo pkg, @Nullable Set<String> filterPermissions) {
         if (ArrayUtils.isEmpty(pkg.requestedPermissions)) {
             return;
         }
@@ -554,9 +554,10 @@ final class DefaultPermissionGrantPolicy {
     }
 
     @SafeVarargs
-    private final void grantPermissionsToPackage(PackageManagerWrapper pm, PackageInfo packageInfo,
-            int userId, boolean systemFixed, boolean ignoreSystemPackage,
-            boolean whitelistRestrictedPermissions, Set<String>... permissionGroups) {
+    private final void grantPermissionsToPackage(PackageManagerWrapper pm,
+            @Nullable PackageInfo packageInfo, int userId, boolean systemFixed,
+            boolean ignoreSystemPackage, boolean whitelistRestrictedPermissions,
+            Set<String>... permissionGroups) {
         if (packageInfo == null) {
             return;
         }
@@ -1025,7 +1026,7 @@ final class DefaultPermissionGrantPolicy {
     }
 
     private void grantDefaultPermissionsToDefaultSystemDialerApp(PackageManagerWrapper pm,
-            String dialerPackage, int userId) {
+            @Nullable String dialerPackage, int userId) {
         if (dialerPackage == null) {
             return;
         }
@@ -1316,7 +1317,7 @@ final class DefaultPermissionGrantPolicy {
                 | PackageManager.FLAG_PERMISSION_SYSTEM_FIXED)) != 0;
     }
 
-    private void grantRuntimePermissions(PackageManagerWrapper pm, PackageInfo pkg,
+    private void grantRuntimePermissions(PackageManagerWrapper pm, @Nullable PackageInfo pkg,
             Set<String> permissionsWithoutSplits, boolean systemFixed, boolean ignoreSystemPackage,
             boolean whitelistRestrictedPermissions, int userId) {
         UserHandle user = UserHandle.of(userId);
@@ -1714,7 +1715,7 @@ final class DefaultPermissionGrantPolicy {
         }
     }
 
-    private boolean isSystemOrCertificateMatchingPackage(PackageInfo pi, String cert) {
+    private boolean isSystemOrCertificateMatchingPackage(PackageInfo pi, @Nullable String cert) {
         if (cert == null) {
             return pi.applicationInfo.isSystemApp();
         } else if (Objects.equals(cert, "platform")) {

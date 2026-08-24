@@ -354,7 +354,7 @@ class WindowContextListenerController {
         }
 
         @Override
-        public void onDisplayChanged(DisplayContent dc) {
+        public void onDisplayChanged(@NonNull DisplayContent dc) {
             dispatchWindowContextInfoChange();
         }
 

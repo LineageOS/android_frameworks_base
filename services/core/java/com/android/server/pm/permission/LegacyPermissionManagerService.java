@@ -190,7 +190,8 @@ public class LegacyPermissionManagerService extends ILegacyPermissionManager.Stu
         return result;
     }
 
-    private void verifyCallerCanCheckAccess(String packageName, String message, int pid, int uid) {
+    private void verifyCallerCanCheckAccess(@Nullable String packageName, String message,
+            int pid, int uid) {
         // If the check is being requested by an app then only allow the app to query its own
         // access status.
         boolean reportError = false;
@@ -235,8 +236,8 @@ public class LegacyPermissionManagerService extends ILegacyPermissionManager.Stu
      *     package</li>
      * </ul>
      */
-    private int checkPermissionAndAppop(String packageName, String permission, String appop,
-            String callingFeatureId, String message, int pid, int uid) {
+    private int checkPermissionAndAppop(String packageName, @Nullable String permission,
+            String appop, String callingFeatureId, String message, int pid, int uid) {
         if (permission != null) {
             if (mInjector.checkPermission(permission, pid, uid)
                     != PackageManager.PERMISSION_GRANTED) {

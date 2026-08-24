@@ -51,6 +51,7 @@ filegroup {
     srcs: [
         "java/com/android/server/policy/WindowManagerPolicy.java",
         "java/com/android/server/policy/PhoneWindowManager.java",
+        "java/com/android/server/policy/keyguard/KeyguardServiceDelegate.java",
     ],
     path: "java",
     visibility: ["//frameworks/base/services"],

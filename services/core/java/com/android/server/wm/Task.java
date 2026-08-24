@@ -3146,11 +3146,11 @@ class Task extends TaskFragment {
     }
 
     @Override
-    void onDisplayChanged(DisplayContent dc) {
+    void onDisplayChanged(@NonNull DisplayContent dc) {
         final int lastDisplayId = getDisplayId();
         super.onDisplayChanged(dc);
         if (isLeafTask()) {
-            final int displayId = (dc != null) ? dc.getDisplayId() : INVALID_DISPLAY;
+            final int displayId = dc.getDisplayId();
             //Send the callback when the task reparented to another display.
             if (lastDisplayId != displayId) {
                 mWmService.mAtmService.getTaskChangeNotificationController()

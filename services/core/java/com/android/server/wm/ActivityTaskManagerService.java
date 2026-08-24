@@ -2243,6 +2243,10 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
     @Override
     public void focusTopTask(int displayId) {
+        focusTopTask(displayId, null /* transition */);
+    }
+
+    void focusTopTask(int displayId, @Nullable Transition transition) {
         enforceTaskPermission("focusTopTask()");
         final long callingId = Binder.clearCallingIdentity();
         try {
@@ -2257,9 +2261,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                         true /*  traverseTopToBottom */);
                 if (task == null) return;
                 if (com.android.window.flags.Flags.fixFocusTopTaskLeak()
-                        && getTransitionController().isCollecting()) {
-                    final Transition transition =
-                            getTransitionController().getCollectingTransition();
+                        && transition != null && transition.isCollecting()) {
                     transition.collect(task);
                 }
                 setFocusedTask(task.mTaskId, null /* touchedActivity */);

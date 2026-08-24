@@ -193,6 +193,7 @@ import com.android.server.StorageManagerInternal;
 import com.android.server.SystemService;
 import com.android.server.am.UserState;
 import com.android.server.locksettings.LockSettingsInternal;
+import com.android.server.om.OverlayManagerInternal;
 import com.android.server.pm.GenericAllowlist.AllowlistMode;
 import com.android.server.pm.GenericAllowlist.AllowlistStatus;
 import com.android.server.pm.UserFilter.DeathPredictor;
@@ -6907,6 +6908,13 @@ public class UserManagerService extends IUserManager.Stub {
             }
             updateUserIds();
 
+            // For OverlayManager specifically, we notify directly before PackageManagerService
+            // grants default permissions to ensure overlays are applied before SettingsProvider
+            // initializes.
+            t.traceBegin("OMS.onUserCreated-" + userId);
+            notifyOverlayManagerUserCreated(userInfo);
+            t.traceEnd();
+
             t.traceBegin("PM.onNewUserCreated-" + userId);
             mPm.onNewUserCreated(userId, /* convertedFromPreCreated= */ false);
             t.traceEnd();
@@ -7069,6 +7077,7 @@ public class UserManagerService extends IUserManager.Stub {
         }
         updateUserIds();
         Binder.withCleanCallingIdentity(() -> {
+            notifyOverlayManagerUserCreated(preCreatedUser);
             mPm.onNewUserCreated(preCreatedUser.id, /* convertedFromPreCreated= */ true);
             dispatchUserAdded(preCreatedUser, token);
             VoiceInteractionManagerInternal vimi = LocalServices
@@ -7118,6 +7127,18 @@ public class UserManagerService extends IUserManager.Stub {
     private long getCreationTime() {
         final long now = System.currentTimeMillis();
         return (now > EPOCH_PLUS_30_YEARS) ? now : 0;
+    }
+
+    private void notifyOverlayManagerUserCreated(@NonNull UserInfo userInfo) {
+        if (com.android.providers.settings.Flags.loadConfigResourcesFromUserContext()) {
+            // Notify OverlayManagerService before PackageManagerService grants default
+            // permissions. This ensures overlays are applied before SettingsProvider
+            // initializes and reads default configurations.
+            OverlayManagerInternal omi = LocalServices.getService(OverlayManagerInternal.class);
+            if (omi != null) {
+                omi.onUserCreated(userInfo);
+            }
+        }
     }
 
     private void dispatchUserAdded(@NonNull UserInfo userInfo, @Nullable Object token) {

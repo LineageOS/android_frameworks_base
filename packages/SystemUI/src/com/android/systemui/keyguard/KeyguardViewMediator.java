@@ -1027,7 +1027,9 @@ public class KeyguardViewMediator implements CoreStartable,
         public void keyguardGone() {
             Trace.beginSection("KeyguardViewMediator.mViewMediatorCallback#keyguardGone");
             if (DEBUG) Log.d(TAG, "keyguardGone");
-            mKeyguardViewControllerLazy.get().setKeyguardGoingAwayState(false);
+            if (!com.android.systemui.Flags.moveKeyguardGoingAway()) {
+                mKeyguardViewControllerLazy.get().setKeyguardGoingAwayState(false);
+            }
             mKeyguardDisplayManager.hide();
             if (!com.android.systemui.Flags.fpWatchdogMove()) {
                 mUpdateMonitor.startBiometricWatchdog();
@@ -3344,7 +3346,9 @@ public class KeyguardViewMediator implements CoreStartable,
             adjustStatusBarLocked();
             userActivity();
             mUpdateMonitor.setKeyguardGoingAway(false);
-            mKeyguardViewControllerLazy.get().setKeyguardGoingAwayState(false);
+            if (!com.android.systemui.Flags.moveKeyguardGoingAway()) {
+                mKeyguardViewControllerLazy.get().setKeyguardGoingAwayState(false);
+            }
             mShowKeyguardWakeLock.release();
         }
         mKeyguardDisplayManager.show();
@@ -3406,7 +3410,9 @@ public class KeyguardViewMediator implements CoreStartable,
             }
 
             mUpdateMonitor.setKeyguardGoingAway(true);
-            mKeyguardViewControllerLazy.get().setKeyguardGoingAwayState(true);
+            if (!com.android.systemui.Flags.moveKeyguardGoingAway()) {
+                mKeyguardViewControllerLazy.get().setKeyguardGoingAwayState(true);
+            }
 
             // Handled in WmLockscreenVisibilityManager if flag is enabled.
             if (!SceneContainerFlag.isEnabled()) {
@@ -3426,7 +3432,9 @@ public class KeyguardViewMediator implements CoreStartable,
                                 + "Requested: " + mGoingAwayRequestedForUserId + ", current: "
                                 + currentUserId);
                         mUpdateMonitor.setKeyguardGoingAway(false);
-                        mKeyguardViewControllerLazy.get().setKeyguardGoingAwayState(false);
+                        if (!com.android.systemui.Flags.moveKeyguardGoingAway()) {
+                            mKeyguardViewControllerLazy.get().setKeyguardGoingAwayState(false);
+                        }
                         return;
                     }
                     if (ENABLE_NEW_KEYGUARD_SHELL_TRANSITIONS) {

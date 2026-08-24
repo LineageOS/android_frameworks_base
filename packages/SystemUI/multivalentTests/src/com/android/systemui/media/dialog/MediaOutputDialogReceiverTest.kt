@@ -80,7 +80,6 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
             .createAndShow(
                 userHandle = USER_HANDLE,
                 packageName = PACKAGE_NAME,
-                aboveStatusBar = false,
                 dialogContext = null,
                 token = MEDIA_SESSION_TOKEN,
                 useSystemColors = true,
@@ -101,7 +100,6 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
             .createAndShow(
                 userHandle = fakeUserTracker.userHandle,
                 packageName = PACKAGE_NAME,
-                aboveStatusBar = false,
                 dialogContext = null,
                 token = MEDIA_SESSION_TOKEN,
                 useSystemColors = true,
@@ -193,7 +191,6 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
             .createAndShow(
                 userHandle = USER_HANDLE,
                 packageName = PACKAGE_NAME,
-                aboveStatusBar = false,
                 dialogContext = mockDisplayContext,
                 token = MEDIA_SESSION_TOKEN,
                 useSystemColors = true,

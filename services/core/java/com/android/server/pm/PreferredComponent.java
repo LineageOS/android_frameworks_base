@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
@@ -23,21 +24,18 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
 import android.util.Slog;
-
 import com.android.internal.util.XmlUtils;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 import com.android.server.LocalServices;
 import com.android.server.pm.pkg.PackageStateInternal;
 import com.android.server.pm.pkg.PackageUserStateInternal;
-
-import org.xmlpull.v1.XmlPullParser;
-import org.xmlpull.v1.XmlPullParserException;
-
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlPullParserException;
 
 public class PreferredComponent {
     private static final String TAG_SET = "set";
@@ -64,7 +62,7 @@ public class PreferredComponent {
                 throws XmlPullParserException, IOException;
     }
 
-    public PreferredComponent(Callbacks callbacks, int match, ComponentName[] set,
+    public PreferredComponent(Callbacks callbacks, int match, @Nullable ComponentName[] set,
             ComponentName component, boolean always) {
         mCallbacks = callbacks;
         mMatch = match&IntentFilter.MATCH_CATEGORY_MASK;
@@ -286,7 +284,7 @@ public class PreferredComponent {
     }
 
     /** Returns true if the preferred component represents the provided ComponentName. */
-    private boolean sameComponent(ComponentName comp) {
+    private boolean sameComponent(@Nullable ComponentName comp) {
         if (mComponent == null || comp == null) {
             return false;
         }

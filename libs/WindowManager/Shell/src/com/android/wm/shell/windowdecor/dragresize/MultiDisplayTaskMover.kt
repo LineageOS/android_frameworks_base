@@ -67,11 +67,10 @@ class MultiDisplayTaskMover(
                 interactionJankMonitor.begin(it)
             }
             createLongTimeoutJankConfigBuilder(
-                session,
-                Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW,
-            )?.let {
-                interactionJankMonitor.begin(it)
-            }
+                    session,
+                    Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW,
+                )
+                ?.let { interactionJankMonitor.begin(it) }
         }
         // A transition is in progress to restore the window to its pre-snapped or pre-maximized
         // bounds. Defer the move until the transition is complete to avoid visual glitches.
@@ -101,25 +100,24 @@ class MultiDisplayTaskMover(
                             calculateInitialBounds(dl, session.windowDecoration.taskInfo)
                         }
 
-            val wct =
-                prevBounds?.run {
-                    val currentBounds =
-                        session.windowDecoration.taskInfo.configuration.windowConfiguration.bounds
-                    val restoredBounds = calculateOnMoveRestoredBounds(this, currentBounds, x)
-                    ProtoLog.d(
-                        WM_SHELL_WINDOW_DECORATION,
-                        "(taskId=%d) onMoveUpdate: restoredBounds=%s",
-                        session.windowDecoration.taskInfo.taskId,
-                        restoredBounds,
-                    )
-                    session.taskBoundsAtDragStart.set(restoredBounds)
+            val wct = prevBounds?.run {
+                val currentBounds =
+                    session.windowDecoration.taskInfo.configuration.windowConfiguration.bounds
+                val restoredBounds = calculateOnMoveRestoredBounds(this, currentBounds, x)
+                ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "(taskId=%d) onMoveUpdate: restoredBounds=%s",
+                    session.windowDecoration.taskInfo.taskId,
+                    restoredBounds,
+                )
+                session.taskBoundsAtDragStart.set(restoredBounds)
 
-                    WindowContainerTransaction()
-                        .setBounds(
-                            session.windowDecoration.taskInfo.token,
-                            session.taskBoundsAtDragStart,
-                        )
-                }
+                WindowContainerTransaction()
+                    .setBounds(
+                        session.windowDecoration.taskInfo.token,
+                        session.taskBoundsAtDragStart,
+                    )
+            }
 
             session.repositionTaskBounds.set(session.taskBoundsAtDragStart)
             return wct
@@ -303,11 +301,7 @@ class MultiDisplayTaskMover(
     private fun createLongTimeoutJankConfigBuilder(
         session: DragSession,
         @Cuj.CujType cujType: Int,
-    ) = session.windowDecoration.createJankConfigBuilder(
-        cujType,
-        LONG_CUJ_TIMEOUT_MS,
-        mainHandler,
-    )
+    ) = session.windowDecoration.createJankConfigBuilder(cujType, LONG_CUJ_TIMEOUT_MS, mainHandler)
 
     companion object {
         private const val TAG = "MultiDisplayTaskMover"

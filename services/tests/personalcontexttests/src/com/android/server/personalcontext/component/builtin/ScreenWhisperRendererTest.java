@@ -61,6 +61,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.server.LocalServices;
+import com.android.server.SystemService;
 import com.android.server.personalcontext.AccessController;
 import com.android.server.personalcontext.ContextSurface;
 import com.android.server.personalcontext.InsightRenderParams;
@@ -88,6 +89,7 @@ public class ScreenWhisperRendererTest {
 
     @Mock private PackageManager mPackageManager;
     @Mock private Context mContext;
+    @Mock private SystemService.TargetUser mUser;
     @Mock private UserHandle mUserHandle;
     @Mock private IScreenWhisperBridge mIScreenWhisperBridge;
     @Mock private IBinder mIBinder;
@@ -104,6 +106,7 @@ public class ScreenWhisperRendererTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
+        when(mUser.getUserHandle()).thenReturn(mUserHandle);
         when(mUserHandle.getIdentifier()).thenReturn(TEST_USER_ID);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.getSystemService(PermissionManager.class)).thenReturn(mPermissionManager);
@@ -125,7 +128,7 @@ public class ScreenWhisperRendererTest {
                         mAccessController,
                         mComponentId,
                         serviceInfo,
-                        mUserHandle,
+                        mUser,
                         mFakeExecutor,
                         mHandler,
                         new OperatingModeProvider());

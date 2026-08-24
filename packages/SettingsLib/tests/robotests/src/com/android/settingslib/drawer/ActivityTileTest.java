@@ -34,6 +34,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
+import android.os.Parcel;
 import android.os.UserHandle;
 
 import org.junit.Before;
@@ -280,5 +281,51 @@ public class ActivityTileTest {
         final Tile tile = new ActivityTile(mActivityInfo, "category");
 
         assertThat(tile.isSearchable()).isFalse();
+    }
+
+    @Test
+    public void parcelableRoundtrip_standalone_shouldRestoreTile() {
+        mActivityInfo.metaData.putString(META_DATA_PREFERENCE_GROUP_KEY, "test_group");
+        final Tile tile = new ActivityTile(mActivityInfo, "test_category");
+
+        final Parcel parcel = Parcel.obtain();
+        try {
+            tile.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+
+            final Tile restored = Tile.CREATOR.createFromParcel(parcel);
+            assertThat(restored).isInstanceOf(ActivityTile.class);
+            assertThat(restored.getPackageName()).isEqualTo(mActivityInfo.packageName);
+            assertThat(restored.getComponentName()).isEqualTo(mActivityInfo.name);
+            assertThat(restored.getCategory()).isEqualTo("test_category");
+            assertThat(restored.getGroupKey()).isEqualTo("test_group");
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    public void parcelableRoundtrip_insideDashboardCategory_shouldRestoreAllTiles() {
+        final DashboardCategory category = new DashboardCategory("test_category_key");
+        final Tile tile1 = new ActivityTile(mActivityInfo, "test_category_key");
+        mActivityInfo.name = "def";
+        final Tile tile2 = new ActivityTile(mActivityInfo, "test_category_key");
+        category.addTile(tile1);
+        category.addTile(tile2);
+
+        final Parcel parcel = Parcel.obtain();
+        try {
+            category.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+
+            final DashboardCategory restored = DashboardCategory.CREATOR.createFromParcel(parcel);
+            assertThat(restored.key).isEqualTo("test_category_key");
+            assertThat(restored.getTilesCount()).isEqualTo(2);
+            assertThat(restored.getTile(0).getPackageName()).isEqualTo(mContext.getPackageName());
+            assertThat(restored.getTile(0).getComponentName()).isEqualTo("abc");
+            assertThat(restored.getTile(1).getComponentName()).isEqualTo("def");
+        } finally {
+            parcel.recycle();
+        }
     }
 }

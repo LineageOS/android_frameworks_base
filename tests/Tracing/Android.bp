@@ -14,7 +14,10 @@ android_test {
         type: "nano",
     },
     // Include some source files directly to be able to access package members
-    srcs: ["src/**/*.java"],
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+    ],
     libs: ["android.test.runner.stubs.system"],
     static_libs: [
         "androidx.test.rules",
