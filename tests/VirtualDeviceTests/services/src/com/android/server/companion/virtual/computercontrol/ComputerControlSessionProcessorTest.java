@@ -97,6 +97,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 import android.view.Display;
 import android.view.Surface;
 import android.view.WindowManager;
@@ -1333,7 +1334,8 @@ public class ComputerControlSessionProcessorTest {
         ArgumentCaptor<OutcomeReceiver> receiverCaptor =
                 ArgumentCaptor.forClass(OutcomeReceiver.class);
         verify(mAuthenticationPolicyManager).parseCrossDeviceAuthenticationRequest(
-                eq(payload), eq(OWNER_PACKAGE_NAME), any(), receiverCaptor.capture());
+                eq(payload), eq(OWNER_PACKAGE_NAME), any(CrossDeviceAuthenticationExtensions.class),
+                any(), receiverCaptor.capture());
 
         receiverCaptor.getValue().onResult(message);
 
@@ -1353,7 +1355,8 @@ public class ComputerControlSessionProcessorTest {
         ArgumentCaptor<OutcomeReceiver> receiverCaptor =
                 ArgumentCaptor.forClass(OutcomeReceiver.class);
         verify(mAuthenticationPolicyManager).parseCrossDeviceAuthenticationRequest(
-                eq(payload), eq(OWNER_PACKAGE_NAME), any(), receiverCaptor.capture());
+                eq(payload), eq(OWNER_PACKAGE_NAME), any(CrossDeviceAuthenticationExtensions.class),
+                any(), receiverCaptor.capture());
 
         receiverCaptor.getValue().onError(mock(CrossDeviceAuthenticationException.class));
 
@@ -1377,7 +1380,8 @@ public class ComputerControlSessionProcessorTest {
         ArgumentCaptor<OutcomeReceiver> receiverCaptor =
                 ArgumentCaptor.forClass(OutcomeReceiver.class);
         verify(mAuthenticationPolicyManager).parseCrossDeviceAuthenticationRequest(
-                eq(payload), eq(OWNER_PACKAGE_NAME), any(), receiverCaptor.capture());
+                eq(payload), eq(OWNER_PACKAGE_NAME), any(CrossDeviceAuthenticationExtensions.class),
+                any(), receiverCaptor.capture());
 
         receiverCaptor.getValue().onResult(message);
 
@@ -1401,7 +1405,8 @@ public class ComputerControlSessionProcessorTest {
         ArgumentCaptor<OutcomeReceiver> receiverCaptor =
                 ArgumentCaptor.forClass(OutcomeReceiver.class);
         verify(mAuthenticationPolicyManager).parseCrossDeviceAuthenticationRequest(
-                eq(payload), eq(OWNER_PACKAGE_NAME), any(), receiverCaptor.capture());
+                eq(payload), eq(OWNER_PACKAGE_NAME), any(CrossDeviceAuthenticationExtensions.class),
+                any(), receiverCaptor.capture());
 
         receiverCaptor.getValue().onResult(message);
 
