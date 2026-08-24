@@ -283,11 +283,8 @@ class MultiDisplayVeiledResizeTaskPositioner(
                 createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW)?.let {
                     interactionJankMonitor.begin(it)
                 }
-                createLongTimeoutJankConfigBuilder(
-                    Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW
-                )?.let {
-                    interactionJankMonitor.begin(it)
-                }
+                createLongTimeoutJankConfigBuilder(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW)
+                    ?.let { interactionJankMonitor.begin(it) }
             }
 
             val startDisplayLayout = displayController.getDisplayLayout(startDisplayId)
@@ -633,11 +630,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
     }
 
     private fun createLongTimeoutJankConfigBuilder(@Cuj.CujType cujType: Int) =
-        windowDecoration.createJankConfigBuilder(
-            cujType,
-            LONG_CUJ_TIMEOUT_MS,
-            handler,
-        )
+        windowDecoration.createJankConfigBuilder(cujType, LONG_CUJ_TIMEOUT_MS, handler)
 
     override fun startAnimation(
         transition: IBinder,
