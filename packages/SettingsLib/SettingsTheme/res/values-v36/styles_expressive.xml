@@ -454,6 +454,7 @@
     <style name="Widget.SettingsLib.ButtonBar" parent="@style/Widget.AppCompat.ButtonBar.AlertDialog">
         <item name="android:minHeight">@dimen/settingslib_expressive_space_large5</item>
         <item name="android:paddingBottom">@dimen/settingslib_expressive_space_extrasmall4</item>
+        <item name="android:clipToPadding">false</item>
     </style>
 
     <style name="Widget.SettingsLib.DialogButton" parent="@android:style/Widget.DeviceDefault.Button">
