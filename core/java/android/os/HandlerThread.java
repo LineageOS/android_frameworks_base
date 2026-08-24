@@ -98,13 +98,16 @@ public class HandlerThread extends Thread {
 
     /**
      * Constructs a HandlerThread.
-     * @param name
-     * @param priority The priority to run the thread at. The value supplied must be from
-     * {@link android.os.Process} and not from java.lang.Thread.
+     *
+     * @param name The name of the thread.
+     * @param linuxPriority A Linux priority (niceness) value from -20 to 19, such as the
+     *                      {@code THREAD_PRIORITY_*} constants in {@link android.os.Process}.
+     *                      Do not pass {@link java.lang.Thread} priorities (such as the
+     *                      inherited {@link #MIN_PRIORITY}), which use an incompatible scale.
      */
-    public HandlerThread(String name, int priority) {
+    public HandlerThread(String name, int linuxPriority) {
         super(name);
-        mPriority = priority;
+        mPriority = linuxPriority;
         onCreated();
     }
 
