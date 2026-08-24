@@ -336,6 +336,27 @@ constructor(
         )
     }
 
+    fun logStaleValueAccess(
+        propertyName: String,
+        flowValue: Any?,
+        stateValue: Any?,
+        callerStackTrace: Throwable,
+    ) = withQueue {
+        logBuffer.log(
+            tag = TAG,
+            level = LogLevel.ERROR,
+            messageInitializer = {
+                str1 = propertyName
+                str2 = flowValue?.toString()
+                str3 = stateValue?.toString()
+            },
+            messagePrinter = {
+                "Accessing stale $str1: flow.value ($str2) != snapshot state ($str3)"
+            },
+            exception = callerStackTrace,
+        )
+    }
+
     companion object {
         private const val TAG = "SceneFramework"
     }
