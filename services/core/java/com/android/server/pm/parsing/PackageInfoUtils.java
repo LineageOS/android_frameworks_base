@@ -427,7 +427,7 @@ public class PackageInfoUtils {
     }
 
     private static void updateApplicationInfo(ApplicationInfo ai, long flags,
-            PackageUserState state, AndroidPackage pkg, int userId) {
+            PackageUserState state, @Nullable AndroidPackage pkg, int userId) {
         if ((flags & PackageManager.GET_META_DATA) == 0) {
             ai.metaData = null;
         }
@@ -781,7 +781,7 @@ public class PackageInfoUtils {
      * @param pkgSetting See {@link PackageInfoUtils} for description of pkgSetting usage.
      */
     @Nullable
-    public static InstrumentationInfo generateInstrumentationInfo(ParsedInstrumentation i,
+    public static InstrumentationInfo generateInstrumentationInfo(@Nullable ParsedInstrumentation i,
             AndroidPackage pkg, @PackageManager.ComponentInfoFlagsBits long flags,
             PackageUserStateInternal state, int userId, @NonNull PackageStateInternal pkgSetting) {
         if (i == null) return null;
@@ -1053,7 +1053,7 @@ public class PackageInfoUtils {
 
     /** @see ApplicationInfo#flags */
     public static int appInfoFlags(int pkgWithoutStateFlags,
-            @NonNull PackageStateInternal pkgSetting) {
+            @Nullable PackageStateInternal pkgSetting) {
         // @formatter:off
         int flags = pkgWithoutStateFlags;
         if (pkgSetting != null) {
