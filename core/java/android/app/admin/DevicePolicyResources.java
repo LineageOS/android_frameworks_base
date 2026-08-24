@@ -63,6 +63,9 @@ public final class DevicePolicyResources {
         /** General purpose icon for the work profile user avatar. */
         public static final String WORK_PROFILE_USER_ICON = "WORK_PROFILE_USER_ICON";
 
+        /** The icon resource key for the Quick Settings tile when the profile is paused. */
+        public static final String WORK_PROFILE_OFF_QS_TILE_ICON = "WORK_PROFILE_OFF_QS_TILE_ICON";
+
         /**
          * Class containing the source identifiers used to update device management-related system
          * drawable.
