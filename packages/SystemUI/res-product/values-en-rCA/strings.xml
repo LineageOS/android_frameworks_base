@@ -25,6 +25,7 @@
     <string name="dock_alignment_not_charging" product="desktop" msgid="1650693501464120367">"Realign device to charge wirelessly"</string>
     <string name="inattentive_sleep_warning_message" product="tv" msgid="6844464574089665063">"The Android TV device will soon turn off; press a button to keep it on."</string>
     <string name="inattentive_sleep_warning_message" product="default" msgid="5693904520452332224">"The device will soon turn off; press to keep it on."</string>
+    <string name="inattentive_sleep_warning_message" product="desktop" msgid="5693904520452332224">"The device will soon turn off; press to keep it on."</string>
     <string name="keyguard_missing_sim_message" product="tablet" msgid="408124574073032188">"No SIM in tablet."</string>
     <string name="keyguard_missing_sim_message" product="default" msgid="2605468359948247208">"No SIM in phone."</string>
     <string name="keyguard_missing_sim_message" product="desktop" msgid="6678465505993388400">"No SIM in device."</string>
@@ -127,4 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Unlocked with face. Press to open."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Unlocked by face"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Unlocked with face"</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"To set up Fingerprint Unlock again, your current fingerprint images and models will be deleted.\n\nAfter theyre deleted, youll need to set up Fingerprint Unlock again to use your fingerprint to unlock your phone or verify its you."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"To set up Fingerprint Unlock again, your current fingerprint images and models will be deleted.\n\nAfter theyre deleted, youll need to set up Fingerprint Unlock again to use your fingerprint to unlock your device or verify its you."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"To set up Fingerprint Unlock again, your current fingerprint images and model will be deleted.\n\nAfter theyre deleted, youll need to set up Fingerprint Unlock again to use your fingerprint to unlock your phone or verify its you."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"To set up Fingerprint Unlock again, your current fingerprint images and model will be deleted.\n\nAfter theyre deleted, youll need to set up Fingerprint Unlock again to use your fingerprint to unlock your device or verify its you."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"Get set up to make faster, more secure purchases with your phone"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"Get set up to make faster, more secure purchases with your device"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"You can add controls for your external devices to the lock screen.\n\nYour device app may allow you to control some devices without unlocking your phone or tablet.\n\nYou can make changes any time in Settings."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"You can add controls for your external devices to the lock screen.\n\nYour device app may allow you to control some devices without unlocking your device.\n\nYou can make changes any time in Settings."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"You can control some devices without unlocking your phone or tablet. Your device app determines which devices can be controlled in this way."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"You can control some devices without unlocking your device. Your device app determines which devices can be controlled in this way."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Touch the fingerprint sensor. It’s the shorter button on the side of the phone"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Touch the fingerprint sensor. It’s a button on the side of the device"</string>
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"Move closer to play on <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"Move closer to play on <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
 </resources>
