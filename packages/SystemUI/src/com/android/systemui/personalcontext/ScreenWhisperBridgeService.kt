@@ -86,14 +86,20 @@ constructor(
                         Log.e(TAG, "Failed to send remote autofill click to renderer", e)
                     }
                 }
-                publishToAgentIcon(details, clickAction)
+                val attributionCallback: () -> Unit = {
+                    try {
+                        callback.onWhisperLongClicked(insight)
+                    } catch (e: RemoteException) {
+                        Log.e(TAG, "Failed to send remote autofill long click to renderer", e)
+                    }
+                }
+                publishToAgentIcon(details, clickAction, attributionCallback)
             }
 
             override fun showWhisper(
                 insight: android.app.personalcontext.insight.ContextInsightWrapper,
                 callback: IScreenWhisperBridgeCallback,
             ) {
-                // TODO(b/547641112): Wire up long-click to onWhisperLongClicked for attribution.
                 val serviceInsight = HintConversionUtils.toService(insight.contextInsight) ?: return
                 val details = extractDetails(serviceInsight) ?: return
                 val clickAction = EventClickAction.Callback {
@@ -103,12 +109,20 @@ constructor(
                         Log.e(TAG, "Failed to send whisper click to renderer", e)
                     }
                 }
-                publishToAgentIcon(details, clickAction)
+                val attributionCallback: () -> Unit = {
+                    try {
+                        callback.onWhisperLongClicked(insight)
+                    } catch (e: RemoteException) {
+                        Log.e(TAG, "Failed to send whisper long click to renderer", e)
+                    }
+                }
+                publishToAgentIcon(details, clickAction, attributionCallback)
             }
 
             private fun publishToAgentIcon(
                 details: ExtractedDetails,
                 clickAction: EventClickAction? = null,
+                attributionCallback: (() -> Unit)? = null,
             ) {
                 val interactor = agentIconInteractor.orElse(null) ?: return
 
@@ -136,6 +150,7 @@ constructor(
                         background = null,
                         clickAction = clickAction,
                         contentDescription = details.contentDescription,
+                        attributionCallback = attributionCallback,
                     )
 
                 serviceScope.launch { interactor.publishContextualEvent(event) }
