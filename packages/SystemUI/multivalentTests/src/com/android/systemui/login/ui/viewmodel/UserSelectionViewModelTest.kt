@@ -49,16 +49,15 @@ class UserSelectionViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun backgroundColorChangesBasedOnWhetherBlurIsSupported() =
-        kosmos.runTest {
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
-            runCurrent()
+    fun isBlurCurrentlySupportedChangesBasedOnWhetherBlurIsSupported() = kosmos.runTest {
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+        runCurrent()
 
-            assertThat(underTest.backgroundColor.alpha).isEqualTo(1.0f)
+        assertThat(underTest.isBlurCurrentlySupported).isFalse()
 
-            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
-            runCurrent()
+        fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+        runCurrent()
 
-            assertThat(underTest.backgroundColor.alpha).isLessThan(1.0f)
-        }
+        assertThat(underTest.isBlurCurrentlySupported).isTrue()
+    }
 }
