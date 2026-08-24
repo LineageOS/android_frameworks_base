@@ -22,6 +22,7 @@ import static android.platform.test.ravenwood.RavenwoodProxyHelper.newProxy;
 import static android.platform.test.ravenwood.RavenwoodProxyHelper.sDefaultHandler;
 import static android.platform.test.ravenwood.RavenwoodProxyHelper.sNotImplementedHandler;
 
+import android.app.ActivityManager;
 import android.app.IActivityClientController;
 import android.app.IActivityManager;
 import android.app.IActivityTaskManager;
@@ -118,6 +119,7 @@ public class RavenwoodSystemServer {
 
     private static Set<Class<?>> sStartedServices;
     private static TimingsTraceAndSlog sTimings;
+    private static final String TAG = RavenwoodDriver.TAG;
 
     private static volatile int sRotation = Surface.ROTATION_0;
 
@@ -132,8 +134,7 @@ public class RavenwoodSystemServer {
      * @param rotation
      */
     public static void setRotation(@Rotation int rotation) {
-        RavenwoodErrorHandler.onWarningDetected(
-                "setRotation() called but it's not fully supported!");
+        Log.w(TAG, "setRotation() called but it's not fully supported!");
         sRotation = rotation;
     }
     private static SystemServiceManager sServiceManager;
@@ -534,6 +535,23 @@ public class RavenwoodSystemServer {
                     return switch (method.getName()) {
                         case "getIntentSenderWithFeature" ->
                                 newExperimentalProxy(IIntentSender.class, sNotImplementedHandler);
+                        case "getMemoryInfo" -> {
+                            ActivityManager.MemoryInfo outInfo =
+                                    (ActivityManager.MemoryInfo) args[0];
+                            if (outInfo != null) {
+                                long totalMem = 512L * 1024 * 1024;
+                                long availMem = 256L * 1024 * 1024;
+                                outInfo.availMem = availMem;
+                                outInfo.totalMem = totalMem;
+                                outInfo.threshold = totalMem / 10;
+                                outInfo.lowMemory = false;
+                                outInfo.hiddenAppThreshold = totalMem / 5;
+                                outInfo.secondaryServerThreshold = totalMem / 5;
+                                outInfo.visibleAppThreshold = totalMem / 4;
+                                outInfo.foregroundAppThreshold = totalMem / 3;
+                            }
+                            yield null;
+                        }
                         default -> sNotImplementedHandler.invoke(proxy, method, args);
                     };
                 });

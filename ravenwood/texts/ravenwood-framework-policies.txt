@@ -141,8 +141,9 @@ class android.app.ContextImpl exp
 class android.app.appfunctions.AppFunctionManager exp
     method unregisterAllAppFunctions (Ljava/lang/String;)V ignore
 
-class android.app.ActivityManager
-    method getService exp
+class android.app.ActivityManager exp
+
+class android.app.ActivityManager$MemoryInfo exp
 
 class android.app.ActivityTaskManager exp
 
@@ -326,6 +327,7 @@ class android.view.Surface
     method nativeGetWidth @android.view.Surface_ravenwood.nativeGetWidth
     method nativeGetHeight @android.view.Surface_ravenwood.nativeGetHeight
     method nativeGetNextFrameNumber i #experimental -- ignore native methods
+    method nativeForceScopedDisconnect i #experimental -- ignore native methods
 
 class android.graphics.BLASTBufferQueue
     method nativeCreate @android.graphics.BLASTBufferQueue_ravenwood.nativeCreate
@@ -353,8 +355,4 @@ class com.android.internal.dev.perfetto.sdk.PerfettoNativeMemoryCleaner keepclas
 class com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder keepclass # no-pta
 class com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra keepclass # no-pta
 
-# Method call trace log. Uncomment --method-{enter,exit}-hook in the options to enable it.
-# - For per-class logging, use "class".
-# - "package" and "method" level logging works too.
-class android.view.ViewRootImpl log
 
