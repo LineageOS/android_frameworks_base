@@ -44,6 +44,7 @@ import android.hardware.input.AppLaunchData;
 import android.hardware.input.KeyGestureEvent;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.provider.Settings;
@@ -186,6 +187,23 @@ public class KeyGestureEventTests extends ShortcutKeyTestBase {
             int expectedKey, int expectedModifierState) {
         testShortcutInternal(testName, testKeys, expectedKeyGestureType, expectedKey,
                 expectedModifierState);
+    }
+
+    @Test
+    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_NEW_27Q2_KEYCODES)
+    public void testShortcuts_stemCrownKey_togglePower() {
+        testShortcutInternal("STEM_CROWN key -> Toggle Power",
+                new int[]{KeyEvent.KEYCODE_STEM_CROWN},
+                KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_POWER,
+                KeyEvent.KEYCODE_STEM_CROWN, /* expectedModifierState= */ 0);
+    }
+    @Test
+    @DisableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_NEW_27Q2_KEYCODES)
+    public void testShortcuts_stemCrownKey_flagDisabled_revertsToPowerKey() {
+        testShortcutInternal("STEM_CROWN key -> Toggle Power (reverts to POWER)",
+                new int[]{KeyEvent.KEYCODE_STEM_CROWN},
+                KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_POWER,
+                KeyEvent.KEYCODE_POWER, /* expectedModifierState= */ 0);
     }
 
     @Test

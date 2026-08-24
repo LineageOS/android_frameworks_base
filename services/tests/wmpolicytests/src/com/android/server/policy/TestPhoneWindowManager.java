@@ -459,6 +459,10 @@ class TestPhoneWindowManager {
         mPhoneWindowManager.handleKeyGestureEvent(event, mInputToken);
     }
 
+    void addSingleKeyRule(SingleKeyGestureDetector.SingleKeyRule singleKeyRule) {
+        mPhoneWindowManager.addSingleKeyRule(singleKeyRule);
+    }
+
     /**
      * Provide access to the SettingsObserver so that tests can manually trigger Settings changes.
      */
@@ -617,6 +621,10 @@ class TestPhoneWindowManager {
         doReturn(true).when(mTelecomManager).isRinging();
         doReturn(false).when(mTelecomManager).isInCall();
         doReturn(false).when(mTelecomManager).endCall();
+    }
+
+    void assertCallEnded() {
+        verify(mTelecomManager).endCall();
     }
 
     void assertRingerSilenced() {
@@ -815,6 +823,13 @@ class TestPhoneWindowManager {
         mTestLooper.dispatchAll();
         verify(mWindowWakeUpPolicy).wakeUpFromKey(
                 eq(DEFAULT_DISPLAY), anyLong(), eq(KeyEvent.KEYCODE_POWER), anyBoolean(), anyInt());
+    }
+
+    void assertStemCrownWakeUp() {
+        mTestLooper.dispatchAll();
+        verify(mWindowWakeUpPolicy).wakeUpFromKey(
+                eq(DEFAULT_DISPLAY), anyLong(), eq(KeyEvent.KEYCODE_STEM_CROWN), anyBoolean(),
+                anyInt());
     }
 
     void assertNoPowerSleep() {

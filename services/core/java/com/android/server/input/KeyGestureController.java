@@ -411,6 +411,31 @@ final class KeyGestureController {
                                         KeyGestureEvent.FLAG_CANCELLED);
                             }
                         });
+
+                // Same screenshot chord rule as above, but with KEYCODE_POWER replaced with
+                // KEYCODE_STEM_CROWN due to the Wear power key code migration.
+                mKeyCombinationManager.addRule(
+                        new KeyCombinationManager.TwoKeysCombinationRule(
+                                KeyEvent.KEYCODE_STEM_CROWN, KeyEvent.KEYCODE_STEM_PRIMARY) {
+                            @Override
+                            public void execute() {
+                                handleMultiKeyGesture(
+                                        new int[]{KeyEvent.KEYCODE_STEM_CROWN,
+                                                KeyEvent.KEYCODE_STEM_PRIMARY},
+                                        KeyGestureEvent.KEY_GESTURE_TYPE_SCREENSHOT_CHORD,
+                                        KeyGestureEvent.ACTION_GESTURE_START, 0);
+                            }
+                            @Override
+                            public void cancel() {
+                                handleMultiKeyGesture(
+                                        new int[]{KeyEvent.KEYCODE_STEM_CROWN,
+                                                KeyEvent.KEYCODE_STEM_PRIMARY},
+                                        KeyGestureEvent.KEY_GESTURE_TYPE_SCREENSHOT_CHORD,
+                                        KeyGestureEvent.ACTION_GESTURE_COMPLETE,
+                                        KeyGestureEvent.FLAG_CANCELLED);
+                            }
+                        });
+
             }
         }
 

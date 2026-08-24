@@ -36,6 +36,7 @@ android_test {
         "android.view.inputmethod.flags-aconfig-java",
         "androidx.test.rules",
         "androidx.test.runner",
+        "com.android.hardware.input-aconfig-java",
         "com.android.window.flags.window-aconfig-java",
         "com.android.server.flags.services-aconfig-java",
         "flag-junit",
@@ -137,6 +138,13 @@ test_module_config {
     base: "WmPolicyTests",
     test_suites: ["device-tests"],
     include_filters: ["com.android.server.policy.StemKeyGestureTests"],
+}
+
+test_module_config {
+    name: "WmPolicyTests-policy-StemCrownKeyPolicyTests",
+    base: "WmPolicyTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.policy.StemCrownKeyPolicyTests"],
 }
 
 test_module_config {
