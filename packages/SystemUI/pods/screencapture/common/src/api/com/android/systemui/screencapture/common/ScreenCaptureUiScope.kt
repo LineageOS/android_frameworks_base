@@ -27,13 +27,3 @@ import javax.inject.Scope
 @MustBeDocumented
 @Retention(AnnotationRetention.RUNTIME)
 annotation class ScreenCaptureUiScope
-
-/**
- * Scope annotation for Screen Capture scoped items within the [ScreenCaptureComponent].
- *
- * This scope exists from the first Screen Capture UI appearance throughout the capturing.
- */
-@Scope
-@MustBeDocumented
-@Retention(AnnotationRetention.RUNTIME)
-annotation class ScreenCaptureScope

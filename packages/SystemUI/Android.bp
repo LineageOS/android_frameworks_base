@@ -753,6 +753,7 @@ pod_monolith_api_modules = [
     "com.android.systemui.retail_api",
     "com.android.systemui.scene.ui_api",
     "com.android.systemui.scene_api",
+    "com.android.systemui.screencapture.common_api",
     "com.android.systemui.screencapture.record.control.aidl_api",
     "com.android.systemui.shade_api",
     "com.android.systemui.statusbar.chips.domain_api",
