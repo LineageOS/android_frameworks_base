@@ -189,6 +189,7 @@ import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_ST
 import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.R as SharedR
 import com.android.wm.shell.shared.TransactionPool
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource.UNKNOWN
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
@@ -322,6 +323,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock private lateinit var mockToast: Toast
     private lateinit var mockitoSession: StaticMockitoSession
     @Mock private lateinit var bubbleController: BubbleController
+    @Mock private lateinit var bubbleFeatureConfig: BubbleFeatureConfig
     @Mock private lateinit var desktopRemoteListener: DesktopRemoteListener
     @Mock private lateinit var desktopScrimController: DesktopScrimController
     @Mock lateinit var mockIndicatorController: MultiDisplayDragMoveIndicatorController
@@ -444,6 +446,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
         whenever(desktopAnimationConfiguration.getToDesktopDuration(anyInt()))
             .thenReturn(TO_DESKTOP_ANIM_DURATION.toLong())
+        whenever(bubbleFeatureConfig.areAppBubblesSupported()).thenReturn(true)
 
         userRepositories =
             DesktopUserRepositories(
@@ -674,6 +677,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             desktopModeUiEventLogger,
             desktopWallpaperActivityTokenProvider,
             Optional.of(bubbleController),
+            bubbleFeatureConfig,
             overviewToDesktopTransitionObserver,
             desksOrganizer,
             desksTransitionsObserver,
@@ -13855,6 +13859,21 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.requestFloat(task)
 
         verify(bubbleController)
+            .expandStackAndSelectBubble(
+                eq(task),
+                /* dragData= */ eq(null),
+                eq(EntryPoint.APP_HANDLE_MENU),
+            )
+    }
+
+    @Test
+    fun requestFloat_appBubblesNotSupported_doesNotExpandBubble() {
+        whenever(bubbleFeatureConfig.areAppBubblesSupported()).thenReturn(false)
+        val task = setUpFullscreenTask()
+
+        controller.requestFloat(task)
+
+        verify(bubbleController, never())
             .expandStackAndSelectBubble(
                 eq(task),
                 /* dragData= */ eq(null),
