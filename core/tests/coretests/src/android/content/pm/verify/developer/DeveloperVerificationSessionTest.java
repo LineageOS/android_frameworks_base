@@ -35,6 +35,7 @@ import android.content.pm.VersionedPackage;
 import android.net.Uri;
 import android.os.Parcel;
 import android.os.PersistableBundle;
+import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -75,6 +76,7 @@ public class DeveloperVerificationSessionTest {
     private static final String TEST_KEY = "test key";
     private static final String TEST_VALUE = "test value";
     private static final int TEST_POLICY = DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_CLOSED;
+    private static final UserHandle TEST_USER = UserHandle.of(10);
 
     private final ArrayList<SharedLibraryInfo> mTestDeclaredLibraries = new ArrayList<>();
     private final PersistableBundle mTestExtensionParams = new PersistableBundle();
@@ -96,7 +98,8 @@ public class DeveloperVerificationSessionTest {
         }
         mTestSession = new DeveloperVerificationSession(TEST_ID, TEST_INSTALL_SESSION_ID,
                 TEST_PACKAGE_NAME, TEST_PACKAGE_URI, TEST_SIGNING_INFO, mTestDeclaredLibraries,
-                mTestExtensionParams, TEST_POLICY, mTestSessionInterface, mTestVerificationFlags);
+                mTestExtensionParams, TEST_POLICY, mTestSessionInterface, mTestVerificationFlags,
+                TEST_USER);
     }
 
     @Test
@@ -128,6 +131,9 @@ public class DeveloperVerificationSessionTest {
         if (android.content.pm.Flags.verificationServiceAdb()) {
             assertThat(sessionFromParcel.getVerificationFlags()).isEqualTo(mTestVerificationFlags);
         }
+        if (android.content.pm.Flags.verificationServiceMultiuser()) {
+            assertThat(sessionFromParcel.getUser()).isEqualTo(TEST_USER);
+        }
     }
 
     @Test
@@ -135,7 +141,7 @@ public class DeveloperVerificationSessionTest {
         DeveloperVerificationSession session = new DeveloperVerificationSession(TEST_ID,
                 TEST_INSTALL_SESSION_ID, TEST_PACKAGE_NAME, TEST_PACKAGE_URI, TEST_SIGNING_INFO,
                 mTestDeclaredLibraries, /* extensionParams= */ null, TEST_POLICY,
-                mTestSessionInterface, mTestVerificationFlags);
+                mTestSessionInterface, mTestVerificationFlags, TEST_USER);
         Parcel parcel = Parcel.obtain();
         session.writeToParcel(parcel, 0);
         parcel.setDataPosition(0);
