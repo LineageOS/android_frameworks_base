@@ -298,7 +298,17 @@ class DesktopDisplayModeController(
             wct.setWindowingMode(token, WINDOWING_MODE_FULLSCREEN)
         }
         if (transitionWct == null) {
-            transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
+            if (displayId == DEFAULT_DISPLAY) {
+                // Directly apply the transaction on default display because the changes between
+                // Desktop-first-mode and Touch-first-mode don't have visible changes on the
+                // windows, e.g. fullscreen task remains fullscreen, windowed task remains windowed.
+                // Note that this was done because starting a Transition might cause a flicker due
+                // to ScreenshotFreezer taking an opaque screenshot of the TDA alone,without the
+                // wallpaper surface.
+                shellTaskOrganizer.applyTransaction(wct)
+            } else {
+                transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
+            }
         } else {
             // If transition is not started now, update pending windowing mode so
             // other handlers can refer against it; ensure that this is cleared

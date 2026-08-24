@@ -209,8 +209,7 @@ class DesktopDisplayModeControllerTest(
 
         if (expectToSwitch) {
             val arg = argumentCaptor<WindowContainerTransaction>()
-            verify(transitions, times(2))
-                .startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
+            verify(shellTaskOrganizer, times(2)).applyTransaction(arg.capture())
             assertThat(arg.firstValue.changes[defaultTDA.token.asBinder()]?.windowingMode)
                 .isEqualTo(WINDOWING_MODE_FREEFORM)
             assertThat(arg.firstValue.changes[wallpaperToken.asBinder()]?.windowingMode)
@@ -255,7 +254,7 @@ class DesktopDisplayModeControllerTest(
         connectExternalDisplay()
 
         val arg = argumentCaptor<WindowContainerTransaction>()
-        verify(transitions, times(1)).startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
+        verify(shellTaskOrganizer, times(1)).applyTransaction(arg.capture())
         assertNull(arg.firstValue.changes[freeformTask.token.asBinder()])
         assertThat(arg.firstValue.changes[fullscreenTask.token.asBinder()]?.windowingMode)
             .isEqualTo(WINDOWING_MODE_FULLSCREEN)
@@ -272,7 +271,7 @@ class DesktopDisplayModeControllerTest(
         disconnectExternalDisplay()
 
         val arg = argumentCaptor<WindowContainerTransaction>()
-        verify(transitions, times(1)).startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
+        verify(shellTaskOrganizer, times(1)).applyTransaction(arg.capture())
         assertNull(arg.firstValue.changes[freeformTask.token.asBinder()])
         assertThat(arg.firstValue.changes[fullscreenTask.token.asBinder()]?.windowingMode)
             .isEqualTo(WINDOWING_MODE_UNDEFINED)
@@ -317,7 +316,7 @@ class DesktopDisplayModeControllerTest(
         controller.updateDefaultDisplayWindowingMode()
 
         val arg = argumentCaptor<WindowContainerTransaction>()
-        verify(transitions, times(1)).startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
+        verify(shellTaskOrganizer, times(1)).applyTransaction(arg.capture())
         arg.firstValue.assertTaskMoveAllowed(defaultTDA.token, allowed = true)
     }
 
@@ -395,12 +394,17 @@ class DesktopDisplayModeControllerTest(
 
         userChangeListener.onUserChanged(10, context)
 
-        // Verify that transitions are triggered for both displays
-        val arg = argumentCaptor<WindowContainerTransaction>()
-        verify(transitions, times(2)).startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
-        assertThat(arg.allValues[0].changes[defaultTDA.token.asBinder()]?.windowingMode)
+        // Verify that direct transaction is applied for default display, and transition for
+        // external display
+        val defaultArg = argumentCaptor<WindowContainerTransaction>()
+        verify(shellTaskOrganizer, times(1)).applyTransaction(defaultArg.capture())
+        assertThat(defaultArg.firstValue.changes[defaultTDA.token.asBinder()]?.windowingMode)
             .isEqualTo(WINDOWING_MODE_FREEFORM)
-        assertThat(arg.allValues[1].changes[externalTDA.token.asBinder()]?.windowingMode)
+
+        val externalArg = argumentCaptor<WindowContainerTransaction>()
+        verify(transitions, times(1))
+            .startTransition(eq(TRANSIT_CHANGE), externalArg.capture(), isNull())
+        assertThat(externalArg.firstValue.changes[externalTDA.token.asBinder()]?.windowingMode)
             .isEqualTo(WINDOWING_MODE_FREEFORM)
     }
 
