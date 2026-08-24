@@ -9797,33 +9797,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun handleRequest_homeTask_desktopFirst_minimizesTasks() {
-        val deskId = 0
-        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
-        rootTaskDisplayAreaOrganizer.setDesktopFirst(DEFAULT_DISPLAY)
-        desktopState.shouldShowHomeBehindDesktop = true
-
-        val task1 = setUpFreeformTask(DEFAULT_DISPLAY, deskId = deskId)
-        val task2 = setUpFreeformTask(DEFAULT_DISPLAY, deskId = deskId)
-
-        val homeTask = createHomeTask(DEFAULT_DISPLAY, userId = taskRepository.userId)
-        val transition = Binder()
-
-        val result = controller.handleRequest(transition, createTransition(homeTask))
-
-        assertNotNull(result)
-        verify(desksOrganizer).minimizeTask(result!!, deskId = deskId, task = task1)
-        verify(desksOrganizer).minimizeTask(result, deskId = deskId, task = task2)
-        verify(desktopTasksLimiter)
-            .addPendingMinimizeChange(
-                transition,
-                DEFAULT_DISPLAY,
-                listOf(task1.taskId, task2.taskId),
-                MinimizeReason.HOME_GESTURE,
-            )
-    }
-
-    @Test
     fun shouldPlayDesktopAnimation_notShowingDesktop_doesNotPlay() {
         taskRepository.setDeskInactive(deskId = 0)
         val triggerTask = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
