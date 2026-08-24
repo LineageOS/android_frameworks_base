@@ -1221,7 +1221,7 @@ public class PersonalContextManagerService extends SystemService {
         broadcastIntent.putExtra(Intent.EXTRA_PACKAGE_NAME, packageName);
 
         // Send broadcast to the application the setting changed for.
-        UserHandle userHandle = UserHandle.getUserHandleForUid(userId);
+        UserHandle userHandle = UserHandle.of(userId);
         final BroadcastOptions options = BroadcastOptions.makeBasic();
         // This allows the broadcasting system to discard any older broadcasts waiting to be
         // delivered. This is okay as the intent doesn't contain any info the application for which
@@ -2465,6 +2465,16 @@ public class PersonalContextManagerService extends SystemService {
                                     + "registration is disabled");
                             return -1;
                         }
+                        int userId = getService().getShellInjector().getCallingUserId();
+                        String opt;
+                        while ((opt = getNextOption()) != null) {
+                            if ("--user".equals(opt)) {
+                                userId = UserHandle.parseUserArg(getNextArgRequired());
+                            } else {
+                                pw.println("Error: Unknown option: " + opt);
+                                return -1;
+                            }
+                        }
                         final String componentStr = getNextArgRequired();
                         final ComponentName componentName =
                                 ComponentName.unflattenFromString(componentStr);
@@ -2488,10 +2498,11 @@ public class PersonalContextManagerService extends SystemService {
 
                         pw.println("Setting understander enabled for "
                                 + componentName.flattenToShortString()
-                                + " with type " + typeStr + " to " + enabled + "...");
+                                + " with type " + typeStr + " to " + enabled
+                                + " for user " + userId + "...");
                         getService().setUnderstanderEnabled(
                                 componentName, type, enabled,
-                                getService().getShellInjector().getCallingUserId(),
+                                userId,
                                 componentName.getPackageName());
                         return 0;
                     }
@@ -2500,6 +2511,16 @@ public class PersonalContextManagerService extends SystemService {
                             pw.println("Error: PersonalContext understander "
                                     + "registration is disabled");
                             return -1;
+                        }
+                        int userId = getService().getShellInjector().getCallingUserId();
+                        String opt;
+                        while ((opt = getNextOption()) != null) {
+                            if ("--user".equals(opt)) {
+                                userId = UserHandle.parseUserArg(getNextArgRequired());
+                            } else {
+                                pw.println("Error: Unknown option: " + opt);
+                                return -1;
+                            }
                         }
                         final String componentStr = getNextArgRequired();
                         final ComponentName componentName =
@@ -2522,10 +2543,11 @@ public class PersonalContextManagerService extends SystemService {
 
                         pw.println("Requesting enable understander for "
                                 + componentName.flattenToShortString()
-                                + " with type " + typeStr + "...");
+                                + " with type " + typeStr
+                                + " for user " + userId + "...");
                         getService().requestUnderstanderEnabled(
                                 componentName, type,
-                                getService().getShellInjector().getCallingUserId());
+                                userId);
                         return 0;
                     }
                     case "clear-enabled-understanders" -> {
@@ -2534,9 +2556,18 @@ public class PersonalContextManagerService extends SystemService {
                                     + "registration is disabled");
                             return -1;
                         }
-                        pw.println("Clearing all enabled understanders...");
-                        getService().clearEnabledUnderstandersAndReload(
-                                getService().getShellInjector().getCallingUserId());
+                        int userId = getService().getShellInjector().getCallingUserId();
+                        String opt;
+                        while ((opt = getNextOption()) != null) {
+                            if ("--user".equals(opt)) {
+                                userId = UserHandle.parseUserArg(getNextArgRequired());
+                            } else {
+                                pw.println("Error: Unknown option: " + opt);
+                                return -1;
+                            }
+                        }
+                        pw.println("Clearing all enabled understanders for user " + userId + "...");
+                        getService().clearEnabledUnderstandersAndReload(userId);
                         return 0;
                     }
                     case "clear-previously-enabled-understanders" -> {
@@ -2545,9 +2576,19 @@ public class PersonalContextManagerService extends SystemService {
                                     + "registration is disabled");
                             return -1;
                         }
-                        pw.println("Clearing all previously enabled understanders...");
-                        getService().clearPreviouslyEnabledUnderstanders(
-                                getService().getShellInjector().getCallingUserId());
+                        int userId = getService().getShellInjector().getCallingUserId();
+                        String opt;
+                        while ((opt = getNextOption()) != null) {
+                            if ("--user".equals(opt)) {
+                                userId = UserHandle.parseUserArg(getNextArgRequired());
+                            } else {
+                                pw.println("Error: Unknown option: " + opt);
+                                return -1;
+                            }
+                        }
+                        pw.println("Clearing all previously enabled understanders for user "
+                                + userId + "...");
+                        getService().clearPreviouslyEnabledUnderstanders(userId);
                         return 0;
                     }
                     default -> {
@@ -2567,17 +2608,17 @@ public class PersonalContextManagerService extends SystemService {
                 pw.println("  get-test-mode");
                 pw.println("    Gets the current test mode status");
                 if (Flags.allowUnderstanderRegistration()) {
-                    pw.println("  set-enable-understander <component_name> "
+                    pw.println("  set-enable-understander [--user <USER_ID>] <component_name> "
                             + "[agent/oem] [true/false]");
                     pw.println("    Enables or disables the understander "
                             + "component of the specified type");
-                    pw.println("  request-enable-understander <component_name> "
+                    pw.println("  request-enable-understander [--user <USER_ID>] <component_name> "
                             + "[agent/oem]");
                     pw.println("    Requests enabling the understander "
                             + "component of the specified type");
-                    pw.println("  clear-enabled-understanders");
+                    pw.println("  clear-enabled-understanders [--user <USER_ID>]");
                     pw.println("    Clears all enabled understander components");
-                    pw.println("  clear-previously-enabled-understanders");
+                    pw.println("  clear-previously-enabled-understanders [--user <USER_ID>]");
                     pw.println("    Clears all previously enabled understander components");
                 }
             }
