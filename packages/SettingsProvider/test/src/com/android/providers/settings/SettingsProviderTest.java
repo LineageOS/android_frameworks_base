@@ -39,6 +39,7 @@ import android.virtualdevice.cts.common.VirtualDeviceRule;
 import org.junit.Rule;
 import org.junit.Test;
 
+import java.io.FileNotFoundException;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -909,5 +910,21 @@ public class SettingsProviderTest extends BaseSettingsProviderTest {
         String getSettings(int type, String name, int userId, int deviceId) throws Exception;
     }
 
-
+    @Test
+    public void testOpenFile_pathTraversalBlocked() {
+        final String targetPath =
+                "..%2F..%2F..%2Fdata%2Fsystem%2Fusers%2F0%2Fwallpaper_info.xml";
+        Uri[] traversalUris = new Uri[] {
+                Uri.parse("content://settings/system/ringtone_cache_" + targetPath),
+                Uri.parse("content://settings/system/ringtone_cache_id_" + targetPath)
+        };
+        for (Uri traversalUri : traversalUris) {
+            try {
+                getContext().getContentResolver().openFileDescriptor(traversalUri, "r");
+                fail("Expected FileNotFoundException for path traversal URI: " + traversalUri);
+            } catch (FileNotFoundException expected) {
+                // Expected
+            }
+        }
+    }
 }
