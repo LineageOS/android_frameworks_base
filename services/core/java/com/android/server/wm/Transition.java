@@ -3537,8 +3537,10 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
                 }
                 if (parentChange.mEndParent != null && !skipIntermediateReports) {
                     targetChange.mEndParent = p;
-                    // The chain above the parent was processed.
-                    break;
+                    if (!Flags.populateAllParentChanges()) {
+                        // The chain above the parent was processed.
+                        break;
+                    }
                 }
                 if (targetList.contains(parentChange)) {
                     if (skipIntermediateReports) {

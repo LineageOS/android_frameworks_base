@@ -22,6 +22,7 @@ import android.util.RotationUtils
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.TransitionInfo
+import android.window.TransitionInfo.FLAG_IS_WALLPAPER
 import android.window.WindowContainerToken
 import com.android.wm.shell.animation.SizeChangeAnimation
 import com.android.wm.shell.shared.TransitionUtil
@@ -140,18 +141,18 @@ class SplitTransitionAnimations {
         sideRoot: WindowContainerToken,
         startFadeAnimation: Consumer<SurfaceControl>,
     ) {
-        val isDivider = change.flags == FLAG_IS_DIVIDER_BAR
-        if (isDivider) {
+        if (change.hasAnyFlag(FLAG_IS_WALLPAPER)) {
+            startT.setAlpha(change.leash, 0f)
+            return
+        }
+        if (change.hasAnyFlag(FLAG_IS_DIVIDER_BAR)) {
             startT.setLayer(change.leash, info.changes.size)
             return
         }
         val isMainChild = mainRoot == change.parent
         val isSideChild = sideRoot == change.parent
-
-        val isDisplayWithSnapshot =
-            change.taskInfo == null &&
-                !isDivider &&
-                change.hasFlags(TransitionInfo.FLAG_IS_DISPLAY) &&
+        val isDisplayWithSnapshot = change.taskInfo == null &&
+                change.hasAnyFlag(TransitionInfo.FLAG_IS_DISPLAY) &&
                 change.snapshot != null
 
         if (isDisplayWithSnapshot) {
@@ -187,17 +188,7 @@ class SplitTransitionAnimations {
         snapshot: SurfaceControl,
     ) {
         val delta = RotationUtils.deltaRotation(change.startRotation, change.endRotation)
-        if (delta == 0) {
-            t.setPosition(
-                snapshot,
-                change.startAbsBounds.left.toFloat(),
-                change.startAbsBounds.top.toFloat(),
-            )
-            return
-        }
-
         RotationUtils.rotateSurface(t, snapshot, delta)
-
         val tmpPt = android.graphics.Point(0, 0)
         val startWidth = change.startAbsBounds.width()
         val startHeight = change.startAbsBounds.height()
