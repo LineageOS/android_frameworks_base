@@ -19,6 +19,8 @@ package com.android.compose.gesture.effect
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.foundation.ComposeFoundationFlags
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -55,6 +57,8 @@ import com.android.systemui.Flags.FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT
 import com.android.systemui.Flags.FLAG_STL_FLING_DYNAMIC_SPRING
 import com.google.common.truth.Correspondence
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,9 +84,24 @@ import platform.test.motion.testing.createGoldenPathManager
     FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT,
     FLAG_STL_FLING_DYNAMIC_SPRING,
 )
+@OptIn(ExperimentalFoundationApi::class)
 class OffsetOverscrollEffectMotionTest {
 
     @get:Rule val setFlagsRule = SetFlagsRule()
+
+    private var previousVelocityTrackerFixFlag = true
+
+    @Before
+    fun setUp() {
+        // TODO(b/548074866): Re-enable once motion goldens are updated after Compose drop.
+        previousVelocityTrackerFixFlag = ComposeFoundationFlags.isDraggableVelocityTrackerFixEnabled
+        ComposeFoundationFlags.isDraggableVelocityTrackerFixEnabled = false
+    }
+
+    @After
+    fun tearDown() {
+        ComposeFoundationFlags.isDraggableVelocityTrackerFixEnabled = previousVelocityTrackerFixFlag
+    }
 
     private val goldenPathManager =
         createGoldenPathManager("frameworks/base/packages/SystemUI/compose/core/tests/goldens")
