@@ -7367,8 +7367,15 @@ public class NotificationStackScrollLayout
         // The section is visible if the children are not null. The children might also be the
         // same if there's only one notification in the section.
         if (firstChild != null && lastChild != null) {
-            float top = firstChild.getTranslationY();
-            float bottom = lastChild.getTranslationY() + lastChild.getActualHeight();
+            // Clipping only affects the overlay bounds when the stack isn't scrollable, otherwise
+            // we apply a dynamic fade effect (see maybeFadeOverlay).
+            boolean useClipping = mAmbientState.isOnKeyguard();
+
+            int topClip = useClipping ? firstChild.getClipTopAmount() : 0;
+            float top = firstChild.getTranslationY() + topClip;
+
+            int bottomClip = useClipping ? lastChild.getClipBottomAmount() : 0;
+            float bottom = lastChild.getTranslationY() + lastChild.getActualHeight() - bottomClip;
 
             if (bottom > top) {
                 float left = mSidePaddings;
