@@ -360,7 +360,7 @@ public abstract class ComponentResolverBase extends WatchableImpl implements Com
 
     @Override
     public void dumpContentProviders(@NonNull Computer computer, @NonNull PrintWriter pw,
-            @NonNull DumpState dumpState, @NonNull String packageName) {
+            @NonNull DumpState dumpState, @Nullable String packageName) {
         boolean printedSomething = false;
         for (ParsedProvider p : mProviders.mProviders.values()) {
             if (packageName != null && !packageName.equals(p.getPackageName())) {
