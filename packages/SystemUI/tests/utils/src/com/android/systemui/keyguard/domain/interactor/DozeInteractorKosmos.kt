@@ -16,12 +16,34 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
+import android.hardware.display.ambientDisplayConfiguration
 import com.android.systemui.keyguard.data.repository.keyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.power.data.repository.powerRepository
+import com.android.systemui.power.domain.interactor.batteryControllerInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.settings.userTracker
+import com.android.systemui.util.settings.fakeSettings
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 
+@OptIn(ExperimentalCoroutinesApi::class)
 val Kosmos.dozeInteractor: DozeInteractor by Fixture {
-    DozeInteractor(keyguardRepository, powerRepository, { sceneInteractor })
+    DozeInteractor(
+            backgroundScope = testScope.backgroundScope,
+            keyguardRepository,
+            powerRepository,
+            { sceneInteractor },
+            ambientDisplayConfiguration = ambientDisplayConfiguration,
+            userTracker = userTracker,
+            secureSettings = fakeSettings,
+            batteryControllerInteractor = batteryControllerInteractor,
+            dozeMinModeInteractor = dozeMinModeInteractor,
+        )
+        .apply {
+            // Required to initialize the settings observer flow for aodEnabled.
+            this@Fixture.runCurrent()
+        }
 }

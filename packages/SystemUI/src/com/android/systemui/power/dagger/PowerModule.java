@@ -22,6 +22,7 @@ import com.android.systemui.power.EnhancedEstimatesImpl;
 import com.android.systemui.power.PowerNotificationWarnings;
 import com.android.systemui.power.PowerUI;
 import com.android.systemui.power.data.repository.PowerRepositoryModule;
+import com.android.systemui.power.domain.interactor.ControlScreenOffInteractor;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
 import com.android.systemui.statusbar.policy.ConfigurationController;
 
@@ -48,6 +49,11 @@ public interface PowerModule {
     @IntoMap
     @ClassKey(PowerInteractor.class)
     CoreStartable bindPowerInteractor(PowerInteractor impl);
+
+    @Binds
+    @IntoMap
+    @ClassKey(ControlScreenOffInteractor.class)
+    CoreStartable bindControlScreenOffInteractorStartable(ControlScreenOffInteractor impl);
 
     /** Listen to config changes for PowerUI.  */
     @Binds

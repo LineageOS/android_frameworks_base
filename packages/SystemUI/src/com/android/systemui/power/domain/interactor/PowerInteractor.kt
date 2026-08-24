@@ -397,6 +397,16 @@ constructor(
         repository.updateWakefulness(powerButtonLaunchGestureTriggered = true)
     }
 
+    /**
+     * Sets whether System UI will render the screen off animation. If false, then display manager
+     * will screenshot the display contents and fade to black.
+     *
+     * See [ControlScreenOffInteractor], which calls this method.
+     */
+    fun setControlScreenOff(controlScreenOff: Boolean) {
+        repository.setControlScreenOff(controlScreenOff)
+    }
+
     suspend fun hydrateTableLogBuffer(tableLogBuffer: TableLogBuffer) {
         detailedWakefulness
             .logDiffsForTable(

@@ -6,6 +6,12 @@ class FakeAmbientDisplayConfiguration(context: Context) : AmbientDisplayConfigur
     var fakePulseOnNotificationEnabled = true
     var fakePickupGestureEnabled = true
 
+    var alwaysOnEnabled = false
+
+    override fun alwaysOnEnabled(userId: Int): Boolean {
+        return alwaysOnEnabled
+    }
+
     override fun pulseOnNotificationEnabled(user: Int) = fakePulseOnNotificationEnabled
 
     override fun pulseOnNotificationAvailable() = TODO("Not yet implemented")
@@ -45,8 +51,6 @@ class FakeAmbientDisplayConfiguration(context: Context) : AmbientDisplayConfigur
     override fun quickPickupSensorType() = TODO("Not yet implemented")
 
     override fun pulseOnLongPressEnabled(user: Int) = TODO("Not yet implemented")
-
-    override fun alwaysOnEnabled(user: Int) = TODO("Not yet implemented")
 
     override fun alwaysOnAvailable() = TODO("Not yet implemented")
 

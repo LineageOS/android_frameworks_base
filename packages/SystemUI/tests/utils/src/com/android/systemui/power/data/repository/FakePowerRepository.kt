@@ -69,6 +69,8 @@ class FakePowerRepository @Inject constructor(private val systemClock: SystemClo
     private val _lastUserTouchTime = MutableStateFlow(0L)
     override val lastUserTouchTime = _lastUserTouchTime.asStateFlow()
 
+    var controlScreenOff: Boolean? = null
+
     var lastWakeWhy: String? = null
     var lastWakeReason: Int? = null
 
@@ -110,6 +112,10 @@ class FakePowerRepository @Inject constructor(private val systemClock: SystemClo
 
     override fun setScreenPowerState(state: ScreenPowerState) {
         _screenPowerState.value = state
+    }
+
+    override fun setControlScreenOff(controlScreenOff: Boolean) {
+        this.controlScreenOff = controlScreenOff
     }
 
     override fun onPowerButtonLaunchEvent(event: PowerButtonLaunchEvent) {
