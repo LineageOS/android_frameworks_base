@@ -260,6 +260,9 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                 mCachedDbSize += dataBundle != null ? dataBundle.length : 0;
             }
             mInsertCountSinceLastCheck++;
+            PrivateComputeStatsLogUtil.logPccAuditLogRecordInserted(
+                    entryType,
+                    dataBundle != null ? dataBundle.length : 0);
         } else {
             Log.e(TAG, "Failed to insert audit log entry into SQLite database");
         }

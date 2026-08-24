@@ -29,6 +29,7 @@ import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_PERMISSIO
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_UID_ASSIGNMENT_REPORTED;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_WRITE_TO_AUDIT_LOG;
 import static com.android.os.privatecompute.PrivateComputeAtomsLog.NON_PCC_APP_ASSOCIATION_LATENCY_WITH_POLICY_REPORTED;
+import static com.android.os.privatecompute.PrivateComputeAtomsLog.PCC_AUDIT_LOG_RECORD_INSERTED;
 
 import com.android.os.privatecompute.PrivateComputeAtomsLog;
 
@@ -77,6 +78,15 @@ public class PrivateComputeStatsLogUtil {
         PrivateComputeAtomsLog.write(
                 PCC_WRITE_TO_AUDIT_LOG,
                 writeType
+        );
+    }
+
+    /** Logs when an audit log record is successfully inserted into the database. */
+    public static void logPccAuditLogRecordInserted(int entryType, long payloadSizeBytes) {
+        PrivateComputeAtomsLog.write(
+                PCC_AUDIT_LOG_RECORD_INSERTED,
+                entryType,
+                payloadSizeBytes
         );
     }
 
