@@ -2140,10 +2140,16 @@ public class TelephonyManager {
             "android.telephony.action.SHOW_AUTO_SIM_PIN_MANAGEMENT";
 
     /**
-     * Extra for showing the PIN dialog.
+     * Extra indicating whether to show the dialog for showing the SIM PIN.
      */
     @Hide
     public static final String EXTRA_SHOW_PIN_DIALOG = "android.telephony.extra.SHOW_PIN_DIALOG";
+
+    /**
+     * Extra for passing the SIM name to the dialog for showing the SIM PIN.
+     */
+    @Hide
+    public static final String EXTRA_SIM_NAME = "android.telephony.extra.SIM_NAME";
 
     /**
      * Broadcast Action: The default data subscription has changed in a multi-SIM device.
