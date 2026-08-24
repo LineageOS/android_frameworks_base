@@ -61,7 +61,6 @@ import com.android.systemui.keyguard.KeyguardUnlockAnimationController;
 import com.android.systemui.keyguard.KeyguardViewMediator;
 import com.android.systemui.keyguard.WindowManagerLockscreenVisibilityManager;
 import com.android.systemui.keyguard.WindowManagerOcclusionManager;
-import com.android.systemui.keyguard.data.quickaffordance.AppLaunchQuickAffordanceCoreStartable;
 import com.android.systemui.keyguard.data.quickaffordance.KeyguardDataQuickAffordanceModule;
 import com.android.systemui.keyguard.data.repository.DeviceEntryFaceAuthModule;
 import com.android.systemui.keyguard.data.repository.KeyguardRepositoryModule;
@@ -70,11 +69,8 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionBootInteractor;
 import com.android.systemui.keyguard.domain.interactor.StartKeyguardTransitionModule;
 import com.android.systemui.keyguard.domain.startable.KeyguardSoundStartable;
-import com.android.systemui.keyguard.ui.binder.KeyguardChipbarViewBinder;
-import com.android.systemui.keyguard.ui.binder.SideFpsProgressBarViewBinder;
 import com.android.systemui.keyguard.ui.transitions.BlurConfig;
 import com.android.systemui.keyguard.ui.transitions.DeviceEntryIconTransitionModule;
-import com.android.systemui.keyguard.ui.view.DeviceEntryWindowViewBinder;
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordancesCombinedViewModelModule;
 import com.android.systemui.log.SessionTracker;
 import com.android.systemui.navigationbar.NavigationModeController;
@@ -285,28 +281,6 @@ public interface KeyguardModule {
     /***/
     @Binds
     @IntoMap
-    @ClassKey(DeviceEntryWindowViewBinder.class)
-    CoreStartable bindsDeviceEntryWindowViewBinder(DeviceEntryWindowViewBinder binder);
-
-    /**
-     * Binds {@link AppLaunchQuickAffordanceCoreStartable} as a {@link CoreStartable}.
-     */
-    @Binds
-    @IntoMap
-    @ClassKey(AppLaunchQuickAffordanceCoreStartable.class)
-    CoreStartable bindsAppLaunchQuickAffordanceCoreStartable(
-            AppLaunchQuickAffordanceCoreStartable startable
-    );
-
-    /** A silly lint rule made me write this, this is a self-documenting function! */
-    @Binds
-    @IntoMap
-    @ClassKey(SideFpsProgressBarViewBinder.class)
-    CoreStartable bindSideFpsProgressBarViewBinder(SideFpsProgressBarViewBinder impl);
-
-    /***/
-    @Binds
-    @IntoMap
     @ClassKey(KeyguardSoundStartable.class)
     CoreStartable bindsKeyguardSoundStartable(KeyguardSoundStartable startable);
 
@@ -315,12 +289,6 @@ public interface KeyguardModule {
     @IntoMap
     @ClassKey(KeyguardLoggerStartable.class)
     CoreStartable keyguardLoggerStartable(KeyguardLoggerStartable impl);
-
-    /***/
-    @Binds
-    @IntoMap
-    @ClassKey(KeyguardChipbarViewBinder.class)
-    CoreStartable keyguardChipbarViewBinder(KeyguardChipbarViewBinder impl);
 
     /**
      * Dedicated [Handler] for AlternateBouncer overlay window management. Runs view inflation,

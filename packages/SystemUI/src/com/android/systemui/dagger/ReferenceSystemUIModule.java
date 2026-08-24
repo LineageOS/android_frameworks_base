@@ -51,6 +51,7 @@ import com.android.systemui.inputdevice.tutorial.KeyboardTouchpadTutorialModule;
 import com.android.systemui.inputmethod.ImeSwitcherMenuModule;
 import com.android.systemui.keyboard.shortcut.ShortcutHelperModule;
 import com.android.systemui.keyguard.dagger.KeyguardModule;
+import com.android.systemui.keyguard.dagger.StandardLockscreenStartableModule;
 import com.android.systemui.keyguard.ui.view.layout.blueprints.KeyguardBlueprintModule;
 import com.android.systemui.keyguard.ui.view.layout.sections.KeyguardSectionsModule;
 import com.android.systemui.lowlight.dagger.ScreenAwareLightModeMonitorModule;
@@ -184,6 +185,7 @@ import javax.inject.Provider;
         StatusBarPhoneModule.class,
         SystemActionsModule.class,
         ShadeModule.class,
+        StandardLockscreenStartableModule.class,
         StartCentralSurfacesModule.class,
         SceneContainerFrameworkModule.class,
         ScreenAwareLightModeMonitorModule.class,
