@@ -29,13 +29,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.compose.runTestWithSnapshots
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.defaultTestTimeout
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useStandardTestDispatcher
 import com.android.systemui.testKosmos
 import com.android.systemui.util.ScreenshotOnFailureRule
 import com.android.systemui.util.WakeUpAndUnlockRule
+import kotlin.time.Duration
 import org.junit.Rule
 import org.junit.rules.RuleChain
 
@@ -77,7 +80,24 @@ open class IntegrationTestBase : SysuiTestCase() {
         composeTestRule.runOnUiThread {
             composeTestRule.activity.setContentView(View(composeTestRule.activity))
         }
+        runCurrentAndIdle()
     }
+
+    /**
+     * Scoped [Kosmos.runTest] for integration tests that guarantees Compose content is
+     * automatically disposed in a [finally] block before coroutine scope validation.
+     */
+    protected fun Kosmos.runTest(
+        timeout: Duration? = defaultTestTimeout,
+        testBody: suspend Kosmos.() -> Unit,
+    ) =
+        testScope.runTestWithSnapshots(timeout) {
+            try {
+                testBody()
+            } finally {
+                cleanupComposeContent()
+            }
+        }
 
     /**
      * Asserts that at least one semantics node matching [contentDescription] is currently displayed

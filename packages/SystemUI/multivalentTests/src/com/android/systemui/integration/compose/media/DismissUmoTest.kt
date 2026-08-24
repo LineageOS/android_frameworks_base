@@ -40,9 +40,7 @@ import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
-import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.controls.domain.pipeline.MediaDataProcessor
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.media.controls.domain.pipeline.mediaDataProcessor
@@ -64,8 +62,6 @@ import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.LooperMode
@@ -80,9 +76,6 @@ import org.robolectric.annotation.LooperMode
 @SystemUiIntegrationTest
 /** Tests for dismissing the Universal Media Object (UMO) by swiping it in the shade. */
 class DismissUmoTest : IntegrationTestBase() {
-
-    private fun Kosmos.runTest(body: suspend TestScope.() -> Unit) =
-        this.testScope.runTest { body() }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
