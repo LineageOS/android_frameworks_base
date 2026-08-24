@@ -72,112 +72,106 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
         )
 
     @Test
-    fun routerState_onSubscription_emitsInitialDefaultState() =
-        testScope.runTest {
-            repository = createRepository()
-            val state by collectLastValue(repository.routerStateFlow)
+    fun routerState_onSubscription_emitsInitialDefaultState() = testScope.runTest {
+        repository = createRepository()
+        val state by collectLastValue(repository.routerFlow)
 
-            runCurrent()
+        runCurrent()
 
-            assertThat(state).isNotNull()
-            assertThat(state?.deviceList).isEmpty()
-            assertThat(state?.currentConnectedDevice).isNull()
-            assertThat(state?.sessionName).isNull()
-            assertThat(state?.sessionVolume).isEqualTo(0)
-            assertThat(state?.sessionVolumeMax).isEqualTo(0)
-            assertThat(state?.sessionReleaseType).isEqualTo(0)
-            assertThat(state?.isVolumeControlEnabled).isFalse()
-            assertThat(state?.preferRouteListingOrdering).isFalse()
-            assertThat(state?.linkedItemComponentName).isNull()
-            assertThat(state?.missingPermissionsInfo).isNull()
-            assertThat(state?.requestFailedReason).isNull()
-        }
-
-    @Test
-    fun routerState_onSubscription_emitsCurrentMediaDevices() =
-        testScope.runTest {
-            val device = setUpDevice(id = "initial_id")
-            localMediaManager.stub { on { getMediaDevices() } doReturn listOf(device) }
-            repository = createRepository()
-
-            val state by collectLastValue(repository.routerStateFlow)
-            runCurrent()
-
-            assertThat(state?.deviceList).hasSize(1)
-            assertThat(state?.deviceList?.get(0)?.id).isEqualTo("initial_id")
-        }
+        assertThat(state).isNotNull()
+        assertThat(state?.deviceList).isEmpty()
+        assertThat(state?.currentConnectedDevice).isNull()
+        assertThat(state?.sessionName).isNull()
+        assertThat(state?.sessionVolume).isEqualTo(0)
+        assertThat(state?.sessionVolumeMax).isEqualTo(0)
+        assertThat(state?.sessionReleaseType).isEqualTo(0)
+        assertThat(state?.isVolumeControlEnabled).isFalse()
+        assertThat(state?.preferRouteListingOrdering).isFalse()
+        assertThat(state?.linkedItemComponentName).isNull()
+        assertThat(state?.missingPermissionsInfo).isNull()
+        assertThat(state?.requestFailedReason).isNull()
+    }
 
     @Test
-    fun routerState_onDeviceListUpdate_updatesDeviceList() =
-        testScope.runTest {
-            repository = createRepository()
-            val state by collectLastValue(repository.routerStateFlow)
-            runCurrent()
-            val device = setUpDevice(id = "id1", name = "device1")
+    fun routerState_onSubscription_emitsCurrentMediaDevices() = testScope.runTest {
+        val device = setUpDevice(id = "initial_id")
+        localMediaManager.stub { on { getMediaDevices() } doReturn listOf(device) }
+        repository = createRepository()
 
-            captureCallback().onDeviceListUpdate(listOf(device))
-            runCurrent()
+        val state by collectLastValue(repository.routerFlow)
+        runCurrent()
 
-            assertThat(state?.deviceList).hasSize(1)
-            assertThat(state?.deviceList?.get(0)?.id).isEqualTo("id1")
-        }
+        assertThat(state?.deviceList).hasSize(1)
+        assertThat(state?.deviceList?.get(0)?.id).isEqualTo("initial_id")
+    }
 
     @Test
-    fun routerState_onSelectedDeviceStateChanged_updatesConnectedDevice() =
-        testScope.runTest {
-            repository = createRepository()
-            val state by collectLastValue(repository.routerStateFlow)
-            runCurrent()
-            val device = setUpDevice(id = "id1")
+    fun routerState_onDeviceListUpdate_updatesDeviceList() = testScope.runTest {
+        repository = createRepository()
+        val state by collectLastValue(repository.routerFlow)
+        runCurrent()
+        val device = setUpDevice(id = "id1", name = "device1")
 
-            captureCallback()
-                .onSelectedDeviceStateChanged(
-                    device,
-                    LocalMediaManager.MediaDeviceState.STATE_CONNECTING,
-                )
-            runCurrent()
+        captureCallback().onDeviceListUpdate(listOf(device))
+        runCurrent()
 
-            assertThat(state?.currentConnectedDevice?.id).isEqualTo("id1")
-        }
+        assertThat(state?.deviceList).hasSize(1)
+        assertThat(state?.deviceList?.get(0)?.id).isEqualTo("id1")
+    }
 
     @Test
-    fun routerState_onDeviceAttributesChanged_updatesSessionInfo() =
-        testScope.runTest {
-            repository = createRepository()
-            val state by collectLastValue(repository.routerStateFlow)
-            runCurrent()
-            localMediaManager.stub {
-                on { getSessionName() } doReturn "session"
-                on { getSessionVolume() } doReturn 50
-                on { getSessionVolumeMax() } doReturn 100
-            }
+    fun routerState_onSelectedDeviceStateChanged_updatesConnectedDevice() = testScope.runTest {
+        repository = createRepository()
+        val state by collectLastValue(repository.routerFlow)
+        runCurrent()
+        val device = setUpDevice(id = "id1")
 
-            captureCallback().onDeviceAttributesChanged()
-            runCurrent()
+        captureCallback()
+            .onSelectedDeviceStateChanged(
+                device,
+                LocalMediaManager.MediaDeviceState.STATE_CONNECTING,
+            )
+        runCurrent()
 
-            assertThat(state?.sessionName).isEqualTo("session")
-            assertThat(state?.sessionVolume).isEqualTo(50)
-            assertThat(state?.sessionVolumeMax).isEqualTo(100)
-        }
+        assertThat(state?.currentConnectedDevice?.id).isEqualTo("id1")
+    }
 
     @Test
-    fun routerState_onRequestFailed_updatesRequestFailedReason() =
-        testScope.runTest {
-            repository = createRepository()
-            val state by collectLastValue(repository.routerStateFlow)
-            runCurrent()
-
-            captureCallback().onRequestFailed(/* reason= */ 1)
-            runCurrent()
-
-            assertThat(state?.requestFailedReason).isEqualTo(1)
+    fun routerState_onDeviceAttributesChanged_updatesSessionInfo() = testScope.runTest {
+        repository = createRepository()
+        val state by collectLastValue(repository.routerFlow)
+        runCurrent()
+        localMediaManager.stub {
+            on { getSessionName() } doReturn "session"
+            on { getSessionVolume() } doReturn 50
+            on { getSessionVolumeMax() } doReturn 100
         }
+
+        captureCallback().onDeviceAttributesChanged()
+        runCurrent()
+
+        assertThat(state?.sessionName).isEqualTo("session")
+        assertThat(state?.sessionVolume).isEqualTo(50)
+        assertThat(state?.sessionVolumeMax).isEqualTo(100)
+    }
+
+    @Test
+    fun routerState_onRequestFailed_updatesRequestFailedReason() = testScope.runTest {
+        repository = createRepository()
+        val state by collectLastValue(repository.routerFlow)
+        runCurrent()
+
+        captureCallback().onRequestFailed(/* reason= */ 1)
+        runCurrent()
+
+        assertThat(state?.requestFailedReason).isEqualTo(1)
+    }
 
     @Test
     fun routerState_onMissingPermissionsUpdated_updatesMissingPermissionsInfo() =
         testScope.runTest {
             repository = createRepository()
-            val state by collectLastValue(repository.routerStateFlow)
+            val state by collectLastValue(repository.routerFlow)
             runCurrent()
             val info = MissingPermissionsInfo(ComponentName("pkg", "cls"), emptySet())
 
@@ -188,168 +182,156 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    fun routerState_onDeviceAttributesChanged_updatesSessionCapabilities() =
-        testScope.runTest {
-            val componentName = ComponentName("pkg", "class")
-            localMediaManager.stub {
-                on { isMediaSessionAvailableForVolumeControl() } doReturn true
-                on { isPreferenceRouteListingExist() } doReturn true
-                on { getLinkedItemComponentName() } doReturn componentName
-            }
-            repository = createRepository()
-            val state by collectLastValue(repository.routerStateFlow)
-            runCurrent()
-
-            captureCallback().onDeviceAttributesChanged()
-            runCurrent()
-
-            assertThat(state?.isVolumeControlEnabled).isTrue()
-            assertThat(state?.preferRouteListingOrdering).isTrue()
-            assertThat(state?.linkedItemComponentName).isEqualTo(componentName)
+    fun routerState_onDeviceAttributesChanged_updatesSessionCapabilities() = testScope.runTest {
+        val componentName = ComponentName("pkg", "class")
+        localMediaManager.stub {
+            on { isMediaSessionAvailableForVolumeControl() } doReturn true
+            on { isPreferenceRouteListingExist() } doReturn true
+            on { getLinkedItemComponentName() } doReturn componentName
         }
+        repository = createRepository()
+        val state by collectLastValue(repository.routerFlow)
+        runCurrent()
+
+        captureCallback().onDeviceAttributesChanged()
+        runCurrent()
+
+        assertThat(state?.isVolumeControlEnabled).isTrue()
+        assertThat(state?.preferRouteListingOrdering).isTrue()
+        assertThat(state?.linkedItemComponentName).isEqualTo(componentName)
+    }
 
     @Test
-    fun connectDevice_callsLocalMediaManager() =
-        testScope.runTest {
-            repository = createRepository()
-            val device = setUpDevice(id = "id1")
-            localMediaManager.stub { on { getMediaDeviceById("id1") } doReturn device }
+    fun connectDevice_callsLocalMediaManager() = testScope.runTest {
+        repository = createRepository()
+        val device = setUpDevice(id = "id1")
+        localMediaManager.stub { on { getMediaDeviceById("id1") } doReturn device }
 
-            repository.connectDevice("id1")
-            runCurrent()
+        repository.connectDevice("id1")
+        runCurrent()
 
-            val expectedInfo =
-                RoutingChangeInfo(
-                    RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER,
-                    /* isSuggested= */ false,
-                )
-            verify(localMediaManager).connectDevice(eq(device), eq(expectedInfo))
-        }
-
-    @Test
-    fun adjustSessionVolume_callsLocalMediaManager() =
-        testScope.runTest {
-            repository = createRepository()
-            repository.adjustSessionVolume(volume = 70)
-
-            runCurrent()
-
-            verify(localMediaManager).adjustSessionVolume(/* volume= */ 70)
-        }
+        val expectedInfo =
+            RoutingChangeInfo(
+                RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER,
+                /* isSuggested= */ false,
+            )
+        verify(localMediaManager).connectDevice(eq(device), eq(expectedInfo))
+    }
 
     @Test
-    fun adjustDeviceVolume_callsLocalMediaManager() =
-        testScope.runTest {
-            val device = setUpDevice(id = "id1")
-            localMediaManager.stub { on { getMediaDeviceById("id1") } doReturn device }
-            repository = createRepository()
+    fun adjustSessionVolume_callsLocalMediaManager() = testScope.runTest {
+        repository = createRepository()
+        repository.adjustSessionVolume(volume = 70)
 
-            repository.adjustDeviceVolume("id1", /* volume= */ 40)
-            runCurrent()
+        runCurrent()
 
-            verify(localMediaManager).adjustDeviceVolume(eq(device), eq(/* volume= */ 40))
-        }
+        verify(localMediaManager).adjustSessionVolume(/* volume= */ 70)
+    }
 
     @Test
-    fun addDeviceToSession_callsLocalMediaManager() =
-        testScope.runTest {
-            val device = setUpDevice(id = "id1")
-            localMediaManager.stub { on { getMediaDeviceById("id1") } doReturn device }
-            repository = createRepository()
+    fun adjustDeviceVolume_callsLocalMediaManager() = testScope.runTest {
+        val device = setUpDevice(id = "id1")
+        localMediaManager.stub { on { getMediaDeviceById("id1") } doReturn device }
+        repository = createRepository()
 
-            repository.addDeviceToSession("id1")
-            runCurrent()
+        repository.adjustDeviceVolume("id1", /* volume= */ 40)
+        runCurrent()
 
-            val expectedInfo =
-                RoutingChangeInfo(RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER, false)
-            verify(localMediaManager).addDeviceToPlayMedia(eq(device), eq(expectedInfo))
-        }
+        verify(localMediaManager).adjustDeviceVolume(eq(device), eq(/* volume= */ 40))
+    }
 
     @Test
-    fun removeDeviceFromSession_callsLocalMediaManager() =
-        testScope.runTest {
-            val device = setUpDevice(id = "id1")
-            localMediaManager.stub { on { getMediaDeviceById("id1") } doReturn device }
-            repository = createRepository()
+    fun addDeviceToSession_callsLocalMediaManager() = testScope.runTest {
+        val device = setUpDevice(id = "id1")
+        localMediaManager.stub { on { getMediaDeviceById("id1") } doReturn device }
+        repository = createRepository()
 
-            repository.removeDeviceFromSession("id1")
-            runCurrent()
+        repository.addDeviceToSession("id1")
+        runCurrent()
 
-            val expectedInfo =
-                RoutingChangeInfo(RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER, false)
-            verify(localMediaManager).removeDeviceFromPlayMedia(eq(device), eq(expectedInfo))
-        }
-
-    @Test
-    fun releaseSession_callsLocalMediaManager() =
-        testScope.runTest {
-            repository = createRepository()
-            repository.releaseSession()
-
-            runCurrent()
-
-            verify(localMediaManager).releaseSession()
-        }
+        val expectedInfo =
+            RoutingChangeInfo(RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER, false)
+        verify(localMediaManager).addDeviceToPlayMedia(eq(device), eq(expectedInfo))
+    }
 
     @Test
-    fun getSessionReleaseType_callsLocalMediaManager() =
-        testScope.runTest {
-            repository = createRepository()
-            localMediaManager.stub { on { getSessionReleaseType() } doReturn 1 }
+    fun removeDeviceFromSession_callsLocalMediaManager() = testScope.runTest {
+        val device = setUpDevice(id = "id1")
+        localMediaManager.stub { on { getMediaDeviceById("id1") } doReturn device }
+        repository = createRepository()
 
-            val type = repository.getSessionReleaseType()
+        repository.removeDeviceFromSession("id1")
+        runCurrent()
 
-            assertThat(type).isEqualTo(1)
-            verify(localMediaManager).getSessionReleaseType()
-        }
-
-    @Test
-    fun startScan_callsLocalMediaManager() =
-        testScope.runTest {
-            repository = createRepository()
-
-            repository.startScan()
-            runCurrent()
-
-            verify(localMediaManager).startScan()
-        }
+        val expectedInfo =
+            RoutingChangeInfo(RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER, false)
+        verify(localMediaManager).removeDeviceFromPlayMedia(eq(device), eq(expectedInfo))
+    }
 
     @Test
-    fun stopScan_callsLocalMediaManager() =
-        testScope.runTest {
-            repository = createRepository()
+    fun releaseSession_callsLocalMediaManager() = testScope.runTest {
+        repository = createRepository()
+        repository.releaseSession()
 
-            repository.stopScan()
-            runCurrent()
+        runCurrent()
 
-            verify(localMediaManager).stopScan()
-        }
-
-    @Test
-    fun cancelMuteAwaitConnection_devicePresent_callsAudioManager() =
-        testScope.runTest {
-            val mockDevice = mock<AudioDeviceAttributes>()
-            audioManager.setMutingExpectedDevice(mockDevice)
-            repository = createRepository()
-
-            repository.cancelMuteAwaitConnection()
-            runCurrent()
-
-            assertThat(audioManager.wasCancelMuteAwaitConnectionCalled).isTrue()
-            assertThat(audioManager.lastCancelledMuteAwaitDevice).isEqualTo(mockDevice)
-        }
+        verify(localMediaManager).releaseSession()
+    }
 
     @Test
-    fun cancelMuteAwaitConnection_noDevice_noAction() =
-        testScope.runTest {
-            audioManager.setMutingExpectedDevice(null)
-            repository = createRepository()
+    fun getSessionReleaseType_callsLocalMediaManager() = testScope.runTest {
+        repository = createRepository()
+        localMediaManager.stub { on { getSessionReleaseType() } doReturn 1 }
 
-            repository.cancelMuteAwaitConnection()
-            runCurrent()
+        val type = repository.getSessionReleaseType()
 
-            assertThat(audioManager.wasCancelMuteAwaitConnectionCalled).isFalse()
-        }
+        assertThat(type).isEqualTo(1)
+        verify(localMediaManager).getSessionReleaseType()
+    }
+
+    @Test
+    fun startScan_callsLocalMediaManager() = testScope.runTest {
+        repository = createRepository()
+
+        repository.startScan()
+        runCurrent()
+
+        verify(localMediaManager).startScan()
+    }
+
+    @Test
+    fun stopScan_callsLocalMediaManager() = testScope.runTest {
+        repository = createRepository()
+
+        repository.stopScan()
+        runCurrent()
+
+        verify(localMediaManager).stopScan()
+    }
+
+    @Test
+    fun cancelMuteAwaitConnection_devicePresent_callsAudioManager() = testScope.runTest {
+        val mockDevice = mock<AudioDeviceAttributes>()
+        audioManager.setMutingExpectedDevice(mockDevice)
+        repository = createRepository()
+
+        repository.cancelMuteAwaitConnection()
+        runCurrent()
+
+        assertThat(audioManager.wasCancelMuteAwaitConnectionCalled).isTrue()
+        assertThat(audioManager.lastCancelledMuteAwaitDevice).isEqualTo(mockDevice)
+    }
+
+    @Test
+    fun cancelMuteAwaitConnection_noDevice_noAction() = testScope.runTest {
+        audioManager.setMutingExpectedDevice(null)
+        repository = createRepository()
+
+        repository.cancelMuteAwaitConnection()
+        runCurrent()
+
+        assertThat(audioManager.wasCancelMuteAwaitConnectionCalled).isFalse()
+    }
 
     private fun setUpDevice(
         id: String = "id",

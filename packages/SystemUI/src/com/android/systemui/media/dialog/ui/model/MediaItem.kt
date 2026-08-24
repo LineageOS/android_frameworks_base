@@ -52,9 +52,8 @@ sealed class MediaItem {
         /** Whether the device is disabled (e.g. grayed out in UI). */
         val isDisabled: Boolean = false,
 
-        // TODO: b/522589810 - Re-add ongoing session properties using an Enum
-        //  to accurately represent the UI state. It should be the UI side of
-        //  HasOngoingSession and isHostOngoingSession etc.
+        /** The ongoing session state of this device. */
+        val ongoingSessionState: OngoingSessionState = OngoingSessionState.NONE,
 
         // Volume
         /** Current volume level of the device. */
@@ -125,5 +124,17 @@ enum class GroupButtonState {
     ADD,
 
     /** Group management is not applicable or not allowed for this device. */
+    NONE,
+}
+
+/** Represents the ongoing session state of a media device. */
+enum class OngoingSessionState {
+    /** This device is hosting an ongoing session. */
+    HOST,
+
+    /** This device is a member (but not host) of an ongoing session. */
+    MEMBER,
+
+    /** No ongoing session on this device. */
     NONE,
 }

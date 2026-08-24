@@ -18,6 +18,7 @@ package com.android.systemui.media.dialog.ui.composable
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -50,6 +51,7 @@ fun MediaOutputDialogContent(
     uiState: MediaOutputUiState,
     onQuickAccessButtonClick: (QuickAccessAction) -> Unit,
     onGroupExpandClick: () -> Unit = {},
+    onOngoingSessionClick: (DeviceMediaItem) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -76,13 +78,20 @@ fun MediaOutputDialogContent(
                 onButtonClick = onQuickAccessButtonClick,
             )
 
-            LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding =
+                    PaddingValues(
+                        horizontal =
+                            dimensionResource(id = R.dimen.media_output_dialog_margin_horizontal)
+                    ),
+            ) {
                 items(
                     items = uiState.mediaItemList,
                     key = { item ->
                         when (item) {
                             is DeviceMediaItem -> item.id
-                            is DeviceGroupMediaItem -> "Group_${item.title}"
+                            is DeviceGroupMediaItem -> "MediaDeviceGroup"
                             is SectionTitleMediaItem -> "Section_${item.titleResId}"
                         }
                     },
@@ -91,8 +100,15 @@ fun MediaOutputDialogContent(
                         is SectionTitleMediaItem -> {
                             SectionTitle(item = item, onExpandClick = onGroupExpandClick)
                         }
-                        is DeviceMediaItem -> {}
-                        is DeviceGroupMediaItem -> {}
+                        is DeviceMediaItem -> {
+                            MediaDeviceItem(
+                                deviceItem = item,
+                                onOngoingSessionClick = onOngoingSessionClick,
+                            )
+                        }
+                        is DeviceGroupMediaItem -> {
+                            MediaDeviceGroupItem(groupItem = item)
+                        }
                     }
                 }
             }

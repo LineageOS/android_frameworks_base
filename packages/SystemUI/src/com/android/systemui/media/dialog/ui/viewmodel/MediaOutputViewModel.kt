@@ -20,6 +20,7 @@ import android.app.WallpaperColors
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_GO_TO_APP
 import android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_NONE
@@ -28,8 +29,10 @@ import android.media.RoutingSessionInfo
 import android.media.session.MediaSession
 import android.os.UserHandle
 import android.util.Log
+import androidx.compose.runtime.getValue
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.drawable.toDrawable
+import com.android.internal.R as InternalR
 import com.android.internal.logging.InstanceId
 import com.android.media.flags.Flags
 import com.android.settingslib.R as SettingslibR
@@ -60,6 +63,7 @@ import com.android.systemui.media.dialog.ui.model.DeviceClickAction
 import com.android.systemui.media.dialog.ui.model.GroupButtonState
 import com.android.systemui.media.dialog.ui.model.MediaItem
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
+import com.android.systemui.media.dialog.ui.model.OngoingSessionState
 import com.android.systemui.media.dialog.ui.model.QuickAccessAction
 import com.android.systemui.media.dialog.ui.model.QuickAccessShelfButton
 import com.android.systemui.media.dialog.ui.model.StopActionState
@@ -158,7 +162,9 @@ constructor(
     private val mediaRouterRepository =
         mediaRouterRepositoryFactory.create(packageName, token, userHandle)
 
-    private val routerStateFlow = mediaRouterRepository.routerStateFlow
+    private val routerFlow = mediaRouterRepository.routerFlow
+
+    private val routerState: MediaRouterState? by routerFlow.hydratedStateOf(initialValue = null)
 
     /** Set only during the initial render to lock the UI paradigm (grouped vs. individual). */
     private var hasInitialGroupSelectedItems: Boolean? = null
@@ -188,7 +194,7 @@ constructor(
 
     private val mediaItemListFlow: Flow<List<MediaItem>> =
         combine(
-            routerStateFlow,
+            routerFlow,
             inputDeviceRepository?.inputDeviceFlow ?: flowOf(emptyList()),
             isGroupListCollapsed,
             userRestrictionsRepository.isVolumeAdjustmentRestricted(),
@@ -221,7 +227,7 @@ constructor(
             flowOf(emptyList())
         } else {
             combine(
-                routerStateFlow,
+                routerFlow,
                 audioSharingRepository.inAudioSharing,
                 mediaBluetoothRepository.isBroadcastAssistantDeviceConnected,
             ) { routerState, inAudioSharing, isBroadcastAssistantDeviceConnected ->
@@ -431,10 +437,12 @@ constructor(
 
     private fun getDeviceStatusIconBasedOnSelectionBehavior(deviceModel: MediaDeviceModel): Int? =
         when (deviceModel.selectionBehavior) {
-            SELECTION_BEHAVIOR_NONE -> R.drawable.media_output_status_failed
             SELECTION_BEHAVIOR_GO_TO_APP -> R.drawable.media_output_status_help
             else -> null
         }
+
+    private fun getDeviceIcon(deviceModel: MediaDeviceModel): Drawable? =
+        deviceModel.icon ?: context.getDrawable(InternalR.drawable.ic_bt_headphones_a2dp)
 
     private fun getClickAction(deviceModel: MediaDeviceModel): DeviceClickAction {
         if (deviceModel.state == STATE_CONNECTING_FAILED) {
@@ -541,7 +549,16 @@ constructor(
             }
         }
 
-        // TODO: b/522589810 - Add ongoingSessionStatus here.
+        val ongoingSessionState =
+            if (deviceModel.hasOngoingSession) {
+                if (deviceModel.isHostForOngoingSession) {
+                    OngoingSessionState.HOST
+                } else {
+                    OngoingSessionState.MEMBER
+                }
+            } else {
+                OngoingSessionState.NONE
+            }
 
         if (deviceModel.isInputDevice) {
             restrictVolumeAdjustment = true
@@ -551,7 +568,7 @@ constructor(
             id = deviceModel.id,
             title = deviceModel.name,
             subtitle = subtitle,
-            icon = deviceModel.icon,
+            icon = getDeviceIcon(deviceModel),
             connectionState = connectionState,
             groupButtonState = groupButtonState,
             isInputDevice = deviceModel.isInputDevice,
@@ -559,6 +576,7 @@ constructor(
             statusIconResId = statusIconResId,
             clickAction = clickAction,
             isDisabled = isDisabled,
+            ongoingSessionState = ongoingSessionState,
             currentVolume = deviceModel.currentVolume,
             maxVolume = deviceModel.maxVolume,
             isVolumeControlAllowed = !restrictVolumeAdjustment,
@@ -583,6 +601,23 @@ constructor(
     /** Triggers the navigation flow to launch the app-specific routing activity. */
     fun onGoToAppClicked(routeId: String) {
         // TODO: b/499025113 - Implement onGoToAppClicked when navigation events are integrated
+    }
+
+    /** Triggers the navigation flow when the ongoing session button is clicked. */
+    fun onOngoingSessionButtonClick(deviceItem: MediaItem.DeviceMediaItem) {
+        val componentName = routerState?.linkedItemComponentName
+        if (componentName != null) {
+            if (componentName.packageName != packageName) {
+                Log.w(
+                    TAG,
+                    "onOngoingSessionButtonClick: ComponentName package does not match media app package. componentName: ${componentName.packageName}, packageName: $packageName",
+                )
+                return
+            }
+            val intent =
+                mediaNavigationRepository.getInAppRoutingIntent(componentName, deviceItem.id)
+            activityStarter.startActivity(intent, /* dismissShade= */ true)
+        }
     }
 
     /** Toggles the expansion state of the connected speakers group. */

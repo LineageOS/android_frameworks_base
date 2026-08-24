@@ -89,6 +89,7 @@ constructor(
                             uiState = uiState,
                             onQuickAccessButtonClick = viewModel::onQuickAccessButtonClick,
                             onGroupExpandClick = viewModel::toggleGroupList,
+                            onOngoingSessionClick = viewModel::onOngoingSessionButtonClick,
                         )
                     }
                 }
