@@ -44,6 +44,7 @@ import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.pkg.PackageState
 
 class AppInteractionAccessPolicy : Policy() {
+    private val migration = AppInteractionAccessMigration()
     private val persistence = AppInteractionAccessPersistence()
 
     @Volatile var listener: OnAppInteractionAccessFlagsChangedListener? = null
@@ -266,11 +267,8 @@ class AppInteractionAccessPolicy : Policy() {
         }
     }
 
-    override fun MutateStateScope.upgradeAppInteractionPackageState(
-        packageState: PackageState,
-        userId: Int,
-        version: Int,
-    ) {}
+    override fun migrateAppInteractionUserState(state: MutableAccessState, userId: Int) =
+        migration.migrateUserState(state, userId)
 
     override fun BinaryXmlPullParser.parseAppInteractionUserState(
         state: MutableAccessState,
