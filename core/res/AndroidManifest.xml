@@ -5984,7 +5984,7 @@
 
     <!-- Allows an application to read the update_engine logs
     <p>Not for use by third-party applications.
-    @FlaggedApi("com.android.update_engine.minor_changes_2025q4") -->
+    @FlaggedApi(com.android.update_engine.Flags.FLAG_MINOR_CHANGES_2025Q4) -->
     <permission android:name="android.permission.READ_UPDATE_ENGINE_LOGS"
         android:protectionLevel="signature|privileged|development"
         android:featureFlag="com.android.update_engine.minor_changes_2025q4" />
