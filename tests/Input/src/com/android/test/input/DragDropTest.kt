@@ -208,7 +208,9 @@ class DragDropTest {
         val keyboard = uinputRule.createKeyboard(instrumentation)
         val display = displayManager.getDisplay(virtualDisplayActivity.displayId)
         val mouse = uinputRule.createAbsoluteMouse(instrumentation, display)
-        uinputRule.register(displayAssociation(keyboard.deviceId, virtualDisplayActivity.displayId))
+        uinputRule.register(
+            displayAssociation(keyboard.deviceDescriptor, virtualDisplayActivity.displayId)
+        )
 
         val draggableView = activity.findViewById<View>(R.id.draggable_view)
         val draggableCenter = getCoords(R.id.draggable_view)
@@ -352,7 +354,9 @@ class DragDropTest {
         val keyboard = uinputRule.createKeyboard(instrumentation)
         val display = displayManager.getDisplay(virtualDisplayActivity.displayId)
         val mouse = uinputRule.createAbsoluteMouse(instrumentation, display)
-        uinputRule.register(displayAssociation(keyboard.deviceId, virtualDisplayActivity.displayId))
+        uinputRule.register(
+            displayAssociation(keyboard.deviceDescriptor, virtualDisplayActivity.displayId)
+        )
 
         val draggableView = activity.findViewById<View>(R.id.draggable_view)
         val draggableCenter = getCoords(R.id.draggable_view)
@@ -498,9 +502,9 @@ class DragDropTest {
         }
     }
 
-    private fun displayAssociation(deviceId: Int, displayId: Int) =
+    private fun displayAssociation(descriptor: String, displayId: Int) =
         InputDeviceAssociationByDescriptor.Associator(instrumentation)
-            .associate(deviceId, displayManager.getDisplay(displayId))
+            .associate(descriptor, displayManager.getDisplay(displayId))
 
     private fun startDrag(draggableView: View) {
         instrumentation.runOnMainSync {
