@@ -29,6 +29,7 @@ import android.service.controls.flags.Flags.FLAG_HOME_PANEL_DREAM
 import android.testing.TestableLooper
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.SurfaceHolder
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -557,6 +558,7 @@ class ControlsUiControllerImplTest : SysuiTestCase() {
         verify(taskViewFactory).create(eq(context), eq(uiExecutor), capture(taskViewConsumerCaptor))
 
         val taskView: TaskView = mock {
+            `when`(this.holder).thenReturn(mock<SurfaceHolder>())
             `when`(this.post(any())).thenAnswer {
                 uiExecutor.execute(it.arguments[0] as Runnable)
                 true
@@ -582,6 +584,7 @@ class ControlsUiControllerImplTest : SysuiTestCase() {
         verify(taskViewFactory).create(eq(context), eq(uiExecutor), capture(taskViewConsumerCaptor))
 
         val taskView: TaskView = mock {
+            `when`(this.holder).thenReturn(mock<SurfaceHolder>())
             `when`(this.post(any())).thenAnswer {
                 uiExecutor.execute(it.arguments[0] as Runnable)
                 true
