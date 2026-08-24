@@ -1519,7 +1519,7 @@ public abstract class DocumentsProvider extends ContentProvider {
                 // Document moved to trash, clean up any grants.
                 revokeDocumentPermission(documentId);
             } else if (METHOD_RESTORE_DOCUMENT_FROM_TRASH.equals(method)) {
-                enforceReadPermissionInner(documentUri, getCallingAttributionSource());
+                enforceWritePermissionInner(documentUri, getCallingAttributionSource());
 
                 String targetId = null;
                 if (extraTargetUri != null) {
