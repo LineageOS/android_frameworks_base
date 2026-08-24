@@ -518,4 +518,19 @@ public final class EntityIdMapperTest {
         assertThat(mMapper.getTargetIds(PHONE_EID4, EntityId.TYPE_PHONE_NUMBER))
                 .containsExactly(PHONE_EID4);
     }
+
+    @Test
+    public void testEmptyMapper() {
+        // Verifies that EntityIdMapper.EMPTY reports isEmpty() as true and returns empty results.
+        assertThat(EntityIdMapper.EMPTY.isEmpty()).isTrue();
+        assertThat(mMapper.isEmpty()).isFalse();
+        assertThat(EntityIdMapper.EMPTY.getTargetIds(CONTACT_EID1, EntityId.TYPE_NAME)).isEmpty();
+    }
+
+    @Test
+    public void testUnmappedKey() {
+        // Verifies that looking up target IDs for an unmapped key returns an empty list.
+        assertThat(mMapper.getTargetIds(CONTACT_EID4, EntityId.TYPE_NAME)).isEmpty();
+        assertThat(mMapper.getTargetIds(CONTACT_EID4, EntityId.TYPE_SHORTCUT_ID)).isEmpty();
+    }
 }

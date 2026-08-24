@@ -6,5 +6,10 @@
         {
             "name": "FrameworksServicesTests_people_pwm"
         }
+    ],
+    "postsubmit": [
+        {
+            "name": "FrameworksServicesTests_people_pwm"
+        }
     ]
 }

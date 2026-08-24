@@ -25,12 +25,9 @@ import static com.google.common.truth.Truth.assertThat;
 
 import android.app.ActivityThread;
 import android.app.people.EntityId;
-import android.app.people.flags.Flags;
 import android.content.ContentValues;
 import android.content.Context;
 import android.os.UserHandle;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.LongSparseArray;
@@ -49,12 +46,10 @@ import java.util.List;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @SmallTest
-@EnableFlags(Flags.FLAG_ENABLE_PWM_SERVICE)
 @RunWith(AndroidJUnit4.class)
 public final class EntityEdgeDbHelperTest {
 
@@ -74,8 +69,6 @@ public final class EntityEdgeDbHelperTest {
     private static final String SHORTCUT_ID2 = "sc_2";
     private static final String SHORTCUT_ID3 = "sc_3";
     private static final String SHORTCUT_ID4 = "sc_4";
-
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private Context mSystemContext;
     private TestDatabase mDb;
