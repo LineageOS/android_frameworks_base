@@ -3017,6 +3017,19 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
                             attachedTask.getTaskInfo(),
                             attachedTask.mCallingPackage,
                             activityOptions);
+
+            if (Flags.activityStartFromRecentsInterceptorSpeedbumps()
+                    && !shouldIntercept
+                    && attachedTask != null) {
+                final String packageName = attachedTask.realActivity != null
+                        ? attachedTask.realActivity.getPackageName()
+                        : attachedTask.getBasePackageName();
+                if (ActivityStartInterceptor.checkSpeedbumpRestrictions(
+                        mService, packageName, attachedTask.mUserId, callingUid)) {
+                    shouldIntercept = true;
+                }
+            }
+
             // Starting a PiP Task from Recents/Overview, make sure it's collected.
             final boolean isStartingPipTaskFromRecents = enablePipOnAnyAppSwitch()
                     && attachedTask != null
@@ -3032,7 +3045,6 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
                 }
                 chain.collect(attachedTask);
             }
-
             mService.deferWindowLayout();
             try {
                 if (shouldIntercept) {
