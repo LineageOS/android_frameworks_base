@@ -19,6 +19,7 @@ import static android.Manifest.permission.STATUS_BAR_SERVICE;
 import static android.app.Flags.FLAG_NM_OLD_NAS_MIGRATION_CLEANUP;
 import static android.app.Flags.FLAG_NM_UPDATABLE_NAS;
 import static android.app.Flags.nmContextualDisplayLaunch;
+import static android.app.Flags.nmOldNasMigrationCleanup;
 import static android.app.NotificationManager.SUPPORTED_NAS_ADJUSTMENT_KEYS_CHANGED;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_BUNDLE;
 import static android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT;
@@ -287,7 +288,9 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
 
         setupProfiles();
 
-        mNm.setNASMigrationDone(mUserId);
+        if (!nmOldNasMigrationCleanup()) {
+            mNm.setNASMigrationDone(mUserId);
+        }
         mRegistry = ExtensionRegistryLite.newInstance();
         NotificationExtensionAtoms.registerAllExtensions(mRegistry);
 
@@ -752,6 +755,7 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
 
     @Test
     @EnableFlags(FLAG_NM_UPDATABLE_NAS)
+    @DisableFlags(FLAG_NM_OLD_NAS_MIGRATION_CLEANUP)
     public void testUpdateAssistantIfConfigChanged_oldDefaultReplacedWithNewDefault()
             throws Exception {
         ComponentName oldDefault = ComponentName.unflattenFromString("package/old.default");
@@ -774,6 +778,49 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
         for (UserInfo u : mUsers) {
             mNm.setNASMigrationDone(u.id);
         }
+
+        mAssistants.clearDefaults();
+        mAssistants.addDefaultComponentOrPackage(oldDefault.flattenToString());
+        mAssistants.setPackageOrComponentEnabled(oldDefault.flattenToString(),
+                mZero.id, true, true /*enabled*/, true /*userSet*/);
+        mAssistants.setUserSet(mZero.id, true);
+
+        when(mContext.getResources().getString(
+                com.android.internal.R.string.config_defaultAssistantAccessComponent))
+                .thenReturn(newDefault.flattenToString());
+        mAssistants.mDefaultFromConfig = null;
+
+        mAssistants.resetDefaultAssistantsIfNecessary();
+
+        verify(mNm).setNotificationAssistantAccessGrantedForUserInternal(eq(newDefault),
+                eq(mZero.id), eq(true), eq(false));
+        List<ComponentName> allowed = mAssistants.getAllowedComponents(mZero.id);
+        assertTrue(allowed.contains(newDefault));
+        assertFalse(allowed.contains(oldDefault));
+        assertEquals(new ArraySet<>(Arrays.asList(newDefault)), mAssistants.getDefaultComponents());
+    }
+
+    @Test
+    @EnableFlags({FLAG_NM_UPDATABLE_NAS, FLAG_NM_OLD_NAS_MIGRATION_CLEANUP})
+    public void testUpdateAssistantIfConfigChanged_oldDefaultReplacedWithNewDefault_migrationCleanup()
+            throws Exception {
+        ComponentName oldDefault = ComponentName.unflattenFromString("package/old.default");
+        ComponentName newDefault = ComponentName.unflattenFromString("package/new.default");
+
+        ArraySet<ComponentName> validAssistants = new ArraySet<>(
+                Arrays.asList(oldDefault, newDefault));
+        doReturn(validAssistants).when(mAssistants).queryPackageForServices(any(), anyInt(),
+                anyInt());
+        when(mPm.getServiceInfo(any(), anyInt())).thenAnswer(invocation -> {
+            ComponentName cn = invocation.getArgument(0);
+            ServiceInfo si = new ServiceInfo();
+            si.packageName = cn.getPackageName();
+            si.name = cn.getClassName();
+            si.permission = Manifest.permission.BIND_NOTIFICATION_ASSISTANT_SERVICE;
+            return si;
+        });
+
+        doReturn(true).when(mNm).canUseManagedServices(any(), any(), any());
 
         mAssistants.clearDefaults();
         mAssistants.addDefaultComponentOrPackage(oldDefault.flattenToString());
