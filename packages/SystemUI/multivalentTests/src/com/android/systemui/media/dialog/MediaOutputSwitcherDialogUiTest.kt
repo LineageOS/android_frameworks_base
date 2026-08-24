@@ -83,7 +83,6 @@ class MediaOutputSwitcherDialogUiTest : SysuiTestCase() {
             .createAndShow(
                 userHandle = UserHandle.CURRENT,
                 packageName = PACKAGE_NAME,
-                aboveStatusBar = false,
                 dialogContext = null,
                 view = null,
                 token = null,
@@ -103,7 +102,6 @@ class MediaOutputSwitcherDialogUiTest : SysuiTestCase() {
             .createAndShow(
                 userHandle = UserHandle.CURRENT,
                 packageName = PACKAGE_NAME,
-                aboveStatusBar = false,
                 dialogContext = mockDisplayContext,
                 view = null,
                 token = null,

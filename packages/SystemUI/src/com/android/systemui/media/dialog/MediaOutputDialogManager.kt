@@ -73,7 +73,6 @@ constructor(
     open fun createAndShow(
         userHandle: UserHandle,
         packageName: String,
-        aboveStatusBar: Boolean,
         dialogContext: Context? = null,
         view: View? = null,
         token: MediaSession.Token? = null,
@@ -82,7 +81,6 @@ constructor(
         createAndShowWithController(
             userHandle,
             packageName,
-            aboveStatusBar,
             controller =
                 view?.let {
                     DialogTransitionAnimator.Controller.fromView(
@@ -109,7 +107,6 @@ constructor(
     open fun createAndShowWithController(
         userHandle: UserHandle,
         packageName: String,
-        aboveStatusBar: Boolean,
         controller: DialogTransitionAnimator.Controller?,
         dialogContext: Context? = null,
         token: MediaSession.Token? = null,
@@ -120,7 +117,6 @@ constructor(
         createAndShow(
             userHandle,
             packageName,
-            aboveStatusBar,
             dialogTransitionAnimatorController = controller,
             dialogContext = dialogContext,
             includePlaybackAndAppMetadata = true,
@@ -148,7 +144,6 @@ constructor(
         createAndShow(
             userHandle,
             packageName = null,
-            aboveStatusBar = false,
             dialogTransitionAnimatorController = controller,
             dialogContext = dialogContext,
             includePlaybackAndAppMetadata = false,
@@ -161,7 +156,6 @@ constructor(
     private fun createAndShow(
         userHandle: UserHandle,
         packageName: String?,
-        aboveStatusBar: Boolean,
         dialogTransitionAnimatorController: DialogTransitionAnimator.Controller?,
         dialogContext: Context?,
         includePlaybackAndAppMetadata: Boolean = true,
@@ -192,7 +186,6 @@ constructor(
                         userHandle,
                         mediaSwitchingType,
                         useSystemColors,
-                        aboveStatusBar,
                     )
                 val dialog = delegate.createDialog()
                 mediaOutputSwitcherDialogDelegate = delegate
@@ -211,7 +204,6 @@ constructor(
                 val delegate =
                     mediaOutputDialogDelegateFactory.create(
                         targetContext,
-                        aboveStatusBar,
                         controller,
                         includePlaybackAndAppMetadata,
                         onDialogEventListener,

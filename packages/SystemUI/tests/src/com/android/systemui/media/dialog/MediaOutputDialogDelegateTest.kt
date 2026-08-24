@@ -556,7 +556,6 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
         includePlaybackAndAppMetadata: Boolean = true,
     ): MediaOutputDialogDelegate =
         MediaOutputDialogDelegate(
-            false,
             mediaSwitchingController,
             includePlaybackAndAppMetadata,
             null,

@@ -58,6 +58,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -129,7 +130,6 @@ class MediaInteractorTest : SysuiTestCase() {
             .createAndShowWithController(
                 userHandle = UserHandle.getUserHandleForUid(appUid),
                 packageName = packageName,
-                aboveStatusBar = true,
                 controller = null,
                 dialogContext = context,
                 token = token,
@@ -158,7 +158,6 @@ class MediaInteractorTest : SysuiTestCase() {
             .createAndShowWithController(
                 userHandle = UserHandle.getUserHandleForUid(appUid),
                 packageName = packageName,
-                aboveStatusBar = true,
                 controller = null,
                 dialogContext = null,
                 token = token,
@@ -178,15 +177,14 @@ class MediaInteractorTest : SysuiTestCase() {
 
         verify(kosmos.mediaOutputDialogManager, never())
             .createAndShowWithController(
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
+                userHandle = any(),
+                packageName = any(),
+                controller = anyOrNull(),
+                dialogContext = anyOrNull(),
+                token = anyOrNull(),
+                onDialogEventListener = anyOrNull(),
+                mediaSwitchingType = anyOrNull(),
+                useSystemColors = any(),
             )
     }
 

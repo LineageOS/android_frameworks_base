@@ -790,7 +790,6 @@ public class MediaControlPanel {
                         mMediaOutputDialogManager.createAndShow(
                                 UserHandle.getUserHandleForUid(mUid),
                                 mPackageName,
-                                /* aboveStatusBar= */ true,
                                 context,
                                 mMediaViewHolder.getSeamlessButton(),
                                 mToken,

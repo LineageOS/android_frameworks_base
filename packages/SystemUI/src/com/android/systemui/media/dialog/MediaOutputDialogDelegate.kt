@@ -52,7 +52,6 @@ import dagger.assisted.AssistedInject
 class MediaOutputDialogDelegate
 @AssistedInject
 constructor(
-    @Assisted(ABOVE_STATUS_BAR) private val aboveStatusBar: Boolean,
     @Assisted private val mMediaSwitchingController: MediaSwitchingController,
     /**
      * Signals whether the dialog should NOT show app-related metadata. A metadata-less dialog hides
@@ -110,9 +109,6 @@ constructor(
     override fun createDialog(): SystemUIDialog {
         val dialog =
             systemUIDialogFactory.create(this, context, R.style.Theme_SystemUI_Dialog_Media)
-        if (!aboveStatusBar) {
-            dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
-        }
         currentDialog = dialog
         return dialog
     }
@@ -515,7 +511,6 @@ constructor(
 
         fun create(
             @Assisted context: Context,
-            @Assisted(ABOVE_STATUS_BAR) aboveStatusBar: Boolean,
             mMediaSwitchingController: MediaSwitchingController,
             @Assisted(INCLUDE_PLAYBACK_AND_APP_METADATA) includePlaybackAndAppMetadata: Boolean,
             onDialogEventListener: OnDialogEventListener?,
@@ -527,7 +522,6 @@ constructor(
     companion object {
         private const val TAG = "MediaOutputDialog"
         private const val SMALL_SCREEN_HEIGHT_DP: Int = 400
-        private const val ABOVE_STATUS_BAR = "above_status_bar"
         private const val INCLUDE_PLAYBACK_AND_APP_METADATA = "include_playback_and_app_metadata"
         private const val USE_SYSTEM_COLORS = "use_system_colors"
     }
