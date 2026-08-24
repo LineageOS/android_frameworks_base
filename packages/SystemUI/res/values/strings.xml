@@ -2623,6 +2623,9 @@
     <!--  Notification bundles onboarding affordance  [CHAR LIMIT=NONE]-->
     <string name="notification_onboarding_bundles_message">Notification organizer bundles and silences lower priority notifications. Add more categories in Settings.</string>
 
+    <!--  Notification highlights onboarding affordance  [CHAR LIMIT=NONE]-->
+    <string name="notification_onboarding_highlights_message">High priority notifications are highlighted.</string>
+
     <!-- Number of notifications for bundles header [CHAR LIMIT=NONE] -->
     <string name="notification_bundle_header_counter">{count, plural,
         =1 {# notification}

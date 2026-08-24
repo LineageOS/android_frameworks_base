@@ -2515,32 +2515,40 @@ public final class Settings {
      */
     @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_NOTIFICATION_SETTINGS
-            = "android.settings.NOTIFICATION_SETTINGS";
+    public static final String ACTION_NOTIFICATION_SETTINGS =
+            "android.settings.NOTIFICATION_SETTINGS";
 
     /**
      * Activity Action: Show conversation settings.
      */
     @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_CONVERSATION_SETTINGS
-            = "android.settings.CONVERSATION_SETTINGS";
+    public static final String ACTION_CONVERSATION_SETTINGS =
+            "android.settings.CONVERSATION_SETTINGS";
 
     /**
      * Activity Action: Show notification history screen.
      */
     @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_NOTIFICATION_HISTORY
-            = "android.settings.NOTIFICATION_HISTORY";
+    public static final String ACTION_NOTIFICATION_HISTORY =
+            "android.settings.NOTIFICATION_HISTORY";
 
     /**
      * Activity Action: Show notification bundling settings screen
      */
     @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_NOTIFICATION_BUNDLES
-            = "android.settings.NOTIFICATION_BUNDLES";
+    public static final String ACTION_NOTIFICATION_BUNDLES =
+            "android.settings.NOTIFICATION_BUNDLES";
+
+    /**
+     * Activity Action: Show notification highlights settings screen
+     */
+    @Hide
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_NOTIFICATION_HIGHLIGHTS =
+            "android.settings.NOTIFICATION_INTELLIGENCE_HIGHLIGHTS";
 
     /**
      * Activity Action: Show notification summarization settings screen
