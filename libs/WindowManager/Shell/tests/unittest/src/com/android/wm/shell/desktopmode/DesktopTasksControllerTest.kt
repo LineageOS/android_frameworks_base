@@ -5171,7 +5171,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         verify(desksOrganizer, never()).minimizeTask(any(), anyInt(), any())
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(freeformTaskTransitionStarter)
-            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(false))
+            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(task.token), eq(false))
         assertThat(wctCaptor.firstValue.hierarchyOps.any { it.container == task.token.asBinder() })
             .isTrue()
     }
@@ -5206,7 +5206,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.CLOSED_DESKTOP)
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(freeformTaskTransitionStarter)
-            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(true))
+            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(task.token), eq(true))
         val wct = wctCaptor.firstValue
         val reparentOp =
             wct.hierarchyOps.find { it.container == task.token.asBinder() && it.isReparent }
@@ -5257,7 +5257,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         verify(desksOrganizer, never()).minimizeTask(any(), anyInt(), any())
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(freeformTaskTransitionStarter)
-            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(true))
+            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(task.token), eq(true))
         assertThat(wctCaptor.firstValue.hierarchyOps.any { it.container == task.token.asBinder() })
             .isTrue()
     }
@@ -5324,7 +5324,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val result = controller.closeTask(task)
 
         assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.CLOSED_DESKTOP)
-        verify(freeformTaskTransitionStarter).startRemoveTransition(any(), any(), anyBoolean())
+        verify(freeformTaskTransitionStarter)
+            .startRemoveTransition(any(), any(), any(), anyBoolean())
     }
 
     @Test
@@ -5343,7 +5344,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         assertThat(hierarchyOp.type).isEqualTo(HIERARCHY_OP_TYPE_REMOVE_TASK)
         assertThat(hierarchyOp.container).isEqualTo(task.token.asBinder())
         verify(fullscreenHideAndRemoveTransitionHandler, never())
-            .startHideAndRemoveTransition(any(), any())
+            .startHideAndRemoveTransition(any(), any(), any())
     }
 
     @Test
@@ -5358,7 +5359,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(fullscreenHideAndRemoveTransitionHandler)
-            .startHideAndRemoveTransition(wctCaptor.capture(), eq(task.taskId))
+            .startHideAndRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(task.token))
         val wct = wctCaptor.firstValue
         val reorderOp = wct.hierarchyOps.find { it.container == task.token.asBinder() }
         assertNotNull(reorderOp)

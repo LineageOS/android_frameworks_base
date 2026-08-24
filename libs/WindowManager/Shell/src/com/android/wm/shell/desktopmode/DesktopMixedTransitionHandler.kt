@@ -31,6 +31,7 @@ import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_OPEN
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
+import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import androidx.annotation.VisibleForTesting
 import com.android.internal.jank.InteractionJankMonitor
@@ -142,6 +143,7 @@ class DesktopMixedTransitionHandler(
     override fun startRemoveTransition(
         wct: WindowContainerTransaction?,
         taskId: Int,
+        taskToken: WindowContainerToken,
         useHideAndRemove: Boolean,
     ): IBinder {
         requireNotNull(wct)
@@ -150,7 +152,7 @@ class DesktopMixedTransitionHandler(
             .startTransition(WindowManager.TRANSIT_CLOSE, wct, /* handler= */ this)
             .also { transition ->
                 pendingMixedTransitions.add(
-                    PendingMixedTransition.Close(transition, taskId, isHideAndRemove)
+                    PendingMixedTransition.Close(transition, taskId, taskToken, isHideAndRemove)
                 )
             }
     }
@@ -414,21 +416,7 @@ class DesktopMixedTransitionHandler(
                 closeTaskInfo?.taskId == pending.taskId &&
                 closeChange.mode == WindowManager.TRANSIT_TO_BACK
         ) {
-            transitions.runOnIdle {
-                ProtoLog.v(
-                    WM_SHELL_DESKTOP_MODE,
-                    "Actually remove task#%d after hiding.",
-                    closeTaskInfo.taskId,
-                )
-                val removalWct = WindowContainerTransaction().removeTask(closeTaskInfo.token)
-                // Actually remove the task here. The task should be invisible already so we don't
-                // care who plays the transition.
-                transitions.startTransition(
-                    WindowManager.TRANSIT_CLOSE,
-                    removalWct,
-                    /* handler= */ null,
-                )
-            }
+            removeTaskAfterHidingTransition(closeTaskInfo.taskId, closeTaskInfo.token)
         }
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
@@ -1186,6 +1174,14 @@ class DesktopMixedTransitionHandler(
         aborted: Boolean,
         finishTransaction: SurfaceControl.Transaction?,
     ) {
+        if (Flags.desktopHideAndRemove()) {
+            val pending = pendingMixedTransitions.find { pending ->
+                pending.transition == transition
+            }
+            if (pending is PendingMixedTransition.Close && pending.isHideAndRemove) {
+                removeTaskAfterHidingTransition(pending.taskId, pending.taskToken)
+            }
+        }
         pendingMixedTransitions.removeAll { pending -> pending.transition == transition }
         super.onTransitionConsumed(transition, aborted, finishTransaction)
     }
@@ -1254,11 +1250,30 @@ class DesktopMixedTransitionHandler(
         pending: PendingMixedTransition.Close,
     ): TransitionInfo.Change? {
         if (!Flags.desktopHideAndRemove() || !pending.isHideAndRemove) return null
-        return info.changes.firstOrNull { change ->
-            change.mode == WindowManager.TRANSIT_TO_BACK &&
-                !change.hasFlags(TransitionInfo.FLAG_IS_WALLPAPER) &&
-                change.taskInfo?.taskId == pending.taskId &&
-                change.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
+        val change =
+            info.changes.firstOrNull { change ->
+                change.mode == WindowManager.TRANSIT_TO_BACK &&
+                    !change.hasAnyFlag(TransitionInfo.FLAG_IS_WALLPAPER) &&
+                    change.taskInfo?.taskId == pending.taskId &&
+                    change.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
+            }
+        if (change == null) return null
+        if (change.taskInfo?.token != pending.taskToken)
+            error("Task#${pending.taskId}'s tokens mismatch")
+        return change
+    }
+
+    private fun removeTaskAfterHidingTransition(taskId: Int, taskToken: WindowContainerToken) {
+        transitions.runOnIdle {
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Actually remove task#%d after hiding.", taskId)
+            val removalWct = WindowContainerTransaction().removeTask(taskToken)
+            // Actually remove the task here. The task should be invisible already so we don't
+            // care who plays the transition.
+            transitions.startTransition(
+                WindowManager.TRANSIT_CLOSE,
+                removalWct,
+                /* handler= */ null,
+            )
         }
     }
 
@@ -1328,6 +1343,7 @@ class DesktopMixedTransitionHandler(
         data class Close(
             override val transition: IBinder,
             val taskId: Int,
+            val taskToken: WindowContainerToken,
             val isHideAndRemove: Boolean,
         ) : PendingMixedTransition()
 

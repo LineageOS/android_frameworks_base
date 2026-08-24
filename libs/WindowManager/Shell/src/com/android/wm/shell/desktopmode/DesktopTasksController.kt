@@ -2857,7 +2857,12 @@ class DesktopTasksController(
                 wct.removeTask(task.token)
             }
             val transition =
-                freeformTaskTransitionStarter.startRemoveTransition(wct, taskId, useHideAndRemove)
+                freeformTaskTransitionStarter.startRemoveTransition(
+                    wct,
+                    taskId,
+                    task.token,
+                    useHideAndRemove,
+                )
             if (transition != null && runOnTransitionStart != null) {
                 runOnTransitionStart.invoke(transition)
             }
@@ -2898,7 +2903,11 @@ class DesktopTasksController(
                 wct.removeTask(task.token)
                 transitions.startTransition(TRANSIT_CLOSE, wct, /* handler= */ null)
             } else {
-                fullscreenHideAndRemoveTransitionHandler.startHideAndRemoveTransition(wct, taskId)
+                fullscreenHideAndRemoveTransitionHandler.startHideAndRemoveTransition(
+                    wct,
+                    taskId,
+                    task.token,
+                )
             }
             ProtoLog.i(
                 WM_SHELL_DESKTOP_MODE,

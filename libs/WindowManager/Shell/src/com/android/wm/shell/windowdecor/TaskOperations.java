@@ -73,7 +73,8 @@ public class TaskOperations {
 
     IBinder closeTask(WindowContainerToken taskToken, int taskId, WindowContainerTransaction wct) {
         wct.removeTask(taskToken);
-        return mTransitionStarter.startRemoveTransition(wct, taskId, /* useHideAndRemove= */ false);
+        return mTransitionStarter.startRemoveTransition(
+                wct, taskId, taskToken, /* useHideAndRemove= */ false);
     }
 
     IBinder minimizeTask(WindowContainerToken taskToken, int taskId, boolean isLastTask) {
