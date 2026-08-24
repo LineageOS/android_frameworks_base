@@ -151,7 +151,7 @@ fun AgentIconContent(
                         }
                     }
                     .fillMaxHeight()
-                    .padding(start = insetStart, end = 10.dp)
+                    .padding(start = insetStart, end = AgentIconDimensions.IconEndPadding)
         ) {
             val sizeDp = with(LocalDensity.current) { AgentIconDimensions.IconSize.toDp() }
             val touchRippleRadiusDp = (sizeDp / 2) * 1.5f
