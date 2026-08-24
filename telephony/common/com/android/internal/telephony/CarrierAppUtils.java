@@ -478,7 +478,8 @@ public final class CarrierAppUtils {
                     .getApplicationInfo(packageName,
                             PackageManager.MATCH_DISABLED_UNTIL_USED_COMPONENTS
                                     | PackageManager.MATCH_HIDDEN_UNTIL_INSTALLED_COMPONENTS
-                                    | PackageManager.MATCH_SYSTEM_ONLY);
+                                    | PackageManager.MATCH_SYSTEM_ONLY
+                                    | PackageManager.MATCH_ANY_USER);
             if (ai != null) {
                 return ai;
             }
