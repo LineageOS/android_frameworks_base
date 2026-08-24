@@ -93,7 +93,6 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
 
     val underTest: DeviceUnlockedInteractor by lazy { kosmos.deviceUnlockedInteractor }
 
-
     @Before
     fun setup() {
         kosmos.keyguardSoundInteractor = mock()
@@ -102,33 +101,31 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun deviceUnlockStatus_whenUnlockedAndAuthMethodIsNone_isTrue() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_whenUnlockedAndAuthMethodIsNone_isTrue() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource).isNull()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource).isNull()
+    }
 
     @Test
-    fun deviceUnlockStatus_whenUnlockedAndAuthMethodIsPin_isTrue() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_whenUnlockedAndAuthMethodIsPin_isTrue() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource)
-                .isEqualTo(DeviceUnlockSource.Fingerprint(primaryUserId))
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource)
+            .isEqualTo(DeviceUnlockSource.Fingerprint(primaryUserId))
+    }
 
     @Test
     fun deviceUnlockStatus_whenUnlockedAndAuthMethodIsPinAndInLockdown_isFalse() =
@@ -157,50 +154,46 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun deviceUnlockStatus_whenUnlockedAndAuthMethodIsSim_isFalse() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_whenUnlockedAndAuthMethodIsSim_isFalse() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Sim)
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Sim)
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
-
-    @Test
-    fun deviceUnlockStatus_whenLockedAndAuthMethodIsNone_isTrue() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
-
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
 
     @Test
-    fun deviceUnlockStatus_whenLockedAndAuthMethodIsPin_isFalse() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_whenLockedAndAuthMethodIsNone_isTrue() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+    }
 
     @Test
-    fun deviceUnlockStatus_whenLockedAndAuthMethodIsSim_isFalse() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_whenLockedAndAuthMethodIsPin_isFalse() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Sim)
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
+
+    @Test
+    fun deviceUnlockStatus_whenLockedAndAuthMethodIsSim_isFalse() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Sim)
+
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
 
     @Test
     fun deviceUnlockStatus_whenFaceIsAuthenticatedWhileAwakeWithBypass_isTrue() =
@@ -238,83 +231,76 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun deviceUnlockStatus_whenFingerprintIsAuthenticated_providesThatInfo() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_whenFingerprintIsAuthenticated_providesThatInfo() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource)
-                .isEqualTo(DeviceUnlockSource.Fingerprint(primaryUserId))
-        }
-
-    @Test
-    fun deviceUnlockStatus_whenUnlockedByTrustAgent_providesThatInfo() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-            kosmos.fakeUserRepository.setSelectedUserInfo(
-                primaryUser,
-                SelectionStatus.SELECTION_COMPLETE,
-            )
-
-            kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
-            runCurrent()
-
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource)
-                .isEqualTo(DeviceUnlockSource.TrustAgent)
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource)
+            .isEqualTo(DeviceUnlockSource.Fingerprint(primaryUserId))
+    }
 
     @Test
-    fun deviceUnlockStatus_isResetToFalse_whenDeviceGoesToSleep() =
-        testScope.runTest {
-            setLockAfterScreenTimeout(0)
-            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_whenUnlockedByTrustAgent_providesThatInfo() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        kosmos.fakeUserRepository.setSelectedUserInfo(
+            primaryUser,
+            SelectionStatus.SELECTION_COMPLETE,
+        )
 
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
+        runCurrent()
 
-            kosmos.powerInteractor.setAsleepForTest()
-            runCurrent()
-
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(DeviceUnlockSource.TrustAgent)
+    }
 
     @Test
-    fun deviceUnlockStatus_isResetToFalse_whenDeviceGoesToSleep_afterDelay() =
-        testScope.runTest {
-            val delay = 5000
-            setLockAfterScreenTimeout(delay)
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_isResetToFalse_whenDeviceGoesToSleep() = testScope.runTest {
+        setLockAfterScreenTimeout(0)
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            unlockDeviceAndEnter()
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
 
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_TIMEOUT
-            )
-            kosmos.fakeKeyguardRepository.lockAfterDelayState.value =
-                LockAfterDelayTimerState.RUNNING
-            runCurrent()
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        kosmos.powerInteractor.setAsleepForTest()
+        runCurrent()
 
-            kosmos.fakeKeyguardRepository.lockAfterDelayState.value =
-                LockAfterDelayTimerState.ELAPSED
-            runCurrent()
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
+
+    @Test
+    fun deviceUnlockStatus_isResetToFalse_whenDeviceGoesToSleep_afterDelay() = testScope.runTest {
+        val delay = 5000
+        setLockAfterScreenTimeout(delay)
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+
+        unlockDeviceAndEnter()
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_TIMEOUT
+        )
+        kosmos.fakeKeyguardRepository.lockAfterDelayState.value = LockAfterDelayTimerState.RUNNING
+        runCurrent()
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+
+        kosmos.fakeKeyguardRepository.lockAfterDelayState.value = LockAfterDelayTimerState.ELAPSED
+        runCurrent()
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
 
     @Test
     fun deviceUnlockStatus_whenDeviceGoesToSleep_thenWakesUpBeforeLockTimerElapses_isTrue() =
@@ -436,28 +422,27 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun deviceUnlockStatus_lockImmediatelyOnPowerButton_deviceUnentered() =
-        testScope.runTest {
-            setLockAfterScreenTimeout(5000)
-            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = true
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_lockImmediatelyOnPowerButton_deviceUnentered() = testScope.runTest {
+        setLockAfterScreenTimeout(5000)
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = true
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_NONE_UNLOCKED,
-                biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_NONE_UNLOCKED,
+            biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
 
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON,
-                powerButtonGestureTriggered = false,
-            )
-            runCurrent()
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON,
+            powerButtonGestureTriggered = false,
+        )
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
 
     @Test
     fun deviceUnlockStatus_becomesUnlocked_whenFingerprintUnlocked_whileDeviceAsleep() =
@@ -481,26 +466,23 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun deviceEntryRestrictionReason_whenFaceOrFingerprintOrTrust_alwaysNull() =
-        testScope.runTest {
-            kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(false)
-            kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
-            kosmos.fakeTrustRepository.setTrustUsuallyManaged(false)
-            runCurrent()
+    fun deviceEntryRestrictionReason_whenFaceOrFingerprintOrTrust_alwaysNull() = testScope.runTest {
+        kosmos.fakeBiometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(false)
+        kosmos.fakeBiometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
+        kosmos.fakeTrustRepository.setTrustUsuallyManaged(false)
+        runCurrent()
 
-            verifyRestrictionReasonsForAuthFlags(
-                LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_BOOT to null,
-                LockPatternUtils.StrongAuthTracker.SOME_AUTH_REQUIRED_AFTER_USER_REQUEST to null,
-                LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_LOCKOUT to null,
-                LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_TIMEOUT to null,
-                LockPatternUtils.StrongAuthTracker
-                    .STRONG_AUTH_REQUIRED_AFTER_NON_STRONG_BIOMETRICS_TIMEOUT to null,
-                LockPatternUtils.StrongAuthTracker.SOME_AUTH_REQUIRED_AFTER_TRUSTAGENT_EXPIRED to
-                    null,
-                LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_FOR_UNATTENDED_UPDATE to
-                    null,
-            )
-        }
+        verifyRestrictionReasonsForAuthFlags(
+            LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_BOOT to null,
+            LockPatternUtils.StrongAuthTracker.SOME_AUTH_REQUIRED_AFTER_USER_REQUEST to null,
+            LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_LOCKOUT to null,
+            LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_AFTER_TIMEOUT to null,
+            LockPatternUtils.StrongAuthTracker
+                .STRONG_AUTH_REQUIRED_AFTER_NON_STRONG_BIOMETRICS_TIMEOUT to null,
+            LockPatternUtils.StrongAuthTracker.SOME_AUTH_REQUIRED_AFTER_TRUSTAGENT_EXPIRED to null,
+            LockPatternUtils.StrongAuthTracker.STRONG_AUTH_REQUIRED_FOR_UNATTENDED_UPDATE to null,
+        )
+    }
 
     @Test
     fun deviceEntryRestrictionReason_whenFaceOrFingerprintOrTrust_whenLockdown() =
@@ -749,94 +731,85 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun deviceUnlockStatus_locksWithDelay_afterDreamStarts_withTimeout() =
-        testScope.runTest {
-            val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
-            unlockDeviceAndEnter()
+    fun deviceUnlockStatus_locksWithDelay_afterDreamStarts_withTimeout() = testScope.runTest {
+        val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
+        unlockDeviceAndEnter()
 
-            startDreaming()
-            assertThat(isUnlocked).isTrue()
+        startDreaming()
+        assertThat(isUnlocked).isTrue()
 
-            kosmos.fakeKeyguardRepository.lockAfterDelayState.value =
-                LockAfterDelayTimerState.RUNNING
-            runCurrent()
-            assertThat(isUnlocked).isTrue()
+        kosmos.fakeKeyguardRepository.lockAfterDelayState.value = LockAfterDelayTimerState.RUNNING
+        runCurrent()
+        assertThat(isUnlocked).isTrue()
 
-            kosmos.fakeKeyguardRepository.lockAfterDelayState.value =
-                LockAfterDelayTimerState.ELAPSED
-            runCurrent()
-            assertThat(isUnlocked).isFalse()
-        }
+        kosmos.fakeKeyguardRepository.lockAfterDelayState.value = LockAfterDelayTimerState.ELAPSED
+        runCurrent()
+        assertThat(isUnlocked).isFalse()
+    }
 
     @Test
-    fun deviceUnlockStatus_doesNotLockWithDelay_whenDreamStopsBeforeTimeout() =
-        testScope.runTest {
-            val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
-            unlockDeviceAndEnter()
+    fun deviceUnlockStatus_doesNotLockWithDelay_whenDreamStopsBeforeTimeout() = testScope.runTest {
+        val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
+        unlockDeviceAndEnter()
 
-            startDreaming()
-            assertThat(isUnlocked).isTrue()
+        startDreaming()
+        assertThat(isUnlocked).isTrue()
 
-            kosmos.fakeKeyguardRepository.lockAfterDelayState.value =
-                LockAfterDelayTimerState.RUNNING
-            runCurrent()
-            assertThat(isUnlocked).isTrue()
+        kosmos.fakeKeyguardRepository.lockAfterDelayState.value = LockAfterDelayTimerState.RUNNING
+        runCurrent()
+        assertThat(isUnlocked).isTrue()
 
-            stopDreaming()
-            assertThat(isUnlocked).isTrue()
+        stopDreaming()
+        assertThat(isUnlocked).isTrue()
 
-            kosmos.fakeKeyguardRepository.lockAfterDelayState.value =
-                LockAfterDelayTimerState.INACTIVE
-            runCurrent()
-            assertThat(isUnlocked).isTrue()
-        }
+        kosmos.fakeKeyguardRepository.lockAfterDelayState.value = LockAfterDelayTimerState.INACTIVE
+        runCurrent()
+        assertThat(isUnlocked).isTrue()
+    }
 
     @Test
-    fun tryLockNow() =
-        testScope.runTest {
-            setLockAfterScreenTimeout(5000)
-            val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
-            unlockDeviceAndEnter()
+    fun tryLockNow() = testScope.runTest {
+        setLockAfterScreenTimeout(5000)
+        val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
+        unlockDeviceAndEnter()
 
-            underTest.tryLockNow("test")
-            runCurrent()
+        underTest.tryLockNow("test")
+        runCurrent()
 
-            assertThat(isUnlocked).isFalse()
-        }
-
-    @Test
-    fun unlockNow() =
-        testScope.runTest {
-            setLockAfterScreenTimeout(5000)
-            val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
-            unlockDeviceAndEnter()
-            underTest.tryLockNow("test")
-            runCurrent()
-            assertThat(isUnlocked).isFalse()
-
-            underTest.unlockNowForPowerButtonGesture("test")
-
-            runCurrent()
-            assertThat(isUnlocked).isTrue()
-        }
+        assertThat(isUnlocked).isFalse()
+    }
 
     @Test
-    fun unlockNow_rejectedIfUserSwitchInProgress() =
-        testScope.runTest {
-            setLockAfterScreenTimeout(5000)
-            val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
-            unlockDeviceAndEnter()
-            underTest.tryLockNow("test")
-            runCurrent()
-            assertThat(isUnlocked).isFalse()
+    fun unlockNow() = testScope.runTest {
+        setLockAfterScreenTimeout(5000)
+        val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
+        unlockDeviceAndEnter()
+        underTest.tryLockNow("test")
+        runCurrent()
+        assertThat(isUnlocked).isFalse()
 
-            kosmos.fakeUserRepository.setMainUserIsUserSwitching()
+        underTest.unlockNowForPowerButtonGesture("test")
 
-            underTest.unlockNowForPowerButtonGesture("test")
+        runCurrent()
+        assertThat(isUnlocked).isTrue()
+    }
 
-            runCurrent()
-            assertThat(isUnlocked).isFalse()
-        }
+    @Test
+    fun unlockNow_rejectedIfUserSwitchInProgress() = testScope.runTest {
+        setLockAfterScreenTimeout(5000)
+        val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
+        unlockDeviceAndEnter()
+        underTest.tryLockNow("test")
+        runCurrent()
+        assertThat(isUnlocked).isFalse()
+
+        kosmos.fakeUserRepository.setMainUserIsUserSwitching()
+
+        underTest.unlockNowForPowerButtonGesture("test")
+
+        runCurrent()
+        assertThat(isUnlocked).isFalse()
+    }
 
     // Regression test for b/457867010
     @Test
@@ -886,49 +859,46 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun deviceUnlockStatus_doesNotLock_secureAuth_keyguardDisabled() =
-        testScope.runTest {
-            val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
+    fun deviceUnlockStatus_doesNotLock_secureAuth_keyguardDisabled() = testScope.runTest {
+        val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
 
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
-            runCurrent()
-            assertThat(isUnlocked).isFalse()
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        runCurrent()
+        assertThat(isUnlocked).isFalse()
 
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
-            assertThat(isUnlocked).isTrue()
+        kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
+        assertThat(isUnlocked).isTrue()
 
-            underTest.tryLockNow("test")
-            assertThat(isUnlocked).isTrue()
-        }
-
-    @Test
-    fun deviceUnlockStatus_doesLock_secureSim_keyguardDisabled() =
-        testScope.runTest {
-            val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
-
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Sim)
-            runCurrent()
-            assertThat(isUnlocked).isFalse()
-
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
-            assertThat(isUnlocked).isFalse()
-        }
+        underTest.tryLockNow("test")
+        assertThat(isUnlocked).isTrue()
+    }
 
     @Test
-    fun deviceUnlockStatus_doesNotLock_insecureAuth_keyguardEnabled() =
-        testScope.runTest {
-            val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
+    fun deviceUnlockStatus_doesLock_secureSim_keyguardDisabled() = testScope.runTest {
+        val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
 
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
-            runCurrent()
-            assertThat(isUnlocked).isTrue()
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Sim)
+        runCurrent()
+        assertThat(isUnlocked).isFalse()
 
-            kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
-            assertThat(isUnlocked).isTrue()
+        kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(false)
+        assertThat(isUnlocked).isFalse()
+    }
 
-            underTest.tryLockNow("test")
-            assertThat(isUnlocked).isTrue()
-        }
+    @Test
+    fun deviceUnlockStatus_doesNotLock_insecureAuth_keyguardEnabled() = testScope.runTest {
+        val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
+
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
+        runCurrent()
+        assertThat(isUnlocked).isTrue()
+
+        kosmos.keyguardEnabledInteractor.notifyKeyguardEnabledPerKeyguardService(true)
+        assertThat(isUnlocked).isTrue()
+
+        underTest.tryLockNow("test")
+        assertThat(isUnlocked).isTrue()
+    }
 
     @Test
     fun deviceUnlockStatus_isResetToFalse_whenDeviceGoesToSleep_fromSleepButton() =
@@ -954,50 +924,48 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun deviceUnlockStatus_isResetToFalse_whenDeviceGoesToSleep_fromFold() =
-        testScope.runTest {
-            setLockAfterScreenTimeout(5000)
-            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_isResetToFalse_whenDeviceGoesToSleep_fromFold() = testScope.runTest {
+        setLockAfterScreenTimeout(5000)
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
 
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_DEVICE_FOLD
-            )
-            runCurrent()
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_DEVICE_FOLD
+        )
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
 
     @Test
-    fun deviceUnlockStatus_isResetToFalse_whenDeviceGoesToSleep_fromLidClose() =
-        testScope.runTest {
-            setLockAfterScreenTimeout(5000)
-            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_isResetToFalse_whenDeviceGoesToSleep_fromLidClose() = testScope.runTest {
+        setLockAfterScreenTimeout(5000)
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
 
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH
-            )
-            runCurrent()
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH
+        )
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
 
     @Test
     fun deviceUnlockStatus_staysUnlocked_whenDeviceGoesToSleep_whileIsTrusted() =
@@ -1025,37 +993,35 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun deviceUnlockStatus_staysUnlocked_whileIsTrusted() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-            kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
-            unlockDeviceAndEnter()
+    fun deviceUnlockStatus_staysUnlocked_whileIsTrusted() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
+        unlockDeviceAndEnter()
 
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
-            )
-            runCurrent()
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
+        )
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+    }
 
     @Test
-    fun deviceUnlockStatus_becomesLocked_whenNoLongerTrusted_whileAsleep() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-            kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
-            unlockDeviceAndEnter()
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
-            )
-            runCurrent()
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+    fun deviceUnlockStatus_becomesLocked_whenNoLongerTrusted_whileAsleep() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
+        unlockDeviceAndEnter()
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
+        )
+        runCurrent()
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
 
-            kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
-            runCurrent()
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
@@ -1269,137 +1235,130 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun deviceUnlockStatus_showBouncer() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-            kosmos.powerInteractor.setAwakeForTest()
+    fun deviceUnlockStatus_showBouncer() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        kosmos.powerInteractor.setAwakeForTest()
 
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_SHOW_BOUNCER,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_SHOW_BOUNCER,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(null)
-        }
-
-    @Test
-    fun deviceUnlockStatus_null_forInvalidState() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-            kosmos.powerInteractor.setAwakeForTest()
-
-            // this is an invalid fingerprint BiometricUnlockState, so it should result in a NOT
-            // unlocked state with deviceUnlockSource=null
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_ONLY_WAKE_UNLOCKED,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
-
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(null)
-
-            // this is an invalid fingerprint BiometricUnlockState, so it should result in a NOT
-            // unlocked state with deviceUnlockSource=null
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_NONE_UNLOCKED,
-                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
-
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(null)
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(null)
+    }
 
     @Test
-    fun deviceUnlockStatus_none() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-            kosmos.powerInteractor.setAwakeForTest()
+    fun deviceUnlockStatus_null_forInvalidState() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        kosmos.powerInteractor.setAwakeForTest()
 
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_NONE,
-                biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
+        // this is an invalid fingerprint BiometricUnlockState, so it should result in a NOT
+        // unlocked state with deviceUnlockSource=null
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_ONLY_WAKE_UNLOCKED,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(null)
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(null)
 
-    @Test
-    fun deviceUnlockStatus_noneUnlocked() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-            kosmos.powerInteractor.setAwakeForTest()
+        // this is an invalid fingerprint BiometricUnlockState, so it should result in a NOT
+        // unlocked state with deviceUnlockSource=null
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_NONE_UNLOCKED,
+            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
 
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_NONE_UNLOCKED,
-                biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
-
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource)
-                .isEqualTo(DeviceUnlockSource.FaceWithoutBypass(primaryUserId))
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(null)
+    }
 
     @Test
-    fun deviceUnlockStatus_onlyWake() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-            kosmos.powerInteractor.setAwakeForTest()
+    fun deviceUnlockStatus_none() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        kosmos.powerInteractor.setAwakeForTest()
 
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_ONLY_WAKE,
-                biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_NONE,
+            biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
 
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(null)
-        }
-
-    @Test
-    fun deviceUnlockStatus_onlyWakeUnlocked() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-            kosmos.powerInteractor.setAwakeForTest()
-
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_ONLY_WAKE_UNLOCKED,
-                biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
-                userId = primaryUserId,
-            )
-            runCurrent()
-
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource)
-                .isEqualTo(DeviceUnlockSource.FaceWithoutBypass(primaryUserId))
-        }
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(null)
+    }
 
     @Test
-    fun deviceUnlockStatus_authFromSecondaryUser() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-            kosmos.powerInteractor.setAwakeForTest()
+    fun deviceUnlockStatus_noneUnlocked() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        kosmos.powerInteractor.setAwakeForTest()
 
-            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-                unlockStateInt = BiometricUnlockController.MODE_ONLY_WAKE_UNLOCKED,
-                biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
-                userId = secondaryUser.id,
-            )
-            runCurrent()
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_NONE_UNLOCKED,
+            biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
+
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource)
+            .isEqualTo(DeviceUnlockSource.FaceWithoutBypass(primaryUserId))
+    }
+
+    @Test
+    fun deviceUnlockStatus_onlyWake() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        kosmos.powerInteractor.setAwakeForTest()
+
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_ONLY_WAKE,
+            biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
+
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource).isEqualTo(null)
+    }
+
+    @Test
+    fun deviceUnlockStatus_onlyWakeUnlocked() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        kosmos.powerInteractor.setAwakeForTest()
+
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_ONLY_WAKE_UNLOCKED,
+            biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
+            userId = primaryUserId,
+        )
+        runCurrent()
+
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource)
+            .isEqualTo(DeviceUnlockSource.FaceWithoutBypass(primaryUserId))
+    }
+
+    @Test
+    fun deviceUnlockStatus_authFromSecondaryUser() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+        kosmos.powerInteractor.setAwakeForTest()
+
+        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+            unlockStateInt = BiometricUnlockController.MODE_ONLY_WAKE_UNLOCKED,
+            biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
+            userId = secondaryUser.id,
+        )
+        runCurrent()
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_WAKEFULNESS_EVENTS_SHARED_FLOW)
@@ -1477,47 +1436,45 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun deviceUnlockStatus_whenAuthSucceedsForCurrentUser_isTrue() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_whenAuthSucceedsForCurrentUser_isTrue() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            // 1. Current user is primary (ID 1)
-            kosmos.fakeUserRepository.setSelectedUserInfo(primaryUser)
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
-            runCurrent()
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+        // 1. Current user is primary (ID 1)
+        kosmos.fakeUserRepository.setSelectedUserInfo(primaryUser)
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        runCurrent()
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
 
-            // 2. Trigger auth (it will use current user ID 1 by default)
-            kosmos.authenticationInteractor.authenticate(FakeAuthenticationRepository.DEFAULT_PIN)
-            runCurrent()
+        // 2. Trigger auth (it will use current user ID 1 by default)
+        kosmos.authenticationInteractor.authenticate(FakeAuthenticationRepository.DEFAULT_PIN)
+        runCurrent()
 
-            // 3. Device should be unlocked
-            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
-            assertThat(deviceUnlockStatus?.deviceUnlockSource)
-                .isEqualTo(DeviceUnlockSource.BouncerInput)
-        }
+        // 3. Device should be unlocked
+        assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+        assertThat(deviceUnlockStatus?.deviceUnlockSource)
+            .isEqualTo(DeviceUnlockSource.BouncerInput)
+    }
 
     @Test
-    fun deviceUnlockStatus_whenAuthSucceedsForDifferentUser_isFalse() =
-        testScope.runTest {
-            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+    fun deviceUnlockStatus_whenAuthSucceedsForDifferentUser_isFalse() = testScope.runTest {
+        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
 
-            // 1. Current user is primary (ID 1)
-            kosmos.fakeUserRepository.setSelectedUserInfo(primaryUser)
-            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
-            runCurrent()
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+        // 1. Current user is primary (ID 1)
+        kosmos.fakeUserRepository.setSelectedUserInfo(primaryUser)
+        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+        runCurrent()
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
 
-            // 2. Simulate auth success but for secondary user (ID 2)
-            authenticationRepository.checkCredentialUserIdOverride = secondaryUser.id
+        // 2. Simulate auth success but for secondary user (ID 2)
+        authenticationRepository.checkCredentialUserIdOverride = secondaryUser.id
 
-            // 3. Trigger auth
-            kosmos.authenticationInteractor.authenticate(FakeAuthenticationRepository.DEFAULT_PIN)
-            runCurrent()
+        // 3. Trigger auth
+        kosmos.authenticationInteractor.authenticate(FakeAuthenticationRepository.DEFAULT_PIN)
+        runCurrent()
 
-            // 4. Device should REMAIN locked because the auth result was for a different user
-            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
-        }
+        // 4. Device should REMAIN locked because the auth result was for a different user
+        assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+    }
 
     @Test
     @EnableFlags(FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
@@ -1612,17 +1569,16 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun lockNowRequestDoesNotOverrideTrustState() =
-        testScope.runTest {
-            val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
-            kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
-            assertThat(isUnlocked).isTrue()
+    fun lockNowRequestDoesNotOverrideTrustState() = testScope.runTest {
+        val isUnlocked by collectLastValue(underTest.deviceUnlockStatus.map { it.isUnlocked })
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
+        assertThat(isUnlocked).isTrue()
 
-            underTest.tryLockNow("test", overrideTrustState = false)
-            runCurrent()
+        underTest.tryLockNow("test", overrideTrustState = false)
+        runCurrent()
 
-            assertThat(isUnlocked).isTrue()
-        }
+        assertThat(isUnlocked).isTrue()
+    }
 
     private fun TestScope.unlockDeviceAndEnter() {
         val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
