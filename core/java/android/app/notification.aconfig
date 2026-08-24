@@ -216,9 +216,6 @@ flag {
   namespace: "notifications"
   description: "Accurately log visible Smart Suggestions (REPLY/ACTION/ANIMATION) post-measure in NotificationContentView."
   bug: "421296838"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
 }
 
 flag {
