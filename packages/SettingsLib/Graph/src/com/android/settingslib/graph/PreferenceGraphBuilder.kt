@@ -1245,7 +1245,7 @@ fun PreferenceMetadata.toProto(
 }
 
 
-private fun getListStringValue(
+internal fun getListStringValue(
     metadata: PersistentPreference<*>,
     storage: KeyValueStore,
     key: String,

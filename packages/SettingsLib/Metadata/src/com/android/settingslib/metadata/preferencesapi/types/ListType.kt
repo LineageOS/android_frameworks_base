@@ -17,6 +17,7 @@
 package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
+import android.util.Log
 import com.android.settingslib.metadata.R
 
 /**
@@ -28,8 +29,19 @@ class ListType<ElementType : Any, ExternalType : Any>(
 
     override val externalType: EType<List<ExternalType>> = EType.List(elementType.externalType)
 
-    override fun getDescription(context: Context): String =
-        context.getString(R.string.list_type_description, elementType.getDescription(context))
+    override fun getDescription(context: Context): String {
+        val elemDesc = try {
+            elementType.getDescription(context)
+        } catch (e: Throwable) {
+            elementType.getKey()
+        }
+        return try {
+            context.getString(R.string.list_type_description, elemDesc)
+        } catch (e: Throwable) {
+            Log.e("ListType", "missing description for List of $elemDesc")
+            "List of: $elemDesc"
+        }
+    }
 
     override fun getKey(): String = "List(${elementType.getKey()})"
 

@@ -2010,56 +2010,63 @@ constructor(
 
                     if (request.includePreferences) {
                         val prefDef =
-                            metadata.toDefinition(
-                                application,
-                                screenMetadata,
-                                apiContext,
-                                targetTypeSpecs,
-                                typeSpecGenerator,
-                                null,
-                                request.includeTypeSpecs,
-                            )
-
-                        val instances =
-                            if (request.includeDynamicData) {
-                                val hasReadAccess =
-                                    validateReadAccess(metadata, callingPid, callingUid, apiContext)
-                                val value =
-                                    if (hasReadAccess) metadata.readValue(application, apiContext)
-                                    else null
-                                val prefInstance = PreferenceInstance(prefParamsMap, value)
-                                setOf(prefInstance)
-                            } else {
+                            try {
+                                metadata.toDefinition(
+                                    application,
+                                    screenMetadata,
+                                    apiContext,
+                                    targetTypeSpecs,
+                                    typeSpecGenerator,
+                                    null,
+                                    request.includeTypeSpecs,
+                                )
+                            } catch (e: Throwable) {
+                                android.util.Log.e("CatalystV2Provider", "Error converting pref $prefKey to definition", e)
                                 null
                             }
 
-                        val existingPrefState = targetPreferences.find {
-                            it.definition.key == prefKey
-                        }
-                        if (existingPrefState == null) {
-                            targetPreferences.add(PreferenceState(prefDef, instances))
-                        } else {
-                            if (instances != null) {
-                                val mergedInstances =
-                                    (existingPrefState.instances ?: emptySet()) + instances
-                                targetPreferences.remove(existingPrefState)
-                                targetPreferences.add(
-                                    existingPrefState.copy(instances = mergedInstances)
+                        if (prefDef != null) {
+                            val instances =
+                                if (request.includeDynamicData) {
+                                    val hasReadAccess =
+                                        validateReadAccess(metadata, callingPid, callingUid, apiContext)
+                                    val value =
+                                        if (hasReadAccess) metadata.readValue(application, apiContext)
+                                        else null
+                                    val prefInstance = PreferenceInstance(prefParamsMap, value)
+                                    setOf(prefInstance)
+                                } else {
+                                    null
+                                }
+
+                            val existingPrefState = targetPreferences.find {
+                                it.definition.key == prefKey
+                            }
+                            if (existingPrefState == null) {
+                                targetPreferences.add(PreferenceState(prefDef, instances))
+                            } else {
+                                if (instances != null) {
+                                    val mergedInstances =
+                                        (existingPrefState.instances ?: emptySet()) + instances
+                                    targetPreferences.remove(existingPrefState)
+                                    targetPreferences.add(
+                                        existingPrefState.copy(instances = mergedInstances)
+                                    )
+                                }
+                            }
+
+                            if (request.includePreconditions) {
+                                evaluatePreconditionsForPreferenceInScreen(
+                                    metadata,
+                                    screenMetadata,
+                                    screenParams,
+                                    prefParamsMap,
+                                    screenKey,
+                                    prefDef,
+                                    targetTypeSpecs,
+                                    targetPreconditions,
                                 )
                             }
-                        }
-
-                        if (request.includePreconditions) {
-                            evaluatePreconditionsForPreferenceInScreen(
-                                metadata,
-                                screenMetadata,
-                                screenParams,
-                                prefParamsMap,
-                                screenKey,
-                                prefDef,
-                                targetTypeSpecs,
-                                targetPreconditions,
-                            )
                         }
                     }
                 }
