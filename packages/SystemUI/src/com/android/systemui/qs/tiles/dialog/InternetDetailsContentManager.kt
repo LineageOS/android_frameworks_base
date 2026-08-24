@@ -735,8 +735,34 @@ constructor(
         mobileNetworkLayout.visibility = View.VISIBLE
 
         mobileDataToggle.setChecked(internetDetailsContentController.isMobileDataEnabled)
+        val activeDataSubId = internetContent.activeDataSubId
+        val autoSwitchNonDdsSubId: Int = internetContent.activeAutoSwitchNonDdsSubId
+        if (DEBUG) {
+            Log.d(
+                TAG,
+                "updateMobileUI(), activeDataSubId: $activeDataSubId, " +
+                    "defaultDataSubId: $defaultDataSubId, " +
+                    "autoSwitchNonDdsSubId: $autoSwitchNonDdsSubId",
+            )
+        }
+
+        // SIM Display Logic for Dual SIM Scenarios
+        // There are three case of two SIMs:
+        // 1. Standard: Displays the Active Data SIM only (DDS SIM is the same as active
+        //    data SIM)
+        // 2. Automatic data switching Enabled & Non-DDS is active data:
+        //    Displays DDS SIM and non-DDS SIM.
+        //    - DDS SIM: Displays "Poor connection."
+        //    - Non-DDS SIM: Displays "Temporarily connected."
+        // 3. CBRS SIMs set (Non-DDS CBRS SIM is active data):
+        //    Displays the Active Data SIM only
+        val useActiveDataSubId =
+            activeDataSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID &&
+                autoSwitchNonDdsSubId == SubscriptionManager.INVALID_SUBSCRIPTION_ID
+        val subId = if (useActiveDataSubId) activeDataSubId else defaultDataSubId
+
         mobileTitleTextView.text = getMobileNetworkTitle(defaultDataSubId)
-        val summary = getMobileNetworkSummary(defaultDataSubId)
+        val summary = getMobileNetworkSummary(subId)
         if (!TextUtils.isEmpty(summary)) {
             mobileSummaryTextView.text = Html.fromHtml(summary, Html.FROM_HTML_MODE_LEGACY)
             mobileSummaryTextView.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
@@ -745,7 +771,7 @@ constructor(
             mobileSummaryTextView.visibility = View.GONE
         }
         backgroundExecutor.execute {
-            val drawable = getSignalStrengthDrawable(defaultDataSubId)
+            val drawable = getSignalStrengthDrawable(subId)
             handler.post { signalIcon.setImageDrawable(drawable) }
         }
 
@@ -761,8 +787,6 @@ constructor(
         }
 
         // Display the info for the non-DDS if it's actively being used
-        val autoSwitchNonDdsSubId: Int = internetContent.activeAutoSwitchNonDdsSubId
-
         val nonDdsVisibility =
             if (autoSwitchNonDdsSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) View.VISIBLE
             else View.GONE
