@@ -2310,7 +2310,12 @@ public class AudioDeviceBroker {
                                 availableRoutes.add(toRoute(device));
                             }
                         }
-                        session.initializeState(stableRoute, availableRoutes);
+                        if (!session.initializeState(stableRoute, availableRoutes)) {
+                            break;
+                        }
+                        synchronized (mAudioModeSessions) {
+                            mAudioModeSessions.add(session);
+                        }
                         Optional<RouteClient> oldTop;
                         Optional<RouteClient> newTop;
                         synchronized (mSetModeLock) {
@@ -3243,9 +3248,6 @@ public class AudioDeviceBroker {
             @NonNull IAudioModeSessionCallback callback) {
         AudioModeSession session =
                 new AudioModeSession(mAudioService, this, request, callback, mSessionExecutor);
-        synchronized (mAudioModeSessions) {
-            mAudioModeSessions.add(session);
-        }
         sendLMsgNoDelay(MSG_L_INIT_MODE_SESSION, SENDMSG_QUEUE, session);
         return session;
     }
