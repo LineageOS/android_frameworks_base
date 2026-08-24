@@ -16,7 +16,6 @@
 
 package com.android.systemui.integration.compose.agenticon
 
-import android.app.PendingIntent
 import android.graphics.drawable.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -96,17 +95,11 @@ open class AgentIconTestBase : IntegrationTestBase() {
      * for whisper timeout.
      */
     protected suspend fun Kosmos.setAgentTask(
-        clickAction: PendingIntent? = null,
+        state: AgentTaskStateModel? = null,
         event: AgentTaskEventModel? = null,
         async: Boolean = true,
     ) {
-        val newTaskState =
-            AgentTaskStateModel(
-                icon = customStateIcon,
-                clickAction = clickAction,
-                shouldLoopAnimation = false,
-            )
-        val update = AgentTaskUpdateModel(state = newTaskState, event = event)
+        val update = AgentTaskUpdateModel(state = state, event = event)
         if (async) {
             composeTestRule.runOnUiThread {
                 backgroundScope.launch { agentIconInteractor.setAgentTask(update) }

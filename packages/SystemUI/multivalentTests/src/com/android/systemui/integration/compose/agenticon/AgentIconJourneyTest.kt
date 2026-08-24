@@ -16,21 +16,27 @@
 
 package com.android.systemui.integration.compose.agenticon
 
+import android.content.Intent
 import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
+import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
+import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.ui.composable.agentIconComposer
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
@@ -38,11 +44,15 @@ import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.plugins.activityStarter
 import com.android.systemui.scene.shared.model.Scenes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.verify
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.eq
 import org.robolectric.annotation.LooperMode
 
 @SmallTest
@@ -53,18 +63,38 @@ import org.robolectric.annotation.LooperMode
 @SystemUiIntegrationTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class AgentIconJourneyTest : AgentIconTestBase() {
-    private val newTaskEvent =
-        AgentTaskEventModel(
-            mainContent =
-                EventMainContentModel(
-                    text = WHISPER_TEXT,
-                    leadingIcons = listOf(customStateIcon),
-                    trailingIcons = emptyList(),
-                ),
-            background = null,
-            clickAction = null,
-            contentDescription = WHISPER_DESCRIPTION,
-        )
+
+    @Test
+    fun stateTransition_idleToWorking() = kosmos.runTest {
+        setupAgentIconComposer()
+        composeTestRule.waitForIdle()
+
+        // Verify default idle icon is shown.
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertIsDisplayed()
+
+        // Inject active/working state update (state only, without whisper).
+        val customTaskState =
+            AgentTaskStateModel(
+                icon = customStateIcon,
+                clickAction = null,
+                shouldLoopAnimation = false,
+            )
+        setAgentTask(state = customTaskState, async = true)
+
+        // Verify the working state icon is displayed and default icon is gone.
+        composeTestRule
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
+            .assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(
+                requireNotNull(defaultAgentIconState.icon.contentDescription)
+            )
+            .assertDoesNotExist()
+    }
 
     @Test
     fun updateAgentIcon() = kosmos.runTest {
@@ -78,9 +108,24 @@ class AgentIconJourneyTest : AgentIconTestBase() {
             )
             .assertIsDisplayed()
 
-        setAgentTask(event = newTaskEvent, async = true)
+        // Prepare task update with event (whisper) and new state icon.
+        val customTaskState =
+            AgentTaskStateModel(
+                icon = customStateIcon,
+                clickAction = null,
+                shouldLoopAnimation = false,
+            )
+        val customTaskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = WHISPER_TEXT),
+                background = null,
+                clickAction = null,
+                contentDescription = WHISPER_DESCRIPTION,
+            )
 
-        // Verify whisper is shown.
+        setAgentTask(state = customTaskState, event = customTaskEvent, async = true)
+
+        // Verify whisper is displayed.
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
 
         // Fast-forward virtual clock past the whisper duration.
@@ -91,13 +136,11 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         }
         runCurrentAndIdle()
 
-        // Verify new state icon is shown and whisper is gone.
-        composeTestRule
-            .onNodeWithContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION)
-            .assertIsDisplayed()
+        // Verify whisper is gone and the new state icon is displayed.
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
-
-        cleanupComposeContent()
+        composeTestRule
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
+            .assertIsDisplayed()
     }
 
     @Test
@@ -106,9 +149,15 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         composeTestRule.waitForIdle()
 
         // Set active task with custom icon.
-        setAgentTask()
+        val customTaskState =
+            AgentTaskStateModel(
+                icon = customStateIcon,
+                clickAction = null,
+                shouldLoopAnimation = false,
+            )
+        setAgentTask(state = customTaskState, async = true)
         composeTestRule
-            .onNodeWithContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
             .assertIsDisplayed()
 
         // Clear agent task.
@@ -116,7 +165,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
         // Verify custom icon is gone and default icon is restored.
         composeTestRule
-            .onNodeWithContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
             .assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(
@@ -130,8 +179,16 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         setupAgentIconComposer()
         composeTestRule.waitForIdle()
 
+        val customTaskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = WHISPER_TEXT),
+                background = null,
+                clickAction = null,
+                contentDescription = WHISPER_DESCRIPTION,
+            )
+
         // Dispatch whisper task asynchronously.
-        setAgentTask(event = newTaskEvent, async = true)
+        setAgentTask(event = customTaskEvent, async = true)
 
         // Verify whisper text is actively displayed on screen.
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
@@ -142,13 +199,70 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         // Verify whisper and custom state icon are immediately cleared, restoring default icon.
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertDoesNotExist()
         composeTestRule
-            .onNodeWithContentDescription(NEW_STATE_ICON_CONTENT_DESCRIPTION)
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
             .assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(
                 requireNotNull(defaultAgentIconState.icon.contentDescription)
             )
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun taskWhisper_tapTriggersIntent() = kosmos.runTest {
+        setupAgentIconComposer()
+        val pendingIntent = createPendingIntent(context)
+
+        // Send task whisper with click action PendingIntent.
+        val customTaskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = WHISPER_TEXT),
+                background = null,
+                clickAction = EventClickAction.PendingIntent(pendingIntent),
+                contentDescription = WHISPER_DESCRIPTION,
+            )
+        setAgentTask(event = customTaskEvent, async = true)
+
+        // Verify whisper is displayed.
+        composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+
+        // Tap the whisper.
+        composeTestRule.onNodeWithText(WHISPER_TEXT).performTouchInput { click() }
+        runCurrentAndIdle()
+
+        // Verify that the PendingIntent was triggered via ActivityStarter.
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(eq(pendingIntent), anyOrNull<Intent>())
+    }
+
+    @Test
+    fun agentIcon_tapTriggersIntent() = kosmos.runTest {
+        setupAgentIconComposer()
+        val pendingIntent = createPendingIntent(context)
+
+        // Send task state with icon and click action PendingIntent.
+        val customTaskState =
+            AgentTaskStateModel(
+                icon = customStateIcon,
+                clickAction = pendingIntent,
+                shouldLoopAnimation = false,
+            )
+        setAgentTask(state = customTaskState, async = true)
+
+        // Verify the icon is displayed.
+        composeTestRule
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
+            .assertIsDisplayed()
+
+        // Tap the agent icon.
+        composeTestRule
+            .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
+            .performTouchInput { click() }
+        runCurrentAndIdle()
+
+        // Verify that the PendingIntent was triggered via ActivityStarter.
+        verify(activityStarter)
+            .postStartActivityDismissingKeyguard(eq(pendingIntent), anyOrNull<Intent>())
     }
 
     private fun Kosmos.setupAgentIconComposer() {
