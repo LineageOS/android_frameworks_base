@@ -1809,7 +1809,7 @@ class WindowOrganizerController extends IWindowOrganizerController.Stub
             case HIERARCHY_OP_TYPE_FOCUS_TOP_TASK: {
                 if (Flags.fixFocusTopTaskLeak()) {
                     final int displayId = hop.getDisplayId();
-                    mService.focusTopTask(displayId);
+                    mService.focusTopTask(displayId, chain.getTransition());
                 }
                 break;
             }
