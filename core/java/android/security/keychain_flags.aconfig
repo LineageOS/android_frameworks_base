@@ -8,3 +8,10 @@ flag {
   bug: "475733339"
   is_exported: true
 }
+
+flag {
+  name: "enable_device_certificates_phase2"
+  namespace: "enterprise"
+  description: "Enables device-wide certificate support for System UI Picker, Settings, and Enterprise Wi-Fi."
+  bug: "548965337"
+}
