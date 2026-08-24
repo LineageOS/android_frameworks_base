@@ -1161,7 +1161,7 @@ public class DomainVerificationService extends SystemService
 
     private void applyPreVerifiedState(ArrayMap<String, Integer> stateMap,
                                        ArraySet<String> autoVerifyDomains,
-                                       DomainSet preVerifiedDomains) {
+                                       @Nullable DomainSet preVerifiedDomains) {
         // If any pre-verified domains are provided, treating them as verified as well. This
         // allows the app to be opened immediately by the corresponding app links, but the
         // pre-verified state can still be overwritten by the domain verification agent in the
