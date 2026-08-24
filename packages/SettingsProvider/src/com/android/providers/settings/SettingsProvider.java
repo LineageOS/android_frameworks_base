@@ -898,6 +898,9 @@ public class SettingsProvider extends ContentProvider {
         }
 
         final File cacheFile = getCacheFile(cacheRingtoneSetting, userId);
+        if (cacheFile == null) {
+            throw new FileNotFoundException("Cannot resolve cache file for " + uri);
+        }
         return ParcelFileDescriptor.open(cacheFile, ParcelFileDescriptor.parseMode(mode));
     }
 
@@ -929,7 +932,17 @@ public class SettingsProvider extends ContentProvider {
         if (cacheName == null) {
             return null;
         }
-        final File cacheFile = new File(getRingtoneCacheDir(actualCacheOwner), cacheName);
+        final File cacheDir = getRingtoneCacheDir(actualCacheOwner);
+        final File cacheFile = new File(cacheDir, cacheName);
+        try {
+            if (!FileUtils.contains(cacheDir.getCanonicalFile(), cacheFile.getCanonicalFile())) {
+                Slog.e(LOG_TAG, "Path traversal attempt detected in getCacheFile: " + cacheName);
+                return null;
+            }
+        } catch (IOException e) {
+            Slog.e(LOG_TAG, "Cannot canonicalize cache file: " + cacheFile, e);
+            return null;
+        }
         return cacheFile;
     }
 
