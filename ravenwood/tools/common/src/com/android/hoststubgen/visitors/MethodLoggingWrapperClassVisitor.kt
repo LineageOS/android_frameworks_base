@@ -53,11 +53,7 @@ class MethodLoggingWrapperClassVisitor(
 
 
 
-    private fun shouldWrap(name: String, descriptor: String, access: Int): Boolean {
-        // Exclude constructors and class initializers
-        if (name == "<init>" || name == "<clinit>") {
-            return false
-        }
+    private fun isEligibleForLogging(name: String, descriptor: String, access: Int): Boolean {
         // Exclude abstract and native methods
         if ((access and Opcodes.ACC_ABSTRACT) != 0 || (access and Opcodes.ACC_NATIVE) != 0) {
             return false
@@ -73,6 +69,10 @@ class MethodLoggingWrapperClassVisitor(
         return filter.shouldMethodCallEnterExitLog(currentClassName, name, descriptor)
     }
 
+    private fun isInitializer(name: String): Boolean {
+        return name == "<init>" || name == "<clinit>"
+    }
+
     override fun visitMethod(
         access: Int,
         name: String,
@@ -80,21 +80,72 @@ class MethodLoggingWrapperClassVisitor(
         signature: String?,
         exceptions: Array<String>?,
     ): MethodVisitor? {
-        if (shouldWrap(name, descriptor, access)) {
-            val originalName = "$name\$original"
-            log.d("Wrapping method: %s%s in %s as %s", name, descriptor, currentClassName,
-                originalName)
+        if (isEligibleForLogging(name, descriptor, access)) {
+            if (isInitializer(name)) {
+                // <init> and <clinit> cannot be renamed into wrapper delegates due to JVM bytecode
+                // verifier constraints on constructors (e.g. direct super constructor calls, 'this'
+                // initialization state). Wrapping them with full try-finally exit handling would require
+                // complex inline bytecode rewriting, so we only inject enter-only logging at method entry.
+                log.d("Injecting enter-only log into initializer: %s%s in %s", name, descriptor,
+                    currentClassName)
+                val isStatic = (access and Opcodes.ACC_STATIC) != 0
+                val mv = super.visitMethod(access, name, descriptor, signature, exceptions)
+                return createEnterOnlyMethodVisitor(mv, name, descriptor, isStatic)
+            } else {
+                val originalName = "$name\$original"
+                log.d("Wrapping method: %s%s in %s as %s", name, descriptor, currentClassName,
+                    originalName)
 
-            // 1. Visit the renamed original method (it will receive the original body)
-            val mvOriginal = super.visitMethod(access, originalName, descriptor, signature,
-                exceptions)
+                // 1. Visit the renamed original method (it will receive the original body)
+                val mvOriginal = super.visitMethod(access, originalName, descriptor, signature,
+                    exceptions)
 
-            // 2. Generate the wrapper method
-            generateWrapperMethod(access, name, descriptor, signature, exceptions, originalName)
+                // 2. Generate the wrapper method
+                generateWrapperMethod(access, name, descriptor, signature, exceptions, originalName)
 
-            return mvOriginal
+                return mvOriginal
+            }
         }
         return super.visitMethod(access, name, descriptor, signature, exceptions)
+    }
+
+    private fun createEnterOnlyMethodVisitor(
+        mv: MethodVisitor?,
+        name: String,
+        descriptor: String,
+        isStatic: Boolean,
+    ): MethodVisitor? {
+        if (mv == null) return null
+        return object : MethodVisitor(Opcodes.ASM9, mv) {
+            override fun visitCode() {
+                super.visitCode()
+
+                val argumentTypes = Type.getArgumentTypes(descriptor)
+
+                // Call enterClass.enterMethod(Class, Object, String, String, Object[])
+                mv.visitLdcInsn(Type.getType("L$currentClassName;"))
+
+                // For initializers (<init> and <clinit>), pass null for the instance reference
+                // because <clinit> is static and <init> has not completed its super constructor call yet.
+                mv.visitInsn(Opcodes.ACONST_NULL)
+
+                mv.visitLdcInsn(name)
+                mv.visitLdcInsn(descriptor)
+
+                emitCreateAndPopulateArgsArray(mv, argumentTypes, isStatic)
+
+                mv.visitMethodInsn(
+                    Opcodes.INVOKESTATIC,
+                    enterClass,
+                    enterMethod,
+                    "(Ljava/lang/Class;Ljava/lang/Object;Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)J",
+                    false
+                )
+
+                // Discard the token returned by the enter hook since exit logging is omitted for initializers.
+                mv.visitInsn(Opcodes.POP2)
+            }
+        }
     }
 
     private fun generateWrapperMethod(

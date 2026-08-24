@@ -54,11 +54,13 @@ public class RavenwoodHelperBridge_ravenwood {
 
     private static final String CALL_TAG = "Ravenwood-call";
 
+    public static volatile boolean sMethodCallHookEnabled = false;
+
     private static final ThreadLocal<Boolean> sInHelperBridge =
             ThreadLocal.withInitial(() -> false);
 
     static long enterMethod(Class<?> clazz, Object obj, String method, String desc, Object[] args) {
-        if (sInHelperBridge.get()) {
+        if (!sMethodCallHookEnabled || sInHelperBridge.get()) {
             return 0;
         }
         sInHelperBridge.set(true);
@@ -80,7 +82,7 @@ public class RavenwoodHelperBridge_ravenwood {
 
     static void exitMethod(long token, Class<?> clazz, Object obj, String method, String desc,
             Object ret, Throwable th) {
-        if (sInHelperBridge.get()) {
+        if (!sMethodCallHookEnabled || sInHelperBridge.get()) {
             return;
         }
         sInHelperBridge.set(true);
