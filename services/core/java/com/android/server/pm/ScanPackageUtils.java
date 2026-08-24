@@ -558,8 +558,8 @@ final class ScanPackageUtils {
      * </ul>
      */
     public static @PackageManagerService.ScanFlags int adjustScanFlagsWithPackageSetting(
-            @PackageManagerService.ScanFlags int scanFlags,
-            PackageSetting pkgSetting, PackageSetting disabledPkgSetting, UserHandle user) {
+            @PackageManagerService.ScanFlags int scanFlags, @Nullable PackageSetting pkgSetting,
+            @Nullable PackageSetting disabledPkgSetting, @Nullable UserHandle user) {
 
         // TODO(patb): Do away entirely with disabledPkgSetting here. PkgSetting will always contain
         // the correct isSystem value now that we don't disable system packages before scan.
@@ -990,7 +990,7 @@ final class ScanPackageUtils {
      * @return the list of code paths that belong to packages that had their ABIs adjusted.
      */
     public static List<String> applyAdjustedAbiToSharedUser(SharedUserSetting sharedUserSetting,
-            ParsedPackage scannedPackage, String adjustedAbi) {
+            @Nullable ParsedPackage scannedPackage, String adjustedAbi) {
         if (scannedPackage != null)  {
             scannedPackage.setPrimaryCpuAbi(adjustedAbi);
         }
@@ -1037,7 +1037,8 @@ final class ScanPackageUtils {
                 skipVerify, fsvMetaSupplier, isPreNMR1Upgrade, null /* metrics */);
     }
 
-    public static void collectCertificatesLI(PackageSetting ps, ParsedPackage parsedPackage,
+    public static void collectCertificatesLI(
+            @Nullable PackageSetting ps, ParsedPackage parsedPackage,
             Settings.VersionInfo settingsVersionForPackage, boolean forceCollect,
             boolean skipVerify, java.util.function.Supplier<File> fsvMetaSupplier,
             boolean isPreNMR1Upgrade, InitAppScanMetrics metrics)

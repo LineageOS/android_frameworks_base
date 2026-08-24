@@ -795,8 +795,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
     }
 
-    int createSessionInternal(SessionParams params, String installerPackageName,
-            String installerAttributionTag, int callingUid, int callingPid, int userId)
+    int createSessionInternal(SessionParams params, @Nullable String installerPackageName,
+            @Nullable String installerAttributionTag, int callingUid, int callingPid, int userId)
             throws IOException {
         final Computer snapshot = mPm.snapshotComputer();
         snapshot.enforceCrossUserPermission(callingPid, callingUid, userId, true, true,
@@ -1332,7 +1332,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     }
 
     @Override
-    public void updateSessionAppIcon(int sessionId, Bitmap appIcon) {
+    public void updateSessionAppIcon(int sessionId, @Nullable Bitmap appIcon) {
         mSessionsLock.lock();
         try {
             final PackageInstallerSession session = mSessions.get(sessionId);
@@ -1418,7 +1418,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
     }
 
-    private boolean checkOpenSessionAccess(final PackageInstallerSession session) {
+    private boolean checkOpenSessionAccess(@Nullable final PackageInstallerSession session) {
         if (session == null
                 || (session.getInstallFlags() & PackageManager.INSTALL_UNARCHIVE_DRAFT) != 0) {
             return false;
@@ -1550,7 +1550,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         return "smdl" + sessionId + ".tmp";
     }
 
-    private boolean shouldFilterSession(@NonNull Computer snapshot, int uid, SessionInfo info) {
+    private boolean shouldFilterSession(@NonNull Computer snapshot, int uid,
+            @Nullable SessionInfo info) {
         if (info == null) {
             return false;
         }
@@ -2681,7 +2682,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                 .build();
     }
 
-    public static <E> ArraySet<E> newArraySet(E... elements) {
+    public static <E> ArraySet<E> newArraySet(@Nullable E... elements) {
         final ArraySet<E> set = new ArraySet<E>();
         if (elements != null) {
             set.ensureCapacity(elements.length);

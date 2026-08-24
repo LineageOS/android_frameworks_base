@@ -17,12 +17,12 @@
 package com.android.server.pm;
 
 import static android.os.Trace.TRACE_TAG_PACKAGE_MANAGER;
-
 import static com.android.server.pm.PackageManagerService.DEBUG_INSTANT;
 import static com.android.server.pm.PackageManagerService.DEBUG_INTENT_MATCHING;
 import static com.android.server.pm.PackageManagerService.TAG;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.PendingIntent;
@@ -49,7 +49,6 @@ import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.Slog;
-
 import com.android.internal.app.ResolverActivity;
 import com.android.internal.util.ArrayUtils;
 import com.android.server.compat.PlatformCompat;
@@ -57,7 +56,6 @@ import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
 import com.android.server.pm.resolution.ComponentResolverApi;
 import com.android.server.pm.verify.domain.DomainVerificationManagerInternal;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -540,7 +538,7 @@ final class ResolveIntentHelper {
     }
 
     private List<ResolveInfo> applyPostContentProviderResolutionFilter(@NonNull Computer computer,
-            List<ResolveInfo> resolveInfos, String instantAppPkgName,
+            List<ResolveInfo> resolveInfos, @Nullable String instantAppPkgName,
             @UserIdInt int userId, int callingUid) {
         for (int i = resolveInfos.size() - 1; i >= 0; i--) {
             final ResolveInfo info = resolveInfos.get(i);
@@ -597,7 +595,8 @@ final class ResolveIntentHelper {
     }
 
     public @NonNull List<ResolveInfo> queryIntentActivityOptionsInternal(Computer computer,
-            ComponentName caller, Intent[] specifics, String[] specificTypes, Intent intent,
+            @Nullable ComponentName caller, @Nullable Intent[] specifics,
+            @Nullable String[] specificTypes, Intent intent,
             String resolvedType, @PackageManager.ResolveInfoFlagsBits long flags, int userId) {
         if (!mUserManager.exists(userId)) return Collections.emptyList();
         final int callingUid = Binder.getCallingUid();
