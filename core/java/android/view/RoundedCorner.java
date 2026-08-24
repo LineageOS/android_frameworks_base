@@ -39,6 +39,7 @@ import java.lang.annotation.RetentionPolicy;
  *
  * <p>{@link RoundedCorner} is immutable.</p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class RoundedCorner implements Parcelable {
 
     /**

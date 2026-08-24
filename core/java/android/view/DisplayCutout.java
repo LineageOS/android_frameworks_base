@@ -67,6 +67,7 @@ import java.util.List;
  *
  * <p>{@code DisplayCutout} is immutable.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DisplayCutout {
 
     private static final String TAG = "DisplayCutout";

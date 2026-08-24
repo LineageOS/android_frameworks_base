@@ -25,6 +25,7 @@ import com.android.internal.util.GrowingArrayUtils;
  * Class used to enqueue pending work from Views when no Handler is attached.
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class HandlerActionQueue {
     private HandlerAction[] mActions;
     private int mCount;
