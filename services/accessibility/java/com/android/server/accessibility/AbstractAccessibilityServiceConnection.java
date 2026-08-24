@@ -110,6 +110,7 @@ import com.android.internal.util.DumpUtils;
 import com.android.internal.util.LatencyTracker;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.accessibility.AccessibilityWindowManager.RemoteAccessibilityConnection;
+import com.android.server.accessibility.Flags;
 import com.android.server.accessibility.magnification.MagnificationProcessor;
 import com.android.server.wm.WindowManagerInternal;
 
@@ -1637,9 +1638,10 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
      * @param displayId The id of the logical display that was added.
      */
     void addWindowTokenForDisplay(int displayId) {
+        final IBinder overlayWindowToken = new Binder();
+        boolean postRemoval = false;
         final long identity = Binder.clearCallingIdentity();
         try {
-            final IBinder overlayWindowToken = new Binder();
             if (wmTracingEnabled()) {
                 logTraceWM("addWindowToken",
                         overlayWindowToken + ";TYPE_ACCESSIBILITY_OVERLAY;" + displayId + ";null");
@@ -1647,10 +1649,27 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             mWindowManagerService.addWindowToken(overlayWindowToken, TYPE_ACCESSIBILITY_OVERLAY,
                     displayId, null /* options */);
             synchronized (mLock) {
-                mOverlayWindowTokens.put(displayId, overlayWindowToken);
+                if (Flags.enableConcurrentUiAutomation() && mClientBinder == null) {
+                    // The connection was reset while we were adding the token.
+                    // Remove it immediately to avoid leak.
+                    postRemoval = true;
+                } else {
+                    mOverlayWindowTokens.put(displayId, overlayWindowToken);
+                }
             }
         } finally {
             Binder.restoreCallingIdentity(identity);
+        }
+
+        if (postRemoval) {
+            mMainHandler.post(() -> {
+                if (wmTracingEnabled()) {
+                    logTraceWM("removeWindowToken",
+                            overlayWindowToken + ";true;" + displayId);
+                }
+                mWindowManagerService.removeWindowToken(
+                        overlayWindowToken, true, displayId);
+            });
         }
     }
 

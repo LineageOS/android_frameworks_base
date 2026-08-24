@@ -302,8 +302,10 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
             }
         }
 
-        if (userState != null) {
-            addWindowTokensForAllDisplays();
+        if (!Flags.enableConcurrentUiAutomation()) {
+            if (userState != null) {
+                addWindowTokensForAllDisplays();
+            }
         }
 
         boolean abortAndCleanupTokens = false;
@@ -384,6 +386,12 @@ class AccessibilityServiceConnection extends AbstractAccessibilityServiceConnect
 
         if (abortAndCleanupTokens) {
             onRemoved();
+        }
+
+        if (Flags.enableConcurrentUiAutomation()) {
+            if (userState != null && !abortAndCleanupTokens) {
+                addWindowTokensForAllDisplays();
+            }
         }
     }
 
