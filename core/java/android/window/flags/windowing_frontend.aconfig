@@ -855,3 +855,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "populate_all_parent_changes"
+    namespace: "windowing_frontend"
+    description: "Include intermediate organized parents in transition targets"
+    bug: "537572023"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
