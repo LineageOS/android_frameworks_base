@@ -90,6 +90,14 @@ filegroup {
 }
 
 filegroup {
+    name: "ravenwood-known-bad-tests",
+    srcs: [
+        "texts/ravenwood-known-bad-tests.txt",
+    ],
+    visibility: [":__subpackages__"],
+}
+
+filegroup {
     name: "ravenwood-all-text-files",
     srcs: [
         "texts/*",
@@ -194,6 +202,7 @@ java_library {
         "runtime/src-ravenwood-junit-common/**/*.java",
     ],
     java_resource_dirs: ["runtime/javares"],
+    java_resources: [":ravenwood-known-bad-tests"],
     static_libs: [
         "ravenwood-static-deps",
         "ravenwood-common-utils",

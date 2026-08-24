@@ -31,6 +31,7 @@ import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.Description;
 
+import java.time.LocalDate;
 import java.util.concurrent.Callable;
 
 public class RavenwoodEnablementCheckerTest {
@@ -342,6 +343,217 @@ x@ # Invalid char, but this file should be ignored.
 
         assertThat(checker.shouldRunMethodOnRavenwood(descSuppressed)).isFalse();
         assertThat(checker.shouldRunMethodOnRavenwood(descNormal)).isTrue();
+    }
+
+    public static class DummyBadTestClass {
+        @Test
+        public void testBadMethod() {}
+
+        @Test
+        public void testGoodMethod() {}
+    }
+
+    public static class DummyGoodTestClass {
+        @Test
+        public void testMethod() {}
+    }
+
+    @Test
+    public void testKnownBadTests_emptyAndComments() throws Exception {
+        var checker = RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                "[filename]",
+                """
+                # Header comment
+                   # Indented comment
+
+                # Another comment
+                """,
+                "TestModule",
+                LocalDate.of(2026, 8, 24)
+        );
+        assertThat(checker.getClassPolicy(DummyBadTestClass.class))
+                .isEqualTo(RavenwoodEnablementChecker.RunPolicy.Unspecified);
+    }
+
+    @Test
+    public void testKnownBadTests_badDateFormat() throws Exception {
+        LocalDate today = LocalDate.of(2026, 8, 24);
+        expectException("Invalid date format", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "2026/09/24 TestModule:Class#method", "TestModule", today));
+        expectException("Invalid date", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "2026-13-01 TestModule:Class#method", "TestModule", today));
+        expectException("Invalid date format", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "26-09-24 TestModule:Class#method", "TestModule", today));
+        expectException("Invalid date format", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "invalid-date TestModule:Class#method", "TestModule", today));
+    }
+
+    @Test
+    public void testKnownBadTests_badColumnCount() throws Exception {
+        LocalDate today = LocalDate.of(2026, 8, 24);
+        expectException("Invalid line in known bad tests", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "2026-09-24", "TestModule", today));
+        expectException("Invalid line in known bad tests", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "2026-09-24 TestModule:Class#method extra",
+                        "TestModule", today));
+    }
+
+    @Test
+    public void testKnownBadTests_badTargetFormat() throws Exception {
+        LocalDate today = LocalDate.of(2026, 8, 24);
+        expectException("Invalid target specifier without class", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "2026-09-24 TestModule#method", "TestModule", today));
+        expectException("Invalid target specifier with multiple colons", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "2026-09-24 TestModule:Class:Extra", "TestModule", today));
+        expectException("Invalid target specifier with multiple hashes", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "2026-09-24 TestModule:Class#method#extra",
+                        "TestModule", today));
+        expectException("Invalid target specifier", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "2026-09-24 :Class#method", "TestModule", today));
+        expectException("Invalid target specifier", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "2026-09-24 TestModule:#method", "TestModule", today));
+        expectException("Invalid target specifier", () ->
+                RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                        "[filename]", "2026-09-24 TestModule:Class#", "TestModule", today));
+    }
+
+    @Test
+    public void testKnownBadTests_differentModuleIgnored() throws Exception {
+        var checker = RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                "[filename]",
+                "2026-12-31 OtherModule:" + DummyBadTestClass.class.getName() + "#testBadMethod",
+                "MyModule",
+                LocalDate.of(2026, 8, 24)
+        );
+        var descBad = createMethodDescription(DummyBadTestClass.class, "testBadMethod");
+        assertThat(checker.getClassPolicy(DummyBadTestClass.class))
+                .isEqualTo(RavenwoodEnablementChecker.RunPolicy.Unspecified);
+        assertThat(checker.getMethodPolicy(descBad))
+                .isEqualTo(RavenwoodEnablementChecker.RunPolicy.Unspecified);
+    }
+
+    @Test
+    public void testKnownBadTests_expiredDateNotSkipped() throws Exception {
+        var checker = RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                "[filename]",
+                "2026-01-01 TestModule:" + DummyBadTestClass.class.getName() + "#testBadMethod",
+                "TestModule",
+                LocalDate.of(2026, 8, 24) // Today is after 2026-01-01
+        );
+        var descBad = createMethodDescription(DummyBadTestClass.class, "testBadMethod");
+        assertThat(checker.getMethodPolicy(descBad))
+                .isEqualTo(RavenwoodEnablementChecker.RunPolicy.Unspecified);
+    }
+
+    @Test
+    public void testKnownBadTests_unexpiredMethodDisabled() throws Exception {
+        var badChecker = RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                "[filename]",
+                "2026-12-31 TestModule:" + DummyBadTestClass.class.getName()
+                        + "#testBadMethod # inline comment",
+                "TestModule",
+                LocalDate.of(2026, 8, 24)
+        );
+        var descBad = createMethodDescription(DummyBadTestClass.class, "testBadMethod");
+        var descGood = createMethodDescription(DummyBadTestClass.class, "testGoodMethod");
+
+        assertThat(badChecker.getClassPolicy(DummyBadTestClass.class))
+                .isEqualTo(RavenwoodEnablementChecker.RunPolicy.Unspecified);
+        assertThat(badChecker.getMethodPolicy(descBad))
+                .isEqualTo(RavenwoodEnablementChecker.RunPolicy.Disabled);
+        assertThat(badChecker.getMethodPolicy(descGood))
+                .isEqualTo(RavenwoodEnablementChecker.RunPolicy.Unspecified);
+
+        // Integration with RavenwoodEnablementCheckerImpl in Normal mode
+        RavenwoodEnablementChecker.overrideInstance(
+                RunMode.Normal, /* policyText= */ null,
+                /* overridingPattern= */ null,
+                /* dumpTestsOnly= */ false,
+                /* excludeFlakyTests= */ false,
+                /* excludeLargeTests= */ false,
+                badChecker
+        );
+        var checker = RavenwoodEnablementChecker.getInstance();
+        assertThat(checker.shouldRunClassOnRavenwood(DummyBadTestClass.class)).isTrue();
+        assertThat(checker.shouldRunMethodOnRavenwood(descBad)).isFalse();
+        assertThat(checker.shouldRunMethodOnRavenwood(descGood)).isTrue();
+
+        // In AlsoDisabledTests mode (-R), the bad test should run
+        RavenwoodEnablementChecker.overrideInstance(
+                RunMode.AlsoDisabledTests, /* policyText= */ null,
+                /* overridingPattern= */ null,
+                /* dumpTestsOnly= */ false,
+                /* excludeFlakyTests= */ false,
+                /* excludeLargeTests= */ false,
+                badChecker
+        );
+        var checkerRunDisabled = RavenwoodEnablementChecker.getInstance();
+        assertThat(checkerRunDisabled.shouldRunMethodOnRavenwood(descBad)).isTrue();
+    }
+
+    @Test
+    public void testKnownBadTests_unexpiredClassDisabled() throws Exception {
+        var badChecker = RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                "[filename]",
+                "2026-12-31 TestModule:" + DummyBadTestClass.class.getName(),
+                "TestModule",
+                LocalDate.of(2026, 8, 24)
+        );
+        var descBad = createMethodDescription(DummyBadTestClass.class, "testBadMethod");
+        var descGood = createMethodDescription(DummyBadTestClass.class, "testGoodMethod");
+        var descOther = createMethodDescription(DummyGoodTestClass.class, "testMethod");
+
+        RavenwoodEnablementChecker.overrideInstance(
+                RunMode.Normal, /* policyText= */ null,
+                /* overridingPattern= */ null,
+                /* dumpTestsOnly= */ false,
+                /* excludeFlakyTests= */ false,
+                /* excludeLargeTests= */ false,
+                badChecker
+        );
+        var checker = RavenwoodEnablementChecker.getInstance();
+        assertThat(checker.shouldRunClassOnRavenwood(DummyBadTestClass.class)).isFalse();
+        assertThat(checker.shouldRunMethodOnRavenwood(descBad)).isFalse();
+        assertThat(checker.shouldRunMethodOnRavenwood(descGood)).isFalse();
+        assertThat(checker.shouldRunClassOnRavenwood(DummyGoodTestClass.class)).isTrue();
+        assertThat(checker.shouldRunMethodOnRavenwood(descOther)).isTrue();
+    }
+
+    @Test
+    public void testKnownBadTests_unexpiredModuleDisabled() throws Exception {
+        var badChecker = RavenwoodEnablementChecker.getKnownBadTestsCheckerForTest(
+                "[filename]",
+                "2026-12-31 TestModule",
+                "TestModule",
+                LocalDate.of(2026, 8, 24)
+        );
+        var desc1 = createMethodDescription(DummyBadTestClass.class, "testBadMethod");
+        var desc2 = createMethodDescription(DummyGoodTestClass.class, "testMethod");
+
+        RavenwoodEnablementChecker.overrideInstance(
+                RunMode.Normal, /* policyText= */ null,
+                /* overridingPattern= */ null,
+                /* dumpTestsOnly= */ false,
+                /* excludeFlakyTests= */ false,
+                /* excludeLargeTests= */ false,
+                badChecker
+        );
+        var checker = RavenwoodEnablementChecker.getInstance();
+        assertThat(checker.shouldRunClassOnRavenwood(DummyBadTestClass.class)).isFalse();
+        assertThat(checker.shouldRunClassOnRavenwood(DummyGoodTestClass.class)).isFalse();
+        assertThat(checker.shouldRunMethodOnRavenwood(desc1)).isFalse();
+        assertThat(checker.shouldRunMethodOnRavenwood(desc2)).isFalse();
     }
 }
 

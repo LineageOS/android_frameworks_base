@@ -131,6 +131,8 @@ $my_command: Run all or specified ravenwood tests
         Do not enable experimental API
      --skip-expected-failure-stack
         Skip expected failure stack trace (set RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=1)
+     --skip-bad-tests
+        Skip known bad tests (set RAVENWOOD_SKIP_BAD_TESTS=1)
      --logcat-error
         Set logcat level to ERROR (set RAVENWOOD_ANDROID_LOG_TAGS='*:E')
      --logcat-warn
@@ -172,7 +174,7 @@ _run_ravenwood_tests() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-s --smoke --presubmit -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --test -b --build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --only-device-tests -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose --sharding -p --ravenrunner --only-tools-tests -h --help --bash-completion"
+    opts="-s --smoke --presubmit -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --test -b --build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --only-device-tests -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -W --max-warnings --max-test-warnings -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack --skip-bad-tests --logcat-error --logcat-warn --logcat-info --logcat-debug --logcat-verbose --sharding -p --ravenrunner --only-tools-tests -h --help --bash-completion"
 
     if [[ ${cur} == -* ]] ; then
         COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
@@ -204,7 +206,7 @@ EOF
 
 # Parse options
 TEMP=$(getopt -o sx:f:dltbLa:rDRhXcTtwPF:Im:ESW:p \
-  --long smoke,presubmit,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,test,build,wait-for-debugger,exclude-large,only-fbr,only-device-tests,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,sharding:,ravenrunner,only-tools-tests,help,bash-completion \
+  --long smoke,presubmit,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,test,build,wait-for-debugger,exclude-large,only-fbr,only-device-tests,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,max-warnings:,max-test-warnings:,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,skip-bad-tests,logcat-error,logcat-warn,logcat-info,logcat-debug,logcat-verbose,sharding:,ravenrunner,only-tools-tests,help,bash-completion \
   -n "$my_command" -- "$@")
 
 if [ $? != 0 ] ; then echo "Terminating..." >&2 ; exit 1 ; fi
@@ -369,6 +371,10 @@ while true; do
             ;;
         --skip-expected-failure-stack)
             run export RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=1
+            shift
+            ;;
+        --skip-bad-tests)
+            run export RAVENWOOD_SKIP_BAD_TESTS=1
             shift
             ;;
         --logcat-error)
@@ -618,6 +624,7 @@ echo "RAVENWOOD_EXCLUDE_FLAKY_TESTS=$RAVENWOOD_EXCLUDE_FLAKY_TESTS"
 echo "RAVENWOOD_DUMP_TESTS_ONLY=$RAVENWOOD_DUMP_TESTS_ONLY"
 echo "RAVENWOOD_BUGREPORT_DIR=$RAVENWOOD_BUGREPORT_DIR"
 echo "RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=$RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK"
+echo "RAVENWOOD_SKIP_BAD_TESTS=$RAVENWOOD_SKIP_BAD_TESTS"
 echo "RAVENWOOD_MAX_ALLOWED_WARNINGS=$RAVENWOOD_MAX_ALLOWED_WARNINGS"
 echo "RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS=$RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS"
 echo "RAVENWOOD_ANDROID_LOG_TAGS=$RAVENWOOD_ANDROID_LOG_TAGS"

@@ -553,6 +553,10 @@ public final class RavenwoodEnvironment {
             getBoolEnvVar("RAVENWOOD_EXCLUDE_LARGE_TESTS")
     );
 
+    private final BoolCache mSkipBadTests = BoolCache.with(() ->
+            getBoolEnvVar("RAVENWOOD_SKIP_BAD_TESTS")
+    );
+
     /**
      * @return whether we want to exclude flaky tests.
      */
@@ -565,6 +569,13 @@ public final class RavenwoodEnvironment {
      */
     public boolean isExcludingLargeTests() {
         return mExcludeLargeTests.get();
+    }
+
+    /**
+     * @return whether we want to skip known bad tests.
+     */
+    public boolean shouldSkipBadTests() {
+        return mSkipBadTests.get();
     }
 
     private final IntCache mMaxAllowedWarnings = IntCache.with(
