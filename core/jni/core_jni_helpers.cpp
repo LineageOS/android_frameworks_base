@@ -20,16 +20,18 @@ namespace android {
 
 namespace {
 
-jmethodID gGetReferent = nullptr;
+jmethodID gGetReferentMethodId = nullptr;
 
 } // namespace
 
 jobject GetReferent(JNIEnv* env, jobject ref) {
-    if (gGetReferent == nullptr) {
-        jclass clazz = FindClassOrDie(env, "java/lang/ref/Reference");
-        gGetReferent = GetMethodIDOrDie(env, clazz, "get", "()Ljava/lang/Object;");
-    }
-    return env->CallObjectMethod(ref, gGetReferent);
+    return env->CallObjectMethod(ref, gGetReferentMethodId);
+}
+
+int register_core_jni_helpers(JNIEnv* env) {
+    jclass clazz = FindClassOrDie(env, "java/lang/ref/Reference");
+    gGetReferentMethodId = GetMethodIDOrDie(env, clazz, "get", "()Ljava/lang/Object;");
+    return 0;
 }
 
 } // namespace android
