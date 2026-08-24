@@ -73,6 +73,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.internal.content.PackageMonitor;
 import com.android.internal.infra.AndroidFuture;
 import com.android.server.FgThread;
+import com.android.server.SystemService.TargetUser;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -1486,6 +1487,45 @@ public class OnDeviceIntelligenceManagerServiceTest {
         assertEquals(gatewayComponent, newConn.getComponentName());
     }
 
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testOnUserUnlocked_recomputesShouldUseIsolatedProcess() throws Exception {
+        String gatewayServiceName = "com.test.package/.GatewayService";
+        ComponentName gatewayComponent = ComponentName.unflattenFromString(gatewayServiceName);
+        String sandboxServiceName = "com.test.package/.SandboxService";
+        ComponentName sandboxComponent = ComponentName.unflattenFromString(sandboxServiceName);
+
+        when(mMockResources.getString(
+                        com.android.internal.R.string.config_defaultGatewayInferenceService))
+                .thenReturn(gatewayServiceName);
+        when(mMockResources.getString(
+                        com.android.internal.R.string
+                                .config_defaultOnDeviceSandboxedInferenceService))
+                .thenReturn(sandboxServiceName);
+
+        // Before unlock: gateway service is not found (simulating locked credential storage)
+        when(mMockPackageManager.getServiceInfo(eq(gatewayComponent), anyInt()))
+                .thenThrow(new PackageManager.NameNotFoundException());
+        when(mMockPackageManager.getServiceInfo(eq(sandboxComponent), anyInt()))
+                .thenReturn(createSandboxServiceInfo(true));
+
+        OnDeviceIntelligenceManagerService testService =
+                new OnDeviceIntelligenceManagerService(mMockContext);
+        testService.mIsServiceEnabled = true;
+        testService.mActivityManager = mMockActivityManager;
+        testService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_SYSTEM_SERVICES_READY);
+        testService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_BOOT_COMPLETED);
+
+        // After user unlock: gateway service becomes available
+        when(mMockPackageManager.getServiceInfo(eq(gatewayComponent), anyInt()))
+                .thenReturn(createGatewayServiceInfo(true));
+
+        testService.onUserUnlocked(mock(TargetUser.class));
+
+        // shouldUseIsolatedProcess should recompute to false
+        assertFalse(testService.shouldUseIsolatedProcess());
+    }
+
     private OnDeviceIntelligenceManagerService createTestManagerService() {
         OnDeviceIntelligenceManagerService testService =
                 new OnDeviceIntelligenceManagerService(mMockContext);
@@ -1493,6 +1533,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
         testService.mActivityManager = mMockActivityManager;
         testService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_SYSTEM_SERVICES_READY);
         testService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_BOOT_COMPLETED);
+        testService.onUserUnlocked(mock(TargetUser.class));
         return testService;
     }
 
