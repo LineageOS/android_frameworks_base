@@ -31,7 +31,6 @@ import android.view.View.OnClickListener
 import android.view.View.OnGenericMotionListener
 import android.view.View.OnLongClickListener
 import android.window.DesktopExperienceFlags
-import android.window.WindowContainerTransaction
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.window.flags.Flags
