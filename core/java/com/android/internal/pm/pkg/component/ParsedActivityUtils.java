@@ -626,7 +626,7 @@ public class ParsedActivityUtils {
                 }
             }
 
-            int gravity = sw.getInt(R.styleable.AndroidManifestLayout_gravity, Gravity.CENTER);
+            int gravity = sw.getInt(R.styleable.AndroidManifestLayout_gravity, Gravity.NO_GRAVITY);
 
             int complexMinWidth = -1;
             final int minWidthType = sw.getType(R.styleable.AndroidManifestLayout_minWidth);

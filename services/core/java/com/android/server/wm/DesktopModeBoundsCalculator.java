@@ -109,7 +109,10 @@ public final class DesktopModeBoundsCalculator {
             outParams.mBoundsSetFromOptions = true;
             outParams.mBounds.set(validOptionBounds);
             logger.accept("inherit-from-options=" + outParams.mBounds);
-        } else if (layout != null) {
+            return;
+        }
+
+        if (layout != null) {
             final int verticalGravity = layout.gravity & Gravity.VERTICAL_GRAVITY_MASK;
             final int horizontalGravity = layout.gravity & Gravity.HORIZONTAL_GRAVITY_MASK;
             if (layout.hasSpecifiedSize()) {
@@ -119,6 +122,7 @@ public final class DesktopModeBoundsCalculator {
                 applyLayoutGravity(verticalGravity, horizontalGravity, outParams.mBounds,
                         stableBounds);
                 logger.accept("layout specifies sizes, inheriting size and applying gravity");
+                return;
             } else if (verticalGravity > 0 || horizontalGravity > 0) {
                 outParams.mBounds.set(calculateInitialBounds(task, activity, stableBounds, options,
                         displayContent, shouldRespectOptionPosition, captionHeight, isResizeable,
@@ -128,16 +132,16 @@ public final class DesktopModeBoundsCalculator {
                 logger.accept("layout specifies gravity, applying desired bounds and gravity");
                 logger.accept("respecting option bounds cascaded position="
                         + shouldRespectOptionPosition);
+                return;
             }
-        } else {
-            outParams.mBounds.set(calculateInitialBounds(task, activity, stableBounds, options,
-                    displayContent, shouldRespectOptionPosition, captionHeight, isResizeable,
-                    appAspectRatio, activityOrientation, hasOrientationMismatch, logger));
-            logger.accept("layout not specified, applying desired bounds");
-            logger.accept("respecting option bounds cascaded position="
-                    + shouldRespectOptionPosition);
         }
 
+        outParams.mBounds.set(calculateInitialBounds(task, activity, stableBounds, options,
+                displayContent, shouldRespectOptionPosition, captionHeight, isResizeable,
+                appAspectRatio, activityOrientation, hasOrientationMismatch, logger));
+        logger.accept("layout not specified, applying desired bounds");
+        logger.accept("respecting option bounds cascaded position="
+                + shouldRespectOptionPosition);
     }
 
     /**

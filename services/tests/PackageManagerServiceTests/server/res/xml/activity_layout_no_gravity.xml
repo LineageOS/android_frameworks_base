@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<activity xmlns:android="http://schemas.android.com/apk/res/android"
+    android:name="com.example.TestActivity">
+    <layout
+        android:defaultWidth="100dp"
+        android:defaultHeight="100dp" />
+</activity>

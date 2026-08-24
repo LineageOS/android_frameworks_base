@@ -2231,6 +2231,28 @@ public class DesktopModeLaunchParamsModifierTests extends
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
+    public void testLayoutWithNoBoundsAndNoGravity_DefaultBounds() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final TestDisplayContent display = createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
+        final Task task = createStandardTask(display);
+
+        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task).setLayout(null)
+                .calculate());
+        final Rect boundsWithoutLayout = new Rect(mResult.mBounds);
+
+        mResult.reset();
+        final ActivityInfo.WindowLayout layoutWithNoGravity = new WindowLayoutBuilder()
+                .setGravity(Gravity.NO_GRAVITY).build();
+        assertEquals(RESULT_DONE, new CalculateRequestBuilder().setTask(task)
+                .setLayout(layoutWithNoGravity).calculate());
+        final Rect boundsWithNoGravity = new Rect(mResult.mBounds);
+
+        assertEquals(boundsWithoutLayout, boundsWithNoGravity);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testNonEmptyLayoutFractionBounds() {
         setupDesktopModeLaunchParamsModifier();
 
