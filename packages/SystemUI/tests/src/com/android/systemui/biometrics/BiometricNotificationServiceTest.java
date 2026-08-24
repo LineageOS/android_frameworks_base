@@ -114,7 +114,8 @@ public class BiometricNotificationServiceTest extends SysuiTestCase {
                         broadcastReceiver,
                         mFingerprintReEnrollNotificationOptional,
                         mFingerprintManager,
-                        mFaceManager);
+                        mFaceManager,
+                        Runnable::run);
         mBiometricNotificationService.start();
 
         ArgumentCaptor<KeyguardUpdateMonitorCallback> updateMonitorCallbackArgumentCaptor =
