@@ -17,11 +17,10 @@
 package com.android.server.pm;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.IntentFilter;
-
 import com.android.server.utils.Snappable;
 import com.android.server.utils.SnapshotCache;
-
 import java.io.PrintWriter;
 import java.util.ArrayList;
 
@@ -75,7 +74,7 @@ public class PreferredIntentResolver
     }
 
     // Take the snapshot of F
-    protected PreferredActivity snapshot(PreferredActivity f) {
+    protected PreferredActivity snapshot(@Nullable PreferredActivity f) {
         return (f == null) ? null : f.snapshot();
     }
 

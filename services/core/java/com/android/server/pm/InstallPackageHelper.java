@@ -1288,7 +1288,7 @@ final class InstallPackageHelper {
         }
     }
 
-    private void doPostInstallCleanUp(InstallRequest request, MoveInfo moveInfo) {
+    private void doPostInstallCleanUp(InstallRequest request, @Nullable MoveInfo moveInfo) {
         if (moveInfo != null) {
             if (request.getReturnCode() == PackageManager.INSTALL_SUCCEEDED) {
                 mRemovePackageHelper.cleanUpForMoveInstall(moveInfo.mFromUuid,
@@ -1776,7 +1776,8 @@ final class InstallPackageHelper {
         }
     }
 
-    private boolean checkNoAppStorageIsConsistent(AndroidPackage oldPkg, AndroidPackage newPkg) {
+    private boolean checkNoAppStorageIsConsistent(@Nullable AndroidPackage oldPkg,
+            AndroidPackage newPkg) {
         if (oldPkg == null) {
             // New install, nothing to check against.
             return true;

@@ -331,8 +331,9 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
     @Override
     @Deprecated
     public final List<ResolveInfo> queryIntentActivities(
-            Intent intent, String resolvedType, @PackageManager.ResolveInfoFlagsBits long flags,
-            int filterCallingUid, int userId) {
+            Intent intent, @Nullable String resolvedType,
+            @PackageManager.ResolveInfoFlagsBits long flags, int filterCallingUid,
+            int userId) {
         return snapshot().queryIntentActivitiesInternal(intent, resolvedType, flags,
                 filterCallingUid, userId);
     }
@@ -342,7 +343,7 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
     public final List<ResolveInfo> queryIntentReceivers(
             Intent intent, String resolvedType, @PackageManager.ResolveInfoFlagsBits long flags,
             int filterCallingUid, int callingPid, int userId, boolean forSend,
-            String[] includedPackages) {
+            @Nullable String[] includedPackages) {
         final List<ResolveInfo> result = getResolveIntentHelper().queryIntentReceiversInternal(
                 snapshot(), intent,
                 resolvedType, flags, userId, filterCallingUid, callingPid, forSend);

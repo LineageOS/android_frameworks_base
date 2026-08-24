@@ -616,7 +616,7 @@ public final class PackageMetrics {
      * {@code PackageManagerService.mLock} or {@code PackageManagerService.mInstallLock}.
      */
     private void reportInstallationFailureToSecurityLog(
-            String packageName, long versionCode, int userId) {
+            @Nullable String packageName, long versionCode, int userId) {
         if (!android.app.admin.flags.Flags.packageFailureSecurityLoggingEnabled()) {
             return;
         }
@@ -679,7 +679,7 @@ public final class PackageMetrics {
             return false;
         }
 
-        private boolean isSameComponent(ActivityInfo activityInfo) {
+        private boolean isSameComponent(@Nullable ActivityInfo activityInfo) {
             if (activityInfo == null) {
                 return false;
             }

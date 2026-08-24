@@ -17,10 +17,9 @@
 package com.android.server.pm;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.text.TextUtils;
-
 import com.android.internal.util.HexDump;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -165,7 +164,7 @@ class PerPackageReadTimeouts {
     }
 
     static @NonNull List<PerPackageReadTimeouts> parseDigestersList(String defaultTimeoutsStr,
-            String knownDigestersList) {
+            @Nullable String knownDigestersList) {
         if (TextUtils.isEmpty(knownDigestersList)) {
             return Collections.emptyList();
         }
