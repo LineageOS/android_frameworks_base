@@ -3047,7 +3047,8 @@ public final class SystemServer implements Dumpable {
         t.traceEnd();
 
         // AdServicesManagerService (PP API service)
-        if (!isWatch || !android.server.Flags.removeAdServicesManagerServiceFromWear()
+        if (((!isWatch || !android.server.Flags.removeAdServicesManagerServiceFromWear())
+                && (!isTv || !android.server.Flags.removeAdServicesManagerServiceFromTv()))
                 || SystemProperties.getBoolean("ro.system_settings.service.adservices_enabled",
                 true)) {
             t.traceBegin("StartAdServicesManagerService");

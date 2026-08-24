@@ -50,3 +50,10 @@ flag {
      description: "Controls whether background data and data saver toggles are frozen for immutable apps."
      bug: "482105566"
 }
+
+flag {
+     name: "remove_ad_services_manager_service_from_tv"
+     namespace: "tv_os"
+     description: "Remove AdServicesManagerService from Tv"
+     bug: "551638577"
+}
