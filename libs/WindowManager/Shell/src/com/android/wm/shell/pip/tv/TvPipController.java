@@ -21,6 +21,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE;
 import static android.view.KeyEvent.KEYCODE_DPAD_LEFT;
 import static android.view.KeyEvent.KEYCODE_DPAD_RIGHT;
+import static android.view.WindowManager.INPUT_CONSUMER_PIP;
 
 import android.annotation.IntDef;
 import android.app.ActivityManager;
@@ -33,13 +34,19 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.PointF;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.view.Gravity;
+import android.view.InputEvent;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
+import android.view.WindowManagerGlobal;
 
 import androidx.annotation.NonNull;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.R;
 import com.android.wm.shell.WindowManagerShellWrapper;
@@ -58,6 +65,7 @@ import com.android.wm.shell.pip.PipParamsChangedForwarder;
 import com.android.wm.shell.pip.PipTaskOrganizer;
 import com.android.wm.shell.pip.PipTransitionController;
 import com.android.wm.shell.pip.PipTransitionState;
+import com.android.wm.shell.pip.phone.PipInputConsumer;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.sysui.ConfigurationChangeListener;
 import com.android.wm.shell.sysui.ShellController;
@@ -141,6 +149,11 @@ public class TvPipController implements PipTransitionController.PipTransitionCal
     private final TvPipImpl mImpl = new TvPipImpl();
 
     private final ActionBroadcastReceiver mActionBroadcastReceiver;
+
+    private PipInputConsumer mPipInputConsumer;
+    private final PointF mDownTouchPosition = new PointF();
+    private boolean mIsTouching = false;
+    private int mTouchSlop;
 
     @State
     private int mState = STATE_NO_PIP;
@@ -270,6 +283,10 @@ public class TvPipController implements PipTransitionController.PipTransitionCal
 
         reloadResources();
 
+        mPipInputConsumer = new PipInputConsumer(WindowManagerGlobal.getWindowManagerService(),
+                INPUT_CONSUMER_PIP, mMainExecutor);
+        mPipInputConsumer.setInputListener(this::handleTouchEvent);
+
         registerPipParamsChangedListener(mPipParamsChangedForwarder);
         registerTaskStackListenerCallback(mTaskStackListener);
         registerWmShellPinnedStackListener(mWmShellWrapper);
@@ -334,6 +351,7 @@ public class TvPipController implements PipTransitionController.PipTransitionCal
         mPipForceCloseDelay = res.getInteger(R.integer.config_pipForceCloseDelay);
         mEduTextWindowExitAnimationDuration =
                 res.getInteger(R.integer.pip_edu_text_window_exit_animation_duration);
+        mTouchSlop = ViewConfiguration.get(mContext).getScaledTouchSlop();
     }
 
     private void movePipToOppositeSide() {
@@ -514,6 +532,7 @@ public class TvPipController implements PipTransitionController.PipTransitionCal
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: onPipDisappeared() state=%s", TAG, stateToName(mState));
 
+        mPipInputConsumer.unregisterInputConsumer();
         mPipNotificationController.dismiss();
         mActionBroadcastReceiver.unregister();
 
@@ -584,11 +603,13 @@ public class TvPipController implements PipTransitionController.PipTransitionCal
                 mPipNotificationController.show(pinnedTask.topActivity.getPackageName());
                 mTvPipBoundsController.reset();
                 mAppOpsListener.onActivityPinned(packageName);
+                mPipInputConsumer.registerInputConsumer();
             }
 
             @Override
             public void onActivityUnpinned() {
                 mAppOpsListener.onActivityUnpinned();
+                mPipInputConsumer.unregisterInputConsumer();
             }
 
             @Override
@@ -812,6 +833,60 @@ public class TvPipController implements PipTransitionController.PipTransitionCal
             // Default: handle it like an action we don't know the content of.
             return TvPipAction.ACTION_CUSTOM;
         }
+    }
+
+    @VisibleForTesting
+    void setPipInputConsumer(PipInputConsumer consumer) {
+        mPipInputConsumer = consumer;
+    }
+
+    @VisibleForTesting
+    boolean handleTouchEvent(InputEvent inputEvent) {
+        if (!(inputEvent instanceof MotionEvent)) {
+            return true;
+        }
+
+        MotionEvent ev = (MotionEvent) inputEvent;
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: {
+                mDownTouchPosition.set(ev.getRawX(), ev.getRawY());
+                mIsTouching = true;
+                if (mTvPipMenuController.isMenuOpen()) {
+                    mTvPipMenuController.handlePointerEvent(ev);
+                }
+                break;
+            }
+            case MotionEvent.ACTION_UP: {
+                if (mIsTouching) {
+                    float dx = ev.getRawX() - mDownTouchPosition.x;
+                    float dy = ev.getRawY() - mDownTouchPosition.y;
+                    // If the release is within designated radius, then it counts as a click.
+                    boolean isClick = (dx * dx + dy * dy) <= (mTouchSlop * mTouchSlop);
+                    mIsTouching = false;
+
+                    if (mTvPipMenuController.isMenuOpen()) {
+                        mTvPipMenuController.handlePointerEvent(ev);
+                    } else if (isClick) {
+                        showPictureInPictureMenu(/* moveMenu= */ false);
+                    }
+                }
+                break;
+            }
+            case MotionEvent.ACTION_CANCEL: {
+                mIsTouching = false;
+                if (mTvPipMenuController.isMenuOpen()) {
+                    mTvPipMenuController.handlePointerEvent(ev);
+                }
+                break;
+            }
+            default: {
+                if (mTvPipMenuController.isMenuOpen()) {
+                    mTvPipMenuController.handlePointerEvent(ev);
+                }
+                break;
+            }
+        }
+        return true;
     }
 
     public class TvPipImpl implements Pip {

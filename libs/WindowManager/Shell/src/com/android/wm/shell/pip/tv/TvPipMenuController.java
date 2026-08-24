@@ -27,6 +27,7 @@ import android.content.IntentFilter;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Handler;
+import android.view.MotionEvent;
 import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewRootImpl;
@@ -620,6 +621,27 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         }
     }
 
+    /**
+     * Handles a pointer event sent from the PiP input consumer.
+     */
+    void handlePointerEvent(MotionEvent ev) {
+        if (mPipMenuView == null) {
+            return;
+        }
+
+        final MotionEvent cloneEvent = MotionEvent.obtain(ev);
+        final int outerSpace = mContext.getResources().getDimensionPixelSize(
+                R.dimen.pip_menu_outer_space);
+        cloneEvent.offsetLocation(outerSpace, outerSpace);
+
+        if (cloneEvent.isTouchEvent()) {
+            mPipMenuView.dispatchTouchEvent(cloneEvent);
+        } else {
+            mPipMenuView.dispatchGenericMotionEvent(cloneEvent);
+        }
+        cloneEvent.recycle();
+    }
+
     // Start {@link TvPipMenuView.Delegate} methods
 
     @Override
@@ -633,6 +655,13 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: onExitCurrentMenuMode - mCurrentMenuMode=%s", TAG, getMenuModeString());
         requestMenuMode(isInMoveMode() ? mPrevMenuMode : MODE_NO_MENU);
+    }
+
+    @Override
+    public void onCloseMenu() {
+        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
+                "%s: onCloseMenu - mCurrentMenuMode=%s", TAG, getMenuModeString());
+        closeMenu();
     }
 
     @Override

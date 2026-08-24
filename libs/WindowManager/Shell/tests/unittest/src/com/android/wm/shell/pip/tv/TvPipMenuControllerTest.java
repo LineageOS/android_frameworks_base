@@ -24,6 +24,7 @@ import static com.android.wm.shell.pip.tv.TvPipMenuController.MODE_NO_MENU;
 
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -33,6 +34,7 @@ import static org.mockito.Mockito.verify;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.view.MotionEvent;
 import android.view.SurfaceControl;
 import android.view.ViewTreeObserver;
 import android.view.ViewTreeObserver.OnWindowFocusChangeListener;
@@ -252,6 +254,25 @@ public class TvPipMenuControllerTest extends ShellTestCase {
     }
 
     @Test
+    public void testOnCloseMenu_MoveMode() {
+        showAndAssertMoveMenu(true);
+
+        mTvPipMenuController.onCloseMenu();
+        mFocusChangeListener.onWindowFocusChanged(false);
+        assertMenuClosed();
+        verify(mMockDelegate, times(2)).onInMoveModeChanged();
+    }
+
+    @Test
+    public void testOnCloseMenu_AllActionsMode() {
+        showAndAssertAllActionsMenu(true);
+
+        mTvPipMenuController.onCloseMenu();
+        mFocusChangeListener.onWindowFocusChanged(false);
+        assertMenuClosed();
+    }
+
+    @Test
     public void testOnPipMovement_NoMenuMode() {
         moveAndAssertMoveSuccessful(false);
     }
@@ -280,6 +301,17 @@ public class TvPipMenuControllerTest extends ShellTestCase {
         mFocusChangeListener.onWindowFocusChanged(false);
         assertMenuClosed(2);
         verify(mMockDelegate, times(2)).onInMoveModeChanged();
+    }
+
+    @Test
+    public void testHandlePointerEvent_dispatchesToMenuView() {
+        // Simulate clicking down on (x=50px, y=50px) in the PiP window's local
+        // coordinates, representing a touch point inside the PiP window bounds.
+        MotionEvent event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 50f, 50f, 0);
+        mTvPipMenuController.handlePointerEvent(event);
+
+        verify(mMockTvPipMenuView).dispatchTouchEvent(any(MotionEvent.class));
+        event.recycle();
     }
 
     @Test
