@@ -444,7 +444,7 @@ class FullscreenHeaderViewHolder(
     }
 
     /** Sets the app's name in the header. */
-    fun setAppName(name: CharSequence) {
+    override fun setAppName(name: CharSequence) {
         appNameTextView.text = name
         populateA11yStrings(name)
     }
