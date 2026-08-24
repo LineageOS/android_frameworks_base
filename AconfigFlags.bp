@@ -166,6 +166,7 @@ aconfig_declarations_group {
         "telephony_module_flags_exported_lib",
         "timezone_flags_core_java_lib",
         "uilatencystats_flags_core_java_lib",
+        "update_engine_flags_java_lib",
         // go/keep-sorted end
     ],
 }
