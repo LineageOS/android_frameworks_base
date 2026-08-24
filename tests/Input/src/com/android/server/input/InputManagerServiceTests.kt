@@ -309,7 +309,6 @@ class InputManagerServiceTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_KEY_EVENT_ACTIVITY_DETECTION)
     fun testKeyActivenessNotifyEventsLifecycle() {
         service.systemRunning()
         fakePermissionEnforcer.grant(android.Manifest.permission.LISTEN_FOR_KEY_ACTIVITY)

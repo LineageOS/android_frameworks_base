@@ -23,7 +23,6 @@ import static android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_M
 
 import static com.android.hardware.input.Flags.enableCustomizableInputGestures;
 import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
-import static com.android.hardware.input.Flags.keyEventActivityDetection;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
 import static com.android.hardware.input.Flags.supportPoemInputCustomization;
 import static com.android.server.policy.WindowManagerPolicy.ACTION_PASS_TO_USER;
@@ -2946,8 +2945,7 @@ public class InputManagerService extends IInputManager.Stub
 
     private void notifyKeyActivityListeners(KeyEvent event) {
         long currentTimeMs = SystemClock.uptimeMillis();
-        if (keyEventActivityDetection()
-                && event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
                 && currentTimeMs - mLastKeyEventActivityTimeMs
                 >= KEY_EVENT_ACTIVITY_RATE_LIMIT_INTERVAL_MS) {
             List<IKeyEventActivityListener> keyEventActivityListeners;

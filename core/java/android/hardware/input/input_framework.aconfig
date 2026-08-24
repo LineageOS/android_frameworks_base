@@ -58,14 +58,6 @@ flag {
 }
 
 flag {
-    name: "key_event_activity_detection"
-    namespace: "input"
-    is_exported: true
-    description: "Key Event Activity Detection"
-    bug: "356412905"
-}
-
-flag {
     name: "request_key_capture_api"
     namespace: "input"
     description: "Adds support for key capture APIs"
