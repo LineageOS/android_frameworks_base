@@ -93,19 +93,16 @@ public abstract class ConfigurationChangeSetting implements Parcelable {
 
         @Override
         public ConfigurationChangeSetting createFromParcel(@NonNull Parcel in) {
-            final int settingType = in.readInt();
+            final int type = in.readInt();
             if (mIsSystem) {
                 return LocalServices.getService(ConfigurationChangeSettingInternal.class)
-                        .createImplFromParcel(settingType, in);
+                        .createImplFromParcel(type, in);
             }
-            switch (settingType) {
-                case SETTING_TYPE_DISPLAY_DENSITY:
-                    return DensitySetting.CREATOR.createFromParcel(in);
-                case SETTING_TYPE_FONT_SCALE:
-                    return FontScaleSetting.CREATOR.createFromParcel(in);
-                default:
-                    throw new IllegalArgumentException("Unknown setting type " + settingType);
-            }
+            return switch (type) {
+                case SETTING_TYPE_DISPLAY_DENSITY -> DensitySetting.CREATOR.createFromParcel(in);
+                case SETTING_TYPE_FONT_SCALE -> FontScaleSetting.CREATOR.createFromParcel(in);
+                default -> throw new IllegalArgumentException("Unknown setting type " + type);
+            };
         }
 
         @Override
