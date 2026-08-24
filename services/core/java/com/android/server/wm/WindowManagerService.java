@@ -4900,6 +4900,38 @@ public class WindowManagerService extends IWindowManager.Stub
         }
     }
 
+    @Override
+    @EnforcePermission(android.Manifest.permission.STATUS_BAR_SERVICE)
+    public boolean isSensitiveContentProtectionEnabled(int displayId) {
+        isSensitiveContentProtectionEnabled_enforcePermission();
+        final long origId = Binder.clearCallingIdentity();
+
+        try {
+            synchronized (mGlobalLock) {
+                final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
+                if (displayContent != null) {
+                    return mDisplayWindowSettings.isSensitiveContentProtectionEnabledLocked(
+                            displayContent);
+                }
+                final DisplayInfo displayInfo =
+                        mDisplayManagerInternal.getDisplayInfo(displayId);
+                if (displayInfo != null) {
+                    final boolean enabled = mDisplayWindowSettings
+                            .isSensitiveContentProtectionEnabledLocked(displayInfo);
+                    if (enabled) {
+                        Slog.d(TAG, "isSensitiveContentProtectionEnabled: "
+                                + "DisplayContent is null, using DisplayInfo fallback "
+                                + "for displayId=" + displayId);
+                    }
+                    return enabled;
+                }
+                return false;
+            }
+        } finally {
+            Binder.restoreCallingIdentity(origId);
+        }
+    }
+
     @Nullable
     Boolean resetIgnoreOrientationRequest(int displayId) {
         synchronized (mGlobalLock) {
@@ -9319,26 +9351,7 @@ public class WindowManagerService extends IWindowManager.Stub
 
         @Override
         public boolean isSensitiveContentProtectionEnabled(int displayId) {
-            synchronized (mGlobalLock) {
-                final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
-                if (displayContent != null) {
-                    return mDisplayWindowSettings.isSensitiveContentProtectionEnabledLocked(
-                            displayContent);
-                }
-                final DisplayInfo displayInfo =
-                        mDisplayManagerInternal.getDisplayInfo(displayId);
-                if (displayInfo != null) {
-                    final boolean enabled = mDisplayWindowSettings
-                            .isSensitiveContentProtectionEnabledLocked(displayInfo);
-                    if (enabled) {
-                        Slog.d(TAG_WM, "isSensitiveContentProtectionEnabled: "
-                                + "DisplayContent is null, using DisplayInfo fallback "
-                                + "for displayId=" + displayId);
-                    }
-                    return enabled;
-                }
-                return false;
-            }
+            return WindowManagerService.this.isSensitiveContentProtectionEnabled(displayId);
         }
 
         @Override
