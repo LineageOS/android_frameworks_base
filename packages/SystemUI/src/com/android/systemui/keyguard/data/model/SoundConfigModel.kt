@@ -21,7 +21,6 @@ import android.media.SoundPool
 data class SoundConfigModel(
     val lockSounds: SoundPool,
     val lockSoundId: Int,
-    val unlockSoundId: Int,
     val trustedSoundId: Int,
     val soundVolume: Float,
 )

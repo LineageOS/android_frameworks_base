@@ -1478,42 +1478,6 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
-    fun playsUnlockSound() = kosmos.runTest {
-        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-        // Start locked.
-        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
-
-        // Unlock.
-        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-            userId = primaryUserId,
-        )
-        runCurrent()
-
-        verify(keyguardSoundInteractor).playUnlockSound()
-    }
-
-    @Test
-    @DisableFlags(FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
-    fun noUnlockSoundWhenFlagDisabled() = kosmos.runTest {
-        val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
-        // Start locked.
-        authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
-
-        // Unlock.
-        kosmos.biometricUnlockInteractor.setBiometricUnlockState(
-            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-            userId = primaryUserId,
-        )
-        runCurrent()
-
-        verify(keyguardSoundInteractor, never()).playUnlockSound()
-    }
-
-    @Test
-    @EnableFlags(FLAG_PLAY_KEYGUARD_SOUNDS_IN_FLEXIGLASS)
     fun playsLockSound() = kosmos.runTest {
         val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
         // Start unlocked.

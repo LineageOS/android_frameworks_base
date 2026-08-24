@@ -47,10 +47,6 @@ constructor(
         playSound { it.lockSoundId }
     }
 
-    suspend fun playUnlockSound() {
-        playSound { it.unlockSoundId }
-    }
-
     suspend fun playTrustedSound() {
         playSound { it.trustedSoundId }
     }
