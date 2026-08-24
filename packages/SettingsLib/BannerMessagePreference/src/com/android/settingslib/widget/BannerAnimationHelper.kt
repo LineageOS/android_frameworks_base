@@ -259,6 +259,8 @@ class BannerAnimationHelper(
         if (!expand) {
             bannerView.visibility = View.GONE
             bannerView.alpha = 1f
+            bannerView.scaleX = 1f
+            bannerView.scaleY = 1f
         } else {
             restoreState()
             bannerView.layoutParams.apply {
@@ -276,6 +278,11 @@ class BannerAnimationHelper(
      * Restores layout parameters to their original measured states.
      */
     private fun restoreState() {
+        bannerView.scaleX = 1f
+        bannerView.scaleY = 1f
+        bannerView.alpha = 1f
+        contentView.alpha = 1f
+        contentView.translationY = 0f
         val params = bannerView.layoutParams as? ViewGroup.MarginLayoutParams
         if (params != null && (initialTopMargin != 0 || initialBottomMargin != 0)) {
             params.topMargin = initialTopMargin
