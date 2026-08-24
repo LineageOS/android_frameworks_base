@@ -503,6 +503,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.AtomicFile;
 import android.util.DebugUtils;
+import android.util.EventLog;
 import android.util.IndentingPrintWriter;
 import android.util.IntArray;
 import android.util.Log;
@@ -6879,22 +6880,23 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         if (scopes.retainAll(Arrays.asList(DELEGATIONS))) {
             throw new IllegalArgumentException("Unexpected delegation scopes");
         }
-        // Retrieve the user ID of the calling process.
-        final int userId = caller.getUserId();
-        // Ensure calling process is device/profile owner.
+        Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller)
+                || mDeviceAdmins.isProfileOwner(caller));
+
         if (!Collections.disjoint(scopes, DEVICE_OWNER_OR_MANAGED_PROFILE_OWNER_DELEGATIONS)) {
             Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller)
                     || (mDeviceAdmins.isProfileOwner(caller)
                             && isManagedProfile(caller.getUserId())));
-        } else if (!Collections.disjoint(
+        }
+        if (!Collections.disjoint(
                 scopes, DEVICE_OWNER_OR_ORGANIZATION_OWNED_MANAGED_PROFILE_OWNER_DELEGATIONS)) {
-            Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller)
-                    || mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller));
-        } else {
-            Preconditions.checkCallAuthorization(mDeviceAdmins.isDefaultDeviceOwner(caller)
-                    || mDeviceAdmins.isProfileOwner(caller));
+            final boolean authorized = mDeviceAdmins.isDefaultDeviceOwner(caller)
+                    || mDeviceAdmins.isProfileOwnerOfOrganizationOwnedDevice(caller);
+            checkCallAuthorizationWithEvent(authorized, caller.getUid(), "515039512");
         }
 
+        // Retrieve the user ID of the calling process.
+        final int userId = caller.getUserId();
         synchronized (getLockObject()) {
             // Ensure the delegate is installed (skip this for DELEGATION_CERT_INSTALL in pre-N).
             if (shouldCheckIfDelegatePackageIsInstalled(delegatePackage,
@@ -6941,6 +6943,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             }
             // Persist updates.
             saveSettingsLocked(userId);
+        }
+    }
+
+    private void checkCallAuthorizationWithEvent(
+            boolean authorized, int callerUid, String bugId) {
+        if (!authorized) {
+            EventLog.writeEvent(0x534e4554, bugId, callerUid, "");
+            throw new SecurityException("Caller is not authorized");
         }
     }
 

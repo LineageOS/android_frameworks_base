@@ -22,6 +22,8 @@ import static android.app.Notification.EXTRA_TITLE;
 import static android.app.admin.DevicePolicyManager.ACTION_CHECK_POLICY_COMPLIANCE;
 import static android.app.admin.DevicePolicyManager.DELEGATION_APP_RESTRICTIONS;
 import static android.app.admin.DevicePolicyManager.DELEGATION_CERT_INSTALL;
+import static android.app.admin.DevicePolicyManager.DELEGATION_NETWORK_LOGGING;
+import static android.app.admin.DevicePolicyManager.DELEGATION_SECURITY_LOGGING;
 import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_DEFAULT;
 import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_FINANCED;
 import static android.app.admin.DevicePolicyManager.ID_TYPE_BASE_INFO;
@@ -8313,6 +8315,87 @@ public class DevicePolicyManagerTest extends DpmTestBase {
                                                         DpmMockContext
                                                                 .DELEGATE_CERT_INSTALLER_UID)))
                                 .isTrue());
+    }
+
+    @Test
+    public void testSetDelegatedScopes_byodProfileOwnerCannotGrantSecurityLogging()
+            throws Exception {
+        addManagedProfile(admin1, DpmMockContext.CALLER_UID, admin1);
+        markDelegatedCertInstallerAsInstalled();
+
+        runAsCaller(
+                mServiceContext,
+                dpms,
+                dpm ->
+                        assertExpectException(
+                                SecurityException.class,
+                                null,
+                                () ->
+                                        dpm.setDelegatedScopes(
+                                                admin1,
+                                                DpmMockContext.DELEGATE_PACKAGE_NAME,
+                                                Arrays.asList(
+                                                        DELEGATION_NETWORK_LOGGING,
+                                                        DELEGATION_SECURITY_LOGGING))));
+    }
+
+    @Test
+    public void testSetDelegatedScopes_byodProfileOwnerCannotGrantSecurityLoggingAlone()
+            throws Exception {
+        addManagedProfile(admin1, DpmMockContext.CALLER_UID, admin1);
+        markDelegatedCertInstallerAsInstalled();
+
+        runAsCaller(
+                mServiceContext,
+                dpms,
+                dpm ->
+                        assertExpectException(
+                                SecurityException.class,
+                                null,
+                                () ->
+                                        dpm.setDelegatedScopes(
+                                                admin1,
+                                                DpmMockContext.DELEGATE_PACKAGE_NAME,
+                                                Arrays.asList(DELEGATION_SECURITY_LOGGING))));
+    }
+
+    @Test
+    public void testSetDelegatedScopes_byodProfileOwnerCanGrantNetworkLogging() throws Exception {
+        addManagedProfile(admin1, DpmMockContext.CALLER_UID, admin1);
+        markDelegatedCertInstallerAsInstalled();
+
+        runAsCaller(
+                mServiceContext,
+                dpms,
+                dpm ->
+                        dpm.setDelegatedScopes(
+                                admin1,
+                                DpmMockContext.DELEGATE_PACKAGE_NAME,
+                                Arrays.asList(DELEGATION_NETWORK_LOGGING)));
+
+        assertThat(dpms.getDelegatedScopes(admin1, DpmMockContext.DELEGATE_PACKAGE_NAME))
+                .containsExactly(DELEGATION_NETWORK_LOGGING);
+    }
+
+    @Test
+    public void testSetDelegatedScopes_orgOwnedDeviceProfileOwnerCanGrantSecurityLogging()
+            throws Exception {
+        addManagedProfile(admin1, DpmMockContext.CALLER_UID, admin1);
+        configureProfileOwnerOfOrgOwnedDevice(admin1, CALLER_USER_HANDLE);
+        markDelegatedCertInstallerAsInstalled();
+
+        runAsCaller(
+                mServiceContext,
+                dpms,
+                dpm ->
+                        dpm.setDelegatedScopes(
+                                admin1,
+                                DpmMockContext.DELEGATE_PACKAGE_NAME,
+                                Arrays.asList(
+                                        DELEGATION_NETWORK_LOGGING, DELEGATION_SECURITY_LOGGING)));
+
+        assertThat(dpms.getDelegatedScopes(admin1, DpmMockContext.DELEGATE_PACKAGE_NAME))
+                .containsExactly(DELEGATION_NETWORK_LOGGING, DELEGATION_SECURITY_LOGGING);
     }
 
     @Test
