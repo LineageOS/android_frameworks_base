@@ -31,9 +31,12 @@ interface ISplitSelectListener {
      * @param splitPosition the position in which to place it
      * @param taskBounds the bounds of the task prior to entering split select
      * @param startRecents whether Launcher should start recents prior to entering split select
-     * @param withRecentsWct the wct to include with the recents start, if appplicable
+     * @param withRecentsWct the wct to include with the recents start, if applicable
+     * @param skipHomeRevealAnimation whether Launcher should skip running home reveal animation
      */
     oneway void onRequestSplitSelect(in RunningTaskInfo taskInfo,
         int splitPosition, in Rect taskBounds, boolean startRecents,
-        in @nullable WindowContainerTransaction withRecentsWct);
+        in @nullable @JavaPassthrough(annotation="@android.annotation.Nullable")
+        WindowContainerTransaction withRecentsWct,
+        boolean skipHomeRevealAnimation);
 }
