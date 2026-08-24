@@ -18,6 +18,26 @@ package {
     ],
 }
 
+// For framework code that wants to compile with this extension
+// it should include this target in the `libs:[]` block, but should
+// not statically compile this extension into its classpath.
+java_library {
+    name: "safetyevaluator.extension",
+    srcs: [
+        ":safetyevaluator.extension.stubs",
+    ],
+    sdk_version: "core_platform",
+    libs: [
+        "framework-annotations-lib",
+        "framework",
+    ],
+    visibility: [
+        // Add targets which need to reference this extension here to avoid
+        // making this globally visible to the entire platform.
+        "//frameworks/base/libs/safetyevaluator:__subpackages__",
+    ],
+}
+
 java_library {
     name: "safetyevaluator-internal-lib",
     srcs: [
@@ -32,6 +52,9 @@ java_library {
         "androidx.annotation_annotation",
         "framework-annotations-lib",
         "framework",
+    ],
+    visibility: [
+        "//frameworks/base/libs/safetyevaluator:__subpackages__",
     ],
 }
 
