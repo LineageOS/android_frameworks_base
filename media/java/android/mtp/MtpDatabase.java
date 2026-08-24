@@ -477,7 +477,6 @@ public class MtpDatabase implements AutoCloseable {
     @VisibleForNative
     private MtpPropertyList getObjectPropertyList(int handle, int format, int property,
             int groupCode, int depth) {
-        // FIXME - implement group support
         if (property == 0) {
             if (groupCode == 0) {
                 return new MtpPropertyList(MtpConstants.RESPONSE_PARAMETER_NOT_SUPPORTED);
