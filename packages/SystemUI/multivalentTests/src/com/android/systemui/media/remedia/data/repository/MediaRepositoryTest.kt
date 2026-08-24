@@ -843,9 +843,10 @@ class MediaRepositoryTest : SysuiTestCase() {
         assertThat(model?.cachedDurationDescription).isNotEmpty()
     }
 
+    @Test
     fun addMediaNoArtist() = testScope.runTest {
         val instanceId = InstanceId.fakeInstanceId(123)
-        val noArtistData = kosmos.fakeActiveMediaData.copy(artist = null)
+        val noArtistData = kosmos.fakeActiveMediaData.copy(instanceId = instanceId, artist = null)
 
         addCurrentUserMediaEntry(noArtistData)
 
@@ -886,7 +887,7 @@ class MediaRepositoryTest : SysuiTestCase() {
                 MediaAppIconModel(Icon.Loaded(drawable, null), mediaModel.appIconModel.type),
             background = null,
             title = song.toString(),
-            subtitle = artist?.toString() ?: null,
+            subtitle = artist?.toString(),
             contentDescription = mediaModel.contentDescription,
             colorScheme = mediaModel.colorScheme,
             notificationActions = actions,

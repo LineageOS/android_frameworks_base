@@ -424,7 +424,7 @@ constructor(
                 appIconModel = iconModel,
                 background = background,
                 title = song.toString(),
-                subtitle = artist?.toString() ?: null,
+                subtitle = artist?.toString(),
                 contentDescription = contentDescription,
                 colorScheme = getScheme(artwork, packageName, userId),
                 notificationActions = actions,
