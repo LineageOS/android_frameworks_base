@@ -1660,7 +1660,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     }
 
     @Override
-    void onDisplayChanged(DisplayContent dc) {
+    void onDisplayChanged(@NonNull DisplayContent dc) {
         if (mDisplayContent != null && dc != mDisplayContent) {
             if (mInsetsSourceProviders != null && mInsetsSourceProviders.size() > 0) {
                 boolean notifyInsetsChange = false;
@@ -1673,16 +1673,14 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 mDisplayContent.getInsetsStateController().updateAboveInsetsState(
                         notifyInsetsChange);
             }
-            if (dc != null) {
-                dc.getInsetsStateController().updateAboveInsetsState(
-                        // This window needs to be notified about the new insets (if there is any)
-                        // of the new display.
-                        true /* notifyInsetsChange */);
+            dc.getInsetsStateController().updateAboveInsetsState(
+                    // This window needs to be notified about the new insets (if there is any)
+                    // of the new display.
+                    true /* notifyInsetsChange */);
 
-                if (mDisplayContent.getImeInputTarget() == this) {
-                    dc.updateImeInputAndControlTarget(getImeInputTarget());
-                    mDisplayContent.setImeInputTarget(null /* target */);
-                }
+            if (mDisplayContent.getImeInputTarget() == this) {
+                dc.updateImeInputAndControlTarget(getImeInputTarget());
+                mDisplayContent.setImeInputTarget(null /* target */);
             }
         }
         updateClientHardwareRendererOutputState(mDisplayContent, dc);
@@ -1697,7 +1695,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             }
         }
         // Window was not laid out for this display yet, so make sure mLayoutSeq does not match.
-        if (dc != null && mInputWindowHandle.getDisplayId() != dc.getDisplayId()) {
+        if (mInputWindowHandle.getDisplayId() != dc.getDisplayId()) {
             mLayoutSeq = dc.mLayoutSeq - 1;
             mInputWindowHandle.setDisplayId(dc.getDisplayId());
         }
@@ -3743,9 +3741,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * @return {@code true} if this is a non-app active visible window.
      */
     boolean isNonAppActiveVisibleWindow() {
-        if (mDisplayContent == null) {
-            return false;
-        }
         // Exclude toast because legacy apps may show toast window by themselves, so the misused
         // apps won't always be considered as foreground state.
         // Exclude private presentations as they can only be shown on private virtual displays and
@@ -6711,9 +6706,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             return;
         }
         getPendingTransaction().setSecure(mSurfaceControl, isSecure);
-        if (mDisplayContent != null) {
-            mDisplayContent.refreshImeSecureFlag(getSyncTransaction());
-        }
+        mDisplayContent.refreshImeSecureFlag(getSyncTransaction());
         mWmService.scheduleAnimationLocked();
     }
 

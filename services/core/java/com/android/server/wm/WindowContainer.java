@@ -1117,7 +1117,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
      *
      * @param dc The display this container is on after changes.
      */
-    void onDisplayChanged(DisplayContent dc) {
+    void onDisplayChanged(@NonNull DisplayContent dc) {
         final boolean displayContentChanged = (mDisplayContent != dc);
         if (mDisplayContent != null && displayContentChanged) {
             if (asWindowState() == null) {
@@ -1125,7 +1125,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
             }
         }
         mDisplayContent = dc;
-        if (dc != null && dc != this && mPendingTransaction != null) {
+        if (dc != this && mPendingTransaction != null) {
             dc.getPendingTransaction().merge(mPendingTransaction);
             mPendingTransaction = null;
         }
@@ -3679,8 +3679,8 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
         mListeners.add(listener);
         // Also register to ConfigurationChangeListener to receive configuration changes.
         registerConfigurationChangeListener(listener, shouldDispatchConfig);
-        if (shouldDispatchConfig) {
-            listener.onDisplayChanged(getDisplayContent());
+        if (shouldDispatchConfig && mDisplayContent != null) {
+            listener.onDisplayChanged(mDisplayContent);
         }
     }
 

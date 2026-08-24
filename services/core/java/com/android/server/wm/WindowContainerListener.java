@@ -16,6 +16,8 @@
 
 package com.android.server.wm;
 
+import android.annotation.NonNull;
+
 /**
  * Interface for listening to changes in a {@link WindowContainer}. A usage of this listener is
  * to receive the changes and propagate them to the client side.
@@ -23,7 +25,7 @@ package com.android.server.wm;
 interface WindowContainerListener extends ConfigurationContainerListener {
 
     /** @see WindowContainer#onDisplayChanged(DisplayContent) */
-    default void onDisplayChanged(DisplayContent dc) {}
+    default void onDisplayChanged(@NonNull DisplayContent dc) {}
 
     /** Called when {@link WindowContainer#removeImmediately()} is invoked. */
     default void onRemoved() {}

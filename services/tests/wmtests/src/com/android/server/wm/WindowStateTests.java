@@ -2647,7 +2647,6 @@ public class WindowStateTests extends WindowTestsBase {
         overlay.onSurfaceShownChanged(true /* shown */);
         assertTrue(mAtm.hasActiveVisibleWindow(uid));
 
-        // Remove the window (which internally calls onDisplayChanged(null))
         overlay.removeImmediately();
 
         // Verify that the UID is no longer active

@@ -2049,7 +2049,7 @@ public class WindowContainerTests extends WindowTestsBase {
         }
 
         @Override
-        public void onDisplayChanged(DisplayContent dc) {
+        public void onDisplayChanged(@NonNull DisplayContent dc) {
             mDisplayContent = dc;
         }
 
