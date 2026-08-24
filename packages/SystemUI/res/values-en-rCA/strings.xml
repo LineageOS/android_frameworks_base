@@ -69,6 +69,66 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Unknown product (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Allow"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Don\'t allow"</string>
+    <!-- no translation found for usb_known_interface_unspecified (1035089173262791037) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_audio (513319181059262602) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_communications (5666035798319947284) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_hid (2939700204485346562) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_keyboard (5233117754558201363) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_mouse (5497238500175192487) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_physical (1313092240350103477) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_image (2225247216983311819) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_printer (2612224689542248259) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_storage (5201972020241555996) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_hub (7837920030152283928) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_cdc_data (4357287067665831523) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_smart_card (594754611248260464) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_content_security (6815729357024820544) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_video (360033620618698953) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_webcam (4930845898428577277) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_personal_healthcare (213370761006758629) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_audio_video (6854923290961152660) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_billboard (4534985275144384707) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_type_c_bridge (5390386202297080931) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_i3c (6988226247116701003) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_diagnostic (4626208918783965837) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_wireless_controller (7403868014520758210) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_miscellaneous (6297504170097922093) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_application_specific (9041950000169723101) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_vendor_specific (8067816310377439334) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_composite (3532275482255609853) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_generic (9023884745644860121) -->
+    <skip />
+    <!-- no translation found for usb_untrusted_info_single (252845414413170903) -->
+    <skip />
+    <!-- no translation found for usb_untrusted_info_multi (1537014761386733972) -->
+    <skip />
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Allow <xliff:g id="APP_NAME">%1$s</xliff:g> to access a human interface device (HID)?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> needs direct access to the following HID. Make sure you trust this app. Note that only one app can access your HID at a time."</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Deny"</string>
@@ -370,8 +430,6 @@
     <string name="fingerprint_re_enroll_notification_title" msgid="4539432429683916604">"Set up Fingerprint Unlock again"</string>
     <string name="fingerprint_re_enroll_notification_name" msgid="630798657797645704">"Fingerprint Unlock"</string>
     <string name="fingerprint_re_enroll_dialog_title" msgid="3526033128113925780">"Set up Fingerprint Unlock"</string>
-    <string name="fingerprint_re_enroll_dialog_content" msgid="4866561176695984879">"To set up Fingerprint Unlock again, your current fingerprint images and models will be deleted.\n\nAfter theyre deleted, youll need to set up Fingerprint Unlock again to use your fingerprint to unlock your phone or verify its you."</string>
-    <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"To set up Fingerprint Unlock again, your current fingerprint images and model will be deleted.\n\nAfter theyre deleted, youll need to set up Fingerprint Unlock again to use your fingerprint to unlock your phone or verify its you."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"Couldn’t set up fingerprint unlock. Go to Settings to try again."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"Touch the fingerprint sensor"</string>
     <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"Touch the fingerprint sensor to pay"</string>
@@ -967,7 +1025,6 @@
     <string name="status_bar_alarm" msgid="87160847643623352">"Alarm"</string>
     <string name="active_mode_content_description" msgid="1627555562186515927">"<xliff:g id="MODENAME">%1$s</xliff:g> is on"</string>
     <string name="wallet_title" msgid="5369767670735827105">"Wallet"</string>
-    <string name="wallet_empty_state_label" msgid="7776761245237530394">"Get set up to make faster, more secure purchases with your phone"</string>
     <string name="wallet_app_button_label" msgid="7123784239111190992">"Show all"</string>
     <string name="wallet_secondary_label_no_card" msgid="8488069304491125713">"Tap to open"</string>
     <string name="wallet_secondary_label_updating" msgid="5726130686114928551">"Updating"</string>
@@ -1503,9 +1560,7 @@
     <string name="controls_dialog_message" msgid="342066938390663844">"Suggested by <xliff:g id="APP">%s</xliff:g>"</string>
     <string name="controls_tile_locked" msgid="731547768182831938">"Device locked"</string>
     <string name="controls_settings_show_controls_dialog_title" msgid="3357852503553809554">"Show and control devices from lock screen?"</string>
-    <string name="controls_settings_show_controls_dialog_message" msgid="7666211700524587969">"You can add controls for your external devices to the lock screen.\n\nYour device app may allow you to control some devices without unlocking your phone or tablet.\n\nYou can make changes any time in Settings."</string>
     <string name="controls_settings_trivial_controls_dialog_title" msgid="7593188157655036677">"Control devices from lock screen?"</string>
-    <string name="controls_settings_trivial_controls_dialog_message" msgid="397178734990952575">"You can control some devices without unlocking your phone or tablet. Your device app determines which devices can be controlled in this way."</string>
     <string name="controls_settings_dialog_neutral_button" msgid="4514446354793124140">"No thanks"</string>
     <string name="controls_settings_dialog_positive_button" msgid="436070672551674863">"Yes"</string>
     <string name="controls_pin_use_alphanumeric" msgid="8478371861023048414">"PIN contains letters or symbols"</string>
@@ -1534,7 +1589,6 @@
     <string name="controls_media_button_connecting" msgid="3138354625847598095">"Connecting"</string>
     <string name="controls_media_output_chip" msgid="324952606619594635">"Open output settings"</string>
     <string name="media_transfer_undo" msgid="1895606387620728736">"Undo"</string>
-    <string name="media_move_closer_to_start_cast" msgid="2673104707465013176">"Move closer to play on <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
     <string name="media_move_closer_to_end_cast" msgid="7302555909119374738">"To play here, move closer to <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
     <string name="media_transfer_playing_different_device" msgid="7186806382609785610">"Playing on <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
     <string name="media_transfer_failed" msgid="7955354964610603723">"Something went wrong. Try again."</string>
@@ -1619,7 +1673,6 @@
     <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"enter PIN"</string>
     <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"enter password"</string>
     <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"enter pattern"</string>
-    <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Touch the fingerprint sensor. It’s the shorter button on the side of the phone"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"Fingerprint sensor"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"authenticate"</string>
     <string name="accessibility_enter_hint" msgid="2617864063504824834">"enter device"</string>
@@ -1652,8 +1705,7 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"To switch networks, disconnect ethernet"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"To improve device experience, apps and services can still scan for Wi‑Fi networks at any time, even when Wi‑Fi is off. You can change this in Wi‑Fi scanning settings. "<annotation id="link">"Change"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"Turn off Airplane mode"</string>
-    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
-    <skip />
+    <string name="accessibility_forget_wifi" msgid="6035748234395712568">"Forget Wi‑Fi network"</string>
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"<xliff:g id="APPNAME">%1$s</xliff:g> wants to add the following tile to Quick Settings"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"<xliff:g id="APPNAME">%1$s</xliff:g> wants to add a tile to Quick Settings. Select a tile size to continue."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"Add tile"</string>

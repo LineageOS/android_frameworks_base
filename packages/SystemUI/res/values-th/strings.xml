@@ -69,6 +69,66 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"ผลิตภัณฑ์ที่ไม่รู้จัก (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"อนุญาต"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"ไม่อนุญาต"</string>
+    <!-- no translation found for usb_known_interface_unspecified (1035089173262791037) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_audio (513319181059262602) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_communications (5666035798319947284) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_hid (2939700204485346562) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_keyboard (5233117754558201363) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_mouse (5497238500175192487) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_physical (1313092240350103477) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_image (2225247216983311819) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_printer (2612224689542248259) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_storage (5201972020241555996) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_hub (7837920030152283928) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_cdc_data (4357287067665831523) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_smart_card (594754611248260464) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_content_security (6815729357024820544) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_video (360033620618698953) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_webcam (4930845898428577277) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_personal_healthcare (213370761006758629) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_audio_video (6854923290961152660) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_billboard (4534985275144384707) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_type_c_bridge (5390386202297080931) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_i3c (6988226247116701003) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_diagnostic (4626208918783965837) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_wireless_controller (7403868014520758210) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_miscellaneous (6297504170097922093) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_application_specific (9041950000169723101) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_vendor_specific (8067816310377439334) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_composite (3532275482255609853) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_generic (9023884745644860121) -->
+    <skip />
+    <!-- no translation found for usb_untrusted_info_single (252845414413170903) -->
+    <skip />
+    <!-- no translation found for usb_untrusted_info_multi (1537014761386733972) -->
+    <skip />
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"อนุญาตให้ <xliff:g id="APP_NAME">%1$s</xliff:g> เข้าถึงอุปกรณ์ที่โต้ตอบกับมนุษย์โดยตรง (HID) ไหม"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> ต้องการเข้าถึง HID ต่อไปนี้โดยตรง โปรดตรวจสอบว่าคุณเชื่อถือแอปนี้ โปรดทราบว่ามีเพียงแอปเดียวเท่านั้นที่เข้าถึง HID ของคุณได้ในแต่ละครั้ง"</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"ปฏิเสธ"</string>
@@ -370,8 +430,6 @@
     <string name="fingerprint_re_enroll_notification_title" msgid="4539432429683916604">"ตั้งค่าการปลดล็อกด้วยลายนิ้วมืออีกครั้ง"</string>
     <string name="fingerprint_re_enroll_notification_name" msgid="630798657797645704">"ปลดล็อกด้วยลายนิ้วมือ"</string>
     <string name="fingerprint_re_enroll_dialog_title" msgid="3526033128113925780">"ตั้งค่าการปลดล็อกด้วยลายนิ้วมือ"</string>
-    <string name="fingerprint_re_enroll_dialog_content" msgid="4866561176695984879">"ระบบจะลบรูปภาพและรูปแบบลายนิ้วมือปัจจุบันเพื่อตั้งค่าการปลดล็อกด้วยลายนิ้วมืออีกครั้ง\n\nหลังจากลบแล้ว คุณจะต้องตั้งค่าการปลดล็อกด้วยลายนิ้วมือใหม่เพื่อใช้ลายนิ้วมือในการปลดล็อกโทรศัพท์หรือยืนยันตัวตน"</string>
-    <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"ระบบจะลบรูปภาพและรูปแบบลายนิ้วมือปัจจุบันเพื่อตั้งค่าการปลดล็อกด้วยลายนิ้วมืออีกครั้ง\n\nหลังจากลบแล้ว คุณจะต้องตั้งค่าการปลดล็อกด้วยลายนิ้วมือใหม่เพื่อใช้ลายนิ้วมือในการปลดล็อกโทรศัพท์หรือยืนยันตัวตน"</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"ตั้งค่าการปลดล็อกด้วยลายนิ้วมือไม่ได้ ไปที่การตั้งค่าเพื่อลองอีกครั้ง"</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"แตะเซ็นเซอร์ลายนิ้วมือ"</string>
     <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"แตะเซ็นเซอร์ลายนิ้วมือเพื่อชำระเงิน"</string>
@@ -504,8 +562,7 @@
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"หมุนหน้าจออัตโนมัติ"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"ตำแหน่ง"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"สิทธิ์เข้าถึงกล้อง"</string>
-    <!-- no translation found for quick_settings_camera_tile_label (5812354432333446833) -->
-    <skip />
+    <string name="quick_settings_camera_tile_label" msgid="5812354432333446833">"กล้อง"</string>
     <string name="quick_settings_mic_label" msgid="8392773746295266375">"สิทธิ์เข้าถึงไมค์"</string>
     <string name="quick_settings_camera_mic_available" msgid="1453719768420394314">"พร้อมใช้งาน"</string>
     <string name="quick_settings_camera_mic_blocked" msgid="4710884905006788281">"ถูกบล็อก"</string>
@@ -968,7 +1025,6 @@
     <string name="status_bar_alarm" msgid="87160847643623352">"การปลุก"</string>
     <string name="active_mode_content_description" msgid="1627555562186515927">"<xliff:g id="MODENAME">%1$s</xliff:g> เปิดอยู่"</string>
     <string name="wallet_title" msgid="5369767670735827105">"Wallet"</string>
-    <string name="wallet_empty_state_label" msgid="7776761245237530394">"ตั้งค่าเพื่อซื้อสินค้าและบริการด้วยโทรศัพท์ได้อย่างรวดเร็วและปลอดภัยยิ่งขึ้น"</string>
     <string name="wallet_app_button_label" msgid="7123784239111190992">"แสดงทั้งหมด"</string>
     <string name="wallet_secondary_label_no_card" msgid="8488069304491125713">"แตะเพื่อเปิด"</string>
     <string name="wallet_secondary_label_updating" msgid="5726130686114928551">"กำลังอัปเดต"</string>
@@ -1031,10 +1087,8 @@
     <string name="inline_ok_button" msgid="603075490581280343">"ใช้"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"ปิดการแจ้งเตือน"</string>
     <string name="bridged_by_header_subtext" msgid="1545832586801138027">"ซิงค์โดย <xliff:g id="BRIDGING_APP">%1$s</xliff:g>"</string>
-    <!-- no translation found for bridged_source_device (5874764742374714062) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_device_settings (4776714441756475597) -->
-    <skip />
+    <string name="bridged_source_device" msgid="5874764742374714062">"โทรศัพท์"</string>
+    <string name="inline_bridged_open_device_settings" msgid="4776714441756475597">"การตั้งค่า"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"ปิดเสียง"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"ค่าเริ่มต้น"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"อัตโนมัติ"</string>
@@ -1045,8 +1099,7 @@
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"อาจส่งเสียงหรือสั่นโดยขึ้นอยู่กับการตั้งค่าอุปกรณ์ การสนทนาจาก <xliff:g id="APP_NAME">%1$s</xliff:g> จะแสดงเป็นบับเบิลโดยค่าเริ่มต้น"</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"ให้ระบบพิจารณาว่าจะให้การแจ้งเตือนนี้ส่งเสียงหรือสั่นหรือไม่"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;สถานะ:&lt;/b&gt; เลื่อนระดับเป็นค่าเริ่มต้น"</string>
-    <!-- no translation found for notification_channel_summary_bridged (3822133173709429984) -->
-    <skip />
+    <string name="notification_channel_summary_bridged" msgid="3822133173709429984">"คุณจัดการการแจ้งเตือนของ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> ได้ในการตั้งค่า"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;สถานะ:&lt;/b&gt; ลดระดับเป็นปิดเสียง"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;สถานะ:&lt;/b&gt; อันดับสูงขึ้น"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;สถานะ:&lt;/b&gt; อันดับต่ำลง"</string>
@@ -1507,9 +1560,7 @@
     <string name="controls_dialog_message" msgid="342066938390663844">"แนะนำโดย <xliff:g id="APP">%s</xliff:g>"</string>
     <string name="controls_tile_locked" msgid="731547768182831938">"อุปกรณ์ถูกล็อก"</string>
     <string name="controls_settings_show_controls_dialog_title" msgid="3357852503553809554">"แสดงและควบคุมอุปกรณ์จากหน้าจอล็อกไหม"</string>
-    <string name="controls_settings_show_controls_dialog_message" msgid="7666211700524587969">"คุณเพิ่มการควบคุมอุปกรณ์ภายนอกลงในหน้าจอล็อกได้\n\nแอปของอุปกรณ์อาจอนุญาตให้คุณควบคุมอุปกรณ์บางอย่างได้โดยไม่ต้องปลดล็อกโทรศัพท์หรือแท็บเล็ต\n\nคุณเปลี่ยนแปลงได้ทุกเมื่อในการตั้งค่า"</string>
     <string name="controls_settings_trivial_controls_dialog_title" msgid="7593188157655036677">"ควบคุมอุปกรณ์จากหน้าจอล็อกไหม"</string>
-    <string name="controls_settings_trivial_controls_dialog_message" msgid="397178734990952575">"คุณควบคุมอุปกรณ์บางอย่างได้โดยไม่ต้องปลดล็อกโทรศัพท์หรือแท็บเล็ต แอปจัดการอุปกรณ์จะระบุอุปกรณ์ที่สามารถควบคุมด้วยวิธีนี้ได้"</string>
     <string name="controls_settings_dialog_neutral_button" msgid="4514446354793124140">"ไม่เป็นไร"</string>
     <string name="controls_settings_dialog_positive_button" msgid="436070672551674863">"ใช่"</string>
     <string name="controls_pin_use_alphanumeric" msgid="8478371861023048414">"PIN ประกอบด้วยตัวอักษรหรือสัญลักษณ์"</string>
@@ -1538,7 +1589,6 @@
     <string name="controls_media_button_connecting" msgid="3138354625847598095">"กำลังเชื่อมต่อ"</string>
     <string name="controls_media_output_chip" msgid="324952606619594635">"เปิดการตั้งค่าเอาต์พุต"</string>
     <string name="media_transfer_undo" msgid="1895606387620728736">"เลิกทำ"</string>
-    <string name="media_move_closer_to_start_cast" msgid="2673104707465013176">"ขยับไปใกล้มากขึ้นเพื่อเล่นใน <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
     <string name="media_move_closer_to_end_cast" msgid="7302555909119374738">"ขยับไปใกล้ <xliff:g id="DEVICENAME">%1$s</xliff:g> มากขึ้นเพื่อเล่นที่นี่"</string>
     <string name="media_transfer_playing_different_device" msgid="7186806382609785610">"กำลังเล่นใน <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
     <string name="media_transfer_failed" msgid="7955354964610603723">"เกิดข้อผิดพลาด โปรดลองอีกครั้ง"</string>
@@ -1623,7 +1673,6 @@
     <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"ป้อน PIN"</string>
     <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"ป้อนรหัสผ่าน"</string>
     <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"ป้อนรูปแบบ"</string>
-    <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"แตะเซ็นเซอร์ลายนิ้วมือ ซึ่งเป็นปุ่มสั้นๆ ที่อยู่ด้านข้างโทรศัพท์"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"เซ็นเซอร์ลายนิ้วมือ"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"ตรวจสอบสิทธิ์"</string>
     <string name="accessibility_enter_hint" msgid="2617864063504824834">"เข้าถึงอุปกรณ์"</string>
@@ -1656,8 +1705,7 @@
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"ตัดการเชื่อมต่ออีเทอร์เน็ตเพื่อสลับเครือข่าย"</string>
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"เพื่อปรับปรุงประสบการณ์การใช้อุปกรณ์ แอปและบริการต่างๆ จะยังคงสแกนหาเครือข่าย Wi‑Fi ได้ทุกเมื่อแม้ว่า Wi‑Fi จะปิดอยู่ คุณเปลี่ยนตัวเลือกนี้ได้ในการตั้งค่าการสแกนหา Wi-Fi "<annotation id="link">"เปลี่ยนการตั้งค่า"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"ปิดโหมดบนเครื่องบิน"</string>
-    <!-- no translation found for accessibility_forget_wifi (6035748234395712568) -->
-    <skip />
+    <string name="accessibility_forget_wifi" msgid="6035748234395712568">"เลิกจำเครือข่าย Wi-Fi"</string>
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"<xliff:g id="APPNAME">%1$s</xliff:g> ต้องการเพิ่มองค์ประกอบต่อไปนี้ในการตั้งค่าด่วน"</string>
     <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"<xliff:g id="APPNAME">%1$s</xliff:g> ต้องการเพิ่มการ์ดในการตั้งค่าด่วน เลือกขนาดการ์ดเพื่อดำเนินการต่อ"</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"เพิ่มองค์ประกอบ"</string>
