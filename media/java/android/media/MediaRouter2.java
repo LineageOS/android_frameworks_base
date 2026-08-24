@@ -112,9 +112,7 @@ public final class MediaRouter2 {
      *
      * <p>This is also the package name used by the system route provider.
      */
-    @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public static final String PACKAGE_NAME_SYSTEM = "android";
+    @Hide public static final String PACKAGE_NAME_SYSTEM = "android";
 
     /** The state of a router not requesting route scanning. */
     @Hide public static final int SCANNING_STATE_NOT_SCANNING = 0;
@@ -312,9 +310,8 @@ public final class MediaRouter2 {
      * Manifest.permission#MEDIA_ROUTING_CONTROL} must use {@link #getInstance(Context, String,
      * Executor, Runnable)} instead of this method.
      *
-     * @param clientPackageName the package name of the app to control, or {@link
-     *     #PACKAGE_NAME_SYSTEM} to control the routing of the whole system. See {@link
-     *     #PACKAGE_NAME_SYSTEM} for more information.
+     * @param clientPackageName the package name of the app to control, or {@code "android"} to
+     *     control the routing of the whole system.
      * @return a proxy MediaRouter2 instance if {@code clientPackageName} exists or {@code null}.
      * @throws IllegalStateException if the caller only holds a revocable version of {@link
      *     Manifest.permission#MEDIA_ROUTING_CONTROL}.
@@ -376,8 +373,7 @@ public final class MediaRouter2 {
      *
      * @param context The {@link Context} of the caller.
      * @param clientPackageName The package name of the app you want to control the routing of, or
-     *     {@link #PACKAGE_NAME_SYSTEM} to control the routing of the whole system. See {@link
-     *     #PACKAGE_NAME_SYSTEM} for more information.
+     *     {@code "android"} to control the routing of the whole system.
      * @param executor The {@link Executor} on which to invoke {@code
      *     onInstanceInvalidatedListener}.
      * @param onInstanceInvalidatedListener Callback for when the {@link MediaRouter2} instance is
@@ -432,8 +428,7 @@ public final class MediaRouter2 {
      * </ul>
      *
      * @param clientPackageName The package name of the app you want to control the routing of, or
-     *     {@link #PACKAGE_NAME_SYSTEM} to control the routing of the whole system. See {@link
-     *     #PACKAGE_NAME_SYSTEM} for more information.
+     *     {@code "android"} to control the routing of the whole system.
      * @param user The {@link UserHandle} of the user running the app for which to get the proxy
      *     router instance. Must match {@link Process#myUserHandle()} if the caller doesn't hold
      *     {@code Manifest.permission#INTERACT_ACROSS_USERS_FULL}.
