@@ -81,14 +81,14 @@ constructor(
                 val details = extractDetails(serviceInsight) ?: return
                 val clickAction = EventClickAction.Callback {
                     try {
-                        callback.onWhisperClicked(insight)
+                        callback.onWhisperClicked()
                     } catch (e: RemoteException) {
                         Log.e(TAG, "Failed to send remote autofill click to renderer", e)
                     }
                 }
                 val attributionCallback: () -> Unit = {
                     try {
-                        callback.onWhisperLongClicked(insight)
+                        callback.onWhisperLongClicked()
                     } catch (e: RemoteException) {
                         Log.e(TAG, "Failed to send remote autofill long click to renderer", e)
                     }
@@ -104,14 +104,14 @@ constructor(
                 val details = extractDetails(serviceInsight) ?: return
                 val clickAction = EventClickAction.Callback {
                     try {
-                        callback.onWhisperClicked(insight)
+                        callback.onWhisperClicked()
                     } catch (e: RemoteException) {
                         Log.e(TAG, "Failed to send whisper click to renderer", e)
                     }
                 }
                 val attributionCallback: () -> Unit = {
                     try {
-                        callback.onWhisperLongClicked(insight)
+                        callback.onWhisperLongClicked()
                     } catch (e: RemoteException) {
                         Log.e(TAG, "Failed to send whisper long click to renderer", e)
                     }

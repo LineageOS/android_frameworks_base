@@ -16,14 +16,13 @@
 
 package android.app.personalcontext.builtin;
 
-import android.app.personalcontext.insight.ContextInsightWrapper;
-
 /** @hide */
 oneway interface IScreenWhisperBridgeCallback {
     /** Called when the user clicks on a Screen Whisper insight in SystemUI. */
     @RequiresNoPermission
-    void onWhisperClicked(in ContextInsightWrapper insight);
+    void onWhisperClicked();
 
+    /** Called when the user long-clicks on a Screen Whisper insight in SystemUI. */
     @RequiresNoPermission
-    void onWhisperLongClicked(in ContextInsightWrapper insight);
+    void onWhisperLongClicked();
 }

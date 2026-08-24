@@ -182,32 +182,9 @@ public final class ScreenWhisperRenderer
                 return;
             }
             final IScreenWhisperBridgeCallback clickCallback =
-                    new IScreenWhisperBridgeCallback.Stub() {
-                        @Override
-                        @RequiresNoPermission
-                        public void onWhisperClicked(ContextInsightWrapper clickedInsight) {
-                            ScreenWhisperRenderer.this.onWhisperClicked(
-                                    insight, contextSurface);
-                        }
+                    createBridgeCallback(insight, contextSurface);
 
-                        @Override
-                        @RequiresNoPermission
-                        public void onWhisperLongClicked(ContextInsightWrapper insight) {
-                            final PersonalContextManagerInternal internalService =
-                                    LocalServices.getService(PersonalContextManagerInternal.class);
-                            if (internalService == null) {
-                                Slog.e(TAG, "PersonalContextManagerInternal is null");
-                                return;
-                            }
-
-                            internalService.reportInsightEvent(
-                                    mUser.getUserIdentifier(),
-                                    params.getInsight(),
-                                    InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED
-                            );
-                        }
-                    };
-
+            reportInsightEvent(insight, InsightEvent.EVENT_SHOW);
             runWithScopedBinder(
                     (binder, opCallback) -> {
                         try {
@@ -227,31 +204,8 @@ public final class ScreenWhisperRenderer
                 return;
             }
             final IScreenWhisperBridgeCallback clickCallback =
-                    new IScreenWhisperBridgeCallback.Stub() {
-                        @Override
-                        @RequiresNoPermission
-                        public void onWhisperClicked(ContextInsightWrapper clickedInsight) {
-                            ScreenWhisperRenderer.this.onWhisperClicked(
-                                    insight, contextSurface);
-                        }
-
-                        @Override
-                        @RequiresNoPermission
-                        public void onWhisperLongClicked(ContextInsightWrapper insight) {
-                            final PersonalContextManagerInternal internalService =
-                                    LocalServices.getService(PersonalContextManagerInternal.class);
-                            if (internalService == null) {
-                                Slog.e(TAG, "PersonalContextManagerInternal is null");
-                                return;
-                            }
-
-                            internalService.reportInsightEvent(
-                                    mUser.getUserIdentifier(),
-                                    params.getInsight(),
-                                    InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED
-                            );
-                        }
-                    };
+                    createBridgeCallback(insight, contextSurface);
+            reportInsightEvent(insight, InsightEvent.EVENT_SHOW);
             runWithScopedBinder(
                     (binder, opCallback) -> {
                         try {
@@ -270,6 +224,40 @@ public final class ScreenWhisperRenderer
                     });
         } else {
             Log.e(TAG, "Unrecognized Screen Whisper Surface");
+        }
+    }
+
+    private IScreenWhisperBridgeCallback createBridgeCallback(
+            @NonNull ContextInsight insight, @NonNull ContextSurface contextSurface) {
+        return new IScreenWhisperBridgeCallback.Stub() {
+            @Override
+            @RequiresNoPermission
+            public void onWhisperClicked() {
+                reportInsightEvent(insight, InsightEvent.EVENT_USER_TAP);
+                ScreenWhisperRenderer.this.onWhisperClicked(insight, contextSurface);
+            }
+
+            @Override
+            @RequiresNoPermission
+            public void onWhisperLongClicked() {
+                reportInsightEvent(
+                        insight,
+                        InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED);
+                reportInsightEvent(
+                        insight,
+                        InsightEvent.EVENT_USER_LONG_PRESS);
+            }
+        };
+    }
+
+    private void reportInsightEvent(ContextInsight insight, int eventType) {
+        final PersonalContextManagerInternal internalService =
+                LocalServices.getService(PersonalContextManagerInternal.class);
+        if (internalService != null) {
+            internalService.reportInsightEvent(
+                    getUserHandle().getIdentifier(),
+                    insight,
+                    eventType);
         }
     }
 
