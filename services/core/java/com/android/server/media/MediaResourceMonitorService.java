@@ -21,6 +21,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.IMediaResourceMonitor;
 import android.os.Binder;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -53,6 +54,9 @@ public class MediaResourceMonitorService extends SystemService {
         @Override
         public void notifyResourceGranted(int pid, int type)
                 throws RemoteException {
+            if (Binder.getCallingUid() != Process.MEDIA_UID) {
+                throw new SecurityException("Only media service can notify resource grant.");
+            }
             if (DEBUG) {
                 Log.d(TAG, "notifyResourceGranted(pid=" + pid + ", type=" + type + ")");
             }
