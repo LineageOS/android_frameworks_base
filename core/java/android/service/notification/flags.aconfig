@@ -105,6 +105,16 @@ flag {
   bug: "488984571"
 }
 
+flag {
+  name: "set_notification_policy_access_granted_user_aware"
+  namespace: "systemui"
+  description: "Make setNotificationPolicyAccessGranted user-aware"
+  bug: "438727153"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
 # Start: API flags
 
 flag {
