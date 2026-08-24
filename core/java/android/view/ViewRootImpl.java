@@ -133,6 +133,7 @@ import static com.android.internal.tracing.winscope.protos.Viewrootimpl.ViewRoot
 import static com.android.window.flags.Flags.alwaysSeqIdLayout;
 import static com.android.window.flags.Flags.canControlTouchModeApi;
 import static com.android.window.flags.Flags.reduceChangedExclusionRectsMsgs;
+import static com.android.window.flags.Flags.updatePointerIconOnOutOfBoundsEvents;
 
 import android.Manifest;
 import android.accessibilityservice.AccessibilityService;
@@ -9406,7 +9407,8 @@ public final class ViewRootImpl implements ViewParent,
             Slog.d(mTag, "updatePointerIcon called after view was removed");
             return false;
         }
-        if (x < 0 || x >= mView.getWidth() || y < 0 || y >= mView.getHeight()) {
+        if (!updatePointerIconOnOutOfBoundsEvents()
+                && (x < 0 || x >= mView.getWidth() || y < 0 || y >= mView.getHeight())) {
             // E.g. when moving window divider with mouse
             Slog.d(mTag, "updatePointerIcon called with position out of bounds");
             return false;

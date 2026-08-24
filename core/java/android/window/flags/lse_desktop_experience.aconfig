@@ -1875,6 +1875,16 @@ flag {
 }
 
 flag {
+    name: "update_pointer_icon_on_out_of_bounds_events"
+    namespace: "lse_desktop_experience"
+    description: "Allows pointer icon update for out-of-bounds events."
+    bug: "521428007"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "use_base_intent_label_for_app_header_title"
     namespace: "lse_desktop_experience"
     description: "Use the activity label of the base intent component for the App Header title."
