@@ -487,10 +487,8 @@ public final class CallAttributes implements Parcelable {
     @Hide
     public static void validateVoipContactUri(Uri uri) {
         String errorMsg = String.format("The contact URI passed in, %s, is not"
-                + " a valid URI. This must be a valid CP2 contact or VoIP contact "
-                + "directory URI.", uri);
-        // Todo: once VoIP contact directory URIs are established, we should validate on that
-        //       as well.
+                + " a valid URI. This must be a valid CP2 contact or People Contract"
+                + " URI.", uri);
         if (uri == null) {
             return;
         }
@@ -499,9 +497,13 @@ public final class CallAttributes implements Parcelable {
         if (!ContentResolver.SCHEME_CONTENT.equals(scheme)) {
             throw new IllegalArgumentException(errorMsg);
         }
-        // The authority should either be "com.android.contacts" or resolve to a user like
-        // "0@com.android.contacts".
-        if (authority == null || !authority.endsWith(ContactsContract.AUTHORITY)) {
+        // The authority should either be "com.android.contacts", "com.android.people", or
+        // resolve to a user like "0@com.android.contacts" or "0@com.android.people".
+        // The authority should either be "com.android.contacts" or "com.android.people" (or resolve
+        // to a user like "0@com.android.contacts" or "0@com.android.people").
+        if (authority == null
+                || (!authority.endsWith(ContactsContract.AUTHORITY)
+                        && !authority.endsWith(PEOPLE_PROVIDER_AUTHORITY))) {
             throw new IllegalArgumentException(errorMsg);
         }
         int callingUserId = Binder.getCallingUserHandle().getIdentifier();
@@ -513,4 +515,7 @@ public final class CallAttributes implements Parcelable {
                     + "accessible by user " + callingUserId);
         }
     }
+
+    // TODO: replace with PeopleContract.AUTHORITY when the API is stable in public.
+    private static final String PEOPLE_PROVIDER_AUTHORITY = "com.android.people";
 }
