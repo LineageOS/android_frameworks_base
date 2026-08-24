@@ -122,6 +122,8 @@ import android.os.SystemProperties;
 import android.ravenwood.annotation.RavenwoodKeep;
 import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.text.TextUtils;
+import android.tracing.changelogging.TrackedField;
+import android.tracing.changelogging.TrackedType;
 import android.util.Log;
 import android.util.proto.ProtoOutputStream;
 import android.view.Gravity.GravityFlags;
@@ -138,6 +140,7 @@ import android.window.TrustedPresentationThresholds;
 import androidx.annotation.ColorLong;
 
 import com.android.internal.R;
+import com.android.internal.tracing.winscope.protos.Windowlayoutparams.WindowLayoutParamsProto;
 import com.android.window.flags.Flags;
 
 import java.lang.annotation.ElementType;
@@ -2128,6 +2131,7 @@ public interface WindowManager extends ViewManager {
         return Math.max(Math.min(scale, 20), 0);
     }
 
+    @TrackedType(isParentProtoInlined = true)
     public static class LayoutParams extends ViewGroup.LayoutParams implements Parcelable {
         /**
          * X position for this window.  With the default gravity it is ignored.
@@ -2135,6 +2139,7 @@ public interface WindowManager extends ViewManager {
          * {@link Gravity#END} it provides an offset from the given edge.
          */
         @ViewDebug.ExportedProperty
+        @TrackedField(proto = WindowLayoutParamsProto.X)
         public int x;
 
         /**
@@ -2143,6 +2148,7 @@ public interface WindowManager extends ViewManager {
          * an offset from the given edge.
          */
         @ViewDebug.ExportedProperty
+        @TrackedField(proto = WindowLayoutParamsProto.Y)
         public int y;
 
         /**
@@ -2309,6 +2315,7 @@ public interface WindowManager extends ViewManager {
                         to = "STATUS_BAR_ADDITIONAL")
         })
         @WindowType
+        @TrackedField(proto = WindowLayoutParamsProto.TYPE)
         public int type;
 
         /**
@@ -3463,6 +3470,7 @@ public interface WindowManager extends ViewManager {
                     name = "DRAWS_SYSTEM_BAR_BACKGROUNDS")
         }, formatToHexString = true)
         @Flags
+        @TrackedField(proto = WindowLayoutParamsProto.FLAGS)
         public int flags;
 
         /**
@@ -3832,6 +3840,7 @@ public interface WindowManager extends ViewManager {
         })
         @PrivateFlags
         @TestApi
+        @TrackedField(proto = WindowLayoutParamsProto.PRIVATE_FLAGS)
         public int privateFlags;
 
         /**
@@ -3923,6 +3932,7 @@ public interface WindowManager extends ViewManager {
                                     name = "DISABLE_IPC_RENDERING")
                 })
         @RenderingHints
+        @TrackedField(proto = WindowLayoutParamsProto.RENDERING_HINTS)
         public int renderingHints;
 
         /**
@@ -4099,6 +4109,7 @@ public interface WindowManager extends ViewManager {
          * {@link android.R.attr#windowSoftInputMode} attribute.</p>
          */
         @SoftInputModeFlags
+        @TrackedField(proto = WindowLayoutParamsProto.SOFT_INPUT_MODE)
         public int softInputMode;
 
         /**
@@ -4117,6 +4128,7 @@ public interface WindowManager extends ViewManager {
          * @see Gravity
          */
         @GravityFlags
+        @TrackedField(proto = WindowLayoutParamsProto.GRAVITY)
         public int gravity;
 
         /**
@@ -4126,6 +4138,7 @@ public interface WindowManager extends ViewManager {
          * android.graphics.Rect) Gravity.apply} for how this is used.  This
          * field is added with {@link #x} to supply the <var>xAdj</var> parameter.
          */
+        @TrackedField(proto = WindowLayoutParamsProto.HORIZONTAL_MARGIN)
         public float horizontalMargin;
 
         /**
@@ -4135,6 +4148,7 @@ public interface WindowManager extends ViewManager {
          * android.graphics.Rect) Gravity.apply} for how this is used.  This
          * field is added with {@link #y} to supply the <var>yAdj</var> parameter.
          */
+        @TrackedField(proto = WindowLayoutParamsProto.VERTICAL_MARGIN)
         public float verticalMargin;
 
         /**
@@ -4176,6 +4190,7 @@ public interface WindowManager extends ViewManager {
          * {@link android.graphics.PixelFormat}. The choice of format
          * might be overridden by {@link #setColorMode(int)}. Default is OPAQUE.
          */
+        @TrackedField(proto = WindowLayoutParamsProto.FORMAT)
         public int format;
 
         /**
@@ -4183,12 +4198,14 @@ public interface WindowManager extends ViewManager {
          * This must be a system resource; it can not be an application resource
          * because the window manager does not have access to applications.
          */
+        @TrackedField(proto = WindowLayoutParamsProto.WINDOW_ANIMATIONS)
         public int windowAnimations;
 
         /**
          * An alpha value to apply to this entire window.
          * An alpha of 1.0 means fully opaque and 0.0 means fully transparent
          */
+        @TrackedField(proto = WindowLayoutParamsProto.ALPHA)
         public float alpha = 1.0f;
 
         /**
@@ -4235,6 +4252,7 @@ public interface WindowManager extends ViewManager {
          * preferred screen brightness.  0 to 1 adjusts the brightness from
          * dark to full bright.
          */
+        @TrackedField(proto = WindowLayoutParamsProto.SCREEN_BRIGHTNESS)
         public float screenBrightness = BRIGHTNESS_OVERRIDE_NONE;
 
         /**
@@ -4243,6 +4261,7 @@ public interface WindowManager extends ViewManager {
          */
         @FlaggedApi(FLAG_LAYOUT_PARAMS_BRIGHTNESS_UNIT)
         @DisplayManager.BrightnessUnit
+        @TrackedField(proto = SCREEN_BRIGHTNESS_UNIT)
         public int screenBrightnessUnit = DisplayManager.BRIGHTNESS_UNIT_RAW;
 
         /**
@@ -4251,6 +4270,7 @@ public interface WindowManager extends ViewManager {
          * use the standard backlight behavior.  0 to 1 adjusts the brightness
          * from dark to full bright.
          */
+        @TrackedField(proto = WindowLayoutParamsProto.BUTTON_BRIGHTNESS)
         public float buttonBrightness = BRIGHTNESS_OVERRIDE_NONE;
 
         /**
@@ -4300,6 +4320,7 @@ public interface WindowManager extends ViewManager {
          * @see #ROTATION_ANIMATION_JUMPCUT
          * @see #ROTATION_ANIMATION_SEAMLESS
          */
+        @TrackedField(proto = WindowLayoutParamsProto.ROTATION_ANIMATION)
         public int rotationAnimation = ROTATION_ANIMATION_ROTATE;
 
         /**
@@ -4360,6 +4381,7 @@ public interface WindowManager extends ViewManager {
          *
          * @see Display#getSupportedRefreshRates()
          */
+        @TrackedField(proto = WindowLayoutParamsProto.PREFERRED_REFRESH_RATE)
         public float preferredRefreshRate;
 
         /**
@@ -4374,6 +4396,7 @@ public interface WindowManager extends ViewManager {
          * @see Display#getSupportedModes()
          * @see Display.Mode#getModeId()
          */
+        @TrackedField(proto = WindowLayoutParamsProto.PREFERRED_DISPLAY_MODE_ID)
         public int preferredDisplayModeId;
 
         /**
@@ -4451,6 +4474,7 @@ public interface WindowManager extends ViewManager {
          */
         @SystemUiVisibilityFlags
         @Deprecated
+        @TrackedField(proto = WindowLayoutParamsProto.SYSTEM_UI_VISIBILITY_FLAGS)
         public int systemUiVisibility;
 
         /**
@@ -4460,6 +4484,7 @@ public interface WindowManager extends ViewManager {
         @Hide
         @SystemUiVisibilityFlags
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
+        @TrackedField(proto = WindowLayoutParamsProto.SUBTREE_SYSTEM_UI_VISIBILITY_FLAGS)
         public int subtreeSystemUiVisibility;
 
         /**
@@ -4469,6 +4494,7 @@ public interface WindowManager extends ViewManager {
          */
         @Hide
         @UnsupportedAppUsage
+        @TrackedField(proto = WindowLayoutParamsProto.HAS_SYSTEM_UI_LISTENERS)
         public boolean hasSystemUiListeners;
 
         @Hide
@@ -4739,6 +4765,7 @@ public interface WindowManager extends ViewManager {
         @Hide
         @InputFeatureFlags
         @UnsupportedAppUsage
+        @TrackedField(proto = WindowLayoutParamsProto.INPUT_FEATURE_FLAGS)
         public int inputFeatures;
 
         /**
@@ -4795,6 +4822,7 @@ public interface WindowManager extends ViewManager {
          */
         @Hide
         @UnsupportedAppUsage
+        @TrackedField(proto = WindowLayoutParamsProto.USER_ACTIVITY_TIMEOUT)
         public long userActivityTimeout = -1;
 
         /**
@@ -4872,6 +4900,7 @@ public interface WindowManager extends ViewManager {
          */
         @Hide
         @ActivityInfo.ColorMode
+        @TrackedField(proto = WindowLayoutParamsProto.COLOR_MODE)
         private int mColorMode = COLOR_MODE_DEFAULT;
 
         @Hide
@@ -4890,10 +4919,14 @@ public interface WindowManager extends ViewManager {
          * {@link WindowInsetsController.Behavior} to the system windows which can produce insets.
          */
         @Hide
+        @TrackedField(isProtoInlined = true)
         public final InsetsFlags insetsFlags = new InsetsFlags();
 
+        @TrackedField(proto = WindowLayoutParamsProto.FIT_INSETS_TYPES)
         private @InsetsType int mFitInsetsTypes = Type.systemBars();
+        @TrackedField(proto = WindowLayoutParamsProto.FIT_INSETS_SIDES)
         private @InsetsSide int mFitInsetsSides = Side.all();
+        @TrackedField(proto = WindowLayoutParamsProto.FIT_IGNORE_VISIBILITY)
         private boolean mFitInsetsIgnoringVisibility = false;
 
         /**
@@ -4906,6 +4939,7 @@ public interface WindowManager extends ViewManager {
          * See {@link InsetsFrameProvider}.
          */
         @Hide
+        @TrackedField(proto = WindowLayoutParamsProto.PROVIDED_INSETS)
         public InsetsFrameProvider[] providedInsets;
 
         /**
@@ -4936,6 +4970,7 @@ public interface WindowManager extends ViewManager {
          * the recents component.
          */
         @Hide
+        @TrackedField(proto = WindowLayoutParamsProto.FORCIBLY_SHOWN_TYPES)
         public @InsetsType int forciblyShownTypes;
 
         /**
@@ -4943,6 +4978,7 @@ public interface WindowManager extends ViewManager {
          * This will make layout during rotation change smoothly.
          */
         @Hide
+        @TrackedField(proto = WindowLayoutParamsProto.PARAMS_FOR_ROTATION)
         public LayoutParams[] paramsForRotation;
 
         /**

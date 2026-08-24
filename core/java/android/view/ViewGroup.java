@@ -56,6 +56,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.os.SystemClock;
+import android.tracing.changelogging.TrackedField;
 import android.util.AttributeSet;
 import android.util.IntArray;
 import android.util.Log;
@@ -85,6 +86,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.tracing.winscope.protos.Windowlayoutparams.WindowLayoutParamsProto;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -8578,6 +8580,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
                 @EnumEntry(name = "match_parent", value = MATCH_PARENT),
                 @EnumEntry(name = "wrap_content", value = WRAP_CONTENT)
         })
+        @TrackedField(proto = WindowLayoutParamsProto.WIDTH)
         public int width;
 
         /**
@@ -8593,6 +8596,7 @@ public abstract class ViewGroup extends View implements ViewParent, ViewManager 
                 @EnumEntry(name = "match_parent", value = MATCH_PARENT),
                 @EnumEntry(name = "wrap_content", value = WRAP_CONTENT)
         })
+        @TrackedField(proto = WindowLayoutParamsProto.HEIGHT)
         public int height;
 
         /**
