@@ -3065,6 +3065,98 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
      */
     public void setWallpaperDimAmountForAppId(int appId, float dimAmount, int displayId,
             boolean temporary) {
+        if (!dimByAppId()) {
+            setWallpaperDimAmountForUid(appId, dimAmount, displayId, temporary);
+            return;
+        }
+        checkPermission(android.Manifest.permission.SET_WALLPAPER_DIM_AMOUNT);
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            synchronized (mLock) {
+                // If called in boot before mCurrentUserId is set, sets the dim for USER_SYSTEM.
+                int userId = mCurrentUserId != UserHandle.USER_NULL
+                        ? mCurrentUserId : UserHandle.USER_SYSTEM;
+                WallpaperData homeWallpaper = mWallpaperMap.get(userId);
+                WallpaperData lockWallpaper = mLockWallpaperMap.get(userId);
+                List<WallpaperData> wallpapers = (lockWallpaper != null)
+                        ? List.of(homeWallpaper, lockWallpaper)
+                        : List.of(homeWallpaper);
+                boolean permanentDimChanged = false;
+                boolean dimApplied = false;
+                for (WallpaperData wallpaper : wallpapers) {
+                    if (displayId < 0) {
+                        if (!temporary) {
+                            for (int i = wallpaper.mAppIdToDimAmount.size() - 1; i >= 0;
+                                    i--) {
+                                int key = wallpaper.mAppIdToDimAmount.keyAt(i);
+                                if (key != appId && UserHandle.getAppId(key) == appId) {
+                                    // remove old uid-based entries before adding the new appId one
+                                    wallpaper.mAppIdToDimAmount.removeAt(i);
+                                }
+                            }
+                            if (dimAmount == 0.0f) {
+                                wallpaper.mAppIdToDimAmount.remove(appId);
+                            } else {
+                                wallpaper.mAppIdToDimAmount.put(appId, dimAmount);
+                            }
+                        }
+
+                        float maxDimAmount = getHighestDimAmountFromMap(
+                                wallpaper.mAppIdToDimAmount);
+                        if (wallpaper.mWallpaperDimAmount != maxDimAmount && !temporary) {
+                            // When the permanent dim caused the dim saved in wallpaper data
+                            // changed, update the value saved.
+                            permanentDimChanged = true;
+                            wallpaper.mWallpaperDimAmount = maxDimAmount;
+                        }
+
+                        if (wallpaper.connection != null) {
+                            wallpaper.connection.forEachDisplayConnector(connector -> {
+                                if (temporary) {
+                                    connector.setTemporaryDimAmount(dimAmount);
+                                }
+                                connector.applyDimming(maxDimAmount);
+                            });
+                            dimApplied = true;
+                        }
+                    } else {
+                        if (!temporary) {
+                            throw new UnsupportedOperationException("Currently, display specific "
+                                    + "dimming has to be temporary");
+                        }
+                        if (wallpaper.connection != null) {
+                            final DisplayConnector targetConnector =
+                                    wallpaper.connection.mDisplayConnector.get(displayId);
+                            if (targetConnector != null) {
+                                targetConnector.setTemporaryDimAmount(dimAmount);
+                                targetConnector.applyDimming(wallpaper.mWallpaperDimAmount);
+                            }
+                        }
+                    }
+                }
+                if (fallbackWallpaperDimAmountBugfix() && displayId >= 0
+                        && mFallbackWallpaper != null && mFallbackWallpaper.connection != null) {
+                    final DisplayConnector fallbackConnector =
+                            mFallbackWallpaper.connection.mDisplayConnector.get(displayId);
+                    if (fallbackConnector != null) {
+                        fallbackConnector.setTemporaryDimAmount(dimAmount);
+                        fallbackConnector.applyDimming(mFallbackWallpaper.mWallpaperDimAmount);
+                    }
+                }
+                if (permanentDimChanged && dimApplied) {
+                    // Save the settings if any active wallpaper is updated for a non-temporary
+                    // dim amount update.
+                    saveSettingsLocked(homeWallpaper.userId);
+                }
+            }
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
+
+    /** Legacy method */
+    private void setWallpaperDimAmountForUid(int uid, float dimAmount, int displayId,
+            boolean temporary) {
         checkPermission(android.Manifest.permission.SET_WALLPAPER_DIM_AMOUNT);
         final long ident = Binder.clearCallingIdentity();
         try {
@@ -3075,21 +3167,12 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                 WallpaperData wallpaper = mWallpaperMap.get(userId);
                 if (displayId < 0) {
                     WallpaperData lockWallpaper = mLockWallpaperMap.get(userId);
-                    if (!temporary) {
-                        if (dimByAppId()) {
-                            for (int i = wallpaper.mAppIdToDimAmount.size() - 1; i >= 0; i--) {
-                                int key = wallpaper.mAppIdToDimAmount.keyAt(i);
-                                if (key != appId && UserHandle.getAppId(key) == appId) {
-                                    // remove old uid-based entries before adding the new appId one
-                                    wallpaper.mAppIdToDimAmount.removeAt(i);
-                                }
-                            }
-                        }
 
+                    if (!temporary) {
                         if (dimAmount == 0.0f) {
-                            wallpaper.mAppIdToDimAmount.remove(appId);
+                            wallpaper.mAppIdToDimAmount.remove(uid);
                         } else {
-                            wallpaper.mAppIdToDimAmount.put(appId, dimAmount);
+                            wallpaper.mAppIdToDimAmount.put(uid, dimAmount);
                         }
                     }
 
