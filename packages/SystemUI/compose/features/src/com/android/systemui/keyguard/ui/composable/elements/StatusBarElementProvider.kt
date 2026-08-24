@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height as heightDp
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -44,6 +45,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.modifiers.height
@@ -245,7 +247,8 @@ private fun updateAgentIcon(
                                     viewModel = agentIconSceneViewModel,
                                     location = AgentIconLocation.LOCK_SCREEN,
                                     iconColor = tint,
-                                    modifier = Modifier.align(Alignment.CenterStart),
+                                    modifier =
+                                        Modifier.align(Alignment.CenterStart).padding(end = 8.dp),
                                 )
                             }
                         }
