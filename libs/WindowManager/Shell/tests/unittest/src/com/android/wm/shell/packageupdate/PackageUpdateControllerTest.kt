@@ -169,6 +169,22 @@ class PackageUpdateControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun onPackageUpdateFinished_launchesBaseIntent_ignoresFileDataUri() {
+        val task = createTaskInfo(1)
+        task.baseIntent.setDataAndType(Uri.parse("file:///sdcard/Video/dis_vt.mp4"), "video/mp4")
+
+        packageUpdateController.onPackageUpdateRequested(listOf(task))
+
+        packageUpdateController.onPackageUpdateFinished(listOf(task))
+
+        val wct = getLatestWct(type = TRANSIT_CHANGE)
+        val launchedIntent = wct.getLaunchedIntent()
+
+        assertThat(launchedIntent?.data).isNull()
+        assertThat(launchedIntent?.type).isEqualTo("video/mp4")
+    }
+
+    @Test
     fun onPackageUpdateFinished_launchesBaseIntent_withTypeOnly() {
         val task = createTaskInfo(1)
         task.baseIntent.setType("text/plain")
