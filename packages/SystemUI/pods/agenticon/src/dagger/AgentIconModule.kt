@@ -86,7 +86,7 @@ interface AgentIconModule {
         @SysUISingleton
         @AgentIconLog
         fun providesLogBuffer(factory: LogBufferFactory): LogBuffer {
-            return factory.create("AgentIcon", 100)
+            return factory.create("AgentIcon", 200)
         }
     }
 }
