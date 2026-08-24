@@ -208,6 +208,9 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
         assertThat(shortWhisperSceneRepository.mainContent).isNull()
 
+        iconSceneRepository.onStateIconAnimationFinished(iconSceneRepository.icon)
+        runCurrent()
+
         assertThat(callback.outcome).isNotNull()
         assertThat(callback.outcome!!.isStateChanged).isTrue()
         assertThat(callback.outcome!!.isEventShown).isFalse()
@@ -427,6 +430,10 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
             // WHEN the whisper has expired
             advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration)
+            runCurrent()
+
+            // AND the state icon finishes animating
+            iconSceneRepository.onStateIconAnimationFinished(iconSceneRepository.icon)
             runCurrent()
 
             // THEN the callback is invoked with both values set to true

@@ -22,44 +22,38 @@ import androidx.compose.runtime.snapshotFlow
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.CoreStartable
-import com.android.systemui.agenticon.data.WhisperTimerState
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.ShortWhisperSceneRepository
+import com.android.systemui.agenticon.domain.scheduler.AgentIconScheduler
+import com.android.systemui.agenticon.domain.scheduler.model.ItemCategory
+import com.android.systemui.agenticon.domain.scheduler.model.SchedulableItem
+import com.android.systemui.agenticon.domain.scheduler.model.SchedulerState
+import com.android.systemui.agenticon.domain.scheduler.model.schedule
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.metrics.AgentIconEventLogger
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
-import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
-import com.android.systemui.agenticon.shared.model.WhisperEventModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.dump.DumpManager
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.statusbar.chips.domain.interactor.PrivacySensitiveChipInteractor
 import javax.inject.Inject
-import kotlin.time.Duration
 import kotlin.time.TimeSource
-import kotlin.time.measureTime
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.TimeoutCancellationException
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 
 @SysUISingleton
 class AgentIconInteractorImpl
@@ -71,9 +65,11 @@ constructor(
     private val privacySensitiveChipInteractor: PrivacySensitiveChipInteractor,
     private val timeSource: TimeSource,
     @Background private val backgroundScope: CoroutineScope,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Main private val mainDispatcher: CoroutineDispatcher,
     @AgentIconLog logBuffer: LogBuffer,
     private val eventLogger: AgentIconEventLogger,
+    private val dumpManager: DumpManager,
     /** Dispatcher for scene transitions; defaults to [mainDispatcher], overridable in tests. */
     @Main private val uiDispatcher: CoroutineDispatcher = mainDispatcher,
 ) : AgentIconInteractor, CoreStartable {
@@ -81,44 +77,18 @@ constructor(
     override val isFeatureSupported
         get() = agentIconRepository.isAgentIconFeatureSupported
 
-    private class PendingStateUpdate(
-        /** The new state to be applied. */
-        val state: AgentTaskStateModel,
-        /**
-         * The deferred result of the Whisper. The returned Boolean indicates whether the whisper
-         * has been shown.
-         */
-        val whisperDeferred: Deferred<Boolean>?,
-    ) {
-        /** The deferred result to be completed when the task update finishes. */
-        val result: CompletableDeferred<SetAgentTaskResultModel> = CompletableDeferred()
-    }
-
     private val logger = Logger(logBuffer, tag = "Interactor")
 
     private var defaultState by agentIconRepository::defaultState
 
-    /**
-     * A list of pending state updates (icons) that were received while a whisper was displaying.
-     * These are buffered and will be processed sequentially in the icon queue once the active
-     * whisper expires and the UI transitions back to the Icon scene.
-     */
-    private val pendingStatesAfterWhisper = mutableListOf<PendingStateUpdate>()
-
-    /**
-     * Tracks the specific state update that was requested as part of the currently active whisper
-     * (i.e., the update that triggered the whisper). If the active whisper is dismissed or cleared
-     * by the user (rather than expiring naturally), this reference allows us to identify its state
-     * and resolve it with `wasEventShown = true`.
-     */
-    private var activeWhisperPendingState: PendingStateUpdate? = null
-
-    /**
-     * Tracks an active deferred job measuring the wait duration for a queued contextual event while
-     * task whispers are displaying. If another contextual event or cancellation arrives, this job
-     * is cancelled.
-     */
-    private var queuedContextualEventElapsedTimeJob: Deferred<Duration?>? = null
+    private val scheduler =
+        AgentIconScheduler(
+            logBuffer = logBuffer,
+            isSuppressedFlow = privacySensitiveChipInteractor.hasPrivacySensitiveChip,
+            timeSource = timeSource,
+            backgroundScope = backgroundScope,
+            backgroundDispatcher = backgroundDispatcher,
+        )
 
     private val isAgentIconSettingEnabled by agentIconRepository::isAgentIconSettingEnabled
 
@@ -131,9 +101,10 @@ constructor(
         if (!StatusBarAgentIcon.isEnabled || !isFeatureSupported) {
             return
         }
+        dumpManager.registerNormalDumpable("AgentIconScheduler", scheduler)
+        scheduler.start()
         collectAgentIconSetting()
-        trackWhisperTimer()
-        collectWhisperTimerState()
+        collectSchedulerState()
     }
 
     private fun collectAgentIconSetting() {
@@ -143,101 +114,47 @@ constructor(
         }
     }
 
-    private fun trackWhisperTimer() {
-        backgroundScope.launch {
-            agentIconRepository.whisperTimer.track(
-                privacySensitiveChipInteractor.hasPrivacySensitiveChip
-            )
-        }
-    }
-
-    private fun collectWhisperTimerState() {
-        backgroundScope.launch {
-            agentIconRepository.whisperTimer.timerState.collect { state: WhisperTimerState ->
+    private fun collectSchedulerState() {
+        backgroundScope.launch(mainDispatcher) {
+            scheduler.activeState.collect { state ->
                 when (state) {
-                    WhisperTimerState.ACTIVE_AND_SHOWING -> {
-                        logger.i("Whisper showing")
-                        launchTransitionToScene(AgentIconStl.Scenes.ShortWhisper)
-                    }
-                    WhisperTimerState.ACTIVE_BUT_SUPPRESSED -> {
-                        logger.i("Whisper hiding due to suppression")
-                        if (agentIconRepository.whisperTimer.wasWhisperShown) {
-                            processPendingStatesAfterWhisper()
-                        } else {
-                            launchTransitionToScene(getRestingScene())
-                        }
-                    }
-                    WhisperTimerState.NONE -> {
-                        logger.i("Whisper hiding, timer finished or canceled")
-                        processPendingStatesAfterWhisper()
-                    }
+                    is SchedulerState.Idle -> transitionToRestingScene()
+                    is SchedulerState.Active -> handleActiveState(state.event)
                 }
             }
         }
     }
 
-    private suspend fun processPendingStatesAfterWhisper() {
-        activeWhisperPendingState = null
-        val pending = pendingStatesAfterWhisper.toList()
-        pendingStatesAfterWhisper.clear()
-
-        if (pending.isNotEmpty()) {
-            launchTransitionToScene(AgentIconStl.Scenes.Icon)
-            var index = 0
-            try {
-                while (index < pending.size) {
-                    val item = pending[index]
-                    val result = iconSceneRepository.setToTaskIcon(item.state)
-                    val outcome =
-                        if (result is SetAgentTaskResultModel.Outcome) {
-                            result.copy(wasEventShown = item.whisperDeferred.resolveWasShown())
-                        } else {
-                            result
-                        }
-                    item.result.complete(outcome)
-                    index++
-                }
-            } finally {
-                if (index < pending.size) {
-                    for (i in index until pending.size) {
-                        val item = pending[i]
-                        item.result.complete(
-                            SetAgentTaskResultModel.Outcome(
-                                wasStateChanged = false,
-                                wasEventShown = item.whisperDeferred.resolveWasShown(),
-                            )
-                        )
-                    }
-                }
+    private suspend fun handleActiveState(event: SchedulableItem) {
+        when (event) {
+            is SchedulableItem.TaskWhisper -> {
+                shortWhisperSceneRepository.setToEvent(event.event, event.timeout)
+                defaultState?.let { eventLogger.logWhisperShown(it.packageName, event.event) }
+                transitionToScene(AgentIconStl.Scenes.ShortWhisper)
             }
-        } else {
-            launchTransitionToScene(getRestingScene())
+            is SchedulableItem.ContextualWhisper -> {
+                shortWhisperSceneRepository.setToEvent(event.event, event.timeout)
+                defaultState?.let { eventLogger.logWhisperShown(it.packageName, event.event) }
+                transitionToScene(AgentIconStl.Scenes.ShortWhisper)
+            }
+            is SchedulableItem.StateIcon -> {
+                iconSceneRepository.setToTaskIcon(event.state) {
+                    event.onAnimationCompleted.complete(Unit)
+                }
+                transitionToScene(AgentIconStl.Scenes.Icon)
+            }
+            else -> {}
         }
     }
 
     private fun onAgentIconSettingChanged(isEnabled: Boolean) {
-        if (isEnabled) {
-            if (defaultState == null) {
-                logger.i({
-                    "Agent Icon setting enabled but defaultState is null; returning early."
-                }) {}
-                return
-            }
-            logger.i({ "Agent Icon setting enabled; restoring default state." }) {}
-            transitionToDefaultStateIcon()
-        } else {
+        if (!isEnabled) {
             logger.i({ "Agent Icon setting disabled; clearing UI state." }) {}
-            goBackToDefaultState()
-        }
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun Deferred<Boolean>?.resolveWasShown(): Boolean {
-        if (this == null) return false
-        return if (isCompleted) {
-            getCompleted()
+            resetAndTransitionToDefaultState()
         } else {
-            agentIconRepository.whisperTimer.wasWhisperShown
+            logger.i({ "Agent Icon setting enabled; restoring default state." }) {}
+            setDefaultIconIfAvailable()
+            updateRestingSceneIfIdle()
         }
     }
 
@@ -254,45 +171,24 @@ constructor(
         }
 
         val oldDefaultState = defaultState
-        defaultState =
-            if (supportsClick) {
-                newDefaultState
-            } else {
-                newDefaultState?.copy(clickAction = null)
-            }
+        val resolvedDefaultState =
+            if (supportsClick) newDefaultState else newDefaultState?.copy(clickAction = null)
+        defaultState = resolvedDefaultState
 
-        if (
+        val isSamePackage =
             oldDefaultState != null &&
-                newDefaultState != null &&
-                newDefaultState.packageName == oldDefaultState.packageName
-        ) {
-            // The agent app itself hasn't changed, but the default state has.
-            if (stlState.currentScene == AgentIconStl.Scenes.Gone) {
-                logger.i("Default state changed while Gone; showing UI")
-                transitionToDefaultStateIcon()
-            } else if (iconSceneRepository.isShowingDefaultState) {
-                logger.i(
-                    "Default state changed while icon is in default state; updating to new default"
-                )
-                transitionToDefaultStateIcon()
-            } else {
-                logger.i("Default state changed while on-demand icon is present; no UI change")
-            }
-        } else {
-            // The default state has changed in some meaningful way, so we should clear everything
-            // and start over.
-            goBackToDefaultState()
+                resolvedDefaultState != null &&
+                resolvedDefaultState.packageName == oldDefaultState.packageName
 
-            if (newDefaultState == null) {
-                logger.i("Default state changed to null; clearing UI")
-                launchTransitionToScene(AgentIconStl.Scenes.Gone)
-            } else if (oldDefaultState == null) {
-                logger.i("Default state newly not null; showing UI")
-                transitionToDefaultStateIcon()
-            } else {
-                logger.i("Current assistant app changed; updating to new default")
-                transitionToDefaultStateIcon()
+        if (!isSamePackage) {
+            resetAndTransitionToDefaultState()
+            logDefaultStateChange(oldDefaultState, resolvedDefaultState)
+        } else {
+            if (iconSceneRepository.isShowingDefaultState) {
+                setDefaultIconIfAvailable()
             }
+            logSamePackageDefaultUpdate(resolvedDefaultState)
+            updateRestingSceneIfIdle()
         }
     }
 
@@ -306,26 +202,33 @@ constructor(
             return it
         }
 
-        return if (request == null) {
-            clearTaskWhisper()
-            val stateChanged = transitionToDefaultStateIcon()
-            SetAgentTaskResultModel.Outcome(wasStateChanged = stateChanged, wasEventShown = false)
-        } else {
-            try {
-                processTaskUpdate(request)
-            } catch (e: Exception) {
-                SetAgentTaskResultModel.Error(e.message ?: "Error processing AgentTaskUpdate")
-            }
+        if (request == null) {
+            val wasStateChanged = !iconSceneRepository.isShowingDefaultState
+            setDefaultIconIfAvailable()
+            clearTaskWhispersAndIcons()
+            return SetAgentTaskResultModel.Outcome(
+                wasStateChanged = wasStateChanged,
+                wasEventShown = false,
+            )
         }
-    }
 
-    private suspend fun processTaskUpdate(request: AgentTaskUpdateModel): SetAgentTaskResultModel {
         val event = request.event?.resolveClickAction()
         val state = request.state?.resolveClickAction()
-        return if (event != null) {
-            processWhisperEventAndState(event, state)
-        } else {
-            processTaskStateOnly(state)
+
+        return try {
+            val whisperDeferred = event?.let { scheduler.schedule(it) }
+            val stateDeferred = state?.let { scheduler.schedule(it) }
+
+            val wasEventShown = whisperDeferred?.await() ?: false
+            val wasStateChanged = stateDeferred?.await() ?: false
+
+            SetAgentTaskResultModel.Outcome(
+                wasStateChanged = wasStateChanged,
+                wasEventShown = wasEventShown,
+            )
+        } catch (e: Exception) {
+            logger.e({ "Error processing AgentTaskUpdate: $str1" }, e) { str1 = request.toString() }
+            SetAgentTaskResultModel.Error(e.message ?: "Error processing AgentTaskUpdate")
         }
     }
 
@@ -340,154 +243,27 @@ constructor(
         }
 
         val resolvedEvent = event.resolveClickAction()
-        val result =
-            try {
-                processWhisperEventAndState(resolvedEvent, state = null)
-            } catch (e: Exception) {
-                logger.e({ "Error when trying to publish $str1" }, e) { str1 = event.toString() }
-                throw e
-            }
-        return when (result) {
-            is SetAgentTaskResultModel.Error -> false
-            is SetAgentTaskResultModel.Outcome -> result.wasEventShown
-        }
-    }
-
-    private suspend fun processWhisperEventAndState(
-        event: WhisperEventModel,
-        state: AgentTaskStateModel?,
-        durationOverride: Duration? = null,
-    ): SetAgentTaskResultModel {
-        val isContextualEvent = event is AgentContextualEventModel
-        val isTaskWhisperActive =
-            shortWhisperSceneRepository.isShowingTaskWhisper == true &&
-                agentIconRepository.whisperTimer.isActive
-
-        if (isContextualEvent && isTaskWhisperActive) {
-            queuedContextualEventElapsedTimeJob?.cancel()
-            return waitForTaskWhispersToBeCompletedAndResendContextualEvent(event)
-        }
-
-        if (isContextualEvent) {
-            queuedContextualEventElapsedTimeJob?.cancel()
-            queuedContextualEventElapsedTimeJob = null
-        }
-
-        val duration = durationOverride ?: event.duration
-        val timeout = event.timeout
-
-        // If there was a previous whisper showing, cancel it.
-        cancelActiveWhisper(alsoRemoveAssociatedState = false)
-
-        shortWhisperSceneRepository.setToEvent(event, timeout)
-        defaultState?.let { eventLogger.logWhisperShown(it.packageName, event) }
-
-        val deferredWhisperTimer = agentIconRepository.whisperTimer.startTimerForWhisper(duration)
-
-        return if (state != null) {
-            val pendingUpdate = PendingStateUpdate(state, whisperDeferred = deferredWhisperTimer)
-            activeWhisperPendingState = pendingUpdate
-            pendingStatesAfterWhisper.add(pendingUpdate)
-            pendingUpdate.result.await()
-        } else {
-            val wasEventShown =
-                try {
-                    withTimeout(timeout) { deferredWhisperTimer.await() }
-                } catch (e: TimeoutCancellationException) {
-                    false
-                }
-            SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = wasEventShown)
-        }
-    }
-
-    /**
-     * Creates a deferred job that will wait until all task whispers have been processed. Once that
-     * happens, it will trigger the contextual state to be processed for the remaining duration.
-     */
-    private suspend fun waitForTaskWhispersToBeCompletedAndResendContextualEvent(
-        event: AgentContextualEventModel
-    ): SetAgentTaskResultModel {
-        val elapsed =
-            measureWaitDurationForActiveTaskWhispers()
-                ?: return SetAgentTaskResultModel.Outcome(
-                    wasStateChanged = false,
-                    wasEventShown = false,
-                )
-        val remaining = event.duration - elapsed
-        return if (
-            remaining > AgentIconConfig.Whisper.Contextual.minRemainingDuration &&
-                !agentIconRepository.whisperTimer.isActive
-        ) {
-            logger.i({ "Contextual event showing with remaining time $long1 ms" }) {
-                long1 = remaining.inWholeMilliseconds
-            }
-            processWhisperEventAndState(event = event, state = null, durationOverride = remaining)
-        } else {
-            logger.i({ "Contextual event not showing with remaining time $long1 ms" }) {
-                long1 = remaining.inWholeMilliseconds
-            }
-            SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
-        }
-    }
-
-    private suspend fun measureWaitDurationForActiveTaskWhispers(): Duration? {
-        val waitDeferred =
-            backgroundScope.async(mainDispatcher) {
-                withTimeout(AgentIconConfig.Whisper.Contextual.defaultDuration) {
-                    timeSource.measureTime {
-                        while (agentIconRepository.whisperTimer.isActive) {
-                            agentIconRepository.whisperTimer.awaitCurrentTimer()
-                        }
-                    }
-                }
-            }
-        queuedContextualEventElapsedTimeJob = waitDeferred
         return try {
-            waitDeferred.await()
-        } catch (e: CancellationException) {
-            null
+            scheduler.schedule(resolvedEvent).await()
+        } catch (e: Exception) {
+            logger.e({ "Error when trying to publish contextual event: $str1" }, e) {
+                str1 = event.toString()
+            }
+            false
         }
     }
 
-    private suspend fun processTaskStateOnly(state: AgentTaskStateModel?): SetAgentTaskResultModel {
-        if (state == null) {
-            return SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+    private suspend fun transitionToRestingScene() {
+        if (!isAgentIconSettingEnabled || defaultState == null) {
+            transitionToScene(AgentIconStl.Scenes.Gone)
+        } else {
+            transitionToScene(AgentIconStl.Scenes.Icon)
         }
-
-        if (agentIconRepository.whisperTimer.isActive) {
-            val pendingUpdate = PendingStateUpdate(state, whisperDeferred = null)
-            pendingStatesAfterWhisper.add(pendingUpdate)
-            return pendingUpdate.result.await()
-        }
-
-        if (state.shouldInterruptPreviousAnimation) {
-            iconSceneRepository.clearIconQueue()
-            clearPendingStatesAndSendOutcome()
-        }
-
-        transitionToIconIfNoWhisper()
-        return iconSceneRepository.setToTaskIcon(state)
     }
 
-    private fun transitionToDefaultStateIcon(): Boolean {
-        if (!isAgentIconSettingEnabled) {
-            logger.i("Skipping transition to default state because setting disabled")
-            return false
-        }
-        val currentDefaultState =
-            defaultState
-                ?: throw IllegalStateException(
-                    "#setIconToDefaultState invoked when default state is null"
-                )
-        val changed = !iconSceneRepository.isShowingDefaultState
-        iconSceneRepository.setToDefaultIcon(currentDefaultState)
-        transitionToIconIfNoWhisper()
-        return changed
-    }
-
-    private fun transitionToIconIfNoWhisper() {
-        if (!agentIconRepository.whisperTimer.isActive) {
-            launchTransitionToScene(AgentIconStl.Scenes.Icon)
+    private fun updateRestingSceneIfIdle() {
+        if (scheduler.activeState.value is SchedulerState.Idle) {
+            backgroundScope.launch(mainDispatcher) { transitionToRestingScene() }
         }
     }
 
@@ -496,10 +272,6 @@ constructor(
         withContext(uiDispatcher) {
             stlState.uiBoundState?.setTargetScene(scene) ?: stlState.snapTo(scene)
         }
-    }
-
-    private fun launchTransitionToScene(scene: SceneKey) {
-        backgroundScope.launch(mainDispatcher) { transitionToScene(scene) }
     }
 
     private fun logSceneChange(newScene: SceneKey) {
@@ -522,61 +294,72 @@ constructor(
         }
     }
 
-    override fun goBackToDefaultState(reason: String) {
-        cancelActiveWhisper(alsoRemoveAssociatedState = true)
-
-        if (isAgentIconSettingEnabled && defaultState != null) {
-            transitionToDefaultStateIcon()
-        } else {
-            iconSceneRepository.clearIcon()
-            launchTransitionToScene(AgentIconStl.Scenes.Gone)
+    private fun logDefaultStateChange(
+        oldState: AgentDefaultStateModel?,
+        newState: AgentDefaultStateModel?,
+    ) {
+        when {
+            newState == null -> {
+                logger.i("Default state changed to null; clearing active state and UI")
+            }
+            oldState == null -> {
+                logger.i({ "Default state initialized for package: $str1" }) {
+                    str1 = newState.packageName
+                }
+            }
+            else -> {
+                logger.i({
+                    "Default assistant changed from $str1 to $str2; clearing active state"
+                }) {
+                    str1 = oldState.packageName
+                    str2 = newState.packageName
+                }
+            }
         }
+    }
+
+    private fun logSamePackageDefaultUpdate(newState: AgentDefaultStateModel?) {
+        val pkg = newState?.packageName ?: return
+        if (scheduler.activeState.value is SchedulerState.Idle) {
+            logger.i({ "Default state updated for package: $str1" }) { str1 = pkg }
+        } else {
+            logger.i({
+                "Default state updated for package: $str1 while active event present; " +
+                    "will update upon idle"
+            }) {
+                str1 = pkg
+            }
+        }
+    }
+
+    private suspend fun clearTaskWhispersAndIcons() {
+        scheduler.clear {
+            it.category == ItemCategory.TASK_WHISPER || it.category == ItemCategory.STATE_ICON
+        }
+    }
+
+    private fun setDefaultIconIfAvailable() {
+        defaultState?.let { iconSceneRepository.setToDefaultIcon(it) }
+    }
+
+    override fun resetAndTransitionToDefaultState() {
+        setDefaultIconIfAvailable()
+        backgroundScope.launch(backgroundDispatcher) { scheduler.clear() }
+        updateRestingSceneIfIdle()
     }
 
     override fun dismissWhisper() {
-        cancelActiveWhisper(alsoRemoveAssociatedState = false)
-        backgroundScope.launch { processPendingStatesAfterWhisper() }
-    }
-
-    private fun clearTaskWhisper() {
-        if (shortWhisperSceneRepository.isShowingTaskWhisper == true) {
-            cancelActiveWhisper(alsoRemoveAssociatedState = true)
-        }
-    }
-
-    private fun cancelActiveWhisper(alsoRemoveAssociatedState: Boolean = true) {
-        if (alsoRemoveAssociatedState) {
-            clearPendingStatesAndSendOutcome(wasStateChanged = false)
-            activeWhisperPendingState = null
-
-            shortWhisperSceneRepository.clearWhisper()
-            agentIconRepository.whisperTimer.cancelCurrentTimer()
-            iconSceneRepository.clearIconQueue()
-            queuedContextualEventElapsedTimeJob?.cancel()
-            queuedContextualEventElapsedTimeJob = null
-        } else {
-            activeWhisperPendingState = null
-            shortWhisperSceneRepository.clearWhisper()
-        }
-    }
-
-    private fun clearPendingStatesAndSendOutcome(wasStateChanged: Boolean = false) {
-        val cleared = pendingStatesAfterWhisper.toList()
-        pendingStatesAfterWhisper.clear()
-        notifyClearedPendingStates(cleared, wasStateChanged)
-    }
-
-    private fun notifyClearedPendingStates(
-        cleared: List<PendingStateUpdate>,
-        wasStateChanged: Boolean = false,
-    ) {
-        cleared.forEach { item ->
-            item.result.complete(
-                SetAgentTaskResultModel.Outcome(
-                    wasStateChanged = wasStateChanged,
-                    wasEventShown = item.whisperDeferred.resolveWasShown(),
-                )
-            )
+        val activeState = scheduler.activeState.value
+        if (activeState is SchedulerState.Active) {
+            val activeEvent = activeState.event
+            if (
+                activeEvent is SchedulableItem.TaskWhisper ||
+                    activeEvent is SchedulableItem.ContextualWhisper
+            ) {
+                backgroundScope.launch(backgroundDispatcher) {
+                    scheduler.clear { it === activeEvent }
+                }
+            }
         }
     }
 
@@ -599,9 +382,6 @@ constructor(
     private fun AgentContextualEventModel.resolveClickAction(): AgentContextualEventModel {
         return if (!supportsClick) copy(clickAction = null) else this
     }
-
-    private fun getRestingScene(): SceneKey =
-        if (iconSceneRepository.icon != null) AgentIconStl.Scenes.Icon else AgentIconStl.Scenes.Gone
 
     private fun validateRequestState(
         request: Any?,

@@ -35,6 +35,7 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
 import com.android.systemui.common.domain.interactor.packageChangeInteractor
 import com.android.systemui.concurrency.fakeExecutor
+import com.android.systemui.dump.dumpManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
@@ -91,12 +92,14 @@ val Kosmos.realAgentIconInteractor: AgentIconInteractorImpl by Kosmos.Fixture {
         agentIconRepository = agentIconRepository,
         iconSceneRepository = iconSceneRepository,
         shortWhisperSceneRepository = shortWhisperSceneRepository,
+        privacySensitiveChipInteractor = privacySensitiveChipInteractor,
         timeSource = timeSource,
         backgroundScope = backgroundScope,
+        backgroundDispatcher = testDispatcher,
         mainDispatcher = testDispatcher,
         logBuffer = agentIconLogger,
         eventLogger = agentIconEventLogger,
-        privacySensitiveChipInteractor = privacySensitiveChipInteractor,
+        dumpManager = dumpManager,
         uiDispatcher = agentIconUiDispatcher,
     )
 }
@@ -153,15 +156,6 @@ fun Kosmos.enableAgentIconSetting() {
     )
     agentIconRepository.start()
     (agentIconInteractor as? CoreStartable)?.start()
-}
-
-/**
- * Enable agenticon setting and start UI repositories (including iconSceneRepository) for Compose UI
- * tests.
- */
-fun Kosmos.startAgentIconUiRepositories() {
-    enableAgentIconSetting()
-    iconSceneRepository.start()
 }
 
 /**
