@@ -25,6 +25,9 @@ import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
 import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.os.Handler
@@ -231,6 +234,10 @@ class WindowDecorTaskResourceLoaderImpl(
         if (inFlightInfo.configuration.locales != taskInfo.configuration.locales) return false
         if (shouldUseTaskDescription(taskInfo)) {
             if (Flags.enableDynamicWindowDecorTaskDescription()) {
+                if (inFlightInfo.configuration.uiMode != taskInfo.configuration.uiMode) return false
+                if (inFlightInfo.configuration.assetsSeq != taskInfo.configuration.assetsSeq) {
+                    return false
+                }
                 return isTaskDescriptionMatching(
                     inFlightInfo.taskDescription,
                     taskInfo.taskDescription,
@@ -338,6 +345,8 @@ class WindowDecorTaskResourceLoaderImpl(
         }
         if (shouldUseTaskDescription(taskInfo)) {
             if (Flags.enableDynamicWindowDecorTaskDescription()) {
+                if (cached.uiMode != taskInfo.configuration.uiMode) return false
+                if (cached.assetsSeq != taskInfo.configuration.assetsSeq) return false
                 return isTaskDescriptionMatching(cached.taskDescription, taskInfo.taskDescription)
             }
             return true
@@ -366,13 +375,20 @@ class WindowDecorTaskResourceLoaderImpl(
                     }
                     .getOrNull()
                     ?.toDrawable(taskContext.resources)
+        val tdBadge =
+            if (Flags.enableDynamicWindowDecorTaskDescription()) {
+                loadIconSafely(td?.getBadge(), taskInfo, taskContext)
+            } else {
+                null
+            }
+
         val hasIconSource =
             (Flags.enableDynamicWindowDecorTaskDescription() && td?.getRawIcon() != null) ||
                 td?.inMemoryIcon != null ||
                 td?.iconFilename != null
         val shouldCache = !hasIconSource || tdIcon != null
 
-        return TaskDescriptionResources(td?.label, tdIcon, shouldCache)
+        return TaskDescriptionResources(td?.label, tdIcon, tdBadge, shouldCache)
     }
 
     private fun loadIconSafely(
@@ -445,6 +461,8 @@ class WindowDecorTaskResourceLoaderImpl(
                     userProfileContext.createConfigurationContext(taskInfo.configuration)
                 val pm = taskContext.packageManager
                 val densityDpi = taskInfo.configuration.densityDpi
+                val uiMode = taskInfo.configuration.uiMode
+                val assetsSeq = taskInfo.configuration.assetsSeq
                 val tdResources =
                     if (shouldUseTaskDescription(taskInfo)) {
                         getTaskDescriptionResources(taskContext, taskInfo)
@@ -474,6 +492,8 @@ class WindowDecorTaskResourceLoaderImpl(
                         appIcon = null,
                         veilIcon = null,
                         densityDpi = densityDpi,
+                        uiMode = uiMode,
+                        assetsSeq = assetsSeq,
                         taskDescription = taskInfo.taskDescription,
                         shouldCacheResult = tdResources?.shouldCacheResult ?: true,
                     )
@@ -489,11 +509,24 @@ class WindowDecorTaskResourceLoaderImpl(
                     headerIconFactory.createScaledBitmap(badgedAppIconDrawable, MODE_DEFAULT)
                 val veilIcon = veilIconFactory.createScaledBitmap(appIconDrawable, MODE_DEFAULT)
 
+                // tdResources utilized here is only non-null for allowlisted apps. See
+                // shouldUseTaskDescription for more info.
+                if (tdResources?.badge != null) {
+                    val badgeBitmap =
+                        veilIconFactory.createScaledBitmap(tdResources.badge, MODE_DEFAULT).apply {
+                            setHasMipMap(true)
+                        }
+                    badgeWithBitmap(appIcon, badgeBitmap)
+                    badgeWithBitmap(veilIcon, badgeBitmap)
+                }
+
                 return@withContext AppResources(
                     appName = appName,
                     appIcon = appIcon,
                     veilIcon = veilIcon,
                     densityDpi = densityDpi,
+                    uiMode = uiMode,
+                    assetsSeq = assetsSeq,
                     taskDescription = taskInfo.taskDescription,
                     shouldCacheResult = tdResources?.shouldCacheResult ?: true,
                 )
@@ -513,6 +546,8 @@ class WindowDecorTaskResourceLoaderImpl(
 
     private fun fallbackAppResources(taskInfo: RunningTaskInfo): AppResources {
         val densityDpi = taskInfo.configuration.densityDpi
+        val uiMode = taskInfo.configuration.uiMode
+        val assetsSeq = taskInfo.configuration.assetsSeq
         val pm = userProfilesContexts.getOrCreate(taskInfo.userId).packageManager
         val defaultIconDrawable = pm.getDefaultActivityIcon()
         val appIcon = headerIconFactory.createScaledBitmap(defaultIconDrawable, MODE_DEFAULT)
@@ -522,6 +557,8 @@ class WindowDecorTaskResourceLoaderImpl(
             appIcon = appIcon,
             veilIcon = veilIcon,
             densityDpi = densityDpi,
+            uiMode = uiMode,
+            assetsSeq = assetsSeq,
             taskDescription = null,
             shouldCacheResult = false,
         )
@@ -540,9 +577,22 @@ class WindowDecorTaskResourceLoaderImpl(
 
     private fun RunningTaskInfo.userHandle() = UserHandle.of(userId)
 
+    private fun badgeWithBitmap(target: Bitmap, badge: Bitmap) {
+        val canvas = Canvas(target)
+        val badgeSize = BaseIconFactory.getBadgeSizeForIconSize(target.width)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
+        canvas.drawBitmap(
+            badge,
+            null,
+            Rect(target.width - badgeSize, target.height - badgeSize, target.width, target.height),
+            paint,
+        )
+    }
+
     private data class TaskDescriptionResources(
         val label: CharSequence?,
         val icon: Drawable?,
+        val badge: Drawable?,
         val shouldCacheResult: Boolean,
     )
 
@@ -551,6 +601,8 @@ class WindowDecorTaskResourceLoaderImpl(
         val appIcon: Bitmap? = null,
         val veilIcon: Bitmap? = null,
         val densityDpi: Int,
+        val uiMode: Int = 0,
+        val assetsSeq: Int = 0,
         val shouldCacheResult: Boolean = true,
         val taskDescription: TaskDescription? = null,
     )
@@ -566,7 +618,7 @@ class WindowDecorTaskResourceLoaderImpl(
     companion object {
         private const val TAG = "AppResourceProvider"
 
-        /** Helper to check if two TaskDescriptions have matching resources (label, icon). */
+        /** Helper to check if two TaskDescriptions have matching resources (label, icon, badge). */
         @JvmStatic
         fun isTaskDescriptionMatching(
             cachedTd: TaskDescription?,
@@ -577,7 +629,8 @@ class WindowDecorTaskResourceLoaderImpl(
             return cachedTd.label == newTd.label &&
                 isIconSame(cachedTd.getRawIcon(), newTd.getRawIcon()) &&
                 cachedTd.inMemoryIcon == newTd.inMemoryIcon &&
-                cachedTd.iconFilename == newTd.iconFilename
+                cachedTd.iconFilename == newTd.iconFilename &&
+                isIconSame(cachedTd.getBadge(), newTd.getBadge())
         }
 
         private fun isIconSame(icon1: Icon?, icon2: Icon?): Boolean =

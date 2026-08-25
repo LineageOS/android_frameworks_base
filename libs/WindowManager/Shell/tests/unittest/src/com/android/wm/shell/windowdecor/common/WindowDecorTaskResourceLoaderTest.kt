@@ -327,6 +327,124 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DYNAMIC_WINDOW_DECOR_TASK_DESCRIPTION)
+    fun testThemeChanged_uiModeChanged_inAllowlist_reloadsResource() = runTest {
+        val task = createTaskInfo(context.userId, packageName = ALLOWLISTED_PACKAGE)
+        task.configuration.uiMode = Configuration.UI_MODE_NIGHT_NO
+        loader.onWindowDecorCreated(task)
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        assertThat(loader.taskToResourceCache[task.taskId]?.uiMode)
+            .isEqualTo(Configuration.UI_MODE_NIGHT_NO)
+
+        task.configuration.uiMode = Configuration.UI_MODE_NIGHT_YES
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        assertThat(loader.taskToResourceCache[task.taskId]?.uiMode)
+            .isEqualTo(Configuration.UI_MODE_NIGHT_YES)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DYNAMIC_WINDOW_DECOR_TASK_DESCRIPTION)
+    fun testThemeChanged_uiModeChanged_notInAllowlist_doesNotReloadResource() = runTest {
+        val task = createTaskInfo(context.userId, packageName = NON_ALLOWLISTED_PACKAGE)
+        task.configuration.uiMode = Configuration.UI_MODE_NIGHT_NO
+        loader.onWindowDecorCreated(task)
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        assertThat(loader.taskToResourceCache[task.taskId]?.uiMode)
+            .isEqualTo(Configuration.UI_MODE_NIGHT_NO)
+
+        task.configuration.uiMode = Configuration.UI_MODE_NIGHT_YES
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        // Non-allowlisted task should not invalidate cache on uiMode change
+        assertThat(loader.taskToResourceCache[task.taskId]?.uiMode)
+            .isEqualTo(Configuration.UI_MODE_NIGHT_NO)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DYNAMIC_WINDOW_DECOR_TASK_DESCRIPTION)
+    fun testThemeChanged_uiModeChanged_flagDisabled_doesNotReloadResource() = runTest {
+        val task = createTaskInfo(context.userId, packageName = ALLOWLISTED_PACKAGE)
+        task.configuration.uiMode = Configuration.UI_MODE_NIGHT_NO
+        loader.onWindowDecorCreated(task)
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        assertThat(loader.taskToResourceCache[task.taskId]?.uiMode)
+            .isEqualTo(Configuration.UI_MODE_NIGHT_NO)
+
+        task.configuration.uiMode = Configuration.UI_MODE_NIGHT_YES
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        // When flag is disabled, allowlisted task should not invalidate cache on uiMode change
+        assertThat(loader.taskToResourceCache[task.taskId]?.uiMode)
+            .isEqualTo(Configuration.UI_MODE_NIGHT_NO)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DYNAMIC_WINDOW_DECOR_TASK_DESCRIPTION)
+    fun testThemeChanged_assetsSeqChanged_inAllowlist_reloadsResource() = runTest {
+        val task = createTaskInfo(context.userId, packageName = ALLOWLISTED_PACKAGE)
+        task.configuration.assetsSeq = 100
+        loader.onWindowDecorCreated(task)
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        assertThat(loader.taskToResourceCache[task.taskId]?.assetsSeq).isEqualTo(100)
+
+        task.configuration.assetsSeq = 200
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        assertThat(loader.taskToResourceCache[task.taskId]?.assetsSeq).isEqualTo(200)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DYNAMIC_WINDOW_DECOR_TASK_DESCRIPTION)
+    fun testThemeChanged_assetsSeqChanged_notInAllowlist_doesNotReloadResource() = runTest {
+        val task = createTaskInfo(context.userId, packageName = NON_ALLOWLISTED_PACKAGE)
+        task.configuration.assetsSeq = 100
+        loader.onWindowDecorCreated(task)
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        assertThat(loader.taskToResourceCache[task.taskId]?.assetsSeq).isEqualTo(100)
+
+        task.configuration.assetsSeq = 200
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        // Non-allowlisted task should not invalidate cache on assetsSeq change
+        assertThat(loader.taskToResourceCache[task.taskId]?.assetsSeq).isEqualTo(100)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DYNAMIC_WINDOW_DECOR_TASK_DESCRIPTION)
+    fun testThemeChanged_assetsSeqChanged_flagDisabled_doesNotReloadResource() = runTest {
+        val task = createTaskInfo(context.userId, packageName = ALLOWLISTED_PACKAGE)
+        task.configuration.assetsSeq = 100
+        loader.onWindowDecorCreated(task)
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        assertThat(loader.taskToResourceCache[task.taskId]?.assetsSeq).isEqualTo(100)
+
+        task.configuration.assetsSeq = 200
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        // When flag is disabled, allowlisted task should not invalidate cache on assetsSeq change
+        assertThat(loader.taskToResourceCache[task.taskId]?.assetsSeq).isEqualTo(100)
+    }
+
+    @Test
     fun testGet_nonexistentDecor_throws() = runTest {
         val task = createTaskInfo(context.userId)
 
@@ -543,6 +661,54 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DYNAMIC_WINDOW_DECOR_TASK_DESCRIPTION)
+    fun testGetNameAndHeaderIcon_inAllowlist_withRawIconAndBadge_cachesResult() = runTest {
+        val task = createTaskInfo(context.userId, packageName = ALLOWLISTED_PACKAGE)
+        val (customRawIcon, customDrawable) = createMockIcon()
+        val (customBadgeIcon, customBadgeDrawable) = createMockIcon()
+        val customBitmap = stubCustomIconDrawing(customDrawable)
+        val badgeBitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        whenever(mockVeilIconFactory.createScaledBitmap(customBadgeDrawable, MODE_DEFAULT))
+            .thenReturn(badgeBitmap)
+
+        task.taskDescription =
+            createTaskDescription(rawIcon = customRawIcon, badge = customBadgeIcon)
+        loader.onWindowDecorCreated(task)
+
+        val result = loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        verify(mockVeilIconFactory).createScaledBitmap(customBadgeDrawable, MODE_DEFAULT)
+        assertThat(result.first.toString()).isEqualTo(CUSTOM_LABEL)
+        assertThat(result.second).isEqualTo(customBitmap)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appName.toString())
+            .isEqualTo(CUSTOM_LABEL)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appIcon).isEqualTo(customBitmap)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DYNAMIC_WINDOW_DECOR_TASK_DESCRIPTION)
+    fun testGetNameAndHeaderIcon_inAllowlist_withBadge_createsBadgedIcon() = runTest {
+        val task = createTaskInfo(context.userId, packageName = ALLOWLISTED_PACKAGE)
+        val (customBadgeIcon, customBadgeDrawable) = createMockIcon(type = Icon.TYPE_RESOURCE)
+        val customBitmap = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        whenever(mockHeaderIconFactory.createScaledBitmap(any(), eq(MODE_DEFAULT)))
+            .thenReturn(customBitmap)
+        whenever(mockVeilIconFactory.createScaledBitmap(any(), eq(MODE_DEFAULT)))
+            .thenReturn(customBitmap)
+
+        task.taskDescription = createTaskDescription(badge = customBadgeIcon)
+        loader.onWindowDecorCreated(task)
+
+        val result = loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        verify(mockVeilIconFactory).createScaledBitmap(customBadgeDrawable, MODE_DEFAULT)
+        assertThat(result.first.toString()).isEqualTo(CUSTOM_LABEL)
+        assertThat(result.second).isEqualTo(customBitmap)
+    }
+
+    @Test
     fun testLoadIfInvalid_notCached_loadsResourceAndInvokesCallback() = runTest {
         val task = createTaskInfo(context.userId)
         loader.onWindowDecorCreated(task)
@@ -683,12 +849,14 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
     private fun createTaskDescription(
         label: String? = CUSTOM_LABEL,
         rawIcon: Icon? = null,
+        badge: Icon? = null,
         inMemoryIcon: Bitmap? = null,
     ): ActivityManager.TaskDescription {
         val icon = rawIcon ?: inMemoryIcon?.let { Icon.createWithBitmap(it) }
         return ActivityManager.TaskDescription.Builder()
             .setLabel(label)
             .setIcon(icon)
+            .setBadge(badge)
             .build()
     }
 
