@@ -19,20 +19,21 @@ package android.app.admin.dataleakprevention.reporting;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.os.PersistableBundle;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Coder/Decoder for DataLeakPreventionEvent using PersistableBundle and ISO_8859_1. */
+/** Coder/Decoder for DataLeakPreventionEvent using compact JSON format. */
 @Hide
 @RavenwoodKeepWholeClass
 public final class DataLeakPreventionEventCodec {
+
     private static final String KEY_TRANSFER_ACTION = "transferAction";
     private static final String KEY_TIMESTAMP_MILLIS = "timestampMillis";
     private static final String KEY_USER_ID = "userId";
@@ -42,9 +43,8 @@ public final class DataLeakPreventionEventCodec {
     private static final String KEY_PAYLOAD = "payload";
     private static final String KEY_ENFORCEMENT = "enforcement";
 
-    private static final String KEY_SIZE = "size";
-    private static final String KEY_ITEM_PREFIX = "item_";
     private static final String KEY_PACKAGE_NAME = "pkg";
+    private static final String KEY_SIZE = "size";
     private static final String KEY_TYPE = "type";
     private static final String KEY_USER_AFFILIATED_STATE = "uas";
     private static final String KEY_APP = "app";
@@ -60,6 +60,7 @@ public final class DataLeakPreventionEventCodec {
     private static final String KEY_MIME = "mime";
     private static final String KEY_EVENT = "event";
     private static final String KEY_SESSION_ID = "id";
+    private static final String KEY_ITEMS = "items";
     private static final String KEY_IS_REDACTED = "red";
     private static final String KEY_VERDICT = "vrd";
 
@@ -75,107 +76,98 @@ public final class DataLeakPreventionEventCodec {
     private static final int ITEM_TYPE_PLAIN_TEXT = 1;
     private static final int ITEM_TYPE_FILE = 2;
 
-    /** Encodes the DLP event into a ISO_8859_1 string for storage. */
+    /** Encodes the DLP event into a JSON string. */
     public static @Nullable String encode(@NonNull DataLeakPreventionEvent event) {
-        PersistableBundle pb = toBundle(event);
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            pb.writeToStream(baos);
-            return new String(baos.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
-        } catch (IOException e) {
+        try {
+            JSONObject json = new JSONObject();
+            json.put(KEY_TIMESTAMP_MILLIS, event.getTimestamp().toEpochMilli());
+            json.put(KEY_USER_ID, event.getUserId());
+            if (event.getRuleId() != null) {
+                json.put(KEY_RULE_ID, event.getRuleId());
+            }
+            if (event.getTransferAction() != null) {
+                json.put(KEY_TRANSFER_ACTION, event.getTransferAction().getActionType());
+            }
+            if (event.getSource() != null) {
+                json.put(KEY_SOURCE, sourceToJson(event.getSource()));
+            }
+            if (event.getDestination() != null) {
+                json.put(KEY_DESTINATION, destToJson(event.getDestination()));
+            }
+            if (event.getPayload() != null) {
+                json.put(KEY_PAYLOAD, payloadToJson(event.getPayload()));
+            }
+            if (event.getEnforcement() != null) {
+                json.put(KEY_ENFORCEMENT, enforcementToJson(event.getEnforcement()));
+            }
+            return json.toString();
+        } catch (JSONException e) {
             return null;
         }
     }
 
-    /** Decodes a stored ISO_8859_1 string back into a DLP event. */
-    public static @Nullable DataLeakPreventionEvent decode(@NonNull String serialized) {
+    /** Decodes a JSON string back into a DLP event. */
+    public static @Nullable DataLeakPreventionEvent decode(@NonNull String jsonStr) {
         try {
-            byte[] bytes = serialized.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
-            try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes)) {
-                PersistableBundle pb = PersistableBundle.readFromStream(bais);
-                return fromBundle(pb);
-            }
+            JSONObject json = new JSONObject(jsonStr);
+            long timestamp = json.getLong(KEY_TIMESTAMP_MILLIS);
+            int userId = json.getInt(KEY_USER_ID);
+            String ruleId = json.has(KEY_RULE_ID) ? json.getString(KEY_RULE_ID) : null;
+            int actionType = json.optInt(KEY_TRANSFER_ACTION);
+            Source source =
+                    json.has(KEY_SOURCE) ? sourceFromJson(json.getJSONObject(KEY_SOURCE)) : null;
+            TransferAction action = new TransferAction(actionType);
+            Destination dest =
+                    json.has(KEY_DESTINATION)
+                            ? destFromJson(json.getJSONObject(KEY_DESTINATION))
+                            : null;
+            Payload payload =
+                    json.has(KEY_PAYLOAD) ? payloadFromJson(json.getJSONObject(KEY_PAYLOAD)) : null;
+            Enforcement enforcement =
+                    json.has(KEY_ENFORCEMENT)
+                            ? enforcementFromJson(json.getJSONObject(KEY_ENFORCEMENT))
+                            : null;
+
+            return new DataLeakPreventionEvent.Builder()
+                    .setTimestamp(Instant.ofEpochMilli(timestamp))
+                    .setUserId(userId)
+                    .setRuleId(ruleId)
+                    .setSource(source)
+                    .setTransferAction(action)
+                    .setDestination(dest)
+                    .setPayload(payload)
+                    .setEnforcement(enforcement)
+                    .build();
         } catch (Exception e) {
             return null;
         }
     }
 
-    private static PersistableBundle toBundle(DataLeakPreventionEvent event) {
-        PersistableBundle pb = new PersistableBundle();
-        pb.putLong(KEY_TIMESTAMP_MILLIS, event.getTimestamp().toEpochMilli());
-        pb.putInt(KEY_USER_ID, event.getUserId());
-        if (event.getRuleId() != null) {
-            pb.putString(KEY_RULE_ID, event.getRuleId());
-        }
-        if (event.getSource() != null) {
-            pb.putPersistableBundle(KEY_SOURCE, sourceToBundle(event.getSource()));
-        }
-        if (event.getTransferAction() != null) {
-            pb.putInt(KEY_TRANSFER_ACTION, event.getTransferAction().getActionType());
-        }
-        if (event.getDestination() != null) {
-            pb.putPersistableBundle(KEY_DESTINATION, destToBundle(event.getDestination()));
-        }
-        if (event.getPayload() != null) {
-            pb.putPersistableBundle(KEY_PAYLOAD, payloadToBundle(event.getPayload()));
-        }
-        if (event.getEnforcement() != null) {
-            pb.putPersistableBundle(KEY_ENFORCEMENT, enforcementToBundle(event.getEnforcement()));
-        }
-        return pb;
-    }
+    // --- JSON Mapping Helpers ---
 
-    private static DataLeakPreventionEvent fromBundle(PersistableBundle pb) {
-        if (pb == null) {
-            return null;
-        }
-        int actionType = pb.getInt(KEY_TRANSFER_ACTION);
-        Instant timestamp = Instant.ofEpochMilli(pb.getLong(KEY_TIMESTAMP_MILLIS));
-        int userId = pb.getInt(KEY_USER_ID);
-        String ruleId = pb.getString(KEY_RULE_ID);
-        Source source = sourceFromBundle(pb.getPersistableBundle(KEY_SOURCE));
-        TransferAction action = new TransferAction(actionType);
-
-        Destination dest = destFromBundle(pb.getPersistableBundle(KEY_DESTINATION));
-        Payload payload = payloadFromBundle(pb.getPersistableBundle(KEY_PAYLOAD));
-        Enforcement enforcement = enforcementFromBundle(pb.getPersistableBundle(KEY_ENFORCEMENT));
-
-        return new DataLeakPreventionEvent.Builder()
-                .setTimestamp(timestamp)
-                .setUserId(userId)
-                .setRuleId(ruleId)
-                .setSource(source)
-                .setTransferAction(action)
-                .setDestination(dest)
-                .setPayload(payload)
-                .setEnforcement(enforcement)
-                .build();
-    }
-
-    // --- Bundle Mapping Helpers ---
-
-    private static PersistableBundle sourceToBundle(Source source) {
-        PersistableBundle pb = new PersistableBundle();
+    private static JSONObject sourceToJson(Source source) throws JSONException {
+        JSONObject json = new JSONObject();
         if (source instanceof AppSource) {
-            pb.putInt(KEY_TYPE, SOURCE_TYPE_APP);
-            List<AppEntity> entities = ((AppSource) source).getAppEntities();
-            pb.putInt(KEY_SIZE, entities.size());
-            for (int i = 0; i < entities.size(); i++) {
-                pb.putPersistableBundle(KEY_ITEM_PREFIX + i, appToBundle(entities.get(i)));
+            json.put(KEY_TYPE, SOURCE_TYPE_APP);
+            JSONArray arr = new JSONArray();
+            for (AppEntity app : ((AppSource) source).getAppEntities()) {
+                JSONObject appJson = new JSONObject();
+                appJson.put(KEY_PACKAGE_NAME, app.getPackageName());
+                arr.put(appJson);
             }
+            json.put(KEY_APP, arr);
         }
-        return pb;
+        return json;
     }
 
-    private static Source sourceFromBundle(PersistableBundle pb) {
-        if (pb == null) {
-            return null;
-        }
-        int type = pb.getInt(KEY_TYPE);
+    private static Source sourceFromJson(JSONObject json) throws JSONException {
+        int type = json.getInt(KEY_TYPE);
         if (type == SOURCE_TYPE_APP) {
-            int size = pb.getInt(KEY_SIZE);
-            List<AppEntity> list = new ArrayList<>(size);
-            for (int i = 0; i < size; i++) {
-                list.add(appFromBundle(pb.getPersistableBundle(KEY_ITEM_PREFIX + i)));
+            JSONArray arr = json.getJSONArray(KEY_APP);
+            List<AppEntity> list = new ArrayList<>(arr.length());
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject appJson = arr.getJSONObject(i);
+                list.add(new AppEntity(appJson.getString(KEY_PACKAGE_NAME)));
             }
             return new AppSource(list);
         } else {
@@ -183,276 +175,207 @@ public final class DataLeakPreventionEventCodec {
         }
     }
 
-    private static PersistableBundle appToBundle(AppEntity app) {
-        PersistableBundle pb = new PersistableBundle();
-        pb.putString(KEY_PACKAGE_NAME, app.getPackageName());
-        return pb;
-    }
-
-    private static AppEntity appFromBundle(PersistableBundle pb) {
-        if (pb == null) {
-            return null;
-        }
-        return new AppEntity(pb.getString(KEY_PACKAGE_NAME));
-    }
-
-    private static PersistableBundle destToBundle(Destination dest) {
-        PersistableBundle pb = new PersistableBundle();
-        pb.putInt(KEY_USER_AFFILIATED_STATE, dest.getUserAffiliatedState());
+    private static JSONObject destToJson(Destination dest) throws JSONException {
+        JSONObject json = new JSONObject();
+        json.put(KEY_USER_AFFILIATED_STATE, dest.getUserAffiliatedState());
         if (dest instanceof AppDestination) {
-            pb.putInt(KEY_TYPE, DESTINATION_TYPE_APP);
-            pb.putPersistableBundle(KEY_APP, appToBundle(((AppDestination) dest).getAppEntity()));
+            json.put(KEY_TYPE, DESTINATION_TYPE_APP);
+            JSONObject appJson = new JSONObject();
+            appJson.put(KEY_PACKAGE_NAME, ((AppDestination) dest).getAppEntity().getPackageName());
+            json.put(KEY_APP, appJson);
         } else if (dest instanceof StorageDestination) {
-            pb.putInt(KEY_TYPE, DESTINATION_TYPE_STORAGE);
-            pb.putPersistableBundle(
-                    KEY_STORAGE, storageToBundle(((StorageDestination) dest).getStorageEntity()));
+            json.put(KEY_TYPE, DESTINATION_TYPE_STORAGE);
+            StorageEntity storage = ((StorageDestination) dest).getStorageEntity();
+            JSONObject stJson = new JSONObject();
+            stJson.put(KEY_TYPE, storage.getStorageType());
+            if (storage.getUri() != null) stJson.put(KEY_URI, storage.getUri().toString());
+            if (storage.getVendorId() != null) stJson.put(KEY_VENDOR_ID, storage.getVendorId());
+            if (storage.getProductId() != null) stJson.put(KEY_PRODUCT_ID, storage.getProductId());
+            json.put(KEY_STORAGE, stJson);
         }
-        return pb;
+        return json;
     }
 
-    private static Destination destFromBundle(PersistableBundle pb) {
-        if (pb == null) {
-            return null;
-        }
-        int level = pb.getInt(KEY_USER_AFFILIATED_STATE);
-        int type = pb.getInt(KEY_TYPE);
+    private static Destination destFromJson(JSONObject json) throws JSONException {
+        int level = json.getInt(KEY_USER_AFFILIATED_STATE);
+        int type = json.getInt(KEY_TYPE);
         if (type == DESTINATION_TYPE_APP) {
-            return new AppDestination(appFromBundle(pb.getPersistableBundle(KEY_APP)), level);
+            JSONObject appJson = json.getJSONObject(KEY_APP);
+            return new AppDestination(new AppEntity(appJson.getString(KEY_PACKAGE_NAME)), level);
         } else if (type == DESTINATION_TYPE_STORAGE) {
+            JSONObject stJson = json.getJSONObject(KEY_STORAGE);
+            String uriStr = stJson.optString(KEY_URI, null);
             return new StorageDestination(
-                    storageFromBundle(pb.getPersistableBundle(KEY_STORAGE)), level);
+                    new StorageEntity.Builder(stJson.getInt(KEY_TYPE))
+                            .setUri(
+                                    uriStr == null || uriStr.isEmpty()
+                                            ? null
+                                            : android.net.Uri.parse(uriStr))
+                            .setVendorId(stJson.optString(KEY_VENDOR_ID, null))
+                            .setProductId(stJson.optString(KEY_PRODUCT_ID, null))
+                            .build(),
+                    level);
         } else {
             throw new IllegalArgumentException("Unknown destination type: " + type);
         }
     }
 
-    private static PersistableBundle storageToBundle(StorageEntity storage) {
-        PersistableBundle pb = new PersistableBundle();
-        pb.putInt(KEY_TYPE, storage.getStorageType());
-        pb.putString(KEY_URI, storage.getUri() == null ? null : storage.getUri().toString());
-        pb.putString(KEY_VENDOR_ID, storage.getVendorId());
-        pb.putString(KEY_PRODUCT_ID, storage.getProductId());
-        return pb;
-    }
-
-    private static StorageEntity storageFromBundle(PersistableBundle pb) {
-        if (pb == null) {
-            return null;
-        }
-        String uriStr = pb.getString(KEY_URI);
-        return new StorageEntity.Builder(pb.getInt(KEY_TYPE))
-                .setUri(uriStr == null ? null : android.net.Uri.parse(uriStr))
-                .setVendorId(pb.getString(KEY_VENDOR_ID))
-                .setProductId(pb.getString(KEY_PRODUCT_ID))
-                .build();
-    }
-
-    private static PersistableBundle payloadToBundle(Payload payload) {
-        PersistableBundle pb = new PersistableBundle();
+    private static JSONObject payloadToJson(Payload payload) throws JSONException {
+        JSONObject json = new JSONObject();
         if (payload instanceof DataTransferPayload) {
-            pb.putInt(KEY_TYPE, PAYLOAD_TYPE_DATA_TRANSFER);
-            pb.putPersistableBundle(
-                    KEY_DATA_TRANSFER_PAYLOAD, dataTransferToBundle((DataTransferPayload) payload));
+            json.put(KEY_TYPE, PAYLOAD_TYPE_DATA_TRANSFER);
+            JSONArray arr = new JSONArray();
+            for (DataTransferItem item : ((DataTransferPayload) payload).getItems()) {
+                JSONObject itemJson = new JSONObject();
+                if (item instanceof PlainTextItem) {
+                    itemJson.put(KEY_TYPE, ITEM_TYPE_PLAIN_TEXT);
+                    PlainTextItem p = (PlainTextItem) item;
+                    JSONObject dataJson = new JSONObject();
+                    dataJson.put(KEY_SIZE, p.getSizeBytes());
+                    if (p.getSha256Hash() != null) {
+                        dataJson.put(
+                                KEY_SHA256_HASH,
+                                android.util.Base64.encodeToString(
+                                        p.getSha256Hash(), android.util.Base64.NO_WRAP));
+                    }
+                    dataJson.put(KEY_IS_SENSITIVE, p.isSensitive());
+                    itemJson.put(KEY_DATA, dataJson);
+                } else if (item instanceof FileItem) {
+                    itemJson.put(KEY_TYPE, ITEM_TYPE_FILE);
+                    FileItem f = (FileItem) item;
+                    JSONObject dataJson = new JSONObject();
+                    if (f.getMimeType() != null) dataJson.put(KEY_MIME, f.getMimeType());
+                    dataJson.put(KEY_SIZE, f.getSizeBytes());
+                    if (f.getSha256Hash() != null) {
+                        dataJson.put(
+                                KEY_SHA256_HASH,
+                                android.util.Base64.encodeToString(
+                                        f.getSha256Hash(), android.util.Base64.NO_WRAP));
+                    }
+                    if (f.getUri() != null) dataJson.put(KEY_URI, f.getUri().toString());
+                    itemJson.put(KEY_DATA, dataJson);
+                }
+                arr.put(itemJson);
+            }
+            json.put(KEY_DATA_TRANSFER_PAYLOAD, arr);
         } else if (payload instanceof ScreenCaptureImagePayload) {
-            pb.putInt(KEY_TYPE, PAYLOAD_TYPE_SCREEN_CAPTURE_IMAGE);
-            pb.putPersistableBundle(
-                    KEY_SCREEN_CAPTURE_PAYLOAD,
-                    screenCaptureImageToBundle((ScreenCaptureImagePayload) payload));
+            json.put(KEY_TYPE, PAYLOAD_TYPE_SCREEN_CAPTURE_IMAGE);
+            JSONArray arr = new JSONArray();
+            for (ScreenCaptureItem item : ((ScreenCaptureImagePayload) payload).getItems()) {
+                JSONObject itemJson = new JSONObject();
+                itemJson.put(KEY_PACKAGE_NAME, item.getPackageName());
+                itemJson.put(KEY_TYPE, item.getElementType());
+                itemJson.put(KEY_IS_REDACTED, item.isRedacted());
+                arr.put(itemJson);
+            }
+            json.put(KEY_SCREEN_CAPTURE_PAYLOAD, arr);
         } else if (payload instanceof ScreenCaptureVideoPayload) {
-            pb.putInt(KEY_TYPE, PAYLOAD_TYPE_SCREEN_CAPTURE_VIDEO);
-            pb.putPersistableBundle(
-                    KEY_SCREEN_CAPTURE_PAYLOAD,
-                    screenCaptureVideoToBundle((ScreenCaptureVideoPayload) payload));
+            json.put(KEY_TYPE, PAYLOAD_TYPE_SCREEN_CAPTURE_VIDEO);
+            JSONObject scJson = new JSONObject();
+            scJson.put(KEY_EVENT, ((ScreenCaptureVideoPayload) payload).getEventType());
+            if (((ScreenCaptureVideoPayload) payload).getSessionId() != null) {
+                scJson.put(KEY_SESSION_ID, ((ScreenCaptureVideoPayload) payload).getSessionId());
+            }
+            JSONArray arr = new JSONArray();
+            for (ScreenCaptureItem item : ((ScreenCaptureVideoPayload) payload).getItems()) {
+                JSONObject itemJson = new JSONObject();
+                itemJson.put(KEY_PACKAGE_NAME, item.getPackageName());
+                itemJson.put(KEY_TYPE, item.getElementType());
+                itemJson.put(KEY_IS_REDACTED, item.isRedacted());
+                arr.put(itemJson);
+            }
+            scJson.put(KEY_ITEMS, arr);
+            json.put(KEY_SCREEN_CAPTURE_PAYLOAD, scJson);
         }
-        return pb;
+        return json;
     }
 
-    private static Payload payloadFromBundle(PersistableBundle pb) {
-        if (pb == null) {
-            return null;
-        }
-        int type = pb.getInt(KEY_TYPE);
+    private static Payload payloadFromJson(JSONObject json) throws JSONException {
+        int type = json.getInt(KEY_TYPE);
         if (type == PAYLOAD_TYPE_DATA_TRANSFER) {
-            return dataTransferFromBundle(pb.getPersistableBundle(KEY_DATA_TRANSFER_PAYLOAD));
+            JSONArray arr = json.getJSONArray(KEY_DATA_TRANSFER_PAYLOAD);
+            List<DataTransferItem> list = new ArrayList<>(arr.length());
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject itemJson = arr.getJSONObject(i);
+                int itemType = itemJson.getInt(KEY_TYPE);
+                JSONObject dataJson = itemJson.getJSONObject(KEY_DATA);
+                if (itemType == ITEM_TYPE_PLAIN_TEXT) {
+                    String hashStr = dataJson.optString(KEY_SHA256_HASH, null);
+                    list.add(
+                            new PlainTextItem.Builder()
+                                    .setSizeBytes(dataJson.getLong(KEY_SIZE))
+                                    .setSha256Hash(
+                                            hashStr == null
+                                                    ? null
+                                                    : android.util.Base64.decode(
+                                                            hashStr, android.util.Base64.NO_WRAP))
+                                    .setSensitive(dataJson.getBoolean(KEY_IS_SENSITIVE))
+                                    .build());
+                } else if (itemType == ITEM_TYPE_FILE) {
+                    String hashStr = dataJson.optString(KEY_SHA256_HASH, null);
+                    String uriStr = dataJson.optString(KEY_URI, null);
+                    list.add(
+                            new FileItem.Builder()
+                                    .setMimeType(dataJson.optString(KEY_MIME, null))
+                                    .setSizeBytes(dataJson.getLong(KEY_SIZE))
+                                    .setSha256Hash(
+                                            hashStr == null
+                                                    ? null
+                                                    : android.util.Base64.decode(
+                                                            hashStr, android.util.Base64.NO_WRAP))
+                                    .setUri(
+                                            uriStr == null || uriStr.isEmpty()
+                                                    ? null
+                                                    : android.net.Uri.parse(uriStr))
+                                    .build());
+                }
+            }
+            return new DataTransferPayload(list);
         } else if (type == PAYLOAD_TYPE_SCREEN_CAPTURE_IMAGE) {
-            return screenCaptureImageFromBundle(
-                    pb.getPersistableBundle(KEY_SCREEN_CAPTURE_PAYLOAD));
+            JSONArray arr = json.getJSONArray(KEY_SCREEN_CAPTURE_PAYLOAD);
+            List<ScreenCaptureItem> list = new ArrayList<>(arr.length());
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject itemJson = arr.getJSONObject(i);
+                list.add(
+                        new ScreenCaptureItem.Builder()
+                                .setPackageName(itemJson.getString(KEY_PACKAGE_NAME))
+                                .setElementType(itemJson.getInt(KEY_TYPE))
+                                .setRedacted(itemJson.getBoolean(KEY_IS_REDACTED))
+                                .build());
+            }
+            return new ScreenCaptureImagePayload.Builder().setItems(list).build();
         } else if (type == PAYLOAD_TYPE_SCREEN_CAPTURE_VIDEO) {
-            return screenCaptureVideoFromBundle(
-                    pb.getPersistableBundle(KEY_SCREEN_CAPTURE_PAYLOAD));
+            JSONObject scJson = json.getJSONObject(KEY_SCREEN_CAPTURE_PAYLOAD);
+            int eventType = scJson.getInt(KEY_EVENT);
+            String sessionId = scJson.optString(KEY_SESSION_ID, null);
+            JSONArray arr = scJson.getJSONArray(KEY_ITEMS);
+            List<ScreenCaptureItem> list = new ArrayList<>(arr.length());
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject itemJson = arr.getJSONObject(i);
+                list.add(
+                        new ScreenCaptureItem.Builder()
+                                .setPackageName(itemJson.getString(KEY_PACKAGE_NAME))
+                                .setElementType(itemJson.getInt(KEY_TYPE))
+                                .setRedacted(itemJson.getBoolean(KEY_IS_REDACTED))
+                                .build());
+            }
+            return new ScreenCaptureVideoPayload.Builder()
+                    .setItems(list)
+                    .setEventType(eventType)
+                    .setSessionId(sessionId)
+                    .build();
         } else {
             throw new IllegalArgumentException("Unknown payload type: " + type);
         }
     }
 
-    private static PersistableBundle dataTransferToBundle(DataTransferPayload dt) {
-        PersistableBundle pb = new PersistableBundle();
-        List<DataTransferItem> items = dt.getItems();
-        pb.putInt(KEY_SIZE, items.size());
-        for (int i = 0; i < items.size(); i++) {
-            DataTransferItem item = items.get(i);
-            PersistableBundle itemPb = new PersistableBundle();
-            if (item instanceof PlainTextItem) {
-                itemPb.putInt(KEY_TYPE, ITEM_TYPE_PLAIN_TEXT);
-                PlainTextItem p = (PlainTextItem) item;
-                PersistableBundle textPb = new PersistableBundle();
-                textPb.putLong(KEY_SIZE, p.getSizeBytes());
-                textPb.putString(
-                        KEY_SHA256_HASH,
-                        p.getSha256Hash() == null
-                                ? null
-                                : android.util.Base64.encodeToString(
-                                        p.getSha256Hash(), android.util.Base64.NO_WRAP));
-                textPb.putBoolean(KEY_IS_SENSITIVE, p.isSensitive());
-                itemPb.putPersistableBundle(KEY_DATA, textPb);
-            } else if (item instanceof FileItem) {
-                itemPb.putInt(KEY_TYPE, ITEM_TYPE_FILE);
-                FileItem f = (FileItem) item;
-                PersistableBundle filePb = new PersistableBundle();
-                filePb.putString(KEY_MIME, f.getMimeType());
-                filePb.putLong(KEY_SIZE, f.getSizeBytes());
-                filePb.putString(
-                        KEY_SHA256_HASH,
-                        f.getSha256Hash() == null
-                                ? null
-                                : android.util.Base64.encodeToString(
-                                        f.getSha256Hash(), android.util.Base64.NO_WRAP));
-                filePb.putString(KEY_URI, f.getUri() == null ? null : f.getUri().toString());
-                itemPb.putPersistableBundle(KEY_DATA, filePb);
-            }
-            pb.putPersistableBundle(KEY_ITEM_PREFIX + i, itemPb);
-        }
-        return pb;
+    private static JSONObject enforcementToJson(Enforcement enforcement) throws JSONException {
+        JSONObject json = new JSONObject();
+        json.put(KEY_VERDICT, enforcement.getVerdict());
+        return json;
     }
 
-    private static DataTransferPayload dataTransferFromBundle(PersistableBundle pb) {
-        if (pb == null) {
-            return null;
-        }
-        int size = pb.getInt(KEY_SIZE);
-        List<DataTransferItem> list = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            PersistableBundle itemPb = pb.getPersistableBundle(KEY_ITEM_PREFIX + i);
-            int type = itemPb.getInt(KEY_TYPE);
-            if (type == ITEM_TYPE_PLAIN_TEXT) {
-                PersistableBundle textPb = itemPb.getPersistableBundle(KEY_DATA);
-                list.add(
-                        new PlainTextItem.Builder()
-                                .setSizeBytes(textPb.getLong(KEY_SIZE))
-                                .setSha256Hash(
-                                        textPb.getString(KEY_SHA256_HASH) == null
-                                                ? null
-                                                : android.util.Base64.decode(
-                                                        textPb.getString(KEY_SHA256_HASH),
-                                                        android.util.Base64.NO_WRAP))
-                                .setSensitive(textPb.getBoolean(KEY_IS_SENSITIVE))
-                                .build());
-            } else if (type == ITEM_TYPE_FILE) {
-                PersistableBundle filePb = itemPb.getPersistableBundle(KEY_DATA);
-                list.add(
-                        new FileItem.Builder()
-                                .setMimeType(filePb.getString(KEY_MIME))
-                                .setSizeBytes(filePb.getLong(KEY_SIZE))
-                                .setSha256Hash(
-                                        filePb.getString(KEY_SHA256_HASH) == null
-                                                ? null
-                                                : android.util.Base64.decode(
-                                                        filePb.getString(KEY_SHA256_HASH),
-                                                        android.util.Base64.NO_WRAP))
-                                .setUri(
-                                        filePb.getString(KEY_URI) == null
-                                                ? null
-                                                : android.net.Uri.parse(filePb.getString(KEY_URI)))
-                                .build());
-            } else {
-                throw new IllegalArgumentException("Unknown data transfer item type: " + type);
-            }
-        }
-        return new DataTransferPayload(list);
-    }
-
-    private static PersistableBundle screenCaptureImageToBundle(ScreenCaptureImagePayload sc) {
-        PersistableBundle pb = new PersistableBundle();
-        List<ScreenCaptureItem> items = sc.getItems();
-        pb.putInt(KEY_SIZE, items.size());
-        for (int i = 0; i < items.size(); i++) {
-            ScreenCaptureItem item = items.get(i);
-            PersistableBundle itemPb = new PersistableBundle();
-            itemPb.putString(KEY_PACKAGE_NAME, item.getPackageName());
-            itemPb.putInt(KEY_TYPE, item.getElementType());
-            itemPb.putBoolean(KEY_IS_REDACTED, item.isRedacted());
-            pb.putPersistableBundle(KEY_ITEM_PREFIX + i, itemPb);
-        }
-        return pb;
-    }
-
-    private static ScreenCaptureImagePayload screenCaptureImageFromBundle(PersistableBundle pb) {
-        if (pb == null) {
-            return null;
-        }
-        int size = pb.getInt(KEY_SIZE);
-        List<ScreenCaptureItem> list = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            PersistableBundle itemPb = pb.getPersistableBundle(KEY_ITEM_PREFIX + i);
-            list.add(
-                    new ScreenCaptureItem.Builder()
-                            .setPackageName(itemPb.getString(KEY_PACKAGE_NAME))
-                            .setElementType(itemPb.getInt(KEY_TYPE))
-                            .setRedacted(itemPb.getBoolean(KEY_IS_REDACTED))
-                            .build());
-        }
-        return new ScreenCaptureImagePayload.Builder().setItems(list).build();
-    }
-
-    private static PersistableBundle screenCaptureVideoToBundle(ScreenCaptureVideoPayload sc) {
-        PersistableBundle pb = new PersistableBundle();
-        pb.putInt(KEY_EVENT, sc.getEventType());
-        pb.putString(KEY_SESSION_ID, sc.getSessionId());
-        List<ScreenCaptureItem> items = sc.getItems();
-        pb.putInt(KEY_SIZE, items.size());
-        for (int i = 0; i < items.size(); i++) {
-            ScreenCaptureItem item = items.get(i);
-            PersistableBundle itemPb = new PersistableBundle();
-            itemPb.putString(KEY_PACKAGE_NAME, item.getPackageName());
-            itemPb.putInt(KEY_TYPE, item.getElementType());
-            itemPb.putBoolean(KEY_IS_REDACTED, item.isRedacted());
-            pb.putPersistableBundle(KEY_ITEM_PREFIX + i, itemPb);
-        }
-        return pb;
-    }
-
-    private static ScreenCaptureVideoPayload screenCaptureVideoFromBundle(PersistableBundle pb) {
-        if (pb == null) {
-            return null;
-        }
-        int size = pb.getInt(KEY_SIZE);
-        List<ScreenCaptureItem> list = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            PersistableBundle itemPb = pb.getPersistableBundle(KEY_ITEM_PREFIX + i);
-            list.add(
-                    new ScreenCaptureItem.Builder()
-                            .setPackageName(itemPb.getString(KEY_PACKAGE_NAME))
-                            .setElementType(itemPb.getInt(KEY_TYPE))
-                            .setRedacted(itemPb.getBoolean(KEY_IS_REDACTED))
-                            .build());
-        }
-        return new ScreenCaptureVideoPayload.Builder()
-                .setItems(list)
-                .setEventType(pb.getInt(KEY_EVENT))
-                .setSessionId(pb.getString(KEY_SESSION_ID))
-                .build();
-    }
-
-    private static PersistableBundle enforcementToBundle(Enforcement enforcement) {
-        PersistableBundle pb = new PersistableBundle();
-        pb.putInt(KEY_VERDICT, enforcement.getVerdict());
-        return pb;
-    }
-
-    private static Enforcement enforcementFromBundle(PersistableBundle pb) {
-        if (pb == null) {
-            return null;
-        }
-        return new Enforcement(pb.getInt(KEY_VERDICT));
+    private static Enforcement enforcementFromJson(JSONObject json) throws JSONException {
+        return new Enforcement(json.getInt(KEY_VERDICT));
     }
 }
