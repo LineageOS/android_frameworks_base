@@ -21,7 +21,10 @@ import android.annotation.DimenRes
 import android.annotation.LayoutRes
 import android.annotation.RawRes
 import android.app.ActivityManager.RunningTaskInfo
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Resources
 import android.graphics.Point
 import android.view.LayoutInflater
@@ -38,9 +41,11 @@ import androidx.dynamicanimation.animation.SpringForce
 import com.android.wm.shell.R
 import com.android.wm.shell.common.DisplayChangeController.OnDisplayChangingListener
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.education.getLottieDrawable
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
+import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.sysui.KeyguardChangeListener
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
@@ -51,6 +56,7 @@ import kotlin.coroutines.CoroutineContext
 /** Controls the lifecycle of an education promo, including showing and hiding it. */
 class DesktopWindowingEducationPromoController(
     private val context: Context,
+    @ShellMainThread private val mainExecutor: ShellExecutor,
     private val additionalSystemViewContainerFactory: AdditionalSystemViewContainer.Factory,
     private val displayController: DisplayController,
     private val shellController: ShellController,
@@ -67,6 +73,15 @@ class DesktopWindowingEducationPromoController(
     }
     private var popupWindow: AdditionalSystemViewContainer? = null
     private var keyguardChangeListener: EducationPromoKeyguardChangeListener? = null
+    private val closeSystemDialogsReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS == intent?.action) {
+                    mainExecutor.execute { hideEducation() }
+                }
+            }
+        }
+    private var isReceiverRegistered = false
 
     override fun onDisplayChange(
         displayId: Int,
@@ -92,6 +107,14 @@ class DesktopWindowingEducationPromoController(
         educationView = createEducationView(viewConfig, taskInfo)
         animator = createAnimator()
         animateShowEducationTransition()
+        if (!isReceiverRegistered) {
+            context.registerReceiver(
+                closeSystemDialogsReceiver,
+                IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS),
+                Context.RECEIVER_EXPORTED,
+            )
+            isReceiverRegistered = true
+        }
         displayController.addDisplayChangingController(this)
     }
 
@@ -187,6 +210,10 @@ class DesktopWindowingEducationPromoController(
 
     /** Remove education promo and clean up all relative properties */
     private fun cleanUp() {
+        if (isReceiverRegistered) {
+            context.unregisterReceiver(closeSystemDialogsReceiver)
+            isReceiverRegistered = false
+        }
         educationView = null
         animator = null
         popupWindow?.releaseView()

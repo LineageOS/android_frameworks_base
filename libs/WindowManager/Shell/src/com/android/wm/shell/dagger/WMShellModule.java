@@ -2137,31 +2137,36 @@ public abstract class WMShellModule {
     static DesktopWindowingEducationTooltipController
             provideDesktopWindowingEducationTooltipController(
                     Context context,
+                    @ShellMainThread ShellExecutor mainExecutor,
                     AdditionalSystemViewContainer.Factory additionalSystemViewContainerFactory,
                     DisplayController displayController,
                     ShellController shellController) {
         return new DesktopWindowingEducationTooltipController(
-                context, additionalSystemViewContainerFactory, displayController, shellController);
+                context,
+                mainExecutor,
+                additionalSystemViewContainerFactory,
+                displayController,
+                shellController);
     }
 
     @WMSingleton
     @Provides
     static DesktopWindowingEducationPromoController provideDesktopWindowingEducationPromoController(
             Context context,
+            @ShellMainThread ShellExecutor mainExecutor,
             AdditionalSystemViewContainer.Factory additionalSystemViewContainerFactory,
             DisplayController displayController,
             ShellController shellController,
             @ShellBackgroundThread MainCoroutineDispatcher bgDispatcher,
-            DecorThemeUtil.Factory decorThemeUtilFactory
-    ) {
+            DecorThemeUtil.Factory decorThemeUtilFactory) {
         return new DesktopWindowingEducationPromoController(
                 context,
+                mainExecutor,
                 additionalSystemViewContainerFactory,
                 displayController,
                 shellController,
                 bgDispatcher,
-                decorThemeUtilFactory
-        );
+                decorThemeUtilFactory);
     }
 
     @OptIn(markerClass = ExperimentalCoroutinesApi.class)

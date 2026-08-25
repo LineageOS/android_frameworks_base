@@ -19,7 +19,10 @@ package com.android.wm.shell.windowdecor.education
 import android.annotation.ColorInt
 import android.annotation.DimenRes
 import android.annotation.LayoutRes
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Resources
 import android.graphics.Point
 import android.util.Size
@@ -40,7 +43,9 @@ import androidx.dynamicanimation.animation.SpringForce
 import com.android.wm.shell.R
 import com.android.wm.shell.common.DisplayChangeController.OnDisplayChangingListener
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.shared.animation.PhysicsAnimator
+import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.sysui.KeyguardChangeListener
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
@@ -52,6 +57,7 @@ import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystem
  */
 class DesktopWindowingEducationTooltipController(
     private val context: Context,
+    @ShellMainThread private val mainExecutor: ShellExecutor,
     private val additionalSystemViewContainerFactory: AdditionalSystemViewContainer.Factory,
     private val displayController: DisplayController,
     private val shellController: ShellController,
@@ -66,6 +72,15 @@ class DesktopWindowingEducationTooltipController(
     }
     private var popupWindow: AdditionalSystemViewContainer? = null
     private var keyguardChangeListener: EducationTooltipKeyguardChangeListener? = null
+    private val closeSystemDialogsReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS == intent?.action) {
+                    mainExecutor.execute { hideEducationTooltip() }
+                }
+            }
+        }
+    private var isReceiverRegistered = false
 
     override fun onDisplayChange(
         displayId: Int,
@@ -92,6 +107,14 @@ class DesktopWindowingEducationTooltipController(
         tooltipView = createEducationTooltipView(tooltipViewConfig, taskId)
         animator = createAnimator()
         animateShowTooltipTransition()
+        if (!isReceiverRegistered) {
+            context.registerReceiver(
+                closeSystemDialogsReceiver,
+                IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS),
+                Context.RECEIVER_EXPORTED,
+            )
+            isReceiverRegistered = true
+        }
         displayController.addDisplayChangingController(this)
         keyguardChangeListener =
             EducationTooltipKeyguardChangeListener().also {
@@ -185,6 +208,10 @@ class DesktopWindowingEducationTooltipController(
 
     /** Remove education tooltip and clean up all relative properties */
     private fun cleanUp() {
+        if (isReceiverRegistered) {
+            context.unregisterReceiver(closeSystemDialogsReceiver)
+            isReceiverRegistered = false
+        }
         tooltipView = null
         animator = null
         popupWindow?.releaseView()
