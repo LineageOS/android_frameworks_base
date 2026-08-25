@@ -44,6 +44,12 @@ public class Limits {
     /** Default maximum frames per second for the player */
     public static int DEFAULT_MAX_FPS = 60;
 
+    /** Default ceiling on the sustained average frames per second over the window */
+    public static int DEFAULT_MAX_AVG_FPS = 10;
+
+    /** Default duration of the averaging window in seconds */
+    public static int DEFAULT_WINDOW_SEC = 10;
+
     /** Absolute maximum frames per second for the player */
     public static int MAX_FPS = 120;
 
@@ -94,6 +100,9 @@ public class Limits {
 
     /** Maximum nested container depth allowed in a document */
     public static final int MAX_NESTING_DEPTH = 256;
+
+    /** Allow host actions to be called from run actions */
+    public static boolean ENABLE_RUN_ACTION_HOST_ACTIONS = false;
 
     private Limits() {}
 }
