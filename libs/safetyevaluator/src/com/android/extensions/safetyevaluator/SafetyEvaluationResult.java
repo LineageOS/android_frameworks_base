@@ -24,6 +24,7 @@ import android.os.Parcelable;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Objects;
 
 /**
  * An immutable evaluation decision result returned by the safety evaluation pipeline.
@@ -57,19 +58,31 @@ public final class SafetyEvaluationResult implements Parcelable {
     public @interface DecisionCode {}
 
     @DecisionCode private final int mDecisionCode;
+    @NonNull private final String mReason;
 
     private SafetyEvaluationResult(Builder builder) {
         this.mDecisionCode = builder.mDecisionCode;
+        this.mReason = builder.mReason;
     }
 
     private SafetyEvaluationResult(Parcel in) {
         this.mDecisionCode = in.readInt();
+        String reason = in.readString8();
+        this.mReason = reason != null ? reason : "";
     }
 
     /** Returns the primary {@link DecisionCode} outcome. */
     @DecisionCode
     public int getDecisionCode() {
         return mDecisionCode;
+    }
+
+    /**
+     * Returns the explanation or reason for the evaluation decision. Defaults to an empty string.
+     */
+    @NonNull
+    public String getReason() {
+        return mReason;
     }
 
     @NonNull
@@ -94,12 +107,14 @@ public final class SafetyEvaluationResult implements Parcelable {
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mDecisionCode);
+        dest.writeString8(mReason);
     }
 
 
     /** Builder pattern for constructing immutable {@link SafetyEvaluationResult} instances. */
     public static final class Builder {
         @DecisionCode private int mDecisionCode;
+        @NonNull private String mReason = "";
 
         /**
          * Initializes a builder with the mandatory primary {@link DecisionCode}.
@@ -108,6 +123,18 @@ public final class SafetyEvaluationResult implements Parcelable {
          */
         public Builder(@DecisionCode int decisionCode) {
             this.mDecisionCode = decisionCode;
+        }
+
+        /**
+         * Sets the explanation or reason for the evaluation decision.
+         *
+         * @param reason The evaluation reason string.
+         * @return This builder instance for chaining.
+         */
+        @NonNull
+        public Builder setReason(@NonNull String reason) {
+            this.mReason = Objects.requireNonNull(reason);
+            return this;
         }
 
         /** Builds and returns the immutable {@link SafetyEvaluationResult}. */

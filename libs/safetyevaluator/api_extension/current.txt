@@ -5,6 +5,7 @@ package com.android.extensions.safetyevaluator {
   public final class SafetyEvaluationResult implements android.os.Parcelable {
     method public int describeContents();
     method public int getDecisionCode();
+    method @NonNull public String getReason();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<com.android.extensions.safetyevaluator.SafetyEvaluationResult> CREATOR;
     field public static final int DECISION_ALLOW = 1; // 0x1
@@ -16,6 +17,7 @@ package com.android.extensions.safetyevaluator {
   public static final class SafetyEvaluationResult.Builder {
     ctor public SafetyEvaluationResult.Builder(int);
     method @NonNull public com.android.extensions.safetyevaluator.SafetyEvaluationResult build();
+    method @NonNull public com.android.extensions.safetyevaluator.SafetyEvaluationResult.Builder setReason(@NonNull String);
   }
 
   public final class SafetyEvaluationScope implements AutoCloseable {
@@ -24,6 +26,8 @@ package com.android.extensions.safetyevaluator {
   }
 
   public class SafetyEvaluatorException extends Exception {
+    ctor public SafetyEvaluatorException(int, @Nullable String);
+    ctor public SafetyEvaluatorException(int, @Nullable String, @Nullable Throwable);
     method public int getErrorCode();
     field public static final int ERROR_CANCELLED = 4; // 0x4
     field public static final int ERROR_EVALUATOR_TIMEOUT = 2; // 0x2
