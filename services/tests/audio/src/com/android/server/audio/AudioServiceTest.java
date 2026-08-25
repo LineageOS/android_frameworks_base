@@ -34,6 +34,7 @@ import static android.media.audiopolicy.AudioProductStrategy.DEFAULT_ZONE_ID;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -66,7 +67,9 @@ import android.media.AudioManager;
 import android.media.AudioManagerInternal;
 import android.media.AudioSystem;
 import android.media.IAudioModeDispatcher;
+import android.media.IVolumeController;
 import android.os.Binder;
+import android.os.IBinder;
 import android.os.IpcDataCache;
 import android.os.ParcelFileDescriptor;
 import android.os.PermissionEnforcer;
@@ -97,6 +100,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.MockitoJUnit;
@@ -1733,5 +1737,60 @@ public class AudioServiceTest {
         adapter.dump(pw);
         pw.flush();
         assertTrue(sw.toString().contains("last cache clear time"));
+    }
+
+    @Test
+    public void testSetVolumeController_binderDied() throws Exception {
+        IVolumeController controller1 = mock(IVolumeController.class);
+        IBinder binder1 = mock(IBinder.class);
+        when(controller1.asBinder()).thenReturn(binder1);
+
+        mAudioService.setVolumeController(controller1);
+        assertEquals(controller1, mAudioService.getVolumeController());
+
+        // Re-setting same controller is a no-op
+        mAudioService.setVolumeController(controller1);
+
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor1 =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        verify(binder1).linkToDeath(deathRecipientCaptor1.capture(), eq(0));
+        IBinder.DeathRecipient recipient1 = deathRecipientCaptor1.getValue();
+
+        // Register a second controller (dismisses controller1)
+        IVolumeController controller2 = mock(IVolumeController.class);
+        IBinder binder2 = mock(IBinder.class);
+        when(controller2.asBinder()).thenReturn(binder2);
+
+        mAudioService.setVolumeController(controller2);
+        assertEquals(controller2, mAudioService.getVolumeController());
+        verify(controller1).dismiss();
+
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor2 =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        verify(binder2).linkToDeath(deathRecipientCaptor2.capture(), eq(0));
+        IBinder.DeathRecipient recipient2 = deathRecipientCaptor2.getValue();
+
+        // Old binder dies with binderDied(binder1): should NOT remove the current controller2
+        recipient1.binderDied(binder1);
+        assertEquals(controller2, mAudioService.getVolumeController());
+
+        // Current binder dies with binderDied(binder2): should remove controller2
+        recipient2.binderDied(binder2);
+        assertNull(mAudioService.getVolumeController());
+    }
+
+    @Test
+    public void testSetVolumeController_errorHandling() throws Exception {
+        // Controller where linkToDeath throws RemoteException
+        IVolumeController badController = mock(IVolumeController.class);
+        IBinder badBinder = mock(IBinder.class);
+        when(badController.asBinder()).thenReturn(badBinder);
+        doThrow(new RemoteException("link failed")).when(badBinder).linkToDeath(any(), eq(0));
+
+        mAudioService.setVolumeController(badController);
+        assertNull(mAudioService.getVolumeController());
+
+        // Notify visibility with non-matching controller
+        mAudioService.notifyVolumeControllerVisible(badController, true);
     }
 }
