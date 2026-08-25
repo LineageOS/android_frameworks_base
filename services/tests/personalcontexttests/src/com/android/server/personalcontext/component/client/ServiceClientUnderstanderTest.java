@@ -29,6 +29,10 @@ import static org.mockito.Mockito.when;
 import android.Manifest;
 import android.app.personalcontext.IOpCallback;
 import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.EmbeddedDestinationSpec;
+import android.app.personalcontext.destination.LegacyCatchAllDestinationSpec;
+import android.app.personalcontext.destination.RemoteAutofillDestinationSpec;
+import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
 import android.app.personalcontext.destination.UnknownDestinationSpec;
 import android.content.ComponentName;
 import android.content.Context;
@@ -289,6 +293,157 @@ public class ServiceClientUnderstanderTest {
         assertThat(mServiceClientUnderstander.getAccessFlags()).isEqualTo(
                 AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE
                         | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
+    }
+
+    @Test
+    public void testUnderstand_agentUnderstander_filtersDestinations() {
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+
+        final ContextDestination whisperDestination =
+                new ContextDestination(ScreenWhisperDestinationSpec.INSTANCE);
+        final ContextDestination autofillDestination =
+                new ContextDestination(RemoteAutofillDestinationSpec.INSTANCE);
+        final ContextDestination embeddedDestination =
+                new ContextDestination(EmbeddedDestinationSpec.INSTANCE);
+        final ContextDestination legacyCatchAllDestination =
+                new ContextDestination(LegacyCatchAllDestinationSpec.INSTANCE);
+        final ContextDestination unknownDestination =
+                new ContextDestination(UnknownDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(
+                        whisperDestination,
+                        autofillDestination,
+                        embeddedDestination,
+                        legacyCatchAllDestination,
+                        unknownDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations)
+                .containsExactly(
+                        whisperDestination,
+                        autofillDestination,
+                        embeddedDestination,
+                        unknownDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(legacyCatchAllDestination);
+    }
+
+    @Test
+    public void testUnderstand_oemUnderstander_filtersDestinations() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "bar";
+        mServiceClientUnderstander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_OEM,
+                        AccessController.ACCESS_SYSTEM_PACKAGE
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
+        mFakeExecutor.runAll();
+
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+
+        final ContextDestination whisperDestination =
+                new ContextDestination(ScreenWhisperDestinationSpec.INSTANCE);
+        final ContextDestination autofillDestination =
+                new ContextDestination(RemoteAutofillDestinationSpec.INSTANCE);
+        final ContextDestination embeddedDestination =
+                new ContextDestination(EmbeddedDestinationSpec.INSTANCE);
+        final ContextDestination legacyCatchAllDestination =
+                new ContextDestination(LegacyCatchAllDestinationSpec.INSTANCE);
+        final ContextDestination unknownDestination =
+                new ContextDestination(UnknownDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(
+                        whisperDestination,
+                        autofillDestination,
+                        embeddedDestination,
+                        legacyCatchAllDestination,
+                        unknownDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations)
+                .containsExactly(embeddedDestination, unknownDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(whisperDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(autofillDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(legacyCatchAllDestination);
+    }
+
+    @Test
+    public void testUnderstand_unknownUnderstander_filtersDestinations() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "bar";
+        mServiceClientUnderstander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ true,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN,
+                        AccessController.ACCESS_SYSTEM_PACKAGE
+                                | AccessController.ACCESS_BIND_CONTEXT_PERMISSION);
+        mFakeExecutor.runAll();
+
+        when(mAccessController.isClientAllowed(any(), anyInt())).thenReturn(true);
+
+        final ContextDestination whisperDestination =
+                new ContextDestination(ScreenWhisperDestinationSpec.INSTANCE);
+        final ContextDestination autofillDestination =
+                new ContextDestination(RemoteAutofillDestinationSpec.INSTANCE);
+        final ContextDestination embeddedDestination =
+                new ContextDestination(EmbeddedDestinationSpec.INSTANCE);
+        final ContextDestination legacyCatchAllDestination =
+                new ContextDestination(LegacyCatchAllDestinationSpec.INSTANCE);
+        final ContextDestination unknownDestination =
+                new ContextDestination(UnknownDestinationSpec.INSTANCE);
+
+        mServiceClientUnderstander.understand(
+                Set.of(new BundleHint.Builder().build()),
+                Set.of(
+                        whisperDestination,
+                        autofillDestination,
+                        embeddedDestination,
+                        legacyCatchAllDestination,
+                        unknownDestination),
+                params -> {});
+
+        mFakeExecutor.runAll();
+        mServiceClientUnderstander.onStarted(mIUnderstander);
+        mFakeExecutor.runAll();
+
+        assertThat(mIUnderstander.mDestinations).isNotNull();
+        assertThat(mIUnderstander.mDestinations)
+                .containsExactly(legacyCatchAllDestination, unknownDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(whisperDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(autofillDestination);
+        assertThat(mIUnderstander.mDestinations).doesNotContain(embeddedDestination);
     }
 
     private static final class FakeExecutor implements Executor {
