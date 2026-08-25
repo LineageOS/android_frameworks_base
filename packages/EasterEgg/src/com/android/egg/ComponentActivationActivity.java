@@ -68,7 +68,8 @@ public class ComponentActivationActivity extends Activity {
             unlockValue = 1; // since we're not toggling we actually don't need to check the setting
             shouldReLock = false;
             cns = new ComponentName[]{
-                    new ComponentName(context, DreamUniverse.class)
+                    new ComponentName(context, DreamUniverse.class),
+                    new ComponentName(context, HaloActivity.class)
             };
         } else {
             unlockSettingsKey = S_EGG_UNLOCK_SETTING;

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2026 The Android Open Source Project
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+         http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<animated-vector
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+
+    <aapt:attr name="android:drawable">
+        <vector
+            android:name="grid_vector"
+            android:width="256dp"
+            android:height="32dp"
+            android:viewportWidth="256"
+            android:viewportHeight="32">
+
+            <clip-path
+                android:name="viewport_clip"
+                android:pathData="M 0,0 H 256 V 32 H 0 Z" />
+
+            <path
+                android:name="space"
+                android:fillColor="#FF292936"
+                android:pathData="M 0,0 H 512 V 512 H 0 Z" />
+
+            <group
+                android:name="grid_group"
+                android:translateX="0"
+                android:translateY="0">
+
+                <path
+                    android:name="grid"
+                    android:strokeColor="#FFA7A7CA"
+                    android:strokeWidth="0.5"
+                    android:strokeAlpha="1.0"
+                    android:pathData="
+                        M -16,-16 V 80  M -8,-16 V 80   M 0,-16 V 80    M 8,-16 V 80    M 16,-16 V 80   M 24,-16 V 80
+                        M 32,-16 V 80   M 40,-16 V 80   M 48,-16 V 80   M 56,-16 V 80   M 64,-16 V 80   M 72,-16 V 80
+                        M 80,-16 V 80   M 88,-16 V 80   M 96,-16 V 80   M 104,-16 V 80  M 112,-16 V 80  M 120,-16 V 80
+                        M 128,-16 V 80  M 136,-16 V 80  M 144,-16 V 80  M 152,-16 V 80  M 160,-16 V 80  M 168,-16 V 80
+                        M 176,-16 V 80  M 184,-16 V 80  M 192,-16 V 80  M 200,-16 V 80  M 208,-16 V 80  M 216,-16 V 80
+                        M 224,-16 V 80  M 232,-16 V 80  M 240,-16 V 80  M 248,-16 V 80  M 256,-16 V 80  M 264,-16 V 80
+                        M 272,-16 V 80  M 280,-16 V 80  M 288,-16 V 80
+
+                        M -16,-16 H 288  M -16,-8 H 288   M -16,0 H 288    M -16,8 H 288    M -16,16 H 288   M -16,24 H 288
+                        M -16,32 H 288   M -16,40 H 288   M -16,48 H 288   M -16,56 H 288   M -16,64 H 288   M -16,72 H 288
+                        M -16,80 H 288
+                    " />
+            </group>
+        </vector>
+    </aapt:attr>
+
+    <target android:name="grid_group">
+        <aapt:attr name="android:animation">
+            <set android:ordering="together">
+                <objectAnimator
+                    android:propertyName="translateX"
+                    android:duration="2000"
+                    android:valueFrom="0"
+                    android:valueTo="-32"
+                    android:valueType="floatType"
+                    android:interpolator="@android:anim/linear_interpolator"
+                    android:repeatCount="infinite"
+                    android:repeatMode="restart" />
+                <objectAnimator
+                    android:propertyName="translateY"
+                    android:duration="2000"
+                    android:valueFrom="0"
+                    android:valueTo="8"
+                    android:valueType="floatType"
+                    android:interpolator="@android:anim/linear_interpolator"
+                    android:repeatCount="infinite"
+                    android:repeatMode="restart" />
+            </set>
+        </aapt:attr>
+    </target>
+
+</animated-vector>
+
