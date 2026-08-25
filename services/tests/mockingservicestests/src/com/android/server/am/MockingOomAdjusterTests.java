@@ -165,6 +165,7 @@ import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.MockUtils;
 import com.android.server.am.psc.OomAdjuster;
+import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.am.psc.ProcessStateController.ProcessLruUpdater;
@@ -304,6 +305,8 @@ public class MockingOomAdjusterTests {
                 mock(BatteryStatsService.class));
         setFieldValue(ActivityManagerService.class, mService, "mInjector",
                 new ActivityManagerService.Injector(mContext));
+        setFieldValue(ActivityManagerService.class, mService, "mProcStatsUpdater",
+                mock(ProcStatsUpdater.class));
 
         PhantomProcessList ppl = mock(PhantomProcessList.class);
         doNothing().when(ppl).setProcessGroupForPhantomProcessOfApp(any(ProcessRecord.class),
@@ -4767,7 +4770,6 @@ public class MockingOomAdjusterTests {
         record.addConnection(binder, cr);
         mProcessStateController.addConnection(client.mServices, cr);
         binding.connections.add(cr);
-        doNothing().when(cr).trackProcState(anyInt(), anyInt());
         return record;
     }
 

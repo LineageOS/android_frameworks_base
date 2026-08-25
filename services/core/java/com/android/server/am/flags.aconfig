@@ -449,3 +449,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "offload_association_state_tracking"
+    namespace: "backstage_power"
+    description: "Offload AssociationState tracking in OomAdjuster to a background thread."
+    bug: "451745285"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -35,9 +35,6 @@ public abstract class ContentProviderConnectionInternal extends Binder implement
      */
     private final @Nullable ProviderBindingEdge mProviderBindingEdge;
 
-    /** Track the given proc state change. */
-    public abstract void trackProcState(@ProcessState int procState, int seq);
-
     /** Returns the content provider in this connection. */
     public abstract ContentProviderRecordInternal getProvider();
 
