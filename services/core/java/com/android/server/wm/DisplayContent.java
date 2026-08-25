@@ -958,21 +958,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
             if ((w.mAttrs.inputFeatures
                     & WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH) != 0) {
-                final boolean isCurrentFocus = w.isFocused();
-                final boolean focusedAppTransitioning = mFocusedApp != null
-                        && mFocusedApp.inTransition();
-                final boolean isAppWindow = w.mActivityRecord != null;
-                // Under global keyboard navigation, focusable system bars (e.g. Taskbar,
-                // StatusBar) have the SKIP_FOCUS flag set to prevent touch focus theft.
-                // However, if the system bar is already focused, we want to keep focus
-                // on it (bypass the skip) during reactive layout updates (such as when
-                // a PiP menu closes), UNLESS the focused app is transitioning (e.g.
-                // a new app is launching), in which case we must skip the system bar
-                // to allow focus to move to the new app.
-                // We only bypass the skip for non-app windows (system bars).
-                if (!isCurrentFocus || focusedAppTransitioning || isAppWindow) {
-                    return false;
-                }
+                return false;
             }
         }
 
