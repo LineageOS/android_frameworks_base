@@ -21,14 +21,10 @@ import static com.google.common.truth.Truth.assertThat;
 import android.app.people.EntityId;
 import android.app.people.Feature;
 import android.app.people.FeatureId;
-import android.app.people.flags.Flags;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -36,11 +32,8 @@ import java.util.Arrays;
 import java.util.List;
 
 @SmallTest
-@EnableFlags(Flags.FLAG_ENABLE_PWM_SERVICE)
 @RunWith(AndroidJUnit4.class)
 public class EntityInternalTest {
-
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Test
     public void testBuilder() {
