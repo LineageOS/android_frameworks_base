@@ -73,7 +73,7 @@ private:
 };
 
 jlong nativeRegister(JNIEnv* env, jclass clazz, jobject obj, jint taskId) {
-    TaskFpsCallback* callback = new TaskFpsCallback(env, obj);
+    sp<TaskFpsCallback> callback = sp<TaskFpsCallback>::make(env, obj);
 
     if (SurfaceComposerClient::addFpsListener(taskId, callback) != OK) {
         constexpr auto error_msg = "Couldn't addFpsListener";
@@ -82,7 +82,7 @@ jlong nativeRegister(JNIEnv* env, jclass clazz, jobject obj, jint taskId) {
     }
     callback->incStrong((void*)nativeRegister);
 
-    return reinterpret_cast<jlong>(callback);
+    return reinterpret_cast<jlong>(callback.get());
 }
 
 void nativeUnregister(JNIEnv* env, jclass clazz, jlong ptr) {
