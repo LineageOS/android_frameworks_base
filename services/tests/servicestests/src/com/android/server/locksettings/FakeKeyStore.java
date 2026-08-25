@@ -43,6 +43,7 @@ import java.security.Security;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
+import java.util.Collections;
 import java.util.Date;
 import java.util.Enumeration;
 
@@ -156,7 +157,7 @@ public final class FakeKeyStore {
 
         @Override
         public Enumeration<String> engineAliases() {
-            throw new UnsupportedOperationException();
+            return Collections.enumeration(mKeyByAlias.keySet());
         }
 
         @Override

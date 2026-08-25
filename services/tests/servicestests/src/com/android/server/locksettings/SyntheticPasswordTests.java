@@ -25,6 +25,7 @@ import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_NONE;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PASSWORD;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PASSWORD_OR_PIN;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PIN;
+import static com.android.internal.widget.LockPatternUtils.CURRENT_LSKF_BASED_PROTECTOR_ID_KEY;
 import static com.android.internal.widget.LockPatternUtils.PIN_LENGTH_UNAVAILABLE;
 import static com.android.internal.widget.PreviousLockscreenCredentialStatus.STATUS_ACTIVE;
 import static com.android.internal.widget.PreviousLockscreenCredentialStatus.STATUS_EXPIRED_TIME;
@@ -169,6 +170,21 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                 () -> mInjector.getTimeSinceBoot());
     }
 
+    private long createLskfBasedProtector(
+            SyntheticPasswordManager manager,
+            LockscreenCredential credential,
+            SyntheticPassword sp,
+            int userId) {
+        return manager.createLskfBasedProtector(
+                        mGateKeeperService,
+                        credential,
+                        sp,
+                        userId,
+                        /* setupPrevCred= */ false,
+                        /* preservePrevCred= */ false)
+                .newProtectorId();
+    }
+
     @Test
     public void testNoneLskfBasedProtector() throws RemoteException {
         final int USER_ID = 10;
@@ -176,8 +192,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         SyntheticPassword sp = manager.newSyntheticPassword(USER_ID);
         assertFalse(lskfGatekeeperHandleExists(USER_ID));
         long protectorId =
-                manager.createLskfBasedProtector(
-                        mGateKeeperService, LockscreenCredential.createNone(), sp, USER_ID);
+                createLskfBasedProtector(manager, LockscreenCredential.createNone(), sp, USER_ID);
         assertFalse(lskfGatekeeperHandleExists(USER_ID));
         assertFalse(manager.hasPasswordData(protectorId, USER_ID));
         assertFalse(manager.hasPasswordMetrics(protectorId, USER_ID));
@@ -196,8 +211,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         MockSyntheticPasswordManager manager = createMockSyntheticPasswordManager();
         SyntheticPassword sp = manager.newSyntheticPassword(USER_ID);
         assertFalse(lskfGatekeeperHandleExists(USER_ID));
-        long protectorId =
-                manager.createLskfBasedProtector(mGateKeeperService, password, sp, USER_ID);
+        long protectorId = createLskfBasedProtector(manager, password, sp, USER_ID);
         assertTrue(lskfGatekeeperHandleExists(USER_ID));
         assertTrue(manager.hasPasswordData(protectorId, USER_ID));
         assertTrue(manager.hasPasswordMetrics(protectorId, USER_ID));
@@ -262,8 +276,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         final int userId = 10;
         final LockscreenCredential password = newPassword("password");
         SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
-        long protectorId =
-                mSpManager.createLskfBasedProtector(mGateKeeperService, password, sp, userId);
+        long protectorId = createLskfBasedProtector(mSpManager, password, sp, userId);
         corrupter.corrupt(userId, protectorId);
         AuthenticationResult result =
                 mSpManager.unlockLskfBasedProtector(
@@ -960,9 +973,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         LockscreenCredential lockscreenCredentialPin = LockscreenCredential.createPin("123456");
         MockSyntheticPasswordManager manager = createMockSyntheticPasswordManager();
         SyntheticPassword sp = manager.newSyntheticPassword(userId);
-        long protectorId =
-                manager.createLskfBasedProtector(
-                        mGateKeeperService, lockscreenCredentialPin, sp, userId);
+        long protectorId = createLskfBasedProtector(manager, lockscreenCredentialPin, sp, userId);
         PasswordMetrics passwordMetrics =
                 PasswordMetrics.computeForCredential(lockscreenCredentialPin);
         boolean result = manager.refreshPinLengthOnDisk(passwordMetrics, protectorId, userId);
@@ -1663,11 +1674,8 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
 
                     // Create protector (this calls createSyntheticPasswordBlob)
                     long protectorId =
-                            mSpManager.createLskfBasedProtector(
-                                    mGateKeeperService,
-                                    LockscreenCredential.createNone(),
-                                    sp,
-                                    userId);
+                            createLskfBasedProtector(
+                                    mSpManager, LockscreenCredential.createNone(), sp, userId);
 
                     // Verify the blob has the correct version number stored in its first byte
                     byte[] data =
@@ -1970,10 +1978,8 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         mInjector.setTimeSinceBoot(nowElapsedRealtime);
         final int userId = PRIMARY_USER_ID;
         SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
-        long prevProtectorId =
-                mSpManager.createLskfBasedProtector(mGateKeeperService, newPin("1234"), sp, userId);
-        long protectorId =
-                mSpManager.createLskfBasedProtector(mGateKeeperService, newPin("5678"), sp, userId);
+        long prevProtectorId = createLskfBasedProtector(mSpManager, newPin("1234"), sp, userId);
+        long protectorId = createLskfBasedProtector(mSpManager, newPin("5678"), sp, userId);
 
         Instant startedAsPrev = Instant.EPOCH.plus(1, ChronoUnit.HOURS);
         Duration elapsedAsPrev = Duration.ofMinutes(30);
@@ -2006,10 +2012,8 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         mInjector.setTimeSinceBoot(Duration.ZERO);
         final int userId = PRIMARY_USER_ID;
         SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
-        mSpManager.createLskfBasedProtector(
-                mGateKeeperService, LockscreenCredential.createNone(), sp, userId);
-        long protectorId =
-                mSpManager.createLskfBasedProtector(mGateKeeperService, newPin("5678"), sp, userId);
+        createLskfBasedProtector(mSpManager, LockscreenCredential.createNone(), sp, userId);
+        long protectorId = createLskfBasedProtector(mSpManager, newPin("5678"), sp, userId);
 
         Instant startedAsPrev = Instant.EPOCH.plus(1, ChronoUnit.HOURS);
         Duration elapsedAsPrev = Duration.ofMinutes(30);
@@ -2033,10 +2037,8 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         final int userId = PRIMARY_USER_ID;
         SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
         long prevProtectorId =
-                mSpManager.createLskfBasedProtector(
-                        mGateKeeperService, LockscreenCredential.createNone(), sp, userId);
-        long protectorId =
-                mSpManager.createLskfBasedProtector(mGateKeeperService, newPin("5678"), sp, userId);
+                createLskfBasedProtector(mSpManager, LockscreenCredential.createNone(), sp, userId);
+        long protectorId = createLskfBasedProtector(mSpManager, newPin("5678"), sp, userId);
 
         Instant startedAsPrev = Instant.EPOCH.plus(1, ChronoUnit.HOURS);
         Duration elapsedAsPrev = Duration.ofMinutes(30);
@@ -2060,10 +2062,8 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         final int userId = PRIMARY_USER_ID;
         SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
         long prevProtectorId =
-                mSpManager.createLskfBasedProtector(
-                        mGateKeeperService, LockscreenCredential.createNone(), sp, userId);
-        long protectorId =
-                mSpManager.createLskfBasedProtector(mGateKeeperService, newPin("5678"), sp, userId);
+                createLskfBasedProtector(mSpManager, LockscreenCredential.createNone(), sp, userId);
+        long protectorId = createLskfBasedProtector(mSpManager, newPin("5678"), sp, userId);
 
         Instant startedAsPrev = Instant.EPOCH.plus(1, ChronoUnit.HOURS);
         Duration elapsedAsPrev = Duration.ofMinutes(30);
@@ -2128,6 +2128,179 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                 mSpManager.loadPreviousLskfBasedProtectorData(protectorId, userId);
 
         assertNull(loadedData);
+    }
+
+    private long setNewLskfBasedProtectorWithPrevCred(
+            LockscreenCredential credential, SyntheticPassword sp, int userId) {
+        long protectorId =
+                mSpManager
+                        .createLskfBasedProtector(
+                                mGateKeeperService,
+                                credential,
+                                sp,
+                                userId,
+                                /* setupPrevCred= */ true,
+                                /* preservePrevCred= */ true)
+                        .newProtectorId();
+        mService.setLong(CURRENT_LSKF_BASED_PROTECTOR_ID_KEY, protectorId, userId);
+        return protectorId;
+    }
+
+    private long setNewLskfBasedProtectorWithPrevCredNoPreserve(
+            LockscreenCredential credential, SyntheticPassword sp, int userId) {
+        long protectorId =
+                mSpManager
+                        .createLskfBasedProtector(
+                                mGateKeeperService,
+                                credential,
+                                sp,
+                                userId,
+                                /* setupPrevCred= */ true,
+                                /* preservePrevCred= */ false)
+                        .newProtectorId();
+        mService.setLong(CURRENT_LSKF_BASED_PROTECTOR_ID_KEY, protectorId, userId);
+        return protectorId;
+    }
+
+    private long setNewLskfBasedProtectorWithoutPrevCred(
+            LockscreenCredential credential, SyntheticPassword sp, int userId) {
+        long protectorId = createLskfBasedProtector(mSpManager, credential, sp, userId);
+        mService.setLong(CURRENT_LSKF_BASED_PROTECTOR_ID_KEY, protectorId, userId);
+        return protectorId;
+    }
+
+    @Test
+    public void testCreateLskfBasedProtector_setsPreviousProtector() throws Exception {
+        assumeTrue(mSpManager.isWeaverEnabled());
+        final int userId = PRIMARY_USER_ID;
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+
+        long protectorId1 = setNewLskfBasedProtectorWithPrevCred(newPin("1234"), sp, userId);
+        assertNoPreviousProtector(protectorId1, userId);
+        long protectorId2 = setNewLskfBasedProtectorWithPrevCred(newPin("1234"), sp, userId);
+
+        assertNoPreviousProtector(protectorId1, userId);
+        assertPreviousProtector(protectorId2, userId, protectorId1);
+    }
+
+    @Test
+    public void testCreateLskfBasedProtector_noPreviousProtectorForNoneCredential()
+            throws Exception {
+        assumeTrue(mSpManager.isWeaverEnabled());
+        final int userId = PRIMARY_USER_ID;
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+
+        long protectorId1 = setNewLskfBasedProtectorWithPrevCred(newPin("1234"), sp, userId);
+        assertNoPreviousProtector(protectorId1, userId);
+        long protectorId2 = setNewLskfBasedProtectorWithPrevCred(nonePassword(), sp, userId);
+
+        assertNoPreviousProtector(protectorId1, userId);
+        assertNoPreviousProtector(protectorId2, userId);
+    }
+
+    @Test
+    public void testCreateLskfBasedProtector_noPreviousProtectorForProfilePassword()
+            throws Exception {
+        assumeTrue(mSpManager.isWeaverEnabled());
+        final int userId = PRIMARY_USER_ID;
+        final int profileId = MANAGED_PROFILE_USER_ID;
+
+        initSpAndSetCredential(userId, newPin("1234"));
+        LockscreenCredential profilePwd1 = newUnifiedProfilePassword("profile-pwd");
+        mService.setLockCredential(profilePwd1, nonePassword(), profileId);
+        long profileProtectorId1 = mService.getCurrentLskfBasedProtectorId(profileId);
+
+        assertNoPreviousProtector(profileProtectorId1, profileId);
+    }
+
+    private void assertPreviousProtector(long protectorId, int userId, long prevProtectorId) {
+        PreviousLskfBasedProtectorData prevData =
+                mSpManager.loadPreviousLskfBasedProtectorData(protectorId, userId);
+        assertNotNull(prevData);
+        assertEquals(prevProtectorId, prevData.protectorId());
+        assertEquals(CREDENTIAL_TYPE_PIN, prevData.credentialType());
+    }
+
+    private void assertNoPreviousProtector(long protectorId, int userId) {
+        PreviousLskfBasedProtectorData prevData =
+                mSpManager.loadPreviousLskfBasedProtectorData(protectorId, userId);
+        assertNull(prevData);
+    }
+
+    private void testCreateLskfBasedProtector_noPreviousProtector(int userId) {
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+        setNewLskfBasedProtectorWithPrevCred(newPin("1234"), sp, userId);
+        long protectorId2 = setNewLskfBasedProtectorWithPrevCred(newPin("5678"), sp, userId);
+
+        assertNoPreviousProtector(protectorId2, userId);
+    }
+
+    @Test
+    public void testCreateLskfBasedProtector_noPreviousProtector_gatekeeper() throws Exception {
+        assumeFalse(mSpManager.isWeaverEnabled());
+        testCreateLskfBasedProtector_noPreviousProtector(PRIMARY_USER_ID);
+    }
+
+    @Test
+    public void testCreateLskfBasedProtector_setsNewPreviousProtector() throws Exception {
+        assumeTrue(mSpManager.isWeaverEnabled());
+        final int userId = PRIMARY_USER_ID;
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+        long protectorId1 = setNewLskfBasedProtectorWithPrevCred(newPin("1234"), sp, userId);
+        long protectorId2 = setNewLskfBasedProtectorWithPrevCred(newPin("5678"), sp, userId);
+
+        assertPreviousProtector(protectorId2, userId, protectorId1);
+
+        long protectorId3 = setNewLskfBasedProtectorWithPrevCred(newPin("9012"), sp, userId);
+
+        assertPreviousProtector(protectorId3, userId, protectorId1);
+
+        long protectorId4 =
+                setNewLskfBasedProtectorWithPrevCredNoPreserve(newPin("3456"), sp, userId);
+
+        assertPreviousProtector(protectorId4, userId, protectorId3);
+    }
+
+    @Test
+    public void testCreateLskfBasedProtector_noPreviousProtector() throws Exception {
+        assumeTrue(mSpManager.isWeaverEnabled());
+        final int userId = PRIMARY_USER_ID;
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+        setNewLskfBasedProtectorWithoutPrevCred(newPin("1234"), sp, userId);
+
+        long protectorId2 = setNewLskfBasedProtectorWithoutPrevCred(newPin("5678"), sp, userId);
+
+        assertNoPreviousProtector(protectorId2, userId);
+
+        long protectorId3 = setNewLskfBasedProtectorWithoutPrevCred(newPin("9012"), sp, userId);
+
+        assertNoPreviousProtector(protectorId3, userId);
+    }
+
+    @Test
+    public void testCreateLskfBasedProtector_replacesExpiredPreviousProtector() throws Exception {
+        assumeTrue(mSpManager.isWeaverEnabled());
+        final int userId = PRIMARY_USER_ID;
+        SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
+        setNewLskfBasedProtectorWithPrevCred(newPin("1234"), sp, userId);
+
+        long protectorId2 = setNewLskfBasedProtectorWithPrevCred(newPin("5678"), sp, userId);
+
+        PreviousLskfBasedProtectorData prevData =
+                mSpManager.loadPreviousLskfBasedProtectorData(protectorId2, userId);
+        mSpManager.savePreviousLskfBasedProtectorData(
+                new PreviousLskfBasedProtectorData(
+                        prevData.protectorId(),
+                        prevData.credentialType(),
+                        STATUS_EXPIRED_TIME,
+                        prevData.startedAsPrev(),
+                        prevData.elapsedAsPrev()),
+                protectorId2,
+                userId);
+
+        long protectorId3 = setNewLskfBasedProtectorWithPrevCred(newPin("9012"), sp, userId);
+
+        assertPreviousProtector(protectorId3, userId, protectorId2);
     }
 
     // b/62213311

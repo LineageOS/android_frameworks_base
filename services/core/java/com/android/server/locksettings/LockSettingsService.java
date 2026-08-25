@@ -155,6 +155,8 @@ import com.android.server.StorageManagerInternal;
 import com.android.server.SystemService;
 import com.android.server.locksettings.LockSettingsStorage.PersistentData;
 import com.android.server.locksettings.SyntheticPasswordManager.AuthenticationResult;
+import com.android.server.locksettings.SyntheticPasswordManager.CreatedLskfBasedProtectorIds;
+import com.android.server.locksettings.SyntheticPasswordManager.PreviousLskfBasedProtectorData;
 import com.android.server.locksettings.SyntheticPasswordManager.TokenType;
 import com.android.server.locksettings.recoverablekeystore.RecoverableKeyStoreManager;
 import com.android.server.pm.UserManagerInternal;
@@ -1254,8 +1256,16 @@ public class LockSettingsService extends ILockSettings.Stub {
             if (result.usedWeaver) {
                 Slog.i(TAG, "Removing Weaver protection from the synthetic password");
                 // Create a new protector, which will not use Weaver.
-                long newProtectorId = mSpManager.createLskfBasedProtector(
-                        getGateKeeperService(), LockscreenCredential.createNone(), sp, userId);
+                long newProtectorId =
+                        mSpManager
+                                .createLskfBasedProtector(
+                                        getGateKeeperService(),
+                                        LockscreenCredential.createNone(),
+                                        sp,
+                                        userId,
+                                        /* setupPrevCred= */ false,
+                                        /* preservePrevCred= */ false)
+                                .newProtectorId();
 
                 // Out of paranoia, make sure the new protector really works.
                 result = mSpManager.unlockLskfBasedProtector(getGateKeeperService(),
@@ -3318,8 +3328,16 @@ public class LockSettingsService extends ILockSettings.Stub {
                     "Cannot reinitialize SP");
 
             final SyntheticPassword sp = mSpManager.newSyntheticPassword(userId);
-            final long protectorId = mSpManager.createLskfBasedProtector(getGateKeeperService(),
-                    LockscreenCredential.createNone(), sp, userId);
+            final long protectorId =
+                    mSpManager
+                            .createLskfBasedProtector(
+                                    getGateKeeperService(),
+                                    LockscreenCredential.createNone(),
+                                    sp,
+                                    userId,
+                                    /* setupPrevCred= */ false,
+                                    /* preservePrevCred= */ false)
+                            .newProtectorId();
             setCurrentLskfBasedProtectorId(protectorId, userId);
             setCeStorageProtection(userId, sp);
             initKeystoreSuperKeys(userId, sp, /* allowExisting= */ false);
@@ -3327,6 +3345,18 @@ public class LockSettingsService extends ILockSettings.Stub {
             Slogf.i(TAG, "Successfully initialized synthetic password for user %d", userId);
             return sp;
         }
+    }
+
+    private long getPreviousLskfBasedProtectorId(long currentProtectorId, int userId) {
+        if (!android.security.Flags.enablePreviousCredential()) {
+            return getLong(PREV_LSKF_BASED_PROTECTOR_ID_KEY, 0, userId);
+        }
+        PreviousLskfBasedProtectorData previousLskfBasedProtectorData =
+                mSpManager.loadPreviousLskfBasedProtectorData(currentProtectorId, userId);
+        if (previousLskfBasedProtectorData == null) {
+            return SyntheticPasswordManager.NULL_PROTECTOR_ID;
+        }
+        return previousLskfBasedProtectorData.protectorId();
     }
 
     @VisibleForTesting
@@ -3468,8 +3498,15 @@ public class LockSettingsService extends ILockSettings.Stub {
                 userId, LockPatternUtils.credentialTypeToString(credential.getType()));
         final int currentCredentialType = getCredentialTypeInternal(userId);
         final long oldProtectorId = getCurrentLskfBasedProtectorId(userId);
-        final long newProtectorId = mSpManager.createLskfBasedProtector(getGateKeeperService(),
-                credential, sp, userId);
+        CreatedLskfBasedProtectorIds ids =
+                mSpManager.createLskfBasedProtector(
+                        getGateKeeperService(),
+                        credential,
+                        sp,
+                        userId,
+                        /* setupPrevCred= */ false,
+                        /* preservePrevCred= */ false);
+        final long newProtectorId = ids.newProtectorId();
         final Map<Integer, LockscreenCredential> profilePasswords;
         boolean success = false;
         try {
@@ -3925,12 +3962,17 @@ public class LockSettingsService extends ILockSettings.Stub {
             pw.println("User " + userId);
             pw.increaseIndent();
             synchronized (mSpManager) {
-                pw.println(TextUtils.formatSimple("LSKF-based SP protector ID: %016x",
-                        getCurrentLskfBasedProtectorId(userId)));
-                pw.println(TextUtils.formatSimple(
-                            "LSKF last changed: %s (previous protector: %016x)",
-                            timestampToString(getLong(LSKF_LAST_CHANGED_TIME_KEY, 0, userId)),
-                            getLong(PREV_LSKF_BASED_PROTECTOR_ID_KEY, 0, userId)));
+                final long currentProtectorId = getCurrentLskfBasedProtectorId(userId);
+                final long prevProtectorId =
+                        getPreviousLskfBasedProtectorId(currentProtectorId, userId);
+                pw.println(
+                        TextUtils.formatSimple(
+                                "LSKF-based SP protector ID: %016x", currentProtectorId));
+                pw.println(
+                        TextUtils.formatSimple(
+                                "LSKF last changed: %s (previous protector: %016x)",
+                                timestampToString(getLong(LSKF_LAST_CHANGED_TIME_KEY, 0, userId)),
+                                prevProtectorId));
             }
             try {
                 pw.println(TextUtils.formatSimple("SID: %016x",
