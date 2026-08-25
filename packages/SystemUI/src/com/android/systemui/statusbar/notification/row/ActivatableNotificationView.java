@@ -126,7 +126,12 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
      * expansion.
      */
     protected boolean mOnKeyguard;
-    private boolean mIsDozing;
+    /**
+     * Dispatching visibility changes prevents blur lingering by ensuring:
+     * 1. Children properly hide blurs when NSSL temporarily hides during transitions.
+     * 2. Blur drawables don't render with incorrect alpha on their first visible frame.
+     */
+    private boolean mIsStackLayoutVisible;
     protected boolean mIsBlurSupported;
 
     public ActivatableNotificationView(Context context, AttributeSet attrs) {
@@ -374,7 +379,8 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
     }
 
     protected boolean shouldBlurBehind() {
-        return usesTransparentBackground() && mOnKeyguard && !mIsDozing && !mDrawingAppearAnimation;
+        return usesTransparentBackground() && mOnKeyguard && mIsStackLayoutVisible
+                && !mDrawingAppearAnimation;
     }
 
     @Override
@@ -886,13 +892,24 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         return mOnKeyguard;
     }
 
-    public void setDozing(boolean isDozing) {
-        if (!isLockscreenBlurForNotificationsEnabled() || mIsDozing == isDozing) {
+    /**
+     * Set if NSSL is visible or not, so that the underlying blur drawable can update its
+     * visibility.
+     */
+    public void setIsStackLayoutVisible(boolean isVisible) {
+        if (!isLockscreenBlurForNotificationsEnabled() || mIsStackLayoutVisible == isVisible) {
             return;
         }
 
-        mIsDozing = isDozing;
+        mIsStackLayoutVisible = isVisible;
         setShouldBlurBehind();
+    }
+
+    /**
+     * Returns whether the stack layout is visible or not.
+     */
+    public boolean isStackLayoutVisible() {
+        return mIsStackLayoutVisible;
     }
 
     @Override
