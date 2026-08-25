@@ -20,6 +20,7 @@ import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
@@ -55,6 +56,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -675,6 +677,153 @@ public class JobServiceContextTest {
                 timeoutRecordCaptor.capture());
         assertThat(timeoutRecordCaptor.getValue().mReason).contains(
                 jobStatus.getBatteryName());
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testHandleOpTimeoutLocked_nullParamsAndJob_resetsActiveVerbAndReleasesResources() {
+        mJobServiceContext.mVerb = JobServiceContext.VERB_EXECUTING;
+        mJobServiceContext.setAvailableLockedForTest(false);
+        mJobServiceContext.setJobParamsLockedForTest(/* params= */ null);
+        mJobServiceContext.setRunningJobLockedForTest(/* job= */ null);
+
+        PowerManager.WakeLock mockWakeLock = mock(PowerManager.WakeLock.class);
+        mJobServiceContext.setWakeLockForTest(mockWakeLock);
+        mJobServiceContext.setRunningJobWorkTypeForTest(JobConcurrencyManager.WORK_TYPE_BG);
+
+        mJobServiceContext.handleOpTimeoutLocked();
+
+        verify(mockWakeLock).release();
+        assertThat(mJobServiceContext.getWakeLockForTest()).isNull();
+        assertThat(mJobServiceContext.mVerb).isEqualTo(JobServiceContext.VERB_FINISHED);
+        assertThat(mJobServiceContext.isAvailableLocked()).isTrue();
+        assertThat(mJobServiceContext.getRunningJobLocked()).isNull();
+        assertThat(mJobServiceContext.getRunningJobWorkType())
+                .isEqualTo(JobConcurrencyManager.WORK_TYPE_NONE);
+        verify(mMockContext).unbindService(eq(mJobServiceContext));
+        verify(mMockNotificationCoordinator, never())
+                .removeNotificationAssociation(any(), anyInt(), any());
+        verify(mMockConcurrencyManager, never())
+                .onJobCompletedLocked(any(), any(), anyInt());
+        verify(mMockJobSchedulerService, never())
+                .onJobCompletedLocked(any(), anyInt(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testHandleOpTimeoutLocked_nullParamsNonNullJob_resetsActiveVerb() {
+        mJobServiceContext.mVerb = JobServiceContext.VERB_EXECUTING;
+        mJobServiceContext.setAvailableLockedForTest(false);
+        mJobServiceContext.setJobParamsLockedForTest(/* params= */ null);
+        mJobServiceContext.setRunningJobLockedForTest(mMockJobStatus);
+
+        PowerManager.WakeLock mockWakeLock = mock(PowerManager.WakeLock.class);
+        mJobServiceContext.setWakeLockForTest(mockWakeLock);
+        mJobServiceContext.setRunningJobWorkTypeForTest(JobConcurrencyManager.WORK_TYPE_TOP);
+
+        mJobServiceContext.handleOpTimeoutLocked();
+
+        verify(mockWakeLock).release();
+        assertThat(mJobServiceContext.getWakeLockForTest()).isNull();
+        assertThat(mJobServiceContext.mVerb).isEqualTo(JobServiceContext.VERB_FINISHED);
+        assertThat(mJobServiceContext.isAvailableLocked()).isTrue();
+        assertThat(mJobServiceContext.getRunningJobLocked()).isNull();
+        assertThat(mJobServiceContext.getRunningJobWorkType())
+                .isEqualTo(JobConcurrencyManager.WORK_TYPE_NONE);
+        verify(mMockNotificationCoordinator)
+                .removeNotificationAssociation(eq(mJobServiceContext),
+                        eq(JobParameters.STOP_REASON_UNDEFINED),
+                        eq(mMockJobStatus));
+        verify(mMockConcurrencyManager)
+                .onJobCompletedLocked(eq(mJobServiceContext), eq(mMockJobStatus),
+                        eq(JobConcurrencyManager.WORK_TYPE_TOP));
+        verify(mMockJobSchedulerService)
+                .onJobCompletedLocked(eq(mMockJobStatus),
+                        eq(JobParameters.STOP_REASON_UNDEFINED),
+                        eq(JobParameters.INTERNAL_STOP_REASON_TIMEOUT),
+                        eq(true));
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testHandleOpTimeoutLocked_nullParamsUserVisibleJob_informsObservers() {
+        mJobServiceContext.mVerb = JobServiceContext.VERB_EXECUTING;
+        mJobServiceContext.setAvailableLockedForTest(false);
+        mJobServiceContext.setJobParamsLockedForTest(/* params= */ null);
+        mJobServiceContext.setRunningJobLockedForTest(mMockJobStatus);
+        doReturn(true).when(mMockJobStatus).isUserVisibleJob();
+
+        mJobServiceContext.handleOpTimeoutLocked();
+
+        verify(mMockJobSchedulerService)
+                .informObserversOfUserVisibleJobChange(
+                        eq(mJobServiceContext), eq(mMockJobStatus), eq(false));
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testHandleOpTimeoutLocked_nonNullParamsNullJob_resetsActiveVerb() {
+        mJobServiceContext.mVerb = JobServiceContext.VERB_EXECUTING;
+        mJobServiceContext.setAvailableLockedForTest(false);
+        mJobServiceContext.setJobParamsLockedForTest(mock(JobParameters.class));
+        mJobServiceContext.setRunningJobLockedForTest(/* job= */ null);
+
+        PowerManager.WakeLock mockWakeLock = mock(PowerManager.WakeLock.class);
+        mJobServiceContext.setWakeLockForTest(mockWakeLock);
+        mJobServiceContext.setRunningJobWorkTypeForTest(JobConcurrencyManager.WORK_TYPE_BG);
+
+        mJobServiceContext.handleOpTimeoutLocked();
+
+        verify(mockWakeLock).release();
+        assertThat(mJobServiceContext.getWakeLockForTest()).isNull();
+        assertThat(mJobServiceContext.mVerb).isEqualTo(JobServiceContext.VERB_FINISHED);
+        assertThat(mJobServiceContext.isAvailableLocked()).isTrue();
+        assertThat(mJobServiceContext.getRunningJobLocked()).isNull();
+        assertThat(mJobServiceContext.getRunningJobWorkType())
+                .isEqualTo(JobConcurrencyManager.WORK_TYPE_NONE);
+        verify(mMockNotificationCoordinator, never())
+                .removeNotificationAssociation(any(), anyInt(), any());
+        verify(mMockConcurrencyManager, never())
+                .onJobCompletedLocked(any(), any(), anyInt());
+        verify(mMockJobSchedulerService, never())
+                .onJobCompletedLocked(any(), anyInt(), anyInt(), anyBoolean());
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testHandleOpTimeoutLocked_unbindServiceThrowsException_resetsContextGracefully() {
+        mJobServiceContext.mVerb = JobServiceContext.VERB_BINDING;
+        mJobServiceContext.setAvailableLockedForTest(false);
+        mJobServiceContext.setJobParamsLockedForTest(/* params= */ null);
+        mJobServiceContext.setRunningJobLockedForTest(/* job= */ null);
+
+        doThrow(new IllegalArgumentException("Service not registered"))
+                .when(mMockContext).unbindService(any());
+
+        mJobServiceContext.handleOpTimeoutLocked();
+
+        assertThat(mJobServiceContext.mVerb).isEqualTo(JobServiceContext.VERB_FINISHED);
+        assertThat(mJobServiceContext.isAvailableLocked()).isTrue();
+        assertThat(mJobServiceContext.getRunningJobLocked()).isNull();
+        assertThat(mJobServiceContext.getRunningJobWorkType())
+                .isEqualTo(JobConcurrencyManager.WORK_TYPE_NONE);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testHandleOpTimeoutLocked_nullParams_alreadyFinished_noOp() {
+        mJobServiceContext.mVerb = JobServiceContext.VERB_FINISHED;
+        mJobServiceContext.setAvailableLockedForTest(true);
+        mJobServiceContext.setJobParamsLockedForTest(/* params= */ null);
+        mJobServiceContext.setRunningJobLockedForTest(/* job= */ null);
+
+        mJobServiceContext.handleOpTimeoutLocked();
+
+        assertThat(mJobServiceContext.mVerb).isEqualTo(JobServiceContext.VERB_FINISHED);
+        assertThat(mJobServiceContext.isAvailableLocked()).isTrue();
+        assertThat(mJobServiceContext.getRunningJobLocked()).isNull();
+        assertThat(mJobServiceContext.getRunningJobWorkType())
+                .isEqualTo(JobConcurrencyManager.WORK_TYPE_NONE);
     }
 
     private static JobInfo.Builder createJobInfo(int jobId, ComponentName componentName) {

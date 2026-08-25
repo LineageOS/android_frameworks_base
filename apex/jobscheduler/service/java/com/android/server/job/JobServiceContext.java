@@ -652,6 +652,36 @@ public final class JobServiceContext implements ServiceConnection {
         mPendingStopReason = stopReason;
     }
 
+    @VisibleForTesting
+    @GuardedBy("mLock")
+    boolean isAvailableLocked() {
+        return mAvailable;
+    }
+
+    @VisibleForTesting
+    @GuardedBy("mLock")
+    void setAvailableLockedForTest(boolean available) {
+        mAvailable = available;
+    }
+
+    @VisibleForTesting
+    @GuardedBy("mLock")
+    void setWakeLockForTest(PowerManager.WakeLock wakeLock) {
+        mWakeLock = wakeLock;
+    }
+
+    @VisibleForTesting
+    @GuardedBy("mLock")
+    PowerManager.WakeLock getWakeLockForTest() {
+        return mWakeLock;
+    }
+
+    @VisibleForTesting
+    @GuardedBy("mLock")
+    void setRunningJobWorkTypeForTest(@JobConcurrencyManager.WorkType int workType) {
+        mRunningJobWorkType = workType;
+    }
+
     @JobConcurrencyManager.WorkType
     int getRunningJobWorkType() {
         return mRunningJobWorkType;
@@ -1407,8 +1437,53 @@ public final class JobServiceContext implements ServiceConnection {
 
     /** Process MSG_TIMEOUT here. */
     @VisibleForTesting
+    @SuppressWarnings("GuardedBy") // mJobConcurrencyManager.mLock is the same as mLock
     @GuardedBy("mLock")
     void handleOpTimeoutLocked() {
+        if (mParams == null || mRunningJob == null) {
+            mAnrTimer.discard();
+            if (mVerb != VERB_FINISHED) {
+                Slog.e(TAG, "Context stuck in active verb " + VERB_STRINGS[mVerb]
+                        + " with null job/params; resetting context.");
+                final JobStatus job = mRunningJob;
+                final int workType = mRunningJobWorkType;
+                if (mWakeLock != null) {
+                    mWakeLock.release();
+                    mWakeLock = null;
+                }
+                try {
+                    mContext.unbindService(this);
+                } catch (Exception e) {
+                    // Service might not be bound.
+                }
+                final int reschedulingStopReason, reschedulingInternalStopReason;
+                if (mDeathMarkStopReason != JobParameters.STOP_REASON_UNDEFINED) {
+                    reschedulingStopReason = mDeathMarkStopReason;
+                    reschedulingInternalStopReason = mDeathMarkInternalStopReason;
+                } else if (mParams != null) {
+                    reschedulingStopReason = mParams.getStopReason();
+                    reschedulingInternalStopReason = mParams.getInternalStopReasonCode();
+                } else {
+                    reschedulingStopReason = JobParameters.STOP_REASON_UNDEFINED;
+                    reschedulingInternalStopReason = JobParameters.INTERNAL_STOP_REASON_TIMEOUT;
+                }
+                resetInternalStateLocked();
+                if (job != null) {
+                    mNotificationCoordinator.removeNotificationAssociation(this,
+                            reschedulingStopReason, job);
+                    if (job.isUserVisibleJob()) {
+                        mService.informObserversOfUserVisibleJobChange(this, job, false);
+                    }
+                    mJobConcurrencyManager.onJobCompletedLocked(this, job, workType);
+                    mCompletedListener.onJobCompletedLocked(job,
+                            reschedulingStopReason, reschedulingInternalStopReason,
+                            /* needsReschedule= */ true);
+                }
+            } else if (DEBUG) {
+                Slog.d(TAG, "handleOpTimeoutLocked called post-finish with null params/job.");
+            }
+            return;
+        }
         switch (mVerb) {
             case VERB_BINDING:
                 // The system may have been too busy. Don't drop the job or trigger an ANR.
@@ -1603,6 +1678,7 @@ public final class JobServiceContext implements ServiceConnection {
      * or from acknowledging the stop message we sent. Either way, we're done tracking it and
      * we want to clean up internally.
      */
+    @SuppressWarnings("GuardedBy") // mJobConcurrencyManager.mLock is the same as mLock
     @GuardedBy("mLock")
     private void closeAndCleanupJobLocked(boolean reschedule, @Nullable String loggingDebugReason) {
         final JobStatus completedJob;
@@ -1677,34 +1753,44 @@ public final class JobServiceContext implements ServiceConnection {
                 reschedulingStopReason, completedJob);
         if (mWakeLock != null) {
             mWakeLock.release();
+            mWakeLock = null;
         }
         final int workType = mRunningJobWorkType;
         mContext.unbindService(JobServiceContext.this);
         // Ensure this occurs while mRunningCallback is still set.
         removeOpTimeOutLocked();
-        mWakeLock = null;
-        mRunningJob = null;
-        mRunningJobWorkType = WORK_TYPE_NONE;
-        mRunningCallback = null;
-        mParams = null;
-        mVerb = VERB_FINISHED;
-        mCancelled = false;
-        service = null;
-        mAvailable = true;
-        mDeathMarkStopReason = JobParameters.STOP_REASON_UNDEFINED;
-        mDeathMarkInternalStopReason = 0;
-        mDeathMarkDebugReason = null;
-        mLastExecutionDurationStampTimeElapsed = 0;
-        mPendingStopReason = JobParameters.STOP_REASON_UNDEFINED;
-        mPendingInternalStopReason = 0;
-        mPendingDebugStopReason = null;
-        mPendingNetworkChange = null;
+        resetInternalStateLocked();
         if (completedJob.isUserVisibleJob()) {
             mService.informObserversOfUserVisibleJobChange(this, completedJob, false);
         }
         mJobConcurrencyManager.onJobCompletedLocked(this, completedJob, workType);
         mCompletedListener.onJobCompletedLocked(completedJob,
                 reschedulingStopReason, reschedulingInternalStopReason, reschedule);
+    }
+
+    /**
+     * Resets all internal execution-tracking state and marks this context as finished
+     * and available for new jobs.
+     */
+    @GuardedBy("mLock")
+    private void resetInternalStateLocked() {
+        mRunningJob = null;
+        mRunningJobWorkType = WORK_TYPE_NONE;
+        mRunningCallback = null;
+        mParams = null;
+        service = null;
+        mExecutionStartTimeElapsed = 0L;
+        mCancelled = false;
+        mDeathMarkStopReason = JobParameters.STOP_REASON_UNDEFINED;
+        mDeathMarkInternalStopReason = 0;
+        mDeathMarkDebugReason = null;
+        mLastExecutionDurationStampTimeElapsed = 0L;
+        mPendingStopReason = JobParameters.STOP_REASON_UNDEFINED;
+        mPendingInternalStopReason = 0;
+        mPendingDebugStopReason = null;
+        mPendingNetworkChange = null;
+        mVerb = VERB_FINISHED;
+        mAvailable = true;
     }
 
     @GuardedBy("mLock")
