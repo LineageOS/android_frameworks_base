@@ -121,7 +121,9 @@ final class AppLockOverlayController {
             MediaStore.ACTION_REVIEW_SECURE,
             MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE,
             MediaStore.ACTION_IMAGE_CAPTURE_SECURE,
-            MediaStore.ACTION_MOTION_PHOTO_CAPTURE_SECURE);
+            MediaStore.ACTION_MOTION_PHOTO_CAPTURE_SECURE,
+            Intent.ACTION_DIAL_EMERGENCY,
+            Intent.ACTION_CALL_EMERGENCY);
 
     /**
      * Maps a monitored task to its lifecycle listener. This is used to track when task visibility
