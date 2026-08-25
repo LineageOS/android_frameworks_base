@@ -119,6 +119,7 @@ class PolicyIdentifierCompiler() {
                 import android.processor.devicepolicy.PolicyDefinition;
                 import android.processor.devicepolicy.StringPolicyDefinition;
                 import android.processor.devicepolicy.StringResolutionMechanism;
+                import android.processor.devicepolicy.StringValidation;
 
                 import java.lang.annotation.Retention;
                 import java.lang.annotation.RetentionPolicy;

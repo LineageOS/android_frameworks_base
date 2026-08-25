@@ -77,16 +77,17 @@ class StringProcessor(processingEnv: ProcessingEnvironment) :
         definition: StringPolicyDefinition,
         element: Element,
     ): TypeSpecificPolicyMetadata.StringPolicyMetadata {
+        val validation = definition.validation
         val builder =
             TypeSpecificPolicyMetadata.StringPolicyMetadata.newBuilder()
-                .setEmptyStringAllowed(definition.emptyStringAllowed)
-                .setUnprintableCharactersAllowed(definition.unprintableCharactersAllowed)
+                .setEmptyStringAllowed(validation.emptyStringAllowed)
+                .setUnprintableCharactersAllowed(validation.unprintableCharactersAllowed)
                 .setResolutionMechanism(getResolutionMechanism(definition, element))
-                .setPureWhitespaceAllowed(definition.pureWhitespaceAllowed)
-                .setUnstrippedStringAllowed(definition.unstrippedStringAllowed)
+                .setPureWhitespaceAllowed(validation.pureWhitespaceAllowed)
+                .setUnstrippedStringAllowed(validation.unstrippedStringAllowed)
 
-        if (definition.maxLength != Integer.MAX_VALUE) {
-            builder.setMaxLength(definition.maxLength)
+        if (validation.maxLength != Integer.MAX_VALUE) {
+            builder.setMaxLength(validation.maxLength)
         }
 
         return builder.build()
