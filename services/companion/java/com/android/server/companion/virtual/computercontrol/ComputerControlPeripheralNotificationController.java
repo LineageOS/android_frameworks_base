@@ -360,6 +360,11 @@ final class ComputerControlPeripheralNotificationController implements
         }
     }
 
+    void monitor() {
+        mPendingAgentNotificationMap.monitor();
+        synchronized (mActiveAgentNotificationMap) { /* no-op */ }
+    }
+
     private static boolean entryHasChannelId(
             @Nullable NotificationEntry entry, @NonNull String channelId) {
         return entry != null && Objects.equals(
@@ -509,6 +514,10 @@ final class ComputerControlPeripheralNotificationController implements
                     mOnEvict.accept(values.get(i));
                 }
             }
+        }
+
+        void monitor() {
+            synchronized (mLock) { /* no-op */ }
         }
 
         private record Entry<T>(T value, long expirationTimeMs) {
