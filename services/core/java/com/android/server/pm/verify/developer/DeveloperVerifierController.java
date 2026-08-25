@@ -30,6 +30,7 @@ import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.Flags;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.pm.SharedLibraryInfo;
@@ -444,7 +445,11 @@ public class DeveloperVerifierController {
                 if (DEBUG) {
                     Slog.i(TAG, "Notifying package name available for " + packageName);
                 }
-                service.onPackageNameAvailable(packageName);
+                if (Flags.verificationServiceMultiuser()) {
+                    service.onPackageNameAvailableForUser(packageName, UserHandle.of(userId));
+                } else {
+                    service.onPackageNameAvailable(packageName);
+                }
             });
         }
     }
@@ -494,7 +499,11 @@ public class DeveloperVerifierController {
                 if (DEBUG) {
                     Slog.i(TAG, "Notifying verification cancelled for " + packageName);
                 }
-                service.onVerificationCancelled(packageName);
+                if (Flags.verificationServiceMultiuser()) {
+                    service.onVerificationCancelledForUser(packageName, UserHandle.of(userId));
+                } else {
+                    service.onVerificationCancelled(packageName);
+                }
             });
         }
     }
@@ -541,7 +550,7 @@ public class DeveloperVerifierController {
                     /* installSessionId= */ installationSessionId,
                     packageName, stagedPackageUri, signingInfo, declaredLibraries, extensionParams,
                     verificationPolicy, new DeveloperVerificationSessionInterface(callback),
-                    verificationFlags);
+                    verificationFlags, UserHandle.of(userId));
             AndroidFuture<Void> unusedFuture = remoteService.getService().post(service -> {
                 final Runnable autoDisconnectCallback = remoteService.getAutoDisconnectCallback();
                 // Keep track of the session status with the ID. Start counting down the session
@@ -723,7 +732,11 @@ public class DeveloperVerifierController {
                 if (DEBUG) {
                     Slog.i(TAG, "Notifying timeout for " + verificationId);
                 }
-                service.onVerificationTimeout(verificationId);
+                if (Flags.verificationServiceMultiuser()) {
+                    service.onVerificationTimeoutForUser(verificationId, UserHandle.of(userId));
+                } else {
+                    service.onVerificationTimeout(verificationId);
+                }
             }).whenComplete((res, err) -> {
                 if (err != null) {
                     Slog.e(TAG, "Error notifying VerificationTimeout for session "

@@ -5992,6 +5992,7 @@ package android.content.pm.verify.developer {
     method @NonNull public android.content.pm.SigningInfo getSigningInfo();
     method @NonNull public android.net.Uri getStagedPackageUri();
     method @NonNull public java.time.Instant getTimeoutTime();
+    method @FlaggedApi("android.content.pm.verification_service_multiuser") @NonNull public android.os.UserHandle getUser();
     method @FlaggedApi("android.content.pm.verification_service_adb") public int getVerificationFlags();
     method public void reportVerificationBypassed(int);
     method public void reportVerificationComplete(@NonNull android.content.pm.verify.developer.DeveloperVerificationStatus);
@@ -6035,10 +6036,13 @@ package android.content.pm.verify.developer {
     ctor public DeveloperVerifierService();
     method @Nullable public android.os.IBinder onBind(@Nullable android.content.Intent);
     method public abstract void onPackageNameAvailable(@NonNull String);
+    method @FlaggedApi("android.content.pm.verification_service_multiuser") public void onPackageNameAvailable(@NonNull String, @NonNull android.os.UserHandle);
     method public abstract void onVerificationCancelled(@NonNull String);
+    method @FlaggedApi("android.content.pm.verification_service_multiuser") public void onVerificationCancelled(@NonNull String, @NonNull android.os.UserHandle);
     method public abstract void onVerificationRequired(@NonNull android.content.pm.verify.developer.DeveloperVerificationSession);
     method public abstract void onVerificationRetry(@NonNull android.content.pm.verify.developer.DeveloperVerificationSession);
     method public abstract void onVerificationTimeout(int);
+    method @FlaggedApi("android.content.pm.verification_service_multiuser") public void onVerificationTimeout(int, @NonNull android.os.UserHandle);
   }
 
 }

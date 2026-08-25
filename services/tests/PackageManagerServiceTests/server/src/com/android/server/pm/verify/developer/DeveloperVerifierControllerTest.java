@@ -51,6 +51,7 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Message;
 import android.os.PersistableBundle;
+import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -420,6 +421,9 @@ public class DeveloperVerifierControllerTest {
         if (android.content.pm.Flags.verificationServiceAdb()) {
             assertThat(session.getVerificationFlags()).isEqualTo(mTestVerificationFlags);
         }
+        if (android.content.pm.Flags.verificationServiceMultiuser()) {
+            assertThat(session.getUser()).isEqualTo(UserHandle.of(mUserId));
+        }
     }
 
     @Test
@@ -449,6 +453,9 @@ public class DeveloperVerifierControllerTest {
                 .isEqualTo(TEST_SHARED_LIBRARY_INFO2.toString());
         assertThat(session.getExtensionParams().getString(TEST_KEY))
                 .isEqualTo(mTestExtensionParams.getString(TEST_KEY));
+        if (android.content.pm.Flags.verificationServiceMultiuser()) {
+            assertThat(session.getUser()).isEqualTo(UserHandle.of(mUserId));
+        }
     }
 
     @Test

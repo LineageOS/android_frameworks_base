@@ -281,6 +281,14 @@ flag {
 }
 
 flag {
+    name: "verification_service_multiuser"
+    namespace: "package_manager_service"
+    description: "Feature flag to add multi-user support in the developer verification service"
+    bug: "534929729"
+    is_exported: true
+}
+
+flag {
     name: "cache_query_intent_activities_in_client_side"
     namespace: "package_manager_service"
     description: "Feature flag to implement client side caching for queryIntentActivities."
