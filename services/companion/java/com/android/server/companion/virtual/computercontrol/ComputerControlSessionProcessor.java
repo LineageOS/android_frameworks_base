@@ -644,26 +644,15 @@ public final class ComputerControlSessionProcessor {
         final long token = Binder.clearCallingIdentity();
         try {
             RoleManager roleManager = mContext.getSystemService(RoleManager.class);
-            UserManager userManager = mContext.getSystemService(UserManager.class);
-            UserHandle userToCheck = callingUser;
-            if (roleManager != null && userManager != null) {
-                // If the calling user is a profile (Work Profile, Clone Profile, Private
-                // Space), check the Assistant role holder on the parent user instead.
-                UserInfo parentInfo = userManager.getProfileParent(callingUserId);
-                if (parentInfo != null) {
-                    userToCheck = UserHandle.of(parentInfo.id);
-                }
-                if (!roleManager
-                        .getRoleHoldersAsUser(RoleManager.ROLE_ASSISTANT, userToCheck)
-                        .contains(packageName)) {
-                    Slog.i(
-                            TAG,
-                            "isPackageAllowedToCreateSession: Calling application "
-                                    + packageName
-                                    + " is not the ASSISTANT role holder for user "
-                                    + userToCheck.getIdentifier());
-                    return false;
-                }
+            if (!roleManager
+                    .getRoleHoldersAsUser(RoleManager.ROLE_ASSISTANT, callingUser)
+                    .contains(packageName)) {
+                Slog.i(
+                        TAG,
+                        "isPackageAllowedToCreateSession: Calling application "
+                                + packageName
+                                + " is not the ASSISTANT role holder");
+                return false;
             }
         } finally {
             Binder.restoreCallingIdentity(token);

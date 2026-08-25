@@ -89,7 +89,7 @@ public class ComputerControlPackageManagerTest {
 
     @Test
     public void getInteractorPackageNames_userNotAllowed_returnsNull() {
-        when(mUserManager.isManagedProfile(CALLING_USER_ID)).thenReturn(true);
+        when(mUserManager.isProfile(CALLING_USER_ID)).thenReturn(true);
 
         List<String> result = mComputerControlPackageManager.getInteractorPackageNames(
                 CALLING_USER_ID);
@@ -206,7 +206,7 @@ public class ComputerControlPackageManagerTest {
     @Test
     public void getTargetPackageNamesForInteractor_userNotAllowed_returnsNull() {
         String ownerPackageName = "com.interactor.pkg";
-        when(mUserManager.isManagedProfile(CALLING_USER_ID)).thenReturn(true);
+        when(mUserManager.isProfile(CALLING_USER_ID)).thenReturn(true);
 
         List<String> result = mComputerControlPackageManager.getTargetPackageNamesForInteractor(
                 ownerPackageName, CALLING_USER_ID);
@@ -295,7 +295,7 @@ public class ComputerControlPackageManagerTest {
     @Test
     public void getInteractorPackageNamesForTarget_userNotAllowed_returnsNull() {
         String targetPackage = "com.target.pkg";
-        when(mUserManager.isManagedProfile(CALLING_USER_ID)).thenReturn(true);
+        when(mUserManager.isProfile(CALLING_USER_ID)).thenReturn(true);
 
         List<String> result = mComputerControlPackageManager.getInteractorPackageNamesForTarget(
                 targetPackage, CALLING_USER_ID);
