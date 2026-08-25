@@ -67,7 +67,6 @@ public class SafetyEvaluatorException extends Exception {
      * @param errorCode The {@link ErrorCode} representing the failure reason.
      * @param message Detailed error description.
      */
-    @Hide
     public SafetyEvaluatorException(@ErrorCode int errorCode, @Nullable String message) {
         super(message);
         mErrorCode = errorCode;
@@ -80,7 +79,6 @@ public class SafetyEvaluatorException extends Exception {
      * @param message Detailed error description.
      * @param cause Underlying exception cause.
      */
-    @Hide
     public SafetyEvaluatorException(
             @ErrorCode int errorCode, @Nullable String message, @Nullable Throwable cause) {
         super(message, cause);
