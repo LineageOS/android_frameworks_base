@@ -41,9 +41,11 @@ import android.util.ArraySet;
 import android.util.Slog;
 
 import com.android.internal.R;
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.DumpUtils;
 import com.android.server.SystemService;
 import com.android.server.ambientcontext.AmbientContextManagerPerUserService.ServiceType;
+import com.android.server.ambientcontext.Flags;
 import com.android.server.infra.AbstractMasterSystemService;
 import com.android.server.infra.FrameworkResourcesServiceNameResolver;
 
@@ -274,16 +276,62 @@ public class AmbientContextManagerService extends
         service.destroyLocked();
     }
 
+    @GuardedBy("mLock")
     @Override
     protected void onServicePackageRestartedLocked(@UserIdInt int userId) {
-        Slog.d(TAG, "Restoring remote request. Reason: Service package restarted.");
-        restorePreviouslyEnabledClients(userId);
+        handleServicePackageRestartedOrUpdatedLocked(userId, "restarted");
     }
 
+    @GuardedBy("mLock")
     @Override
     protected void onServicePackageUpdatedLocked(@UserIdInt int userId) {
-        Slog.d(TAG, "Restoring remote request. Reason: Service package updated.");
-        restorePreviouslyEnabledClients(userId);
+        handleServicePackageRestartedOrUpdatedLocked(userId, "updated");
+    }
+
+    @GuardedBy("mLock")
+    private void handleServicePackageRestartedOrUpdatedLocked(
+            @UserIdInt int userId, String reason) {
+        if (Flags.ambientContextFixSetupChecking()) {
+            Slog.d(TAG, "Service package " + reason + " for user " + userId);
+            setUpServiceIfNeededLocked(userId);
+        } else {
+            Slog.d(TAG, "Restoring remote request. Reason: Service package " + reason + ".");
+            restorePreviouslyEnabledClients(userId);
+        }
+    }
+
+    @GuardedBy("mLock")
+    private void setUpServiceIfNeededLocked(@UserIdInt int userId) {
+        AmbientContextManagerPerUserService service =
+                getServiceForType(
+                        userId,
+                        AmbientContextManagerPerUserService.ServiceType.DEFAULT);
+        if (service != null) {
+            synchronized (service.mLock) {
+                if (service.setUpServiceIfNeeded()) {
+                    if (hasClientRequestsForUser(userId)) {
+                        service.ensureRemoteServiceInitiated();
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean hasClientRequestsForUser(@UserIdInt int userId) {
+        for (ClientRequest clientRequest : mExistingClientRequests) {
+            if (clientRequest.hasUserId(userId)
+                    && !isWearableEventTypesOnly(clientRequest.getRequest().getEventTypes())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void onRemoteServiceConnected(@UserIdInt int userId) {
+        if (Flags.ambientContextFixSetupChecking()) {
+            Slog.d(TAG, "onRemoteServiceConnected for user " + userId);
+            restorePreviouslyEnabledClients(userId);
+        }
     }
 
     @Override
@@ -368,6 +416,28 @@ public class AmbientContextManagerService extends
 
     private void restorePreviouslyEnabledClients(int userId) {
         synchronized (mLock) {
+            if (Flags.ambientContextFixSetupChecking()) {
+                final AmbientContextManagerPerUserService service =
+                        getServiceForType(
+                                userId,
+                                AmbientContextManagerPerUserService.ServiceType.DEFAULT);
+                if (service == null) {
+                    Slog.w(TAG, "restorePreviouslyEnabledClients: service not found for user "
+                            + userId);
+                    return;
+                }
+                for (ClientRequest clientRequest : mExistingClientRequests) {
+                    if (clientRequest.hasUserId(userId)
+                            && !isWearableEventTypesOnly(
+                                    clientRequest.getRequest().getEventTypes())) {
+                        Slog.d(TAG, "Restoring detection for " + clientRequest.getPackageName());
+                        service.restoreDetection(
+                                clientRequest.getRequest(), clientRequest.getPackageName());
+                    }
+                }
+                return;
+            }
+
             final List<AmbientContextManagerPerUserService> services =
                     getServiceListForUserLocked(userId);
             for (AmbientContextManagerPerUserService service : services) {
