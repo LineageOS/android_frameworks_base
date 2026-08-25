@@ -295,4 +295,13 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
         // Verify NO message sent
         verify(mMockSystemDataTransportMessenger, never()).sendMessage(eq(associationId), any());
     }
+
+    @Test
+    public void testOnDisabled_cancelsActiveTransferAndClearsRemoteState() {
+        mUniversalClipboardController.enable();
+        mUniversalClipboardController.disable();
+
+        verify(mMockIncomingClipDataTransferManager).cancelActiveTransfer();
+        verify(mMockClipboardWrapper).setPrimaryClip(null, 0);
+    }
 }

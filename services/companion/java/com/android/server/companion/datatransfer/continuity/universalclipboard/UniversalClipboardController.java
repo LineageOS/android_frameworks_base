@@ -133,6 +133,17 @@ public class UniversalClipboardController extends FeatureController {
         }
     }
 
+    @Override
+    protected void onDisabled() {
+        mIncomingClipDataTransferManager.cancelActiveTransfer();
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            mClipboardWrapper.setPrimaryClip(null, 0);
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
+
     public void onPrimaryClipAccessed(
             String packageName,
             @ClipboardManagerInternal.ClipAccessFlags int clipboardAccessSourceFlags) {
