@@ -27,6 +27,7 @@ import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.destination.EmbeddedDestinationSpec;
 import android.app.personalcontext.destination.LegacyRenderTokenDestinationSpec;
 import android.app.personalcontext.destination.NotificationDestinationSpec;
+import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
 import android.app.personalcontext.destination.UnknownDestinationSpec;
 import android.content.Intent;
 import android.os.ParcelUuid;
@@ -474,5 +475,61 @@ public class ContextUnderstanderServiceTest {
 
         assertThat(response.getVisualizerBinder()).isNotNull();
         assertThat(response.getVisualizerBinder()).isInstanceOf(InsightVisualizerBinder.class);
+    }
+
+    @Test
+    public void testUnderstandWithLegacyUnderstand_screenWhisperDestinationNotMapped()
+            throws RemoteException {
+        final String egressSessionId = "test-egress-session-id";
+        final ContextHint hint = new BundleHint.Builder().build();
+
+        final ContextDestination whisperDestination =
+                new ContextDestination(ScreenWhisperDestinationSpec.INSTANCE);
+        final ContextDestination legacyTokenDestination =
+                new ContextDestination(LegacyRenderTokenDestinationSpec.INSTANCE);
+
+        final BundleInsight generatedInsight = new BundleInsight.Builder().build();
+        final UUID componentId = UUID.randomUUID();
+        final ContextUnderstanderService service =
+                new ContextUnderstanderService() {
+                    @NonNull
+                    @Override
+                    public HintFilter onInitializeFilter() {
+                        return new HintFilter.Builder().build();
+                    }
+
+                    @Override
+                    public List<ContextInsight> onUnderstand(
+                            @NonNull List<PublishedContextHint> hints) {
+                        return List.of(generatedInsight);
+                    }
+                };
+        service.setExecutor(Runnable::run);
+
+        final Intent intent = new Intent();
+        intent.putExtra(ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, true);
+
+        final IUnderstander understander = (IUnderstander) service.onBind(intent);
+        final IOpCallback opCallback = mock(IOpCallback.Stub.class);
+
+        understander.understand(
+                new ParcelUuid(componentId),
+                egressSessionId,
+                HintConversionUtils.toAppList(ContextHintWrapper.wrapList(List.of(hint))),
+                List.of(whisperDestination, legacyTokenDestination),
+                mIUnderstandCallback,
+                opCallback);
+
+        verify(opCallback).signalCompletion();
+
+        ArgumentCaptor<UnderstandCallbackResponse> insightCaptor =
+                ArgumentCaptor.forClass(UnderstandCallbackResponse.class);
+        verify(mIUnderstandCallback).onUnderstood(insightCaptor.capture());
+
+        final Map<ContextDestination, ContextInsight> insights =
+                insightCaptor.getValue().getInsights();
+        assertThat(insights).containsKey(legacyTokenDestination);
+        assertThat(insights.get(legacyTokenDestination)).isEqualTo(generatedInsight);
+        assertThat(insights).doesNotContainKey(whisperDestination);
     }
 }

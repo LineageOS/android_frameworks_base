@@ -408,6 +408,7 @@ public class HintProcessingWorkflowTest {
         final ContextInsight insight = new BundleInsight.Builder().build();
 
         doReturn(true).when(destinationSpec).validate(any());
+        doReturn(true).when(understander).isAgentUnderstander();
         doReturn(componentId).when(understander).getComponentId();
         doReturn(Set.of(understander)).when(mProvider).getUnderstanders();
 
