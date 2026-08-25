@@ -93,6 +93,17 @@ public class OutgoingClipDataTransferManager {
             return;
         }
 
+        if (description.isExcludedFromRemoteClipboard() || description.isRemoteClipboard()) {
+            sendClipItemRequestResponse(
+                    associationId,
+                    encodedDescription,
+                    itemId,
+                    null,
+                    UniversalClipboardClipItemRequestResponseMessage.FailureCode
+                            .CURRENT_CLIP_DOES_NOT_MATCH);
+            return;
+        }
+
         String label = description.getLabel() != null ? description.getLabel().toString() : null;
         if (description.getTimestamp() != encodedDescription.timestampMs()
                 || !Objects.equals(label, encodedDescription.label())) {

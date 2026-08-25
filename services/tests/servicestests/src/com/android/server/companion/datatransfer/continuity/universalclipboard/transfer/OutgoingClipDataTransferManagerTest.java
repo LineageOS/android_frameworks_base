@@ -166,6 +166,44 @@ public class OutgoingClipDataTransferManagerTest extends TaskContinuityTest {
     }
 
     @Test
+    public void testSendClipItemToAssociation_optedOutClip_sendsFailure() throws Exception {
+        EncodedClipDescription primaryDescription =
+                new EncodedClipDescription.Builder()
+                        .setLabel("myLabel")
+                        .setTimestampMs(1000L)
+                        .build();
+        ClipData clipData = setPrimaryClip(primaryDescription, 1);
+        when(clipData.getDescription().isExcludedFromRemoteClipboard()).thenReturn(true);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
+
+        sendClipItemAndAssertFailure(
+                primaryDescription,
+                0,
+                UniversalClipboardClipItemRequestResponseMessage.FailureCode
+                        .CURRENT_CLIP_DOES_NOT_MATCH);
+    }
+
+    @Test
+    public void testSendClipItemToAssociation_remoteClip_sendsFailure() throws Exception {
+        EncodedClipDescription primaryDescription =
+                new EncodedClipDescription.Builder()
+                        .setLabel("myLabel")
+                        .setTimestampMs(1000L)
+                        .build();
+        ClipData clipData = setPrimaryClip(primaryDescription, 1);
+        when(clipData.getDescription().isRemoteClipboard()).thenReturn(true);
+        setSendMessageResult(
+                ASSOCIATION_ID, SystemDataTransportMessenger.SendMessageResult.SUCCESS);
+
+        sendClipItemAndAssertFailure(
+                primaryDescription,
+                0,
+                UniversalClipboardClipItemRequestResponseMessage.FailureCode
+                        .CURRENT_CLIP_DOES_NOT_MATCH);
+    }
+
+    @Test
     public void testSendClipItemToAssociation_itemIdTooLarge_sendsFailure() throws Exception {
         int itemId = 2; // only 1 item (index 0)
         EncodedClipDescription description =

@@ -214,6 +214,9 @@ public class UniversalClipboardController extends FeatureController {
     @Override
     protected void onUniversalClipboardClipItemRequestMessageReceived(
             int associationId, @NonNull UniversalClipboardClipItemRequestMessage message) {
+        if (!isEnabled()) {
+            return;
+        }
         Slog.i(getTag(), "Received Universal Clipboard clip item request from " + associationId);
         mOutgoingClipDataTransferManager.sendClipItemToAssociation(
                 associationId, message.description(), message.itemId());
@@ -222,6 +225,9 @@ public class UniversalClipboardController extends FeatureController {
     @Override
     protected void onUniversalClipboardClipChangedMessageReceived(
             int associationId, @NonNull UniversalClipboardClipChangedMessage message) {
+        if (!isEnabled()) {
+            return;
+        }
         mIncomingClipDataTransferManager.maybeStartTransfer(
                 associationId, message.description(), message.itemCount());
     }
@@ -229,12 +235,18 @@ public class UniversalClipboardController extends FeatureController {
     @Override
     protected void onUniversalClipboardClipItemRequestResponseMessageReceived(
             int associationId, @NonNull UniversalClipboardClipItemRequestResponseMessage message) {
+        if (!isEnabled()) {
+            return;
+        }
         mIncomingClipDataTransferManager.processClipItemResponse(associationId, message);
     }
 
     @Override
     protected void onUniversalClipboardClipAccessedMessageReceived(
             int associationId, @NonNull UniversalClipboardClipAccessedMessage message) {
+        if (!isEnabled()) {
+            return;
+        }
         Objects.requireNonNull(message);
         mToastPresenter.showClipAccessedToast(message);
     }
