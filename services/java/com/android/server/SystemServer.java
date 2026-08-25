@@ -2768,7 +2768,7 @@ public final class SystemServer implements Dumpable {
                 t.traceEnd();
             }
 
-            if (mediaQualityFw() && isTv) {
+            if (mediaQualityFw() && isTv && MediaQualityService.isServiceDeclared()) {
                 t.traceBegin("StartMediaQuality");
                 mSystemServiceManager.startService(MediaQualityService.class);
                 t.traceEnd();
