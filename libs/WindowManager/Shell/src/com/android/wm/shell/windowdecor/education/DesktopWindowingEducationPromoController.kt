@@ -38,6 +38,7 @@ import android.window.DisplayAreaInfo
 import android.window.WindowContainerTransaction
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringForce
+import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.common.DisplayChangeController.OnDisplayChangingListener
 import com.android.wm.shell.common.DisplayController
@@ -247,7 +248,13 @@ class DesktopWindowingEducationPromoController(
 
     private fun View.setEducationColorScheme(educationColorScheme: EducationColorScheme) {
         requireViewById<LinearLayout>(R.id.education_container).apply {
-            background.setTint(educationColorScheme.container)
+            val bg =
+                if (Flags.mutableEduDrawables()) {
+                    background.mutate()
+                } else {
+                    background
+                }
+            bg.setTint(educationColorScheme.container)
         }
         requireViewById<TextView>(R.id.education_text).apply {
             setTextColor(educationColorScheme.text)

@@ -1574,6 +1574,16 @@ flag {
 }
 
 flag {
+    name: "mutable_edu_drawables"
+    namespace: "lse_desktop_experience"
+    description: "Mutates drawables in education tooltips and promos before tinting to prevent cross-thread CalledFromWrongThreadException crashes"
+    bug: "544531439"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "new_app_window_animations_full_opacity"
     namespace: "lse_desktop_experience"
     description: "Adds new app window (launch, close, minimize, unminimize) animations using only full window opacity."
