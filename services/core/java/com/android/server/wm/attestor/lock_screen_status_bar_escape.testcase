@@ -1,0 +1,27 @@
+---
+testcase_id: lock_screen_status_bar_escape
+testcase_namespace: android_platform_wm
+title: "Lock Screen Status Bar - Keyboard Focus Escape"
+priority: 2
+---
+
+## Objective: Lock Screen Status Bar - Keyboard Focus Escape
+
+# Preconditions
+- Device is locked and on the Keyguard/Lock Screen.
+- Feature flags are enabled:
+  - android.view.flags.enable_global_keyboard_window_navigation
+  - com.android.systemui.enable_material_focus_rings
+  - com.android.launcher3.enable_focus_rings
+- A physical keyboard is connected.
+
+# Steps
+1. While on the Lock Screen, press the Meta + Back (or Meta + F1 on developer layouts) key shortcut to set focus to the Lock Screen Status Bar.
+2. Press the Tab key to cycle within the status bar.
+3. Press Tab or the global shortcut Meta + Back to attempt to exit the status bar and focus other Lock Screen elements.
+4. Verify that focus successfully escapes the status bar.
+5. Verify you can reach lock screen interactive elements like the Lock icon or PIN pad using keyboard navigation.
+6. Verify focus is not trapped/stuck inside the status bar.
+
+# Postconditions
+- Focus is able to navigate out of the lock screen status bar, preventing lockouts for keyboard-only users.
