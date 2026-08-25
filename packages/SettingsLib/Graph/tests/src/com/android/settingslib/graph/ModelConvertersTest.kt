@@ -34,6 +34,7 @@ import com.android.settingslib.metadata.preferencesapi.types.AnyInt
 import com.android.settingslib.metadata.preferencesapi.types.DirectFiniteOptionsType
 import com.android.settingslib.metadata.preferencesapi.types.EType
 import com.android.settingslib.metadata.preferencesapi.types.IntInRange
+import com.android.settingslib.metadata.preferencesapi.types.ListType
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PersistentPreference
 import com.android.settingslib.metadata.PreferenceScreenRegistry
@@ -226,6 +227,35 @@ class ModelConvertersTest {
             assertThat(value).isEqualTo(BasicValue.ofBoolean(true))
 
             sharedPreferences.edit().clear().commit()
+        }
+    }
+
+    @Test
+    fun readValue_apiPreferenceWithListType_returnsJsonStringValue() {
+        runBlocking {
+            val listPreferenceScreen = object : PreferencesApiScreen(
+                key = "screen_key",
+                topLevelSettingsCategory = Category.SYSTEM,
+                fragment = Fragment::class,
+                purpose = 1,
+            ) {
+                init {
+                    preference(
+                        key = "list_pref_key",
+                        purpose = 1,
+                        type = ListType.withString,
+                        introducedVersion = "37",
+                    ) {
+                        sensitivityLevel(SensitivityLevel.NO_SENSITIVITY)
+                        get { execute { listOf("val1", "val2") } }
+                    }
+                }
+            }
+
+            val metadata = listPreferenceScreen.getPreferenceHierarchy(context, this).find("list_pref_key")!!
+            val value = metadata.readValue(context, fakeApiContext)
+            assertThat(value).isInstanceOf(BasicValue.StringValue::class.java)
+            assertThat((value as BasicValue.StringValue).value).isEqualTo("[\"val1\",\"val2\"]")
         }
     }
 }
