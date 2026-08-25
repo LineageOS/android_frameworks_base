@@ -21,7 +21,7 @@ enum class RestrictionMode {
     /** No supervision restriction is active. Device behaves normally. */
     NONE,
     /** Device is currently locked due to bed/sleep time setup. */
-    WAKE,
+    DOWNTIME,
     /** Daily device screen-time limit has been reached. */
     DAILY_LIMIT,
     /** Device is locked during designated school/study hours. */
