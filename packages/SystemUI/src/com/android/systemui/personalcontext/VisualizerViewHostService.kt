@@ -254,7 +254,7 @@ constructor(
 
     /**
      * Wraps the inflated view in a container to support nested scrolling and horizontal scrolling
-     * based on the computed [result].
+     * (if needed) based on the computed [result].
      */
     @VisibleForTesting
     internal fun wrapContentView(
@@ -263,7 +263,14 @@ constructor(
         inflatedView: View,
         result: VisualizerLayoutEngine.LayoutResult,
     ): View {
-        return EmbeddedHorizontalScrollView(context, clientInfo).apply {
+        val container: ViewGroup =
+            if (result.needsHorizontalScroll) {
+                EmbeddedHorizontalScrollView(context, clientInfo)
+            } else {
+                EmbeddedScrollLayout(context, clientInfo)
+            }
+
+        return container.apply {
             layoutParams =
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,

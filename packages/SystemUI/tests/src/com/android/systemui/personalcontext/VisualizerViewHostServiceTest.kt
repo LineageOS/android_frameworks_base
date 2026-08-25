@@ -467,7 +467,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
     }
 
     @Test
-    fun wrapContentView_wrapsInEmbeddedHorizontalScrollView() {
+    fun wrapContentView_whenNeedsHorizontalScroll_wrapsInEmbeddedHorizontalScrollView() {
         val view =
             createCustomView(
                 naturalWidth = 1000,
@@ -492,6 +492,38 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         assertThat(scrollView.childCount).isEqualTo(1)
         assertThat(scrollView.getChildAt(0)).isSameInstanceAs(view)
         assertThat(view.layoutParams.width).isEqualTo(1000)
+        assertThat(view.layoutParams.height).isEqualTo(ViewGroup.LayoutParams.MATCH_PARENT)
+    }
+
+    @Test
+    fun wrapContentView_whenNoHorizontalScroll_wrapsInEmbeddedScrollLayoutWithMatchParent() {
+        val view =
+            createCustomView(
+                naturalWidth = 400,
+                naturalHeight = 160,
+                widthParam = ViewGroup.LayoutParams.MATCH_PARENT,
+                heightParam = ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+
+        val result =
+            VisualizerLayoutEngine.LayoutResult(
+                surfaceWidth = 400,
+                surfaceHeight = 160,
+                needsHorizontalScroll = false,
+                childLayoutParams =
+                    FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    ),
+            )
+
+        val contentView = service.wrapContentView(mContext, clientInfo, view, result)
+
+        assertThat(contentView).isInstanceOf(EmbeddedScrollLayout::class.java)
+        val scrollLayout = contentView as EmbeddedScrollLayout
+        assertThat(scrollLayout.childCount).isEqualTo(1)
+        assertThat(scrollLayout.getChildAt(0)).isSameInstanceAs(view)
+        assertThat(view.layoutParams.width).isEqualTo(ViewGroup.LayoutParams.MATCH_PARENT)
         assertThat(view.layoutParams.height).isEqualTo(ViewGroup.LayoutParams.MATCH_PARENT)
     }
 
