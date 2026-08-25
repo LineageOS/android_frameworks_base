@@ -7916,6 +7916,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             final int modeFlags, int userId) {
         enforceNotIsolatedCaller("grantUriPermission");
         GrantUri grantUri = new GrantUri(userId, uri, modeFlags);
+        final int callingUid;
+        final int callingUserId;
         synchronized (mGlobalLock) {
             final ProcessRecord r = getRecordForAppLOSP(caller);
             if (r == null) {
@@ -7926,22 +7928,29 @@ public class ActivityManagerService extends IActivityManager.Stub
             if (targetPkg == null) {
                 throw new IllegalArgumentException("null target");
             }
-            final int callingUserId = UserHandle.getUserId(r.uid);
-            if (mPackageManagerInt.filterAppAccess(targetPkg, r.uid, callingUserId)) {
+            callingUid = r.uid;
+            callingUserId = UserHandle.getUserId(r.uid);
+            if (getPackageManagerInternal().filterAppAccess(targetPkg, r.uid, callingUserId)) {
                 return;
             }
+        }
 
-            Preconditions.checkFlagsArgument(modeFlags, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                    | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        Preconditions.checkFlagsArgument(modeFlags, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
 
-            final Intent intent = new Intent();
-            intent.setData(ContentProvider.maybeAddUserId(uri, userId));
-            intent.setFlags(modeFlags);
+        final Intent intent = new Intent();
+        intent.setData(ContentProvider.maybeAddUserId(uri, userId));
+        intent.setFlags(modeFlags);
 
-            final NeededUriGrants needed = mUgmInternal.checkGrantUriPermissionFromIntent(intent,
-                    r.uid, targetPkg, callingUserId);
+        // Carefully collect grants without holding mGlobalLock. Resolving dynamic URI permissions
+        // or launching target ContentProviders (e.g. checkContentProviderUriPermission) can block
+        // for several seconds, which starves mGlobalLock and triggers Watchdog timeouts.
+        final NeededUriGrants needed = mUgmInternal.checkGrantUriPermissionFromIntent(intent,
+                callingUid, targetPkg, callingUserId);
+
+        synchronized (mGlobalLock) {
             mUgmInternal.grantUriPermissionUncheckedFromIntent(needed, null);
         }
     }
