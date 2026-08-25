@@ -81,10 +81,12 @@ class LottieColorUtilsTest : SysuiTestCase() {
     @Test
     fun getDynamicPropertiesList_darkTheme_includeMaterial_returnsOnlyMaterialColorProperties() {
         lateinit var dynamicPropertiesList: List<LottieDynamicProperty<ColorFilter>>
+        lateinit var materialColorMap: Map<String, Color>
         var materialColorCount = 0
 
         composeTestRule.setContent {
             MaterialTheme {
+                materialColorMap = LottieColorUtils.getMaterialColorMap(MaterialTheme.colorScheme)
                 materialColorCount =
                     MaterialTheme.colorScheme::class.memberProperties.count { property ->
                         property.returnType == typeOf<Color>()
@@ -100,17 +102,20 @@ class LottieColorUtilsTest : SysuiTestCase() {
         }
 
         assertThat(materialColorCount).isGreaterThan(0)
+        assertThat(materialColorMap).hasSize(materialColorCount)
         assertThat(dynamicPropertiesList).hasSize(materialColorCount)
     }
 
     @Test
     fun getDynamicPropertiesList_lightTheme_includeMaterial_returnsDarkToLightAndMaterialProperties() {
         lateinit var dynamicPropertiesList: List<LottieDynamicProperty<ColorFilter>>
+        lateinit var materialColorMap: Map<String, Color>
         val darkToLightColorCount = SettingsLibLottieColorMap.size
         var materialColorCount = 0
 
         composeTestRule.setContent {
             MaterialTheme {
+                materialColorMap = LottieColorUtils.getMaterialColorMap(MaterialTheme.colorScheme)
                 materialColorCount =
                     MaterialTheme.colorScheme::class.memberProperties.count { property ->
                         property.returnType == typeOf<Color>()
@@ -126,6 +131,7 @@ class LottieColorUtilsTest : SysuiTestCase() {
         }
 
         assertThat(materialColorCount).isGreaterThan(0)
+        assertThat(materialColorMap).hasSize(materialColorCount)
         assertThat(dynamicPropertiesList).hasSize(darkToLightColorCount + materialColorCount)
     }
 }
