@@ -474,6 +474,10 @@ final class GenericWindowPolicyController extends DisplayWindowPolicyController 
         return false;
     }
 
+    void monitor() {
+        synchronized (mGenericWindowPolicyControllerLock) { /* no-op */ }
+    }
+
     private boolean activityMatchesDisplayCategory(ActivityInfo activityInfo) {
         if (mDisplayCategories.isEmpty()) {
             return activityInfo.requiredDisplayCategory == null;

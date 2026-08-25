@@ -215,6 +215,11 @@ public final class VirtualAudioController implements AudioPlaybackCallback, Audi
         }
     }
 
+    public void monitor() {
+        synchronized (mLock) { /* no-op */ }
+        synchronized (mCallbackLock) { /* no-op */ }
+    }
+
     private void updatePlayingApplications(List<AudioPlaybackConfiguration> configs) {
         synchronized (mLock) {
             ArraySet<Integer> playingAppUids = findPlayingAppUids(configs, mRunningAppUids);

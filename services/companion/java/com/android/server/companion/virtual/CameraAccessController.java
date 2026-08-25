@@ -263,6 +263,11 @@ final class CameraAccessController extends CameraManager.AvailabilityCallback
         }
     }
 
+    void monitor() {
+        synchronized (mObserverLock) { /* no-op */ }
+        synchronized (mLock) { /* no-op */ }
+    }
+
     /**
      * Turns on blocking for a particular camera and package.
      */

@@ -323,7 +323,10 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         synchronized (mVirtualDeviceManagerLock) { /* no-op */ }
         mComputerControlSessionProcessor.monitor();
         mAutomatedPackagesRepository.monitor();
-        // TODO: b/488023190 - Integrate all VDM locks into this monitor request.
+        final ArrayList<VirtualDeviceImpl> virtualDevicesSnapshot = getVirtualDevicesSnapshot();
+        for (int i = 0; i < virtualDevicesSnapshot.size(); i++) {
+            virtualDevicesSnapshot.get(i).monitor();
+        }
     }
 
     @Initializer

@@ -290,6 +290,11 @@ public final class VirtualCameraController implements IBinder.DeathRecipient {
         }
     }
 
+    public void monitor() {
+        synchronized (mServiceLock) { /* no-op */ }
+        synchronized (mRegisteredCameras) { /* no-op */ }
+    }
+
     /** Dumps information about this {@link VirtualCameraController} for debugging purposes. */
     public void dump(PrintWriter fout, String indent) {
         synchronized (mRegisteredCameras) {
