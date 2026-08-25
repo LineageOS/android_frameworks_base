@@ -314,3 +314,10 @@ flag {
     bug: "524332573"
     is_exported: true
 }
+
+flag {
+    name: "virtual_touchpad_system_api"
+    namespace: "input"
+    description: "Exposes the VirtualTouchpad API as @SystemAPI instead of @Hide"
+    bug: "485664606"
+}
