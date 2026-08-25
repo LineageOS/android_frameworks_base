@@ -485,6 +485,18 @@ public class DataLeakPreventionRulesTest {
     }
 
     @Test
+    public void testTransferAction_print_valid() {
+        TransferAction action1 = new TransferAction(TransferAction.ACTION_TYPE_PRINT);
+        assertThat(action1.getActionType()).isEqualTo(TransferAction.ACTION_TYPE_PRINT);
+        assertThat(action1.describeContents()).isEqualTo(0);
+        assertThat(action1.toString()).isEqualTo("TransferAction {mActionType=3}");
+
+        TransferAction action2 = new TransferAction(TransferAction.ACTION_TYPE_PRINT);
+        assertThat(action1).isEqualTo(action2);
+        assertThat(action1.hashCode()).isEqualTo(action2.hashCode());
+    }
+
+    @Test
     public void testTransferAction_invalidActionType_throws() {
         assertThrows(IllegalArgumentException.class, () -> new TransferAction(-1));
     }
