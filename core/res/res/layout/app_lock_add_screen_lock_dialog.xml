@@ -51,6 +51,7 @@
                 android:layout_marginTop="@dimen/app_lock_margin_medium"
                 android:layout_marginBottom="@dimen/app_lock_margin_small"
                 android:text="@string/app_lock_add_screen_lock_title"
+                android:textAlignment="center"
                 android:textAppearance="@style/TextAppearance.DeviceDefault.AppLock.Title" />
 
             <TextView
