@@ -1018,7 +1018,7 @@ public class AccessibilityWindowManager {
                 }
             }
 
-            sendEventsForChangedWindowsLocked(oldWindowList, oldWindowsById);
+            sendEventsForChangedWindowsLocked(userId, oldWindowList, oldWindowsById);
 
             final int oldWindowCount = oldWindowList.size();
             for (int i = oldWindowCount - 1; i >= 0; i--) {
@@ -1030,7 +1030,8 @@ public class AccessibilityWindowManager {
             }
         }
 
-        private void sendEventsForChangedWindowsLocked(List<AccessibilityWindowInfo> oldWindows,
+        private void sendEventsForChangedWindowsLocked(@UserIdInt int userId,
+                List<AccessibilityWindowInfo> oldWindows,
                 SparseArray<AccessibilityWindowInfo> oldWindowsById) {
             List<AccessibilityEvent> events = new ArrayList<>();
             // Sends events for all removed windows.
@@ -1062,7 +1063,7 @@ public class AccessibilityWindowManager {
 
             final int numEvents = events.size();
             for (int i = 0; i < numEvents; i++) {
-                mAccessibilityEventSender.sendAccessibilityEventForCurrentUserLocked(events.get(i));
+                mAccessibilityEventSender.sendAccessibilityEventLocked(events.get(i), userId);
             }
         }
 
@@ -1242,9 +1243,9 @@ public class AccessibilityWindowManager {
      */
     public interface AccessibilityEventSender {
         /**
-         * Sends {@link AccessibilityEvent} for current user.
+         * Sends {@link AccessibilityEvent} for the specified user.
          */
-        void sendAccessibilityEventForCurrentUserLocked(AccessibilityEvent event);
+        void sendAccessibilityEventLocked(AccessibilityEvent event, @UserIdInt int userId);
     }
 
     /**
@@ -2050,7 +2051,7 @@ public class AccessibilityWindowManager {
             }
 
             for (final AccessibilityEvent event : events) {
-                mAccessibilityEventSender.sendAccessibilityEventForCurrentUserLocked(event);
+                mAccessibilityEventSender.sendAccessibilityEventLocked(event, userId);
             }
         }
     }
@@ -2084,7 +2085,7 @@ public class AccessibilityWindowManager {
             }
 
             for (final AccessibilityEvent event : events) {
-                mAccessibilityEventSender.sendAccessibilityEventForCurrentUserLocked(event);
+                mAccessibilityEventSender.sendAccessibilityEventLocked(event, userId);
             }
         }
     }
@@ -2149,20 +2150,20 @@ public class AccessibilityWindowManager {
         synchronized (mLock) {
             if (displayId == Display.INVALID_DISPLAY || displayId == Display.DEFAULT_DISPLAY
                     || !mHasProxy) {
-                return getDefaultFocusLocked(focusType);
+                return getDefaultFocusLocked(focusType, displayId);
             }
 
             final DisplayWindowsObserver observer = mDisplayWindowsObservers.get(displayId);
             if (observer != null && observer.mIsProxy) {
                 return getProxyFocusLocked(focusType, observer);
             } else {
-                return getDefaultFocusLocked(focusType);
+                return getDefaultFocusLocked(focusType, displayId);
             }
         }
     }
 
     @GuardedBy("mLock")
-    private int getDefaultFocusLocked(@FocusType int focusType) {
+    private int getDefaultFocusLocked(@FocusType int focusType, int displayId) {
         final UserWindowsState userWindowsState =
                 getUserWindowsStateLocked(mAccessibilityUserManager.getCurrentUserIdLocked());
         if (focusType == AccessibilityNodeInfo.FOCUS_INPUT) {
@@ -2644,18 +2645,20 @@ public class AccessibilityWindowManager {
                 // for losing focus
                 if (previouslyFocusedWindowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
                     clearAccessibilityFocusLocked(userId, previouslyFocusedWindowId);
-                    mAccessibilityEventSender.sendAccessibilityEventForCurrentUserLocked(
+                    mAccessibilityEventSender.sendAccessibilityEventLocked(
                             AccessibilityEvent.obtainWindowsChangedEvent(
                                     observer.mDisplayId, previouslyFocusedWindowId,
-                                    WINDOWS_CHANGE_ACCESSIBILITY_FOCUSED));
+                                    WINDOWS_CHANGE_ACCESSIBILITY_FOCUSED),
+                            userId);
                 }
                 observer.mProxyDisplayAccessibilityFocusedWindow = focusedWindowId;
                 // Newly focused window -> send a focused event for it gaining focus
-                mAccessibilityEventSender.sendAccessibilityEventForCurrentUserLocked(
+                mAccessibilityEventSender.sendAccessibilityEventLocked(
                         AccessibilityEvent.obtainWindowsChangedEvent(
                                 observer.mDisplayId,
                                 observer.mProxyDisplayAccessibilityFocusedWindow,
-                                WINDOWS_CHANGE_ACCESSIBILITY_FOCUSED));
+                                WINDOWS_CHANGE_ACCESSIBILITY_FOCUSED),
+                        userId);
 
                 return true;
             }
