@@ -131,8 +131,6 @@ public final class MediaSessionManager {
             mRemoteSessionCallbacks = new CopyOnWriteArrayList<>();
 
     private Context mContext;
-    private OnVolumeKeyLongPressListenerImpl mOnVolumeKeyLongPressListener;
-    private OnMediaKeyListenerImpl mOnMediaKeyListener;
 
     @Hide
     public MediaSessionManager(Context context) {
@@ -1030,15 +1028,13 @@ public final class MediaSessionManager {
         synchronized (mLock) {
             try {
                 if (listener == null) {
-                    mOnVolumeKeyLongPressListener = null;
                     mService.setOnVolumeKeyLongPressListener(null);
                 } else {
                     if (handler == null) {
                         handler = new Handler();
                     }
-                    mOnVolumeKeyLongPressListener =
-                            new OnVolumeKeyLongPressListenerImpl(listener, handler);
-                    mService.setOnVolumeKeyLongPressListener(mOnVolumeKeyLongPressListener);
+                    mService.setOnVolumeKeyLongPressListener(
+                            new OnVolumeKeyLongPressListenerImpl(listener, handler));
                 }
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to set volume key long press listener", e);
@@ -1064,14 +1060,12 @@ public final class MediaSessionManager {
         synchronized (mLock) {
             try {
                 if (listener == null) {
-                    mOnMediaKeyListener = null;
                     mService.setOnMediaKeyListener(null);
                 } else {
                     if (handler == null) {
                         handler = new Handler();
                     }
-                    mOnMediaKeyListener = new OnMediaKeyListenerImpl(listener, handler);
-                    mService.setOnMediaKeyListener(mOnMediaKeyListener);
+                    mService.setOnMediaKeyListener(new OnMediaKeyListenerImpl(listener, handler));
                 }
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to set media key listener", e);
