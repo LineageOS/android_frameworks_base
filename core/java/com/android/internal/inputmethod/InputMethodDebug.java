@@ -16,6 +16,8 @@
 
 package com.android.internal.inputmethod;
 
+import static android.view.Display.INVALID_DISPLAY;
+
 import android.annotation.Nullable;
 import android.view.View;
 import android.view.WindowManager;
@@ -353,12 +355,19 @@ public final class InputMethodDebug {
         if (view == null) {
             return "null";
         }
+        int displayId = INVALID_DISPLAY;
+        try {
+            displayId = view.getContext().getDisplayId();
+        } catch (AbstractMethodError e) {
+            // Too bad, this Context probably doesn't implement getDisplayId().
+            // This may happen for apps with target API level lower than 30. See bug 551914928.
+        }
         final StringBuilder sb = new StringBuilder();
         sb.append(view);
         sb.append(",focus=" + view.hasFocus());
         sb.append(",windowFocus=" + view.hasWindowFocus());
         sb.append(",window=" + view.getWindowToken());
-        sb.append(",displayId=" + view.getContext().getDisplayId());
+        sb.append(",displayId=" + displayId);
         sb.append(",temporaryDetach=" + view.isTemporarilyDetached());
         sb.append(",hasImeFocus=" + view.hasImeFocus());
 

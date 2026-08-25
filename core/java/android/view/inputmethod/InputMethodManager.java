@@ -129,7 +129,6 @@ import com.android.internal.inputmethod.StartInputReason;
 import com.android.internal.inputmethod.UnbindReason;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.protolog.ProtoLog;
-import com.android.internal.protolog.common.LogLevel;
 import com.android.internal.util.Preconditions;
 import com.android.internal.view.IInputMethodManager;
 
@@ -299,7 +298,6 @@ import java.util.function.Consumer;
 @SystemService(Context.INPUT_METHOD_SERVICE)
 @RequiresFeature(PackageManager.FEATURE_INPUT_METHODS)
 public final class InputMethodManager {
-    private static final boolean DEBUG = false;
     private static final String TAG = "InputMethodManager";
 
     private static final String PENDING_EVENT_COUNTER = "aq:imm";
@@ -878,6 +876,10 @@ public final class InputMethodManager {
 
         @Override
         public void onPreWindowGainedFocus(ViewRootImpl viewRootImpl) {
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "IMMDelegate#onPreWindowGainedFocus: viewRootImpl=%s",
+                    viewRootImpl);
             synchronized (mH) {
                 setCurrentRootViewLocked(viewRootImpl);
                 mCurRootViewWindowFocused = true;
@@ -887,6 +889,10 @@ public final class InputMethodManager {
         @Override
         public void onPostWindowGainedFocus(View viewForWindowFocus,
                 @NonNull WindowManager.LayoutParams windowAttribute) {
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "IMMDelegate#onPostWindowGainedFocus: viewForWindowFocus=%s",
+                    InputMethodDebug.dumpViewInfo(viewForWindowFocus));
             boolean forceFocus = false;
             synchronized (mH) {
                 // Update mNextServedView when focusedView changed.
@@ -962,6 +968,10 @@ public final class InputMethodManager {
 
         @Override
         public void onWindowLostFocus(@NonNull ViewRootImpl viewRootImpl) {
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "IMMDelegate#onWindowLostFocus: viewRootImpl=%s",
+                    viewRootImpl);
             synchronized (mH) {
                 if (mCurRootView == viewRootImpl) {
                     mCurRootViewWindowFocused = false;
@@ -972,11 +982,19 @@ public final class InputMethodManager {
 
         @Override
         public void onViewFocusChanged(@Nullable View view, boolean hasFocus) {
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "IMMDelegate#onViewFocusChanged: view=%s, hasFocus=%b",
+                    InputMethodDebug.dumpViewInfo(view), hasFocus);
             onViewFocusChangedInternal(view, hasFocus);
         }
 
         @Override
         public void onScheduledCheckFocus(ViewRootImpl viewRootImpl) {
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "IMMDelegate#onScheduledCheckFocus: viewRootImpl=%s",
+                    viewRootImpl);
             synchronized (mH) {
                 if (!checkFocusInternalLocked(false, viewRootImpl)) {
                     return;
@@ -989,12 +1007,19 @@ public final class InputMethodManager {
 
         @Override
         public void onViewDetachedFromWindow(View view, ViewRootImpl viewRootImpl) {
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "IMMDelegate#onViewDetachedFromWindow: view=%s, viewRootImpl=%s",
+                    InputMethodDebug.dumpViewInfo(view), viewRootImpl);
             synchronized (mH) {
                 if (mCurRootView != view.getViewRootImpl()) {
                     return;
                 }
                 if (mNextServedView == view) {
                     mNextServedView = null;
+                    ProtoLog.d(
+                            INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                            "mNextServedView = null due to IMMDelegate#onViewDetachedFromWindow");
                 }
                 if (mServedView == view) {
                     viewRootImpl.dispatchCheckFocus();
@@ -1004,6 +1029,10 @@ public final class InputMethodManager {
 
         @Override
         public void onWindowDismissed(ViewRootImpl viewRootImpl) {
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "IMMDelegate#onWindowDismissed: viewRootImpl=%s",
+                    viewRootImpl);
             synchronized (mH) {
                 if (mCurRootView != viewRootImpl) {
                     return;
@@ -1015,6 +1044,10 @@ public final class InputMethodManager {
 
         @GuardedBy("mH")
         private void setCurrentRootViewLocked(ViewRootImpl rootView) {
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "IMMDelegate#setCurrentRootViewLocked: rootView=%s",
+                    rootView);
             final boolean wasEmpty = mCurRootView == null;
             if (!wasEmpty && mCurRootView != rootView) {
                 onImeFocusLost(mCurRootView);
@@ -1022,6 +1055,10 @@ public final class InputMethodManager {
 
             mImeBackCallbackProxy.switchRootView(mCurRootView, rootView);
             mCurRootView = rootView;
+            ProtoLog.d(
+                    INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                    "mCurRootView=%s at IMMDelegate#setCurrentRootViewLocked",
+                    mCurRootView);
             if (wasEmpty && mCurRootView != null) {
                 mImeBackCallbackProxy
                         .updateReceivingDispatcher(mCurRootView.getOnBackInvokedDispatcher());
@@ -1156,9 +1193,11 @@ public final class InputMethodManager {
                     }
                     final InputBindResult res = (InputBindResult) args.arg2;
                     args.recycle();
-                    if (DEBUG) {
-                        Log.i(TAG, "handleMessage: MSG_BIND " + res.sequence + "," + res.id);
-                    }
+                    ProtoLog.i(
+                            INPUT_METHOD_MANAGER_DEBUG,
+                            "handleMessage: MSG_BIND seq=%d, id=%s",
+                            res != null ? res.sequence : -1,
+                            res != null ? res.id : "[res is null]");
                     synchronized (mH) {
                         final int curBindSequence = getBindSequenceLocked();
                         if (curBindSequence < 0 || curBindSequence != res.sequence) {
@@ -1191,6 +1230,11 @@ public final class InputMethodManager {
                 case MSG_START_INPUT_RESULT: {
                     final InputBindResult res = (InputBindResult) msg.obj;
                     final int startInputSeq = msg.arg1;
+                    ProtoLog.i(
+                            INPUT_METHOD_MANAGER_DEBUG,
+                            "handleMessage: MSG_START_INPUT_RESULT seq=%d, id=%s",
+                            res != null ? res.sequence : -1,
+                            res != null ? res.id : "[res is null]");
                     synchronized (mH) {
                         if (mLastPendingStartSeqId == startInputSeq) {
                             // last pending startInput has been completed. reset.
@@ -1230,6 +1274,9 @@ public final class InputMethodManager {
                             case InputBindResult.ResultCode.ERROR_NOT_IME_TARGET_WINDOW:
                                 mRestartOnNextWindowFocus = true;
                                 mServedView = null;
+                                ProtoLog.d(
+                                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                                        "mServedView=null due to ERROR_NOT_IME_TARGET_WINDOW");
                                 break;
                         }
                         if (mCompletions != null) {
@@ -1254,10 +1301,10 @@ public final class InputMethodManager {
                     final int sequence = msg.arg1;
                     @UnbindReason
                     final int reason = msg.arg2;
-                    if (DEBUG) {
-                        Log.i(TAG, "handleMessage: MSG_UNBIND " + sequence +
-                                " reason=" + InputMethodDebug.unbindReasonToString(reason));
-                    }
+                    ProtoLog.i(
+                            INPUT_METHOD_MANAGER_DEBUG,
+                            "handleMessage: MSG_UNBIND seq=%d, reason=%s",
+                            sequence, InputMethodDebug.unbindReasonToString(reason));
                     final boolean startInput;
                     synchronized (mH) {
                         if (reason == UnbindReason.DISCONNECT_IME) {
@@ -1285,10 +1332,11 @@ public final class InputMethodManager {
                 case MSG_BIND_ACCESSIBILITY_SERVICE: {
                     final int id = msg.arg1;
                     final InputBindResult res = (InputBindResult) msg.obj;
-                    if (DEBUG) {
-                        Log.i(TAG, "handleMessage: MSG_BIND_ACCESSIBILITY " + res.sequence
-                                + "," + res.id);
-                    }
+                    ProtoLog.i(
+                            INPUT_METHOD_MANAGER_DEBUG,
+                            "handleMessage: MSG_BIND_ACCESSIBILITY seq=%d, id=%s",
+                            res != null ? res.sequence : -1,
+                            res != null ? res.id : "[res is null]");
                     synchronized (mH) {
                         final int curBindSequence = getBindSequenceLocked();
                         if (curBindSequence < 0 || curBindSequence != res.sequence) {
@@ -1334,10 +1382,10 @@ public final class InputMethodManager {
                 case MSG_UNBIND_ACCESSIBILITY_SERVICE: {
                     final int sequence = msg.arg1;
                     final int id = msg.arg2;
-                    if (DEBUG) {
-                        Log.i(TAG, "handleMessage: MSG_UNBIND_ACCESSIBILITY_SERVICE "
-                                + sequence + " id=" + id);
-                    }
+                    ProtoLog.i(
+                            INPUT_METHOD_MANAGER_DEBUG,
+                            "handleMessage: MSG_UNBIND_ACCESSIBILITY_SERVICE seq=%d, id=%d",
+                            sequence, id);
                     synchronized (mH) {
                         if (getBindSequenceLocked() != sequence) {
                             ProtoLog.i(
@@ -1355,10 +1403,11 @@ public final class InputMethodManager {
                 case MSG_SET_ACTIVE: {
                     final boolean active = msg.arg1 != 0;
                     final boolean fullscreen = msg.arg2 != 0;
-                    if (DEBUG) {
-                        Log.i(TAG, "handleMessage: MSG_SET_ACTIVE " + active + ", was " + mActive);
-                    }
                     synchronized (mH) {
+                        ProtoLog.i(
+                                INPUT_METHOD_MANAGER_DEBUG,
+                                "handleMessage: MSG_SET_ACTIVE active=%b, was %b",
+                                active, mActive);
                         mActive = active;
                         mFullscreenMode = fullscreen;
 
@@ -1399,11 +1448,11 @@ public final class InputMethodManager {
                 case MSG_SET_INTERACTIVE: {
                     final boolean interactive = msg.arg1 != 0;
                     final boolean fullscreen = msg.arg2 != 0;
-                    if (DEBUG) {
-                        Log.i(TAG, "handleMessage: MSG_SET_INTERACTIVE " + interactive
-                                + ", was " + mActive);
-                    }
                     synchronized (mH) {
+                        ProtoLog.i(
+                                INPUT_METHOD_MANAGER_DEBUG,
+                                "handleMessage: MSG_SET_INTERACTIVE interactive=%b, was %b",
+                                interactive, mActive);
                         mActive = interactive;
                         mFullscreenMode = fullscreen;
                         if (interactive) {
@@ -2219,7 +2268,7 @@ public final class InputMethodManager {
      */
     @GuardedBy("mH")
     private void clearAccessibilityBindingLocked(int id) {
-        ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Clearing accessibility binding %d", id);
+        ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Clearing accessibility binding id=%d", id);
         mAccessibilityInputMethodSession.remove(id);
     }
 
@@ -2278,20 +2327,23 @@ public final class InputMethodManager {
     void finishInputLocked() {
         View clearedView = null;
         mNextServedView = null;
+        ProtoLog.d(
+                INPUT_METHOD_MANAGER_WITH_LOGCAT, "mNextServedView=null due to finishInputLocked");
         if (mServedView != null) {
             clearedView = mServedView;
             mServedView = null;
+            ProtoLog.d(
+                    INPUT_METHOD_MANAGER_WITH_LOGCAT, "mServedView=null due to finishInputLocked");
             if (initiationWithoutInputConnection() && clearedView.getViewRootImpl() != null) {
                 clearedView.getViewRootImpl().getHandwritingInitiator()
                         .clearFocusedView(clearedView);
             }
         }
         if (clearedView != null) {
-            if (ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
-                ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "FINISH INPUT: mServedView=%s",
-                        InputMethodDebug.dumpViewInfo(clearedView));
-            }
-
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "FINISH INPUT: mServedView=%s",
+                    InputMethodDebug.dumpViewInfo(clearedView));
             mCompletions = null;
             mServedConnecting = false;
             mLastPendingStartSeqId = INVALID_SEQ_ID;
@@ -3458,9 +3510,10 @@ public final class InputMethodManager {
      * @param view The view whose text has changed.
      */
     public void restartInput(View view) {
-        if (DEBUG) {
-            Log.d(TAG, "restartInput()");
-        }
+        ProtoLog.i(
+                INPUT_METHOD_MANAGER_DEBUG,
+                "restartInput: view=%s",
+                InputMethodDebug.dumpViewInfo(view));
         // Re-dispatch if there is a context mismatch.
         final InputMethodManager fallbackImm = getFallbackInputMethodManagerIfNecessary(view);
         if (fallbackImm != null) {
@@ -3537,10 +3590,8 @@ public final class InputMethodManager {
      * @see #restartInput(View)
      */
     public void invalidateInput(@NonNull View view) {
+        ProtoLog.i(INPUT_METHOD_MANAGER_DEBUG, "invalidateInput");
         Objects.requireNonNull(view);
-        if (DEBUG) {
-            Log.d(TAG, "IMM#invaldateInput()");
-        }
 
         // Re-dispatch if there is a context mismatch.
         final InputMethodManager fallbackImm = getFallbackInputMethodManagerIfNecessary(view);
@@ -3576,11 +3627,11 @@ public final class InputMethodManager {
             view = getServedViewLocked();
 
             // Make sure we have a window token for the served view.
-            if (ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
-                ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "Starting input: view=%s reason=%s",
-                        InputMethodDebug.dumpViewInfo(view),
-                        InputMethodDebug.startInputReasonToString(startInputReason));
-            }
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "Starting input: view=%s reason=%s",
+                    InputMethodDebug.dumpViewInfo(view),
+                    InputMethodDebug.startInputReasonToString(startInputReason));
             if (view == null) {
                 ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "ABORT input: no served view!");
                 return false;
@@ -3638,13 +3689,13 @@ public final class InputMethodManager {
             final View servedView = getServedViewLocked();
             if (servedView != view || !mServedConnecting) {
                 // Something else happened, so abort.
-                if (ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
-                    ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
-                            "Starting input: finished by someone else. view=%s servedView=%s "
-                                    + "mServedConnecting=%b",
-                            InputMethodDebug.dumpViewInfo(view),
-                            InputMethodDebug.dumpViewInfo(servedView), mServedConnecting);
-                }
+                ProtoLog.v(
+                        INPUT_METHOD_MANAGER_DEBUG,
+                        "Starting input: finished by someone else."
+                        + " view=%s servedView=%s mServedConnecting=%b",
+                        InputMethodDebug.dumpViewInfo(view),
+                        InputMethodDebug.dumpViewInfo(servedView),
+                        mServedConnecting);
                 if (mServedInputConnection != null && startInputReason == BOUND_TO_IMMS) {
                     // This is not an error. Once IME binds (MSG_BIND), InputConnection is fully
                     // established. So we report this to interested recipients.
@@ -3704,14 +3755,13 @@ public final class InputMethodManager {
 
             imeRequestedVisible = hasViewImeRequestedVisible(servedView);
 
-            if (ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.VERBOSE)) {
-                ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG,
-                        "START INPUT: view=%s ic=%s editorInfo=%s startInputFlags=%s "
-                                + "imeRequestedVisible=%b",
-                        InputMethodDebug.dumpViewInfo(view), ic, editorInfo,
-                        InputMethodDebug.startInputFlagsToString(startInputFlags),
-                        imeRequestedVisible);
-            }
+            ProtoLog.v(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "START INPUT: view=%s ic=%s editorInfo=%s startInputFlags=%s"
+                    + " imeRequestedVisible=%b",
+                    InputMethodDebug.dumpViewInfo(view), ic, editorInfo,
+                    InputMethodDebug.startInputFlagsToString(startInputFlags),
+                    imeRequestedVisible);
 
             // When we switch between non-editable views, do not call into the IMMS.
             final boolean canSkip = OPTIMIZE_NONEDITABLE_VIEWS
@@ -3723,7 +3773,7 @@ public final class InputMethodManager {
             mPreviousViewFocusParameters = new ViewFocusParameterInfo(mCurrentEditorInfo,
                     startInputFlags, startInputReason, softInputMode, windowFlags);
             if (canSkip) {
-                ProtoLog.d(
+                ProtoLog.v(
                         INPUT_METHOD_MANAGER_DEBUG,
                         "Not calling IMMS due to switching between non-editable views.");
                 return false;
@@ -3903,7 +3953,7 @@ public final class InputMethodManager {
         if (mServedView == mNextServedView && !forceNewFocus) {
             return false;
         }
-        ProtoLog.v(
+        ProtoLog.i(
                 INPUT_METHOD_MANAGER_DEBUG,
                 "checkFocus: view=%s next=%s force=%b package=%s",
                 mServedView,
@@ -3917,6 +3967,10 @@ public final class InputMethodManager {
             return false;
         }
         mServedView = mNextServedView;
+        ProtoLog.d(
+                INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                "mServedView=%s at checkFocusInternalLocked",
+                InputMethodDebug.dumpViewInfo(mServedView));
         if (mServedInputConnection != null) {
             mServedInputConnection.finishComposingTextFromImm();
         }
@@ -3936,10 +3990,10 @@ public final class InputMethodManager {
             if (!view.hasImeFocus() || !view.hasWindowFocus()) {
                 return;
             }
-            if (ProtoLog.isEnabled(INPUT_METHOD_MANAGER_DEBUG, LogLevel.DEBUG)) {
-                ProtoLog.d(INPUT_METHOD_MANAGER_DEBUG, "onViewFocusChangedInternal, view=%s",
-                        InputMethodDebug.dumpViewInfo(view));
-            }
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "onViewFocusChangedInternal, view=%s",
+                    InputMethodDebug.dumpViewInfo(view));
 
             // We don't need to track the next served view when the view lost focus here
             // because:
@@ -3952,6 +4006,10 @@ public final class InputMethodManager {
             //    dismissed).
             if (hasFocus) {
                 mNextServedView = view;
+                ProtoLog.d(
+                        INPUT_METHOD_MANAGER_WITH_LOGCAT,
+                        "mNextServedView=%s at onViewFocusChangedInternal",
+                        InputMethodDebug.dumpViewInfo(mNextServedView));
             }
         }
         viewRootImpl.dispatchCheckFocus();
@@ -3988,8 +4046,8 @@ public final class InputMethodManager {
         synchronized (mH) {
             if (!mFocusRequestedAfterImeSessionReset && !isImeSessionAvailableLocked()) {
                 final View view = getServedViewLocked();
-                ProtoLog.d(INPUT_METHOD_MANAGER_DEBUG, "requestFocusAfterSessionReset: view=%s",
-                        view);
+                ProtoLog.i(INPUT_METHOD_MANAGER_DEBUG, "requestFocusAfterSessionReset: view=%s",
+                        InputMethodDebug.dumpViewInfo(view));
                 if (view == null) {
                     return;
                 }
@@ -4056,7 +4114,7 @@ public final class InputMethodManager {
             if (mCursorSelStart != selStart || mCursorSelEnd != selEnd
                     || mCursorCandStart != candidatesStart
                     || mCursorCandEnd != candidatesEnd) {
-                ProtoLog.d(INPUT_METHOD_MANAGER_DEBUG, "updateSelection");
+                ProtoLog.i(INPUT_METHOD_MANAGER_DEBUG, "updateSelection");
 
                 ProtoLog.v(
                         INPUT_METHOD_MANAGER_DEBUG,
@@ -4106,7 +4164,7 @@ public final class InputMethodManager {
                     || !isImeSessionAvailableLocked()) {
                 return;
             }
-            ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "onViewClicked: %b", focusChanged);
+            ProtoLog.v(INPUT_METHOD_MANAGER_DEBUG, "onViewClicked: focusChanged=%b", focusChanged);
             mCurBindState.mImeSession.viewClicked(focusChanged);
         }
     }
@@ -4145,8 +4203,10 @@ public final class InputMethodManager {
 
             mTmpCursorRect.set(left, top, right, bottom);
             if (!mCursorRect.equals(mTmpCursorRect)) {
-                ProtoLog.d(
-                        INPUT_METHOD_MANAGER_DEBUG, "updateCursor: %s", mCurBindState.mImeSession);
+                ProtoLog.i(
+                        INPUT_METHOD_MANAGER_DEBUG,
+                        "updateCursor: mCurBindState.mImeSession=%s",
+                        mCurBindState != null ? mCurBindState.mImeSession : "[null mCurBindState]");
 
                 mCurBindState.mImeSession.updateCursor(mTmpCursorRect);
                 mCursorRect.set(mTmpCursorRect);
@@ -4182,13 +4242,16 @@ public final class InputMethodManager {
             if (!isImmediate && Objects.equals(mCursorAnchorInfo, cursorAnchorInfo)) {
                 // TODO: Consider always emitting this message once we have addressed redundant
                 // calls of this method from android.widget.Editor.
-                if (DEBUG) {
-                    Log.w(TAG, "Ignoring redundant updateCursorAnchorInfo: info="
-                            + cursorAnchorInfo);
-                }
+                ProtoLog.v(
+                        INPUT_METHOD_MANAGER_DEBUG,
+                        "Ignoring redundant updateCursorAnchorInfo: cursorAnchorInfo=%s",
+                        cursorAnchorInfo);
                 return;
             }
-            if (DEBUG) Log.v(TAG, "updateCursorAnchorInfo: " + cursorAnchorInfo);
+            ProtoLog.i(
+                    INPUT_METHOD_MANAGER_DEBUG,
+                    "updateCursorAnchorInfo: cursorAnchorInfo=%s",
+                    cursorAnchorInfo);
             mCurBindState.mImeSession.updateCursorAnchorInfo(cursorAnchorInfo);
             mCursorAnchorInfo = cursorAnchorInfo;
         }
@@ -4400,9 +4463,9 @@ public final class InputMethodManager {
                     }
                 }
 
-                ProtoLog.v(
+                ProtoLog.i(
                         INPUT_METHOD_MANAGER_DEBUG,
-                        "DISPATCH INPUT EVENT: %s",
+                        "DISPATCH INPUT EVENT: mCurBindState.mImeSession=%s",
                         mCurBindState.mImeSession);
 
                 PendingEvent p = obtainPendingEventLocked(
@@ -5337,7 +5400,7 @@ public final class InputMethodManager {
         editorInfo.setAutofillId(servedView.getAutofillId());
         editorInfo.fieldId = servedView.getId();
         final InputConnection ic = servedView.onCreateInputConnection(editorInfo);
-        ProtoLog.w(
+        ProtoLog.i(
                 INPUT_METHOD_MANAGER_DEBUG, "Starting input: editorInfo=%s ic=%s", editorInfo, ic);
 
         // Clear autofill and field ids if a connection could not be established.
