@@ -69,6 +69,9 @@ public class NotificationDecoratedCustomViewWrapper extends NotificationTemplate
         super.onContentUpdated(row);
     }
 
+    @Override
+    public boolean isFullyTemplated() { return false; }
+
     /**
      * Apply the faded state as a layer type change to the custom view which needs to have
      * overlapping contents render precisely.

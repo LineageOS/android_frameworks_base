@@ -286,6 +286,9 @@
     <!-- Height of a small notification in the status bar -->
     <dimen name="notification_min_height">@*android:dimen/notification_min_height</dimen>
 
+    <!-- Maximum height for a templated collapsed notification in the status bar -->
+    <dimen name="notification_max_collapsed_height_templated">@*android:dimen/notification_max_collapsed_height_templated</dimen>
+
     <!-- Minimum allowed height of notifications -->
     <dimen name="notification_validation_minimum_allowed_height">10dp</dimen>
 

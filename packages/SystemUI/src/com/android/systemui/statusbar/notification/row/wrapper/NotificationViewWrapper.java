@@ -215,6 +215,12 @@ public abstract class NotificationViewWrapper implements TransformableView {
         return Color.TRANSPARENT;
     }
 
+    /**
+     * Whether this wrapper is for a fully templated notification
+     * (i.e. it doesn't support custom content from the app)
+     */
+    public boolean isFullyTemplated() { return false; }
+
     protected void invertViewLuminosity(View view) {
         Paint paint = new Paint();
         ColorMatrix matrix = new ColorMatrix();
