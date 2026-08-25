@@ -83,6 +83,8 @@ import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.provider.Settings;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.text.TextUtils;
 import android.text.style.SuggestionSpan;
 import android.util.Log;
@@ -298,6 +300,7 @@ import java.util.function.Consumer;
  */
 @SystemService(Context.INPUT_METHOD_SERVICE)
 @RequiresFeature(PackageManager.FEATURE_INPUT_METHODS)
+@RavenwoodKeepPartialClass(comment = "Only kept enough for basic Activity/View features to work")
 public final class InputMethodManager {
     private static final boolean DEBUG = false;
     private static final String TAG = "InputMethodManager";
@@ -380,6 +383,7 @@ public final class InputMethodManager {
      * <p>TODO(Bug 116157766): Remove this method once we clean up {@link UnsupportedAppUsage}.</p>
      */
     @Hide
+    @RavenwoodIgnore
     public static void ensureDefaultInstanceForDefaultDisplayIfNecessary() {
         // Skip this call if we are in system_server, as the system code should not use this
         // deprecated instance.
@@ -2124,6 +2128,7 @@ public final class InputMethodManager {
      * in fullscreen mode.  Return true if it is fullscreen, entirely covering
      * your UI, else returns false.
      */
+    @RavenwoodIgnore
     public boolean isFullscreenMode() {
         synchronized (mH) {
             return mFullscreenMode;
@@ -2182,6 +2187,7 @@ public final class InputMethodManager {
     /**
      * Return {@code true} if the input method is suppressing system spell checker.
      */
+    @RavenwoodIgnore
     public boolean isInputMethodSuppressingSpellChecker() {
         synchronized (mH) {
             return mCurBindState != null
@@ -2413,6 +2419,7 @@ public final class InputMethodManager {
      * {@link View.OnApplyWindowInsetsListener} and verify the provided {@link WindowInsets} for
      * the visibility of IME.
      */
+    @RavenwoodIgnore
     public boolean showSoftInput(View view, @ShowFlags int flags) {
         // Re-dispatch if there is a context mismatch.
         final InputMethodManager fallbackImm = getFallbackInputMethodManagerIfNecessary(view);
@@ -2491,10 +2498,13 @@ public final class InputMethodManager {
      * the visibility of IME. If result is not needed, use {@link #showSoftInput(View, int)}
      * instead.
      */
+    @Deprecated
+    @RavenwoodIgnore
     public boolean showSoftInput(View view, @ShowFlags int flags, ResultReceiver resultReceiver) {
         return showSoftInput(view, flags, resultReceiver, SoftInputShowHideReason.SHOW_SOFT_INPUT);
     }
 
+    @RavenwoodIgnore
     private boolean showSoftInput(View view, @ShowFlags int flags,
             @Nullable ResultReceiver resultReceiver, @SoftInputShowHideReason int reason) {
         // TODO(b/303041796): handle tracking physical keyboard and DPAD as user interactions
@@ -2504,6 +2514,7 @@ public final class InputMethodManager {
         return showSoftInput(view, statsToken, flags, resultReceiver, reason);
     }
 
+    @RavenwoodIgnore
     private boolean showSoftInput(View view, @NonNull ImeTracker.Token statsToken,
             @ShowFlags int flags, @Nullable ResultReceiver resultReceiver,
             @SoftInputShowHideReason int reason) {
@@ -2733,6 +2744,7 @@ public final class InputMethodManager {
      *             this {@link View} is serving as an IME target.
      */
     @Hide
+    @RavenwoodIgnore
     public boolean hideSoftInputFromView(@NonNull View view, @HideFlags int flags) {
         checkFocus();
         final boolean isFocusedAndWindowFocused = view.hasWindowFocus() && view.isFocused();
@@ -3457,6 +3469,7 @@ public final class InputMethodManager {
      *
      * @param view The view whose text has changed.
      */
+    @RavenwoodIgnore
     public void restartInput(View view) {
         if (DEBUG) {
             Log.d(TAG, "restartInput()");
@@ -3536,6 +3549,7 @@ public final class InputMethodManager {
      * @param view The view whose text has changed.
      * @see #restartInput(View)
      */
+    @RavenwoodIgnore
     public void invalidateInput(@NonNull View view) {
         Objects.requireNonNull(view);
         if (DEBUG) {
@@ -4345,6 +4359,7 @@ public final class InputMethodManager {
      * service. APIs in this class are intended for app developers interacting with the IME.
      */
     @Deprecated
+    @RavenwoodIgnore
     public void hideSoftInputFromInputMethod(IBinder token, @HideFlags int flags) {
         final int reason = SoftInputShowHideReason.HIDE_SOFT_INPUT_IMM_DEPRECATION;
         final var statsToken = ImeTracker.forLogging().onStart(ImeTracker.TYPE_HIDE,

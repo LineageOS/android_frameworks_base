@@ -858,6 +858,7 @@ android.view.FrameRateVelocityPoint
 android.view.FrameWorkloadTracker
 android.view.Gravity
 android.view.HandlerActionQueue
+android.view.ImeFocusController
 android.view.InflateException
 android.view.InputChannel
 android.view.InputDevice
@@ -923,11 +924,15 @@ android.view.inputmethod.EditorInfo
 android.view.inputmethod.ExtractedText
 android.view.inputmethod.ExtractedTextRequest
 android.view.inputmethod.HandwritingGesture
+android.view.inputmethod.IInputMethodManagerGlobalInvoker
+android.view.inputmethod.ImeTracker
 android.view.inputmethod.InputBinding
 android.view.inputmethod.InputConnection
 android.view.inputmethod.InputConnectionWrapper
 android.view.inputmethod.InputMethod
 android.view.inputmethod.InputMethodInfo
+android.view.inputmethod.InputMethodManager
+android.view.inputmethod.InputMethodManagerGlobal
 android.view.inputmethod.InputMethodSubtype
 android.view.inputmethod.InputMethodSubtypeArray
 android.view.inputmethod.InsertGesture
@@ -961,6 +966,7 @@ com.android.internal.graphics.cam.HctSolver
 com.android.internal.inputmethod.AbstractSafeList
 com.android.internal.inputmethod.CancellationGroup
 com.android.internal.inputmethod.CompletableFutureUtil
+com.android.internal.inputmethod.ImeTracing
 com.android.internal.inputmethod.InputMethodDebug
 com.android.internal.inputmethod.InputMethodInfoSafeList
 com.android.internal.inputmethod.InputMethodSubtypeSafeList

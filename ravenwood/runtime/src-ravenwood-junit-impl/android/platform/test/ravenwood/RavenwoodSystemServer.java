@@ -204,6 +204,7 @@ public class RavenwoodSystemServer {
             // register the binder services.
             case Context.AUTOFILL_SERVICE:
             case Context.ACCESSIBILITY_SERVICE:
+            case Context.INPUT_METHOD_SERVICE:
                 return false;
         }
         return true;
