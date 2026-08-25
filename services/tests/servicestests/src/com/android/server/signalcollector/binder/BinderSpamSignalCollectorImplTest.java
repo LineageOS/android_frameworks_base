@@ -29,11 +29,6 @@ import android.os.OutcomeReceiver;
 import android.os.Process;
 import android.os.binder.BinderCallsStats;
 import android.os.binder.SingleSecondBinderStats;
-import android.os.profiling.anomaly.flags.Flags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.os.profiling.anomaly.collector.SubscriptionId;
@@ -55,7 +50,6 @@ import java.time.Duration;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
-@RequiresFlagsEnabled(Flags.FLAG_ANOMALY_DETECTOR_CORE_C)
 public class BinderSpamSignalCollectorImplTest {
 
     private static final String TEST_INTERFACE_1 = "com.test.TestInterface1";
@@ -88,8 +82,6 @@ public class BinderSpamSignalCollectorImplTest {
     public static final String NEVER_SUBSCRIBED_INTERFACE = "NeverSubscribedInterface";
     public static final String NEVER_SUBSCRIBED_METHOD = "NeverSubscribedMethod";
 
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
     @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 
     @Mock private OutcomeReceiver<BinderSpamData, Throwable> mReceiver;

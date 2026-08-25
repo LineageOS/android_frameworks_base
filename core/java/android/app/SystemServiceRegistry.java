@@ -2345,9 +2345,7 @@ public final class SystemServiceRegistry {
                 EnhancedConfirmationFrameworkInitializer.registerServiceWrappers();
             }
             ProfilingFrameworkInitializer.registerServiceWrappers();
-            if (android.os.profiling.anomaly.flags.Flags.anomalyDetectorCoreC()) {
-                AnomalyDetectorFrameworkInitializer.registerServiceWrappers();
-            }
+            AnomalyDetectorFrameworkInitializer.registerServiceWrappers();
             WebViewBootstrapFrameworkInitializer.registerServiceWrappers();
             // This is guarded by aconfig flag "com.android.ranging.flags.ranging_stack_enabled"
             // when the build flag RELEASE_RANGING_STACK is enabled. When disabled, this calls the

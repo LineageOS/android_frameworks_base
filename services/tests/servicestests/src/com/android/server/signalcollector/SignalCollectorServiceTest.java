@@ -35,11 +35,6 @@ import android.app.UidObserver;
 import android.os.RemoteException;
 import android.os.binder.BinderCallsStats;
 import android.os.binder.SingleSecondBinderStats;
-import android.os.profiling.anomaly.flags.Flags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -62,7 +57,6 @@ import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
 @RunWith(AndroidJUnit4.class)
-@RequiresFlagsEnabled(Flags.FLAG_ANOMALY_DETECTOR_CORE_C)
 public final class SignalCollectorServiceTest {
 
     public static final String TEST_INTERFACE_1 = "com.example.IFoo";
@@ -75,8 +69,6 @@ public final class SignalCollectorServiceTest {
     public static final String TEST_INTERFACE_2 = "com.example.IBar";
     public static final String TEST_METHOD_2 = "foo";
     public static final int TEST_CALL_COUNT_2 = 20;
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
     @Rule
     public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 

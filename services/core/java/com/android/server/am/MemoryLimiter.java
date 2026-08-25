@@ -1502,7 +1502,6 @@ class MemoryLimiter implements AutoCloseable {
 
             try {
                 if (android.os.profiling.Flags.systemTriggeredProfilingNew()
-                        && android.os.profiling.anomaly.flags.Flags.anomalyDetectorCoreC()
                         && pkg != null) {
 
                     ProfilingServiceHelper helper = ProfilingServiceHelper.getInstance();
