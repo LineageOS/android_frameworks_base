@@ -96,6 +96,7 @@ object PhysicsAnimatorTestUtils {
         animators.clear()
         allAnimatedObjects.clear()
         animationThreadHandler = Handler(Looper.getMainLooper())
+        PhysicsAnimator.onAnimatorCreated = null
     }
 
     /**
