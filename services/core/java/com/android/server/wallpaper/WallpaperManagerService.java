@@ -86,6 +86,7 @@ import android.graphics.RectF;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManager.DisplayListener;
 import android.os.Binder;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.FileObserver;
 import android.os.FileUtils;
@@ -3982,6 +3983,8 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
             newConn.mReply = reply;
             updateCurrentWallpapers(wallpaper);
             updateFallbackConnection(componentUid);
+
+            saveWallpaperPackageNameToSystemProperties(componentName);
         } catch (RemoteException e) {
             String msg = "Remote exception for " + componentName + "\n" + e;
             if (fromUser) {
@@ -3993,6 +3996,31 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
             t.traceEnd();
         }
         return true;
+    }
+
+    @VisibleForTesting
+    void saveWallpaperPackageNameToSystemProperties(ComponentName componentName) {
+        if (!Build.IS_DEBUGGABLE) {
+            return;
+        }
+        String packageName = "";
+        String className = "";
+        if (componentName != null && !WallpaperData.NO_COMPONENT.equals(componentName)) {
+            packageName = componentName.getPackageName();
+            className = componentName.getClassName();
+            if (packageName.length() > SystemProperties.PROP_VALUE_MAX) {
+                packageName = packageName.substring(0, SystemProperties.PROP_VALUE_MAX);
+            }
+            if (className.length() > SystemProperties.PROP_VALUE_MAX) {
+                className = className.substring(0, SystemProperties.PROP_VALUE_MAX);
+            }
+        }
+        try {
+            SystemProperties.set("debug.tracing.wallpaper.package_name", packageName);
+            SystemProperties.set("debug.tracing.wallpaper.class_name", className);
+        } catch (IllegalArgumentException e) {
+            Slog.w(TAG, "Failed to set wallpaper tracing properties", e);
+        }
     }
 
     private Handler getHandlerForBindingWallpaperLocked() {
