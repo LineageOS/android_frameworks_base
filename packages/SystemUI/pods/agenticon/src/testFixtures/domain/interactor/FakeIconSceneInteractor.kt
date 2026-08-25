@@ -21,14 +21,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
-class FakeIconSceneInteractor : IconSceneInteractor {
+class FakeIconSceneInteractor(private val timeSource: TimeSource = TimeSource.Monotonic) :
+    IconSceneInteractor {
     override var clickIntent by mutableStateOf<PendingIntent?>(null)
     override var icon by mutableStateOf<UntrustedIconModel?>(null)
     override var shouldLoopAnimation by mutableStateOf<Boolean?>(null)
     override var shouldPlayAnimation by mutableStateOf<Boolean?>(null)
     override var iconAnimatedAtLeastOnce by mutableStateOf(false)
         private set
+
+    var mockStartTime: TimeMark? = null
+
+    override fun getOrSetAnimationStartTime(): TimeMark =
+        synchronized(this) { mockStartTime ?: timeSource.markNow().also { mockStartTime = it } }
 
     override fun onIconAnimated(forIcon: UntrustedIconModel?) {
         iconAnimatedAtLeastOnce = true

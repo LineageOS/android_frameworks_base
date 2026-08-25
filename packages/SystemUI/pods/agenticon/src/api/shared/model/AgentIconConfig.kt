@@ -28,6 +28,9 @@ object AgentIconConfig {
         /** The maximum time we allow for an icon to animate. */
         val maxAnimationDuration: Duration = 3.seconds
 
+        /** The maximum duration for looping icon animations. */
+        val maxLoopingAnimationDuration: Duration = 60.seconds
+
         /**
          * Buffer added to [maxAnimationDuration] to account for dispatch / render lag before timing
          * out.

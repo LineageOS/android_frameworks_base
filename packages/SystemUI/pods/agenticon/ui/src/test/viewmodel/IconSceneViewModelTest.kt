@@ -163,6 +163,16 @@ class IconSceneViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    fun getOrSetAnimationStartTime_delegatesToInteractor() = kosmos.runTest {
+        enableAgentIconSetting()
+        runCurrent()
+
+        val startTime = underTest.getOrSetAnimationStartTime()
+
+        assertThat(startTime).isEqualTo(iconSceneInteractor.getOrSetAnimationStartTime())
+    }
+
+    @Test
     fun onClick_falsingOn_clickNotProcessed() = kosmos.runTest {
         kosmos.iconSceneInteractor = fakeIconSceneInteractor
         fakeIconSceneInteractor.clickIntent = clickIntent

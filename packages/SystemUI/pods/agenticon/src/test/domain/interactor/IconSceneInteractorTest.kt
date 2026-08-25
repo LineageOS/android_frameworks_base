@@ -76,4 +76,11 @@ class IconSceneInteractorTest : SysuiTestCase() {
 
         assertThat(iconSceneRepository.icon).isEqualTo(testIcon)
     }
+
+    @Test
+    fun getOrSetAnimationStartTime_delegatesToRepository() = kosmos.runTest {
+        val startTime = underTest.getOrSetAnimationStartTime()
+
+        assertThat(startTime).isEqualTo(iconSceneRepository.getOrSetAnimationStartTime())
+    }
 }
