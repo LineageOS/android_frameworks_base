@@ -203,6 +203,8 @@ public:
     // WebView only
     virtual SkCanvasState* captureCanvasState() const { return nullptr; }
 
+    virtual SkCanvas* asSkCanvas() { return nullptr; }
+
     // ----------------------------------------------------------------------------
     // Canvas draw operations
     // ----------------------------------------------------------------------------

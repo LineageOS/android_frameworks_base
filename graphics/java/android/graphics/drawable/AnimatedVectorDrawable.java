@@ -539,7 +539,6 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
                     if (drawableRes != 0) {
                         VectorDrawable vectorDrawable = (VectorDrawable) res.getDrawable(
                                 drawableRes, theme).mutate();
-                        vectorDrawable.setAllowCaching(false);
                         vectorDrawable.setCallback(mCallback);
                         pathErrorScale = vectorDrawable.getPixelSize();
                         if (state.mVectorDrawable != null) {
@@ -736,7 +735,6 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
                     mVectorDrawable.setCallback(owner);
                     mVectorDrawable.setLayoutDirection(copy.mVectorDrawable.getLayoutDirection());
                     mVectorDrawable.setBounds(copy.mVectorDrawable.getBounds());
-                    mVectorDrawable.setAllowCaching(false);
                 }
 
                 if (copy.mAnimators != null) {
@@ -980,6 +978,16 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
     @Hide
     public boolean canReverse() {
         return mAnimatorSet.canReverse();
+    }
+
+    /**
+     * @hide
+     */
+    @Hide
+    public void setAllowCaching(boolean allowCaching) {
+        if (mAnimatedVectorState.mVectorDrawable != null) {
+            mAnimatedVectorState.mVectorDrawable.setAllowCaching(allowCaching);
+        }
     }
 
     private final Callback mCallback = new Callback() {

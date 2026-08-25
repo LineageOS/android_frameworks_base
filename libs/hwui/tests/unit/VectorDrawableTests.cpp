@@ -416,5 +416,55 @@ TEST(VectorDrawable, drawPathWithoutIncrementingShaderRefCount) {
     EXPECT_TRUE(shader->unique());
 }
 
+TEST(VectorDrawable, treeAllowCachingProperties) {
+    VectorDrawable::Tree tree(new VectorDrawable::Group());
+    EXPECT_TRUE(tree.allowCaching());
+    EXPECT_TRUE(tree.stagingProperties().allowCaching());
+    EXPECT_TRUE(tree.properties().allowCaching());
+
+    tree.setAllowCaching(false);
+    EXPECT_FALSE(tree.allowCaching());
+    EXPECT_FALSE(tree.stagingProperties().allowCaching());
+    EXPECT_TRUE(tree.properties().allowCaching());
+
+    tree.syncProperties();
+    EXPECT_FALSE(tree.properties().allowCaching());
+
+    tree.setAllowCaching(true);
+    EXPECT_TRUE(tree.allowCaching());
+    EXPECT_TRUE(tree.stagingProperties().allowCaching());
+    EXPECT_FALSE(tree.properties().allowCaching());
+
+    tree.syncProperties();
+    EXPECT_TRUE(tree.properties().allowCaching());
+}
+
+TEST(VectorDrawable, drawWithAndWithoutCaching) {
+    auto* rootGroup = new VectorDrawable::Group();
+    auto* path = new VectorDrawable::FullPath("m1 1 l10 10", 12);
+    path->mutateStagingProperties()->setFillColor(SK_ColorRED);
+    rootGroup->addChild(path);
+
+    VectorDrawable::Tree tree(rootGroup);
+    tree.mutateStagingProperties()->setViewportSize(100, 100);
+    tree.mutateStagingProperties()->setBounds(SkRect::MakeWH(100, 100));
+    tree.syncProperties();
+
+    SkBitmap bitmap;
+    bitmap.allocN32Pixels(100, 100, false);
+    SkCanvas canvas(bitmap);
+
+    // Draw with caching enabled
+    tree.setAllowCaching(true);
+    tree.syncProperties();
+    SkPaint paint;
+    tree.draw(&canvas, SkRect::MakeWH(100, 100), paint);
+
+    // Draw with caching bypassed
+    tree.setAllowCaching(false);
+    tree.syncProperties();
+    tree.draw(&canvas, SkRect::MakeWH(100, 100), paint);
+}
+
 }  // namespace uirenderer
 }  // namespace android

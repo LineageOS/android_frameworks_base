@@ -517,7 +517,8 @@ public:
     void drawStaging(Canvas* canvas);
 
     Bitmap& getBitmapUpdateIfDirty();
-    void setAllowCaching(bool allowCaching) { mAllowCaching = allowCaching; }
+    void setAllowCaching(bool allowCaching) { mStagingProperties.setAllowCaching(allowCaching); }
+    bool allowCaching() const { return mStagingProperties.allowCaching(); }
     void syncProperties() {
         if (mStagingProperties.mNonAnimatablePropertiesDirty) {
             mCache.dirty |= (mProperties.mNonAnimatableProperties.viewportWidth !=
@@ -529,7 +530,9 @@ public:
                             (mProperties.mNonAnimatableProperties.scaledHeight !=
                              mStagingProperties.mNonAnimatableProperties.scaledHeight) ||
                             (mProperties.mNonAnimatableProperties.bounds !=
-                             mStagingProperties.mNonAnimatableProperties.bounds);
+                             mStagingProperties.mNonAnimatableProperties.bounds) ||
+                            (mProperties.mNonAnimatableProperties.allowCaching !=
+                             mStagingProperties.mNonAnimatableProperties.allowCaching);
             mProperties.syncNonAnimatableProperties(mStagingProperties);
             mStagingProperties.mNonAnimatablePropertiesDirty = false;
         }
@@ -555,6 +558,7 @@ public:
             int scaledWidth = 0;
             int scaledHeight = 0;
             sk_sp<SkColorFilter> colorFilter;
+            bool allowCaching = true;
         } mNonAnimatableProperties;
         bool mNonAnimatablePropertiesDirty = true;
 
@@ -568,6 +572,15 @@ public:
             }
             mNonAnimatableProperties = prop.mNonAnimatableProperties;
         }
+
+        void setAllowCaching(bool allowCaching) {
+            if (mNonAnimatableProperties.allowCaching != allowCaching) {
+                mNonAnimatableProperties.allowCaching = allowCaching;
+                mNonAnimatablePropertiesDirty = true;
+                mTree->onPropertyChanged(this);
+            }
+        }
+        bool allowCaching() const { return mNonAnimatableProperties.allowCaching; }
 
         void setViewportSize(float width, float height) {
             if (mNonAnimatableProperties.viewportWidth != width ||
@@ -670,7 +683,6 @@ private:
     // The drawable will look blurry above this size.
     const static int MAX_CACHED_BITMAP_SIZE;
 
-    bool mAllowCaching = true;
     std::unique_ptr<Group> mRootNode;
 
     TreeProperties mProperties = TreeProperties(this);
