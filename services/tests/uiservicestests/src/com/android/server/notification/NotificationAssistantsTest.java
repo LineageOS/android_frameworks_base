@@ -969,6 +969,28 @@ public class NotificationAssistantsTest extends UiServiceTestCase {
     }
 
     @Test
+    public void testAllowAndDisallowClassification_notifiesAssistants() throws RemoteException {
+        // disable KEY_TYPE for mZero: assistants should be notified; KEY_TYPE should no longer
+        // be in the allowed adjustments list.
+        mNm.getBinderService().disallowAssistantAdjustment(mZero.id, Adjustment.KEY_TYPE);
+        mTestableLooper.processAllMessages();
+
+        verify(mAssistantZero, times(1)).onAllowedAdjustmentsChanged();
+        assertThat(mAssistants.getAllowedAssistantAdjustments(mZero.id))
+                .doesNotContain(Adjustment.KEY_TYPE);
+
+        Mockito.clearInvocations(mAssistantZero);
+
+        // re-enable it; assistant should be notified again
+        mNm.getBinderService().allowAssistantAdjustment(mZero.id, Adjustment.KEY_TYPE);
+        mTestableLooper.processAllMessages();
+
+        verify(mAssistantZero, times(1)).onAllowedAdjustmentsChanged();
+        assertThat(mAssistants.getAllowedAssistantAdjustments(mZero.id))
+                .contains(Adjustment.KEY_TYPE);
+    }
+
+    @Test
     public void testClassificationAdjustments_readWriteXml_userSetStateMaintained()
             throws Exception {
         // Turn on KEY_TYPE classification for (parent) but not (managed profile)
