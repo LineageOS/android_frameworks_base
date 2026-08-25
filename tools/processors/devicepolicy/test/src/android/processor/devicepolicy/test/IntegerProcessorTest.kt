@@ -98,8 +98,10 @@ class IntegerProcessorTest {
                 * min cannot be > max.
                 */
                 @IntegerPolicyDefinition(
-                        minValue = 101,
-                        maxValue = 100,
+                        validation = @IntegerValidation(
+                                minValue = 101,
+                                maxValue = 100
+                        ),
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
@@ -231,8 +233,10 @@ class IntegerProcessorTest {
                                     affectedResource = RESOURCE_DEVICE_WIDE,
                                     $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                             ),
-                            minValue = -100,
-                            maxValue = 100,
+                            validation = @IntegerValidation(
+                                    minValue = -100,
+                                    maxValue = 100
+                            ),
                             resolutionMechanism = @IntegerResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Integer> SIMPLE_INTEGER_POLICY_WITH_RANGE =

@@ -109,11 +109,13 @@ class PolicyIdentifierCompiler() {
                 import android.processor.devicepolicy.EnumResolutionMechanism;
                 import android.processor.devicepolicy.IntegerPolicyDefinition;
                 import android.processor.devicepolicy.IntegerResolutionMechanism;
+                import android.processor.devicepolicy.IntegerValidation;
                 import android.processor.devicepolicy.ListOfPackagePolicyDefinition;
                 import android.processor.devicepolicy.ListOfStringPolicyDefinition;
                 import android.processor.devicepolicy.ListResolutionMechanism;
                 import android.processor.devicepolicy.LongPolicyDefinition;
                 import android.processor.devicepolicy.LongResolutionMechanism;
+                import android.processor.devicepolicy.LongValidation;
                 import android.processor.devicepolicy.PackagePolicyDefinition;
                 import android.processor.devicepolicy.PackageResolutionMechanism;
                 import android.processor.devicepolicy.PolicyDefinition;
