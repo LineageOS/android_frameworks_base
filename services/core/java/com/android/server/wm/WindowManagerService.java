@@ -132,6 +132,7 @@ import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_W
 import static com.android.server.wm.ActivityTaskManagerService.DEMOTE_TOP_REASON_EXPANDED_NOTIFICATION_SHADE;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND_FLOATING;
+import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_OVERRIDE_UNSET;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_SOLID_COLOR;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_WALLPAPER;
 import static com.android.server.wm.RootWindowContainer.MATCH_ATTACHED_TASK_ONLY;
@@ -11288,6 +11289,39 @@ public class WindowManagerService extends IWindowManager.Stub
             default:
                 throw new AssertionError(
                         "Unexpected letterbox background type: " + letterboxBackgroundType);
+        }
+    }
+
+    @Override
+    public void setLetterboxBackgroundTypeOverride(
+            @AppCompatConfiguration.LetterboxBackgroundType int backgroundType) {
+        if (!Flags.appCompatEnableBlurWallpaperInShell()) {
+            return;
+        }
+        mAtmService.enforceTaskPermission("setLetterboxBackgroundTypeOverride");
+        final long origId = Binder.clearCallingIdentity();
+        try {
+            synchronized (mGlobalLock) {
+                switch (backgroundType) {
+                    case LETTERBOX_BACKGROUND_OVERRIDE_UNSET:
+                        mAppCompatConfiguration.resetLetterboxBackgroundType();
+                        break;
+                    case LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND_FLOATING:
+                    case LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND:
+                    case LETTERBOX_BACKGROUND_WALLPAPER:
+                    case LETTERBOX_BACKGROUND_SOLID_COLOR:
+                        mAppCompatConfiguration.setLetterboxBackgroundTypeOverride(backgroundType);
+                        break;
+                    default:
+                        throw new IllegalArgumentException(
+                                "Unexpected letterbox background type: " + backgroundType);
+                }
+                mRoot.forAllActivities(activity -> {
+                    activity.updateLetterboxSurfaceIfNeeded(activity.findMainWindow());
+                });
+            }
+        } finally {
+            Binder.restoreCallingIdentity(origId);
         }
     }
 

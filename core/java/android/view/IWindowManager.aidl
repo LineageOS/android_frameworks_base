@@ -1083,6 +1083,13 @@ interface IWindowManager
     boolean isLetterboxBackgroundMultiColored();
 
     /**
+     * Sets the letterbox background type override for App Compat (e.g. wallpaper mode).
+     *
+     * @param backgroundType The letterbox background type to override, or -1 to reset.
+     */
+    void setLetterboxBackgroundTypeOverride(int backgroundType);
+
+    /**
      * Captures the entire display specified by the displayId using the args provided. If the args
      * are null or if the sourceCrop is invalid or null, the entire display bounds will be captured.
      */
