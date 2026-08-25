@@ -203,6 +203,7 @@ cc_defaults {
         "android.system.suspend.control.internal-cpp",
         "android.system.suspend-V1-ndk",
         "attentionmanager_native_aidl-cpp",
+        "com.android.media.audio-aconfig-cc",
         "server_configurable_flags",
         "service.incremental",
     ],
