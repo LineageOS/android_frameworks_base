@@ -1080,6 +1080,7 @@ com.android.server.am.psc.CapabilityController
 com.android.server.am.psc.ConnectionRecordInternal
 com.android.server.am.psc.OomAdjuster
 com.android.server.am.psc.ProcStateController
+com.android.server.am.psc.ProcStatsUpdater
 com.android.server.am.psc.ProcessEdge
 com.android.server.am.psc.ProcessGraph
 com.android.server.am.psc.ProcessNode

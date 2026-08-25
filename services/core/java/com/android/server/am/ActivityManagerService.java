@@ -551,6 +551,7 @@ import com.android.server.am.psc.OomAdjusterDebugLogger;
 import com.android.server.am.psc.ProcessListInternal.ProcessChangeItem;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
+import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.am.psc.UidRecordInternal;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
@@ -1047,6 +1048,7 @@ public class ActivityManagerService extends IActivityManager.Stub
      * bad app behavior.
      */
     final ProcessStatsService mProcessStats;
+    final ProcStatsUpdater mProcStatsUpdater;
 
     /**
      * Non-persistent appId allowlist for background restrictions
@@ -2732,15 +2734,17 @@ public class ActivityManagerService extends IActivityManager.Stub
         mPhantomProcessList = new PhantomProcessList(this);
 
         mCachedAppOptimizer = new CachedAppOptimizer(this);
+        mProcessStats = new ProcessStatsService(this, mContext.getCacheDir());
+        mProcStatsUpdater = new ProcStatsUpdaterImpl(mProcessStats);
         mProcessStateController = new ProcessStateController
                 .Builder(mProcessList, activeUids, oomConstants, new OomAdjusterCallback())
                 .setHandlerThread(handlerThread)
+                .setProcStatsUpdater(mProcStatsUpdater)
                 .setHostingTypeProvider(this)
                 .build();
         mOomAdjuster = mProcessStateController.getOomAdjuster();
 
         mIntentFirewall = injector.getIntentFirewall();
-        mProcessStats = new ProcessStatsService(this, mContext.getCacheDir());
         // Set createProviderMap to true to allow test environments to invoke
         // ContentProviderHelper methods without crashing.
         mCpHelper = new ContentProviderHelper(this, true /* createProviderMap */);
@@ -2811,11 +2815,16 @@ public class ActivityManagerService extends IActivityManager.Stub
                 new LowMemDetector(this));
         mPhantomProcessList = new PhantomProcessList(this);
         final Looper activityTaskLooper = DisplayThread.get().getLooper();
+        final File systemDir = SystemServiceManager.ensureSystemDir();
+        mProcessStats = new ProcessStatsService(this, new File(systemDir, "procstats"));
+        mProcStatsUpdater = new ProcStatsUpdaterImpl(mProcessStats);
+
         mCachedAppOptimizer = new CachedAppOptimizer(this);
         mProcessStateController = new ProcessStateController
                 .Builder(mProcessList, activeUids, oomConstants, new OomAdjusterCallback())
                 .setLockObject(this)
                 .setProcLockObject(this.mProcLock)
+                .setProcStatsUpdater(mProcStatsUpdater)
                 .setTopProcessChangeCallback(this::updateTopAppListeners)
                 .setProcessLruUpdater(mProcessList)
                 .setHostingTypeProvider(this)
@@ -2832,15 +2841,11 @@ public class ActivityManagerService extends IActivityManager.Stub
         mAppErrors = new AppErrors(mUiContext, this, mPackageWatchdog);
         mUidObserverController = new UidObserverController(mUiHandler);
 
-        final File systemDir = SystemServiceManager.ensureSystemDir();
-
         // TODO: Move creation of battery stats service outside of activity manager service.
         mBatteryStatsService = BatteryStatsService.create(systemContext, systemDir,
                 BackgroundThread.getHandler(), this);
         mOnBattery = DEBUG_POWER ? true
                 : mBatteryStatsService.getActiveStatistics().getIsOnBattery();
-
-        mProcessStats = new ProcessStatsService(this, new File(systemDir, "procstats"));
 
         mAppOpsService = mInjector.getAppOpsService(mHandler);
 
@@ -21446,15 +21451,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 mAtmInternal.scheduleDestroyAllActivities("always-finish");
             }
 
-            synchronized (mProcessStats.mLock) {
-                final long nowUptime = SystemClock.uptimeMillis();
-                if (mProcessStats.shouldWriteNowLocked(nowUptime)) {
-                    mHandler.post(new ProcStatsRunnable());
-                }
-
-                // Run this after making sure all procstates are updated.
-                mProcessStats.updateTrackingAssociationsLocked(adjSeq, nowUptime);
-            }
+            mProcStatsUpdater.completeUpdate(adjSeq, SystemClock.uptimeMillis());
         }
 
         @Override

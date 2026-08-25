@@ -200,6 +200,7 @@ import com.android.server.am.ProcessList.IsolatedUidRangeAllocator;
 import com.android.server.am.UidObserverController.ChangeRecord;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
+import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.job.JobSchedulerInternal;
@@ -4716,6 +4717,49 @@ public class ActivityManagerServiceTest {
 
         assertThrows(SecurityException.class,
                 () -> mAms.peekService(new Intent(), /*resolvedType=*/ null, spoofedPackageName));
+    }
+
+    /**
+     * Verifies that OomAdjusterCallback.onOomAdjUpdated updates tracking associations
+     * in mProcessStats with the provided adjSeq.
+     */
+    @Test
+    public void testOomAdjusterCallback_onOomAdjUpdated_updatesTrackingAssociations() {
+        // Setup: Spy on the AMS mProcStatsUpdater instance
+        spyOn(mAms.mProcStatsUpdater);
+
+        // Instantiate the inner OomAdjusterCallback
+        ActivityManagerService.OomAdjusterCallback callback = mAms.new OomAdjusterCallback();
+        final int testAdjSeq = 42;
+
+        // Action: Invoke onOomAdjUpdated
+        callback.onOomAdjUpdated(testAdjSeq);
+
+        // Assertion: Verify mProcStatsUpdater.completeUpdate was called with
+        // testAdjSeq
+        verify(mAms.mProcStatsUpdater).completeUpdate(eq(testAdjSeq), anyLong());
+    }
+
+    /**
+     * Verifies that when mAlwaysFinishActivities is enabled, OomAdjusterCallback.onOomAdjUpdated
+     * schedules the destruction of activities and updates process stats tracking associations.
+     */
+    @Test
+    public void testOomAdjusterCallback_onOomAdjUpdated_alwaysFinishActivities() {
+        // Setup: Enable mAlwaysFinishActivities and spy on mProcStatsUpdater
+        mAms.mAlwaysFinishActivities = true;
+        spyOn(mAms.mProcStatsUpdater);
+
+        ActivityManagerService.OomAdjusterCallback callback = mAms.new OomAdjusterCallback();
+        final int testAdjSeq = 100;
+
+        // Action: Invoke onOomAdjUpdated
+        callback.onOomAdjUpdated(testAdjSeq);
+
+        // Assertion: Verify scheduleDestroyAllActivities was called on ActivityTaskManagerInternal
+        verify(mActivityTaskManagerInternal).scheduleDestroyAllActivities(eq("always-finish"));
+        // Assertion: Verify completeUpdate was also called on mProcStatsUpdater
+        verify(mAms.mProcStatsUpdater).completeUpdate(eq(testAdjSeq), anyLong());
     }
 
     private void mockStorageManagerCeStorageUnlocked() {

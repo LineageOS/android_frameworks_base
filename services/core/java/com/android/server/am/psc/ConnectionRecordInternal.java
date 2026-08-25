@@ -63,9 +63,6 @@ public abstract class ConnectionRecordInternal implements OomAdjusterImpl.Connec
      */
     public abstract ProcessRecordInternal getAttributedClient();
 
-    /** Tracks the current process state and sequence number for association management. */
-    public abstract void trackProcState(@ProcessState int procState, int seq);
-
     /** Returns a concise string representation of this record for logging and debugging. */
     public abstract String toShortString();
 

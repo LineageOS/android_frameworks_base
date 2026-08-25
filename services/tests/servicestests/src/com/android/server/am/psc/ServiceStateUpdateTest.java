@@ -604,10 +604,6 @@ public class ServiceStateUpdateTest {
         }
 
         @Override
-        public void trackProcState(int procState, int seq) {
-        }
-
-        @Override
         public String toShortString() {
             return "";
         }

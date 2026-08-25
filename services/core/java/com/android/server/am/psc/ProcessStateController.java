@@ -90,7 +90,8 @@ public class ProcessStateController {
             Object lock, Object procLock, Consumer<ProcessRecordInternal> topChangeCallback,
             ProcessLruUpdater lruUpdater, OomAdjuster.Injector oomAdjInjector,
             OomAdjuster.Constants oomConstants, OomAdjuster.Callback callback,
-            OomAdjuster.HostingTypeProvider hostingTypeProvider) {
+            OomAdjuster.HostingTypeProvider hostingTypeProvider,
+            ProcStatsUpdater procStatsUpdater) {
 
         mLock = lock;
         mProcLock = procLock;
@@ -112,7 +113,7 @@ public class ProcessStateController {
         mOomConstants = oomConstants;
         mOomAdjuster = new OomAdjusterImpl(mLock, mProcLock, processList, activeUids,
                 handlerThread, mOomConstants, mGlobalState, oomAdjInjector, callback,
-                updateHandler, hostingTypeProvider);
+                updateHandler, hostingTypeProvider, procStatsUpdater);
         mTopChangeCallback = topChangeCallback;
         mProcessLruUpdater = lruUpdater;
         final Handler serviceHandler = new Handler(handlerThread.getLooper());
@@ -1539,6 +1540,7 @@ public class ProcessStateController {
         private ServiceThread mHandlerThread = null;
         private Object mLock = null;
         private Object mProcLock = null;
+        private ProcStatsUpdater mProcStatsUpdater = null;
         private Consumer<ProcessRecordInternal> mTopChangeCallback = null;
         private ProcessLruUpdater mProcessLruUpdater = null;
         private OomAdjuster.Injector mOomAdjInjector = null;
@@ -1566,6 +1568,17 @@ public class ProcessStateController {
             if (mProcLock == null) {
                 mProcLock = new Object();
             }
+            if (mProcStatsUpdater == null) {
+                mProcStatsUpdater = new ProcStatsUpdater() {
+                    public void trackProcState(
+                            @NonNull OomAdjusterImpl.Connection conn,
+                            int clientProcState, int adjSeq, long now) {
+                    }
+
+                    public void completeUpdate(int adjSeq, long now) {
+                    }
+                };
+            }
             if (mTopChangeCallback == null) {
                 mTopChangeCallback = proc -> {};
             }
@@ -1584,8 +1597,9 @@ public class ProcessStateController {
                 mHostingTypeProvider = app -> HostingTypes.HOSTING_TYPE_EMPTY;
             }
             return new ProcessStateController(mProcessList, mActiveUids, mHandlerThread,
-                    mLock, mProcLock, mTopChangeCallback, mProcessLruUpdater, mOomAdjInjector,
-                    mOomConstants, mOomAdjCallback, mHostingTypeProvider);
+                    mLock, mProcLock, mTopChangeCallback, mProcessLruUpdater,
+                    mOomAdjInjector, mOomConstants, mOomAdjCallback, mHostingTypeProvider,
+                    mProcStatsUpdater);
         }
 
         /**
@@ -1619,6 +1633,14 @@ public class ProcessStateController {
          */
         public Builder setProcLockObject(Object lock) {
             mProcLock = lock;
+            return this;
+        }
+
+        /**
+         * Sets the updater used to track and offload process statistics.
+         */
+        public Builder setProcStatsUpdater(ProcStatsUpdater procStatsUpdater) {
+            mProcStatsUpdater = procStatsUpdater;
             return this;
         }
 

@@ -101,20 +101,6 @@ public final class ContentProviderConnection extends ContentProviderConnectionIn
         }
     }
 
-    /**
-     * Track the given proc state change.
-     */
-    @Override
-    public void trackProcState(@ProcessState int procState, int seq) {
-        if (association == null) {
-            return; // early exit to optimize on oomadj cycles
-        }
-        synchronized (mProcStatsLock) {
-            if (association != null) { // due to race-conditions, association may have become null
-                association.trackProcState(procState, seq, SystemClock.uptimeMillis());
-            }
-        }
-    }
 
     @Override
     public ContentProviderRecord getProvider() {

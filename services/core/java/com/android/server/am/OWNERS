@@ -28,6 +28,7 @@ per-file ManifestMemoryBudgets* = file:/MEMORY_BUDGET_OWNERS
 per-file PmgdConfig* = file:/PERFORMANCE_OWNERS
 per-file ForegroundService* = file:/ACTIVITY_MANAGER_OWNERS
 per-file PowerManagerBatchProxy.java = file:/ACTIVITY_MANAGER_OWNERS
+per-file ProcStatsUpdater* = file:/ACTIVITY_MANAGER_OWNERS
 
 # Permissions & Packages
 per-file AccessCheckDelegateHelper.java = file:/core/java/android/permission/OWNERS
