@@ -143,6 +143,8 @@ public final class LockedAppActivity extends Activity {
             "com.android.internal.app.extra.STATUS_RECEIVER";
     public static final String EXTRA_IN_TARGET_TASK =
             "com.android.internal.app.extra.IN_TARGET_TASK";
+    public static final String EXTRA_EXPECTS_RESULT =
+            "com.android.internal.app.extra.EXPECTS_RESULT";
 
     protected enum ActivityMode {
         INTERCEPT,
@@ -1026,17 +1028,27 @@ public final class LockedAppActivity extends Activity {
             // so, updates it to 'true' (update). It returns 'true' if the update was successful,
             // ensuring the intent is sent only once.
             if (mTargetIntentSent.compareAndSet(/* expectedValue= */ false, /* newValue= */ true)) {
-                // In 'persistRootOnly' mode (the default), only the task's base intent is persisted
-                // across reboots. When launched from Overview, the restored task is initially empty
-                // and restarted from scratch. When ActivityStartInterceptor injects
-                // LockedAppActivity directly into this empty task, it becomes the root activity.
-                // finish() must be called before sending the target intent to ensure the
-                // WindowManager resolves the transition gracefully. Finishing the root activity
-                // after launching a new activity in the exact same empty task causes a race
-                // condition where the target app intermittently fails to launch after
-                // authentication.
-                finish();
-                mInjector.sendTargetIntent(this, mTarget);
+                if (getIntent().getBooleanExtra(EXTRA_EXPECTS_RESULT, false)) {
+                    // When a result is expected via startActivityForResult, sendTargetIntent must
+                    // be called before finish() so that the result channel and
+                    // FLAG_ACTIVITY_FORWARD_RESULT can attach to the target activity before
+                    // LockedAppActivity finishes. Calling finish() first would prematurely deliver
+                    // RESULT_CANCELED to the caller.
+                    mInjector.sendTargetIntent(this, mTarget);
+                    finish();
+                } else {
+                    // In 'persistRootOnly' mode (the default), only the task's base intent is
+                    // persisted across reboots. When launched from Overview, the restored task is
+                    // initially empty and restarted from scratch. When ActivityStartInterceptor
+                    // injects LockedAppActivity directly into this empty task, it becomes the root
+                    // activity. finish() must be called before sending the target intent to ensure
+                    // the WindowManager resolves the transition gracefully. Finishing the root
+                    // activity after launching a new activity in the exact same empty task causes a
+                    // race condition where the target app intermittently fails to launch after
+                    // authentication.
+                    finish();
+                    mInjector.sendTargetIntent(this, mTarget);
+                }
                 return;
             }
         }

@@ -437,12 +437,25 @@ class ActivityStartInterceptor {
             return false;
         }
 
+        final int targetFlags = mRequestCode >= 0
+                ? (FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_CANCEL_CURRENT)
+                : FLAG_IMMUTABLE;
+
+        if (mRequestCode >= 0 && mIntent != null) {
+            mIntent.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+        }
+
+        final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
+                targetFlags);
+
         // The launching package is locked. Redirect the user to LockedAppActivity for
         // authentication, which will unlock the package upon success.
-        final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
-                FLAG_IMMUTABLE);
         mIntent = LockedAppActivity.createLockedAppActivityIntent(launchingPackage, mUserId,
                 target);
+
+        if (mRequestCode >= 0) {
+            mIntent.putExtra(LockedAppActivity.EXTRA_EXPECTS_RESULT, true);
+        }
 
         if (mActivityOptions == null) {
             mActivityOptions = ActivityOptions.makeBasic();
