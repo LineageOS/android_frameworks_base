@@ -34,6 +34,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteCallback;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -89,9 +90,11 @@ public class RegisteredAppStoreController {
     @GuardedBy("mLock")
     private final SparseArray<Set<String>> mLostStatusPackages = new SparseArray<>();
     @GuardedBy("mLock")
-    private final ArraySet<Integer> mUserIds = new ArraySet<>();
+    private final ArraySet<Integer> mUnlockedUserIds = new ArraySet<>();
     @GuardedBy("mLock")
-    private boolean mInitialized = false;
+    private final ArraySet<Integer> mInitializedUserIds = new ArraySet<>();
+    @GuardedBy("mLock")
+    private boolean mDelayInitializeCompleted = false;
     @GuardedBy("mLock")
     private final SparseArray<List<RemoteCallback>> mPendingCallbacks = new SparseArray<>();
 
@@ -127,66 +130,88 @@ public class RegisteredAppStoreController {
             if (DEBUG) Slog.i(TAG, "registeredAppStore flag is disabled; skipping initialize");
             return;
         }
+        final UserManager userManager = mContext.getSystemService(UserManager.class);
         synchronized (mLock) {
             for (int i = 0; i < userIds.length; i++) {
-                mUserIds.add(userIds[i]);
+                int userId = userIds[i];
+                if (userManager != null && userManager.isUserUnlocked(userId)) {
+                    mUnlockedUserIds.add(userId);
+                }
             }
         }
         if (DEBUG) {
             Slog.i(TAG, "Scheduling RegisteredAppStoreController initialization in "
                     + INITIALIZE_DELAY_MS + " ms for users: " + Arrays.toString(userIds));
         }
-        mHandler.postDelayed(this::initializeInternal, INITIALIZE_DELAY_MS);
+        mHandler.postDelayed(this::onDelayedInitialize, INITIALIZE_DELAY_MS);
     }
 
-    private void initializeInternal() {
-        int[] userIds;
+    private void onDelayedInitialize() {
+        int[] unlockedUserIds;
         synchronized (mLock) {
-            if (mInitialized) {
+            if (mDelayInitializeCompleted) {
                 return;
             }
-            mInitialized = true;
-            userIds = new int[mUserIds.size()];
-            for (int i = 0; i < mUserIds.size(); i++) {
-                userIds[i] = mUserIds.valueAt(i);
+            mDelayInitializeCompleted = true;
+            unlockedUserIds = new int[mUnlockedUserIds.size()];
+            for (int i = 0; i < mUnlockedUserIds.size(); i++) {
+                unlockedUserIds[i] = mUnlockedUserIds.valueAt(i);
             }
         }
         if (DEBUG) {
-            Slog.i(TAG, "Initializing RegisteredAppStoreController internal for users: "
-                    + Arrays.toString(userIds));
+            Slog.i(TAG, "Delayed initialization triggered; initializing unlocked users: "
+                    + Arrays.toString(unlockedUserIds));
         }
         if (mRoleManager == null) {
             mRoleManager = mContext.getSystemService(RoleManager.class);
             if (DEBUG) Slog.i(TAG, "RoleManager initialized: " + (mRoleManager != null));
         }
 
+        // 1. Add our listener first to receive onInitialQueryComplete callback.
         if (mListener == null) {
             mListener = createListener();
+            mAllowlistConnector.addListener(mListener, mHandler::post);
         }
 
-        // 1. Add our listener first to receive onInitialQueryComplete callback.
-        mAllowlistConnector.addListener(mListener, mHandler::post);
-
         // 2. Initialize the connector to trigger the initial allowlist query.
-        mAllowlistConnector.initialize(userIds);
+        for (int i = 0; i < unlockedUserIds.length; i++) {
+            initializeUser(unlockedUserIds[i]);
+        }
     }
 
     /**
-     * Notifies the controller that a new user has been added.
+     * Notifies the controller that a user profile has been unlocked.
      */
-    public void onUserAdded(int userId) {
+    public void onUserUnlocked(int userId) {
         if (!android.permission.flags.Flags.registeredAppStore()) {
             return;
         }
-        if (DEBUG) Slog.i(TAG, "onUserAdded: userId=" + userId);
-        boolean initialized;
+        if (DEBUG) Slog.i(TAG, "onUserUnlocked: userId=" + userId);
+        boolean delayInitializeCompleted;
         synchronized (mLock) {
-            mUserIds.add(userId);
-            initialized = mInitialized;
+            mUnlockedUserIds.add(userId);
+            delayInitializeCompleted = mDelayInitializeCompleted;
         }
-        if (initialized) {
-            mAllowlistConnector.onUserAdded(userId);
+        // If the initial delay duration has elapsed, initialize the user immediately.
+        // Otherwise, initialization will be triggered when the delay duration expires in
+        // onDelayedInitialize().
+        if (delayInitializeCompleted) {
+            initializeUser(userId);
         }
+    }
+
+    private void initializeUser(int userId) {
+        synchronized (mLock) {
+            if (!mUnlockedUserIds.contains(userId)) {
+                return;
+            }
+            if (mInitializedUserIds.contains(userId)) {
+                return;
+            }
+            mInitializedUserIds.add(userId);
+        }
+        if (DEBUG) Slog.i(TAG, "Initializing RegisteredAppStore user state for user " + userId);
+        mAllowlistConnector.onUserUnlocked(userId);
     }
 
     /**
@@ -197,14 +222,15 @@ public class RegisteredAppStoreController {
             return;
         }
         if (DEBUG) Slog.i(TAG, "onUserRemoved: userId=" + userId);
-        boolean initialized;
+        boolean delayInitializeCompleted;
         synchronized (mLock) {
-            mUserIds.remove(userId);
+            mUnlockedUserIds.remove(userId);
+            mInitializedUserIds.remove(userId);
             mGainedStatusPackages.remove(userId);
             mLostStatusPackages.remove(userId);
-            initialized = mInitialized;
+            delayInitializeCompleted = mDelayInitializeCompleted;
         }
-        if (initialized) {
+        if (delayInitializeCompleted) {
             mAllowlistConnector.onUserRemoved(userId);
             notifyPendingCallbacks(userId, false);
         }
@@ -694,10 +720,21 @@ public class RegisteredAppStoreController {
         return mAllowlistConnector.getRegisteredAppStores(userId);
     }
 
+    @VisibleForTesting
+    static final String EXTRA_INITIALIZATION_PENDING = "initialization_pending";
+
     private static void sendResultToCallback(@Nullable RemoteCallback callback, boolean success) {
+        sendResultToCallback(callback, success, /* initPending= */ false);
+    }
+
+    private static void sendResultToCallback(@Nullable RemoteCallback callback, boolean success,
+            boolean initPending) {
         if (callback != null) {
             Bundle b = new Bundle();
             b.putBoolean(Intent.EXTRA_RETURN_RESULT, success);
+            if (initPending) {
+                b.putBoolean(EXTRA_INITIALIZATION_PENDING, true);
+            }
             callback.sendResult(b);
         }
     }
@@ -712,20 +749,20 @@ public class RegisteredAppStoreController {
         }
         int[] targetUserIds;
         synchronized (mLock) {
-            if (!mInitialized) {
+            if (!mDelayInitializeCompleted) {
                 Slog.w(TAG, "Ignoring retryQueryAllowlist as controller is not initialized yet");
-                sendResultToCallback(callback, false);
+                sendResultToCallback(callback, /* success= */ false, /* initPending= */ true);
                 return;
             }
             if (userId == UserHandle.USER_ALL) {
-                final int count = mUserIds.size();
+                final int count = mUnlockedUserIds.size();
                 if (count == 0) {
                     sendResultToCallback(callback, true);
                     return;
                 }
                 targetUserIds = new int[count];
                 for (int i = 0; i < count; i++) {
-                    targetUserIds[i] = mUserIds.valueAt(i);
+                    targetUserIds[i] = mUnlockedUserIds.valueAt(i);
                 }
                 if (callback != null) {
                     AggregatingCallback aggregator =

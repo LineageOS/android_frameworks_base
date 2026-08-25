@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -241,7 +242,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
                 .when(manager).queryAllowlist(any(), any(), any());
 
         // Re-query (mock callback won't be saved, but exception will be thrown and caught)
-        mConnector.onUserAdded(0);
+        mConnector.onUserUnlocked(0);
     }
 
     @Test
@@ -348,10 +349,13 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
     @Test
     public void testListener_allowlistAndDisallowlist_notifiesStatusChanged() {
+        // Uninitialized state treats package as allowlisted to prevent premature role revocation
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isTrue();
 
         setAllowlistedStores();
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
 
         TestListener listener = new TestListener();
         mConnector.addListener(listener, mExecutor);
@@ -643,6 +647,136 @@ public class RegisteredAppStoreAllowlistConnectorTest {
     }
 
     @Test
+    public void testIsAllowlisted_userStateNull_returnsTrue() {
+        // UserState is not initialized for user 999
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 999)).isTrue();
+    }
+
+    @Test
+    public void testIsAllowlisted_initialQueryNotProcessed_returnsTrue() {
+        // UserState created but query response has not been received yet
+        doNothing().when(mAllowlistManager).queryAllowlist(any(), any(), any());
+        mConnector.onUserUnlocked(10);
+
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+    }
+
+    @Test
+    public void testOnUserUnlocked_initializesUserState_registersListenerAndQueries() {
+        mConnector.onUserUnlocked(10);
+
+        ArgumentCaptor<AllowlistRequest> requestCaptor =
+                ArgumentCaptor.forClass(AllowlistRequest.class);
+        verify(mAllowlistManager).addOnAllowlistChangedListener(
+                requestCaptor.capture(), any(), any());
+        assertThat(requestCaptor.getValue().getData().getParcelable(
+                AllowlistManager.REQUEST_KEY_USER, android.os.UserHandle.class))
+                .isEqualTo(android.os.UserHandle.of(10));
+        verify(mAllowlistManager).queryAllowlist(any(), any(), any());
+    }
+
+    @Test
+    public void testOnUserUnlocked_duplicateCall_isIdempotent() {
+        mConnector.onUserUnlocked(10);
+        mConnector.onUserUnlocked(10);
+
+        verify(mAllowlistManager, times(1)).addOnAllowlistChangedListener(any(), any(), any());
+    }
+
+    @Test
+    public void testOnUserUnlocked_pendingQuery_returnsTrue_thenTransitionsToActualAllowlist() {
+        // Capture query callback without immediate invocation
+        doNothing().when(mAllowlistManager).queryAllowlist(any(), any(), any());
+
+        // 1. Before unlock: userState is null -> returns true
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+
+        // 2. User unlocks: initial query is pending -> still returns true
+        mConnector.onUserUnlocked(10);
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+
+        ArgumentCaptor<Consumer<AllowlistResponse>> callbackCaptor =
+                ArgumentCaptor.forClass(Consumer.class);
+        verify(mAllowlistManager).queryAllowlist(any(), any(), callbackCaptor.capture());
+        mQueryCallbacksForUsers.put(10, callbackCaptor.getValue());
+
+        // 3. Response arrives with empty allowlist -> returns false
+        setAllowlistedStoresForUser(10);
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isFalse();
+
+        // 4. Response arrives with Package A -> returns true
+        setAllowlistedStoresForUser(10,
+                createPkgWithMetadata(mPackageA, TEST_DEV_NAME_A, TEST_STORE_URL_A, false));
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+        assertThat(mConnector.isAllowlisted(
+                mPackageB.getPackageName(), mockSigningDetails(mPackageB), 10)).isFalse();
+    }
+
+    @Test
+    public void testOnUserUnlocked_queryErrorResponse_staysAllowlistedWhileRetrying() {
+        doNothing().when(mAllowlistManager).queryAllowlist(any(), any(), any());
+        mConnector.onUserUnlocked(10);
+
+        ArgumentCaptor<Consumer<AllowlistResponse>> callbackCaptor =
+                ArgumentCaptor.forClass(Consumer.class);
+        verify(mAllowlistManager).queryAllowlist(any(), any(), callbackCaptor.capture());
+
+        // Simulate error response from AllowlistManager
+        callbackCaptor.getValue().accept(new AllowlistResponse(
+                AllowlistManager.RESPONSE_STATUS_ERROR_NETWORK, new Bundle()));
+
+        // Since query failed, initialQueryProcessed is still false -> remains allowlisted
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+    }
+
+    @Test
+    public void testMultiUser_independentLockAndQueryStates() {
+        // User 0 is initialized with empty allowlist
+        setAllowlistedStoresForUser(0);
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
+
+        // User 10 is locked (uninitialized) -> returns true to prevent premature role revocation
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+
+        // User 10 unlocks and query completes with Package A
+        setAllowlistedStoresForUser(10,
+                createPkgWithMetadata(mPackageA, TEST_DEV_NAME_A, TEST_STORE_URL_A, false));
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+        assertThat(mConnector.isAllowlisted(
+                mPackageB.getPackageName(), mockSigningDetails(mPackageB), 10)).isFalse();
+
+        // User 0 allowlist status remains unchanged
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
+    }
+
+    @Test
+    public void testOnUserRemoved_cleansUpUserState_subsequentQueryReturnsTrue() {
+        setAllowlistedStoresForUser(10);
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isFalse();
+
+        mConnector.onUserRemoved(10);
+        verify(mAllowlistManager).removeOnAllowlistChangedListener(any());
+
+        // After removal, UserState is null so isAllowlisted returns true (the uninitialized
+        // state). This is safe because when a user is removed, the package is no longer installed
+        // for that user and all roles are revoked by the system.
+        assertThat(mConnector.isAllowlisted(
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+    }
+
+    @Test
     public void testQueryAllowlist_errorResponse_exponentialBackoff() {
         mConnector.initialize(new int[]{0});
         Consumer<AllowlistResponse> callback = mQueryCallbacksForUsers.get(0);
@@ -754,6 +888,10 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
     private void setAllowlistedStores() {
         setAllowlistedStores((SignedPackageWithMetadata[]) null);
+    }
+
+    private void setAllowlistedStoresForUser(int userId) {
+        setAllowlistedStoresForUser(userId, (SignedPackageWithMetadata[]) null);
     }
 
     private void setAllowlistedStores(SignedPackageWithMetadata... pkgs) {

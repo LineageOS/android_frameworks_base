@@ -32,6 +32,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -52,6 +53,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteCallback;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistResponse;
 import android.permission.flags.Flags;
@@ -164,6 +166,9 @@ public class RegisteredAppStoreControllerTest {
 
         when(mContext.getSystemService(RoleManager.class)).thenReturn(mRoleManager);
         when(mContext.getSystemService(AppOpsManager.class)).thenReturn(mAppOpsManager);
+        UserManager userManager = mock(UserManager.class);
+        when(mContext.getSystemService(UserManager.class)).thenReturn(userManager);
+        when(userManager.isUserUnlocked(anyInt())).thenReturn(true);
         when(mAppOpsManager.unsafeCheckOpRawNoThrow(anyString(), anyInt(), anyString()))
                 .thenReturn(AppOpsManager.MODE_DEFAULT);
         when(mComputer.isInstallDisabledByExternalSourcesPolicy(anyString(), anyInt()))
@@ -273,7 +278,8 @@ public class RegisteredAppStoreControllerTest {
         controller.initialize(new int[]{0, 10});
 
         verify(mConnector).addListener(any(), any());
-        verify(mConnector).initialize(eq(new int[]{0, 10}));
+        verify(mConnector).onUserUnlocked(0);
+        verify(mConnector).onUserUnlocked(10);
     }
 
     @Test
@@ -284,7 +290,7 @@ public class RegisteredAppStoreControllerTest {
         controller.initialize(new int[]{0, 10});
 
         verify(mConnector, never()).addListener(any(), any());
-        verify(mConnector, never()).initialize(any());
+        verify(mConnector, never()).onUserUnlocked(anyInt());
     }
 
     @Test
@@ -1235,12 +1241,192 @@ public class RegisteredAppStoreControllerTest {
     }
 
     @Test
-    public void testOnUserAdded_flagDisabled_returnsEarly() {
+    public void testOnUserUnlocked_flagDisabled_returnsEarly() {
         ExtendedMockito.doReturn(false).when(Flags::registeredAppStore);
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.onUserAdded(10);
-        verify(mConnector, never()).onUserAdded(anyInt());
+        controller.onUserUnlocked(10);
+        verify(mConnector, never()).onUserUnlocked(anyInt());
+    }
+
+    @Test
+    public void testOnUserUnlocked_beforeDelayInitializeCompleted_waitsUntilDelay() {
+        doReturn(true).when(mHandler).postDelayed(any(Runnable.class), anyLong());
+
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), anyLong());
+
+        // User 0 unlocks before delayed initialization has completed: recorded as unlocked,
+        // but connector is not yet notified.
+        controller.onUserUnlocked(0);
+        verify(mConnector, never()).onUserUnlocked(anyInt());
+
+        // Delayed initialization completes: controller initializes unlocked users by notifying
+        // connector.
+        runnableCaptor.getValue().run();
+        verify(mConnector).onUserUnlocked(0);
+    }
+
+    @Test
+    public void testOnUserUnlocked_afterDelayInitializeCompleted_initializesImmediately() {
+        doReturn(true).when(mHandler).postDelayed(any(Runnable.class), anyLong());
+
+        UserManager userManager = mContext.getSystemService(UserManager.class);
+        when(userManager.isUserUnlocked(10)).thenReturn(false);
+
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{10});
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), anyLong());
+
+        // Delayed initialization completes while user 10 is still locked: connector is not
+        // notified.
+        runnableCaptor.getValue().run();
+        verify(mConnector, never()).onUserUnlocked(anyInt());
+
+        // User 10 unlocks after delayed initialization has completed: connector is notified
+        // immediately.
+        controller.onUserUnlocked(10);
+        verify(mConnector).onUserUnlocked(10);
+    }
+
+    @Test
+    public void testMultiUser_mixedUnlockTiming() {
+        doReturn(true).when(mHandler).postDelayed(any(Runnable.class), anyLong());
+
+        UserManager userManager = mContext.getSystemService(UserManager.class);
+        when(userManager.isUserUnlocked(0)).thenReturn(true);
+        when(userManager.isUserUnlocked(10)).thenReturn(false);
+
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), anyLong());
+
+        // Delay duration elapses: User 0 is unlocked, User 10 is still locked
+        runnableCaptor.getValue().run();
+        verify(mConnector).onUserUnlocked(0);
+        verify(mConnector, never()).onUserUnlocked(10);
+
+        // Later, User 10 unlocks
+        controller.onUserUnlocked(10);
+        verify(mConnector).onUserUnlocked(10);
+    }
+
+    @Test
+    public void testInitialize_nullUserManager_handledSafely() {
+        when(mContext.getSystemService(UserManager.class)).thenReturn(null);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), anyLong());
+
+        // When delay runnable executes, nothing crashes and mListener is registered
+        runnableCaptor.getValue().run();
+        verify(mConnector).addListener(any(), any());
+    }
+
+    @Test
+    public void testOnDelayedInitialize_duplicateTrigger_returnsEarly() {
+        doReturn(true).when(mHandler).postDelayed(any(Runnable.class), anyLong());
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), anyLong());
+
+        // First trigger initializes user
+        runnableCaptor.getValue().run();
+        verify(mConnector, times(1)).onUserUnlocked(0);
+
+        // Second trigger should return early without re-initializing
+        runnableCaptor.getValue().run();
+        verify(mConnector, times(1)).onUserUnlocked(0);
+    }
+
+    @Test
+    public void testOnUserUnlocked_duplicateUnlock_doesNotReinitializeUser() {
+        doReturn(true).when(mHandler).postDelayed(any(Runnable.class), anyLong());
+        UserManager userManager = mContext.getSystemService(UserManager.class);
+        when(userManager.isUserUnlocked(10)).thenReturn(false);
+
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{10});
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), anyLong());
+        runnableCaptor.getValue().run();
+
+        // First unlock initializes user 10
+        controller.onUserUnlocked(10);
+        verify(mConnector, times(1)).onUserUnlocked(10);
+
+        // Duplicate unlock does not re-initialize user 10
+        controller.onUserUnlocked(10);
+        verify(mConnector, times(1)).onUserUnlocked(10);
+    }
+
+    @Test
+    public void testOnUserRemoved_beforeDelayInitCompleted_cleansUpWithoutNotifyingConnector() {
+        doReturn(true).when(mHandler).postDelayed(any(Runnable.class), anyLong());
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), anyLong());
+
+        // User removed before delayed initialization has completed
+        controller.onUserRemoved(0);
+        verify(mConnector, never()).onUserRemoved(anyInt());
+
+        // Delayed initialization later completes: user 0 was removed so
+        // connector.onUserUnlocked(0) is not called
+        runnableCaptor.getValue().run();
+        verify(mConnector, never()).onUserUnlocked(0);
+    }
+
+    @Test
+    public void testOnDelayedInitialize_userRemovedDuringLoop_skipsInitializeUser() {
+        doReturn(true).when(mHandler).postDelayed(any(Runnable.class), anyLong());
+        UserManager userManager = mContext.getSystemService(UserManager.class);
+        when(userManager.isUserUnlocked(0)).thenReturn(true);
+        when(userManager.isUserUnlocked(10)).thenReturn(true);
+
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), anyLong());
+
+        // When user 0 is being initialized, simulate concurrent removal of user 10
+        doAnswer(invocation -> {
+            controller.onUserRemoved(10);
+            return null;
+        }).when(mConnector).onUserUnlocked(0);
+
+        // Run delayed initialization: processes user 0, then tries user 10
+        runnableCaptor.getValue().run();
+
+        // User 0 was initialized
+        verify(mConnector).onUserUnlocked(0);
+        // User 10 was removed concurrently, so it should not be initialized
+        verify(mConnector, never()).onUserUnlocked(10);
+        // User 10 removal was forwarded to connector
+        verify(mConnector).onUserRemoved(10);
     }
 
     @Test
@@ -1253,21 +1439,12 @@ public class RegisteredAppStoreControllerTest {
     }
 
     @Test
-    public void testOnUserAdded_flagEnabled_notifiesConnector() {
-        RegisteredAppStoreController controller = new RegisteredAppStoreController(
-                mContext, mHandler, mConnector, mSnapshotSupplier);
-        controller.initialize(new int[]{0});
-        controller.onUserAdded(10);
-        verify(mConnector).onUserAdded(10);
-    }
-
-    @Test
     public void testOnUserRemoved_flagEnabled_notifiesConnectorAndClearsState() {
         RegisteredAppStoreController controller = new RegisteredAppStoreController(
                 mContext, mHandler, mConnector, mSnapshotSupplier);
         controller.initialize(new int[]{0});
-        controller.onUserRemoved(10);
-        verify(mConnector).onUserRemoved(10);
+        controller.onUserRemoved(0);
+        verify(mConnector).onUserRemoved(0);
     }
 
     @Test
@@ -1459,6 +1636,9 @@ public class RegisteredAppStoreControllerTest {
         verify(callback).sendResult(bundleCaptor.capture());
         assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT))
                 .isFalse();
+        assertThat(bundleCaptor.getValue().getBoolean(
+                RegisteredAppStoreController.EXTRA_INITIALIZATION_PENDING))
+                .isTrue();
     }
 
     @Test
@@ -1487,6 +1667,9 @@ public class RegisteredAppStoreControllerTest {
         verify(callback).sendResult(bundleCaptor.capture());
         assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT))
                 .isTrue();
+        assertThat(bundleCaptor.getValue().getBoolean(
+                RegisteredAppStoreController.EXTRA_INITIALIZATION_PENDING, false))
+                .isFalse();
     }
 
     @Test
@@ -1522,6 +1705,30 @@ public class RegisteredAppStoreControllerTest {
         verify(callback).sendResult(bundleCaptor.capture());
         assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT))
                 .isTrue();
+    }
+
+    @Test
+    public void testRetryQueryAllowlist_userAll_whenNoUnlockedUsers_succeedsImmediately() {
+        UserManager userManager = mContext.getSystemService(UserManager.class);
+        when(userManager.isUserUnlocked(anyInt())).thenReturn(false);
+
+        RegisteredAppStoreAllowlistConnector connector =
+                mock(RegisteredAppStoreAllowlistConnector.class);
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, connector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mHandler).postDelayed(runnableCaptor.capture(), anyLong());
+        runnableCaptor.getValue().run();
+
+        RemoteCallback callback = mock(RemoteCallback.class);
+        controller.retryQueryAllowlist(UserHandle.USER_ALL, callback);
+
+        ArgumentCaptor<Bundle> bundleCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(callback).sendResult(bundleCaptor.capture());
+        assertThat(bundleCaptor.getValue().getBoolean(Intent.EXTRA_RETURN_RESULT)).isTrue();
+        verify(connector, never()).retryQueryAllowlist(anyInt());
     }
 
     /**
