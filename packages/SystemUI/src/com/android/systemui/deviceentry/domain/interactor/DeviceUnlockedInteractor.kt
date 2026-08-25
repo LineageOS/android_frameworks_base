@@ -369,11 +369,7 @@ constructor(
         // Unlock the device when a new unlock source is detected.
         deviceUnlockSource.collect {
             Log.i(TAG, "unlocking due to \"$it\"")
-            val wasUnlocked = repository.deviceUnlockStatus.value.isUnlocked
             repository.deviceUnlockStatus.value = DeviceUnlockStatus(true, it)
-            if (Flags.playKeyguardSoundsInFlexiglass() && !wasUnlocked) {
-                keyguardSoundInteractor.get().playUnlockSound()
-            }
         }
     }
 
