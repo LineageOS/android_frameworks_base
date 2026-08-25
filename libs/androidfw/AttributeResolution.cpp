@@ -139,6 +139,11 @@ base::expected<std::monostate, IOError> ResolveAttrs(Theme* theme, uint32_t def_
 
   BagAttributeFinder def_style_attr_finder(default_style_bag.value_or(nullptr));
 
+  // `attrs` is a styleable array, which is in ascending order for each package
+  // group, so theme lookups typically iterate through the theme's key list in
+  // order. This can use a cursor-based approach.
+  size_t theme_hint = 0;
+
   // Now iterate through all of the attributes that the client has requested,
   // filling in each with whatever data we can find.
   for (size_t ii = 0; ii < attrs_length; ii++) {
@@ -173,7 +178,7 @@ base::expected<std::monostate, IOError> ResolveAttrs(Theme* theme, uint32_t def_
       DEBUG_LOG("-> Resolved attr: type=0x%x, data=0x%08x", value.type, value.data);
     } else if (value.data != Res_value::DATA_NULL_EMPTY) {
       // If we still don't have a value for this attribute, try to find it in the theme!
-      if (auto attr_value = theme->GetAttribute(cur_ident)) {
+      if (auto attr_value = theme->GetAttribute(cur_ident, &theme_hint)) {
         value = *attr_value;
         DEBUG_LOG("-> From theme: type=0x%x, data=0x%08x", value.type, value.data);
 
@@ -247,6 +252,13 @@ base::expected<std::monostate, IOError> ApplyStyle(Theme* theme, ResXMLParser* x
   BagAttributeFinder xml_style_attr_finder(xml_style_bag.value_or(nullptr));
   XmlAttributeFinder xml_attr_finder(xml_parser);
 
+
+
+  // `attrs` is a styleable array, which is in ascending order for each package
+  // group, so theme lookups typically iterate through the theme's key list in
+  // order. This can use a cursor-based approach.
+  size_t theme_hint = 0;
+
   // Now iterate through all of the attributes that the client has requested,
   // filling in each with whatever data we can find.
   for (size_t ii = 0; ii < attrs_length; ii++) {
@@ -305,7 +317,7 @@ base::expected<std::monostate, IOError> ApplyStyle(Theme* theme, ResXMLParser* x
       DEBUG_LOG("-> Resolved attr: type=0x%x, data=0x%08x", value.type, value.data);
     } else if (value.data != Res_value::DATA_NULL_EMPTY) {
       // If we still don't have a value for this attribute, try to find it in the theme!
-      if (auto attr_value = theme->GetAttribute(cur_ident)) {
+      if (auto attr_value = theme->GetAttribute(cur_ident, &theme_hint)) {
         value = *attr_value;
         DEBUG_LOG("-> From theme: type=0x%x, data=0x%08x", value.type, value.data);
 
