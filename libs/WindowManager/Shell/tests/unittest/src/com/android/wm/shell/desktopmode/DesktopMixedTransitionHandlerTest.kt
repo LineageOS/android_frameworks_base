@@ -212,7 +212,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 recentTasksController,
                 transactionSupplier,
             )
-        whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any(), any()))
+        whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any()))
             .thenReturn(false)
         whenever(transactionSupplier.get()).thenReturn(StubTransaction())
     }
@@ -2085,7 +2085,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     fun startAnimation_desktopToHomeTransition_handledByAnimation() {
         val transition = Binder()
         val info = TransitionInfo(TRANSIT_OPEN, 0)
-        whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any(), any()))
+        whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any()))
             .thenReturn(true)
 
         val started =
@@ -2098,15 +2098,14 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             )
 
         assertTrue("Should handle transition", started)
-        verify(desktopToHomeAnimation)
-            .handleTransition(eq(transition), eq(info), any(), any(), any(), any())
+        verify(desktopToHomeAnimation).handleTransition(eq(info), any(), any(), any(), any())
     }
 
     @Test
     fun startAnimation_nonDesktopToHomeTransition_ignoredByAnimation() {
         val transition = Binder()
         val info = TransitionInfo(TRANSIT_OPEN, 0)
-        whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any(), any()))
+        whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any()))
             .thenReturn(false)
 
         val started =
@@ -2119,8 +2118,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             )
 
         assertFalse("Should not handle transition", started)
-        verify(desktopToHomeAnimation)
-            .handleTransition(eq(transition), eq(info), any(), any(), any(), any())
+        verify(desktopToHomeAnimation).handleTransition(eq(info), any(), any(), any(), any())
     }
 
     /** A test handler that immediately finishes the animation. */

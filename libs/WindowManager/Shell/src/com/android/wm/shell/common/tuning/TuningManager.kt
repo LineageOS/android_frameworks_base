@@ -116,7 +116,6 @@ constructor(
         val parsedValue = parseValue(valueStr)
         adbOverrides[key] = parsedValue
         baseConfig.invalidateCache(key)
-        showFeedback("Set $key = $parsedValue (${parsedValue.javaClass.simpleName})")
         return parsedValue
     }
 
@@ -124,7 +123,6 @@ constructor(
         if (adbOverrides.containsKey(key)) {
             adbOverrides.remove(key)
             baseConfig.invalidateCache(key)
-            showFeedback("Tuning value for '$key' reset.")
             return true
         }
         return false
@@ -134,7 +132,6 @@ constructor(
         val keysToInvalidate = adbOverrides.keys().toList()
         adbOverrides.clear()
         keysToInvalidate.forEach { baseConfig.invalidateCache(it) }
-        showFeedback("All tuning values reset.")
     }
 
     // Delegation to TuningCommandHandler
@@ -149,8 +146,6 @@ constructor(
         if (!Build.IS_DEBUGGABLE) return
         commandHandler.get().printShellCommandHelp(pw, prefix)
     }
-
-    private fun showFeedback(message: String) {}
 
     private fun parseValue(value: String): Any {
         if ("true".equals(value, ignoreCase = true) || "false".equals(value, ignoreCase = true)) {

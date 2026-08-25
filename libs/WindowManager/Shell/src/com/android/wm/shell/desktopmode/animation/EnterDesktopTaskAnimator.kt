@@ -181,7 +181,7 @@ class EnterDesktopTaskAnimator(
             .setPosition(leash, startBounds.left.toFloat(), startBounds.top.toFloat())
             .setWindowCrop(leash, startBounds.width(), startBounds.height())
 
-        val isVeilLess = isVeilLessResizeAnimationEnabled(context, change.taskInfo!!, desktopConfig)
+        val isVeilLess = isVeilLessResizeAnimationEnabled(change.taskInfo!!, desktopConfig)
         val snapshot = change.snapshot
         val veilLessHelper =
             if (isVeilLess && snapshot != null) {

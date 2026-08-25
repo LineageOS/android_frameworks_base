@@ -18,7 +18,6 @@ package com.android.wm.shell.desktopmode
 
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
-import android.os.Binder
 import android.os.Handler
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -121,7 +120,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_executesAnimationAndDispatchesRemainingHome() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
@@ -131,7 +129,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
         var dispatched = false
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -150,7 +147,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_detectsAlreadyRunningHome() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val homeChange =
             createChange(
@@ -164,7 +160,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -178,14 +173,12 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_failsWithoutFreeform() {
-        val transition = Binder()
         val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
         info.addChange(homeChange)
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -199,14 +192,12 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_failsWithoutHome() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
         info.addChange(freeformChange)
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -220,7 +211,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_excludesDeskChanges() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val deskLeash = mock<SurfaceControl>()
         val deskChange =
@@ -235,7 +225,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -254,7 +243,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
     @Test
     @EnableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
     fun handleTransition_flagEnabled_notifiesRecentTasksController() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
@@ -263,7 +251,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -279,7 +266,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
     @Test
     @DisableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
     fun handleTransition_flagDisabled_doesNotNotifyRecentTasksController() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
@@ -288,7 +274,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,

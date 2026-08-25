@@ -59,6 +59,7 @@ class LayoutPolicy {
         }
     }
 
+    @Suppress("UnusedParameter")
     private fun getMinWidth(node: LayoutNode): Int {
         // In a real implementation, this would recursively find the minimum
         // width required by the tasks within the node.

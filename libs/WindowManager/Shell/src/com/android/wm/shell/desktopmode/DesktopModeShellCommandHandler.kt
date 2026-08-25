@@ -64,16 +64,16 @@ class DesktopModeShellCommandHandler(
             "createDesk" -> runCreateDesk(args, pw)
             "activateDesk" -> runActivateDesk(args, pw)
             "removeDesk" -> runRemoveDesk(args, pw)
-            "removeAllDesks" -> runRemoveAllDesks(args, pw)
+            "removeAllDesks" -> runRemoveAllDesks()
             "moveTaskToFront" -> runMoveTaskToFront(args, pw)
             "moveTaskOutOfDesk" -> runMoveTaskOutOfDesk(args, pw)
             "canCreateDesk" -> runCanCreateDesk(args, pw)
             "getActiveDeskId" -> runGetActiveDeskId(args, pw)
             "getDeskIds" -> runGetDeskIds(args, pw)
             "clearRememberedBounds" -> runClearRememberedBounds(args, pw)
-            "clearAllRememberedBounds" -> runClearAllRememberedBounds(args, pw)
-            "peek" -> runPeekHomeScreen(args, pw)
-            "unpeek" -> runUnpeekHomeScreen(args, pw)
+            "clearAllRememberedBounds" -> runClearAllRememberedBounds(pw)
+            "peek" -> runPeekHomeScreen(pw)
+            "unpeek" -> runUnpeekHomeScreen(pw)
             else -> printInvalidCommandAndShowHelp(args, pw)
         }
     }
@@ -210,7 +210,7 @@ class DesktopModeShellCommandHandler(
         return true
     }
 
-    private fun runRemoveAllDesks(args: Array<String>, pw: PrintWriter): Boolean {
+    private fun runRemoveAllDesks(): Boolean {
         controller
             .get()
             .removeAllDesks(
@@ -333,7 +333,7 @@ class DesktopModeShellCommandHandler(
         return true
     }
 
-    private fun runClearAllRememberedBounds(args: Array<String>, pw: PrintWriter): Boolean {
+    private fun runClearAllRememberedBounds(pw: PrintWriter): Boolean {
         if (!Flags.enableRememberedBounds()) {
             pw.println("Not supported.")
             return false
@@ -342,7 +342,7 @@ class DesktopModeShellCommandHandler(
         return true
     }
 
-    private fun runPeekHomeScreen(args: Array<String>, pw: PrintWriter): Boolean {
+    private fun runPeekHomeScreen(pw: PrintWriter): Boolean {
         if (!Flags.enableHomeScreenPeeking()) {
             pw.println("Not supported.")
             return false
@@ -361,7 +361,7 @@ class DesktopModeShellCommandHandler(
         return true
     }
 
-    private fun runUnpeekHomeScreen(args: Array<String>, pw: PrintWriter): Boolean {
+    private fun runUnpeekHomeScreen(pw: PrintWriter): Boolean {
         if (!Flags.enableHomeScreenPeeking()) {
             pw.println("Not supported.")
             return false

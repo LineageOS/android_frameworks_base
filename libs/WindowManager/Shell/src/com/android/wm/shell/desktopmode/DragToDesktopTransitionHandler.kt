@@ -1518,7 +1518,7 @@ constructor(
         )
 
         val taskInfo = checkNotNull(draggedTaskChange.taskInfo)
-        val isVeilLess = isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)
+        val isVeilLess = isVeilLessResizeAnimationEnabled(taskInfo, desktopConfig)
         val snapshot = draggedTaskChange.snapshot
         val veilLessHelper =
             if (isVeilLess && snapshot != null) {

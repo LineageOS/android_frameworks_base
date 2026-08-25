@@ -103,7 +103,7 @@ class DesktopImeHandler(
                 return IME_ANIMATION_DEFAULT
             }
 
-            val currentTopTask = getFocusedTask(displayId) ?: return IME_ANIMATION_DEFAULT
+            val currentTopTask = getFocusedTask() ?: return IME_ANIMATION_DEFAULT
             if (!userRepositories.current.isActiveTask(currentTopTask.taskId))
                 return IME_ANIMATION_DEFAULT
 
@@ -172,7 +172,7 @@ class DesktopImeHandler(
         return IME_ANIMATION_DEFAULT
     }
 
-    private fun getFocusedTask(displayId: Int): ActivityManager.RunningTaskInfo? =
+    private fun getFocusedTask(): ActivityManager.RunningTaskInfo? =
         shellTaskOrganizer.getRunningTaskInfo(focusTransitionObserver.globallyFocusedTaskId)
 
     /**

@@ -246,6 +246,7 @@ class SplitDividerController(
         return divider
     }
 
+    @Suppress("UnusedParameter")
     fun cleanupForDisplay(displayId: Int) {
         val tx = android.view.SurfaceControl.Transaction()
         verticalDividers.forEach { it.overlay?.release(tx) }

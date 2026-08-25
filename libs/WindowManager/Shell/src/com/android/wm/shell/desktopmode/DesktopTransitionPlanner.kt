@@ -268,6 +268,7 @@ private class DesktopWindowAnim(
         return active.removeAt(idx)
     }
 
+    @Suppress("UnusedParameter")
     private fun finishChange(chgState: ChangeState) {
         if (active.isEmpty()) {
             finishCb.onFinished(null)
