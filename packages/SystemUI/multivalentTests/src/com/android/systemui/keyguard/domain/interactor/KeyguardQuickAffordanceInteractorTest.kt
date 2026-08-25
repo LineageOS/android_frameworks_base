@@ -50,6 +50,7 @@ import com.android.systemui.keyguard.data.repository.FakeBiometricSettingsReposi
 import com.android.systemui.keyguard.data.repository.FakeKeyguardRepository
 import com.android.systemui.keyguard.data.repository.KeyguardQuickAffordanceRepository
 import com.android.systemui.keyguard.data.repository.biometricSettingsRepository
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.domain.model.KeyguardQuickAffordanceModel
 import com.android.systemui.keyguard.shared.model.KeyguardQuickAffordancePickerRepresentation
 import com.android.systemui.keyguard.shared.quickaffordance.ActivationState
@@ -66,7 +67,6 @@ import com.android.systemui.settings.UserFileManager
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.cameraLauncher
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
-import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
 import com.android.systemui.statusbar.phone.systemUIDialogDismissReceiverFactory
 import com.android.systemui.statusbar.policy.KeyguardStateController
@@ -136,7 +136,7 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
             ),
         )
 
-        repository = FakeKeyguardRepository()
+        repository = kosmos.fakeKeyguardRepository
         repository.setKeyguardShowing(true)
 
         homeControls =
@@ -189,16 +189,9 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
             )
         featureFlags = FakeFeatureFlags()
 
-        val withDeps =
-            KeyguardInteractorFactory.create(
-                featureFlags = featureFlags,
-                shadeModeInteractor = kosmos.shadeModeInteractor,
-                repository = repository,
-            )
-
         underTest =
             KeyguardQuickAffordanceInteractor(
-                keyguardInteractor = withDeps.keyguardInteractor,
+                keyguardInteractor = kosmos.keyguardInteractor,
                 shadeInteractor = shadeInteractor,
                 lockPatternUtils = lockPatternUtils,
                 keyguardStateController = keyguardStateController,

@@ -33,12 +33,14 @@ import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.FakeFeatureFlags
 import com.android.systemui.flags.Flags
 import com.android.systemui.keyguard.data.repository.FakeKeyguardRepository
-import com.android.systemui.keyguard.domain.interactor.KeyguardInteractorFactory
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
+import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.process.ProcessWrapperFake
 import com.android.systemui.statusbar.policy.DeviceProvisionedController
 import com.android.systemui.telephony.data.repository.FakeTelephonyRepository
 import com.android.systemui.telephony.domain.interactor.TelephonyInteractor
+import com.android.systemui.testKosmos
 import com.android.systemui.user.data.model.UserSwitcherSettingsModel
 import com.android.systemui.user.data.repository.FakeUserRepository
 import com.android.systemui.user.data.repository.UserIconProvider
@@ -83,6 +85,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
 
     private lateinit var underTest: UserSwitcherViewModel
 
+    private val kosmos = testKosmos()
     private lateinit var userRepository: FakeUserRepository
     private lateinit var keyguardRepository: FakeKeyguardRepository
 
@@ -143,8 +146,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
             )
 
         val featureFlags = FakeFeatureFlags().apply { set(Flags.FULL_SCREEN_USER_SWITCHER, false) }
-        val reply = KeyguardInteractorFactory.create(featureFlags = featureFlags)
-        keyguardRepository = reply.repository
+        keyguardRepository = kosmos.fakeKeyguardRepository
 
         underTest =
             UserSwitcherViewModel(
@@ -153,7 +155,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         applicationContext = context,
                         repository = userRepository,
                         activityStarter = activityStarter,
-                        keyguardInteractor = reply.keyguardInteractor,
+                        keyguardInteractor = kosmos.keyguardInteractor,
                         featureFlags = featureFlags,
                         manager = manager,
                         headlessSystemUserMode = headlessSystemUserMode,
@@ -176,324 +178,306 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun users() =
-        testScope.runTest {
-            val userInfos =
+    fun users() = testScope.runTest {
+        val userInfos =
+            listOf(
+                UserInfo(
+                    /* id= */ 0,
+                    /* name= */ "zero",
+                    /* iconPath= */ "",
+                    /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
+                    UserManager.USER_TYPE_FULL_SYSTEM,
+                ),
+                UserInfo(
+                    /* id= */ 1,
+                    /* name= */ "one",
+                    /* iconPath= */ "",
+                    /* flags= */ UserInfo.FLAG_FULL,
+                    UserManager.USER_TYPE_FULL_SYSTEM,
+                ),
+                UserInfo(
+                    /* id= */ 2,
+                    /* name= */ "two",
+                    /* iconPath= */ "",
+                    /* flags= */ UserInfo.FLAG_FULL,
+                    UserManager.USER_TYPE_FULL_SYSTEM,
+                ),
+            )
+        userRepository.setUserInfos(userInfos)
+        userRepository.setSelectedUserInfo(userInfos[0])
+
+        val userViewModels = mutableListOf<List<UserViewModel>>()
+        val job = launch(testDispatcher) { underTest.users.toList(userViewModels) }
+
+        assertThat(userViewModels.last()).hasSize(3)
+        assertUserViewModel(
+            viewModel = userViewModels.last()[0],
+            viewKey = 0,
+            name = Text.Loaded("zero"),
+            isSelectionMarkerVisible = true,
+        )
+        assertUserViewModel(
+            viewModel = userViewModels.last()[1],
+            viewKey = 1,
+            name = Text.Loaded("one"),
+            isSelectionMarkerVisible = false,
+        )
+        assertUserViewModel(
+            viewModel = userViewModels.last()[2],
+            viewKey = 2,
+            name = Text.Loaded("two"),
+            isSelectionMarkerVisible = false,
+        )
+        job.cancel()
+    }
+
+    @Test
+    fun maximumUserColumns_fewUsers() = testScope.runTest {
+        setUsers(count = 2)
+        val values = mutableListOf<Int>()
+        val job = launch(testDispatcher) { underTest.maximumUserColumns.toList(values) }
+
+        assertThat(values.last()).isEqualTo(4)
+
+        job.cancel()
+    }
+
+    @Test
+    fun maximumUserColumns_manyUsers() = testScope.runTest {
+        setUsers(count = 5)
+        val values = mutableListOf<Int>()
+        val job = launch(testDispatcher) { underTest.maximumUserColumns.toList(values) }
+
+        assertThat(values.last()).isEqualTo(3)
+        job.cancel()
+    }
+
+    @Test
+    fun isOpenMenuButtonVisible_hasActions_true() = testScope.runTest {
+        setUsers(2)
+
+        val isVisible = mutableListOf<Boolean>()
+        val job = launch(testDispatcher) { underTest.isOpenMenuButtonVisible.toList(isVisible) }
+
+        assertThat(isVisible.last()).isTrue()
+        job.cancel()
+    }
+
+    @Test
+    fun isOpenMenuButtonVisible_noActions_false() = testScope.runTest {
+        val userInfos = setUsers(2)
+        userRepository.setSelectedUserInfo(userInfos[1])
+        keyguardRepository.setKeyguardShowing(true)
+        whenever(manager.canAddMoreUsers(any())).thenReturn(false)
+
+        val isVisible = mutableListOf<Boolean>()
+        val job = launch(testDispatcher) { underTest.isOpenMenuButtonVisible.toList(isVisible) }
+
+        assertThat(isVisible.last()).isFalse()
+        job.cancel()
+    }
+
+    @Test
+    fun menu() = testScope.runTest {
+        val isMenuVisible = mutableListOf<Boolean>()
+        val job = launch(testDispatcher) { underTest.isMenuVisible.toList(isMenuVisible) }
+        assertThat(isMenuVisible.last()).isFalse()
+
+        underTest.onOpenMenuButtonClicked()
+        assertThat(isMenuVisible.last()).isTrue()
+
+        underTest.onMenuClosed()
+        assertThat(isMenuVisible.last()).isFalse()
+
+        job.cancel()
+    }
+
+    @Test
+    fun menuActions() = testScope.runTest {
+        setUsers(2)
+        val actions = mutableListOf<List<UserActionViewModel>>()
+        val job = launch(testDispatcher) { underTest.menu.toList(actions) }
+
+        assertThat(actions.last().map { it.viewKey })
+            .isEqualTo(
                 listOf(
-                    UserInfo(
-                        /* id= */ 0,
-                        /* name= */ "zero",
-                        /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
-                        UserManager.USER_TYPE_FULL_SYSTEM,
-                    ),
-                    UserInfo(
-                        /* id= */ 1,
-                        /* name= */ "one",
-                        /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_FULL,
-                        UserManager.USER_TYPE_FULL_SYSTEM,
-                    ),
-                    UserInfo(
-                        /* id= */ 2,
-                        /* name= */ "two",
-                        /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_FULL,
-                        UserManager.USER_TYPE_FULL_SYSTEM,
-                    ),
+                    UserActionModel.ENTER_GUEST_MODE.ordinal.toLong(),
+                    UserActionModel.ADD_USER.ordinal.toLong(),
+                    UserActionModel.ADD_SUPERVISED_USER.ordinal.toLong(),
+                    UserActionModel.NAVIGATE_TO_USER_MANAGEMENT.ordinal.toLong(),
                 )
-            userRepository.setUserInfos(userInfos)
-            userRepository.setSelectedUserInfo(userInfos[0])
-
-            val userViewModels = mutableListOf<List<UserViewModel>>()
-            val job = launch(testDispatcher) { underTest.users.toList(userViewModels) }
-
-            assertThat(userViewModels.last()).hasSize(3)
-            assertUserViewModel(
-                viewModel = userViewModels.last()[0],
-                viewKey = 0,
-                name = Text.Loaded("zero"),
-                isSelectionMarkerVisible = true,
             )
-            assertUserViewModel(
-                viewModel = userViewModels.last()[1],
-                viewKey = 1,
-                name = Text.Loaded("one"),
-                isSelectionMarkerVisible = false,
+
+        job.cancel()
+    }
+
+    @Test
+    fun isFinishRequested_finishesWhenCancelButtonIsClicked() = testScope.runTest {
+        setUsers(count = 2)
+        val isFinishRequested = mutableListOf<Boolean>()
+        val job = launch(testDispatcher) { underTest.isFinishRequested.toList(isFinishRequested) }
+        assertThat(isFinishRequested.last()).isFalse()
+
+        underTest.onCancelButtonClicked()
+
+        assertThat(isFinishRequested.last()).isTrue()
+
+        underTest.onFinished()
+
+        assertThat(isFinishRequested.last()).isFalse()
+
+        job.cancel()
+    }
+
+    @Test
+    fun isFinishRequested_finishesWhenUserButtonIsClicked() = testScope.runTest {
+        setUsers(count = 2)
+        val isFinishRequested = mutableListOf<Boolean>()
+        val job = launch(testDispatcher) { underTest.isFinishRequested.toList(isFinishRequested) }
+
+        val userViewModels = collectLastValue(underTest.users)
+        assertThat(isFinishRequested.last()).isFalse()
+
+        userViewModels.invoke()?.firstOrNull()?.onClicked?.invoke()
+
+        assertThat(isFinishRequested.last()).isTrue()
+
+        job.cancel()
+    }
+
+    @Test
+    fun guestSelected_nameIsExitGuest() = testScope.runTest {
+        val userInfos =
+            listOf(
+                UserInfo(
+                    /* id= */ 0,
+                    /* name= */ "zero",
+                    /* iconPath= */ "",
+                    /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
+                    UserManager.USER_TYPE_FULL_SYSTEM,
+                ),
+                UserInfo(
+                    /* id= */ 1,
+                    /* name= */ "one",
+                    /* iconPath= */ "",
+                    /* flags= */ UserInfo.FLAG_FULL,
+                    UserManager.USER_TYPE_FULL_GUEST,
+                ),
             )
-            assertUserViewModel(
-                viewModel = userViewModels.last()[2],
-                viewKey = 2,
-                name = Text.Loaded("two"),
-                isSelectionMarkerVisible = false,
+
+        userRepository.setUserInfos(userInfos)
+        userRepository.setSelectedUserInfo(userInfos[1])
+
+        val userViewModels = mutableListOf<List<UserViewModel>>()
+        val job = launch(testDispatcher) { underTest.users.toList(userViewModels) }
+
+        assertThat(userViewModels.last()).hasSize(2)
+        assertUserViewModel(
+            viewModel = userViewModels.last()[0],
+            viewKey = 0,
+            name = Text.Loaded("zero"),
+            isSelectionMarkerVisible = false,
+        )
+        assertUserViewModel(
+            viewModel = userViewModels.last()[1],
+            viewKey = 1,
+            name = Text.Resource(com.android.settingslib.R.string.guest_exit_quick_settings_button),
+            isSelectionMarkerVisible = true,
+        )
+        job.cancel()
+    }
+
+    @Test
+    fun guestNotSelected_nameIsGuest() = testScope.runTest {
+        val userInfos =
+            listOf(
+                UserInfo(
+                    /* id= */ 0,
+                    /* name= */ "zero",
+                    /* iconPath= */ "",
+                    /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
+                    UserManager.USER_TYPE_FULL_SYSTEM,
+                ),
+                UserInfo(
+                    /* id= */ 1,
+                    /* name= */ "one",
+                    /* iconPath= */ "",
+                    /* flags= */ UserInfo.FLAG_FULL,
+                    UserManager.USER_TYPE_FULL_GUEST,
+                ),
             )
-            job.cancel()
-        }
+
+        userRepository.setUserInfos(userInfos)
+        userRepository.setSelectedUserInfo(userInfos[0])
+        runCurrent()
+
+        val userViewModels = mutableListOf<List<UserViewModel>>()
+        val job = launch(testDispatcher) { underTest.users.toList(userViewModels) }
+
+        assertThat(userViewModels.last()).hasSize(2)
+        assertUserViewModel(
+            viewModel = userViewModels.last()[0],
+            viewKey = 0,
+            name = Text.Loaded("zero"),
+            isSelectionMarkerVisible = true,
+        )
+        assertUserViewModel(
+            viewModel = userViewModels.last()[1],
+            viewKey = 1,
+            name = Text.Loaded("one"),
+            isSelectionMarkerVisible = false,
+        )
+        job.cancel()
+    }
 
     @Test
-    fun maximumUserColumns_fewUsers() =
-        testScope.runTest {
-            setUsers(count = 2)
-            val values = mutableListOf<Int>()
-            val job = launch(testDispatcher) { underTest.maximumUserColumns.toList(values) }
+    fun guestSelected_selectedUserNameIsGuest() = testScope.runTest {
+        val userInfos =
+            listOf(
+                UserInfo(
+                    /* id= */ 0,
+                    /* name= */ "zero",
+                    /* iconPath= */ "",
+                    /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
+                    UserManager.USER_TYPE_FULL_SYSTEM,
+                ),
+                UserInfo(
+                    /* id= */ 1,
+                    /* name= */ "Guest",
+                    /* iconPath= */ "",
+                    /* flags= */ UserInfo.FLAG_FULL,
+                    UserManager.USER_TYPE_FULL_GUEST,
+                ),
+            )
 
-            assertThat(values.last()).isEqualTo(4)
+        userRepository.setUserInfos(userInfos)
+        userRepository.setSelectedUserInfo(userInfos[1])
 
-            job.cancel()
-        }
+        val selectedUserViewModel = collectLastValue(underTest.selectedUser)
 
-    @Test
-    fun maximumUserColumns_manyUsers() =
-        testScope.runTest {
-            setUsers(count = 5)
-            val values = mutableListOf<Int>()
-            val job = launch(testDispatcher) { underTest.maximumUserColumns.toList(values) }
-
-            assertThat(values.last()).isEqualTo(3)
-            job.cancel()
-        }
-
-    @Test
-    fun isOpenMenuButtonVisible_hasActions_true() =
-        testScope.runTest {
-            setUsers(2)
-
-            val isVisible = mutableListOf<Boolean>()
-            val job = launch(testDispatcher) { underTest.isOpenMenuButtonVisible.toList(isVisible) }
-
-            assertThat(isVisible.last()).isTrue()
-            job.cancel()
-        }
+        assertThat(selectedUserViewModel()?.name).isEqualTo(Text.Loaded("Guest"))
+    }
 
     @Test
-    fun isOpenMenuButtonVisible_noActions_false() =
-        testScope.runTest {
-            val userInfos = setUsers(2)
-            userRepository.setSelectedUserInfo(userInfos[1])
-            keyguardRepository.setKeyguardShowing(true)
-            whenever(manager.canAddMoreUsers(any())).thenReturn(false)
-
-            val isVisible = mutableListOf<Boolean>()
-            val job = launch(testDispatcher) { underTest.isOpenMenuButtonVisible.toList(isVisible) }
-
-            assertThat(isVisible.last()).isFalse()
-            job.cancel()
-        }
-
-    @Test
-    fun menu() =
-        testScope.runTest {
-            val isMenuVisible = mutableListOf<Boolean>()
-            val job = launch(testDispatcher) { underTest.isMenuVisible.toList(isMenuVisible) }
-            assertThat(isMenuVisible.last()).isFalse()
-
-            underTest.onOpenMenuButtonClicked()
-            assertThat(isMenuVisible.last()).isTrue()
-
-            underTest.onMenuClosed()
-            assertThat(isMenuVisible.last()).isFalse()
-
-            job.cancel()
-        }
-
-    @Test
-    fun menuActions() =
-        testScope.runTest {
-            setUsers(2)
-            val actions = mutableListOf<List<UserActionViewModel>>()
-            val job = launch(testDispatcher) { underTest.menu.toList(actions) }
-
-            assertThat(actions.last().map { it.viewKey })
-                .isEqualTo(
-                    listOf(
-                        UserActionModel.ENTER_GUEST_MODE.ordinal.toLong(),
-                        UserActionModel.ADD_USER.ordinal.toLong(),
-                        UserActionModel.ADD_SUPERVISED_USER.ordinal.toLong(),
-                        UserActionModel.NAVIGATE_TO_USER_MANAGEMENT.ordinal.toLong(),
-                    )
+    fun regularUserSelected_selectedUserNameIsName() = testScope.runTest {
+        val userInfos =
+            listOf(
+                UserInfo(
+                    /* id= */ 0,
+                    /* name= */ "zero",
+                    /* iconPath= */ "",
+                    /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
+                    UserManager.USER_TYPE_FULL_SYSTEM,
                 )
-
-            job.cancel()
-        }
-
-    @Test
-    fun isFinishRequested_finishesWhenCancelButtonIsClicked() =
-        testScope.runTest {
-            setUsers(count = 2)
-            val isFinishRequested = mutableListOf<Boolean>()
-            val job =
-                launch(testDispatcher) { underTest.isFinishRequested.toList(isFinishRequested) }
-            assertThat(isFinishRequested.last()).isFalse()
-
-            underTest.onCancelButtonClicked()
-
-            assertThat(isFinishRequested.last()).isTrue()
-
-            underTest.onFinished()
-
-            assertThat(isFinishRequested.last()).isFalse()
-
-            job.cancel()
-        }
-
-    @Test
-    fun isFinishRequested_finishesWhenUserButtonIsClicked() =
-        testScope.runTest {
-            setUsers(count = 2)
-            val isFinishRequested = mutableListOf<Boolean>()
-            val job =
-                launch(testDispatcher) { underTest.isFinishRequested.toList(isFinishRequested) }
-
-            val userViewModels = collectLastValue(underTest.users)
-            assertThat(isFinishRequested.last()).isFalse()
-
-            userViewModels.invoke()?.firstOrNull()?.onClicked?.invoke()
-
-            assertThat(isFinishRequested.last()).isTrue()
-
-            job.cancel()
-        }
-
-    @Test
-    fun guestSelected_nameIsExitGuest() =
-        testScope.runTest {
-            val userInfos =
-                listOf(
-                    UserInfo(
-                        /* id= */ 0,
-                        /* name= */ "zero",
-                        /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
-                        UserManager.USER_TYPE_FULL_SYSTEM,
-                    ),
-                    UserInfo(
-                        /* id= */ 1,
-                        /* name= */ "one",
-                        /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_FULL,
-                        UserManager.USER_TYPE_FULL_GUEST,
-                    ),
-                )
-
-            userRepository.setUserInfos(userInfos)
-            userRepository.setSelectedUserInfo(userInfos[1])
-
-            val userViewModels = mutableListOf<List<UserViewModel>>()
-            val job = launch(testDispatcher) { underTest.users.toList(userViewModels) }
-
-            assertThat(userViewModels.last()).hasSize(2)
-            assertUserViewModel(
-                viewModel = userViewModels.last()[0],
-                viewKey = 0,
-                name = Text.Loaded("zero"),
-                isSelectionMarkerVisible = false,
             )
-            assertUserViewModel(
-                viewModel = userViewModels.last()[1],
-                viewKey = 1,
-                name =
-                    Text.Resource(
-                        com.android.settingslib.R.string.guest_exit_quick_settings_button
-                    ),
-                isSelectionMarkerVisible = true,
-            )
-            job.cancel()
-        }
 
-    @Test
-    fun guestNotSelected_nameIsGuest() =
-        testScope.runTest {
-            val userInfos =
-                listOf(
-                    UserInfo(
-                        /* id= */ 0,
-                        /* name= */ "zero",
-                        /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
-                        UserManager.USER_TYPE_FULL_SYSTEM,
-                    ),
-                    UserInfo(
-                        /* id= */ 1,
-                        /* name= */ "one",
-                        /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_FULL,
-                        UserManager.USER_TYPE_FULL_GUEST,
-                    ),
-                )
+        userRepository.setUserInfos(userInfos)
+        userRepository.setSelectedUserInfo(userInfos[0])
 
-            userRepository.setUserInfos(userInfos)
-            userRepository.setSelectedUserInfo(userInfos[0])
-            runCurrent()
+        val selectedUserViewModel = collectLastValue(underTest.selectedUser)
 
-            val userViewModels = mutableListOf<List<UserViewModel>>()
-            val job = launch(testDispatcher) { underTest.users.toList(userViewModels) }
-
-            assertThat(userViewModels.last()).hasSize(2)
-            assertUserViewModel(
-                viewModel = userViewModels.last()[0],
-                viewKey = 0,
-                name = Text.Loaded("zero"),
-                isSelectionMarkerVisible = true,
-            )
-            assertUserViewModel(
-                viewModel = userViewModels.last()[1],
-                viewKey = 1,
-                name = Text.Loaded("one"),
-                isSelectionMarkerVisible = false,
-            )
-            job.cancel()
-        }
-
-    @Test
-    fun guestSelected_selectedUserNameIsGuest() =
-        testScope.runTest {
-            val userInfos =
-                listOf(
-                    UserInfo(
-                        /* id= */ 0,
-                        /* name= */ "zero",
-                        /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
-                        UserManager.USER_TYPE_FULL_SYSTEM,
-                    ),
-                    UserInfo(
-                        /* id= */ 1,
-                        /* name= */ "Guest",
-                        /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_FULL,
-                        UserManager.USER_TYPE_FULL_GUEST,
-                    ),
-                )
-
-            userRepository.setUserInfos(userInfos)
-            userRepository.setSelectedUserInfo(userInfos[1])
-
-            val selectedUserViewModel = collectLastValue(underTest.selectedUser)
-
-            assertThat(selectedUserViewModel()?.name).isEqualTo(Text.Loaded("Guest"))
-        }
-
-    @Test
-    fun regularUserSelected_selectedUserNameIsName() =
-        testScope.runTest {
-            val userInfos =
-                listOf(
-                    UserInfo(
-                        /* id= */ 0,
-                        /* name= */ "zero",
-                        /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
-                        UserManager.USER_TYPE_FULL_SYSTEM,
-                    ),
-                )
-
-            userRepository.setUserInfos(userInfos)
-            userRepository.setSelectedUserInfo(userInfos[0])
-
-            val selectedUserViewModel = collectLastValue(underTest.selectedUser)
-
-            assertThat(selectedUserViewModel()?.name).isEqualTo(Text.Loaded("zero"))
-        }
+        assertThat(selectedUserViewModel()?.name).isEqualTo(Text.Loaded("zero"))
+    }
 
     private suspend fun setUsers(count: Int): List<UserInfo> {
         val userInfos =

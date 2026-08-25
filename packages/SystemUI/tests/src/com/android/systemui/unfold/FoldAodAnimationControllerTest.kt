@@ -23,15 +23,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.util.LatencyTracker
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.FakeFeatureFlags
 import com.android.systemui.keyguard.WakefulnessLifecycle
 import com.android.systemui.keyguard.data.repository.FakeKeyguardRepository
-import com.android.systemui.keyguard.domain.interactor.KeyguardInteractorFactory
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.domain.interactor.ToAodFoldTransitionInteractor
+import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.shade.ShadeFoldAnimator
 import com.android.systemui.shade.ShadeViewController
 import com.android.systemui.statusbar.LightRevealScrim
 import com.android.systemui.statusbar.phone.CentralSurfaces
+import com.android.systemui.testKosmos
 import com.android.systemui.unfold.util.FoldableDeviceStates
 import com.android.systemui.unfold.util.FoldableTestUtils
 import com.android.systemui.util.concurrency.FakeExecutor
@@ -83,6 +84,7 @@ class FoldAodAnimationControllerTest : SysuiTestCase() {
     lateinit var keyguardRepository: FakeKeyguardRepository
 
     lateinit var underTest: FoldAodAnimationController
+    private val kosmos = testKosmos()
     private val fakeExecutor = FakeExecutor(FakeSystemClock())
 
     @Before
@@ -100,9 +102,8 @@ class FoldAodAnimationControllerTest : SysuiTestCase() {
             onActionStarted.run()
         }
 
-        val withDeps = KeyguardInteractorFactory.create(featureFlags = FakeFeatureFlags())
-        val keyguardInteractor = withDeps.keyguardInteractor
-        keyguardRepository = withDeps.repository
+        val keyguardInteractor = kosmos.keyguardInteractor
+        keyguardRepository = kosmos.fakeKeyguardRepository
 
         // Needs to be run on the main thread
         runBlocking(IMMEDIATE) {
