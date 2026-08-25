@@ -428,12 +428,16 @@ class ActivityStartInterceptor {
         if (!mService.mWindowManager.isPackageLockedByAppLockLocked(launchingPackage, mUserId)) {
             return false;
         }
-        // Do not intercept if the activity can be shown over the lockscreen.
-        if ((mAInfo.flags & ActivityInfo.FLAG_SHOW_WHEN_LOCKED) != 0
-                && (mUserManager.isUserUnlocked(mUserId) || mAInfo.directBootAware)) {
+
+        final boolean isActivityPermittedToBypass = mService.mWindowManager
+                .isActivityPermittedToBypassAppLock(mIntent, mAInfo, mResolvedType, mUserId,
+                        mPresumableLaunchDisplayArea.getDisplayId());
+
+        if (isActivityPermittedToBypass && (mUserManager.isUserUnlocked(mUserId)
+                || mAInfo.directBootAware)) {
             final String displayName = mAInfo.name != null ? mAInfo.name : launchingPackage;
             Slog.i(TAG, "Not intercepting " + displayName + " from an App Lock locked package "
-                    + "because the activity can be shown when locked.");
+                    + "because the activity is permitted to show without authentication.");
             return false;
         }
 
@@ -771,7 +775,8 @@ class ActivityStartInterceptor {
     }
 
     private boolean interceptHomeIfNeeded() {
-        if (mPresumableLaunchDisplayArea == null || mService.mRootWindowContainer == null) {
+        if (mIntent == null || mPresumableLaunchDisplayArea == null
+                || mService.mRootWindowContainer == null) {
             return false;
         }
 

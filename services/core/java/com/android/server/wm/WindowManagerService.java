@@ -183,6 +183,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -3514,6 +3515,20 @@ public class WindowManagerService extends IWindowManager.Stub
         Objects.requireNonNull(packageName);
         return mAppLockController != null && mAppLockController.isPackageLockedByAppLockLocked(
                 packageName, userId);
+    }
+
+    /**
+     * Determines whether an activity is permitted to bypass App Lock authentication.
+     *
+     * @see AppLockOverlayController#isActivityPermittedToBypassAppLock
+     */
+    @GuardedBy("mGlobalLock")
+    boolean isActivityPermittedToBypassAppLock(@Nullable Intent intent,
+            @Nullable ActivityInfo aInfo, @Nullable String resolvedType, int userId,
+            int displayId) {
+        return mAppLockController != null
+                && mAppLockController.isActivityPermittedToBypassAppLock(
+                        intent, aInfo, resolvedType, userId, displayId);
     }
 
     /** Returns {@code true} if this binder is a registered window token. */

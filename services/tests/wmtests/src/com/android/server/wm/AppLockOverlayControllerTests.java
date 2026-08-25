@@ -28,6 +28,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -42,9 +43,12 @@ import android.app.AppLockInternal;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManagerInternal;
+import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.provider.MediaStore;
 import android.security.Flags;
 import android.util.ArraySet;
 import android.view.Display;
@@ -92,6 +96,11 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         defaultAppLockEnabledPackages.add(TEST_PACKAGE_1);
         when(appLockInternal.getAppLockEnabledPackagesForUser(anyInt())).thenReturn(
                 defaultAppLockEnabledPackages);
+        PackageManagerInternal packageManagerInternal = LocalServices.getService(
+                PackageManagerInternal.class);
+        when(packageManagerInternal.queryIntentActivities(any(), any(), anyLong(), anyInt(),
+                anyInt())).thenAnswer(this::mockQueryIntentActivities);
+        doReturn(true).when(mAtm.mKeyguardController).isKeyguardLocked(anyInt());
     }
 
     @Test
@@ -190,7 +199,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                 .setComponent(TEST_COMPONENT_1) // This activity's package is locked
                 .setTask(lockedTask)
                 .build();
-        topLockedActivityCanShowWhenLocked.setShowWhenLocked(true);
+        topLockedActivityCanShowWhenLocked.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
         final ActivityRecord middleLockedActivity = new ActivityBuilder(mAtm)
                 .setComponent(TEST_COMPONENT_1) // This activity's package is locked
                 .setTask(lockedTask)
@@ -252,7 +261,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                 .setComponent(TEST_COMPONENT_1) // This activity's package is locked
                 .setTask(mixedStateTask.mTask)
                 .build();
-        middleCanShowWhenLockedActivity.setShowWhenLocked(true);
+        middleCanShowWhenLockedActivity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
         mixedStateTask.mTask.positionChildAt(POSITION_TOP, middleCanShowWhenLockedActivity,
                 /* includingParents= */ false);
         mixedStateTask.mTask.positionChildAt(POSITION_TOP, topUnlockedActivity,
@@ -299,7 +308,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         // GIVEN an invisible task with a mix of locked and unlocked activities
         final TestMixedStateTask mixedStateTask = createMixedStateTask(/* isVisible= */ false);
         final ActivityRecord lockedActivity = mixedStateTask.mLockedActivity;
-        lockedActivity.setShowWhenLocked(true);
+        lockedActivity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
 
         // WHEN we try to lock tasks for the locked package
         mAppLockOverlayController.lockActivitiesTasksForAppLock(TEST_PACKAGE_1, TEST_USER_ID_1);
@@ -349,11 +358,12 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void lockActivitiesTasksForAppLock_targetTaskCanShowWhenLocked_doesNotRemoveSnapshot() {
+    public void lockActivitiesTasksForAppLock_targetTaskPermitted_doesNotRemoveSnapshot() {
+        doReturn(true).when(mWm).isKeyguardLocked();
         final Task task = createLockedTask(/* isVisible= */ false);
         final ActivityRecord topActivity = task.getTopNonFinishingActivity();
         if (topActivity != null) {
-            topActivity.setShowWhenLocked(true);
+            topActivity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
         }
         spyOn(mWm.mTaskSnapshotController);
 
@@ -422,9 +432,10 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void lockActivitiesTasksForAppLock_mixedTaskCanShowWhenLocked_doesNotRemoveSnapshot() {
+    public void lockActivitiesTasksForAppLock_mixedTaskPermittedWhenLocked_doesNotRemoveSnapshot() {
+        doReturn(true).when(mWm).isKeyguardLocked();
         final TestMixedStateTask mixedStateTask = createMixedStateTask(/* isVisible= */ false);
-        mixedStateTask.mLockedActivity.setShowWhenLocked(true);
+        mixedStateTask.mLockedActivity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
         mixedStateTask.mTask.realActivity = TEST_COMPONENT_2;
 
         spyOn(mWm.mTaskSnapshotController);
@@ -519,7 +530,8 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void getAppLockTaskVisibilityState_visibleTaskShowWhenLocked_returnsAllCanBeShown() {
+    public void getAppLockTaskVisibilityState_visibleTaskPermitted_returnsAllCanBeShown() {
+        doReturn(true).when(mWm).isKeyguardLocked();
         // GIVEN a visible task
         final Task task = createLockedTask(/* isVisible= */ true);
         final ActivityRecord lockedActivity = new ActivityBuilder(mAtm)
@@ -528,9 +540,9 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                 .build();
         task.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
 
-        // AND the top activity is allowed to show when locked (e.g. incoming call)
+        // AND the top activity is permitted to show when locked
         final ActivityRecord top = task.getTopMostActivity();
-        top.setShowWhenLocked(true);
+        top.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
 
         // WHEN querying the visibility state
         final int state;
@@ -573,7 +585,8 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void getAppLockTaskVisibilityState_mixedOverlayAndShowWhenLocked_returnsAllCanBeShown() {
+    public void getAppLockTaskVisibilityState_mixedOverlayAndPermitted_returnsAllCanBeShown() {
+        doReturn(true).when(mWm).isKeyguardLocked();
         // GIVEN Task 1 is locked (has overlay)
         final Task task1 = createLockedTask(/* isVisible= */ true);
         final ActivityRecord lockedActivity1 = new ActivityBuilder(mAtm)
@@ -592,7 +605,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                 .build();
         task2.effectiveUid = ActivityBuilder.DEFAULT_FAKE_UID;
         final ActivityRecord top = task2.getTopMostActivity();
-        top.setShowWhenLocked(true);
+        top.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
 
         // WHEN querying the visibility state
         final int state;
@@ -600,7 +613,8 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                     TEST_USER_ID_1);
 
         // THEN it returns ALL_CAN_BE_SHOWN_WHEN_LOCKED
-        // (The locked task is safe because of the overlay, the other task is safe because of flags)
+        // (The locked task is safe because of the overlay, the other task is safe because of
+        // permitted intent action)
         assertThat(state).isEqualTo(ActivityTaskManagerInternal
                 .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED);
     }
@@ -655,9 +669,10 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void getAppLockTaskVisibilityState_allCanShowWhenLocked_returnsAllCanShowWhenLocked() {
+    public void getAppLockTaskVisibilityState_allPermittedWhenLocked_returnsAllCanShowWhenLocked() {
+        doReturn(true).when(mWm).isKeyguardLocked();
         // GIVEN a visible task with many activities, all belonging to the locked package
-        // and all allowed to show when locked.
+        // and top allowed to show when locked.
         final int numActivities = 5;
         final Task task = new TaskBuilder(mSupervisor).setCreateActivity(false).build();
         task.mUserId = TEST_USER_ID_1;
@@ -668,7 +683,7 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                     .setComponent(new ComponentName(TEST_PACKAGE_1, "Activity" + i))
                     .setTask(task)
                     .build();
-            activity.setShowWhenLocked(true);
+            activity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
             task.positionChildAt(POSITION_TOP, activity, false);
         }
         task.setVisibleRequested(true);
@@ -812,7 +827,9 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
             ActivityRecord activity = new ActivityBuilder(mAtm)
                     .setComponent(new ComponentName(TEST_PACKAGE_1, "T2A" + i))
                     .setTask(task2).build();
-            activity.setShowWhenLocked(i != 2); // T2A2 is sensitive
+            if (i != 2) {
+                activity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
+            }
             task2.positionChildAt(POSITION_TOP, activity, false);
         }
         task2.setVisibleRequested(true);
@@ -1264,6 +1281,39 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
         verify(mAtm, never()).startActivityAsUser(any(), any(), any(), any(), any(), any(), any(),
                 anyInt(), anyInt(), any(), any(), eq(TEST_USER_ID_1));
         verify(mSupervisor, never()).removeTask(eq(task), anyBoolean(), anyBoolean(), anyString());
+    }
+
+    @Test
+    public void addLockedByAppLockActivityOverlay_activityCanShowWhenLocked_addsOverlay() {
+        // GIVEN a task with a target activity that can show when locked
+        final Task task = getTestTask();
+        final ActivityRecord targetActivity = task.getTopMostActivity();
+        doReturn(true).when(targetActivity).canShowWhenLocked();
+
+        // WHEN an activity overlay is added
+        mAppLockOverlayController.addLockedByAppLockActivityOverlay(targetActivity);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN overlay IS started because generic showWhenLocked is no longer exempt from App Lock
+        verify(mAtm).startActivityAsUser(any(), any(), any(), any(), any(), any(), any(),
+                anyInt(), anyInt(), any(), any(), anyInt());
+    }
+
+    @Test
+    public void addLockedByAppLockActivityOverlay_actionReviewSecure_skipsOverlay() {
+        // GIVEN a task with a target activity launched with ACTION_REVIEW_SECURE
+        final Task task = getTestTask();
+        final ActivityRecord targetActivity = task.getTopMostActivity();
+        targetActivity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
+
+        // WHEN an activity overlay is added
+        mAppLockOverlayController.addLockedByAppLockActivityOverlay(targetActivity);
+        waitHandlerIdle(mAtm.mH);
+
+        // THEN no overlay is started because ACTION_REVIEW_SECURE is permitted to bypass App Lock
+        // authentication.
+        verify(mAtm, never()).startActivityAsUser(any(), any(), any(), any(), any(), any(), any(),
+                anyInt(), anyInt(), any(), any(), anyInt());
     }
 
     @Test
@@ -1736,12 +1786,13 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void onTargetActivityBecomesVisible_canShowWhenLocked_doesNotAddOverlay() {
-        // GIVEN a registered locked activity that is not visible and can show when locked
+    public void onTargetActivityBecomesVisible_permittedWhenLocked_doesNotAddOverlay() {
+        doReturn(true).when(mWm).isKeyguardLocked();
+        // GIVEN a registered locked activity that is not visible and permitted to show when locked
         final TestMixedStateTask mixedStateTask = createMixedStateTask(/* isVisible= */ false);
         final ActivityRecord targetActivity = mixedStateTask.mLockedActivity;
         targetActivity.setVisibleRequested(false);
-        targetActivity.setShowWhenLocked(true);
+        targetActivity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
 
         mAppLockOverlayController.registerActivity(targetActivity);
         clearInvocations(mAppLockOverlayController);
@@ -1799,13 +1850,14 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
     }
 
     @Test
-    public void isActivityLockedByAppLock_packageLocked_canShowWhenLocked_returnsFalse() {
+    public void isActivityLockedByAppLock_packageLocked_permittedWhenLocked_returnsFalse() {
+        doReturn(true).when(mWm).isKeyguardLocked();
         final ActivityRecord targetActivity = new ActivityBuilder(mAtm)
                 .setComponent(TEST_COMPONENT_1) // This activity's package is locked
                 .setVisible(false)
                 .setTask(createLockedTask(/* isVisible= */ false))
                 .build();
-        targetActivity.setShowWhenLocked(true);
+        targetActivity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
 
         assertThat(mAppLockOverlayController.isActivityLockedByAppLock(targetActivity)).isFalse();
     }
@@ -1819,6 +1871,204 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                 .build();
 
         assertThat(mAppLockOverlayController.isActivityLockedByAppLock(targetActivity)).isTrue();
+    }
+
+    @Test
+    public void isIntentActionPermittedToBypassAppLock_permittedActions_returnsTrue() {
+        assertThat(AppLockOverlayController.isIntentActionPermittedToBypassAppLock(
+                MediaStore.ACTION_REVIEW_SECURE)).isTrue();
+        assertThat(AppLockOverlayController.isIntentActionPermittedToBypassAppLock(
+                MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE)).isTrue();
+        assertThat(AppLockOverlayController.isIntentActionPermittedToBypassAppLock(
+                MediaStore.ACTION_IMAGE_CAPTURE_SECURE)).isTrue();
+        assertThat(AppLockOverlayController.isIntentActionPermittedToBypassAppLock(
+                MediaStore.ACTION_MOTION_PHOTO_CAPTURE_SECURE)).isTrue();
+    }
+
+    @Test
+    public void isIntentActionPermittedToBypassAppLock_nonPermittedActions_returnsFalse() {
+        assertThat(AppLockOverlayController.isIntentActionPermittedToBypassAppLock(
+                /* action= */ null)).isFalse();
+        assertThat(AppLockOverlayController.isIntentActionPermittedToBypassAppLock(
+                "")).isFalse();
+        assertThat(AppLockOverlayController.isIntentActionPermittedToBypassAppLock(
+                Intent.ACTION_MAIN)).isFalse();
+    }
+
+    @Test
+    public void isActivityPermittedToBypassAppLock_permittedIntentWithMatchingFilter_returnsTrue() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(createLockedTask(/* isVisible= */ false))
+                .build();
+        activity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
+
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(activity))
+                .isTrue();
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(
+                /* activity= */ null)).isFalse();
+    }
+
+    @Test
+    public void isActivityPermittedToBypassAppLock_keyguardNotLocked_returnsFalse() {
+        // GIVEN a target activity with a permitted secure intent and matching filter,
+        // but the device Keyguard is NOT locked (e.g. device is currently unlocked).
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(createLockedTask(/* isVisible= */ false))
+                .build();
+        activity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
+        doReturn(false).when(mAtm.mKeyguardController).isKeyguardLocked(anyInt());
+
+        // THEN bypass is denied because the device is not locked.
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(activity))
+                .isFalse();
+    }
+
+    @Test
+    public void
+            isActivityPermittedToBypassAppLock_permittedIntentWithoutMatchingFilter_returnsFalse() {
+        // GIVEN an activity targeted with a secure action, but the activity does NOT declare
+        // an intent filter for it (e.g. spoofing attempt targeting an arbitrary activity).
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(createLockedTask(/* isVisible= */ false))
+                .build();
+        activity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
+        // Mock PackageManagerInternal to return empty list (no matching filter declared).
+        final PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
+        doReturn(new ArrayList<>()).when(pmi).queryIntentActivities(any(), any(), anyLong(),
+                anyInt(), anyInt());
+
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(activity))
+                .isFalse();
+    }
+
+    @Test
+    public void isActivityPermittedToBypassAppLock_nonPermittedIntent_returnsFalse() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(createLockedTask(/* isVisible= */ false))
+                .build();
+        activity.intent.setAction(Intent.ACTION_MAIN);
+
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(activity))
+                .isFalse();
+    }
+
+    @Test
+    public void
+            isActivityPermittedToBypassAppLock_differentActivityInPackageMatches_returnsFalse() {
+        // GIVEN the package has a matching filter for a different activity (SecureReviewActivity),
+        // but the intent explicitly targets MainActivity which does NOT declare the filter.
+        final ActivityRecord mainActivity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(createLockedTask(/* isVisible= */ false))
+                .build();
+        mainActivity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
+
+        // Mock PackageManagerInternal returning a different activity in the same package.
+        final PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
+        final ResolveInfo secureReviewActivity = new ResolveInfo();
+        secureReviewActivity.activityInfo = new ActivityInfo();
+        secureReviewActivity.activityInfo.packageName = TEST_PACKAGE_1;
+        secureReviewActivity.activityInfo.name = "com.test.SecureReviewActivity";
+        final ArrayList<ResolveInfo> resolvedList = new ArrayList<>();
+        resolvedList.add(secureReviewActivity);
+        doReturn(resolvedList).when(pmi).queryIntentActivities(any(), any(), anyLong(), anyInt(),
+                anyInt());
+
+        // THEN bypass is denied because the targeted activity does not match the resolved handler.
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(mainActivity))
+                .isFalse();
+    }
+
+    @Test
+    public void isActivityPermittedToBypassAppLock_activityIsAliasWithFilter_returnsTrue() {
+        // GIVEN the activity being launched is the activity-alias that declares the filter.
+        final ComponentName aliasComponent = new ComponentName(TEST_PACKAGE_1,
+                "com.test.SecureReviewAliasActivity");
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setComponent(aliasComponent)
+                .setTask(createLockedTask(/* isVisible= */ false))
+                .build();
+        activity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
+        activity.info.targetActivity = TEST_COMPONENT_1.getClassName();
+
+        final PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
+        final ResolveInfo aliasResolveInfo = new ResolveInfo();
+        aliasResolveInfo.activityInfo = new ActivityInfo();
+        aliasResolveInfo.activityInfo.packageName = TEST_PACKAGE_1;
+        aliasResolveInfo.activityInfo.name = "com.test.SecureReviewAliasActivity";
+        aliasResolveInfo.activityInfo.targetActivity = TEST_COMPONENT_1.getClassName();
+        final ArrayList<ResolveInfo> resolvedList = new ArrayList<>();
+        resolvedList.add(aliasResolveInfo);
+        doReturn(resolvedList).when(pmi).queryIntentActivities(any(), any(), anyLong(), anyInt(),
+                anyInt());
+
+        // THEN bypass is permitted because the alias name itself matches the resolved handler.
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(activity))
+                .isTrue();
+    }
+
+    @Test
+    public void
+            isActivityPermittedToBypassAppLock_underlyingActivity_aliasHasFilter_returnsFalse() {
+        // GIVEN the package has an alias with the secure filter, but the intent explicitly targets
+        // the underlying activity directly (which does not declare the filter itself).
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setComponent(TEST_COMPONENT_1)
+                .setTask(createLockedTask(/* isVisible= */ false))
+                .build();
+        activity.intent.setAction(MediaStore.ACTION_REVIEW_SECURE);
+
+        final PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
+        final ResolveInfo aliasResolveInfo = new ResolveInfo();
+        aliasResolveInfo.activityInfo = new ActivityInfo();
+        aliasResolveInfo.activityInfo.packageName = TEST_PACKAGE_1;
+        aliasResolveInfo.activityInfo.name = "com.test.SecureReviewAliasActivity";
+        aliasResolveInfo.activityInfo.targetActivity = TEST_COMPONENT_1.getClassName();
+        final ArrayList<ResolveInfo> resolvedList = new ArrayList<>();
+        resolvedList.add(aliasResolveInfo);
+        doReturn(resolvedList).when(pmi).queryIntentActivities(any(), any(), anyLong(), anyInt(),
+                anyInt());
+
+        // THEN bypass is denied because the explicit target activity is not the alias declaring
+        // the filter.
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(activity))
+                .isFalse();
+    }
+
+    @Test
+    public void isActivityPermittedToBypassAppLock_nullOrIncompleteParameters_returnsFalse() {
+        final Intent intent = new Intent(MediaStore.ACTION_REVIEW_SECURE);
+        final ActivityInfo aInfo = new ActivityInfo();
+        aInfo.packageName = TEST_PACKAGE_1;
+        aInfo.name = "com.test.TestActivity";
+
+        // null Intent
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(
+                /* intent= */ null, aInfo, /* resolvedType= */ null, /* userId= */ 0,
+                /* displayId= */ 0)).isFalse();
+
+        // null ActivityInfo
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(
+                intent, /* aInfo= */ null, /* resolvedType= */ null, /* userId= */ 0,
+                /* displayId= */ 0)).isFalse();
+
+        // null ActivityInfo packageName
+        final ActivityInfo noPackageInfo = new ActivityInfo();
+        noPackageInfo.name = "com.test.TestActivity";
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(
+                intent, noPackageInfo, /* resolvedType= */ null, /* userId= */ 0,
+                /* displayId= */ 0)).isFalse();
+
+        // null ActivityInfo name
+        final ActivityInfo noNameInfo = new ActivityInfo();
+        noNameInfo.packageName = TEST_PACKAGE_1;
+        assertThat(mAppLockOverlayController.isActivityPermittedToBypassAppLock(
+                intent, noNameInfo, /* resolvedType= */ null, /* userId= */ 0,
+                /* displayId= */ 0)).isFalse();
     }
 
     @Test
@@ -2064,6 +2314,24 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                 targetActivity.mUserId);
         clearInvocations(mAppLockOverlayController);
         return new OverlayTargetPair(overlay, targetActivity, task);
+    }
+
+    /** Mock queryIntentActivities to return matching activities in the test environment. */
+    private List<ResolveInfo> mockQueryIntentActivities(
+            org.mockito.invocation.InvocationOnMock invocation) {
+        final Intent intent = invocation.getArgument(0);
+        final List<ResolveInfo> list = new ArrayList<>();
+        if (intent != null && intent.getPackage() != null && intent.getAction() != null) {
+            mRootWindowContainer.forAllActivities(r -> {
+                if (intent.getPackage().equals(r.packageName) && r.info != null
+                        && r.intent != null && intent.getAction().equals(r.intent.getAction())) {
+                    final ResolveInfo ri = new ResolveInfo();
+                    ri.activityInfo = new ActivityInfo(r.info);
+                    list.add(ri);
+                }
+            });
+        }
+        return list;
     }
 
     /** Data class to hold the result of creating an overlay-target pair. */
