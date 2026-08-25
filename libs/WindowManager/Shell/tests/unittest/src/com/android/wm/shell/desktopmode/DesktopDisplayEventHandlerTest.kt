@@ -157,20 +157,18 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun testDisplayAdded_registersTdaListener() =
-        testScope.runTest {
-            onDisplaysChangedListenerCaptor.lastValue.onDisplayAdded(SECOND_DISPLAY)
+    fun testDisplayAdded_registersTdaListener() = testScope.runTest {
+        onDisplaysChangedListenerCaptor.lastValue.onDisplayAdded(SECOND_DISPLAY)
 
-            verify(mockRootTaskDisplayAreaOrganizer).registerListener(eq(SECOND_DISPLAY), any())
-        }
+        verify(mockRootTaskDisplayAreaOrganizer).registerListener(eq(SECOND_DISPLAY), any())
+    }
 
     @Test
-    fun testDisplayRemoved_unregistersTdaListener() =
-        testScope.runTest {
-            onDisplaysChangedListenerCaptor.lastValue.onDisplayRemoved(SECOND_DISPLAY)
+    fun testDisplayRemoved_unregistersTdaListener() = testScope.runTest {
+        onDisplaysChangedListenerCaptor.lastValue.onDisplayRemoved(SECOND_DISPLAY)
 
-            verify(mockRootTaskDisplayAreaOrganizer).unregisterListener(eq(SECOND_DISPLAY), any())
-        }
+        verify(mockRootTaskDisplayAreaOrganizer).unregisterListener(eq(SECOND_DISPLAY), any())
+    }
 
     @Test
     fun testDisplayAreaAppeared_desktopRepositoryInitialized_desktopFirst_createsDesk() =
@@ -339,30 +337,29 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         }
 
     @Test
-    fun testDeskRemoved_noDesksRemain_desktopFirst_createsDesk() =
-        testScope.runTest {
-            setUpDisplayDesktopSupport(SECOND_DISPLAY, desktopFirst = true)
-            whenever(mockDesktopRepository.getNumberOfDesks(SECOND_DISPLAY)).thenReturn(0)
-            desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
+    fun testDeskRemoved_noDesksRemain_desktopFirst_createsDesk() = testScope.runTest {
+        setUpDisplayDesktopSupport(SECOND_DISPLAY, desktopFirst = true)
+        whenever(mockDesktopRepository.getNumberOfDesks(SECOND_DISPLAY)).thenReturn(0)
+        desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
 
-            handler.onDeskRemoved(
-                lastDisplayId = SECOND_DISPLAY,
-                deskId = 1,
-                userId = PRIMARY_USER_ID,
-                onlyDeskInDisplay = true,
+        handler.onDeskRemoved(
+            lastDisplayId = SECOND_DISPLAY,
+            deskId = 1,
+            userId = PRIMARY_USER_ID,
+            onlyDeskInDisplay = true,
+        )
+        runCurrent()
+
+        verify(mockDesktopTasksController)
+            .createDesk(
+                eq(SECOND_DISPLAY),
+                eq(PRIMARY_USER_ID),
+                enforceDeskLimit = eq(false),
+                activateDesk = any(),
+                enterReason = any(),
+                onResult = any(),
             )
-            runCurrent()
-
-            verify(mockDesktopTasksController)
-                .createDesk(
-                    eq(SECOND_DISPLAY),
-                    eq(PRIMARY_USER_ID),
-                    enforceDeskLimit = eq(false),
-                    activateDesk = any(),
-                    enterReason = any(),
-                    onResult = any(),
-                )
-        }
+    }
 
     @Test
     fun testDeskRemoved_hasRemainingDesksInDisplay_desktopFirst_doesNotCreateDesk() =
@@ -391,22 +388,21 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         }
 
     @Test
-    fun testDeskRemoved_noDesksRemain_touchFirst_warmsUpDesk() =
-        testScope.runTest {
-            setUpDisplayDesktopSupport(DEFAULT_DISPLAY, desktopFirst = false)
-            whenever(mockDesktopRepository.getNumberOfDesks(DEFAULT_DISPLAY)).thenReturn(0)
-            desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
+    fun testDeskRemoved_noDesksRemain_touchFirst_warmsUpDesk() = testScope.runTest {
+        setUpDisplayDesktopSupport(DEFAULT_DISPLAY, desktopFirst = false)
+        whenever(mockDesktopRepository.getNumberOfDesks(DEFAULT_DISPLAY)).thenReturn(0)
+        desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
 
-            handler.onDeskRemoved(
-                lastDisplayId = DEFAULT_DISPLAY,
-                deskId = 1,
-                userId = PRIMARY_USER_ID,
-                onlyDeskInDisplay = true,
-            )
-            runCurrent()
+        handler.onDeskRemoved(
+            lastDisplayId = DEFAULT_DISPLAY,
+            deskId = 1,
+            userId = PRIMARY_USER_ID,
+            onlyDeskInDisplay = true,
+        )
+        runCurrent()
 
-            verify(mockDesksOrganizer).warmUpDefaultDesk(DEFAULT_DISPLAY, PRIMARY_USER_ID)
-        }
+        verify(mockDesksOrganizer).warmUpDefaultDesk(DEFAULT_DISPLAY, PRIMARY_USER_ID)
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_DEFAULT_ACTIVATION_IN_DESKTOP_FIRST_DISPLAYS)
@@ -436,131 +432,126 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         }
 
     @Test
-    fun testDeskRemoved_desksRemain_doesNotCreateDeskOrWarmsUpDesk() =
-        testScope.runTest {
-            setUpDisplayDesktopSupport(DEFAULT_DISPLAY, desktopFirst = false)
-            whenever(mockDesktopRepository.getNumberOfDesks(DEFAULT_DISPLAY)).thenReturn(1)
-            desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
+    fun testDeskRemoved_desksRemain_doesNotCreateDeskOrWarmsUpDesk() = testScope.runTest {
+        setUpDisplayDesktopSupport(DEFAULT_DISPLAY, desktopFirst = false)
+        whenever(mockDesktopRepository.getNumberOfDesks(DEFAULT_DISPLAY)).thenReturn(1)
+        desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
 
-            handler.onDeskRemoved(
-                lastDisplayId = DEFAULT_DISPLAY,
-                deskId = 1,
-                userId = PRIMARY_USER_ID,
-                onlyDeskInDisplay = true,
-            )
-            runCurrent()
+        handler.onDeskRemoved(
+            lastDisplayId = DEFAULT_DISPLAY,
+            deskId = 1,
+            userId = PRIMARY_USER_ID,
+            onlyDeskInDisplay = true,
+        )
+        runCurrent()
 
-            verify(mockDesktopTasksController, never())
-                .createDesk(eq(DEFAULT_DISPLAY), any(), any(), any(), any(), any())
-            verify(mockDesksOrganizer, never()).warmUpDefaultDesk(DEFAULT_DISPLAY, PRIMARY_USER_ID)
-        }
+        verify(mockDesktopTasksController, never())
+            .createDesk(eq(DEFAULT_DISPLAY), any(), any(), any(), any(), any())
+        verify(mockDesksOrganizer, never()).warmUpDefaultDesk(DEFAULT_DISPLAY, PRIMARY_USER_ID)
+    }
 
     @Test
-    fun testUserChanged_createsOrWarmsUpDeskWhenNeeded() =
-        testScope.runTest {
-            val userId = 11
-            setUpDisplayDesktopSupport(DEFAULT_DISPLAY, supportsDesktop = false)
-            setUpDisplayDesktopSupport(SECOND_DISPLAY, desktopFirst = true)
-            setUpDisplayDesktopSupport(3, desktopFirst = true)
-            setUpDisplayDesktopSupport(4, desktopFirst = true)
-            val userChangeListenerCaptor = argumentCaptor<UserChangeListener>()
-            verify(mockShellController).addUserChangeListener(userChangeListenerCaptor.capture())
-            val mockRepository = mock<DesktopRepository>()
-            whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
-            whenever(mockRepository.userId).thenReturn(userId)
-            whenever(mockDesktopUserRepositories.getProfile(userId)).thenReturn(mockRepository)
-            whenever(mockRepository.removePreservedDisplay(anyString())).thenReturn(null)
-            whenever(mockRepository.getNumberOfDesks(displayId = DEFAULT_DISPLAY)).thenReturn(0)
-            whenever(mockRepository.getNumberOfDesks(displayId = SECOND_DISPLAY)).thenReturn(0)
-            whenever(mockRepository.getNumberOfDesks(displayId = 3)).thenReturn(0)
-            whenever(mockRepository.getNumberOfDesks(displayId = 4)).thenReturn(1)
-            whenever(mockRootTaskDisplayAreaOrganizer.displayIds)
-                .thenReturn(intArrayOf(DEFAULT_DISPLAY, SECOND_DISPLAY, 3, 4))
-            desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
-            addDisplay(displayId = DEFAULT_DISPLAY, withTda = false)
-            addDisplay(displayId = SECOND_DISPLAY, withTda = false)
-            addDisplay(displayId = 3, withTda = false)
-            addDisplay(displayId = 4, withTda = false)
-            runCurrent()
+    fun testUserChanged_createsOrWarmsUpDeskWhenNeeded() = testScope.runTest {
+        val userId = 11
+        setUpDisplayDesktopSupport(DEFAULT_DISPLAY, supportsDesktop = false)
+        setUpDisplayDesktopSupport(SECOND_DISPLAY, desktopFirst = true)
+        setUpDisplayDesktopSupport(3, desktopFirst = true)
+        setUpDisplayDesktopSupport(4, desktopFirst = true)
+        val userChangeListenerCaptor = argumentCaptor<UserChangeListener>()
+        verify(mockShellController).addUserChangeListener(userChangeListenerCaptor.capture())
+        val mockRepository = mock<DesktopRepository>()
+        whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+        whenever(mockRepository.userId).thenReturn(userId)
+        whenever(mockDesktopUserRepositories.getProfile(userId)).thenReturn(mockRepository)
+        whenever(mockRepository.removePreservedDisplay(anyString())).thenReturn(null)
+        whenever(mockRepository.getNumberOfDesks(displayId = DEFAULT_DISPLAY)).thenReturn(0)
+        whenever(mockRepository.getNumberOfDesks(displayId = SECOND_DISPLAY)).thenReturn(0)
+        whenever(mockRepository.getNumberOfDesks(displayId = 3)).thenReturn(0)
+        whenever(mockRepository.getNumberOfDesks(displayId = 4)).thenReturn(1)
+        whenever(mockRootTaskDisplayAreaOrganizer.displayIds)
+            .thenReturn(intArrayOf(DEFAULT_DISPLAY, SECOND_DISPLAY, 3, 4))
+        desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
+        addDisplay(displayId = DEFAULT_DISPLAY, withTda = false)
+        addDisplay(displayId = SECOND_DISPLAY, withTda = false)
+        addDisplay(displayId = 3, withTda = false)
+        addDisplay(displayId = 4, withTda = false)
+        runCurrent()
 
-            clearInvocations(mockDesktopTasksController)
-            userChangeListenerCaptor.lastValue.onUserChanged(userId, context)
-            runCurrent()
+        clearInvocations(mockDesktopTasksController)
+        userChangeListenerCaptor.lastValue.onUserChanged(userId, context)
+        runCurrent()
 
-            verify(mockDesktopTasksController)
-                .createDesk(
-                    displayId = eq(2),
-                    userId = eq(userId),
-                    enforceDeskLimit = eq(false),
-                    activateDesk = any(),
-                    enterReason = any(),
-                    onResult = any(),
-                )
-            verify(mockDesktopTasksController)
-                .createDesk(
-                    displayId = eq(3),
-                    userId = eq(userId),
-                    enforceDeskLimit = eq(false),
-                    activateDesk = any(),
-                    enterReason = any(),
-                    onResult = any(),
-                )
-            verify(mockDesktopTasksController, never())
-                .createDesk(
-                    displayId = eq(4),
-                    userId = any(),
-                    enforceDeskLimit = any(),
-                    activateDesk = any(),
-                    enterReason = any(),
-                    onResult = any(),
-                )
-        }
+        verify(mockDesktopTasksController)
+            .createDesk(
+                displayId = eq(2),
+                userId = eq(userId),
+                enforceDeskLimit = eq(false),
+                activateDesk = any(),
+                enterReason = any(),
+                onResult = any(),
+            )
+        verify(mockDesktopTasksController)
+            .createDesk(
+                displayId = eq(3),
+                userId = eq(userId),
+                enforceDeskLimit = eq(false),
+                activateDesk = any(),
+                enterReason = any(),
+                onResult = any(),
+            )
+        verify(mockDesktopTasksController, never())
+            .createDesk(
+                displayId = eq(4),
+                userId = any(),
+                enforceDeskLimit = any(),
+                activateDesk = any(),
+                enterReason = any(),
+                onResult = any(),
+            )
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION)
-    fun testUserChanged_startsReconnectEventWhenNeeded() =
-        testScope.runTest {
-            val userId = 11
-            val userChangeListenerCaptor = argumentCaptor<UserChangeListener>()
-            verify(mockShellController).addUserChangeListener(userChangeListenerCaptor.capture())
-            desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
-            val mockDisplay = mock<Display>()
-            whenever(mockDisplay.canHostTasks()).thenReturn(true)
-            val mockPreservedDisplay = mock<DesktopDisplay>()
-            val mockRepository = mock<DesktopRepository>()
-            whenever(displayController.getDisplay(SECOND_DISPLAY)).thenReturn(mockDisplay)
-            whenever(mockDisplay.uniqueId).thenReturn(UNIQUE_DISPLAY_ID)
-            whenever(mockRepository.removePreservedDisplay(UNIQUE_DISPLAY_ID))
-                .thenReturn(mockPreservedDisplay)
-            val preservedFocusedTaskIds = listOf(1)
-            whenever(mockRepository.getPreservedTasks(mockPreservedDisplay))
-                .thenReturn(preservedFocusedTaskIds)
-            whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
-                .thenReturn(emptyList())
-            addDisplay(displayId = DEFAULT_DISPLAY, withTda = false)
-            addDisplay(displayId = SECOND_DISPLAY, withTda = false)
-            whenever(mockRepository.userId).thenReturn(userId)
-            whenever(mockDesktopUserRepositories.getProfile(userId)).thenReturn(mockRepository)
-            whenever(mockRootTaskDisplayAreaOrganizer.displayIds)
-                .thenReturn(intArrayOf(DEFAULT_DISPLAY, SECOND_DISPLAY))
-            desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
-            runCurrent()
+    fun testUserChanged_startsReconnectEventWhenNeeded() = testScope.runTest {
+        val userId = 11
+        val userChangeListenerCaptor = argumentCaptor<UserChangeListener>()
+        verify(mockShellController).addUserChangeListener(userChangeListenerCaptor.capture())
+        desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
+        val mockDisplay = mock<Display>()
+        whenever(mockDisplay.canHostTasks()).thenReturn(true)
+        val mockPreservedDisplay = mock<DesktopDisplay>()
+        val mockRepository = mock<DesktopRepository>()
+        whenever(displayController.getDisplay(SECOND_DISPLAY)).thenReturn(mockDisplay)
+        whenever(mockDisplay.uniqueId).thenReturn(UNIQUE_DISPLAY_ID)
+        whenever(mockRepository.removePreservedDisplay(UNIQUE_DISPLAY_ID))
+            .thenReturn(mockPreservedDisplay)
+        val preservedFocusedTaskIds = listOf(1)
+        whenever(mockRepository.getPreservedTasks(mockPreservedDisplay))
+            .thenReturn(preservedFocusedTaskIds)
+        whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
+            .thenReturn(emptyList())
+        addDisplay(displayId = DEFAULT_DISPLAY, withTda = false)
+        addDisplay(displayId = SECOND_DISPLAY, withTda = false)
+        whenever(mockRepository.userId).thenReturn(userId)
+        whenever(mockDesktopUserRepositories.getProfile(userId)).thenReturn(mockRepository)
+        whenever(mockRootTaskDisplayAreaOrganizer.displayIds)
+            .thenReturn(intArrayOf(DEFAULT_DISPLAY, SECOND_DISPLAY))
+        desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
+        runCurrent()
 
-            clearInvocations(mockDesktopTasksController)
-            userChangeListenerCaptor.lastValue.onUserChanged(userId, context)
-            runCurrent()
+        clearInvocations(mockDesktopTasksController)
+        userChangeListenerCaptor.lastValue.onUserChanged(userId, context)
+        runCurrent()
 
-            verify(mockDesktopTasksController)
-                .restoreDisplay(eq(SECOND_DISPLAY), eq(mockPreservedDisplay), eq(userId))
-        }
+        verify(mockDesktopTasksController)
+            .restoreDisplay(eq(SECOND_DISPLAY), eq(mockPreservedDisplay), eq(userId))
+    }
 
     @Test
     fun testConnectDefaultDisplay() {
         onDisplaysChangedListenerCaptor.lastValue.onDisplayAdded(DEFAULT_DISPLAY)
-        verify(mockDesktopDisplayModeController, never()).updateExternalDisplayWindowingMode(
-            any(),
-            anyOrNull(),
-        )
+        verify(mockDesktopDisplayModeController, never())
+            .updateExternalDisplayWindowingMode(any(), anyOrNull())
         verify(mockDesktopDisplayModeController).updateDefaultDisplayWindowingMode()
     }
 
@@ -573,29 +564,27 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun testDisplayAreaAppeared_externalDisplay_updatesWindowingMode() =
-        testScope.runTest {
-            setUpDisplayDesktopSupport(SECOND_DISPLAY, desktopFirst = true)
+    fun testDisplayAreaAppeared_externalDisplay_updatesWindowingMode() = testScope.runTest {
+        setUpDisplayDesktopSupport(SECOND_DISPLAY, desktopFirst = true)
 
-            addDisplay(SECOND_DISPLAY, withTda = true)
-            runCurrent()
+        addDisplay(SECOND_DISPLAY, withTda = true)
+        runCurrent()
 
-            // Called twice: once in onDisplayAdded, once in onDisplayAreaAppeared
-            verify(mockDesktopDisplayModeController, times(2))
-                .updateExternalDisplayWindowingMode(SECOND_DISPLAY)
-        }
+        // Called twice: once in onDisplayAdded, once in onDisplayAreaAppeared
+        verify(mockDesktopDisplayModeController, times(2))
+            .updateExternalDisplayWindowingMode(SECOND_DISPLAY)
+    }
 
     @Test
-    fun testDisplayAreaAppeared_defaultDisplay_doesNotUpdateWindowingMode() =
-        testScope.runTest {
-            setUpDisplayDesktopSupport(DEFAULT_DISPLAY, desktopFirst = true)
+    fun testDisplayAreaAppeared_defaultDisplay_doesNotUpdateWindowingMode() = testScope.runTest {
+        setUpDisplayDesktopSupport(DEFAULT_DISPLAY, desktopFirst = true)
 
-            addDisplay(DEFAULT_DISPLAY, withTda = true)
-            runCurrent()
+        addDisplay(DEFAULT_DISPLAY, withTda = true)
+        runCurrent()
 
-            verify(mockDesktopDisplayModeController, never())
-                .updateExternalDisplayWindowingMode(DEFAULT_DISPLAY)
-        }
+        verify(mockDesktopDisplayModeController, never())
+            .updateExternalDisplayWindowingMode(DEFAULT_DISPLAY)
+    }
 
     @Test
     fun testDisplayAreaInfoChanged_externalDisplay_doesNotUpdateWindowingMode() =
@@ -810,37 +799,31 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION)
-    fun testMultipleReconnectEvents_onlyOneRestore() =
-        testScope.runTest {
-            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-            desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
-            var preservedDisplayPresent = true
-            val mockPreservedDisplay = mock<DesktopDisplay>()
-            whenever(mockDesktopRepository.removePreservedDisplay(any())).thenAnswer {
-                val preservedDisplay = if (preservedDisplayPresent) mockPreservedDisplay else null
-                preservedDisplayPresent = false
-                preservedDisplay
-            }
-            whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
-                .thenReturn(listOf(1, 2, 3))
-            whenever(mockDesktopUserRepositories.getProfile(anyInt()))
-                .thenReturn(mockDesktopRepository)
-
-            handler.onKeyguardVisibilityChanged(
-                visible = false,
-                occluded = false,
-                animatingDismiss = false,
-            )
-            handler.onDesktopModeEligibleChanged(externalDisplayId)
-            runCurrent()
-
-            verify(mockDesktopTasksController, times(1))
-                .restoreDisplay(
-                    eq(externalDisplayId),
-                    eq(mockPreservedDisplay),
-                    eq(PRIMARY_USER_ID),
-                )
+    fun testMultipleReconnectEvents_onlyOneRestore() = testScope.runTest {
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
+        var preservedDisplayPresent = true
+        val mockPreservedDisplay = mock<DesktopDisplay>()
+        whenever(mockDesktopRepository.removePreservedDisplay(any())).thenAnswer {
+            val preservedDisplay = if (preservedDisplayPresent) mockPreservedDisplay else null
+            preservedDisplayPresent = false
+            preservedDisplay
         }
+        whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
+            .thenReturn(listOf(1, 2, 3))
+        whenever(mockDesktopUserRepositories.getProfile(anyInt())).thenReturn(mockDesktopRepository)
+
+        handler.onKeyguardVisibilityChanged(
+            visible = false,
+            occluded = false,
+            animatingDismiss = false,
+        )
+        handler.onDesktopModeEligibleChanged(externalDisplayId)
+        runCurrent()
+
+        verify(mockDesktopTasksController, times(1))
+            .restoreDisplay(eq(externalDisplayId), eq(mockPreservedDisplay), eq(PRIMARY_USER_ID))
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION)
@@ -983,85 +966,71 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION)
-    fun testDisplayReconnected_cannotHostTasks_skipsReconnect() =
-        testScope.runTest {
-            desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
-            val mockDisplay = displayController.getDisplay(externalDisplayId)
-            whenever(mockDisplay.canHostTasks()).thenReturn(false)
+    fun testDisplayReconnected_cannotHostTasks_skipsReconnect() = testScope.runTest {
+        desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
+        val mockDisplay = displayController.getDisplay(externalDisplayId)
+        whenever(mockDisplay.canHostTasks()).thenReturn(false)
 
-            val mockPreservedDisplay = mock<DesktopDisplay>()
-            whenever(mockDesktopRepository.removePreservedDisplay(UNIQUE_DISPLAY_ID))
-                .thenReturn(mockPreservedDisplay)
-            val preservedFocusedTaskIds = listOf(1)
-            whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
-                .thenReturn(preservedFocusedTaskIds)
-            whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
-                .thenReturn(emptyList())
+        val mockPreservedDisplay = mock<DesktopDisplay>()
+        whenever(mockDesktopRepository.removePreservedDisplay(UNIQUE_DISPLAY_ID))
+            .thenReturn(mockPreservedDisplay)
+        val preservedFocusedTaskIds = listOf(1)
+        whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
+            .thenReturn(preservedFocusedTaskIds)
+        whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
+            .thenReturn(emptyList())
 
-            handler.onDesktopModeEligibleChanged(externalDisplayId)
-            runCurrent()
+        handler.onDesktopModeEligibleChanged(externalDisplayId)
+        runCurrent()
 
-            verify(mockDesktopTasksController, never())
-                .restoreDisplay(
-                    eq(externalDisplayId),
-                    eq(mockPreservedDisplay),
-                    eq(PRIMARY_USER_ID),
-                )
-            verify(mockDesktopRepository, never()).removePreservedDisplay(any())
-        }
+        verify(mockDesktopTasksController, never())
+            .restoreDisplay(eq(externalDisplayId), eq(mockPreservedDisplay), eq(PRIMARY_USER_ID))
+        verify(mockDesktopRepository, never()).removePreservedDisplay(any())
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION)
-    fun testDisplayReconnected_cannotCreateDesk_skipsReconnect() =
-        testScope.runTest {
-            desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
-            whenever(mockDesksController.canCreateDeskInDisplay(any(), any(), any()))
-                .thenReturn(false)
+    fun testDisplayReconnected_cannotCreateDesk_skipsReconnect() = testScope.runTest {
+        desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
+        whenever(mockDesksController.canCreateDeskInDisplay(any(), any(), any())).thenReturn(false)
 
-            val mockPreservedDisplay = mock<DesktopDisplay>()
-            whenever(mockDesktopRepository.removePreservedDisplay(UNIQUE_DISPLAY_ID))
-                .thenReturn(mockPreservedDisplay)
-            val preservedFocusedTaskIds = listOf(1)
-            whenever(mockDesktopUserRepositories.getProfile(anyInt()))
-                .thenReturn(mockDesktopRepository)
-            whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
-                .thenReturn(preservedFocusedTaskIds)
-            whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
-                .thenReturn(emptyList())
+        val mockPreservedDisplay = mock<DesktopDisplay>()
+        whenever(mockDesktopRepository.removePreservedDisplay(UNIQUE_DISPLAY_ID))
+            .thenReturn(mockPreservedDisplay)
+        val preservedFocusedTaskIds = listOf(1)
+        whenever(mockDesktopUserRepositories.getProfile(anyInt())).thenReturn(mockDesktopRepository)
+        whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
+            .thenReturn(preservedFocusedTaskIds)
+        whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
+            .thenReturn(emptyList())
 
-            handler.onDesktopModeEligibleChanged(externalDisplayId)
-            runCurrent()
+        handler.onDesktopModeEligibleChanged(externalDisplayId)
+        runCurrent()
 
-            verify(mockDesktopTasksController, never())
-                .restoreDisplay(
-                    eq(externalDisplayId),
-                    eq(mockPreservedDisplay),
-                    eq(PRIMARY_USER_ID),
-                )
-            verify(mockDesktopRepository, never()).removePreservedDisplay(any())
-        }
+        verify(mockDesktopTasksController, never())
+            .restoreDisplay(eq(externalDisplayId), eq(mockPreservedDisplay), eq(PRIMARY_USER_ID))
+        verify(mockDesktopRepository, never()).removePreservedDisplay(any())
+    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION)
-    fun testKeyguardUnlock_defaultDisplay_warmsUpIfNeeded() =
-        testScope.runTest {
-            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-            whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
-            whenever(displayController.allDisplaysByUniqueId)
-                .thenReturn(mapOf(UNIQUE_DISPLAY_ID to DEFAULT_DISPLAY))
+    fun testKeyguardUnlock_defaultDisplay_warmsUpIfNeeded() = testScope.runTest {
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+        whenever(displayController.allDisplaysByUniqueId)
+            .thenReturn(mapOf(UNIQUE_DISPLAY_ID to DEFAULT_DISPLAY))
 
-            handler.onKeyguardVisibilityChanged(
-                visible = false,
-                occluded = false,
-                animatingDismiss = false,
-            )
+        handler.onKeyguardVisibilityChanged(
+            visible = false,
+            occluded = false,
+            animatingDismiss = false,
+        )
 
-            desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
-            runCurrent()
+        desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
+        runCurrent()
 
-            verify(mockDesksOrganizer)
-                .warmUpDefaultDesk(DEFAULT_DISPLAY, mockDesktopRepository.userId)
-        }
+        verify(mockDesksOrganizer).warmUpDefaultDesk(DEFAULT_DISPLAY, mockDesktopRepository.userId)
+    }
 
     private fun addDisplay(displayId: Int, withTda: Boolean = false) {
         onDisplaysChangedListenerCaptor.lastValue.onDisplayAdded(displayId)
