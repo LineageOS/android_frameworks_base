@@ -1435,11 +1435,6 @@ class DesktopTasksController(
         //  Remove this once we remove the cached DisplayLayout on disconnect.
         if (displayController.getDisplay(displayId) == null) return
         if (oldDisplayLayout == null) return
-        if (
-            Flags.desktopOverviewRotationTaskResizeBugfix() &&
-                newDisplayLayout.isSameRotatedGeometry(oldDisplayLayout)
-        )
-            return
         val oldStableBounds = Rect()
         oldDisplayLayout.getStableBounds(oldStableBounds)
         val newToOldDpiRatio =

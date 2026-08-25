@@ -119,16 +119,6 @@ flag {
 }
 
 flag {
-   name: "desktop_overview_rotation_task_resize_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Does not resize task due to rotation only display changes when in overview."
-    bug: "452131033"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "desktop_scrim_always_use_altered_task_bounds_bugfix"
     namespace: "lse_desktop_experience"
     description: "Always use altered task bounds when activating a desk."
