@@ -48,5 +48,8 @@ fun TransitionBuilder.lockscreenToGoneTransition() {
 fun TransitionBuilder.aodToGoneTransition() {
     spec = tween(durationMillis = 500)
 
-    fractionRange(end = 0.2f) { fade(LockscreenElementKeys.Root) }
+    fractionRange(end = 0.2f) {
+        fade(LockscreenElementKeys.Root)
+        fade(LockscreenElementKeys.BehindScrim)
+    }
 }
