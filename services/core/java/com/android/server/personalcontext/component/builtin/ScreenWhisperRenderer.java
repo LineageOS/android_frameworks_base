@@ -19,6 +19,7 @@ package com.android.server.personalcontext.component.builtin;
 import android.annotation.Hide;
 import android.annotation.RequiresNoPermission;
 import android.app.ActivityOptions;
+import android.app.ActivityTaskManager;
 import android.app.PendingIntent;
 import android.app.appfunctions.AppFunctionException;
 import android.app.appfunctions.AppFunctionManager;
@@ -73,6 +74,7 @@ import com.android.server.personalcontext.InsightRenderParams;
 import com.android.server.personalcontext.OperatingModeProvider;
 import com.android.server.personalcontext.PersonalContextManagerInternal;
 import com.android.server.personalcontext.RemoteAutofillSurface;
+import com.android.server.personalcontext.ScreenWhisperSurface;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.client.BaseServiceClientComponent;
 
@@ -159,7 +161,12 @@ public final class ScreenWhisperRenderer
 
     /** Mints a surface that supports displaying a whisper. */
     public ContextSurface mintWhisperSurface() {
-        return new ContextSurface(getComponentId(), ScreenWhisperDestinationSpec.INSTANCE);
+        return mintWhisperSurface(ActivityTaskManager.INVALID_TASK_ID);
+    }
+
+    /** Mints a surface that supports displaying a whisper with an associated task ID. */
+    public ContextSurface mintWhisperSurface(int taskId) {
+        return new ScreenWhisperSurface(getComponentId(), taskId);
     }
 
     /** Mints a surface for Screen Whisper Autofill. */
@@ -192,12 +199,17 @@ public final class ScreenWhisperRenderer
             final IScreenWhisperBridgeCallback clickCallback =
                     createBridgeCallback(insight, contextSurface);
 
+            final int taskId =
+                    contextSurface instanceof ScreenWhisperSurface whisperSurface
+                            ? whisperSurface.getTaskId()
+                            : ActivityTaskManager.INVALID_TASK_ID;
             reportInsightEvent(insight, InsightEvent.EVENT_SHOW);
             runWithScopedBinder(
                     (binder, opCallback) -> {
                         try {
                             binder.showWhisper(
                                     new ContextInsightWrapper(HintConversionUtils.toApp(insight)),
+                                    taskId,
                                     clickCallback);
                         } catch (RemoteException e) {
                             Slog.e(TAG, "Failed to call showWhisper", e);

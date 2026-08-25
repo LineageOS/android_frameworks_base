@@ -28,6 +28,7 @@ import android.annotation.UserIdInt;
 import android.app.Activity;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
+import android.app.ActivityTaskManager;
 import android.app.BroadcastOptions;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
@@ -78,7 +79,9 @@ import android.service.personalcontext.hint.NotificationEvent;
 import android.service.personalcontext.hint.NotificationHint;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.hint.PublishedContextHintWrapper;
+import android.service.personalcontext.hint.RecentViewHint;
 import android.service.personalcontext.hint.TextClassificationHint;
+import android.service.personalcontext.hint.UserInputHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.InsightConversionUtils;
@@ -98,6 +101,7 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.content.PackageMonitor;
 import com.android.internal.util.DumpUtils;
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
@@ -119,6 +123,8 @@ import com.android.server.personalcontext.notifications.NotificationActionRender
 import com.android.server.personalcontext.textclassifier.TextClassificationActionRenderer;
 import com.android.server.personalcontext.util.ExecutorUtils;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge;
+import com.android.server.wm.ActivityAssistInfo;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -853,12 +859,16 @@ public class PersonalContextManagerService extends SystemService {
                 // a remote autofill surface for the input-anchored remote autofill UI instead
                 // of the general screen whisper surface.
                 boolean addedRemoteAutofillSurface = false;
+                int candidateTaskId = ActivityTaskManager.INVALID_TASK_ID;
                 for (ContextHint hint : hints) {
                     if (hint instanceof ContentCaptureConversationHint convHint
                             && convHint.getConversationEvent()
                                     instanceof ContentCaptureConversationEvent
                                             .ConversationUpdateEvent updateEvent) {
                         ConversationData data = updateEvent.getConversationData();
+                        if (data.getActivityId() != null) {
+                            candidateTaskId = data.getActivityId().getTaskId();
+                        }
                         if (data.getInputBoxAutofillId() != null && data.getActivityId() != null) {
                             allSurfaces.add(
                                     userState.screenWhisperRenderer()
@@ -867,10 +877,27 @@ public class PersonalContextManagerService extends SystemService {
                                                     data.getActivityId()));
                             addedRemoteAutofillSurface = true;
                         }
+                    } else if (candidateTaskId == ActivityTaskManager.INVALID_TASK_ID
+                            && hint instanceof RecentViewHint recentViewHint) {
+                        candidateTaskId =
+                                deriveTaskIdFromComponent(
+                                        recentViewHint.getSourceAppActivityComponentName());
+                    } else if (candidateTaskId == ActivityTaskManager.INVALID_TASK_ID
+                            && hint instanceof UserInputHint userInputHint) {
+                        candidateTaskId =
+                                deriveTaskIdFromComponent(
+                                        userInputHint.getSourceAppActivityComponentName());
+                    } else if (candidateTaskId == ActivityTaskManager.INVALID_TASK_ID
+                            && hint instanceof AutofillInlineRequestHint autofillHint) {
+                        candidateTaskId =
+                                deriveTaskIdFromComponent(
+                                        autofillHint.getActivityComponent());
                     }
                 }
                 if (!addedRemoteAutofillSurface) {
-                    allSurfaces.add(userState.screenWhisperRenderer().mintWhisperSurface());
+                    allSurfaces.add(
+                            userState.screenWhisperRenderer()
+                                    .mintWhisperSurface(candidateTaskId));
                 }
             }
         }
@@ -882,6 +909,23 @@ public class PersonalContextManagerService extends SystemService {
                 mLogger,
                 mExecutor,
                 renderParams -> startPublishedInsightWorkflow(userId, renderParams));
+    }
+
+    private int deriveTaskIdFromComponent(@NonNull ComponentName componentName) {
+        final ActivityTaskManagerInternal atmInternal =
+                LocalServices.getService(ActivityTaskManagerInternal.class);
+        if (atmInternal == null) {
+            return ActivityTaskManager.INVALID_TASK_ID;
+        }
+        final List<ActivityAssistInfo> topActivities = atmInternal.getTopVisibleActivities();
+        if (topActivities != null) {
+            for (ActivityAssistInfo info : topActivities) {
+                if (componentName.equals(info.getComponentName())) {
+                    return info.getTaskId();
+                }
+            }
+        }
+        return ActivityTaskManager.INVALID_TASK_ID;
     }
 
     @VisibleForTesting

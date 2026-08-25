@@ -117,6 +117,7 @@ import androidx.test.filters.SmallTest;
 import com.android.internal.R;
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.modules.utils.testing.TestableDeviceConfig.TestableDeviceConfigRule;
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.personalcontext.PersonalContextManagerService.BinderProxy;
@@ -126,6 +127,8 @@ import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.embedded.SurfaceEmbeddedInsightRenderer;
 import com.android.server.personalcontext.util.TestExecutorUtil;
+import com.android.server.wm.ActivityAssistInfo;
+import com.android.server.wm.ActivityTaskManagerInternal;
 
 import org.junit.Before;
 import org.junit.Ignore;
@@ -1363,6 +1366,61 @@ public class PersonalContextManagerServiceTest {
                         .anyMatch(d -> d.getDestinationType()
                                 == PersonalContextManager.DESTINATION_SCREEN_WHISPER))
                 .isFalse();
+    }
+
+    @Test
+    public void
+            testPublishTriggeringHint_recentViewHint_derivesTaskIdAndMintsScreenWhisperSurface()
+                    throws Exception {
+        mockScreenWhisperBridgeService();
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        ContextComponentManager componentManager = mService.getComponentManagerForUser(USER_ID_1);
+        Understander mockUnderstander = mock(Understander.class);
+        when(mockUnderstander.getInterestedHintClusters(any()))
+                .thenAnswer(inv -> inv.getArgument(0));
+        componentManager.register(mockUnderstander);
+
+        final ComponentName testComponent = new ComponentName("com.test.app", "TestActivity");
+        final ActivityTaskManagerInternal mockAtmInternal =
+                mock(ActivityTaskManagerInternal.class);
+        final ActivityAssistInfo mockAssistInfo = mock(ActivityAssistInfo.class);
+        when(mockAssistInfo.getComponentName()).thenReturn(testComponent);
+        when(mockAssistInfo.getTaskId()).thenReturn(42);
+        when(mockAssistInfo.getActivityToken()).thenReturn(new Binder());
+        when(mockAtmInternal.getTopVisibleActivities()).thenReturn(List.of(mockAssistInfo));
+        LocalServices.addService(ActivityTaskManagerInternal.class, mockAtmInternal);
+
+        try {
+            final RecentViewHint hint =
+                    new RecentViewHint.Builder()
+                            .setSourceAppActivityComponentName(testComponent)
+                            .build();
+
+            final List<android.app.personalcontext.hint.ContextHintWrapper> hints =
+                    List.of(
+                            new android.app.personalcontext.hint.ContextHintWrapper(
+                                    HintConversionUtils.toApp(hint)));
+
+            mBinderService.publishTriggeringHint(mMetadataUser1, hints, List.of(), List.of());
+
+            ArgumentCaptor<Set<ContextDestination>> destinationsCaptor =
+                    ArgumentCaptor.forClass(Set.class);
+            verify(mockUnderstander)
+                    .understand(any(), destinationsCaptor.capture(), any());
+
+            assertThat(
+                    destinationsCaptor.getValue().stream()
+                            .anyMatch(
+                                    d ->
+                                            d.getDestinationType()
+                                                    == PersonalContextManager
+                                                            .DESTINATION_SCREEN_WHISPER))
+                    .isTrue();
+        } finally {
+            LocalServices.removeServiceForTest(ActivityTaskManagerInternal.class);
+        }
     }
 
     @Test
