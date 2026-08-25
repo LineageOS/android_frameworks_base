@@ -1394,8 +1394,7 @@ public final class MediaProjectionManagerService extends SystemService
                     mCountStarts++;
                     return;
                 }
-                if (Flags.startUidCheck()
-                        && !validatePackageName(mContext, Binder.getCallingUid(), packageName)) {
+                if (!validatePackageName(mContext, Binder.getCallingUid(), packageName)) {
                     throw new SecurityException(
                             "This MediaProjection session was not granted to this application.");
                 }

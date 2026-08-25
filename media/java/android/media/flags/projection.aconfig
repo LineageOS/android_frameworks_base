@@ -51,16 +51,6 @@ flag {
 
 flag {
     namespace: "media_projection"
-    name: "start_uid_check"
-    description: "Improves permission model when starting MediaProjection session"
-    bug: "419269649"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    namespace: "media_projection"
     name: "screen_recording_as_a_service"
     description: "Enable screen recording as a service"
     bug: "515671633"
