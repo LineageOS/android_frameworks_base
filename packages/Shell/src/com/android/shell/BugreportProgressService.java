@@ -612,13 +612,14 @@ public final class BugreportProgressService extends Service {
                 Log.wtf(TAG, "handleMessage(): invalid msg.obj type: " + msg.obj);
                 return;
             }
-            final Parcelable parcel = ((Intent) msg.obj).getParcelableExtra(EXTRA_ORIGINAL_INTENT);
-            Log.v(TAG, "handleMessage(): " + dumpIntent((Intent) parcel));
+            final Intent parcel = ((Intent) msg.obj).getParcelableExtra(EXTRA_ORIGINAL_INTENT,
+                    Intent.class);
+            Log.v(TAG, "handleMessage(): " + dumpIntent(parcel));
             final Intent intent;
-            if (parcel instanceof Intent) {
+            if (parcel != null) {
                 // The real intent was passed to BugreportRequestedReceiver,
                 // which delegated to the service.
-                intent = (Intent) parcel;
+                intent = parcel;
             } else {
                 intent = (Intent) msg.obj;
             }
@@ -639,7 +640,7 @@ public final class BugreportProgressService extends Service {
                     takeScreenshot(id);
                     break;
                 case INTENT_BUGREPORT_SHARE:
-                    shareBugreport(id, (BugreportInfo) intent.getParcelableExtra(EXTRA_INFO));
+                    shareBugreport(id, intent.getParcelableExtra(EXTRA_INFO, BugreportInfo.class));
                     break;
                 case INTENT_BUGREPORT_DONE:
                     maybeShowWarningMessageAndCloseNotification(id);
@@ -780,7 +781,7 @@ public final class BugreportProgressService extends Service {
         Uri screenshotUri = null;
 
         if (handleBugreportsForWear() && bugreportType == BugreportParams.BUGREPORT_MODE_WEAR) {
-            brAndScreenshot = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            brAndScreenshot = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri.class);
             if (brAndScreenshot != null && !brAndScreenshot.isEmpty()) {
                 bugReportUri = brAndScreenshot.get(0);
                 if (bugReportUri == null) {
@@ -1824,7 +1825,8 @@ public final class BugreportProgressService extends Service {
 
         if (intent.hasExtra(EXTRA_ORIGINAL_INTENT)) {
             buffer.append(SHORT_EXTRA_ORIGINAL_INTENT).append(": ");
-            final Intent originalIntent = intent.getParcelableExtra(EXTRA_ORIGINAL_INTENT);
+            final Intent originalIntent = intent.getParcelableExtra(EXTRA_ORIGINAL_INTENT,
+                    Intent.class);
             buffer.append(dumpIntent(originalIntent));
         } else {
             buffer.append("no ").append(SHORT_EXTRA_ORIGINAL_INTENT);
