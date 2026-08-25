@@ -7270,6 +7270,96 @@ public class WindowManagerService extends IWindowManager.Stub
         return mSafeMode;
     }
 
+    @NonNull
+    InputChannel prepareSurfaceForGestureMonitoringUnchecked(
+            @NonNull SurfaceControl spySurface, @NonNull String name, int displayId) {
+
+        Objects.requireNonNull(spySurface, "spySurface must not be null.");
+        Objects.requireNonNull(name, "name must not be null.");
+
+        if (!reparentSurfaceForGestureMonitor(spySurface, displayId)) {
+            // Not a binder method, we can throw upstream
+            throw new IllegalArgumentException(
+                    "Could not reparent surface for gesture monitoring on display: " + displayId);
+        }
+
+        final String inputChannelName = "[Gesture Monitor] " + name;
+        return mInputManager.createInputChannel(inputChannelName);
+    }
+
+    void removeGestureMonitorInputChannel(@NonNull IBinder token) {
+        mInputManager.removeInputChannel(token);
+    }
+
+    /**
+     * Reparents the given surface to the display's InputOverlay layer.
+     *
+     * @param spySurface The SurfaceControl for gesture monitoring.
+     * @param displayId The ID of the display.
+     * @return {@code true} if the surface was successfully reparented, {@code false} otherwise
+     *     (e.g., if the display or its input overlay layer couldn't be found).
+     */
+    private boolean reparentSurfaceForGestureMonitor(
+            @NonNull SurfaceControl spySurface, int displayId) {
+        synchronized (mGlobalLock) {
+            Slog.d(TAG, "Reparenting surface for gesture monitoring on display: " + displayId);
+
+            final DisplayContent dc = mRoot.getDisplayContent(displayId);
+            if (dc == null) {
+                Slog.e(
+                        TAG,
+                        "Failed to reparent the surface for gesture monitoring on display: "
+                                + displayId
+                                + " - DisplayContent not found.");
+                return false;
+            }
+            final SurfaceControl inputOverlay = dc.getInputOverlayLayer();
+            if (inputOverlay == null) {
+                Slog.e(
+                        TAG,
+                        "Failed to reparent the surface for gesture monitoring on display: "
+                                + displayId
+                                + " - Input overlay layer is not initialized.");
+                return false;
+            }
+
+            try (SurfaceControl.Transaction t = mTransactionFactory.get()) {
+                t.reparent(spySurface, inputOverlay).apply();
+            }
+            return true;
+        }
+    }
+
+    @Nullable
+    SurfaceControl createSurfaceForGestureMonitor(@NonNull String name, int displayId) {
+        synchronized (mGlobalLock) {
+            final DisplayContent dc = mRoot.getDisplayContent(displayId);
+            if (dc == null) {
+                Slog.e(
+                        TAG,
+                        "Failed to create a gesture monitor on display: "
+                                + displayId
+                                + " - DisplayContent not found.");
+                return null;
+            }
+            final SurfaceControl inputOverlay = dc.getInputOverlayLayer();
+            if (inputOverlay == null) {
+                Slog.e(
+                        TAG,
+                        "Failed to create a gesture monitor on display: "
+                                + displayId
+                                + " - Input overlay layer is not initialized.");
+                return null;
+            }
+            return makeSurfaceBuilder()
+                    .setContainerLayer()
+                    .setName(name)
+                    .setCallsite("WindowManagerService.createSurfaceForGestureMonitor")
+                    .setParent(inputOverlay)
+                    .build();
+        }
+    }
+
     @Override
     public boolean clearWindowContentFrameStats(IBinder token) {
         if (!checkCallingPermission(Manifest.permission.FRAME_STATS,

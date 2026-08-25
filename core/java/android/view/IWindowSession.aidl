@@ -311,6 +311,25 @@ interface IWindowSession {
     InputChannel grantInputChannel(in WindowInputChannelParams params);
 
     /**
+     * Attach a given SurfaceControl for gesture monitoring to the InputOverlay layer and create a
+     * dedicated InputChannel.
+     *
+     * @param sc the SurfaceControl to attach.
+     * @param name the name of the input channel.
+     * @param displayId the ID of the display to attach to.
+     *
+     * @return an {@link InputChannel} that receives input events.
+     */
+    @EnforcePermission("MONITOR_INPUT")
+    InputChannel prepareSurfaceForGestureMonitoring(in SurfaceControl sc, String name, int displayId);
+
+    /**
+     * Removes the InputChannel and token tracking in WMS for a gesture monitor.
+     */
+    @EnforcePermission("MONITOR_INPUT")
+    oneway void removeGestureMonitorInputChannel(IBinder inputToken);
+
+    /**
      * Update the flags on an input channel associated with a particular surface.
      */
     oneway void updateInputChannel(in WindowInputChannelParams params);

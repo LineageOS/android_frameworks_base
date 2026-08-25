@@ -116,6 +116,8 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
     final WindowProcessController mProcess;
     private final String mStringName;
     private final ArrayList<WindowState> mAddedWindows = new ArrayList<>();
+    private final ArrayList<IBinder> mGestureMonitorInputTokens = new ArrayList<>();
+
     /** Set of visible alert/app-overlay windows connected to this session. */
     private final ArraySet<WindowState> mAlertWindows = new ArraySet<>();
     private final DragDropController mDragDropController;
@@ -230,7 +232,7 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
             return super.onTransact(code, data, reply, flags);
         } catch (RuntimeException e) {
             // Log all 'real' exceptions thrown to the caller
-            if (!(e instanceof SecurityException)) {
+            if (!(e instanceof SecurityException || e instanceof IllegalArgumentException)) {
                 Slog.wtf(TAG_WM, "Window Session Crash", e);
             }
             throw e;
@@ -255,6 +257,10 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
                     }
                     w.removeIfPossible();
                 }
+                for (int i = mGestureMonitorInputTokens.size() - 1; i >= 0; i--) {
+                    mService.removeGestureMonitorInputChannel(mGestureMonitorInputTokens.get(i));
+                }
+                mGestureMonitorInputTokens.clear();
                 for (int i = mSharedAnimationProviders.size() - 1; i >= 0; i--) {
                     removeSharedAnimationProvider(mSharedAnimationProviders.valueAt(i));
                 }
@@ -1024,6 +1030,47 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
             sanitizeInputChannelParams(params);
             final String pkgName = mProcess.mInfo.packageName;
             return mService.grantInputChannel(this, mUid, mPid, pkgName, params);
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+    }
+
+    @NonNull
+    @Override
+    public InputChannel prepareSurfaceForGestureMonitoring(
+            @NonNull SurfaceControl sc, @NonNull String name, int displayId) {
+        prepareSurfaceForGestureMonitoring_enforcePermission();
+
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            final InputChannel channel =
+                    mService.prepareSurfaceForGestureMonitoringUnchecked(sc, name, displayId);
+            synchronized (mService.mGlobalLock) {
+                if (isClientDead()) {
+                    mService.removeGestureMonitorInputChannel(channel.getToken());
+                    channel.dispose();
+                    throw new IllegalStateException(
+                            "Client is dead; cannot prepare surface for gesture monitoring");
+                }
+                mGestureMonitorInputTokens.add(channel.getToken());
+            }
+            return channel;
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+    }
+
+    @Override
+    public void removeGestureMonitorInputChannel(@NonNull IBinder inputToken) {
+        removeGestureMonitorInputChannel_enforcePermission();
+
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            synchronized (mService.mGlobalLock) {
+                if (mGestureMonitorInputTokens.remove(inputToken)) {
+                    mService.removeGestureMonitorInputChannel(inputToken);
+                }
+            }
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
