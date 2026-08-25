@@ -18,6 +18,7 @@ package com.android.systemui.biometrics.domain.interactor
 
 import android.content.ComponentName
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricManager.Authenticators
 import android.hardware.biometrics.Flags.FLAG_EMBEDDED_BP_API
@@ -50,6 +51,7 @@ import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.display.domain.interactor.DisplayStateInteractorImpl
 import com.android.systemui.display.shared.model.DisplayRotation
 import com.android.systemui.log.SessionTracker
+import com.android.systemui.res.R
 import com.android.systemui.shared.system.SysUiStatsLog
 import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.mockito.any
@@ -312,6 +314,15 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
         whenever(packageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(true)
         mContext.setMockPackageManager(packageManager)
 
+        val maxHeight =
+            mContext.resources.getInteger(R.integer.biometric_prompt_desktop_two_pane_max_height)
+        val config =
+            Configuration(mContext.resources.configuration).apply {
+                orientation = Configuration.ORIENTATION_LANDSCAPE
+                screenHeightDp = maxHeight - 100
+            }
+        mContext.resources.updateConfiguration(config, mContext.resources.displayMetrics)
+
         val desktopInteractor =
             PromptSelectorInteractorImpl(
                 fingerprintRepository,
@@ -345,6 +356,62 @@ class PromptSelectorInteractorImplTest : SysuiTestCase() {
         desktopInteractor.resetPrompt(REQUEST_ID)
         verifyUnset()
     }
+
+    @Test
+    fun promptKind_isBiometricOnePane_whenBiometricAllowed_desktopLandscape_unconstrainedHeight() =
+        testScope.runTest {
+            setUserCredentialType(isPassword = true)
+            displayStateRepository.setIsLargeScreen(true)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+
+            val packageManager = org.mockito.kotlin.mock<PackageManager>()
+            whenever(packageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(true)
+            mContext.setMockPackageManager(packageManager)
+
+            val maxHeight =
+                mContext.resources.getInteger(
+                    R.integer.biometric_prompt_desktop_two_pane_max_height
+                )
+            val config =
+                Configuration(mContext.resources.configuration).apply {
+                    orientation = Configuration.ORIENTATION_LANDSCAPE
+                    screenHeightDp = maxHeight + 100
+                }
+            mContext.resources.updateConfiguration(config, mContext.resources.displayMetrics)
+
+            val desktopInteractor =
+                PromptSelectorInteractorImpl(
+                    fingerprintRepository,
+                    displayStateInteractor,
+                    credentialInteractor,
+                    promptRepository,
+                    lockPatternUtils,
+                    biometricManager,
+                    testScope.backgroundScope,
+                    sessionTracker,
+                    biometricPromptLogger,
+                    mContext,
+                )
+
+            val promptKind by collectLastValue(desktopInteractor.promptKind)
+            assertThat(promptKind).isEqualTo(PromptKind.None)
+
+            desktopInteractor.setPrompt(
+                basicPromptInfo(),
+                USER_ID,
+                REQUEST_ID,
+                modalities,
+                CHALLENGE,
+                OP_PACKAGE_NAME,
+                onSwitchToCredential = false,
+                isLandscape = true,
+            )
+
+            assertThat(promptKind?.isOnePaneLargeScreenLandscapeBiometric()).isTrue()
+
+            desktopInteractor.resetPrompt(REQUEST_ID)
+            verifyUnset()
+        }
 
     @EnableFlags(FLAG_EMBEDDED_BP_API)
     @Test

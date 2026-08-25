@@ -24,6 +24,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
@@ -1681,14 +1682,6 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     }
 
     @Test
-    fun position_center_desktop() =
-        runGenericTest(isDesktop = true) {
-            val viewModel = kosmos.createPromptViewModel()
-            val position by collectLastValue(viewModel.position)
-            assertThat(position).isEqualTo(PromptPosition.Center)
-        }
-
-    @Test
     fun position_bottom_onePaneLargeScreenLandscape() = runGenericTest {
         kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
         kosmos.displayStateRepository.setIsLargeScreen(true)
@@ -1697,10 +1690,34 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     }
 
     @Test
+    fun position_center_desktop() =
+        runGenericTest(isDesktop = true) {
+            val position by collectLastValue(kosmos.promptViewModel.position)
+            assertThat(position).isEqualTo(PromptPosition.Center)
+        }
+
+    @Test
+    fun position_right_desktopTwoPaneLandscape() {
+        val maxHeight =
+            mContext.resources.getInteger(R.integer.biometric_prompt_desktop_two_pane_max_height)
+        val config =
+            Configuration(mContext.resources.configuration).apply {
+                orientation = Configuration.ORIENTATION_LANDSCAPE
+                screenHeightDp = maxHeight - 100
+            }
+        mContext.resources.updateConfiguration(config, mContext.resources.displayMetrics)
+
+        runGenericTest(isDesktop = true, isLandscape = true) {
+            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+            val position by collectLastValue(kosmos.promptViewModel.position)
+            assertThat(position).isEqualTo(PromptPosition.Right)
+        }
+    }
+
+    @Test
     fun size_medium_desktop() =
         runGenericTest(isDesktop = true) {
-            val viewModel = kosmos.createPromptViewModel()
-            val size by collectLastValue(viewModel.size)
+            val size by collectLastValue(kosmos.promptViewModel.size)
             assertThat(size).isEqualTo(PromptSize.MEDIUM)
         }
 
@@ -2037,6 +2054,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         isEmbeddedMode: Boolean = false,
         authenticationPurpose: Int = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN,
         isDesktop: Boolean = false,
+        isLandscape: Boolean = false,
         block: suspend TestScope.() -> Unit,
     ) {
         if (isDesktop) {
@@ -2065,6 +2083,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             fallbackOptions = fallbackOptions,
             isEmbeddedMode = isEmbeddedMode,
             authenticationPurposeFromApp = authenticationPurpose,
+            isLandscape = isLandscape,
         )
 
         kosmos.biometricStatusRepository.setFingerprintAcquiredStatus(
@@ -2296,6 +2315,7 @@ private fun PromptSelectorInteractor.initializePrompt(
     fallbackOptions: List<FallbackOption> = emptyList(),
     isEmbeddedMode: Boolean = false,
     authenticationPurposeFromApp: Int = BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN,
+    isLandscape: Boolean = false,
 ) {
     val info =
         PromptInfo().apply {
@@ -2328,7 +2348,7 @@ private fun PromptSelectorInteractor.initializePrompt(
         CHALLENGE,
         packageName,
         onSwitchToCredential = false,
-        isLandscape = false,
+        isLandscape = isLandscape,
     )
 }
 
