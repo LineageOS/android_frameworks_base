@@ -17,6 +17,7 @@ package com.android.systemui.agenticon.shared.model
 
 import android.app.PendingIntent
 import android.text.TextUtils
+import com.android.internal.logging.InstanceId
 import kotlin.time.Duration
 
 /** Represents an agent task update. See [android.agenticon.AgentTaskUpdate]. */
@@ -53,6 +54,9 @@ sealed interface WhisperEventModel {
 
     /** Maximum time until the whisper becomes stale and returns an error. */
     val timeout: Duration
+
+    /** Instance ID for this specific whisper. Used for UI event logging. */
+    val instanceId: InstanceId?
 }
 
 /** Represents an agent task event. */
@@ -61,6 +65,7 @@ data class AgentTaskEventModel(
     override val background: UntrustedIconModel? = null,
     override val clickAction: EventClickAction? = null,
     override val contentDescription: CharSequence? = null,
+    override val instanceId: InstanceId? = null,
 ) : WhisperEventModel {
     override val duration: Duration = AgentIconConfig.Whisper.Task.defaultDuration
     override val timeout: Duration = AgentIconConfig.Whisper.Task.timeout
@@ -72,6 +77,7 @@ data class AgentContextualEventModel(
     override val background: UntrustedIconModel? = null,
     override val clickAction: EventClickAction? = null,
     override val contentDescription: CharSequence? = null,
+    override val instanceId: InstanceId? = null,
 
     /**
      * Callback invoked to display attribution information (for example, a dialog) on special

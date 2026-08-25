@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.domain.interactor
 import android.annotation.UserIdInt
 import android.graphics.Rect
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
+import com.android.internal.logging.InstanceId
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
@@ -80,4 +81,7 @@ interface AgentIconInteractor {
 
     /** Dismisses the current whisper and transitions to the appropriate scene. */
     fun dismissWhisper()
+
+    /** Generates a new instance ID, used for tracking UI events on whispers. */
+    fun generateInstanceId(): InstanceId
 }

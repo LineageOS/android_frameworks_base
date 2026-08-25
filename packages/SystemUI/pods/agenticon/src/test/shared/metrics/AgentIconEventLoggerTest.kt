@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.shared.metrics
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.InstanceId
 import com.android.internal.logging.fake
 import com.android.internal.logging.uiEventLogger
 import com.android.systemui.SysuiTestCase
@@ -61,25 +62,34 @@ class AgentIconEventLoggerTest : SysuiTestCase() {
     @Test
     fun logWhisperShown_taskEvent_logsTaskEventAppeared() = kosmos.runTest {
         val testPkgName = "test"
-        val event = AgentTaskEventModel(mainContent = EventMainContentModel(text = "Event Text"))
+        val fakeInstanceId = InstanceId.fakeInstanceId(15)
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Event Text"),
+                instanceId = fakeInstanceId,
+            )
         underTest.logWhisperShown(testPkgName, event)
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
         assertThat(uiEventLoggerFake.eventId(0))
             .isEqualTo(AgentIconUiEvent.AGENT_TASK_EVENT_APPEARED.id)
         assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
+        assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(fakeInstanceId)
     }
 
     @Test
     fun logWhisperShown_contextualEvent_logsContextualEventAppeared() = kosmos.runTest {
         val testPkgName = "test"
+        val fakeInstanceId = InstanceId.fakeInstanceId(23)
         val event =
             AgentContextualEventModel(
-                mainContent = EventMainContentModel(text = "Contextual Event Text")
+                mainContent = EventMainContentModel(text = "Contextual Event Text"),
+                instanceId = fakeInstanceId,
             )
         underTest.logWhisperShown(testPkgName, event)
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
         assertThat(uiEventLoggerFake.eventId(0))
             .isEqualTo(AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_APPEARED.id)
         assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
+        assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(fakeInstanceId)
     }
 }
