@@ -155,7 +155,11 @@ public abstract class DisplayAdapter {
             if (this instanceof LocalDisplayAdapter) {
                 LocalDisplayAdapter.LocalDisplayDevice localDevice =
                         (LocalDisplayAdapter.LocalDisplayDevice) device;
-                localSpecs.add(localDevice.getDisplayModeSpecs(entry.getValue()));
+                SurfaceControl.DesiredDisplayModeSpecs sfSpecs =
+                        localDevice.getDisplayModeSpecs(entry.getValue());
+                if (sfSpecs != null) {
+                    localSpecs.add(sfSpecs);
+                }
             } else if (this instanceof OverlayDisplayAdapter) {
                 ((OverlayDisplayAdapter.OverlayDisplayDevice) device)
                         .applyDisplayModeUpdateLocked(entry.getValue().baseModeId);

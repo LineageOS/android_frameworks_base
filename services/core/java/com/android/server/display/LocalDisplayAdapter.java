@@ -1298,10 +1298,24 @@ final class LocalDisplayAdapter extends DisplayAdapter {
             }
         }
 
+        @Nullable
         SurfaceControl.DesiredDisplayModeSpecs getDisplayModeSpecs(
-                DisplayModeDirector.DesiredDisplayModeSpecs specs) {
+                @Nullable DisplayModeDirector.DesiredDisplayModeSpecs specs) {
+            if (specs == null || specs.baseModeId == 0) {
+                return null;
+            }
+            IBinder token = getDisplayTokenLocked();
+            if (token == null) {
+                return null;
+            }
+            int baseSfModeId = getBaseSfModeId(specs.baseModeId);
+            if (baseSfModeId < 0) {
+                Slog.w(TAG, "Ignoring batch mode-specs request because mode id is invalid: "
+                        + "sfModeId = " + baseSfModeId);
+                return null;
+            }
             return new SurfaceControl.DesiredDisplayModeSpecs(
-                            getDisplayTokenLocked(), getBaseSfModeId(specs.baseModeId),
+                            token, baseSfModeId,
                             specs.allowGroupSwitching,
                             specs.primary,
                             specs.appRequest,
@@ -1918,6 +1932,7 @@ final class LocalDisplayAdapter extends DisplayAdapter {
             return DisplayControl.getPhysicalDisplayIds();
         }
 
+        @Nullable
         public IBinder getPhysicalDisplayToken(long physicalDisplayId) {
             return DisplayControl.getPhysicalDisplayToken(physicalDisplayId);
         }
