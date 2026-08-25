@@ -20,8 +20,8 @@ import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.on
 import android.annotation.Nullable;
 import android.content.res.Configuration;
 import android.os.ParcelFileDescriptor;
+import android.platform.test.ravenwood.RavenwoodDeviceState;
 import android.platform.test.ravenwood.RavenwoodShellCommandHandler;
-import android.platform.test.ravenwood.RavenwoodSystemServer;
 import android.util.Log;
 import android.view.Surface;
 
@@ -46,7 +46,7 @@ public class UiAutomation_ravenwood {
             return true;
         }
 
-        RavenwoodSystemServer.setRotation(rotation);
+        RavenwoodDeviceState.getInstance().setRotation(rotation);
 
         ResourcesManager rm = ResourcesManager.getInstance();
         Configuration config = new Configuration(rm.getConfiguration());
