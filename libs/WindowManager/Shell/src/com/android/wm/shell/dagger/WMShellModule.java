@@ -1100,7 +1100,8 @@ public abstract class WMShellModule {
             ShellController shellController,
             Optional<PinnedLayerController> pinnedLayerController,
             @DynamicOverride DesksOrganizer desksOrganizer,
-            Lazy<DesktopScrimController> desktopScrimController) {
+            Lazy<DesktopScrimController> desktopScrimController,
+            Lazy<Optional<FreeformFallbackTransitionObserver>> freeformFallbackTransitionObserver) {
         if (desktopState.canEnterDesktopMode()) {
             return Optional.of(
                     new DesktopTaskChangeListener(
@@ -1109,7 +1110,8 @@ public abstract class WMShellModule {
                             shellController,
                             pinnedLayerController.orElse(null),
                             desksOrganizer,
-                            desktopScrimController));
+                            desktopScrimController,
+                            freeformFallbackTransitionObserver));
         }
         return Optional.empty();
     }
@@ -1917,8 +1919,8 @@ public abstract class WMShellModule {
             Optional<FreeformFallbackTransitionHandler> freeformFallbackTransitionHandler,
             DisplayController displayController,
             DesktopState desktopState,
-            Optional<DesktopMixedTransitionHandler> desktopMixedTransitionHandler
-    ) {
+            Optional<DesktopMixedTransitionHandler> desktopMixedTransitionHandler,
+            ShellTaskOrganizer shellTaskOrganizer) {
         if (desktopState.canEnterDesktopModeOrShowAppHandle()) {
             return Optional.of(
                     new FreeformFallbackTransitionObserver(
@@ -1932,9 +1934,8 @@ public abstract class WMShellModule {
                             desktopConfig,
                             freeformFallbackTransitionHandler,
                             displayController,
-                            desktopMixedTransitionHandler
-                    )
-            );
+                            desktopMixedTransitionHandler,
+                            shellTaskOrganizer));
         }
         return Optional.empty();
     }

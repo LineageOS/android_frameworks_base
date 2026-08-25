@@ -846,7 +846,7 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
 
         val deskId = organizer.getDeskIdFromTaskInfo(taskMinimizedInDesk)
 
-        assertThat(deskId).isEqualTo(desk.minimizationRoot.rootId)
+        assertThat(deskId).isEqualTo(desk.minimizationRoot.deskId)
     }
 
     @Test

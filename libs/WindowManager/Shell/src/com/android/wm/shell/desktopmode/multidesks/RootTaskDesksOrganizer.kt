@@ -658,7 +658,7 @@ class RootTaskDesksOrganizer(
         val parentTaskId = taskInfo.parentTaskId
         if (parentTaskId == INVALID_TASK_ID) return null
         if (parentTaskId in deskRootsByDeskId) return parentTaskId
-        return deskMinimizationRootsByDeskId.values.find { it.rootId == parentTaskId }?.rootId
+        return deskMinimizationRootsByDeskId.values.find { it.rootId == parentTaskId }?.deskId
     }
 
     private fun isDeskRootChange(change: TransitionInfo.Change): Boolean =
