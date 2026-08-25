@@ -67,6 +67,7 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.Process;
 import android.os.UserHandle;
+import android.platform.test.annotations.Presubmit;
 import android.print.PrintJobInfo;
 import android.provider.DocumentsContract;
 import android.stats.dataleakprevention.ActionType;
@@ -111,6 +112,7 @@ import java.util.concurrent.Executor;
 
 /** Tests for {@link DataLeakPreventionService}. */
 @RunWith(AndroidJUnit4.class)
+@Presubmit
 public class DataLeakPreventionServiceTest {
 
     private static final int USER_ID_1 = 10;
