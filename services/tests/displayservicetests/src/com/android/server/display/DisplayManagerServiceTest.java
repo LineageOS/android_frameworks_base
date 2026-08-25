@@ -7954,37 +7954,31 @@ public class DisplayManagerServiceTest {
         DisplayManagerService.BinderService bs = mDisplayManager.new BinderService();
 
         // Capturing permission granted. -> includeContentFromAllUids = true
-        IMediaProjection projection = mock(IMediaProjection.class);
-        doReturn(false).when(projection).isValid();
-        doReturn(true).when(mMockProjectionService).isCurrentProjection(eq(projection));
-        when(projection.applyVirtualDisplayFlags(anyInt())).thenAnswer(i -> i.getArguments()[0]);
         VirtualDisplayConfig.Builder builder =
                 new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320);
         builder.setUniqueId("uniqueId1");
         builder.setFlags(VIRTUAL_DISPLAY_FLAG_PRESENTATION);
         when(mContext.checkCallingPermission(CAPTURE_VIDEO_OUTPUT))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
-        bs.createVirtualDisplay(builder.build(), mMockAppToken, projection, PACKAGE_NAME);
+        bs.createVirtualDisplay(builder.build(), mMockAppToken, null, PACKAGE_NAME);
         verify(mMockVirtualDisplayAdapter)
                 .createVirtualDisplayLocked(
-                        any(), any(), anyInt(), any(), any(), any(), anyInt(), any(), eq(true));
+                        any(), isNull(), anyInt(), any(), any(), any(), anyInt(), any(), eq(true));
 
         // Capturing permission denied. -> includeContentFromAllUids = false
         clearInvocations(mMockVirtualDisplayAdapter);
-        doReturn(false).when(projection).isValid();
         when(mContext.checkCallingPermission(CAPTURE_VIDEO_OUTPUT))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
         when(mContext.checkCallingPermission(CAPTURE_SECURE_VIDEO_OUTPUT))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
         when(mContext.checkCallingPermission(READ_FRAME_BUFFER))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
-        when(projection.canProjectVideo()).thenReturn(true);
         builder.setUniqueId("uniqueId2");
         builder.setFlags(VIRTUAL_DISPLAY_FLAG_PRESENTATION);
-        bs.createVirtualDisplay(builder.build(), mMockAppToken, projection, PACKAGE_NAME);
+        bs.createVirtualDisplay(builder.build(), mMockAppToken, null, PACKAGE_NAME);
         verify(mMockVirtualDisplayAdapter)
                 .createVirtualDisplayLocked(
-                        any(), any(), anyInt(), any(), any(), any(), anyInt(), any(), eq(false));
+                        any(), isNull(), anyInt(), any(), any(), any(), anyInt(), any(), eq(false));
     }
 
     @Test
@@ -8012,21 +8006,53 @@ public class DisplayManagerServiceTest {
         when(mContext.checkCallingPermission(READ_FRAME_BUFFER))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
 
-        // userPermissionGranted = true -> includeContentFromAllUids = true
+        // Fresh projection (isValid = true) -> includeContentFromAllUids = true
         when(projection.isValid()).thenReturn(true);
-
         bs.createVirtualDisplay(builder.build(), mMockAppToken, projection, PACKAGE_NAME);
         verify(mMockVirtualDisplayAdapter)
                 .createVirtualDisplayLocked(
-                        any(), any(), anyInt(), any(), any(), any(), anyInt(), any(), eq(true));
+                        any(),
+                        eq(projection),
+                        anyInt(),
+                        any(),
+                        any(),
+                        any(),
+                        anyInt(),
+                        any(),
+                        eq(true));
 
-        // userPermissionGranted = false -> includeContentFromAllUids = false
+        // Legacy token reuse (isValid = false) -> includeContentFromAllUids = true
         clearInvocations(mMockVirtualDisplayAdapter);
+        when(projection.isValid()).thenReturn(false);
+        builder.setUniqueId("uniqueId_legacyTokenReuse");
+        bs.createVirtualDisplay(builder.build(), mMockAppToken, projection, PACKAGE_NAME);
+        verify(mMockVirtualDisplayAdapter)
+                .createVirtualDisplayLocked(
+                        any(),
+                        eq(projection),
+                        anyInt(),
+                        any(),
+                        any(),
+                        any(),
+                        anyInt(),
+                        any(),
+                        eq(true));
 
+        // No projection -> includeContentFromAllUids = false
+        clearInvocations(mMockVirtualDisplayAdapter);
+        builder.setUniqueId("uniqueId_noProjection");
         bs.createVirtualDisplay(builder.build(), mMockAppToken, null, PACKAGE_NAME);
         verify(mMockVirtualDisplayAdapter)
                 .createVirtualDisplayLocked(
-                        any(), isNull(), anyInt(), any(), any(), any(), anyInt(), any(), eq(false));
+                        any(),
+                        isNull(),
+                        anyInt(),
+                        any(),
+                        any(),
+                        any(),
+                        anyInt(),
+                        any(),
+                        eq(false));
     }
 
     @Test
@@ -8038,10 +8064,6 @@ public class DisplayManagerServiceTest {
         registerDefaultDisplays(mDisplayManager);
         DisplayManagerService.BinderService bs = mDisplayManager.new BinderService();
 
-        IMediaProjection projection = mock(IMediaProjection.class);
-        when(mMockProjectionService.isCurrentProjection(eq(projection))).thenReturn(true);
-        when(projection.applyVirtualDisplayFlags(anyInt())).thenAnswer(i -> i.getArguments()[0]);
-        doReturn(false).when(projection).isValid();
         VirtualDisplayConfig.Builder builder =
                 new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320);
         builder.setUniqueId("uniqueId_captureSecureVideoOutput");
@@ -8054,10 +8076,10 @@ public class DisplayManagerServiceTest {
         when(mContext.checkCallingPermission(READ_FRAME_BUFFER))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
 
-        bs.createVirtualDisplay(builder.build(), mMockAppToken, projection, PACKAGE_NAME);
+        bs.createVirtualDisplay(builder.build(), mMockAppToken, null, PACKAGE_NAME);
         verify(mMockVirtualDisplayAdapter)
                 .createVirtualDisplayLocked(
-                        any(), any(), anyInt(), any(), any(), any(), anyInt(), any(), eq(true));
+                        any(), isNull(), anyInt(), any(), any(), any(), anyInt(), any(), eq(true));
     }
 
     @Test
@@ -8069,10 +8091,6 @@ public class DisplayManagerServiceTest {
         registerDefaultDisplays(mDisplayManager);
         DisplayManagerService.BinderService bs = mDisplayManager.new BinderService();
 
-        IMediaProjection projection = mock(IMediaProjection.class);
-        when(mMockProjectionService.isCurrentProjection(eq(projection))).thenReturn(true);
-        when(projection.applyVirtualDisplayFlags(anyInt())).thenAnswer(i -> i.getArguments()[0]);
-        doReturn(false).when(projection).isValid();
         VirtualDisplayConfig.Builder builder =
                 new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320);
         builder.setUniqueId("uniqueId_readFrameBuffer");
@@ -8085,10 +8103,10 @@ public class DisplayManagerServiceTest {
         when(mContext.checkCallingPermission(CAPTURE_SECURE_VIDEO_OUTPUT))
                 .thenReturn(PackageManager.PERMISSION_DENIED);
 
-        bs.createVirtualDisplay(builder.build(), mMockAppToken, projection, PACKAGE_NAME);
+        bs.createVirtualDisplay(builder.build(), mMockAppToken, null, PACKAGE_NAME);
         verify(mMockVirtualDisplayAdapter)
                 .createVirtualDisplayLocked(
-                        any(), any(), anyInt(), any(), any(), any(), anyInt(), any(), eq(true));
+                        any(), isNull(), anyInt(), any(), any(), any(), anyInt(), any(), eq(true));
     }
 
     @Test
@@ -8100,10 +8118,6 @@ public class DisplayManagerServiceTest {
         registerDefaultDisplays(mDisplayManager);
         DisplayManagerService.BinderService bs = mDisplayManager.new BinderService();
 
-        IMediaProjection projection = mock(IMediaProjection.class);
-        when(mMockProjectionService.isCurrentProjection(eq(projection))).thenReturn(true);
-        when(projection.applyVirtualDisplayFlags(anyInt())).thenAnswer(i -> i.getArguments()[0]);
-        doReturn(false).when(projection).isValid();
         VirtualDisplayConfig.Builder builder =
                 new VirtualDisplayConfig.Builder(VIRTUAL_DISPLAY_NAME, 600, 800, 320);
         builder.setUniqueId("uniqueId_systemUid");
@@ -8121,16 +8135,24 @@ public class DisplayManagerServiceTest {
         mCallingUid = Process.SYSTEM_UID;
 
         try {
-            bs.createVirtualDisplay(builder.build(), mMockAppToken, projection, PACKAGE_NAME);
+            bs.createVirtualDisplay(builder.build(), mMockAppToken, null, PACKAGE_NAME);
         } finally {
             mCallingUid = Process.INVALID_UID;
         }
 
-        // Even with no permissions, when callingUid is SYSTEM_UID,
+        // Even with no permissions and no projection, when callingUid is SYSTEM_UID,
         // includeContentFromAllUids should be true.
         verify(mMockVirtualDisplayAdapter)
                 .createVirtualDisplayLocked(
-                        any(), any(), anyInt(), any(), any(), any(), anyInt(), any(), eq(true));
+                        any(),
+                        isNull(),
+                        anyInt(),
+                        any(),
+                        any(),
+                        any(),
+                        anyInt(),
+                        any(),
+                        eq(true));
     }
 
     @Test
