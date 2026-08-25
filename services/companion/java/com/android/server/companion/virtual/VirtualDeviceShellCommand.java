@@ -20,6 +20,7 @@ import static android.companion.virtual.VirtualDevice.DEVICE_PROFILE_SHELL;
 
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
+import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.companion.virtual.VirtualDeviceParams;
 import android.content.AttributionSource;
@@ -32,7 +33,10 @@ import android.os.Process;
 import android.os.ShellCommand;
 import android.view.Display;
 
+import com.android.server.LocalServices;
+
 import java.io.PrintWriter;
+import java.util.List;
 
 class VirtualDeviceShellCommand extends ShellCommand {
 
@@ -53,9 +57,22 @@ class VirtualDeviceShellCommand extends ShellCommand {
     @Override
     public int onCommand(String cmd) {
         return switch (cmd) {
+            case null -> handleDefaultCommands(null);
             case "create-device" -> createDevice();
             case "create-display" -> createDisplay();
             case "close-device" -> closeDevice();
+            case "list-interactors" ->
+                    android.companion.virtualdevice.flags.Flags.computerControlAccess()
+                            ? runListInteractors()
+                            : handleDefaultCommands(cmd);
+            case "list-targets-for-interactor" ->
+                    android.companion.virtualdevice.flags.Flags.computerControlAccess()
+                            ? runListTargetsForInteractor()
+                            : handleDefaultCommands(cmd);
+            case "list-interactors-for-target" ->
+                    android.companion.virtualdevice.flags.Flags.computerControlAccess()
+                            ? runListInteractorsForTarget()
+                            : handleDefaultCommands(cmd);
             default -> handleDefaultCommands(cmd);
         };
     }
@@ -80,6 +97,21 @@ class VirtualDeviceShellCommand extends ShellCommand {
         pw.println("  close-device DEVICE_ID");
         pw.println("      Closes an existing virtual device with the given DEVICE_ID. The device");
         pw.println("      must have been created with the create-device command.");
+
+        if (android.companion.virtualdevice.flags.Flags.computerControlAccess()) {
+            pw.println("  list-interactors [--user <USER_ID>]");
+            pw.println("      Lists all approved interactors.");
+            pw.println("      --user <USER_ID> (optional): Defaults to current user.");
+            pw.println(
+                    "  list-targets-for-interactor --interactor <PACKAGE_NAME> [--user <USER_ID>]");
+            pw.println("      Lists all targets for an interactor.");
+            pw.println("      --interactor <PACKAGE_NAME>: The package name of the interactor.");
+            pw.println("      --user <USER_ID> (optional): Defaults to current user.");
+            pw.println("  list-interactors-for-target --target <PACKAGE_NAME> [--user <USER_ID>]");
+            pw.println("      Lists all interactors for a target.");
+            pw.println("      --target <PACKAGE_NAME>: The package name of the target.");
+            pw.println("      --user <USER_ID> (optional): Defaults to current user.");
+        }
     }
 
     private int createDevice() {
@@ -213,4 +245,140 @@ class VirtualDeviceShellCommand extends ShellCommand {
         final var keyguardManager = mService.getContext().getSystemService(KeyguardManager.class);
         return keyguardManager != null && keyguardManager.isKeyguardSecure();
     }
+
+    private int runListInteractors() {
+        final PrintWriter pw = getOutPrintWriter();
+        int userId = ActivityManager.getCurrentUser();
+        String opt;
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--user" -> {
+                    try {
+                        userId = Integer.parseInt(getNextArgRequired());
+                    } catch (NumberFormatException e) {
+                        getErrPrintWriter().println("Error: --user requires a numeric user ID");
+                        return -1;
+                    }
+                }
+                default -> {
+                    getErrPrintWriter().println("Unknown option: " + opt);
+                    return -1;
+                }
+            }
+        }
+
+        VirtualDeviceManagerInternal internalService =
+                LocalServices.getService(VirtualDeviceManagerInternal.class);
+        if (internalService == null) {
+            getErrPrintWriter().println("Error: VirtualDeviceManagerInternal not found.");
+            return -1;
+        }
+
+        List<String> interactors = internalService.getComputerControlPackageManager()
+                .getInteractorPackageNames(userId);
+        if (interactors == null) {
+            pw.println("null");
+        } else {
+            for (String pkg : interactors) {
+                pw.println(pkg);
+            }
+        }
+        return 0;
+    }
+
+    private int runListTargetsForInteractor() {
+        final PrintWriter pw = getOutPrintWriter();
+        int userId = ActivityManager.getCurrentUser();
+        String interactorPackage = null;
+        String opt;
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--user" -> {
+                    try {
+                        userId = Integer.parseInt(getNextArgRequired());
+                    } catch (NumberFormatException e) {
+                        getErrPrintWriter().println("Error: --user requires a numeric user ID");
+                        return -1;
+                    }
+                }
+                case "--interactor" -> interactorPackage = getNextArgRequired();
+                default -> {
+                    getErrPrintWriter().println("Unknown option: " + opt);
+                    return -1;
+                }
+            }
+        }
+
+        if (interactorPackage == null) {
+            getErrPrintWriter().println("Error: --interactor must be specified.");
+            return -1;
+        }
+
+        VirtualDeviceManagerInternal internalService =
+                LocalServices.getService(VirtualDeviceManagerInternal.class);
+        if (internalService == null) {
+            getErrPrintWriter().println("Error: VirtualDeviceManagerInternal not found.");
+            return -1;
+        }
+
+        List<String> targets = internalService.getComputerControlPackageManager()
+                .getTargetPackageNamesForInteractor(interactorPackage, userId);
+        if (targets == null) {
+            pw.println("null");
+        } else {
+            for (String pkg : targets) {
+                pw.println(pkg);
+            }
+        }
+        return 0;
+    }
+
+    private int runListInteractorsForTarget() {
+        final PrintWriter pw = getOutPrintWriter();
+        int userId = ActivityManager.getCurrentUser();
+        String targetPackage = null;
+        String opt;
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--user" -> {
+                    try {
+                        userId = Integer.parseInt(getNextArgRequired());
+                    } catch (NumberFormatException e) {
+                        getErrPrintWriter().println("Error: --user requires a numeric user ID");
+                        return -1;
+                    }
+                }
+                case "--target" -> targetPackage = getNextArgRequired();
+                default -> {
+                    getErrPrintWriter().println("Unknown option: " + opt);
+                    return -1;
+                }
+            }
+        }
+
+        if (targetPackage == null) {
+            getErrPrintWriter().println("Error: --target must be specified.");
+            return -1;
+        }
+
+        VirtualDeviceManagerInternal internalService =
+                LocalServices.getService(VirtualDeviceManagerInternal.class);
+        if (internalService == null) {
+            getErrPrintWriter().println("Error: VirtualDeviceManagerInternal not found.");
+            return -1;
+        }
+
+        List<String> interactors = internalService.getComputerControlPackageManager()
+                .getInteractorPackageNamesForTarget(targetPackage, userId);
+        if (interactors == null) {
+            pw.println("null");
+        } else {
+            for (String pkg : interactors) {
+                pw.println(pkg);
+            }
+        }
+        return 0;
+    }
+
+
 }
