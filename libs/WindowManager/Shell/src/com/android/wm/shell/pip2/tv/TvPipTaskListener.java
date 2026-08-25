@@ -90,6 +90,26 @@ public class TvPipTaskListener implements ShellTaskOrganizer.TaskListener {
     }
 
     @Override
+    public void onTaskVanished(ActivityManager.RunningTaskInfo taskInfo) {
+        if (mPipTransitionState.getPipTaskInfo() == null
+                || mPipTransitionState.getPipTaskInfo().taskId != taskInfo.taskId) {
+            return;
+        }
+        if (mPipTransitionState.getState() == PipTransitionState.EXITING_PIP
+                || mPipTransitionState.getState() == PipTransitionState.EXITED_PIP
+                || mPipTransitionState.getState() == PipTransitionState.UNDEFINED) {
+            // When EXITING_PIP, cleanup should be performed by TvPipTransition once
+            // animation finishes. If already EXITED_PIP or UNDEFINED, cleanup is already done
+            // or unnecessary.
+            return;
+        }
+        ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
+                "%s: onTaskVanished: PiP taskId=%d, state=%s",
+                TAG, taskInfo.taskId, mPipTransitionState);
+        mPipTransitionState.setState(PipTransitionState.EXITED_PIP);
+    }
+
+    @Override
     public boolean supportCompatUI() {
         return false;
     }

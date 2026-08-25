@@ -187,6 +187,7 @@ public class TvPipTransition extends PipTransitionController implements
         if (wct == null) {
             return;
         }
+        mPipTransitionState.setState(PipTransitionState.EXITING_PIP);
         mPendingRemoveWithFadeout = withFadeout;
         mRemoveTransition = mTransitions.startTransition(TRANSIT_REMOVE_PIP, wct, this);
     }
@@ -529,6 +530,12 @@ public class TvPipTransition extends PipTransitionController implements
         TransitionInfo.Change pipChange = getChangeByToken(info,
                 mPipTransitionState.getPipTaskToken());
         if (pipChange == null) {
+            Log.wtf(TAG, String.format("""
+                        PipTransition did not find a PiP change despite waiting for a scheduled
+                        remove PiP transition.
+                        callers=%s""", Debug.getCallers(4)));
+            mPendingRemoveWithFadeout = false;
+            mPipTransitionState.setState(PipTransitionState.EXITED_PIP);
             return false;
         }
         mFinishCallback = finishCallback;
@@ -820,15 +827,14 @@ public class TvPipTransition extends PipTransitionController implements
                 ProtoLog.d(WM_SHELL_PICTURE_IN_PICTURE,
                         "%s: onTransitionAborted(): state=scheduled_bounds_change", TAG);
                 Rect actualBounds = getActualBounds();
-                // If the actual bounds are not available, fallback to the initial bounds.
-                Rect targetBounds = actualBounds != null
-                        ? actualBounds : mPipBoundsState.getBounds();
-                if (targetBounds != null) {
-                    mPipBoundsState.setBounds(targetBounds);
-                    mTvPipMenuController.movePipMenu(null, targetBounds, ALPHA_NO_CHANGE);
+                if (actualBounds != null) {
+                    mPipBoundsState.setBounds(actualBounds);
+                    mTvPipMenuController.movePipMenu(null, actualBounds, ALPHA_NO_CHANGE);
+                    nextState = PipTransitionState.CHANGED_PIP_BOUNDS;
+                } else {
+                    // Task vanished during aborted bounds change transition.
+                    nextState = PipTransitionState.EXITED_PIP;
                 }
-
-                nextState = PipTransitionState.CHANGED_PIP_BOUNDS;
                 break;
             case PipTransitionState.SCHEDULED_ENTER_PIP:
                 ProtoLog.d(WM_SHELL_PICTURE_IN_PICTURE,

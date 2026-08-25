@@ -224,6 +224,34 @@ public class TvPipTaskListenerTest extends ShellTestCase {
         verify(mMockPipParamsChangedForwarder).notifyActionsChanged(any(), any(), any());
     }
 
+    @Test
+    public void testOnTaskVanished_matchingTaskInPip_setsExitedPipState() {
+        ActivityManager.RunningTaskInfo pipTaskInfo = new ActivityManager.RunningTaskInfo();
+        pipTaskInfo.taskId = 123;
+        when(mMockPipTransitionState.getPipTaskInfo()).thenReturn(pipTaskInfo);
+        when(mMockPipTransitionState.getState()).thenReturn(PipTransitionState.ENTERED_PIP);
+
+        ActivityManager.RunningTaskInfo vanishedTaskInfo = new ActivityManager.RunningTaskInfo();
+        vanishedTaskInfo.taskId = 123;
+        mTvPipTaskListener.onTaskVanished(vanishedTaskInfo);
+
+        verify(mMockPipTransitionState).setState(eq(PipTransitionState.EXITED_PIP));
+    }
+
+    @Test
+    public void testOnTaskVanished_matchingTaskWhileExitingPip_doesNotSetState() {
+        ActivityManager.RunningTaskInfo pipTaskInfo = new ActivityManager.RunningTaskInfo();
+        pipTaskInfo.taskId = 123;
+        when(mMockPipTransitionState.getPipTaskInfo()).thenReturn(pipTaskInfo);
+        when(mMockPipTransitionState.getState()).thenReturn(PipTransitionState.EXITING_PIP);
+
+        ActivityManager.RunningTaskInfo vanishedTaskInfo = new ActivityManager.RunningTaskInfo();
+        vanishedTaskInfo.taskId = 123;
+        mTvPipTaskListener.onTaskVanished(vanishedTaskInfo);
+
+        verify(mMockPipTransitionState, never()).setState(any(Integer.class));
+    }
+
     private ActivityManager.RunningTaskInfo getTaskInfo(Rational aspectRatio,
             Rational expandedAspectRatio, String actionTitle, String title) {
         return getTaskInfo(aspectRatio, expandedAspectRatio, actionTitle, title, null);
