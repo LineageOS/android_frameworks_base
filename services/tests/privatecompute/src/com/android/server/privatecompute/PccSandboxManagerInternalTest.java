@@ -131,6 +131,8 @@ public class PccSandboxManagerInternalTest {
 
     @Mock
     private PccSandboxManagerServiceImpl mMockPccSandboxManagerService;
+    @Mock
+    private EgressReminderHandler mMockEgressReminderHandler;
 
     private PccSandboxManagerInternal mPccSandboxManagerInternal;
     private IBinder mRealBinder;
@@ -167,6 +169,8 @@ public class PccSandboxManagerInternalTest {
 
         when(mMockPccSandboxManagerService.getExecutorService())
                 .thenReturn(Executors.newSingleThreadExecutor());
+        when(mMockPccSandboxManagerService.getEgressReminderHandler())
+                .thenReturn(mMockEgressReminderHandler);
         when(mContext.getSystemService(RoleManager.class)).thenReturn(mMockRoleManager);
         when(mContext.getSystemService(UserManager.class)).thenReturn(mMockUserManager);
 
@@ -1441,6 +1445,42 @@ public class PccSandboxManagerInternalTest {
 
         // Verify killUid is NOT called
         verify(mMockActivityManager, never()).killUid(anyInt(), anyInt(), anyString());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testOnRoleHoldersChanged_assistantRole_notifiesEgressReminderHandler() {
+        String testRole = "android.app.role.ASSISTANT";
+        when(mMockRoleManager.getRoleHoldersAsUser(eq(testRole), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList("com.example.assistant"));
+
+        mPccSandboxManagerInternal.onRoleHoldersChanged(testRole, UserHandle.of(USER_ID_1));
+
+        verify(mMockEgressReminderHandler, times(1)).onAssistantRoleChanged(USER_ID_1);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testOnRoleHoldersChanged_assistantRole_flagDisabled_doesNotNotify() {
+        String testRole = "android.app.role.ASSISTANT";
+        when(mMockRoleManager.getRoleHoldersAsUser(eq(testRole), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList("com.example.assistant"));
+
+        mPccSandboxManagerInternal.onRoleHoldersChanged(testRole, UserHandle.of(USER_ID_1));
+
+        verify(mMockEgressReminderHandler, never()).onAssistantRoleChanged(anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    public void testOnRoleHoldersChanged_nonAssistantRole_doesNotNotifyEgressReminderHandler() {
+        String testRole = "android.app.role.SYSTEM_UI_INTELLIGENCE";
+        when(mMockRoleManager.getRoleHoldersAsUser(eq(testRole), eq(UserHandle.of(USER_ID_1))))
+                .thenReturn(Collections.singletonList("com.example.sysui"));
+
+        mPccSandboxManagerInternal.onRoleHoldersChanged(testRole, UserHandle.of(USER_ID_1));
+
+        verify(mMockEgressReminderHandler, never()).onAssistantRoleChanged(anyInt());
     }
 
     @Test

@@ -75,6 +75,8 @@ import java.util.concurrent.TimeUnit;
 public class EgressValidationHelperTest {
 
     private Context mContext;
+    private PccEgressDatabaseHelper mDbHelper;
+    private EgressValidationDatabase mDb;
     private EgressValidationHelper mHelper;
     private EgressValidationHelperInternal mLocalService;
     private TestInjector mInjector;
@@ -92,6 +94,8 @@ public class EgressValidationHelperTest {
     @Before
     public void setUp() {
         mContext = ApplicationProvider.getApplicationContext();
+        mDbHelper = new PccEgressDatabaseHelper(mContext);
+        mDb = new EgressValidationDatabase(mDbHelper);
         mMockPccManager = mock(PccSandboxManagerInternal.class);
         mMockBackgroundExecutor = mock(Executor.class);
 
@@ -104,11 +108,11 @@ public class EgressValidationHelperTest {
 
         mInjector = new TestInjector(mMockPccManager);
         mHelper = new EgressValidationHelper(
-                mContext, mInjector, mMockBackgroundExecutor);
+                mContext, mDb, mInjector, mMockBackgroundExecutor);
 
         LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
 
-        // Trigger startup (submits async clearAllTables task)
+        // Trigger startup to publish local service
         mHelper.start();
 
         // Reset the mock executor so that startup tasks do not pollute our test assertions!
@@ -125,7 +129,7 @@ public class EgressValidationHelperTest {
     @After
     public void tearDown() {
         LocalServices.removeServiceForTest(EgressValidationHelperInternal.class);
-        mInjector.closeDatabase();
+        mDbHelper.close();
     }
 
     private static String getSessionIdWithUid(int userId, String sessionId) {
@@ -277,7 +281,7 @@ public class EgressValidationHelperTest {
         assertThat(sessionInfo.isFlushedToDb()).isFalse();
         assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(500);
 
-        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        EgressValidationDatabase db = mDb;
         assertThat(db.getHintsForSession(scopedKey)).isEmpty();
     }
 
@@ -302,7 +306,7 @@ public class EgressValidationHelperTest {
 
         assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(0);
 
-        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        EgressValidationDatabase db = mDb;
         assertThat(db.getHintsForSession(scopedKey)).isNotEmpty();
         assertThat(db.getHintsForSession(scopedKey)).hasSize(501);
     }
@@ -331,7 +335,7 @@ public class EgressValidationHelperTest {
 
         assertThat(mHelper.getTotalInMemoryHintsForTesting()).isEqualTo(300);
 
-        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        EgressValidationDatabase db = mDb;
         assertThat(db.getHintsForSession(scopedKeyB)).isNotEmpty();
         assertThat(db.getHintsForSession(scopedKeyA)).isEmpty();
     }
@@ -353,7 +357,7 @@ public class EgressValidationHelperTest {
 
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
 
-        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        EgressValidationDatabase db = mDb;
         String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
 
         assertThat(db.getHintsForSession(scopedKey)).isNotEmpty();
@@ -478,7 +482,7 @@ public class EgressValidationHelperTest {
 
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
 
-        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        EgressValidationDatabase db = mDb;
         String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
         assertThat(db.getHintsForSession(scopedKey)).isNotEmpty();
 
@@ -498,9 +502,9 @@ public class EgressValidationHelperTest {
         activeSessions.get(scopedKey).setCreationTimestamp(
                 SystemClock.elapsedRealtime() - TimeUnit.HOURS.toMillis(25));
 
-        mHelper.onPruneStaleData();
+        mHelper.pruneStaleData();
 
-        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        EgressValidationDatabase db = mDb;
         assertThat(db.getHintsForSession(scopedKey)).isEmpty();
     }
 
@@ -510,7 +514,7 @@ public class EgressValidationHelperTest {
 
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
 
-        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        EgressValidationDatabase db = mDb;
 
         String scopedSessionId1 = getSessionIdWithUid(TEST_USER_ID, sessionId);
         String scopedSessionId2 = getSessionIdWithUid(TEST_USER_ID_2, sessionId);
@@ -688,7 +692,7 @@ public class EgressValidationHelperTest {
         mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
 
         String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
-        EgressValidationDatabase db = mInjector.getDatabase(mContext);
+        EgressValidationDatabase db = mDb;
         assertThat(db.getHintsForSession(scopedKey)).isNotEmpty();
 
         Map<String, SessionInfo> activeSessions = mHelper.getActiveSessionsForTesting();
@@ -696,7 +700,7 @@ public class EgressValidationHelperTest {
                 SystemClock.elapsedRealtime() - TimeUnit.HOURS.toMillis(25));
 
         doAnswer(invocation -> {
-            mHelper.onPruneStaleData();
+            mHelper.pruneStaleData();
             return null;
         }).when(mMockPccManager).onPeriodicCleanupJob();
         LocalServices.addService(PccSandboxManagerInternal.class, mMockPccManager);
@@ -756,10 +760,33 @@ public class EgressValidationHelperTest {
         }
     }
 
+    @Test
+    public void testOnUserUnlocking_systemUser_clearsDatabase() {
+        String sessionId = "unlock_system_session";
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        assertThat(mDb.getHintsForSession(scopedKey)).isNotEmpty();
+
+        mHelper.onUserUnlocking(android.os.UserHandle.USER_SYSTEM);
+
+        assertThat(mDb.getHintsForSession(scopedKey)).isEmpty();
+    }
+
+    @Test
+    public void testOnUserUnlocking_nonSystemUser_doesNotClearDatabase() {
+        String sessionId = "unlock_non_system_session";
+        mLocalService.streamHints(TEST_USER_ID, sessionId, createSampleHints(501));
+        String scopedKey = getSessionIdWithUid(TEST_USER_ID, sessionId);
+        assertThat(mDb.getHintsForSession(scopedKey)).isNotEmpty();
+
+        mHelper.onUserUnlocking(TEST_USER_ID);
+
+        assertThat(mDb.getHintsForSession(scopedKey)).isNotEmpty();
+    }
+
     private static class TestInjector extends EgressValidationHelper.Injector {
         private final PccSandboxManagerInternal mPccManager;
         private boolean mAuditModeEnabled = true;
-        private EgressValidationDatabase mDb;
 
         TestInjector(PccSandboxManagerInternal pccManager) {
             mPccManager = pccManager;
@@ -782,24 +809,9 @@ public class EgressValidationHelperTest {
             return mAuditModeStatus;
         }
 
-        void closeDatabase() {
-            if (mDb != null) {
-                mDb.close();
-                mDb = null;
-            }
-        }
-
         @Override
         PccSandboxManagerInternal getPccSandboxManagerInternal() {
             return mPccManager;
-        }
-
-        @Override
-        EgressValidationDatabase getDatabase(Context context) {
-            if (mDb == null) {
-                mDb = new EgressValidationDatabase(context);
-            }
-            return mDb;
         }
     }
 }

@@ -32,15 +32,27 @@ public class PccSandboxManagerService extends SystemService {
     private final PccSandboxManagerServiceImpl mServiceImpl;
     private final PccSandboxManagerInternal mInternal;
     private final Context mContext;
+    @Nullable private PccEgressDatabaseHelper mDatabaseHelper;
     @Nullable private EgressValidationHelper mEgressValidationHelper;
+    @Nullable private EgressReminderHandler mEgressReminderHandler;
 
     public PccSandboxManagerService(Context context) {
         super(context);
         mContext = context;
-        mEgressValidationHelper = Flags.enablePccAssistantEgress()
-                ? new EgressValidationHelper(mContext)
-                : null;
-        mServiceImpl = new PccSandboxManagerServiceImpl(context, mEgressValidationHelper);
+        if (Flags.enablePccAssistantEgress()) {
+            mDatabaseHelper = new PccEgressDatabaseHelper(mContext);
+            EgressValidationDatabase validationDb = new EgressValidationDatabase(mDatabaseHelper);
+            EgressReminderDatabaseHandler reminderDbHandler =
+                    new EgressReminderDatabaseHandler(mDatabaseHelper);
+            mEgressValidationHelper = new EgressValidationHelper(mContext, validationDb);
+            mEgressReminderHandler = new EgressReminderHandler(mContext, reminderDbHandler);
+        } else {
+            mDatabaseHelper = null;
+            mEgressValidationHelper = null;
+            mEgressReminderHandler = null;
+        }
+        mServiceImpl = new PccSandboxManagerServiceImpl(context, mEgressValidationHelper,
+                mEgressReminderHandler);
         mInternal = new PccSandboxManagerInternal(mContext, mServiceImpl);
         // The service needs a reference to the internal class to support shell commands.
         mServiceImpl.setPccSandboxManagerInternal(mInternal);
@@ -57,12 +69,23 @@ public class PccSandboxManagerService extends SystemService {
     }
 
     @Override
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     public void onBootPhase(int phase) {
         if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
             mInternal.awaitPccInitialization();
             if (Flags.enablePccAssistantEgress()) {
                 mServiceImpl.scheduleCleanupJob();
             }
+            if (mEgressReminderHandler != null) {
+                mEgressReminderHandler.onBoot();
+            }
+        }
+    }
+
+    @Override
+    public void onUserUnlocking(@NonNull TargetUser user) {
+        if (mEgressValidationHelper != null) {
+            mEgressValidationHelper.onUserUnlocking(user.getUserIdentifier());
         }
     }
 
