@@ -1148,6 +1148,9 @@ public final class ComputerControlSessionProcessor {
         synchronized (mHandlerThreadLock) { /* no-op */ }
         synchronized (mCdmMonitorLock) { /* no-op */ }
         mComputerControlPackageManager.monitor();
+        if (mPeripheralNotificationController != null) {
+            mPeripheralNotificationController.monitor();
+        }
     }
 
     /**
