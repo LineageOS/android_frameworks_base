@@ -5596,14 +5596,7 @@ public final class ActiveServices {
                             throw new SecurityException("BIND_EXTERNAL_SERVICE failed, "
                                     + className + " is not an isolatedProcess");
                         }
-                        // Calling package check would have happened before if service check flag
-                        // is on
-                        if (!Flags.serviceCheckCallingPkg()
-                                && !mAm.getPackageManagerInternal().isSameApp(
-                                        callingPackage, callingUid, userId)) {
-                            throw new SecurityException("BIND_EXTERNAL_SERVICE failed, "
-                                    + "calling package not owned by calling UID ");
-                        }
+
                         // Run the service under the calling package's application.
                         ApplicationInfo aInfo = AppGlobals.getPackageManager().getApplicationInfo(
                                 callingPackage, ActivityManagerService.STOCK_PM_FLAGS, userId);
@@ -9819,18 +9812,11 @@ public final class ActiveServices {
         }
 
         if (ret == REASON_DENIED) {
-            // If service check flag is on, the calling package check has already been made by
-            // this point
-            if (Flags.serviceCheckCallingPkg() || verifyPackage(callingPackage, callingUid)) {
-                // Allow FGS while-in-use if the caller is in the while-in-use allowlist. Right now
-                // AttentionService and SystemCaptionsService packageName are in this allowlist.
-                if (mAllowListWhileInUsePermissionInFgs.contains(callingPackage)) {
-                    ret = REASON_ALLOWLISTED_PACKAGE;
-                }
-            } else {
-                EventLog.writeEvent(0x534e4554, "215003903", callingUid,
-                        "callingPackage:" + callingPackage + " does not belong to callingUid:"
-                                + callingUid);
+            // The calling package check has already been made by this point.
+            // Allow FGS while-in-use if the caller is in the while-in-use allowlist. Right now
+            // AttentionService and SystemCaptionsService packageName are in this allowlist.
+            if (mAllowListWhileInUsePermissionInFgs.contains(callingPackage)) {
+                ret = REASON_ALLOWLISTED_PACKAGE;
             }
         }
 
@@ -10538,21 +10524,6 @@ public final class ActiveServices {
             @NonNull BackgroundStartPrivileges backgroundStartPrivileges) {
         return shouldAllowFgsWhileInUsePermissionLocked(callingPackage, callingPid, callingUid,
                 targetProcess, backgroundStartPrivileges) != REASON_DENIED;
-    }
-
-    /**
-     * Checks if a given packageName belongs to a given uid.
-     * @param packageName the package of the caller
-     * @param uid the uid of the caller
-     * @return true or false
-     */
-    private boolean verifyPackage(String packageName, int uid) {
-        if (uid == ROOT_UID || uid == SYSTEM_UID) {
-            //System and Root are always allowed
-            return true;
-        }
-        return mAm.getPackageManagerInternal().isSameApp(packageName, uid,
-                UserHandle.getUserId(uid));
     }
 
     private static String fgsStopReasonToString(@FgsStopReason int stopReason) {

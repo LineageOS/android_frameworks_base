@@ -110,6 +110,8 @@ public abstract class BaseServiceTest {
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
 
+        mCurrentCallingUid = myUid();
+
         mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
         mHandlerThread = new HandlerThread(TAG);
@@ -171,10 +173,10 @@ public abstract class BaseServiceTest {
      * @param callingPackage the package that needs to match the current calling uid
      */
     protected final void setupCallingUid(String callingPackage) {
-        doReturn(myUid()).when(mPackageManagerInt).getPackageUid(
+        doReturn(mCurrentCallingUid).when(mPackageManagerInt).getPackageUid(
                 eq(callingPackage), anyLong(), anyInt());
         doReturn(true).when(mPackageManagerInt).isSameApp(
-                eq(callingPackage), anyLong(), eq(myUid()), anyInt());
+                eq(callingPackage), anyLong(), eq(mCurrentCallingUid), anyInt());
     }
 
     protected Intent createServiceIntent(String packageName, String serviceName, int serviceUid) {
