@@ -1,0 +1,35 @@
+---
+testcase_id: global_focus_cycle_basic_forward
+testcase_namespace: android_platform_wm
+title: "Global Focus Cycling - Basic Forward Cycle"
+priority: 1
+---
+
+## Objective: Global Focus Cycling - Basic Forward Cycle
+
+# Preconditions
+- Device is unlocked and in Desktop Mode.
+- Feature flags are enabled:
+  - android.view.flags.enable_global_keyboard_window_navigation
+  - com.android.systemui.enable_material_focus_rings
+  - com.android.launcher3.enable_focus_rings
+- A single application (e.g., Settings) is open and focused in a window (with a visible caption bar).
+- The Taskbar and Status Bar are visible.
+- A physical keyboard is connected.
+
+# Steps
+1. Press Meta + Back.
+   - Verify focus moves from the application window content to the App Window Caption Bar.
+   - Verify that the first item in the caption bar displays a visible focus ring.
+2. Press Meta + Back.
+   - Verify focus moves to the Taskbar.
+   - Verify the first taskbar item is focused and displays a visible focus outline.
+3. Press Meta + Back.
+   - Verify focus moves to the Status Bar.
+   - Verify the first status bar item is focused and shows a visible focus highlight.
+4. Press Meta + Back.
+   - Verify focus returns to the Main App Window Content.
+   - Verify that the app's default internal focus takes over and it receives keyboard input again.
+
+# Postconditions
+- Focus is successfully cycled forward through the predefined logical regions and returned to the application.

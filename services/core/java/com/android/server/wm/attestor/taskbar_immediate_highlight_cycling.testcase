@@ -1,0 +1,25 @@
+---
+testcase_id: taskbar_immediate_highlight_cycling
+testcase_namespace: android_platform_launcher3
+title: "Taskbar - Immediate Focus Highlight on Focus Gained"
+priority: 2
+---
+
+## Objective: Taskbar - Immediate Focus Highlight on Focus Gained
+
+# Preconditions
+- Device is unlocked and in Desktop Mode.
+- Feature flags enabled:
+  - android.view.flags.enable_global_keyboard_window_navigation
+  - com.android.launcher3.enable_focus_rings
+- Taskbar is visible at the bottom of the screen.
+- An application is focused.
+
+# Steps
+1. Press Meta + Back to cycle focus to the Taskbar.
+2. Verify that the first item in the taskbar immediately shows its focus outline/highlight without needing to press Tab first.
+3. Press Tab or Arrow keys.
+4. Verify the focus outline transitions cleanly to adjacent taskbar items.
+
+# Postconditions
+- Gaining window focus outside of touch mode immediately highlights the default taskbar item.
