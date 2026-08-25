@@ -336,6 +336,8 @@ public class ImsService extends Service {
         public void removeImsFeature(int slotId, int featureType, boolean changeSubId) {
             if (changeSubId && isImsFeatureCreatedForSlot(slotId, featureType)) {
                 Log.w(LOG_TAG, "Do not remove Ims feature for compatibility");
+                // clear cached data
+                notifySubscriptionRemoved(slotId);
                 return;
             }
             executeMethodAsync(() -> ImsService.this.removeImsFeature(slotId, featureType),
