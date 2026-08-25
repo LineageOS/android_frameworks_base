@@ -51,6 +51,10 @@ final class AppInteractionAccessRequestHelper {
         ArrayList<String> autoDeniedPackageNames = new ArrayList<>();
 
         for (String targetPackageName : uniqueTargetPackageNames) {
+            if (targetPackageName.equals(callingPackageName)) {
+                // Skip checks for self-interaction because it is always allowed.
+                continue;
+            }
             int accessState =
                     internalService.checkAccess(
                             callingPackageName, targetPackageName, targetUserId);

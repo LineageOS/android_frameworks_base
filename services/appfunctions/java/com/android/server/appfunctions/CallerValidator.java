@@ -48,6 +48,16 @@ public interface CallerValidator {
     String validateCallingPackage(@NonNull String claimedCallingPackage);
 
     /**
+     * Checks if the caller has the {@link Manifest.permission#EXECUTE_APP_FUNCTIONS_SYSTEM}
+     * permission.
+     *
+     * @param callingUid The calling uid.
+     * @param callingPid The calling pid.
+     * @return Whether the caller has the system permission.
+     */
+    boolean isCallingPackageHoldingSystemPermission(int callingUid, int callingPid);
+
+    /**
      * Validates that the caller can invoke an AppFunctionManager API in the provided target user
      * space.
      *
