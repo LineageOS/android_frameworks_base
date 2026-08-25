@@ -100,10 +100,14 @@ fun NotificationIconContainer(
                     spacing = dimensionResource(R.dimen.status_bar_composable_icon_spacing),
                     fillDirection = FillDirection.FromStart,
                     iconsLimit = iconsData.iconLimit,
+                    enableOverflowDot = iconsData.enableOverflowDot,
                     modifier = Modifier.padding(start = 2.dp).sysuiResTag("notificationIcons"),
                 ) {
                     // Avoid composing unnecessary icons for performance
-                    val limit = (iconsData.iconLimit + 1).coerceAtMost(iconsData.visibleIcons.size)
+                    val limit =
+                        (if (iconsData.enableOverflowDot) iconsData.iconLimit + 1
+                            else iconsData.iconLimit)
+                            .coerceAtMost(iconsData.visibleIcons.size)
                     repeat(limit) { index ->
                         val iconInfo = iconsData.visibleIcons[index]
                         item(key = iconInfo.notifKey) {
