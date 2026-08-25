@@ -482,6 +482,9 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
                 });
             } else {
                 mTaskView.layout(l, t, r, t + mTaskView.getMeasuredHeight());
+                if (Flags.fixTaskViewRotationRedirect()) {
+                    mTaskView.onLocationChanged();
+                }
             }
         }
     }
@@ -751,6 +754,13 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     @Nullable
     BubbleTaskView getBubbleTaskView() {
         return mBubbleTaskView;
+    }
+
+    /** Notifies the TaskView that its location on screen may have changed. */
+    public void onLocationChanged() {
+        if (mTaskView != null) {
+            mTaskView.onLocationChanged();
+        }
     }
 
     private String getBubbleKey() {
