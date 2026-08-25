@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.os.RemoteException;
 import android.util.Log;
 import android.view.SurfaceControl;
+import android.window.SurfaceSyncGroup;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -153,21 +154,33 @@ public abstract class SharedAnimationProvider {
      * The Shell provides a SurfaceControl as a canvas. The client must draw its shared context
      * (e.g., icon, widget surface) onto this canvas.
      *
+     * @param matchFilter The filter used to match and identify the shared element.
      * @param canvas The canvas for client to attach or draw the shared element on it.
+     * @param width The requested width of the shared surface.
+     * @param height The requested height of the shared surface.
      * @param transaction Use the transaction to reparent the SurfaceControlViewHost to the surface.
+     *                    Do NOT call {@link SurfaceControl.Transaction#apply()} on this
+     *                    transaction; it will be merged into the {@link SurfaceSyncGroup} and
+     *                    applied automatically when the sync completes.
+     * @param syncGroup The {@link SurfaceSyncGroup} for the client to add its visible object (e.g.,
+     *            {@link SurfaceControlViewHost.SurfacePackage} or {@link AttachedSurfaceControl})
+     *            to synchronize with the ViewRootImpl draw and ensure rendering completes before
+     *            the animation proceeds.
      *
      * @return null if cannot recognize the matched filter.
      * Sample:
      * <pre>{@code
      * final SurfaceControlViewHost viewHost = new SurfaceControlViewHost(...);
      * viewHost.setView(container, width, height);
+     * syncGroup.add(viewHost.getSurfacePackage(), null);
      * transaction.reparent(viewHost.getSurfacePackage().getSurfaceControl(), canvas);
      * transaction.setVisibility(viewHost.getSurfacePackage().getSurfaceControl(), true);
      * }</pre>
      */
     public abstract @Nullable SharedSurfaceHandlerInfo onSharingSurface(
             @NonNull SharedAnimationFilter matchFilter, SurfaceControl canvas,
-            int width, int height, SurfaceControl.Transaction transaction);
+            int width, int height, @NonNull SurfaceControl.Transaction transaction,
+            @NonNull SurfaceSyncGroup syncGroup);
 
 
     @VisibleForTesting
@@ -188,16 +201,35 @@ public abstract class SharedAnimationProvider {
                 return;
             }
             mSharedAnimationProvider.mExecutor.execute(() -> {
+                final SharedSurfaceHandlerInfo[] infoRef = new SharedSurfaceHandlerInfo[1];
+                // Use SurfaceSyncGroup whose callback is only invoked after all added
+                // ViewRootImpls finish drawing.
+                final SurfaceSyncGroup syncGroup = new SurfaceSyncGroup("SharedAnimationProvider",
+                        syncedTransaction -> {
+                            if (syncedTransaction == null) {
+                                syncedTransaction = new SurfaceControl.Transaction();
+                            }
+                            syncedTransaction.addTransactionCompletedListener(Runnable::run,
+                                    stats -> notifyHandlerReady(ready, infoRef[0]));
+                            syncedTransaction.apply();
+                        });
                 final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+
+                // Pass syncGroup to onSharingSurface so the client can add their ViewRoot or
+                // SurfacePackage to it
                 final SharedSurfaceHandlerInfo info = mSharedAnimationProvider.onSharingSurface(
-                        matched, surface, width, height, t);
+                        matched, surface, width, height, t, syncGroup);
+
                 if (info == null) {
+                    syncGroup.markSyncReady();
+                    t.close();
                     notifyHandlerReady(ready, null);
                     return;
                 }
-                t.addTransactionCompletedListener(Runnable::run, stats ->
-                        notifyHandlerReady(ready, info));
-                t.apply();
+
+                syncGroup.addTransaction(t);
+                infoRef[0] = info;
+                syncGroup.markSyncReady();
             });
         }
 
