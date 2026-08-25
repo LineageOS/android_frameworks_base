@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doNothing;
@@ -43,6 +44,7 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
 import android.content.pm.Signature;
 import android.content.pm.SignedPackage;
 import android.content.pm.SignedPackageWithMetadata;
@@ -60,12 +62,17 @@ import android.permission.flags.Flags;
 import android.platform.test.annotations.Presubmit;
 import android.util.ArrayMap;
 import android.util.PackageUtils;
+import android.util.Pair;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.pm.parsing.pkg.AndroidPackageInternal;
+import com.android.server.LocalServices;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
 import com.android.server.pm.pkg.PackageUserStateInternal;
+import com.android.server.pm.pkg.mutate.PackageStateMutator;
+import com.android.server.pm.pkg.mutate.PackageStateWrite;
+import com.android.server.pm.pkg.mutate.PackageUserStateWrite;
 
 import org.junit.After;
 import org.junit.Before;
@@ -80,7 +87,9 @@ import org.mockito.quality.Strictness;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -135,6 +144,8 @@ public class RegisteredAppStoreControllerTest {
     private RegisteredAppStoreAllowlistConnector.Listener mListener;
     private RegisteredAppStoreController mController;
     private final ArrayMap<String, PackageStateInternal> mCurrentPackageStates = new ArrayMap<>();
+    private final Map<Pair<String, Integer>, Integer> mPackageUserTransitionStates =
+            new HashMap<>();
 
     @Before
     public void setup() throws Exception {
@@ -206,7 +217,35 @@ public class RegisteredAppStoreControllerTest {
         mConnector = spy(new RegisteredAppStoreAllowlistConnector(mContext, mHandler));
 
         mCurrentPackageStates.clear();
+        mPackageUserTransitionStates.clear();
         when(mComputer.getPackageStates()).thenAnswer(inv -> mCurrentPackageStates);
+
+        // Mock PackageManagerInternal to record package state mutations in
+        // mPackageUserTransitionStates, which are then reflected in mock snapshot queries.
+        PackageManagerInternal pmInt = mock(PackageManagerInternal.class);
+        LocalServices.removeServiceForTest(PackageManagerInternal.class);
+        LocalServices.addService(PackageManagerInternal.class, pmInt);
+        when(pmInt.commitPackageStateMutation(nullable(PackageStateMutator.InitialState.class),
+                anyString(), any()))
+                .thenAnswer(inv -> {
+                    String pkgName = inv.getArgument(1);
+                    Consumer<PackageStateWrite> consumer = inv.getArgument(2);
+                    PackageStateWrite packageStateWrite = mock(PackageStateWrite.class);
+                    when(packageStateWrite.userState(anyInt())).thenAnswer(inv2 -> {
+                        int userId = inv2.getArgument(0);
+                        PackageUserStateWrite userStateWrite = mock(PackageUserStateWrite.class);
+                        when(userStateWrite.setRegisteredAppStoreTransitionState(anyInt()))
+                                .thenAnswer(inv3 -> {
+                                    int state = inv3.getArgument(0);
+                                    mPackageUserTransitionStates.put(
+                                            Pair.create(pkgName, userId), state);
+                                    return userStateWrite;
+                                });
+                        return userStateWrite;
+                    });
+                    consumer.accept(packageStateWrite);
+                    return null;
+                });
 
         // Setup Computer snapshot to return valid SignedPackage information for mock packages.
         setupMockPackageInfo(ALLOWED_PACKAGE_NAME, ALLOWLISTED_CERT_DIGEST);
@@ -224,6 +263,7 @@ public class RegisteredAppStoreControllerTest {
 
     @After
     public void tearDown() {
+        LocalServices.removeServiceForTest(PackageManagerInternal.class);
         if (mMockitoSession != null) {
             mMockitoSession.finishMocking();
         }
@@ -254,11 +294,18 @@ public class RegisteredAppStoreControllerTest {
                 null, null, null, -1, -1, null, null, null, 0);
         doReturn(installSource).when(packageState).getInstallSource();
 
-        // Mock user state installed status
+        // Mock user state installed status and transition state
         com.android.server.pm.pkg.PackageUserStateInternal userState =
                 mock(com.android.server.pm.pkg.PackageUserStateInternal.class);
         doReturn(true).when(userState).isInstalled();
-        doReturn(userState).when(packageState).getUserStateOrDefault(anyInt());
+        doAnswer(inv -> {
+            int userId = inv.getArgument(0);
+            int state = mPackageUserTransitionStates.getOrDefault(
+                    Pair.create(packageName, userId),
+                    PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+            doReturn(state).when(userState).getRegisteredAppStoreTransitionState();
+            return userState;
+        }).when(packageState).getUserStateOrDefault(anyInt());
 
         doReturn(packageState).when(mComputer).getPackageStateInternal(eq(packageName));
         mCurrentPackageStates.put(packageName, packageState);
@@ -2119,6 +2166,55 @@ public class RegisteredAppStoreControllerTest {
                 mContext, mHandler, mConnector, mSnapshotSupplier);
         assertThat(controller.isSameRegisteredAppStore(mAllowedPackage, ALLOWED_PACKAGE_NAME,
                 10100)).isFalse();
+    }
+
+    @Test
+    public void testTransitionStatus_statusLoss_persistsAcrossReboot() {
+        RegisteredAppStoreController controller = createAndInitController(0);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+
+        // 1. Package loses status on allowlist removal
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+
+        // Verify status loss before reboot
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+
+        // 2. Simulate REBOOT: create a new controller instance without re-triggering the event
+        RegisteredAppStoreController rebootedController = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        rebootedController.initialize(new int[]{0});
+
+        // 3. Status loss MUST persist across reboot
+        assertThat(rebootedController.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+    }
+
+    @Test
+    public void testTransitionStatus_clear_persistsAcrossReboot() {
+        RegisteredAppStoreController controller = createAndInitController(0);
+        mockRoleHolders(0, ALLOWED_PACKAGE_NAME);
+        mockRemoveRoleHolderSuccess();
+
+        // 1. Package loses status
+        triggerAllowlistChange(mAllowedPackage, 0, false);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+
+        // 2. User dismisses the dialog (clearing transition status)
+        controller.clearRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+
+        // 3. Simulate REBOOT
+        RegisteredAppStoreController rebootedController = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        rebootedController.initialize(new int[]{0});
+
+        // 4. Status must remain cleared (NO_CHANGE) after reboot
+        assertThat(rebootedController.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
     }
 
     private RegisteredAppStoreController createAndInitController(int... userIds) {

@@ -482,6 +482,16 @@ public class PackageStateMutator {
                 }
                 return this;
             }
+
+            @NonNull
+            @Override
+            public PackageUserStateWrite setRegisteredAppStoreTransitionState(
+                    @PackageManager.RegisteredAppStoreTransitionStatus int transitionState) {
+                if (mUserState != null) {
+                    mUserState.setRegisteredAppStoreTransitionState(transitionState);
+                }
+                return this;
+            }
         }
     }
 }

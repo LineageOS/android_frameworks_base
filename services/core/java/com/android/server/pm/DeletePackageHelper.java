@@ -676,7 +676,8 @@ final class DeletePackageHelper {
                     archiveState,
                     appLockEnablementState,
                     PackageManager.VIRTUAL_GAMEPAD_USER_OPTION_UNSET,
-                    PackageManager.PERSONAL_CONTEXT_MODE_UNSET);
+                    PackageManager.PERSONAL_CONTEXT_MODE_UNSET,
+                    PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
 
             if (ps.isSystem()) {
                 PackageManagerServiceUtils.logCriticalInfo(Log.INFO,

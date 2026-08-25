@@ -1007,6 +1007,10 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         return readUserState(userId).isAppLockEnabled();
     }
 
+    int getRegisteredAppStoreTransitionState(int userId) {
+        return readUserState(userId).getRegisteredAppStoreTransitionState();
+    }
+
     /**
      * @return if the package is archived in any of the users
      */
@@ -1201,7 +1205,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
                       String harmfulAppWarning, String splashScreenTheme,
                       long firstInstallTime, int aspectRatio, ArchiveState archiveState,
                       boolean appLockEnabled, int virtualGamepadUserOption,
-                      int personalContextMode) {
+                      int personalContextMode, int registeredAppStoreTransitionState) {
         modifyUserState(userId)
                 .setSuspendParams(suspendParams)
                 .setCeDataInode(ceDataInode)
@@ -1228,7 +1232,8 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
                 .setArchiveState(archiveState)
                 .setAppLockEnabled(appLockEnabled)
                 .setVirtualGamepadUserOption(virtualGamepadUserOption)
-                .setPersonalContextMode(personalContextMode);
+                .setPersonalContextMode(personalContextMode)
+                .setRegisteredAppStoreTransitionState(registeredAppStoreTransitionState);
         onChanged();
     }
 
@@ -1249,7 +1254,8 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
                 otherState.getHarmfulAppWarning(), otherState.getSplashScreenTheme(),
                 otherState.getFirstInstallTimeMillis(), otherState.getMinAspectRatio(),
                 otherState.getArchiveState(), otherState.isAppLockEnabled(),
-                otherState.getVirtualGamepadUserOption(), otherState.getPersonalContextMode());
+                otherState.getVirtualGamepadUserOption(), otherState.getPersonalContextMode(),
+                otherState.getRegisteredAppStoreTransitionState());
     }
 
     WatchedArraySet<String> getEnabledComponents(int userId) {

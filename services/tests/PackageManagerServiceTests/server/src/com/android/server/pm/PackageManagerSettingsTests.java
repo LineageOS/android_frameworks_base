@@ -711,6 +711,27 @@ public class PackageManagerSettingsTests {
     }
 
     @Test
+    public void testPackageRestrictions_rasTransitionStatePersistsAfterBoot() {
+        Settings settings = makeSettings();
+        final PackageSetting packageSettings = createPackageSetting(PACKAGE_NAME_1);
+        packageSettings.setAppId(Process.FIRST_APPLICATION_UID);
+        packageSettings.setPkg(PackageImpl.forTesting(PACKAGE_NAME_1).hideAsParsed().setUid(
+                packageSettings.getAppId()).hideAsFinal());
+        packageSettings.modifyUserState(0).setRegisteredAppStoreTransitionState(
+                PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+        settings.mPackages.put(PACKAGE_NAME_1, packageSettings);
+        settings.writeLPr(computer, /*sync=*/ true);
+
+        // Reboot simulation
+        settings.mPackages.clear();
+
+        Truth.assertThat(settings.readLPw(computer, createFakeUsers())).isTrue();
+        Truth.assertThat(settings.getPackageLPr(PACKAGE_NAME_1)
+                .getRegisteredAppStoreTransitionState(0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+    }
+
+    @Test
     public void testPackageRestrictions_appLockEnabledStateFalseAfterUninstallAndReinstall() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
@@ -1707,7 +1728,8 @@ public class PackageManagerSettingsTests {
                 new ArraySet<>(new String[]{"disabledComponent1"}), 0, 0, "harmfulAppWarning",
                 "splashScreenTheme", 1000L, PackageManager.USER_MIN_ASPECT_RATIO_UNSET, null,
                 false, PackageManager.VIRTUAL_GAMEPAD_USER_OPTION_UNSET,
-                PackageManager.PERSONAL_CONTEXT_MODE_UNSET);
+                PackageManager.PERSONAL_CONTEXT_MODE_UNSET,
+                PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
         final PersistableBundle appExtras1 = createPersistableBundle(
                 PACKAGE_NAME_1, 1L, 0.01, true, "appString1");
         final PersistableBundle launcherExtras1 = createPersistableBundle(
