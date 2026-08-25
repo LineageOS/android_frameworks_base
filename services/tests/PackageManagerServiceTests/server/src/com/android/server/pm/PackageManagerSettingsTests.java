@@ -232,7 +232,7 @@ public class PackageManagerSettingsTests {
                 false /*isNative*/));
         ApplicationInfo appInfo1 = PackageInfoUtils.generateApplicationInfo(ps1.getAndroidPackage(),
                 0 /*flags*/, ps1.getUserStateOrDefault(0), 0 /*userId*/,
-                ps1);
+                ps1, false /*shouldFixSystemAppInstalledInUserBehavior*/);
         assertThat(appInfo1, notNullValue());
         assertThat(appInfo1.sharedLibraryInfos, notNullValue());
         assertThat(appInfo1.optionalSharedLibraryInfos, notNullValue());
@@ -259,7 +259,7 @@ public class PackageManagerSettingsTests {
                 false /*isNative*/));
         ApplicationInfo appInfo2 = PackageInfoUtils.generateApplicationInfo(ps2.getAndroidPackage(),
                 0 /*flags*/, ps2.getUserStateOrDefault(0), 0 /*userId*/,
-                ps2);
+                ps2, false /*shouldFixSystemAppInstalledInUserBehavior*/);
         assertThat(appInfo2, notNullValue());
         assertThat(appInfo2.sharedLibraryInfos, notNullValue());
         assertThat(appInfo2.optionalSharedLibraryInfos, nullValue());
@@ -291,7 +291,7 @@ public class PackageManagerSettingsTests {
                 false /*isNative*/));
         ApplicationInfo appInfo1 = PackageInfoUtils.generateApplicationInfo(ps1.getAndroidPackage(),
                 0 /*flags*/, ps1.getUserStateOrDefault(0), 0 /*userId*/,
-                ps1);
+                ps1, false /*shouldFixSystemAppInstalledInUserBehavior*/);
         assertThat(appInfo1, notNullValue());
         assertThat(appInfo1.sharedLibraryInfos, notNullValue());
         assertThat(appInfo1.optionalSharedLibraryInfos, nullValue());
@@ -754,7 +754,8 @@ public class PackageManagerSettingsTests {
 
             ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
                     packageSetting.getAndroidPackage(), /* flags= */ 0,
-                    packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting);
+                    packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting,
+                    false /*shouldFixSystemAppInstalledInUserBehavior*/);
 
             Truth.assertThat(appInfo.isAppLockSupported).isFalse();
         }
@@ -776,7 +777,8 @@ public class PackageManagerSettingsTests {
 
             ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
                     packageSetting.getAndroidPackage(), PackageManager.GET_APP_LOCK_INFO,
-                    packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting);
+                    packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting,
+                    false /*shouldFixSystemAppInstalledInUserBehavior*/);
 
             Truth.assertThat(appInfo.isAppLockSupported).isFalse();
         }
@@ -809,7 +811,8 @@ public class PackageManagerSettingsTests {
 
             ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
                     packageSetting.getAndroidPackage(), PackageManager.GET_APP_LOCK_INFO,
-                    packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting);
+                    packageSetting.getUserStateOrDefault(0), /* userId= */ 0, packageSetting,
+                    false /*shouldFixSystemAppInstalledInUserBehavior*/);
 
             Truth.assertThat(appInfo.isAppLockSupported).isTrue();
         }
