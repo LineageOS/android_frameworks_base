@@ -525,6 +525,12 @@ class SubmergeDocument<T> implements SharedDataStore.MutableDocument<T>, AutoClo
     private void forEachNode(ThrowingBiConsumer<String, SubmergeDataType<T>> consumer) {
         try (SubmergeDataType<T> root = mTransaction.getRoot()) {
             forEachNodeRecursive(root, new LinkedList<>(), consumer);
+        } catch (SerializationException e) {
+            Log.e(
+                    TAG,
+                    "forEachNode: serialization error occurred! Aborting transaction.",
+                    e);
+            throw e;
         } catch (Exception e) {
             Log.e(
                     TAG,
