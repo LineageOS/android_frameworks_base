@@ -37,7 +37,7 @@ public final class LmkdStatsReporter {
     /**
      * This needs to be synced with statslog.h, minus MAX_TASKNAME_LEN.
      */
-    public static final int KILL_OCCURRED_MSG_SIZE = 102;
+    public static final int KILL_OCCURRED_MSG_SIZE = 106;
 
     private static final int PRESSURE_AFTER_KILL = 0;
     private static final int NOT_RESPONDING = 1;
@@ -84,11 +84,11 @@ public final class LmkdStatsReporter {
             final int killReason = inputData.readInt();
             final int thrashing = inputData.readInt();
             final int maxThrashing = inputData.readInt();
+            final int pid = inputData.readInt();
             final String procName = inputData.readUTF();
-            // TODO(b/546168615): Fetch the PID from LMKD and use that to get proc state.
             final int procState = service != null
                     ? service.mProcessStateInfoMap
-                            .getProcessStateForActiveOrRecentlyExitedProcess(-1, uid)
+                            .getProcessStateForActiveOrRecentlyExitedProcess(pid, uid)
                     : ActivityManager.PROCESS_STATE_NONEXISTENT;
             FrameworkStatsLog.write(FrameworkStatsLog.LMK_KILL_OCCURRED, uid, procName, oomScore,
                     pgFault, pgMajFault, rssInBytes, cacheInBytes, swapInBytes, processStartTimeNS,
