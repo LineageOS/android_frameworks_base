@@ -21,6 +21,7 @@ import android.annotation.UserIdInt;
 import android.app.admin.ConnectEvent;
 import android.app.admin.DevicePolicyManagerInternal.AdvancedSecurityTelemetrySource;
 import android.app.admin.DnsEvent;
+import android.app.admin.INetworkLogEventsCallback;
 import android.app.admin.NetworkEvent;
 import android.app.admin.flags.Flags;
 import android.content.pm.PackageManagerInternal;
@@ -533,5 +534,41 @@ final class NetworkLogger {
 
     void setAdvancedSecurityTelemetrySource(@Nullable AdvancedSecurityTelemetrySource source) {
         // TODO(b/532837736): Implement XDR telemetry source registration for network logs
+    }
+
+    /**
+     * Sets or clears the streaming callback for the specified UID.
+     *
+     * @param targetUserId The target user ID (e.g. USER_ALL or specific user ID).
+     * @param uid The UID of the caller.
+     * @param callback The callback to receive network events, or {@code null} to remove the
+     *     callback for the specified UID.
+     */
+    void setNetworkLogEventsCallback(
+            int targetUserId, int uid, @Nullable INetworkLogEventsCallback callback) {
+        if (Flags.multiUserManagementReporting()) {
+            NetworkLoggingHandler handler;
+            synchronized (this) {
+                handler = mNetworkLoggingHandlers.get(targetUserId);
+            }
+            if (handler != null) {
+                handler.setNetworkLogEventsCallback(uid, callback);
+            }
+        } else {
+            setNetworkLogEventsCallback(uid, callback);
+        }
+    }
+
+    /**
+     * Sets or clears the streaming callback for the specified UID.
+     *
+     * @param uid The UID of the caller.
+     * @param callback The callback to receive network events, or {@code null} to remove the
+     *     callback for the specified UID.
+     */
+    void setNetworkLogEventsCallback(int uid, @Nullable INetworkLogEventsCallback callback) {
+        if (mNetworkLoggingHandler != null) {
+            mNetworkLoggingHandler.setNetworkLogEventsCallback(uid, callback);
+        }
     }
 }
