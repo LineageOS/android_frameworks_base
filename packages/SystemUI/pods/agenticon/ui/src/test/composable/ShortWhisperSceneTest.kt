@@ -141,6 +141,8 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         }
 
         assertThat(callback.called).isTrue()
+        assertThat(fakeAgentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.Icon)
     }
 
     @Test
@@ -216,13 +218,17 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             assertHasClickAction()
             assertHasLongClickAction()
 
-            performClick()
-            assertThat(clickCallback.called).isTrue()
-            assertThat(attributionCallback.called).isFalse()
-
+            // Perform longClick first, since clicking will dismiss the whisper
             performTouchInput { longClick() }
             assertThat(attributionCallback.called).isTrue()
+            assertThat(clickCallback.called).isFalse()
+
+            performClick()
         }
+
+        assertThat(clickCallback.called).isTrue()
+        assertThat(fakeAgentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.Icon)
     }
 
     @Test
@@ -315,7 +321,49 @@ class ShortWhisperSceneTest : SysuiTestCase() {
     }
 
     @Test
-    fun whisperClickableAndDismissable() = kosmos.runTest {
+    fun whisperClickableAndDismissable_dismissHidesWhisper() = kosmos.runTest {
+        fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
+        val clickCallback = TestableCallback()
+        fakeShortWhisperSceneInteractor.clickAction = EventClickAction.Callback(clickCallback)
+        fakeShortWhisperSceneInteractor.attributionCallback = null
+
+        composeTestRule.setContent {
+            Box(Modifier.size(400.dp, 100.dp)) {
+                AgentIconImpl(
+                        imageLoader = imageLoader,
+                        uiBackgroundCoroutineContext = backgroundCoroutineContext,
+                    )
+                    .Content(
+                        viewModel = kosmos.agentIconViewModel,
+                        iconColor = Color.Black,
+                        insetStart = 0.dp,
+                        onAgentIconWidthChangedForStatusBar = {},
+                        onAgentIconBoundsChangedForExternalApp = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+            }
+        }
+
+        composeTestRule.runOnUiThread {
+            fakeAgentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        }
+
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(ShortWhisperContent).run {
+            assertExists()
+            assertHasClickAction()
+            assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
+
+            performSemanticsAction(SemanticsActions.Dismiss)
+        }
+
+        assertThat(fakeAgentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.Icon)
+    }
+
+    @Test
+    fun whisperClickableAndDismissable_clickHidesWhisper() = kosmos.runTest {
         fakeShortWhisperSceneInteractor.mainContent = EventMainContentModel(text = "Test Whisper")
         val clickCallback = TestableCallback()
         fakeShortWhisperSceneInteractor.clickAction = EventClickAction.Callback(clickCallback)
@@ -350,13 +398,11 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
 
             performClick()
-            assertThat(clickCallback.called).isTrue()
-
-            performSemanticsAction(SemanticsActions.Dismiss)
-
-            assertThat(fakeAgentIconInteractor.stlState.currentScene)
-                .isEqualTo(AgentIconStl.Scenes.Icon)
         }
+
+        assertThat(fakeAgentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.Icon)
+        assertThat(clickCallback.called).isTrue()
     }
 
     private class TestableCallback : () -> Unit {
