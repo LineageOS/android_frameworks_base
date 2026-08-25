@@ -55857,7 +55857,7 @@ package android.view {
 
   @FlaggedApi("android.view.flags.physical_scrolling") public interface KinematicScrollerSystem {
     method public void accumulateVelocityOrRestart(float, float, long);
-    method public void advanceTo(long);
+    method public void advanceToMillis(long);
     method public void copyFrom(@NonNull android.view.KinematicScrollerSystem);
     method @NonNull public static android.view.KinematicScrollerSystem createDefaultScroller(@NonNull android.content.Context);
     method @NonNull public static android.view.KinematicScrollerSystem createDefaultScroller(float, float, float, float, float, float, float, float, float, long);
