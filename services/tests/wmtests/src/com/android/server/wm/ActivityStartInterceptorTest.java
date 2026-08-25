@@ -323,7 +323,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run with a result expected (mRequestCode >= 0).
         final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
-                null, null, 0, 0, null, null, false);
+                null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is intercepted, the original intent receives
         // FLAG_ACTIVITY_FORWARD_RESULT, and the locked app interceptor intent does NOT receive
@@ -354,7 +354,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null, false);
+                0, null, mTaskDisplayArea, false);
 
         // THEN the launch is intercepted and does NOT have the FORWARD_RESULT flag.
         assertTrue(intercepted);
