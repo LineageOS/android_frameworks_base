@@ -327,6 +327,11 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                 mPackageInstallerService.onBroadcastReady();
             }
         }
+
+        @Override
+        public void onUserUnlocked(@NonNull TargetUser user) {
+            mPackageInstallerService.onUserUnlocked(user.getUserIdentifier());
+        }
     }
 
     @NonNull
@@ -2345,7 +2350,10 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         synchronized (mDeveloperVerificationPolicyPerUser) {
             mDeveloperVerificationPolicyPerUser.put(userId, DEFAULT_VERIFICATION_POLICY);
         }
-        mRegisteredAppStoreController.onUserAdded(userId);
+    }
+
+    void onUserUnlocked(int userId) {
+        mRegisteredAppStoreController.onUserUnlocked(userId);
     }
 
     void onUserRemoved(int userId) {

@@ -203,9 +203,9 @@ public class RegisteredAppStoreAllowlistConnector {
     }
 
     /**
-     * Notifies the connector that a new user has been added.
+     * Notifies the connector that a user profile has been unlocked.
      */
-    public void onUserAdded(int userId) {
+    public void onUserUnlocked(int userId) {
         initializeUserState(userId);
     }
 
@@ -567,11 +567,16 @@ public class RegisteredAppStoreAllowlistConnector {
         SignedPackage allowlistedPkg;
         synchronized (mLock) {
             UserState userState = mUserStates.get(userId);
-            if (userState == null) {
-                Slog.w(TAG, "isAllowlisted: Package " + packageName
-                        + " is NOT allowlisted for user " + userId
-                        + ": UserState not initialized for user");
-                return false;
+            if (userState == null || !userState.mInitialQueryProcessed) {
+                // If user state is not yet initialized or the initial query is pending, treat the
+                // package as allowlisted to prevent premature role revoking by RoleService
+                // during boot or user profile unlocking.
+                if (DEBUG) {
+                    Slog.i(TAG, "isAllowlisted: Package " + packageName
+                            + " treated as allowlisted for user " + userId
+                            + ": UserState not initialized or initial query pending");
+                }
+                return true;
             }
             RegisteredAppStoreRecord record = userState.mRegisteredAppStores.get(packageName);
             if (record == null) {
