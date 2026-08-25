@@ -41,6 +41,7 @@ import com.android.internal.tracing.winscope.protos.Windowlayoutparams.WindowLay
  * can produce insets. This is for carrying the request from a client to the system server.
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class InsetsFlags {
 
     @ViewDebug.ExportedProperty(flagMapping = {

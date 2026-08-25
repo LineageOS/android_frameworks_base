@@ -70,6 +70,7 @@ import java.util.Objects;
  */
 @Hide
 @VisibleForTesting(visibility = PACKAGE)
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class CutoutSpecification {
     private static final String TAG = "CutoutSpecification";
     private static final boolean DEBUG = false;

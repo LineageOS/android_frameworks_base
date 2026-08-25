@@ -40,7 +40,6 @@ import org.junit.runner.RunWith;
 /**
  * Tests for {@link DisplayShape}.
  */
-@android.platform.test.annotations.DisabledOnRavenwood
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 @Presubmit

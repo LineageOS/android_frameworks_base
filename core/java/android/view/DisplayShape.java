@@ -45,6 +45,7 @@ import java.util.Objects;
  *
  * {@link DisplayShape} is immutable.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DisplayShape implements Parcelable {
 
     private static final int TYPE_SPEC = 1;
