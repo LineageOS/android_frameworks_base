@@ -7,6 +7,10 @@
     {
       "name": "FrameworksMockingServicesTests_AppStateTracker",
       "file_patterns": ["AppStateTrackerImpl\\.java"]
+    },
+    {
+      "name": "FrameworksServicesTests_motion_context",
+      "file_patterns": ["MotionContextManager\\.java"]
     }
   ],
   "postsubmit": [

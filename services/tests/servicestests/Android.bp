@@ -110,6 +110,7 @@ android_test {
         "services.signal-collectors",
         "services.signal-collector-manager-internal",
         "service-anomaly-detector.impl",
+        "android.hardware.motioncontext-V1-java",
     ],
 
     libs: [
@@ -1200,6 +1201,17 @@ test_module_config {
         "device-tests",
     ],
     include_filters: ["com.android.server.companion.datatransfer.crossdevicesync"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_motion_context",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_context_hub",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.MotionContextManagerTest"],
 }
 
 android_ravenwood_test {
