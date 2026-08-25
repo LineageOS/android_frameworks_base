@@ -338,7 +338,17 @@ public final class RemoteConference {
         if (mExtras == null) {
             mExtras = new Bundle();
         }
-        mExtras.putAll(extras);
+        try {
+            if (extras.containsKey(Connection.EXTRA_TELEMETRY_ID)) {
+                if (mTelemetryId == -1) {
+                    mTelemetryId = extras.getInt(Connection.EXTRA_TELEMETRY_ID, -1);
+                }
+                extras.remove(Connection.EXTRA_TELEMETRY_ID);
+            }
+            mExtras.putAll(extras);
+        } catch (android.os.BadParcelableException e) {
+            Log.w(this, "putExtras: Exception unparceling extras: " + e);
+        }
 
         notifyExtrasChanged();
     }
