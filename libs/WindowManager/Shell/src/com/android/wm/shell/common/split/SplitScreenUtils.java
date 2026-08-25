@@ -41,7 +41,6 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.view.RoundedCorner;
 import android.window.DesktopExperienceFlags;
 import android.window.DisplayAreaInfo;
 import android.window.WindowContainerToken;
@@ -67,25 +66,15 @@ import java.util.function.Supplier;
 public class SplitScreenUtils {
     private static final int LARGE_SCREEN_MIN_EDGE_DP = 600;
 
-    /** Returns the split corner radius with a custom fallback. */
-    public static float getSplitInnerCornerRadius(
-            Context context, Supplier<Float> fallbackSupplier) {
+    /** Returns the split corner radius. */
+    public static int getSplitInnerCornerRadius(Context context) {
         if (Flags.splitTighterInnerCornerRadius()) {
             if (!ScreenDecorationsUtils.supportsRoundedCornersOnWindows(context.getResources())) {
-                return 0f;
+                return 0;
             }
             return context.getResources().getDimensionPixelSize(R.dimen.split_inner_corner_radius);
         }
-        return fallbackSupplier.get();
-    }
-
-    /** Returns the split corner radius. */
-    public static int getSplitInnerCornerRadius(Context context) {
-        return (int) getSplitInnerCornerRadius(context, () -> {
-            RoundedCorner roundedCorner =
-                    context.getDisplay().getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT);
-            return roundedCorner != null ? (float) roundedCorner.getRadius() : 0f;
-        });
+        return (int) ScreenDecorationsUtils.getWindowCornerRadius(context);
     }
 
     /**
