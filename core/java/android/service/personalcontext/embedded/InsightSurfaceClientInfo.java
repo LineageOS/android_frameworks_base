@@ -302,7 +302,6 @@ public final class InsightSurfaceClientInfo implements Parcelable {
             Log.w(TAG, "Client died while creating SurfacePackage", e);
         } catch (RemoteException e) {
             Log.e(TAG, "Error creating SurfacePackage", e);
-            throw e.rethrowFromSystemServer();
         }
     }
 
@@ -319,7 +318,6 @@ public final class InsightSurfaceClientInfo implements Parcelable {
             Log.w(TAG, "Client died while updating SurfacePackage", e);
         } catch (RemoteException e) {
             Log.e(TAG, "Error updating SurfacePackage", e);
-            throw e.rethrowFromSystemServer();
         }
     }
 
@@ -336,7 +334,6 @@ public final class InsightSurfaceClientInfo implements Parcelable {
             Log.w(TAG, "Client died while releasing SurfacePackage", e);
         } catch (RemoteException e) {
             Log.e(TAG, "Error releasing SurfacePackage", e);
-            throw e.rethrowFromSystemServer();
         }
     }
 
@@ -381,7 +378,6 @@ public final class InsightSurfaceClientInfo implements Parcelable {
             Log.w(TAG, "Client died while sending insight to client", e);
         } catch (RemoteException e) {
             Log.e(TAG, "Error sending insight to client", e);
-            throw e.rethrowFromSystemServer();
         }
     }
 
@@ -398,8 +394,7 @@ public final class InsightSurfaceClientInfo implements Parcelable {
         } catch (DeadObjectException e) {
             Log.w(TAG, "Client died while sending size change to client", e);
         } catch (RemoteException e) {
-            Log.e(TAG, "Error sending insight to client", e);
-            throw e.rethrowFromSystemServer();
+            Log.e(TAG, "Error sending size change to client", e);
         }
     }
 
