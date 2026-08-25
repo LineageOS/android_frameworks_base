@@ -364,6 +364,9 @@ java_library {
     ] + select(release_flag("RELEASE_ANOMALY_DETECTOR"), {
         true: ["services.signal-collectors"],
         default: [],
+    }) + select(release_flag("RELEASE_SAFETY_EVALUATOR_EXTENSION"), {
+        true: ["services.safetyevaluator"],
+        default: [],
     }),
 
     libs: [
