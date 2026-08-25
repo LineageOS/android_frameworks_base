@@ -16,7 +16,13 @@
 
 package com.android.ravenwoodtest.coretest;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+
 import android.app.ComponentCaller;
+import android.content.Context;
 import android.graphics.Point;
 import android.os.Binder;
 import android.os.Parcel;
@@ -27,18 +33,19 @@ import android.view.SearchEvent;
 import android.view.ViewInvalidationTracer;
 import android.view.ViewProtoLogGroups;
 import android.view.WindowInsetsController;
+import android.view.autofill.AutofillManager;
+
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 import org.mockito.Mockito;
-
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
 
 /**
  * Basic tests for trivial APIs enabled on Ravenwood.
  */
 public class RavenwoodTrivialApiTest {
+    private static final Context sContext = InstrumentationRegistry.getInstrumentation()
+            .getContext();
 
     @Test
     public void testViewProtoLogGroups() {
@@ -114,5 +121,14 @@ public class RavenwoodTrivialApiTest {
         // Methods annotated with @RavenwoodIgnore should execute as safe no-ops
         tracer.recordInvalidation(null);
         tracer.traceTraversals("test");
+    }
+
+    @Test
+    public void testAutofillManagerAccessible() {
+        var afm = sContext.getSystemService(AutofillManager.class);
+        assertNotNull(afm);
+
+        // As of 2026-08, autofill is not supported on Ravenwood.
+        assertFalse(afm.isAutofillSupported());
     }
 }

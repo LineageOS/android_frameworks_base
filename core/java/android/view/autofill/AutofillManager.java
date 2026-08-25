@@ -69,6 +69,11 @@ import android.os.Looper;
 import android.os.Parcelable;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.service.autofill.AutofillService;
 import android.service.autofill.Dataset;
 import android.service.autofill.FillEventHistory;
@@ -203,6 +208,9 @@ import sun.misc.Cleaner;
  */
 @SystemService(Context.AUTOFILL_SERVICE)
 @RequiresFeature(PackageManager.FEATURE_AUTOFILL)
+@RavenwoodKeepPartialClass(comment = "Kept/ignored trivial APIs w/ enough stuff to run"
+        + " View/Activity. Actual autofill feature not supported")
+@RavenwoodKeepStaticInitializer
 public final class AutofillManager {
 
     private static final boolean DBG = false;
@@ -807,6 +815,7 @@ public final class AutofillManager {
     private boolean mImproveFillDialogEnabled;
 
     @Hide
+    @RavenwoodKeepWholeClass
     public interface AutofillClient {
         /**
          * Asks the client to start an authentication flow.
@@ -949,6 +958,7 @@ public final class AutofillManager {
     }
 
     @Hide
+    @RavenwoodKeep
     public AutofillManager(Context context, IAutoFillManager service) {
         if (sVerbose) {
             Log.v(TAG,
@@ -1054,6 +1064,7 @@ public final class AutofillManager {
      * Whether to apply relayout fixes.
      */
     @Hide
+    @RavenwoodIgnore
     public boolean isRelayoutFixEnabled() {
         return mRelayoutFix;
     }
@@ -1070,6 +1081,7 @@ public final class AutofillManager {
      * Whether to apply heuristic check on important views before triggering fill request
      */
     @Hide
+    @RavenwoodIgnore
     public boolean isTriggerFillRequestOnFilteredImportantViewsEnabled() {
         return mIsTriggerFillRequestOnFilteredImportantViewsEnabled;
     }
@@ -1110,6 +1122,7 @@ public final class AutofillManager {
         return true;
     }
 
+    @RavenwoodIgnore
     private boolean isPackageFullyAllowedOrDeniedForAutofill(
             @NonNull String listString, @NonNull String packageName) {
         // If "PackageName:;" is in the string, then it the package is fully denied or allowed for
@@ -1117,6 +1130,7 @@ public final class AutofillManager {
         return listString.indexOf(packageName + ":;") != -1;
     }
 
+    @RavenwoodIgnore
     private boolean isPackagePartiallyDeniedOrAllowedForAutofill(
             @NonNull String listString, @NonNull String packageName) {
         // If "PackageName:" is in string when "PackageName:;" is not, then it means there are
@@ -1159,6 +1173,7 @@ public final class AutofillManager {
      *
      * @return the extracted activity set, For example, {Activity1, Activity2}
      */
+    @RavenwoodIgnore
     private Set<String> getDeniedOrAllowedActivitySetFromString(
             @NonNull String listString, @NonNull String packageName) {
         // 1. Get the index of where the Package name starts
@@ -1214,6 +1229,7 @@ public final class AutofillManager {
      * autofillable
      */
     @Hide
+    @RavenwoodIgnore
     public boolean isActivityAllowedForAutofill() {
         if (mIsPackageFullyAllowedForAutofill) {
             return true;
@@ -1239,6 +1255,7 @@ public final class AutofillManager {
      * this function.
      */
     @Hide
+    @RavenwoodIgnore
     public boolean isAutofillable(View view) {
         // Duplicate the autofill type check here because ViewGroup will call this function to
         // decide whether to include view in assist structure.
@@ -1607,6 +1624,7 @@ public final class AutofillManager {
      *
      * @param view {@link View} that was entered.
      */
+    @RavenwoodIgnore
     public void notifyViewEntered(@NonNull View view) {
         notifyViewEntered(view, 0);
     }
@@ -1839,6 +1857,7 @@ public final class AutofillManager {
         return client != null && client.isDisablingEnterExitEventForAutofill();
     }
 
+    @RavenwoodIgnore
     private void notifyViewEntered(@NonNull View view, int flags) {
         if (!hasAutofillFeature()) {
             return;
@@ -1859,6 +1878,7 @@ public final class AutofillManager {
      *
      * @param view {@link View} that was exited.
      */
+    @RavenwoodIgnore
     public void notifyViewExited(@NonNull View view) {
         if (!hasAutofillFeature()) {
             return;
@@ -1890,6 +1910,7 @@ public final class AutofillManager {
      * @param view {@link View} that was exited.
      * @param isVisible visible if the view is visible in the view hierarchy.
      */
+    @RavenwoodIgnore
     public void notifyViewVisibilityChanged(@NonNull View view, boolean isVisible) {
         notifyViewVisibilityChangedInternal(view, 0, isVisible, false);
     }
@@ -2128,6 +2149,7 @@ public final class AutofillManager {
      *
      * @param view view whose value changed.
      */
+    @RavenwoodIgnore
     public void notifyValueChanged(View view) {
         if (!hasAutofillFeature()) {
             return;
@@ -2556,6 +2578,7 @@ public final class AutofillManager {
      *     <li>Device policy rules that forbid its usage.
      * </ol>
      */
+    @RavenwoodKeep
     public boolean isAutofillSupported() {
         if (mService == null) return false;
 
@@ -2571,6 +2594,7 @@ public final class AutofillManager {
     }
 
     // Note: don't need to use locked suffix because mContext is final.
+    @RavenwoodKeep
     private AutofillClient getClient() {
         final AutofillClient client = mContext.getAutofillClient();
         if (client == null && sVerbose) {
@@ -2915,6 +2939,7 @@ public final class AutofillManager {
     }
 
     @GuardedBy("mLock")
+    @RavenwoodIgnore
     private boolean startAutofillIfNeededLocked(View view) {
         if (mState == STATE_UNKNOWN
                 && mSessionId == NO_SESSION
@@ -3756,6 +3781,7 @@ public final class AutofillManager {
     }
 
     @Hide
+    @RavenwoodIgnore
     public void requestHideFillUi() {
         requestHideFillUi(mIdShownFillUi, true);
     }
@@ -3913,6 +3939,7 @@ public final class AutofillManager {
     }
 
     @Hide
+    @RavenwoodKeep(comment = "always returns false")
     public boolean hasAutofillFeature() {
         return mService != null;
     }
