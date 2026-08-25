@@ -28,6 +28,7 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 @RavenwoodKeepWholeClass
 public final class BatteryState implements Parcelable {
 
+    private final int mPropertiesFilter;
     private final int mBatteryLevel;
     private final int mBatteryStatus;
     private final boolean mPluggedIn;
@@ -41,6 +42,7 @@ public final class BatteryState implements Parcelable {
     private final long mBatteryTimeRemainingEstimateMillis;
 
     private BatteryState(Builder builder) {
+        this.mPropertiesFilter = builder.mPropertiesFilter;
         this.mBatteryLevel = builder.mBatteryLevel;
         this.mBatteryStatus = builder.mBatteryStatus;
         this.mPluggedIn = builder.mPluggedIn;
@@ -55,6 +57,7 @@ public final class BatteryState implements Parcelable {
     }
 
     private BatteryState(@NonNull Parcel in) {
+        mPropertiesFilter = in.readInt();
         mBatteryLevel = in.readInt();
         mBatteryStatus = in.readInt();
         mPluggedIn = in.readBoolean();
@@ -66,6 +69,25 @@ public final class BatteryState implements Parcelable {
         mStateUnknown = in.readBoolean();
         mShowBatteryPercentSettingEnabled = in.readBoolean();
         mBatteryTimeRemainingEstimateMillis = in.readLong();
+    }
+
+    /**
+     * Returns whether the specified battery property is included in this battery state.
+     *
+     * @param propertyFlag one of the {@code FLAG_*} constants defined in {@link BatteryStateFlags}
+     * @return {@code true} if the property is included; {@code false} otherwise
+     */
+    public boolean hasProperty(int propertyFlag) {
+        return (mPropertiesFilter & propertyFlag) != 0;
+    }
+
+    /**
+     * Returns the bitmask of all battery properties included in this battery state.
+     *
+     * @return bitmask of included property flags
+     */
+    public int getPropertiesFilter() {
+        return mPropertiesFilter;
     }
 
     /**
@@ -173,6 +195,7 @@ public final class BatteryState implements Parcelable {
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeInt(mPropertiesFilter);
         dest.writeInt(mBatteryLevel);
         dest.writeInt(mBatteryStatus);
         dest.writeBoolean(mPluggedIn);
@@ -196,7 +219,8 @@ public final class BatteryState implements Parcelable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         BatteryState that = (BatteryState) o;
-        return mBatteryLevel == that.mBatteryLevel
+        return mPropertiesFilter == that.mPropertiesFilter
+                && mBatteryLevel == that.mBatteryLevel
                 && mBatteryStatus == that.mBatteryStatus
                 && mPluggedIn == that.mPluggedIn
                 && mPluggedType == that.mPluggedType
@@ -211,7 +235,8 @@ public final class BatteryState implements Parcelable {
 
     @Override
     public int hashCode() {
-        int result = mBatteryLevel;
+        int result = mPropertiesFilter;
+        result = 31 * result + mBatteryLevel;
         result = 31 * result + mBatteryStatus;
         result = 31 * result + (mPluggedIn ? 1 : 0);
         result = 31 * result + mPluggedType;
@@ -243,6 +268,7 @@ public final class BatteryState implements Parcelable {
      */
     @Hide
     public static final class Builder {
+        private int mPropertiesFilter;
         private int mBatteryLevel;
         private int mBatteryStatus;
         private boolean mPluggedIn;
@@ -256,6 +282,18 @@ public final class BatteryState implements Parcelable {
         private long mBatteryTimeRemainingEstimateMillis;
 
         /**
+         * Sets the bitmask of properties included in this battery state, explicitly overriding
+         * any property flags set by previous setter invocations.
+         *
+         * @param propertiesFilter bitmask of property flags
+         * @return this {@link Builder} instance
+         */
+        public @NonNull Builder setPropertiesFilter(int propertiesFilter) {
+            mPropertiesFilter = propertiesFilter;
+            return this;
+        }
+
+        /**
          * Sets the battery level.
          *
          * @param batteryLevel the battery level as a percentage (0 to 100)
@@ -263,6 +301,7 @@ public final class BatteryState implements Parcelable {
          */
         public @NonNull Builder setBatteryLevel(int batteryLevel) {
             mBatteryLevel = batteryLevel;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_BATTERY_LEVEL;
             return this;
         }
 
@@ -275,6 +314,7 @@ public final class BatteryState implements Parcelable {
          */
         public @NonNull Builder setBatteryStatus(int batteryStatus) {
             mBatteryStatus = batteryStatus;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_BATTERY_STATUS;
             return this;
         }
 
@@ -286,6 +326,7 @@ public final class BatteryState implements Parcelable {
          */
         public @NonNull Builder setPluggedIn(boolean pluggedIn) {
             mPluggedIn = pluggedIn;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_PLUGGED_IN;
             return this;
         }
 
@@ -298,6 +339,7 @@ public final class BatteryState implements Parcelable {
          */
         public @NonNull Builder setBatteryDefenderActive(boolean batteryDefenderActive) {
             mBatteryDefenderActive = batteryDefenderActive;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_BATTERY_DEFENDER_ACTIVE;
             return this;
         }
 
@@ -310,6 +352,7 @@ public final class BatteryState implements Parcelable {
          */
         public @NonNull Builder setIncompatibleCharging(boolean incompatibleCharging) {
             mIncompatibleCharging = incompatibleCharging;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING;
             return this;
         }
 
@@ -322,6 +365,7 @@ public final class BatteryState implements Parcelable {
          */
         public @NonNull Builder setPowerSaveEnabled(boolean powerSaveEnabled) {
             mPowerSaveEnabled = powerSaveEnabled;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_POWER_SAVE;
             return this;
         }
 
@@ -334,6 +378,7 @@ public final class BatteryState implements Parcelable {
          */
         public @NonNull Builder setExtremePowerSaveEnabled(boolean extremePowerSaveEnabled) {
             mExtremePowerSaveEnabled = extremePowerSaveEnabled;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_EXTREME_POWER_SAVE;
             return this;
         }
 
@@ -345,6 +390,7 @@ public final class BatteryState implements Parcelable {
          */
         public @NonNull Builder setStateUnknown(boolean stateUnknown) {
             mStateUnknown = stateUnknown;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_STATE_UNKNOWN;
             return this;
         }
 
@@ -359,6 +405,7 @@ public final class BatteryState implements Parcelable {
         public @NonNull Builder setShowBatteryPercentSettingEnabled(
                 boolean showBatteryPercentSettingEnabled) {
             mShowBatteryPercentSettingEnabled = showBatteryPercentSettingEnabled;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING;
             return this;
         }
 
@@ -372,6 +419,7 @@ public final class BatteryState implements Parcelable {
         public @NonNull Builder setBatteryTimeRemainingEstimateMillis(
                 long batteryTimeRemainingEstimateMillis) {
             mBatteryTimeRemainingEstimateMillis = batteryTimeRemainingEstimateMillis;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE;
             return this;
         }
 
@@ -385,6 +433,7 @@ public final class BatteryState implements Parcelable {
         public @NonNull Builder setPluggedType(
                 @BatteryManager.BatteryPluggedType int pluggedType) {
             mPluggedType = pluggedType;
+            mPropertiesFilter |= BatteryStateFlags.FLAG_PLUGGED_TYPE;
             return this;
         }
 

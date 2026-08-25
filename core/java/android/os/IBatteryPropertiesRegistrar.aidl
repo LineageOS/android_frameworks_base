@@ -17,6 +17,7 @@
 package android.os;
 
 import android.os.BatteryProperty;
+import android.os.BatteryState;
 import android.os.IBatteryStateListener;
 
 /**
@@ -30,4 +31,7 @@ interface IBatteryPropertiesRegistrar {
         IBatteryStateListener listener);
     boolean unregisterBatteryStateChangedListener(
         IBatteryStateListener listener);
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = "
+            + "android.Manifest.permission.BATTERY_STATS, conditional = true)")
+    @nullable BatteryState getBatteryState();
 }
