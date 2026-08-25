@@ -17,7 +17,10 @@
 package com.android.systemui.qs.tiles.impl.hearingdevices.ui.mapper
 
 import android.content.res.Resources
+import android.text.TextUtils
+import android.widget.Button
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfig
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
@@ -57,5 +60,11 @@ constructor(
             }
             supportedActions =
                 setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK)
+            if (QsTilesAccessibilityImprovements.isEnabled) {
+                expandedAccessibilityClass = Button::class
+                if (!TextUtils.isEmpty(secondaryLabel)) {
+                    contentDescription = "$label, $secondaryLabel"
+                }
+            }
         }
 }

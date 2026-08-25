@@ -26,6 +26,8 @@ import static org.mockito.Mockito.when;
 
 import android.os.Handler;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.service.quicksettings.Tile;
 import android.testing.TestableLooper;
 
@@ -42,6 +44,7 @@ import com.android.systemui.plugins.qs.QSTile;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
@@ -149,6 +152,39 @@ public class HotspotTileTest extends SysuiTestCase {
         assertThat(mState.state).isEqualTo(Tile.STATE_UNAVAILABLE);
         assertThat(String.valueOf(mState.secondaryLabel))
                 .isEqualTo(mContext.getString(com.android.wifitrackerlib.R.string.wifitrackerlib_admin_restricted_network));
+        mockitoSession.finishMocking();
+    }
+
+    @Test
+    @DisableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    public void wifiTetheringIsDisallowed_secondaryLabelInStateDescription() {
+        MockitoSession mockitoSession = ExtendedMockito.mockitoSession()
+                .spyStatic(WifiEnterpriseRestrictionUtils.class)
+                .startMocking();
+        when(WifiEnterpriseRestrictionUtils.isWifiTetheringAllowed(mContext)).thenReturn(false);
+
+        mTile.handleUpdateState(mState, null);
+
+        assertThat(String.valueOf(mState.secondaryLabel)).isNotEmpty();
+        assertThat(String.valueOf(mState.stateDescription))
+                .isEqualTo(String.valueOf(mState.secondaryLabel));
+        mockitoSession.finishMocking();
+    }
+
+    @Test
+    @EnableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    public void wifiTetheringIsDisallowed_secondaryLabelInContentDescription() {
+        MockitoSession mockitoSession = ExtendedMockito.mockitoSession()
+                .spyStatic(WifiEnterpriseRestrictionUtils.class)
+                .startMocking();
+        when(WifiEnterpriseRestrictionUtils.isWifiTetheringAllowed(mContext)).thenReturn(false);
+
+        mTile.handleUpdateState(mState, null);
+
+        assertThat(String.valueOf(mState.secondaryLabel)).isNotEmpty();
+        assertThat(mState.stateDescription).isNull();
+        assertThat(String.valueOf(mState.contentDescription))
+                .contains(String.valueOf(mState.secondaryLabel));
         mockitoSession.finishMocking();
     }
 

@@ -39,6 +39,7 @@ import android.service.quickaccesswallet.GetWalletCardsResponse;
 import android.service.quickaccesswallet.QuickAccessWalletClient;
 import android.service.quickaccesswallet.WalletCard;
 import android.service.quicksettings.Tile;
+import android.text.TextUtils;
 import android.util.Log;
 import android.widget.Button;
 
@@ -58,6 +59,7 @@ import com.android.systemui.plugins.qs.QSTile;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
@@ -180,11 +182,18 @@ public class QuickAccessWalletTile extends QSTileImpl<QSTile.State> {
                                         : R.string.wallet_secondary_label_no_card);
                 state.sideViewCustomDrawable = null;
             }
-            state.stateDescription = state.secondaryLabel;
+            if (!QsTilesAccessibilityImprovements.isEnabled()) {
+                state.stateDescription = state.secondaryLabel;
+            }
         } else {
             state.state = Tile.STATE_UNAVAILABLE;
             state.secondaryLabel = null;
             state.sideViewCustomDrawable = null;
+        }
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            if (!TextUtils.isEmpty(state.secondaryLabel)) {
+                state.contentDescription = state.contentDescription + ", " + state.secondaryLabel;
+            }
         }
         state.expandedAccessibilityClassName = Button.class.getName();
     }

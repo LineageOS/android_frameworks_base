@@ -16,11 +16,14 @@
 
 package com.android.systemui.qs.tiles.impl.cell.ui.mapper
 
+import android.platform.test.flag.junit.FlagsParameterization
+import android.text.TextUtils
+import android.widget.Button
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigTestBuilder
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUIConfig
@@ -30,21 +33,26 @@ import com.android.systemui.res.R
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class MobileDataTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class MobileDataTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
 
-    private val config =
-        QSTileConfigTestBuilder.build {
-            uiConfig =
-                QSTileUIConfig.Resource(
-                    iconRes = R.drawable.ic_cell_on,
-                    labelRes = R.string.quick_settings_cellular_detail_title,
-                )
-        }
+    private val config = QSTileConfigTestBuilder.build {
+        uiConfig =
+            QSTileUIConfig.Resource(
+                iconRes = R.drawable.ic_cell_on,
+                labelRes = R.string.quick_settings_cellular_detail_title,
+            )
+    }
     private var underTest: MobileDataTileMapper =
         MobileDataTileMapper(context.resources, context.theme)
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @Test
     fun map_noActiveSim_isUnavailable() {
@@ -88,7 +96,7 @@ class MobileDataTileMapperTest : SysuiTestCase() {
                 setOf(
                     QSTileState.UserAction.CLICK,
                     QSTileState.UserAction.LONG_CLICK,
-                    QSTileState.UserAction.TOGGLE_CLICK
+                    QSTileState.UserAction.TOGGLE_CLICK,
                 ),
             )
         QSTileStateSubject.assertThat(outputState).isEqualTo(expectedState)
@@ -97,11 +105,7 @@ class MobileDataTileMapperTest : SysuiTestCase() {
     @Test
     fun map_activeSim_dataEnabled_isActive() {
         val model =
-            MobileDataTileModel(
-                isSimActive = true,
-                isEnabled = true,
-                isAirplaneModeEnabled = false,
-            )
+            MobileDataTileModel(isSimActive = true, isEnabled = true, isAirplaneModeEnabled = false)
 
         val outputState = underTest.map(config, model)
 
@@ -113,7 +117,7 @@ class MobileDataTileMapperTest : SysuiTestCase() {
                 setOf(
                     QSTileState.UserAction.CLICK,
                     QSTileState.UserAction.LONG_CLICK,
-                    QSTileState.UserAction.TOGGLE_CLICK
+                    QSTileState.UserAction.TOGGLE_CLICK,
                 ),
             )
         QSTileStateSubject.assertThat(outputState).isEqualTo(expectedState)
@@ -139,11 +143,7 @@ class MobileDataTileMapperTest : SysuiTestCase() {
     fun map_airplaneModeEnabled_isInactive() {
         val iconRes = R.drawable.ic_cell_off
         val model =
-            MobileDataTileModel(
-                isSimActive = true,
-                isEnabled = true,
-                isAirplaneModeEnabled = true,
-            )
+            MobileDataTileModel(isSimActive = true, isEnabled = true, isAirplaneModeEnabled = true)
 
         val outputState = underTest.map(config, model)
 
@@ -165,18 +165,39 @@ class MobileDataTileMapperTest : SysuiTestCase() {
         enabledState: QSTileState.EnabledState = QSTileState.EnabledState.ENABLED,
     ): QSTileState {
         val label = context.getString(R.string.quick_settings_cellular_detail_title)
-
+        val contentDescription =
+            if (QsTilesAccessibilityImprovements.isEnabled && !TextUtils.isEmpty(secondaryLabel)) {
+                "$label, $secondaryLabel"
+            } else {
+                label
+            }
+        val accessibilityClassName =
+            if (QsTilesAccessibilityImprovements.isEnabled) {
+                Button::class.java.name
+            } else {
+                Switch::class.java.name
+            }
         return QSTileState(
             icon = icon,
             label = label,
             activationState = activationState,
-            secondaryLabel,
+            secondaryLabel = secondaryLabel,
             supportedActions = supportedActions,
-            contentDescription = label,
+            contentDescription = contentDescription,
             stateDescription = null,
             sideViewIcon = QSTileState.SideViewIcon.None,
             enabledState = enabledState,
-            Switch::class.qualifiedName,
+            expandedAccessibilityClassName = accessibilityClassName,
         )
+    }
+
+    private companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

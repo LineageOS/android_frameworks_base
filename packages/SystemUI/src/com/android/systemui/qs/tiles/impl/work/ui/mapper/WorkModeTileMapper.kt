@@ -21,7 +21,9 @@ import android.app.admin.DevicePolicyResources
 import android.app.admin.DevicePolicyResources.Strings.SystemUi.QS_WORK_PROFILE_LABEL
 import android.content.res.Resources
 import android.service.quicksettings.Tile
+import android.text.TextUtils
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfig
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
@@ -99,6 +101,10 @@ constructor(
                         resources.getStringArray(R.array.tile_states_work)[Tile.STATE_UNAVAILABLE]
                     supportedActions = setOf()
                 }
+            }
+
+            if (QsTilesAccessibilityImprovements.isEnabled && !TextUtils.isEmpty(secondaryLabel)) {
+                contentDescription = "$label, $secondaryLabel"
             }
 
             sideViewIcon = QSTileState.SideViewIcon.None

@@ -16,11 +16,13 @@
 
 package com.android.systemui.qs.tiles.impl.wifi.ui.mapper
 
+import android.platform.test.flag.junit.FlagsParameterization
+import android.widget.Button
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigTestBuilder
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUIConfig
@@ -32,21 +34,26 @@ import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiTileIconModel
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class WifiTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class WifiTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
 
-    private val config =
-        QSTileConfigTestBuilder.build {
-            uiConfig =
-                QSTileUIConfig.Resource(
-                    iconRes = WifiIcons.WIFI_NO_SIGNAL,
-                    labelRes = R.string.quick_settings_wifi_label,
-                )
-        }
+    private val config = QSTileConfigTestBuilder.build {
+        uiConfig =
+            QSTileUIConfig.Resource(
+                iconRes = WifiIcons.WIFI_NO_SIGNAL,
+                labelRes = R.string.quick_settings_wifi_label,
+            )
+    }
     private var underTest: WifiTileMapper =
         WifiTileMapper(context.resources, context.theme, context)
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @Test
     fun map_inactive_isInactive() {
@@ -121,8 +128,12 @@ class WifiTileMapperTest : SysuiTestCase() {
 
         assertThat(outputState.secondaryLabel).isEqualTo(secondaryLabel)
         assertThat(outputState.contentDescription)
-            .isEqualTo("${context.getString(R.string.quick_settings_wifi_label)},$secondaryLabel")
-        assertThat(outputState.stateDescription).isEqualTo(secondaryLabel)
+            .isEqualTo("${context.getString(R.string.quick_settings_wifi_label)}, $secondaryLabel")
+        if (QsTilesAccessibilityImprovements.isEnabled) {
+            assertThat(outputState.stateDescription).isNull()
+        } else {
+            assertThat(outputState.stateDescription).isEqualTo(secondaryLabel)
+        }
     }
 
     private fun createWifiTileState(
@@ -144,11 +155,27 @@ class WifiTileMapperTest : SysuiTestCase() {
             activationState = activationState,
             secondaryLabel = secondaryLabel,
             supportedActions = supportedActions,
-            contentDescription = "$label,$secondaryLabel",
-            stateDescription = secondaryLabel,
+            contentDescription = "$label, $secondaryLabel",
+            stateDescription =
+                if (QsTilesAccessibilityImprovements.isEnabled) null else secondaryLabel,
             sideViewIcon = QSTileState.SideViewIcon.None,
             enabledState = QSTileState.EnabledState.ENABLED,
-            expandedAccessibilityClassName = Switch::class.qualifiedName,
+            expandedAccessibilityClassName =
+                if (QsTilesAccessibilityImprovements.isEnabled) {
+                    Button::class.qualifiedName
+                } else {
+                    Switch::class.qualifiedName
+                },
         )
+    }
+
+    private companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

@@ -21,6 +21,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.service.quicksettings.Tile
+import android.text.TextUtils
 import android.widget.Button
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.logging.MetricsLogger
@@ -39,6 +40,7 @@ import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.qs.QSHost
 import com.android.systemui.qs.QsEventLogger
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.logging.QSLogger
 import com.android.systemui.qs.pipeline.domain.interactor.PanelInteractor
 import com.android.systemui.qs.tileimpl.QSTileImpl
@@ -166,7 +168,13 @@ constructor(
                 state.state = Tile.STATE_INACTIVE
                 state.secondaryLabel = mContext.getText(R.string.controls_tile_locked)
             }
-            state.stateDescription = state.secondaryLabel
+            if (QsTilesAccessibilityImprovements.isEnabled) {
+                if (!TextUtils.isEmpty(state.secondaryLabel)) {
+                    state.contentDescription = "${state.label}, ${state.secondaryLabel}"
+                }
+            } else {
+                state.stateDescription = state.secondaryLabel
+            }
         } else {
             state.state = Tile.STATE_UNAVAILABLE
         }
