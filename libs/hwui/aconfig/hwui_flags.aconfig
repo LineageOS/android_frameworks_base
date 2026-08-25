@@ -317,3 +317,11 @@ flag {
   description: "Use native HWUI wrapper objects for Shader, PathEffect, and MaskFilter instead of raw Skia pointers"
   bug: "358126864"
 }
+
+flag {
+  name: "adpf_hwui_timeline"
+  namespace: "core_graphics"
+  description: "Enables ADPF Timeline API surface and timing telemetry in HWUI"
+  bug: "360908317"
+}
+

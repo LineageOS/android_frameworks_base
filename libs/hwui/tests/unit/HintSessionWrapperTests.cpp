@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+#include <com_android_graphics_hwui_flags.h>
+#include <flag_macros.h>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <private/performance_hint_private.h>
@@ -31,6 +33,9 @@ using namespace android::uirenderer::renderthread;
 
 APerformanceHintManager* managerPtr = reinterpret_cast<APerformanceHintManager*>(123);
 APerformanceHintSession* sessionPtr = reinterpret_cast<APerformanceHintSession*>(456);
+ASessionCreationConfig* configPtr = reinterpret_cast<ASessionCreationConfig*>(789);
+ANativeWindow* windowPtr = reinterpret_cast<ANativeWindow*>(101);
+ASurfaceControl* controlPtr = reinterpret_cast<ASurfaceControl*>(202);
 int uiThreadId = 1;
 int renderThreadId = 2;
 
@@ -43,6 +48,7 @@ public:
 
 protected:
     std::shared_ptr<HintSessionWrapper> mWrapper;
+    bool mOldUseHintManager = false;
 
     std::promise<int> blockDestroyCallUntil;
     std::promise<int> waitForDestroyFinished;
@@ -59,6 +65,21 @@ protected:
         MOCK_METHOD(void, fakeReportActualWorkDuration, (APerformanceHintSession*, int64_t));
         MOCK_METHOD(void, fakeSendHint, (APerformanceHintSession*, int32_t));
         MOCK_METHOD(int, fakeSetThreads, (APerformanceHintSession*, const std::vector<pid_t>&));
+        MOCK_METHOD(bool, fakeIsFeatureSupported, (APerformanceHintFeature));
+        MOCK_METHOD(ASessionCreationConfig*, fakeCreateSessionConfig, ());
+        MOCK_METHOD(void, fakeReleaseSessionConfig, (ASessionCreationConfig*));
+        MOCK_METHOD(void, fakeSessionConfigSetTids,
+                    (ASessionCreationConfig*, const pid_t*, size_t));
+        MOCK_METHOD(void, fakeSessionConfigSetTargetWorkDurationNanos,
+                    (ASessionCreationConfig*, int64_t));
+        MOCK_METHOD(void, fakeSessionConfigSetGraphicsPipeline, (ASessionCreationConfig*, bool));
+        MOCK_METHOD(void, fakeSessionConfigSetUseAutoTiming, (ASessionCreationConfig*, bool, bool));
+        MOCK_METHOD(int, fakeCreateSessionUsingConfigInternal,
+                    (APerformanceHintManager*, ASessionCreationConfig*, APerformanceHintSession**,
+                     SessionTag));
+        MOCK_METHOD(int, fakeSetNativeSurfaces,
+                    (APerformanceHintSession*, ANativeWindow* const*, size_t,
+                     ASurfaceControl* const*, size_t));
         // Needs to be on the binding so it can be accessed from static methods
         std::promise<int> allowCreationToFinish;
     };
@@ -113,6 +134,42 @@ protected:
         std::vector<pid_t> tids(ids, ids + size);
         return sMockBinding->fakeSetThreads(session, tids);
     }
+    static bool stubIsFeatureSupported(APerformanceHintFeature feature) {
+        return sMockBinding->fakeIsFeatureSupported(feature);
+    }
+    static ASessionCreationConfig* stubCreateSessionConfig() {
+        return sMockBinding->fakeCreateSessionConfig();
+    }
+    static void stubReleaseSessionConfig(ASessionCreationConfig* config) {
+        sMockBinding->fakeReleaseSessionConfig(config);
+    }
+    static void stubSessionConfigSetTids(ASessionCreationConfig* config, const pid_t* tids,
+                                         size_t size) {
+        sMockBinding->fakeSessionConfigSetTids(config, tids, size);
+    }
+    static void stubSessionConfigSetTargetWorkDurationNanos(ASessionCreationConfig* config,
+                                                            int64_t targetDurationNanos) {
+        sMockBinding->fakeSessionConfigSetTargetWorkDurationNanos(config, targetDurationNanos);
+    }
+    static void stubSessionConfigSetGraphicsPipeline(ASessionCreationConfig* config, bool enabled) {
+        sMockBinding->fakeSessionConfigSetGraphicsPipeline(config, enabled);
+    }
+    static void stubSessionConfigSetUseAutoTiming(ASessionCreationConfig* config, bool cpu,
+                                                  bool gpu) {
+        sMockBinding->fakeSessionConfigSetUseAutoTiming(config, cpu, gpu);
+    }
+    static int stubCreateSessionUsingConfigInternal(APerformanceHintManager* manager,
+                                                    ASessionCreationConfig* config,
+                                                    APerformanceHintSession** sessionOut,
+                                                    SessionTag tag) {
+        return sMockBinding->fakeCreateSessionUsingConfigInternal(manager, config, sessionOut, tag);
+    }
+    static int stubSetNativeSurfaces(APerformanceHintSession* session,
+                                     ANativeWindow* const* windows, size_t numWindows,
+                                     ASurfaceControl* const* controls, size_t numControls) {
+        return sMockBinding->fakeSetNativeSurfaces(session, windows, numWindows, controls,
+                                                   numControls);
+    }
     void waitForWrapperReady() {
         if (mWrapper->mHintSessionFuture.has_value()) {
             mWrapper->mHintSessionFuture->wait();
@@ -141,6 +198,7 @@ std::shared_ptr<HintSessionWrapperTests::MockHintSessionBinding>
         HintSessionWrapperTests::sMockBinding;
 
 void HintSessionWrapperTests::SetUp() {
+    mOldUseHintManager = Properties::useHintManager;
     // Pretend it's supported even if we're in an emulator
     Properties::useHintManager = true;
     sMockBinding = std::make_shared<NiceMock<MockHintSessionBinding>>();
@@ -149,6 +207,11 @@ void HintSessionWrapperTests::SetUp() {
     EXPECT_CALL(*sMockBinding, fakeGetManager).WillOnce(Return(managerPtr));
     ON_CALL(*sMockBinding, fakeCreateSessionInternal).WillByDefault(Return(sessionPtr));
     ON_CALL(*sMockBinding, fakeSetThreads).WillByDefault(Return(0));
+    ON_CALL(*sMockBinding, fakeIsFeatureSupported).WillByDefault(Return(false));
+    ON_CALL(*sMockBinding, fakeCreateSessionConfig).WillByDefault(Return(configPtr));
+    ON_CALL(*sMockBinding, fakeCreateSessionUsingConfigInternal)
+            .WillByDefault(DoAll(SetArgPointee<2>(sessionPtr), Return(0)));
+    ON_CALL(*sMockBinding, fakeSetNativeSurfaces).WillByDefault(Return(0));
 }
 
 void HintSessionWrapperTests::MockHintSessionBinding::init() {
@@ -161,6 +224,16 @@ void HintSessionWrapperTests::MockHintSessionBinding::init() {
     sMockBinding->reportActualWorkDuration = &stubReportActualWorkDuration;
     sMockBinding->sendHint = &stubSendHint;
     sMockBinding->setThreads = &stubSetThreads;
+    sMockBinding->isFeatureSupported = &stubIsFeatureSupported;
+    sMockBinding->createSessionConfig = &stubCreateSessionConfig;
+    sMockBinding->releaseSessionConfig = &stubReleaseSessionConfig;
+    sMockBinding->sessionConfigSetTids = &stubSessionConfigSetTids;
+    sMockBinding->sessionConfigSetTargetWorkDurationNanos =
+            &stubSessionConfigSetTargetWorkDurationNanos;
+    sMockBinding->sessionConfigSetGraphicsPipeline = &stubSessionConfigSetGraphicsPipeline;
+    sMockBinding->sessionConfigSetUseAutoTiming = &stubSessionConfigSetUseAutoTiming;
+    sMockBinding->createSessionUsingConfigInternal = &stubCreateSessionUsingConfigInternal;
+    sMockBinding->setNativeSurfaces = &stubSetNativeSurfaces;
 }
 
 void HintSessionWrapperTests::TearDown() {
@@ -168,6 +241,7 @@ void HintSessionWrapperTests::TearDown() {
     TestUtils::runOnRenderThread([](renderthread::RenderThread&) {});
     mWrapper = nullptr;
     sMockBinding = nullptr;
+    Properties::useHintManager = mOldUseHintManager;
 }
 
 TEST_F(HintSessionWrapperTests, destructorClosesBackgroundSession) {
@@ -460,6 +534,86 @@ TEST_F(HintSessionWrapperTests, setThreadsDoesntCrashAfterDestroy) {
     EXPECT_CALL(*sMockBinding, fakeSetThreads(_, _)).Times(0);
     mWrapper->setActiveFunctorThreads({11, 22});
     waitForSetThreadsReady();
+}
+
+TEST_F_WITH_FLAGS(HintSessionWrapperTests, sessionInitializesWithConfigWhenAutoTimingSupported,
+                  REQUIRES_FLAGS_ENABLED(ACONFIG_FLAG(com::android::graphics::hwui::flags,
+                                                      adpf_hwui_timeline))) {
+    ON_CALL(*sMockBinding, fakeIsFeatureSupported(APERF_HINT_GRAPHICS_PIPELINE))
+            .WillByDefault(Return(true));
+    ON_CALL(*sMockBinding, fakeIsFeatureSupported(APERF_HINT_AUTO_CPU)).WillByDefault(Return(true));
+    ON_CALL(*sMockBinding, fakeIsFeatureSupported(APERF_HINT_AUTO_GPU)).WillByDefault(Return(true));
+
+    EXPECT_CALL(*sMockBinding, fakeCreateSessionConfig()).Times(1);
+    EXPECT_CALL(*sMockBinding, fakeSessionConfigSetTids(configPtr, _, _)).Times(1);
+    EXPECT_CALL(*sMockBinding, fakeSessionConfigSetTargetWorkDurationNanos(configPtr, _)).Times(1);
+    EXPECT_CALL(*sMockBinding, fakeSessionConfigSetGraphicsPipeline(configPtr, true)).Times(1);
+    EXPECT_CALL(*sMockBinding, fakeSessionConfigSetUseAutoTiming(configPtr, true, true)).Times(1);
+    EXPECT_CALL(*sMockBinding,
+                fakeCreateSessionUsingConfigInternal(managerPtr, configPtr, _, SessionTag::HWUI))
+            .Times(1);
+    EXPECT_CALL(*sMockBinding, fakeReleaseSessionConfig(configPtr)).Times(1);
+
+    mWrapper->init();
+    waitForWrapperReady();
+    mWrapper->init();
+
+    // With auto timing active, reportActualWorkDuration should be a no-op and not call the binding
+    EXPECT_CALL(*sMockBinding, fakeReportActualWorkDuration(_, _)).Times(0);
+    mWrapper->reportActualWorkDuration(10_ms);
+}
+
+TEST_F(HintSessionWrapperTests, sessionFallbackWhenAutoTimingNotSupported) {
+    ON_CALL(*sMockBinding, fakeIsFeatureSupported(_)).WillByDefault(Return(false));
+
+    EXPECT_CALL(*sMockBinding, fakeCreateSessionInternal(managerPtr, _, Gt(1), _, _)).Times(1);
+    EXPECT_CALL(*sMockBinding, fakeCreateSessionUsingConfigInternal(_, _, _, _)).Times(0);
+
+    mWrapper->init();
+    waitForWrapperReady();
+    mWrapper->init();
+
+    // When auto timing is disabled, reportActualWorkDuration forwards to binding
+    EXPECT_CALL(*sMockBinding, fakeReportActualWorkDuration(sessionPtr, 10_ms)).Times(1);
+    mWrapper->reportActualWorkDuration(10_ms);
+}
+
+TEST_F_WITH_FLAGS(HintSessionWrapperTests, setSurfacesBindsImmediateWhenSessionReady,
+                  REQUIRES_FLAGS_ENABLED(ACONFIG_FLAG(com::android::graphics::hwui::flags,
+                                                      adpf_hwui_timeline))) {
+    mWrapper->init();
+    waitForWrapperReady();
+    mWrapper->init();
+
+    EXPECT_CALL(*sMockBinding,
+                fakeSetNativeSurfaces(sessionPtr, Pointee(windowPtr), 1, Pointee(controlPtr), 1))
+            .Times(1);
+    mWrapper->setSurfaces(windowPtr, controlPtr);
+}
+
+TEST_F_WITH_FLAGS(HintSessionWrapperTests, setSurfacesBindsAutomaticallyAfterAsyncInit,
+                  REQUIRES_FLAGS_ENABLED(ACONFIG_FLAG(com::android::graphics::hwui::flags,
+                                                      adpf_hwui_timeline))) {
+    EXPECT_CALL(*sMockBinding,
+                fakeSetNativeSurfaces(sessionPtr, Pointee(windowPtr), 1, Pointee(controlPtr), 1))
+            .Times(1);
+
+    // Set surfaces before initialization completes
+    mWrapper->setSurfaces(windowPtr, controlPtr);
+
+    mWrapper->init();
+    waitForWrapperReady();
+    mWrapper->init();
+}
+
+TEST_F_WITH_FLAGS(HintSessionWrapperTests, setSurfaces_flagDisabledIsNoOp,
+                  REQUIRES_FLAGS_DISABLED(ACONFIG_FLAG(com::android::graphics::hwui::flags,
+                                                       adpf_hwui_timeline))) {
+    EXPECT_CALL(*sMockBinding, fakeSetNativeSurfaces(_, _, _, _, _)).Times(0);
+    mWrapper->setSurfaces(windowPtr, controlPtr);
+    mWrapper->init();
+    waitForWrapperReady();
+    mWrapper->init();
 }
 
 }  // namespace android::uirenderer::renderthread

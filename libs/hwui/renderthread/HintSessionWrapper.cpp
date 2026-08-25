@@ -16,6 +16,8 @@
 
 #include "HintSessionWrapper.h"
 
+#include <android/surface_control.h>
+#include <com_android_graphics_hwui_flags.h>
 #include <dlfcn.h>
 #include <gui/TraceUtils.h>
 #include <private/performance_hint_private.h>
@@ -23,6 +25,8 @@
 #include <utils/Trace.h>
 
 #include <algorithm>
+#include <chrono>
+#include <string>
 #include <vector>
 
 #include "../Properties.h"
@@ -35,9 +39,12 @@ namespace android {
 namespace uirenderer {
 namespace renderthread {
 
-#define BIND_APH_METHOD(name)                                         \
-    name = (decltype(name))dlsym(handle_, "APerformanceHint_" #name); \
-    LOG_ALWAYS_FATAL_IF(name == nullptr, "Failed to find required symbol APerformanceHint_" #name)
+#define BIND_SYMBOL(field, name)                                     \
+    field = reinterpret_cast<decltype(field)>(dlsym(handle_, name)); \
+    LOG_ALWAYS_FATAL_IF(field == nullptr, "Failed to find required symbol " name)
+
+#define BIND_APH_METHOD(name) BIND_SYMBOL(name, "APerformanceHint_" #name)
+#define BIND_ASCC_METHOD(field, name) BIND_SYMBOL(field, "ASessionCreationConfig_" #name)
 
 void HintSessionWrapper::HintSessionBinding::init() {
     if (mInitialized) return;
@@ -52,6 +59,16 @@ void HintSessionWrapper::HintSessionBinding::init() {
     BIND_APH_METHOD(reportActualWorkDuration);
     BIND_APH_METHOD(sendHint);
     BIND_APH_METHOD(setThreads);
+    BIND_APH_METHOD(setNativeSurfaces);
+    BIND_APH_METHOD(isFeatureSupported);
+    BIND_APH_METHOD(createSessionUsingConfigInternal);
+
+    BIND_ASCC_METHOD(createSessionConfig, create);
+    BIND_ASCC_METHOD(releaseSessionConfig, release);
+    BIND_ASCC_METHOD(sessionConfigSetTids, setTids);
+    BIND_ASCC_METHOD(sessionConfigSetTargetWorkDurationNanos, setTargetWorkDurationNanos);
+    BIND_ASCC_METHOD(sessionConfigSetGraphicsPipeline, setGraphicsPipeline);
+    BIND_ASCC_METHOD(sessionConfigSetUseAutoTiming, setUseAutoTiming);
 
     mInitialized = true;
 }
@@ -67,7 +84,9 @@ HintSessionWrapper::~HintSessionWrapper() {
 
 void HintSessionWrapper::destroy() {
     if (mHintSessionFuture.has_value()) {
-        mHintSession = mHintSessionFuture->get();
+        auto result = mHintSessionFuture->get();
+        mHintSession = result.session;
+        mUsesAutoTiming = result.usesAutoTiming;
         mHintSessionFuture = std::nullopt;
     }
     if (mSetThreadsFuture.has_value()) {
@@ -79,6 +98,9 @@ void HintSessionWrapper::destroy() {
         mSessionValid = true;
         mHintSession = nullptr;
     }
+    mWindow = nullptr;
+    mSurfaceControl = nullptr;
+    mUsesAutoTiming = false;
     mResetsSinceLastReport = 0;
 }
 
@@ -97,10 +119,17 @@ bool HintSessionWrapper::init() {
     if (mHintSessionFuture.has_value()) {
         // If the session is here
         if (mHintSessionFuture->wait_for(0s) == std::future_status::ready) {
-            mHintSession = mHintSessionFuture->get();
+            auto result = mHintSessionFuture->get();
+            mHintSession = result.session;
+            mUsesAutoTiming = result.usesAutoTiming;
             mHintSessionFuture = std::nullopt;
             if (mHintSession != nullptr) {
                 mSessionValid = true;
+                // Automatically bind surface controls if they were cached during async startup
+                if ((mWindow || mSurfaceControl) &&
+                    com::android::graphics::hwui::flags::adpf_hwui_timeline()) {
+                    sendNativeSurfacesInternal();
+                }
                 return true;
             }
         }
@@ -131,10 +160,37 @@ bool HintSessionWrapper::init() {
     // whenever there is a change.
     int64_t targetDurationNanos =
             mLastTargetWorkDuration == 0 ? kDefaultTargetDuration : mLastTargetWorkDuration;
-    mHintSessionFuture = CommonPool::async([=, this, tids = mPermanentSessionTids] {
-        return mBinding->createSessionInternal(manager, tids.data(), tids.size(),
-                                               targetDurationNanos, SessionTag::HWUI);
-    });
+    mHintSessionFuture =
+            CommonPool::async([=, this, tids = mPermanentSessionTids]() -> SessionCreationResult {
+                if (com::android::graphics::hwui::flags::adpf_hwui_timeline()) {
+                    bool graphicsPipeline =
+                            mBinding->isFeatureSupported(APERF_HINT_GRAPHICS_PIPELINE);
+                    bool autoCpu = mBinding->isFeatureSupported(APERF_HINT_AUTO_CPU);
+                    bool autoGpu = mBinding->isFeatureSupported(APERF_HINT_AUTO_GPU);
+
+                    if (graphicsPipeline && autoCpu && autoGpu) {
+                        SessionConfigPtr config(mBinding->createSessionConfig(),
+                                                mBinding->releaseSessionConfig);
+                        if (config != nullptr) {
+                            mBinding->sessionConfigSetTids(config.get(), tids.data(), tids.size());
+                            mBinding->sessionConfigSetTargetWorkDurationNanos(config.get(),
+                                                                              targetDurationNanos);
+                            mBinding->sessionConfigSetGraphicsPipeline(config.get(), true);
+                            mBinding->sessionConfigSetUseAutoTiming(config.get(), true, true);
+                            APerformanceHintSession* session = nullptr;
+                            int ret = mBinding->createSessionUsingConfigInternal(
+                                    manager, config.get(), &session, SessionTag::HWUI);
+                            if (ret == 0 && session != nullptr) {
+                                return SessionCreationResult{session, /*usesAutoTiming=*/true};
+                            }
+                        }
+                    }
+                }
+                return SessionCreationResult{
+                        mBinding->createSessionInternal(manager, tids.data(), tids.size(),
+                                                        targetDurationNanos, SessionTag::HWUI),
+                        /*usesAutoTiming=*/false};
+            });
     return false;
 }
 
@@ -151,13 +207,15 @@ void HintSessionWrapper::updateTargetWorkDuration(int64_t targetWorkDurationNano
 }
 
 void HintSessionWrapper::reportActualWorkDuration(int64_t actualDurationNanos) {
-    if (!init()) return;
+    mLastUpdate = systemTime();
+    if (!init() || mUsesAutoTiming) {
+        return;
+    }
     mResetsSinceLastReport = 0;
     if (actualDurationNanos > kSanityCheckLowerBound &&
         actualDurationNanos < kSanityCheckUpperBound) {
         mBinding->reportActualWorkDuration(mHintSession, actualDurationNanos);
     }
-    mLastUpdate = systemTime();
 }
 
 void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {
@@ -172,7 +230,7 @@ void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {
               std::back_inserter(combinedTids));
     mSetThreadsFuture = CommonPool::async([this, tids = std::move(combinedTids)] {
         int ret = mBinding->setThreads(mHintSession, tids.data(), tids.size());
-        ALOGE_IF(ret != 0, "APerformaceHint_setThreads failed: %d", ret);
+        ALOGE_IF(ret != 0, "APerformanceHint_setThreads failed: %d", ret);
         return ret;
     });
 }
@@ -229,6 +287,31 @@ void HintSessionWrapper::delayedDestroy(RenderThread& rt, nsecs_t delay) {
                                    wrapper->destroy();
                                }
                            });
+}
+
+void HintSessionWrapper::sendNativeSurfacesInternal() {
+    if (!mBinding || !mHintSession || !mBinding->setNativeSurfaces) {
+        return;
+    }
+    ANativeWindow* const* windowPtr = mWindow ? &mWindow : nullptr;
+    ASurfaceControl* const* controlPtr = mSurfaceControl ? &mSurfaceControl : nullptr;
+    mBinding->setNativeSurfaces(mHintSession, windowPtr, mWindow ? 1 : 0, controlPtr,
+                                mSurfaceControl ? 1 : 0);
+}
+
+void HintSessionWrapper::setSurfaces(ANativeWindow* window, ASurfaceControl* control) {
+    if (!com::android::graphics::hwui::flags::adpf_hwui_timeline()) {
+        return;
+    }
+
+    mWindow = window;
+    mSurfaceControl = control;
+
+    if (!init()) {
+        return;
+    }
+
+    sendNativeSurfacesInternal();
 }
 
 } /* namespace renderthread */

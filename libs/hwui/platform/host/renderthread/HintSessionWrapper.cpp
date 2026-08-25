@@ -53,6 +53,8 @@ bool HintSessionWrapper::alive() {
 
 void HintSessionWrapper::delayedDestroy(RenderThread& rt, nsecs_t delay) {}
 
+void HintSessionWrapper::setSurfaces(ANativeWindow* window, ASurfaceControl* control) {}
+
 void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {}
 
 } /* namespace renderthread */

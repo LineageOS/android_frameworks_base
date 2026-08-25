@@ -196,8 +196,8 @@ public:
     bool canSendLoadHints(std::vector<hal::SessionHint>& hints, int64_t now) REQUIRES(sHintMutex);
     void initJava(JNIEnv* _Nonnull env);
     template <class T>
-    static void layersFromNativeSurfaces(ANativeWindow** windows, int numWindows,
-                                         ASurfaceControl** controls, int numSurfaceControls,
+    static void layersFromNativeSurfaces(ANativeWindow** windows, size_t numWindows,
+                                         ASurfaceControl** controls, size_t numSurfaceControls,
                                          std::vector<T>& out);
     ndk::SpAIBinder& getToken();
     SupportInfoWrapper& getSupportInfo();
@@ -240,8 +240,8 @@ public:
     int reportActualWorkDuration(AWorkDuration* workDuration);
     bool isJava();
     hal::SessionTag getTag();
-    status_t setNativeSurfaces(ANativeWindow** windows, size_t numWindows,
-                               ASurfaceControl** controls, size_t numSurfaceControls);
+    int setNativeSurfaces(ANativeWindow** windows, size_t numWindows, ASurfaceControl** controls,
+                          size_t numSurfaceControls);
 
 private:
     friend struct APerformanceHintManager;
@@ -398,19 +398,15 @@ int APerformanceHintManager::createSessionUsingConfig(ASessionCreationConfig* se
 
     // Hold the tokens weakly until we actually need them,
     // then promote them, then drop all strong refs after
-    if (!sessionCreationConfig->layers.empty()) {
-        for (auto&& layerIter = sessionCreationConfig->layers.begin();
-             layerIter != sessionCreationConfig->layers.end();) {
-            sp<IBinder> promoted = layerIter->promote();
-            if (promoted == nullptr) {
-                layerIter = sessionCreationConfig->layers.erase(layerIter);
-            } else {
-                sessionCreationConfig->layerTokens.push_back(
-                        ndk::SpAIBinder(AIBinder_fromPlatformBinder(promoted.get())));
-                ++layerIter;
-            }
+    std::erase_if(sessionCreationConfig->layers, [&](const wp<IBinder>& weakLayer) {
+        sp<IBinder> promoted = weakLayer.promote();
+        if (promoted == nullptr) {
+            return true;
         }
-    }
+        sessionCreationConfig->layerTokens.push_back(
+                ndk::SpAIBinder(AIBinder_fromPlatformBinder(promoted.get())));
+        return false;
+    });
 
     bool autoCpu = sessionCreationConfig->hasMode(hal::SessionMode::AUTO_CPU);
     bool autoGpu = sessionCreationConfig->hasMode(hal::SessionMode::AUTO_GPU);
@@ -554,7 +550,7 @@ APerformanceHintSession::APerformanceHintSession(std::shared_ptr<IHintManager> h
         mIsJava(isJava),
         mTag(tag),
         mSessionConfig(sessionConfig) {
-    if (sessionConfig->id > INT32_MAX) {
+    if (sessionConfig.has_value() && sessionConfig->id > INT32_MAX) {
         ALOGE("Session ID too large, must fit 32-bit integer");
     }
     int64_t traceId = sessionConfig.has_value() ? sessionConfig->id : ++sIDCounter;
@@ -827,10 +823,10 @@ int APerformanceHintSession::reportActualWorkDurationInternal(AWorkDuration* wor
     return 0;
 }
 
-status_t APerformanceHintSession::setNativeSurfaces(ANativeWindow** windows, size_t numWindows,
-                                                    ASurfaceControl** controls,
-                                                    size_t numSurfaceControls) {
-    if (!mSessionConfig.has_value()) {
+int APerformanceHintSession::setNativeSurfaces(ANativeWindow** windows, size_t numWindows,
+                                               ASurfaceControl** controls,
+                                               size_t numSurfaceControls) {
+    if (!mSessionConfig.has_value() || mHintSession == nullptr) {
         return ENOTSUP;
     }
 
@@ -840,8 +836,12 @@ status_t APerformanceHintSession::setNativeSurfaces(ANativeWindow** windows, siz
                                                                    layerHandles);
 
     std::vector<ndk::SpAIBinder> ndkLayerHandles;
-    for (auto&& handle : layerHandles) {
-        ndkLayerHandles.emplace_back(ndk::SpAIBinder(AIBinder_fromPlatformBinder(handle)));
+    ndkLayerHandles.reserve(layerHandles.size());
+    for (const auto& handle : layerHandles) {
+        if (handle != nullptr) {
+            ndkLayerHandles.emplace_back(
+                    ndk::SpAIBinder(AIBinder_fromPlatformBinder(handle.get())));
+        }
     }
 
     auto ret = mHintSession->associateToLayers(ndkLayerHandles);
@@ -852,32 +852,27 @@ status_t APerformanceHintSession::setNativeSurfaces(ANativeWindow** windows, siz
 }
 
 template <class T>
-void APerformanceHintManager::layersFromNativeSurfaces(ANativeWindow** windows, int numWindows,
+void APerformanceHintManager::layersFromNativeSurfaces(ANativeWindow** windows, size_t numWindows,
                                                        ASurfaceControl** controls,
-                                                       int numSurfaceControls,
+                                                       size_t numSurfaceControls,
                                                        std::vector<T>& out) {
-    std::scoped_lock lock(sHintMutex);
+    out.clear();
     if (windows != nullptr) {
-        std::vector<ANativeWindow*> windowVec(windows, windows + numWindows);
-        for (auto&& window : windowVec) {
-            Surface* surface = static_cast<Surface*>(window);
-            if (surface != nullptr) {
-                const sp<IBinder>& handle = surface->getSurfaceControlHandle();
-                if (handle != nullptr) {
-                    out.push_back(handle);
-                }
+        for (size_t i = 0; i < numWindows; ++i) {
+            if (windows[i] == nullptr) continue;
+            sp<IBinder> handle = Surface::getSurfaceControlHandle(windows[i]);
+            if (handle != nullptr) {
+                out.push_back(handle);
             }
         }
     }
 
     if (controls != nullptr) {
-        std::vector<ASurfaceControl*> controlVec(controls, controls + numSurfaceControls);
-        for (auto&& aSurfaceControl : controlVec) {
-            SurfaceControl* control = reinterpret_cast<SurfaceControl*>(aSurfaceControl);
-            if (control != nullptr) {
-                if (control->isValid()) {
-                    out.push_back(control->getHandle());
-                }
+        for (size_t i = 0; i < numSurfaceControls; ++i) {
+            if (controls[i] == nullptr) continue;
+            SurfaceControl* control = reinterpret_cast<SurfaceControl*>(controls[i]);
+            if (control->isValid()) {
+                out.push_back(control->getHandle());
             }
         }
     }
@@ -911,7 +906,7 @@ bool FMQWrapper::isSupported() {
 
 bool FMQWrapper::startChannel(IHintManager* manager) {
     if (isSupported() && !isActive() && manager->isRemote()) {
-        mChannelCreationFinished = std::async(std::launch::async, [&, this, manager]() {
+        mChannelCreationFinished = std::async(std::launch::async, [this, manager]() {
             std::optional<hal::ChannelConfig> config;
             auto ret = manager->getSessionChannel(mToken, &config);
             if (ret.isOk() && config.has_value()) {
@@ -1101,7 +1096,6 @@ void APerformanceHintSession::traceActualDuration(int64_t actualDuration) {
 }
 
 void APerformanceHintSession::traceBatchSize(size_t batchSize) {
-    std::string traceName = StringPrintf("%s batch size", mSessionName.c_str());
     ATrace_setCounter((mSessionName + " batch size").c_str(), batchSize);
 }
 
@@ -1259,12 +1253,12 @@ int APerformanceHint_setPreferPowerEfficiency(APerformanceHintSession* session, 
 
 int APerformanceHint_reportActualWorkDuration2(APerformanceHintSession* session,
                                                AWorkDuration* workDurationPtr) {
+    VALIDATE_PTR(session)
+    VALIDATE_PTR(workDurationPtr)
     if (session->getTag() == hal::SessionTag::GAME) {
         ALOGV("Function called from a game, returning without reporting.");
         return 0;
     }
-    VALIDATE_PTR(session)
-    VALIDATE_PTR(workDurationPtr)
     VALIDATE_INT(workDurationPtr->durationNanos, > 0)
     VALIDATE_INT(workDurationPtr->workPeriodStartTimestampNanos, > 0)
     VALIDATE_INT(workDurationPtr->cpuDurationNanos, >= 0)
