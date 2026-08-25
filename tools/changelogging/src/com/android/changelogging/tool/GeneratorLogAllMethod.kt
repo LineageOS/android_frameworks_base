@@ -34,7 +34,7 @@ class GeneratorLogAllMethod {
         if (type.identityHashProto.isNotEmpty()) {
             val lastProto = type.identityHashProto.last()
             val logStatement =
-                "${InjectedNames.WRITER_VARIABLE}.logChange($lastProto, System.identityHashCode(this));"
+                "${InjectedNames.WRITER_VARIABLE}.writeField($lastProto, System.identityHashCode(this));"
             val wrapped =
                 GeneratorUtils.wrapWithProtoSections(
                     logStatement,

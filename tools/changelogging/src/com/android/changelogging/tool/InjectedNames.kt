@@ -17,14 +17,14 @@
 package com.android.changelogging.tool
 
 object InjectedNames {
-    const val WRITER_CLASS_FQN = "android.tracing.ChangeLoggingWriter"
+    const val WRITER_CLASS_FQN = "android.tracing.changelogging.ChangeLoggingWriter"
     const val WRITER_VARIABLE = "\$ChangeLog_writer"
     const val BITSET_VARIABLE = "\$ChangeLog_bitset"
     const val LOOP_VARIABLE = "\$ChangeLog_i"
 
-    const val ENTRYPOINT_LOG_CHANGES_METHOD = "\$ChangeLog_logChanges"
-    const val ENTRYPOINT_LOG_ALL_METHOD = "\$ChangeLog_logAll"
-    const val ENTRYPOINT_IS_DIRTY_METHOD = "\$ChangeLog_isDirty"
+    const val ENTRYPOINT_LOG_CHANGES_METHOD = "changeLoggingLogChanges"
+    const val ENTRYPOINT_LOG_ALL_METHOD = "changeLoggingLogAll"
+    const val ENTRYPOINT_IS_DIRTY_METHOD = "changeLoggingIsDirty"
 
     const val ANNOTATION_GENERATED = "@android.tracing.changelogging.Generated"
     const val ANNOTATION_HIDE = "@android.annotation.Hide"

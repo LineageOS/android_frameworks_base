@@ -442,7 +442,7 @@ class GeneratorIsDirtyMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public boolean ${'$'}ChangeLog_isDirty() {
+            public boolean changeLoggingIsDirty() {
                 return ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty();
             }
             """
@@ -471,7 +471,7 @@ class GeneratorIsDirtyMethodTest {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public boolean ${'$'}ChangeLog_isDirty() {
+            public boolean changeLoggingIsDirty() {
                 return false;
             }
             """

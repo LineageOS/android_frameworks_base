@@ -44,13 +44,13 @@ class DeclarationsInjectorTest : TestBase() {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            default void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {}
+            default void changeLoggingLogChanges(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {}
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            default void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {}
+            default void changeLoggingLogAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {}
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            default boolean ${'$'}ChangeLog_isDirty() { return false; }
+            default boolean changeLoggingIsDirty() { return false; }
             """
                 .trimIndent()
 
@@ -102,22 +102,22 @@ class DeclarationsInjectorTest : TestBase() {
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
-                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mField1);
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.writeField(com.protos.MyClass.FIELD_0, mField0);
+                ${'$'}ChangeLog_writer.writeField(com.protos.MyClass.FIELD_1, mField1);
                 ${'$'}ChangeLog_bitset = 0;
             }
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mField0_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
                 if (mField0_isDirty) {
-                    ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
+                    ${'$'}ChangeLog_writer.writeField(com.protos.MyClass.FIELD_0, mField0);
                 }
                 boolean mField1_isDirty = ((${'$'}ChangeLog_bitset & (1 << 1)) != 0);
                 if (mField1_isDirty) {
-                    ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_1, mField1);
+                    ${'$'}ChangeLog_writer.writeField(com.protos.MyClass.FIELD_1, mField1);
                 }
                 ${'$'}ChangeLog_bitset = 0;
             }
@@ -179,17 +179,17 @@ class DeclarationsInjectorTest : TestBase() {
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.writeField(com.protos.MyClass.FIELD_0, mField0);
                 ${'$'}ChangeLog_bitset = 0;
             }
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mField0_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
                 if (mField0_isDirty) {
-                    ${'$'}ChangeLog_writer.logChange(com.protos.MyClass.FIELD_0, mField0);
+                    ${'$'}ChangeLog_writer.writeField(com.protos.MyClass.FIELD_0, mField0);
                 }
                 ${'$'}ChangeLog_bitset = 0;
             }
@@ -205,7 +205,7 @@ class DeclarationsInjectorTest : TestBase() {
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public void ${'$'}ChangeLog_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public void changeLoggingLogAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.MyClass.ENTRY_POINT);
                 ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logAll(${'$'}ChangeLog_writer);
                 ${'$'}ChangeLog_writer.endMessage();
@@ -213,7 +213,7 @@ class DeclarationsInjectorTest : TestBase() {
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public void ${'$'}ChangeLog_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public void changeLoggingLogChanges(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 ${'$'}ChangeLog_writer.startMessage(com.protos.MyClass.ENTRY_POINT);
                 ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_logChanges(${'$'}ChangeLog_writer);
                 ${'$'}ChangeLog_writer.endMessage();
@@ -221,7 +221,7 @@ class DeclarationsInjectorTest : TestBase() {
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public boolean ${'$'}ChangeLog_isDirty() {
+            public boolean changeLoggingIsDirty() {
                 return ${'$'}ChangeLog_com${'$'}example${'$'}MyClass_isDirty();
             }
 
@@ -266,13 +266,13 @@ class DeclarationsInjectorTest : TestBase() {
             """
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ImmutableClass_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                ${'$'}ChangeLog_writer.logChange(com.protos.ImmutableClass.FIELD_0, mField0);
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ImmutableClass_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.writeField(com.protos.ImmutableClass.FIELD_0, mField0);
             }
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ImmutableClass_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}ImmutableClass_logChanges(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
             }
 
             @android.tracing.changelogging.Generated
@@ -340,17 +340,17 @@ class DeclarationsInjectorTest : TestBase() {
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}Class1_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                ${'$'}ChangeLog_writer.logChange(com.protos.Class1.FIELD_1, mField1);
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}Class1_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.writeField(com.protos.Class1.FIELD_1, mField1);
                 ${'$'}ChangeLog_bitset = 0;
             }
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}Class1_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}Class1_logChanges(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mField1_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
                 if (mField1_isDirty) {
-                    ${'$'}ChangeLog_writer.logChange(com.protos.Class1.FIELD_1, mField1);
+                    ${'$'}ChangeLog_writer.writeField(com.protos.Class1.FIELD_1, mField1);
                 }
                 ${'$'}ChangeLog_bitset = 0;
             }
@@ -379,17 +379,17 @@ class DeclarationsInjectorTest : TestBase() {
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}Class2_logAll(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                ${'$'}ChangeLog_writer.logChange(com.protos.Class2.FIELD_2, mField2);
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}Class2_logAll(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                ${'$'}ChangeLog_writer.writeField(com.protos.Class2.FIELD_2, mField2);
                 ${'$'}ChangeLog_bitset = 0;
             }
 
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
-            public final void ${'$'}ChangeLog_com${'$'}example${'$'}Class2_logChanges(android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+            public final void ${'$'}ChangeLog_com${'$'}example${'$'}Class2_logChanges(android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
                 boolean mField2_isDirty = ((${'$'}ChangeLog_bitset & (1 << 0)) != 0);
                 if (mField2_isDirty) {
-                    ${'$'}ChangeLog_writer.logChange(com.protos.Class2.FIELD_2, mField2);
+                    ${'$'}ChangeLog_writer.writeField(com.protos.Class2.FIELD_2, mField2);
                 }
                 ${'$'}ChangeLog_bitset = 0;
             }

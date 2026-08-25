@@ -49,8 +49,8 @@ class CompanionClassGeneratorTest : TestBase() {
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final class Insets_ChangeLogCompanion {
-                public static void logAll(com.example.Insets value, android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                    ${'$'}ChangeLog_writer.logChange(com.protos.Insets.LEFT, value.left);
+                public static void logAll(com.example.Insets value, android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                    ${'$'}ChangeLog_writer.writeField(com.protos.Insets.LEFT, value.left);
                 }
             }
             """
@@ -99,8 +99,8 @@ class CompanionClassGeneratorTest : TestBase() {
             @android.tracing.changelogging.Generated
             @android.annotation.Hide
             public final class MutableClass_ChangeLogCompanion {
-                public static void logAll(com.example.MutableClass value, android.tracing.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
-                    ${'$'}ChangeLog_writer.logChange(com.protos.Mutable.VALUE, value.value);
+                public static void logAll(com.example.MutableClass value, android.tracing.changelogging.ChangeLoggingWriter ${'$'}ChangeLog_writer) {
+                    ${'$'}ChangeLog_writer.writeField(com.protos.Mutable.VALUE, value.value);
                 }
 
                 public static void setDirty(com.example.MutableClass value) {
