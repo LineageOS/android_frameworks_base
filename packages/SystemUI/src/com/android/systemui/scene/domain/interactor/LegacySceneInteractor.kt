@@ -34,6 +34,7 @@ interface LegacySceneInteractor : SceneInteractor {
      * Note that during a transition between scenes, more than one scene might be rendered but only
      * one is considered the committed/current scene.
      */
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("currentSceneAsState"))
     val currentScene: StateFlow<SceneKey>
 
     @Deprecated(

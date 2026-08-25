@@ -561,8 +561,8 @@ constructor(
     }
 
     private fun handleUnocclude(backScene: SceneKey?, isAwake: Boolean) {
-        val currentScene = sceneInteractor.currentScene.value
-        val currentOverlays = sceneInteractor.currentOverlays.value
+        val currentScene = sceneInteractor.currentSceneAsState
+        val currentOverlays = sceneInteractor.currentOverlaysAsState
         val isDream = currentScene == Scenes.Dream
         val isOccluded = currentScene == Scenes.Occluded
         val canTransitionToGone =
