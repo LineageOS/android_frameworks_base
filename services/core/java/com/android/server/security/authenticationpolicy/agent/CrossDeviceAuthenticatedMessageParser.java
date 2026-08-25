@@ -19,6 +19,7 @@ package com.android.server.security.authenticationpolicy.agent;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.app.role.RoleManager;
@@ -108,10 +109,11 @@ public class CrossDeviceAuthenticatedMessageParser {
             int schemeVersion = SigningDetails.SignatureSchemeVersion.UNKNOWN;
             try {
                 final PackageInfo packageInfo =
-                        mPackageManager.getPackageInfo(
+                        mPackageManager.getPackageInfoAsUser(
                                 requestingPackageName,
                                 PackageManager.PackageInfoFlags.of(
-                                        PackageManager.GET_SIGNING_CERTIFICATES));
+                                        PackageManager.GET_SIGNING_CERTIFICATES),
+                                userId.getIdentifier());
                 if (packageInfo != null && packageInfo.signingInfo != null) {
                     currentSignatures = packageInfo.signingInfo.getApkContentsSigners();
                     final SigningDetails localDetails = packageInfo.signingInfo.getSigningDetails();
@@ -179,7 +181,7 @@ public class CrossDeviceAuthenticatedMessageParser {
             }
             proto.write(CallingPackageProto.SIGNATURE_SCHEME_VERSION, schemeVersion);
             proto.write(CallingPackageProto.CALLING_PACKAGE_WAS_IN_FOREGROUND,
-                    isCallingPackageInForeground(requestingPackageName));
+                    isCallingPackageInForeground(requestingPackageName, userId.getIdentifier()));
             for (String alias : aliases) {
                 proto.write(CallingPackageProto.PACKAGE_NAME_ALIASES, alias);
             }
@@ -558,7 +560,8 @@ public class CrossDeviceAuthenticatedMessageParser {
                 .build();
     }
 
-    private boolean isCallingPackageInForeground(@NonNull String packageName) {
+    private boolean isCallingPackageInForeground(@NonNull String packageName,
+            @UserIdInt int userId) {
         try {
             final List<ActivityManager.RunningAppProcessInfo> procs =
                     ActivityManager.getService().getRunningAppProcesses();
@@ -570,7 +573,8 @@ public class CrossDeviceAuthenticatedMessageParser {
 
             for (ActivityManager.RunningAppProcessInfo proc : procs) {
                 if (proc.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) {
-                    if (proc.pkgList != null) {
+                    if (proc.pkgList != null && (userId == UserHandle.USER_ALL
+                            || UserHandle.getUserId(proc.uid) == userId)) {
                         for (String pkg : proc.pkgList) {
                             if (packageName.equals(pkg)) {
                                 return true;

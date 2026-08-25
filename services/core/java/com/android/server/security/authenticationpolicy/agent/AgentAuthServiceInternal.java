@@ -18,11 +18,11 @@ package com.android.server.security.authenticationpolicy.agent;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.UserIdInt;
 import android.companion.DeviceId;
 import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
 import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
-import android.security.authenticationpolicy.IDeserializeCrossDeviceAuthenticationCallback;
 import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCallback;
 
 import java.util.UUID;
@@ -30,24 +30,30 @@ import java.util.UUID;
 /** Internal interface for the AgentAuthService. */
 @Hide
 public interface AgentAuthServiceInternal {
-    /** Creates a cross-device authentication request. */
+    /** Creates a cross-device authentication request for the specified user. */
     void createCrossDeviceAuthenticationRequest(
-            UUID associationToken,
-            String requestingPackageName,
-            ICreateCrossDeviceAuthenticationCallback callback);
+            @UserIdInt int userId,
+            @NonNull UUID associationToken,
+            @NonNull String requestingPackageName,
+            @NonNull ICreateCrossDeviceAuthenticationCallback callback);
 
-    /** Creates a test cross-device authentication request with simulated device properties. */
+    /**
+     * Creates a test cross-device authentication request with simulated device properties for
+     * the specified user.
+     */
     void createTestCrossDeviceAuthenticationRequest(
-            CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
-            DeviceId deviceId,
+            @UserIdInt int userId,
+            @NonNull CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
+            @NonNull DeviceId deviceId,
             boolean shouldSendToRemote,
-            ICreateCrossDeviceAuthenticationCallback callback);
+            @NonNull ICreateCrossDeviceAuthenticationCallback callback);
 
-    /** Parses a cross-device authentication request. */
+    /** Parses a cross-device authentication request for the specified user. */
     void parseCrossDeviceAuthenticationRequest(
-            byte[] encryptedRequest,
-            String originatingPackage,
-            CrossDeviceAuthenticationExtensions extensions,
-            IParseCrossDeviceAuthenticationCallback callback);
+            @UserIdInt int userId,
+            @NonNull byte[] encryptedRequest,
+            @NonNull String originatingPackage,
+            @NonNull CrossDeviceAuthenticationExtensions extensions,
+            @NonNull IParseCrossDeviceAuthenticationCallback callback);
 }
 

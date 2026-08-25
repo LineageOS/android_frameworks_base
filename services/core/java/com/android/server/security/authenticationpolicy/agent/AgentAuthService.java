@@ -26,33 +26,31 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
-import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.app.role.RoleManager;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.DeviceId;
 import android.content.Context;
-import android.hardware.biometrics.BiometricManager;
-import android.hardware.biometrics.Flags;
-import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.SystemClock;
-import android.os.UserHandle;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SigningDetails;
+import android.hardware.biometrics.BiometricManager;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.RemoteException;
+import android.os.SystemClock;
+import android.os.UserHandle;
+import android.os.UserManager;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
-import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
-import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
-import android.security.authenticationpolicy.IDeserializeCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
 import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.extensions.CrossDeviceAuthenticationExtensions;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -60,29 +58,27 @@ import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.locksettings.LockSettingsInternal;
+import com.android.server.pm.UserManagerInternal;
+import com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsInternal;
+import static com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsStore.DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES;
+import static com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsStore.DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES;
 import com.android.server.security.authenticationpolicy.StrongAuthListener;
 import com.android.server.security.authenticationpolicy.agent.extensions.ProtectedServiceExtensions;
 import com.android.server.security.authenticationpolicy.agent.extensions.impl.ComputerControlExtension;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.nio.ByteBuffer;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
-import java.util.Set;
-import java.util.concurrent.TimeUnit;
-import java.util.function.LongSupplier;
-import java.util.stream.Collectors;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
-
-import com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsInternal;
-import static com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsStore.DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES;
-import static com.android.server.security.authenticationpolicy.AuthenticationPolicySettingsStore.DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 /**
  * This sub-service contains an internal authentication API for agents running on
@@ -100,8 +96,13 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     private static final String TAG = "AgentAuthService";
 
     private final Context mContext;
-    private final Handler mHandler;
+    private final Clock mClock;
+    private final Handler mBackgroundHandler;
+    private final boolean mIsHeadlessSystemUserMode;
+    @Nullable private final Function<Integer, Handler> mHandlerProvider;
     private final StrongAuthListener mStrongAuthListener;
+
+    private final Map<Integer, AgentAuthUserState> mUserStates = new ConcurrentHashMap<>();
 
     private LockSettingsInternal mLockSettings;
     private PackageManager mPackageManager;
@@ -109,69 +110,81 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     private KeyguardManager mKeyguardManager;
     private CompanionDeviceManager mCompanionDeviceManager;
     private AuthenticationPolicySettingsInternal mSettings;
-
-    private final Clock mClock;
-    private final LongSupplier mMessageValidityIntervalMsProvider;
-    private CDMAgentMonitor mAgentMonitor;
-    private int mCurrentUserId = UserHandle.USER_NULL;
-
-    // session list, writes must be done on the Handler
-    private AgentSessionMap mAgentSessionList;
     private CrossDeviceAuthenticatedMessageParser mPayloadHelper;
 
-    private List<ProtectedServiceExtensions> mExtensions =
+    private final List<ProtectedServiceExtensions> mExtensions =
             List.of(new ComputerControlExtension());
 
-    AgentAuthService(@NonNull Context context, @NonNull Handler handler,
-            @NonNull Clock clock) {
-        mContext = context;
-        mHandler = handler;
-        mClock = clock;
-        mMessageValidityIntervalMsProvider = () -> {
-            int minutes = mSettings != null
-                    ? mSettings.getCrossDeviceMessageValidityIntervalMinutes(
-                            UserHandle.of(mCurrentUserId))
-                    : DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES;
-            return TimeUnit.MINUTES.toMillis(minutes);
-        };
-        mAgentSessionList = new AgentSessionMap(
-                mContext, mClock, mMessageValidityIntervalMsProvider, mCurrentUserId);
-        mStrongAuthListener = new StrongAuthListener(mHandler, (@UserIdInt int userId) -> {
-            if (mCurrentUserId == userId) {
-                mAgentSessionList.updateSessionsForStrongAuth();
-            }
-        });
+    AgentAuthService(@NonNull Context context, @NonNull Clock clock) {
+        this(context, /* backgroundHandler= */ null, /* handlerProvider= */ null,
+                UserManager.isHeadlessSystemUserMode(), clock);
     }
 
-    /** Start the service start monitoring for connected agents and init for current user. */
-    void start() {
-        mHandler.post(() -> {
-            final KeyguardManager keyguardManager =
-                Objects.requireNonNull(mContext.getSystemService(KeyguardManager.class));
-            final PackageManager packageManager = mContext.getPackageManager();
-            start(Objects.requireNonNull(LocalServices.getService(LockSettingsInternal.class)),
-                    packageManager,
-                    Objects.requireNonNull(mContext.getSystemService(BiometricManager.class)),
-                    keyguardManager,
-                    packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
-                            ? mContext.getSystemService(CompanionDeviceManager.class)
-                            : null,
-                    new CrossDeviceAuthenticatedMessageParser(
-                            packageManager, keyguardManager,
-                            (role, user) -> {
-                                final RoleManager roleManager =
-                                        mContext.getSystemService(RoleManager.class);
-                                if (roleManager != null && roleManager.isRoleAvailable(role)) {
-                                    return roleManager.getRoleHoldersAsUser(role, user);
-                                }
-                                return null;
-                            },
-                            mClock),
-                    LocalServices.getService(
-                            AuthenticationPolicySettingsInternal.class),
-                    ActivityManager.getCurrentUser());
+    @VisibleForTesting
+    AgentAuthService(
+            @NonNull Context context,
+            @Nullable Handler backgroundHandler,
+            @Nullable Function<Integer, Handler> handlerProvider,
+            @NonNull Clock clock) {
+        this(context, backgroundHandler, handlerProvider,
+                /* isHeadlessSystemUserMode= */ false, clock);
+    }
 
-        });
+    @VisibleForTesting
+    AgentAuthService(
+            @NonNull Context context,
+            @Nullable Handler backgroundHandler,
+            @Nullable Function<Integer, Handler> handlerProvider,
+            boolean isHeadlessSystemUserMode,
+            @NonNull Clock clock) {
+        mContext = context;
+        mHandlerProvider = handlerProvider;
+        mIsHeadlessSystemUserMode = isHeadlessSystemUserMode;
+        mClock = clock;
+        mBackgroundHandler = backgroundHandler != null
+                ? backgroundHandler
+                : new Handler(BackgroundThread.getHandler().getLooper());
+        mStrongAuthListener = new StrongAuthListener(
+                mBackgroundHandler, (@UserIdInt int userId) -> {
+                    final AgentAuthUserState state = getAgentAuthUserState(userId);
+                    if (state != null) {
+                        state.postIfNeeded(
+                                s -> s.getAgentSessionList().updateSessionsForStrongAuth());
+                    }
+                });
+    }
+
+    @Nullable
+    @VisibleForTesting
+    AgentAuthUserState getAgentAuthUserState(@UserIdInt int userId) {
+        return mUserStates.get(userId);
+    }
+
+    /** Start the service and start monitoring for connected agents for all running users. */
+    void start() {
+        final KeyguardManager keyguardManager =
+                Objects.requireNonNull(mContext.getSystemService(KeyguardManager.class));
+        final PackageManager packageManager = mContext.getPackageManager();
+        start(Objects.requireNonNull(LocalServices.getService(LockSettingsInternal.class)),
+                packageManager,
+                Objects.requireNonNull(mContext.getSystemService(BiometricManager.class)),
+                keyguardManager,
+                packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
+                        ? mContext.getSystemService(CompanionDeviceManager.class)
+                        : null,
+                new CrossDeviceAuthenticatedMessageParser(
+                        packageManager, keyguardManager,
+                        (role, user) -> {
+                            final RoleManager roleManager =
+                                    mContext.getSystemService(RoleManager.class);
+                            if (roleManager != null && roleManager.isRoleAvailable(role)) {
+                                return roleManager.getRoleHoldersAsUser(role, user);
+                            }
+                            return null;
+                        },
+                        mClock),
+                LocalServices.getService(
+                        AuthenticationPolicySettingsInternal.class));
     }
 
     @VisibleForTesting
@@ -181,8 +194,8 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             @NonNull KeyguardManager keyguardManager,
             @Nullable CompanionDeviceManager companionDeviceManager,
             @NonNull CrossDeviceAuthenticatedMessageParser payloadHelper,
-            @Nullable AuthenticationPolicySettingsInternal settings, // can be non-null after flag
-            @UserIdInt int initialUserId) {
+            @Nullable AuthenticationPolicySettingsInternal settings,
+            @UserIdInt int... initialUserIds) {
         mLockSettings = lockSettings;
         mPackageManager = packageManager;
         mBiometricManager = biometricManager;
@@ -200,157 +213,207 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             extension.onInit(mContext);
         }
 
-        initInBackgroundForUser(initialUserId);
+        if (initialUserIds != null && initialUserIds.length > 0) {
+            for (int userId : initialUserIds) {
+                if (userId >= 0) {
+                    mBackgroundHandler.post(() -> initInBackgroundForUser(userId));
+                }
+            }
+        } else {
+            final UserManagerInternal userManager =
+                    LocalServices.getService(UserManagerInternal.class);
+            if (userManager != null) {
+                for (int userId : userManager.getUserIds()) {
+                    if (userManager.isUserRunning(userId)) {
+                        mBackgroundHandler.post(() -> initInBackgroundForUser(userId));
+                    }
+                }
+            }
+        }
     }
 
-    /** Refresh data for the given user (call when the foreground user changes). */
-    void initInBackgroundForUser(@UserIdInt int userId) {
-        postIfNeeded(() -> {
-            Slog.i(TAG, "Refreshing data for user: " + userId);
+    /** Called when a user is starting to initialize dedicated thread and monitoring state. */
+    void onUserStarting(@UserIdInt int userId) {
+        mBackgroundHandler.post(() -> initInBackgroundForUser(userId));
+    }
 
-            onUserSwitched(userId);
+    /** Called when a user is stopped to clean up all per-user state and threads. */
+    void onUserStopped(@UserIdInt int userId) {
+        mBackgroundHandler.post(() -> {
+            Slog.i(TAG, "Stopping AgentAuthUserState for user: " + userId);
+
+            final AgentAuthUserState state = mUserStates.remove(userId);
+            if (state != null) {
+                state.stop();
+            }
         });
     }
 
-    private void onUserSwitched(@UserIdInt int userId) {
-        if (mCurrentUserId == userId) {
-            Slog.i(TAG, "user did not change - ignore");
+    /** Initialize data and worker thread for the given user. */
+    void initInBackgroundForUser(@UserIdInt int userId) {
+        if (userId < 0 || mCompanionDeviceManager == null) {
             return;
         }
 
-        // shutdown any existing subscriptions
-        if (mAgentMonitor != null) {
-            Slog.d(TAG, "Stop listening for associated agents with user: " + mCurrentUserId);
-
-            mAgentMonitor.stop();
-            mAgentMonitor = null;
+        if (userId == UserHandle.USER_SYSTEM && mIsHeadlessSystemUserMode) {
+            return;
         }
 
-        // reset list to an initial state
-        mCurrentUserId = userId;
-        mAgentSessionList.clear();
-        mAgentSessionList = new AgentSessionMap(
-                mContext, mClock, mMessageValidityIntervalMsProvider, mCurrentUserId);
-        mHandler.removeCallbacksAndMessages(null);
-        Slog.d(TAG, "Reset sessions / dropped all pending updates");
+        mUserStates.computeIfAbsent(userId, id -> {
+            Slog.i(TAG, "Initializing AgentAuthUserState for user: " + id);
 
-        // subscribe to events for this new user
-        if (userId >= 0 && mCompanionDeviceManager != null) {
-            Slog.d(TAG, "Start listening for associated agents with user: " + mCurrentUserId);
+            final LongSupplier intervalProvider = () -> {
+                int minutes = mSettings != null
+                        ? mSettings.getCrossDeviceMessageValidityIntervalMinutes(UserHandle.of(id))
+                        : DEFAULT_CROSS_DEVICE_MESSAGE_VALIDITY_INTERVAL_MINUTES;
+                return TimeUnit.MINUTES.toMillis(minutes);
+            };
 
-            mAgentMonitor = new CDMAgentMonitor(mHandler, userId,
-                    mCompanionDeviceManager, new CDMAgentMonitor.Listener() {
-                @Override
-                public void onAgentConnectionStarted(int associationId) {
-                    AgentAuthService.this.onAgentConnectionStarted(associationId);
-                }
+            final AgentAuthUserState state = new AgentAuthUserState(
+                    id,
+                    mHandlerProvider,
+                    mContext,
+                    mClock,
+                    mCompanionDeviceManager,
+                    new CDMAgentMonitor.Listener() {
+                        @Override
+                        public void onAgentConnectionStarted(int associationId) {
+                            AgentAuthService.this.onAgentConnectionStarted(id, associationId);
+                        }
 
-                @Override
-                public void onAgentConnectionStopped(int associationId) {
-                    AgentAuthService.this.onAgentConnectionStopped(associationId);
-                }
+                        @Override
+                        public void onAgentConnectionStopped(int associationId) {
+                            AgentAuthService.this.onAgentConnectionStopped(id, associationId);
+                        }
 
-                @Override
-                public void onMessageReceived(int associationId, byte[] message) {
-                    AgentAuthService.this.onMessageReceived(associationId, message);
-                }
-            });
-            mAgentMonitor.start();
-        } else {
-            Slog.d(TAG, "Not starting agent monitor for user: " + userId
-                    + " (CompanionDeviceManager is null or user id is invalid)");
-        }
+                        @Override
+                        public void onMessageReceived(int associationId, byte[] message) {
+                            AgentAuthService.this.onMessageReceived(id, associationId, message);
+                        }
+                    },
+                    intervalProvider);
+            state.start();
+            return state;
+        });
     }
 
-    private boolean hasRecentStrongAuth(@IntRange(from = 0) int intervalMillis) {
+    private boolean hasRecentStrongAuth(
+            @UserIdInt int userId, @IntRange(from = 0) int intervalMillis) {
         try {
             final long now = mClock.millis();
             final long maxInterval = TimeUnit.MINUTES.toMillis(mSettings != null
                     ? mSettings.getCrossDeviceLastStrongAuthenticationIntervalMinutes(
-                            UserHandle.of(mCurrentUserId))
+                            UserHandle.of(userId))
                     : DEFAULT_CROSS_DEVICE_LAST_STRONG_AUTHENTICATION_INTERVAL_MINUTES);
             final long interval = intervalMillis > 0 ? Math.min(intervalMillis,
                     maxInterval) : maxInterval;
-            final long lastAuthTime = mBiometricManager.getLastAuthenticationTime(mCurrentUserId,
+            final long lastAuthTime = mBiometricManager.getLastAuthenticationTime(userId,
                     BiometricManager.Authenticators.DEVICE_CREDENTIAL
                             | BiometricManager.Authenticators.BIOMETRIC_STRONG);
             return lastAuthTime > 0 && (now - lastAuthTime) < interval;
         } catch (Exception e) {
-            Slog.e(TAG, "Unable to determine last auth time", e);
+            Slog.e(TAG, "Unable to determine last auth time for user: " + userId, e);
         }
 
         return false;
     }
 
     @VisibleForTesting
-    void onAgentConnectionStarted(int associationId) {
-        postIfNeeded(() -> {
-            Slog.d(TAG, "Start remote session for associationId: " + associationId);
-            mAgentSessionList.put(Key.ofRemote(associationId),
-                    new AgentSession(mCurrentUserId, Instant.now(mClock), hasRecentStrongAuth(0)));
+    void onAgentConnectionStarted(@UserIdInt int userId, int associationId) {
+        final AgentAuthUserState state = getAgentAuthUserState(userId);
+        if (state == null) {
+            Slog.w(TAG, "onAgentConnectionStarted: No AgentAuthUserState for user: " + userId);
+            return;
+        }
+
+        state.postIfNeeded(s -> {
+            Slog.d(TAG, "Start session for userId: " + userId
+                    + " associationId: " + associationId);
+            s.getAgentSessionList().put(Key.ofRemote(associationId),
+                    new AgentSession(userId, Instant.now(mClock), hasRecentStrongAuth(userId, 0)));
         });
     }
 
     @VisibleForTesting
-    void onAgentConnectionStopped(int associationId) {
-        postIfNeeded(() -> {
-            Slog.d(TAG, "End remote session (if any) for associationId: " + associationId);
-            mAgentSessionList.remove(Key.ofRemote(associationId));
+    void onAgentConnectionStopped(@UserIdInt int userId, int associationId) {
+        final AgentAuthUserState state = getAgentAuthUserState(userId);
+        if (state == null) {
+            Slog.w(TAG, "onAgentConnectionStopped: No AgentAuthUserState for user: " + userId);
+            return;
+        }
+
+        state.postIfNeeded(s -> {
+            Slog.d(TAG, "End session for userId: " + userId
+                    + " associationId: " + associationId);
+            s.getAgentSessionList().remove(Key.ofRemote(associationId));
         });
     }
 
     @VisibleForTesting
-    void onMessageReceived(int associationId, byte[] message) {
-        onMessageReceived(associationId, message, mClock.millis());
+    void onMessageReceived(@UserIdInt int userId, int associationId, byte[] message) {
+        onMessageReceived(userId, associationId, message, mClock.millis());
     }
 
     @VisibleForTesting
-    void onMessageReceived(int associationId, byte[] message, long timestamp) {
-        postIfNeeded(() -> {
+    void onMessageReceived(
+            @UserIdInt int userId, int associationId, byte[] message, long timestamp) {
+        final AgentAuthUserState state = getAgentAuthUserState(userId);
+        if (state == null) {
+            Slog.w(TAG, "onMessageReceived: No AgentAuthUserState for user: " + userId);
+            return;
+        }
+
+        state.postIfNeeded(s -> {
             try {
                 final Key key = Key.ofRemote(associationId);
                 final CrossDeviceAuthenticationSourceDeviceInfo info =
                         mPayloadHelper.deserialize(message);
 
-                mAgentSessionList.put(key, info, timestamp);
-                Slog.d(TAG, "Cached payload for UUID: " + info.getUuid());
+                s.getAgentSessionList().put(key, info, timestamp);
+                Slog.d(TAG, "Cached payload for userId: " + userId + " UUID: " + info.getUuid());
             } catch (Throwable t) {
-                Slog.e(TAG, "Failed to parse received message", t);
+                Slog.e(TAG, "Failed to parse received message for userId: " + userId, t);
             }
         });
     }
 
     @Override
     public void createCrossDeviceAuthenticationRequest(
-            UUID associationToken,
-            String requestingPackageName,
-            ICreateCrossDeviceAuthenticationCallback callback) {
-        mHandler.post(() -> {
+            @UserIdInt int userId,
+            @NonNull UUID associationToken,
+            @NonNull String requestingPackageName,
+            @NonNull ICreateCrossDeviceAuthenticationCallback callback) {
+        if (mCompanionDeviceManager == null) {
+            sendNoCompanionErrorCallback(callback);
+            return;
+        }
+
+        final AgentAuthUserState state = getAgentAuthUserState(userId);
+        if (state == null) {
+            sendUserNotRunningErrorCallback(callback, userId);
+            return;
+        }
+
+        state.postIfNeeded(s -> {
             handleCreateCrossDeviceAuthenticationRequest(
-                    associationToken, requestingPackageName, callback);
+                    s, associationToken, requestingPackageName, callback);
         });
     }
 
     private void handleCreateCrossDeviceAuthenticationRequest(
-            UUID associationToken,
-            String requestingPackageName,
-            ICreateCrossDeviceAuthenticationCallback callback) {
+            @NonNull AgentAuthUserState state,
+            @NonNull UUID associationToken,
+            @NonNull String requestingPackageName,
+            @NonNull ICreateCrossDeviceAuthenticationCallback callback) {
         try {
-            if (mAgentMonitor == null) {
-                throw new CrossDeviceAuthenticationException(
-                        CrossDeviceAuthenticationException
-                                .ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT,
-                        "CompanionDeviceManager is not available");
-            }
-
-            final AssociationInfo associationInfo =
-                    mAgentMonitor.getAssociationByAssociationTokenOrThrow(associationToken);
+            final AssociationInfo associationInfo = state.getAgentMonitor()
+                    .getAssociationByAssociationTokenOrThrow(associationToken);
             final UUID uuid = UUID.randomUUID();
             final byte[] payload = mPayloadHelper.serializeDeviceState(
-                    uuid, UserHandle.of(mCurrentUserId), requestingPackageName,
+                    uuid, UserHandle.of(state.getUserId()), requestingPackageName,
                     associationInfo, mExtensions);
 
-            mAgentMonitor.sendInitiateAuthMessage(associationInfo, payload);
+            state.getAgentMonitor().sendInitiateAuthMessage(associationInfo, payload);
 
             callback.onSuccess(CrossDeviceAuthenticationSourceDeviceInfo.getBytesFromUuid(uuid));
         } catch (CrossDeviceAuthenticationException e) {
@@ -381,21 +444,34 @@ public class AgentAuthService implements AgentAuthServiceInternal {
      */
     @Override
     public void createTestCrossDeviceAuthenticationRequest(
-            CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
-            DeviceId deviceId,
+            @UserIdInt int userId,
+            @NonNull CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
+            @NonNull DeviceId deviceId,
             boolean shouldSendToRemote,
-            ICreateCrossDeviceAuthenticationCallback callback) {
-        mHandler.post(() -> {
+            @NonNull ICreateCrossDeviceAuthenticationCallback callback) {
+        if (mCompanionDeviceManager == null) {
+            sendNoCompanionErrorCallback(callback);
+            return;
+        }
+
+        final AgentAuthUserState state = getAgentAuthUserState(userId);
+        if (state == null) {
+            sendUserNotRunningErrorCallback(callback, userId);
+            return;
+        }
+
+        state.postIfNeeded(s -> {
             handleCreateTestCrossDeviceAuthenticationRequest(
-                    deviceProps, deviceId, shouldSendToRemote, callback);
+                    s, deviceProps, deviceId, shouldSendToRemote, callback);
         });
     }
 
     private void handleCreateTestCrossDeviceAuthenticationRequest(
-            CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
-            DeviceId deviceId,
+            @NonNull AgentAuthUserState state,
+            @NonNull CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
+            @NonNull DeviceId deviceId,
             boolean shouldSendToRemote,
-            ICreateCrossDeviceAuthenticationCallback callback) {
+            @NonNull ICreateCrossDeviceAuthenticationCallback callback) {
         try {
             enforceTestPermission();
 
@@ -403,24 +479,20 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             final byte[] payload = mPayloadHelper.serializeSimulatedDeviceState(deviceProps);
 
             if (shouldSendToRemote) {
-                if (mAgentMonitor == null) {
-                    throw new CrossDeviceAuthenticationException(
-                            CrossDeviceAuthenticationException
-                                    .ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT,
-                            "CompanionDeviceManager is not available");
-                }
-
                 try {
-                    mAgentMonitor.sendInitiateAuthMessage(associationId, payload);
+                    state.getAgentMonitor().sendInitiateAuthMessage(associationId, payload);
                 } catch (Exception e) {
-                    Slog.w(TAG, "Failed to send test message to remote device: assocId=" + associationId, e);
+                    Slog.w(TAG, "Failed to send test message to remote device: assocId="
+                            + associationId, e);
                 }
             } else {
                 // Register simulated session connection to enable parsing of this test request
-                mAgentSessionList.put(Key.ofRemote(associationId),
-                        new AgentSession(mCurrentUserId, Instant.now(mClock), hasRecentStrongAuth(0)));
+                state.getAgentSessionList().put(Key.ofRemote(associationId),
+                        new AgentSession(state.getUserId(), Instant.now(mClock),
+                                hasRecentStrongAuth(state.getUserId(), 0)));
 
-                onMessageReceived(associationId, payload, deviceProps.getTimestamp().toEpochMilli());
+                onMessageReceived(state.getUserId(), associationId, payload,
+                        deviceProps.getTimestamp().toEpochMilli());
             }
 
             callback.onSuccess(deviceProps.getUuidBytes());
@@ -458,24 +530,37 @@ public class AgentAuthService implements AgentAuthServiceInternal {
 
     @Override
     public void parseCrossDeviceAuthenticationRequest(
-            byte[] encryptedRequest,
-            String originatingPackage,
-            CrossDeviceAuthenticationExtensions extensions,
-            IParseCrossDeviceAuthenticationCallback callback) {
-        mHandler.post(() -> {
+            @UserIdInt int userId,
+            @NonNull byte[] encryptedRequest,
+            @NonNull String originatingPackage,
+            @NonNull CrossDeviceAuthenticationExtensions extensions,
+            @NonNull IParseCrossDeviceAuthenticationCallback callback) {
+        if (mCompanionDeviceManager == null) {
+            sendNoCompanionErrorCallback(callback);
+            return;
+        }
+
+        final AgentAuthUserState state = getAgentAuthUserState(userId);
+        if (state == null) {
+            sendUserNotRunningErrorCallback(callback, userId);
+            return;
+        }
+
+        state.postIfNeeded(s -> {
             handleParseCrossDeviceAuthenticationRequest(
-                    encryptedRequest, originatingPackage, extensions, callback);
+                    s, encryptedRequest, originatingPackage, extensions, callback);
         });
     }
 
     private void handleParseCrossDeviceAuthenticationRequest(
-            byte[] encryptedRequest,
-            String originatingPackage,
-            CrossDeviceAuthenticationExtensions extensions,
-            IParseCrossDeviceAuthenticationCallback callback) {
+            @NonNull AgentAuthUserState state,
+            @NonNull byte[] encryptedRequest,
+            @NonNull String originatingPackage,
+            @NonNull CrossDeviceAuthenticationExtensions extensions,
+            @NonNull IParseCrossDeviceAuthenticationCallback callback) {
         try {
             final CrossDeviceAuthenticatedMessage message =
-                    verifyRequestOrThrow(encryptedRequest, originatingPackage, extensions);
+                    verifyRequestOrThrow(state, encryptedRequest, originatingPackage, extensions);
 
             callback.onSuccess(message);
         } catch (CrossDeviceAuthenticationException e) {
@@ -498,16 +583,11 @@ public class AgentAuthService implements AgentAuthServiceInternal {
 
     @NonNull
     private CrossDeviceAuthenticatedMessage verifyRequestOrThrow(
-            byte[] encryptedRequest,
-            String originatingPackage,
-            CrossDeviceAuthenticationExtensions extensions)
+            @NonNull AgentAuthUserState state,
+            @NonNull byte[] encryptedRequest,
+            @NonNull String originatingPackage,
+            @NonNull CrossDeviceAuthenticationExtensions extensions)
             throws CrossDeviceAuthenticationException {
-        if (mAgentMonitor == null) {
-            throw new CrossDeviceAuthenticationException(
-                    CrossDeviceAuthenticationException.ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT,
-                    "CompanionDeviceManager is not available");
-        }
-
         final UUID uuid;
         try {
             uuid = CrossDeviceAuthenticationSourceDeviceInfo.getUuidFromBytes(encryptedRequest);
@@ -517,7 +597,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                     "Invalid request token bytes", e);
         }
 
-        final AgentSessionMap.Request request = mAgentSessionList.getRequest(uuid);
+        final AgentSessionMap.Request request = state.getAgentSessionList().getRequest(uuid);
         if (request == null) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
@@ -528,7 +608,9 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         // timestamp check
         final long now = Instant.now(mClock).toEpochMilli();
         final long messageTime = payload.getTimestamp().toEpochMilli();
-        if (Math.abs(now - messageTime) > mMessageValidityIntervalMsProvider.getAsLong()) {
+        final long validityInterval =
+                state.getMessageValidityIntervalMsProvider().getAsLong();
+        if (Math.abs(now - messageTime) > validityInterval) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_INVALID_TIMESTAMP,
                     "Message timestamp is expired: " + messageTime);
@@ -542,7 +624,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         }
 
         // package & signature checks
-        verifyPackageAndSignaturesOrThrow(originatingPackage, payload);
+        verifyPackageAndSignaturesOrThrow(state.getUserId(), originatingPackage, payload);
 
         // device specific checks
         verifyDeviceStateOrThrow(request);
@@ -557,7 +639,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                     CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED,
                     "Unsupported session source type");
         }
-        final DeviceId deviceId = mAgentMonitor.getDeviceIdForAssociation(key.getId());
+        final DeviceId deviceId = state.getAgentMonitor().getDeviceIdForAssociation(key.getId());
         if (deviceId == null) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED,
@@ -565,13 +647,14 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         }
 
         // remove request if no errors where thrown
-        mAgentSessionList.removeRequest(request);
+        state.getAgentSessionList().removeRequest(request);
 
         // return public facing message on success
         return mPayloadHelper.toMessage(payload, deviceId);
     }
 
     private void verifyPackageAndSignaturesOrThrow(
+            @UserIdInt int userId,
             String originatingPackage,
             CrossDeviceAuthenticationSourceDeviceInfo payload)
             throws CrossDeviceAuthenticationException {
@@ -604,9 +687,10 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                 }
             }
 
-            final PackageInfo localPackageInfo = mPackageManager.getPackageInfo(
+            final PackageInfo localPackageInfo = mPackageManager.getPackageInfoAsUser(
                     originatingPackage,
-                    PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES));
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES),
+                    userId);
 
             if (localPackageInfo == null || localPackageInfo.signingInfo == null) {
                 throw new CrossDeviceAuthenticationException(
@@ -737,21 +821,6 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         }
     }
 
-    private static String getSha256Fingerprint(@NonNull Signature signature) {
-        try {
-            final MessageDigest md = MessageDigest.getInstance("SHA-256");
-            final byte[] digest = md.digest(signature.toByteArray());
-            final StringBuilder sb = new StringBuilder();
-            for (byte b : digest) {
-                sb.append(String.format("%02X", b));
-            }
-            return sb.toString();
-        } catch (NoSuchAlgorithmException e) {
-            Slog.e(TAG, "SHA-256 not available", e);
-            return "";
-        }
-    }
-
     private void verifyDeviceStateOrThrow(AgentSessionMap.Request request)
             throws CrossDeviceAuthenticationException {
         final CrossDeviceAuthenticationSourceDeviceInfo payload = request.getPayload();
@@ -804,11 +873,64 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         }
     }
 
-    private void postIfNeeded(@NonNull Runnable runnable) {
-        if (Looper.myLooper() == mHandler.getLooper()) {
-            runnable.run();
-        } else {
-            mHandler.post(runnable);
+    private static String getSha256Fingerprint(@NonNull Signature signature) {
+        try {
+            final MessageDigest md = MessageDigest.getInstance("SHA-256");
+            final byte[] digest = md.digest(signature.toByteArray());
+            final StringBuilder sb = new StringBuilder();
+            for (byte b : digest) {
+                sb.append(String.format("%02X", b));
+            }
+            return sb.toString();
+        } catch (NoSuchAlgorithmException e) {
+            Slog.e(TAG, "SHA-256 not available", e);
+            return "";
+        }
+    }
+
+    private static void sendNoCompanionErrorCallback(
+            @NonNull ICreateCrossDeviceAuthenticationCallback callback) {
+        try {
+            callback.onError(
+                    CrossDeviceAuthenticationException
+                            .ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT,
+                    "CompanionDeviceManager is not available");
+        } catch (RemoteException re) {
+            Slog.e(TAG, "Failed to call callback onError", re);
+        }
+    }
+
+    private static void sendNoCompanionErrorCallback(
+            @NonNull IParseCrossDeviceAuthenticationCallback callback) {
+        try {
+            callback.onError(
+                    CrossDeviceAuthenticationException
+                            .ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT,
+                    "CompanionDeviceManager is not available");
+        } catch (RemoteException re) {
+            Slog.e(TAG, "Failed to call callback onError", re);
+        }
+    }
+
+    private static void sendUserNotRunningErrorCallback(
+            @NonNull ICreateCrossDeviceAuthenticationCallback callback, @UserIdInt int userId) {
+        try {
+            callback.onError(
+                    CrossDeviceAuthenticationException.ERROR_UNKNOWN,
+                    "User " + userId + " is not running or initialized");
+        } catch (RemoteException re) {
+            Slog.e(TAG, "Failed to call callback onError", re);
+        }
+    }
+
+    private static void sendUserNotRunningErrorCallback(
+            @NonNull IParseCrossDeviceAuthenticationCallback callback, @UserIdInt int userId) {
+        try {
+            callback.onError(
+                    CrossDeviceAuthenticationException.ERROR_UNKNOWN,
+                    "User " + userId + " is not running or initialized");
+        } catch (RemoteException re) {
+            Slog.e(TAG, "Failed to call callback onError", re);
         }
     }
 
@@ -819,9 +941,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         public Lifecycle(@NonNull Context context) {
             super(context);
 
-            mService = new AgentAuthService(context,
-                    new Handler(BackgroundThread.getHandler().getLooper()),
-                    SystemClock.elapsedRealtimeClock());
+            mService = new AgentAuthService(context, SystemClock.elapsedRealtimeClock());
         }
 
         @Override
@@ -831,12 +951,17 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         }
 
         @Override
-        public void onUserSwitching(TargetUser from, TargetUser to) {
-            final int fromId = (from == null) ? -1 : from.getUserIdentifier();
-            final int toId = to.getUserIdentifier();
+        public void onUserStarting(@NonNull TargetUser user) {
+            final int userId = user.getUserIdentifier();
+            Slog.i(TAG, "onUserStarting: " + userId);
+            mService.onUserStarting(userId);
+        }
 
-            Slog.i(TAG, "user switch: " + fromId + " -> " + toId);
-            mService.initInBackgroundForUser(toId);
+        @Override
+        public void onUserStopped(@NonNull TargetUser user) {
+            final int userId = user.getUserIdentifier();
+            Slog.i(TAG, "onUserStopped: " + userId);
+            mService.onUserStopped(userId);
         }
     }
 }
