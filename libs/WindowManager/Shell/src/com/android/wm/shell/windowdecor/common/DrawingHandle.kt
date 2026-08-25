@@ -24,6 +24,8 @@ import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
 import androidx.annotation.ColorInt
+import androidx.core.animation.doOnEnd
+import androidx.core.animation.doOnStart
 import com.android.wm.shell.R
 import com.android.wm.shell.windowdecor.extension.getDimensionPixelSize
 
@@ -35,6 +37,8 @@ import com.android.wm.shell.windowdecor.extension.getDimensionPixelSize
 class DrawingHandle(context: Context?, attrs: AttributeSet?) :
     View(context, attrs), ColoredAppHandle {
     private val handleAnimator = ValueAnimator()
+
+    private val committedLayerType = layerType
 
     /** Final horizontal padding for hover enter. */
     private val handleHeight = loadDimensionPixelSize(R.dimen.app_handle_height).toFloat()
@@ -103,6 +107,14 @@ class DrawingHandle(context: Context?, attrs: AttributeSet?) :
         tint(color)
     }
 
+    /**
+     * Restores the handle layer type to the committed layer type. This can be used to reset the
+     * handle layer type after an animation.
+     */
+    fun restoreLayerType() {
+        setLayerType(committedLayerType, /* paint= */ null)
+    }
+
     override fun onHoverChanged(hovered: Boolean) {
         super.onHoverChanged(hovered)
         when {
@@ -127,6 +139,8 @@ class DrawingHandle(context: Context?, attrs: AttributeSet?) :
             handleAnimator.removeAllListeners()
         }
         handleAnimator.apply {
+            doOnStart { setLayerType(View.LAYER_TYPE_HARDWARE, /* paint= */ null) }
+            doOnEnd { restoreLayerType() }
             this.duration = duration
             setIntValues(paddingLeft, endPadding)
             addUpdateListener { animator ->
