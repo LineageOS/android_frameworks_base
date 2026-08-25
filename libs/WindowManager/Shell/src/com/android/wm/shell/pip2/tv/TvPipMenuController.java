@@ -294,7 +294,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
     @Override
     public void showMenu() {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE, "%s: showMenu()", TAG);
-        if (mPipMenuView != null) {
+        if (mPipMenuView != null && !isMenuOpen()) {
             mPipMenuView.resetMenu();
         }
         requestMenuMode(MODE_ALL_ACTIONS_MENU);

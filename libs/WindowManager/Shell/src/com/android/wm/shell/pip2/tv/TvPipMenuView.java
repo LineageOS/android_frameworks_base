@@ -399,30 +399,18 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
         mButtonLayoutManager.scrollToPosition(0);
     }
 
-    /**
-     * @return true if focus was requested, false if focus request could not be carried out due to
-     * the view for the position not being available (scrolling beforehand will be necessary).
-     */
-    private boolean refocusButton(int position) {
+    private void refocusButton(int position) {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: refocusButton, position: %d", TAG, position);
 
-        View itemToFocus = mButtonLayoutManager.findViewByPosition(position);
-        if (itemToFocus != null) {
-            itemToFocus.requestFocus();
-            itemToFocus.requestAccessibilityFocus();
-        } else {
-            // Try to regain focus after the layout pass has completed.
-            mActionButtonsRecyclerView.post(() -> {
-                View view = mButtonLayoutManager.findViewByPosition(position);
-                if (view != null) {
-                    view.requestFocus();
-                    view.requestAccessibilityFocus();
-                }
-            });
-        }
-        mButtonLayoutManager.scrollToPosition(position);
-        return itemToFocus != null;
+        // Wait for layout pass to complete before trying to regain focus.
+        mActionButtonsRecyclerView.post(() -> {
+            View itemToFocus = mButtonLayoutManager.findViewByPosition(position);
+            if (itemToFocus != null) {
+                itemToFocus.requestFocus();
+                itemToFocus.requestAccessibilityFocus();
+            }
+        });
     }
 
     private void hideAllUserControls() {
