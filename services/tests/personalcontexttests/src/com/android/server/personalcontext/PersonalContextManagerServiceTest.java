@@ -1533,6 +1533,30 @@ public class PersonalContextManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testSetUnderstanderEnabled_serviceDisabled_enablesService() throws Exception {
+        mService.onUserStarting(mUser1);
+        mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
+        // Explicitly disable the service first for USER_ID_1
+        mBinderService.setEnabled(mMetadataUser1, false);
+        assertThat(mBinderService.isEnabled(mMetadataUser1)).isFalse();
+
+        final ComponentName componentName = new ComponentName("test.pkg", "TestService");
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = componentName.getPackageName();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo).when(mPackageManager).getServiceInfo(eq(componentName), anyInt());
+
+        mBinderService.setUnderstanderEnabled(
+                mMetadataUser1, componentName, PersonalContextManager.UNDERSTANDER_TYPE_AGENT,
+                true);
+
+        assertThat(mUnderstanderSettings.isUnderstanderEnabled(componentName)).isTrue();
+        assertThat(mBinderService.isEnabled(mMetadataUser1)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
     public void testSetUnderstanderEnabled_accessDenied_doesNotEnable() throws Exception {
         mService.onUserStarting(mUser1);
         mFakePermissionEnforcer.grant(Manifest.permission.PERSONAL_CONTEXT_WRITE_SETTINGS);
