@@ -713,7 +713,7 @@ public class AuthenticationPolicyServiceTest {
         binder.createCrossDeviceAuthenticationRequestForCaller(associationToken, callback);
 
         verify(mAgentAuthService).createCrossDeviceAuthenticationRequest(
-                eq(associationToken.getUuid()), eq("com.example.app"), eq(callback));
+                anyInt(), eq(associationToken.getUuid()), eq("com.example.app"), eq(callback));
     }
 
     @Test
@@ -731,7 +731,7 @@ public class AuthenticationPolicyServiceTest {
         verify(callback).onError(
                 eq(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE), any());
         verify(mAgentAuthService, never())
-                .createCrossDeviceAuthenticationRequest(any(), any(), any());
+                .createCrossDeviceAuthenticationRequest(anyInt(), any(), any(), any());
     }
 
     @Test

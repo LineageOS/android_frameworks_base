@@ -760,6 +760,7 @@ public class AuthenticationPolicyService extends SystemService {
                 ParcelUuid associationToken,
                 ICreateCrossDeviceAuthenticationCallback callback) {
             final int callingUid = Binder.getCallingUid();
+            final int userId = UserHandle.getUserId(callingUid);
             final String[] packages = mPackageManager.getPackagesForUid(callingUid);
             if (packages == null || packages.length == 0) {
                 try {
@@ -778,7 +779,7 @@ public class AuthenticationPolicyService extends SystemService {
 
             if (mAgentAuthService != null) {
                 mAgentAuthService.createCrossDeviceAuthenticationRequest(
-                        associationToken.getUuid(), callingPackageName, callback);
+                        userId, associationToken.getUuid(), callingPackageName, callback);
             } else {
                 try {
                     callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
@@ -798,9 +799,12 @@ public class AuthenticationPolicyService extends SystemService {
                 IParseCrossDeviceAuthenticationCallback callback) {
             parseCrossDeviceAuthenticationRequest_enforcePermission();
 
+            final int callingUid = Binder.getCallingUid();
+            final int userId = UserHandle.getUserId(callingUid);
+
             if (mAgentAuthService != null) {
                 mAgentAuthService.parseCrossDeviceAuthenticationRequest(
-                        encryptedRequest, originatingPackage, extensions, callback);
+                        userId, encryptedRequest, originatingPackage, extensions, callback);
             } else {
                 try {
                     callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
@@ -820,9 +824,12 @@ public class AuthenticationPolicyService extends SystemService {
                 ICreateCrossDeviceAuthenticationCallback callback) {
             createTestCrossDeviceAuthenticationRequest_enforcePermission();
 
+            final int callingUid = Binder.getCallingUid();
+            final int userId = UserHandle.getUserId(callingUid);
+
             if (mAgentAuthService != null) {
                 mAgentAuthService.createTestCrossDeviceAuthenticationRequest(
-                        deviceProps, deviceId, shouldSendToRemote, callback);
+                        userId, deviceProps, deviceId, shouldSendToRemote, callback);
             } else {
                 try {
                     callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
