@@ -94,11 +94,14 @@ import android.view.ContentRecordingSession;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.DumpUtils;
+import com.android.internal.util.NamedLock;
 import com.android.media.projection.flags.Flags;
 import com.android.server.LocalServices;
+import com.android.server.LockGuard;
 import com.android.server.SystemService;
 import com.android.server.Watchdog;
 import com.android.server.media.projection.tracing.VideoFrameTracing;
@@ -145,11 +148,15 @@ public final class MediaProjectionManagerService extends SystemService
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     static final long MEDIA_PROJECTION_PREVENTS_REUSING_CONSENT = 266201607L; // buganizer id
 
-    // Protects access to state at service level & IMediaProjection level.
-    // Invocation order while holding locks must follow below to avoid deadlock:
-    // WindowManagerService -> MediaProjectionManagerService -> DisplayManagerService
-    // See mediaprojection.md
-    private final Object mLock = new Object();
+    /**
+     * Protects access to state at service level & IMediaProjection level.
+     * Invocation order while holding locks must follow below to avoid deadlock:
+     * WindowManagerService -> MediaProjectionManagerService -> DisplayManagerService
+     * See mediaprojection.md
+     */
+    @SystemServerLock(LockGuard.INDEX_MEDIA_PROJECTION)
+    private final Object mLock = NamedLock.create("MediaProjection");
+
     // A handler for posting tasks that must interact with a service holding another lock,
     // especially for services that will eventually acquire the WindowManager lock.
     @NonNull private final Handler mHandler;
