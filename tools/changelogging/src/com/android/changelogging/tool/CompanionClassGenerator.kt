@@ -80,7 +80,7 @@ class CompanionClassGenerator(private val graph: TrackedGraph) {
                 "Only simple proto supported (no inline, one single path component)"
             }
             val statement =
-                "${InjectedNames.WRITER_VARIABLE}.logChange(${field.proto.path[0]}, value.${field.name});"
+                "${InjectedNames.WRITER_VARIABLE}.writeField(${field.proto.path[0]}, value.${field.name});"
             logStatements.add(statement)
         }
 

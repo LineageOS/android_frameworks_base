@@ -488,6 +488,7 @@ constructor(
 
     private fun connectSession() {
         if (userSmartspaceManager == null) {
+            if (!userTracker.userInfo.isFull()) return
             userSmartspaceManager =
                 userTracker.userContext.getSystemService(SmartspaceManager::class.java)
         }

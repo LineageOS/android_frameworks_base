@@ -189,6 +189,7 @@ import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_ST
 import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.R as SharedR
 import com.android.wm.shell.shared.TransactionPool
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource.UNKNOWN
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
@@ -322,6 +323,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock private lateinit var mockToast: Toast
     private lateinit var mockitoSession: StaticMockitoSession
     @Mock private lateinit var bubbleController: BubbleController
+    @Mock private lateinit var bubbleFeatureConfig: BubbleFeatureConfig
     @Mock private lateinit var desktopRemoteListener: DesktopRemoteListener
     @Mock private lateinit var desktopScrimController: DesktopScrimController
     @Mock lateinit var mockIndicatorController: MultiDisplayDragMoveIndicatorController
@@ -444,6 +446,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
         whenever(desktopAnimationConfiguration.getToDesktopDuration(anyInt()))
             .thenReturn(TO_DESKTOP_ANIM_DURATION.toLong())
+        whenever(bubbleFeatureConfig.areAppBubblesSupported()).thenReturn(true)
 
         userRepositories =
             DesktopUserRepositories(
@@ -674,6 +677,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             desktopModeUiEventLogger,
             desktopWallpaperActivityTokenProvider,
             Optional.of(bubbleController),
+            bubbleFeatureConfig,
             overviewToDesktopTransitionObserver,
             desksOrganizer,
             desksTransitionsObserver,
@@ -2908,6 +2912,14 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val wct = getLatestExitDesktopWct()
         wct.assertHop(ReparentPredicate(token = task.token, parentToken = tda.token, toTop = true))
+    }
+
+    @Test
+    fun addMoveToFullscreenChanges_reordersIncludingParents() {
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val wct = WindowContainerTransaction()
+        controller.addMoveToFullscreenChanges(wct, task, DeskExitAction.DEACTIVATE)
+        wct.assertHop(ReorderPredicate(token = task.token, toTop = true, includingParents = true))
     }
 
     @Test
@@ -5167,7 +5179,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         verify(desksOrganizer, never()).minimizeTask(any(), anyInt(), any())
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(freeformTaskTransitionStarter)
-            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(false))
+            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(task.token), eq(false))
         assertThat(wctCaptor.firstValue.hierarchyOps.any { it.container == task.token.asBinder() })
             .isTrue()
     }
@@ -5202,7 +5214,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.CLOSED_DESKTOP)
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(freeformTaskTransitionStarter)
-            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(true))
+            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(task.token), eq(true))
         val wct = wctCaptor.firstValue
         val reparentOp =
             wct.hierarchyOps.find { it.container == task.token.asBinder() && it.isReparent }
@@ -5253,7 +5265,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         verify(desksOrganizer, never()).minimizeTask(any(), anyInt(), any())
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(freeformTaskTransitionStarter)
-            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(true))
+            .startRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(task.token), eq(true))
         assertThat(wctCaptor.firstValue.hierarchyOps.any { it.container == task.token.asBinder() })
             .isTrue()
     }
@@ -5320,7 +5332,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val result = controller.closeTask(task)
 
         assertThat(result).isEqualTo(DesktopTasksController.CloseTaskResult.CLOSED_DESKTOP)
-        verify(freeformTaskTransitionStarter).startRemoveTransition(any(), any(), anyBoolean())
+        verify(freeformTaskTransitionStarter)
+            .startRemoveTransition(any(), any(), any(), anyBoolean())
     }
 
     @Test
@@ -5339,7 +5352,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         assertThat(hierarchyOp.type).isEqualTo(HIERARCHY_OP_TYPE_REMOVE_TASK)
         assertThat(hierarchyOp.container).isEqualTo(task.token.asBinder())
         verify(fullscreenHideAndRemoveTransitionHandler, never())
-            .startHideAndRemoveTransition(any(), any())
+            .startHideAndRemoveTransition(any(), any(), any())
     }
 
     @Test
@@ -5354,7 +5367,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         val wctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(fullscreenHideAndRemoveTransitionHandler)
-            .startHideAndRemoveTransition(wctCaptor.capture(), eq(task.taskId))
+            .startHideAndRemoveTransition(wctCaptor.capture(), eq(task.taskId), eq(task.token))
         val wct = wctCaptor.firstValue
         val reorderOp = wct.hierarchyOps.find { it.container == task.token.asBinder() }
         assertNotNull(reorderOp)
@@ -9793,33 +9806,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun handleRequest_homeTask_desktopFirst_minimizesTasks() {
-        val deskId = 0
-        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = deskId)
-        rootTaskDisplayAreaOrganizer.setDesktopFirst(DEFAULT_DISPLAY)
-        desktopState.shouldShowHomeBehindDesktop = true
-
-        val task1 = setUpFreeformTask(DEFAULT_DISPLAY, deskId = deskId)
-        val task2 = setUpFreeformTask(DEFAULT_DISPLAY, deskId = deskId)
-
-        val homeTask = createHomeTask(DEFAULT_DISPLAY, userId = taskRepository.userId)
-        val transition = Binder()
-
-        val result = controller.handleRequest(transition, createTransition(homeTask))
-
-        assertNotNull(result)
-        verify(desksOrganizer).minimizeTask(result!!, deskId = deskId, task = task1)
-        verify(desksOrganizer).minimizeTask(result, deskId = deskId, task = task2)
-        verify(desktopTasksLimiter)
-            .addPendingMinimizeChange(
-                transition,
-                DEFAULT_DISPLAY,
-                listOf(task1.taskId, task2.taskId),
-                MinimizeReason.HOME_GESTURE,
-            )
-    }
-
-    @Test
     fun shouldPlayDesktopAnimation_notShowingDesktop_doesNotPlay() {
         taskRepository.setDeskInactive(deskId = 0)
         val triggerTask = setUpFullscreenTask(displayId = DEFAULT_DISPLAY)
@@ -9940,38 +9926,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 )
             )
             .isFalse()
-    }
-
-    @Test
-    fun testCreateDesk() {
-        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-        val currentDeskCount = taskRepository.getNumberOfDesks(DEFAULT_DISPLAY)
-        whenever(desksOrganizer.createDesk(eq(DEFAULT_DISPLAY), any(), any())).thenAnswer {
-            invocation ->
-            (invocation.arguments[2] as DesksOrganizer.OnCreateCallback).onCreated(deskId = 5)
-        }
-
-        controller.createDesk(DEFAULT_DISPLAY, taskRepository.userId)
-
-        assertThat(taskRepository.getNumberOfDesks(DEFAULT_DISPLAY)).isEqualTo(currentDeskCount + 1)
-    }
-
-    @Test
-    fun testCreateDesk_invalidDisplay_dropsRequest() {
-        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-        controller.createDesk(INVALID_DISPLAY)
-
-        verify(desksOrganizer, never()).createDesk(any(), any(), any())
-    }
-
-    @Test
-    fun testCreateDesk_systemUser_dropsRequest() {
-        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
-        assumeTrue(UserManager.isHeadlessSystemUserMode())
-
-        controller.createDesk(DEFAULT_DISPLAY, UserHandle.USER_SYSTEM)
-
-        verify(desksOrganizer, never()).createDesk(any(), any(), any())
     }
 
     @Test
@@ -13862,6 +13816,21 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
     }
 
+    @Test
+    fun requestFloat_appBubblesNotSupported_doesNotExpandBubble() {
+        whenever(bubbleFeatureConfig.areAppBubblesSupported()).thenReturn(false)
+        val task = setUpFullscreenTask()
+
+        controller.requestFloat(task)
+
+        verify(bubbleController, never())
+            .expandStackAndSelectBubble(
+                eq(task),
+                /* dragData= */ eq(null),
+                eq(EntryPoint.APP_HANDLE_MENU),
+            )
+    }
+
     private fun getIDesktopMode(
         callingUserIdProvider: () -> Int = { Binder.getCallingUserHandle().identifier }
     ): IDesktopMode {
@@ -13910,8 +13879,8 @@ private fun WindowContainerTransaction.indexOfReorder(
     token: WindowContainerToken,
     toTop: Boolean? = null,
 ): Int {
-    val hop = hierarchyOps.singleOrNull(ReorderPredicate(token, toTop)) ?: return -1
-    return hierarchyOps.indexOf(hop)
+    val predicate = ReorderPredicate(token, toTop)
+    return hierarchyOps.indexOfLast { predicate(it) }
 }
 
 private fun WindowContainerTransaction.indexOfReorder(

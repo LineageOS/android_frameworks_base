@@ -20,8 +20,11 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_APP_LOCK;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.AppLockInternal;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.util.ArraySet;
@@ -323,5 +326,18 @@ final class AppLockController {
         } finally {
             Trace.endSection();
         }
+    }
+
+    /**
+     * Determines whether an activity is permitted to bypass App Lock authentication.
+     *
+     * @see AppLockOverlayController#isActivityPermittedToBypassAppLock
+     */
+    @GuardedBy("mWmService.mGlobalLock")
+    boolean isActivityPermittedToBypassAppLock(@Nullable Intent intent,
+            @Nullable ActivityInfo aInfo, @Nullable String resolvedType, int userId,
+            int displayId) {
+        return mAppLockOverlayController.isActivityPermittedToBypassAppLock(
+                intent, aInfo, resolvedType, userId, displayId);
     }
 }

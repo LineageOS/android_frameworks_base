@@ -64,12 +64,9 @@
     <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
     <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ඕනෑම යෙදුම් සමාලෝචනයක්, බාගැනීමක් සහ යාවත්කාලීන කිරීමක් සංවර්ධකයා විසින් කළමනාකරණය කරනු ලැබේ, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ඕනෑම යෙදුම් සමාලෝචන, බාගැනීම් සහ යාවත්කාලීන කිරීම් ගබඩා සංවර්ධකයා විසින් කළමනාකරණය කරනු ලැබේ"</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"ගබඩා නියමයන්, ප්‍රතිපත්ති සහ සහය බලන්න"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"ලියාපදිංචි App Store ගැන "<annotation id="link">"තව දැන ගන්න"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"වෙළඳසැල ස්ථාපනය කර ඇත"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"වෙළෙඳසැල යාවත්කාලීන කරන ලදි"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"මෙම යෙදුම සාමාන්‍යයෙන් &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; වෙතින් යාවත්කාලීන ලබා ගනී. වෙනස් මූලාශ්‍රයක් භාවිතයෙන් යාවත්කාලීන කිරීමෙන්, ඔබට ඔබේ ටැබ්ලටයෙහි ඕනෑම මූලාශ්‍රයකින් අනාගත යාවත්කාලීන ලැබීමට ඉඩ ඇත. යෙදුම් ක්‍රියාකාරිත්වය වෙනස් වීමට ඉඩ ඇත."</string>

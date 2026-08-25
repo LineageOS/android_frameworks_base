@@ -208,6 +208,7 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.privatecompute.PccSandboxManagerInternal;
 import com.android.server.privatecompute.PrivateComputeStatsLogUtil;
+import com.android.server.uri.NeededUriGrants;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -222,6 +223,7 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
+import org.mockito.stubbing.Answer;
 import org.mockito.verification.VerificationMode;
 
 import java.lang.reflect.Field;
@@ -423,6 +425,7 @@ public class ActivityManagerServiceTest {
         mAms.mActivityTaskManager.initialize(null, null, mAms.mProcessStateController,
                 mHandler.getLooper());
         mAms.mAtmInternal = mActivityTaskManagerInternal;
+        mAms.mPackageManagerInt = mPackageManagerInternal;
         mAms.mUsageStatsService = mock(UsageStatsManagerInternal.class);
         mHandler.setRunnablesToIgnore(
                 List.of(mAms.mUidObserverController.getDispatchRunnableForTest()));
@@ -2433,6 +2436,7 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
+    @SuppressWarnings("GuardedBy")
     public void getExecutableMethodFileOffsets_nullThread_throwsIllegalStateException() {
         final String processName = "test.process";
         final int pid = 1234;
@@ -3924,8 +3928,15 @@ public class ActivityManagerServiceTest {
         public boolean returnValueForstartUserOnSecondaryDisplay;
         public List<Pair<Integer, Integer>> usersStartedOnSecondaryDisplays = new ArrayList<>();
 
+        public int callingUid = -1;
+
         TestInjector(Context context) {
             super(context);
+        }
+
+        @Override
+        public int getCallingUid() {
+            return callingUid != -1 ? callingUid : super.getCallingUid();
         }
 
         @Override
@@ -4653,6 +4664,59 @@ public class ActivityManagerServiceTest {
         }
     }
 
+    @Test
+    public void testEnforceCallingPackage_normalUid_sameApp_success() {
+        final int uid = 10001;
+        final String packageName = "com.example.app";
+        mInjector.callingUid = uid;
+        doReturn(true).when(mPackageManagerInternal)
+                .isSameApp(eq(packageName), anyLong(), eq(uid), anyInt());
+
+        mAms.peekService(new Intent(), /*resolvedType=*/ null, packageName);
+    }
+
+    @Test
+    public void testEnforceCallingPackage_normalUid_differentApp_throwsException() {
+        final int uid = 10001;
+        final String packageName = "com.example.other";
+        mInjector.callingUid = uid;
+        doReturn(false).when(mPackageManagerInternal)
+                .isSameApp(eq(packageName), anyLong(), eq(uid), anyInt());
+
+        assertThrows(SecurityException.class,
+                () -> mAms.peekService(new Intent(), /*resolvedType=*/ null, packageName));
+    }
+
+    @Test
+    public void testEnforceCallingPackage_sdkSandboxUid_clientApp_success() {
+        final int clientUid = 10001;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(clientUid);
+        final String clientPackageName = "com.example.clientapp";
+
+        mInjector.callingUid = sdkSandboxUid;
+        doReturn(false).when(mPackageManagerInternal)
+                .isSameApp(eq(clientPackageName), anyLong(), eq(sdkSandboxUid), anyInt());
+        doReturn(true).when(mPackageManagerInternal)
+                .isSameApp(eq(clientPackageName), anyLong(), eq(clientUid), anyInt());
+
+        mAms.peekService(new Intent(), /*resolvedType=*/ null, clientPackageName);
+    }
+
+    @Test
+    public void testEnforceCallingPackage_sdkSandboxUid_spoofedApp_throwsException() {
+        final int clientUid = 10001;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(clientUid);
+        final String spoofedPackageName = "com.example.victim";
+
+        mInjector.callingUid = sdkSandboxUid;
+        doReturn(false).when(mPackageManagerInternal)
+                .isSameApp(eq(spoofedPackageName), anyLong(), eq(sdkSandboxUid), anyInt());
+        doReturn(false).when(mPackageManagerInternal)
+                .isSameApp(eq(spoofedPackageName), anyLong(), eq(clientUid), anyInt());
+
+        assertThrows(SecurityException.class,
+                () -> mAms.peekService(new Intent(), /*resolvedType=*/ null, spoofedPackageName));
+    }
 
     private void mockStorageManagerCeStorageUnlocked() {
         doReturn(true).when(() -> StorageManager.isCeStorageUnlocked(anyInt()));
@@ -4675,6 +4739,7 @@ public class ActivityManagerServiceTest {
         setField(mAms, "mDebugTransient", true);
     }
 
+    @SuppressWarnings("GuardedBy")
     private ProcessRecord setUpProcessRecordForAttach(String packageName, int pid, int uid,
             long startSeq, boolean isTargetDebuggable) {
         final ApplicationInfo info = new ApplicationInfo();
@@ -4951,6 +5016,68 @@ public class ActivityManagerServiceTest {
             assertNull(ams.mFgsBootCompletedStartTempAllowList.get(TEST_UID));
             assertNull(ams.isAllowlistedForFgsStartLOSP(TEST_UID));
         }
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testGrantUriPermission_unlockedCheckGrantUriPermissionFromIntent()
+            throws Exception {
+        final ActivityManagerService ams = mAms;
+        final UriGrantsManagerInternal ugmInternal = LocalServices.getService(
+                UriGrantsManagerInternal.class);
+
+        final ApplicationInfo info = new ApplicationInfo();
+        info.packageName = TEST_PACKAGE;
+        info.processName = TEST_PACKAGE;
+        info.uid = TEST_UID;
+
+        final ProcessRecord appRec = new ProcessRecord(ams, info, info.processName, TEST_UID);
+        final ApplicationThreadDeferred appThread = mock(ApplicationThreadDeferred.class);
+        doReturn(mock(IBinder.class)).when(appThread).asBinder();
+        synchronized (ams) {
+            appRec.makeActive(appThread, ams.mProcessStats);
+            ams.mProcessList.addProcessNameLocked(appRec);
+            ams.mProcessList.getLruProcessesLSP().add(appRec);
+        }
+
+        final Uri uri = Uri.parse("content://com.example/data");
+        final String targetPkg = "com.target.package";
+        final int modeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        final int userId = 0;
+
+        doReturn(false).when(mPackageManagerInternal)
+                .filterAppAccess(eq(targetPkg), anyInt(), anyInt());
+
+        doAnswer(assertLockState(false, ams.mGlobalLock, mock(NeededUriGrants.class),
+                "checkGrantUriPermissionFromIntent must run unlocked from mGlobalLock"))
+                .when(ugmInternal)
+                .checkGrantUriPermissionFromIntent(any(), anyInt(), anyString(), anyInt());
+
+        doAnswer(assertLockState(true, ams.mGlobalLock, null,
+                "grantUriPermissionUncheckedFromIntent must run locked under mGlobalLock"))
+                .when(ugmInternal).grantUriPermissionUncheckedFromIntent(any(), any());
+
+        ams.grantUriPermission(appThread, targetPkg, uri, modeFlags, userId);
+        verify(ugmInternal).checkGrantUriPermissionFromIntent(
+                any(), eq(TEST_UID), eq(targetPkg), eq(userId));
+        verify(ugmInternal).grantUriPermissionUncheckedFromIntent(any(), any());
+    }
+
+    /**
+     * Returns a Mockito {@link Answer} that verifies whether a given lock is held (or not held)
+     * during the invocation of a mocked method.
+     *
+     * @param expectLocked {@code true} if the lock is expected to be held, {@code false} otherwise.
+     * @param lock the lock object to inspect via {@link Thread#holdsLock(Object)}.
+     * @param returnValue the value to return from the mock invocation.
+     * @param message assertion failure message if the lock state does not match.
+     */
+    private static <T> Answer<T> assertLockState(
+            boolean expectLocked, Object lock, T returnValue, String message) {
+        return invocation -> {
+            assertEquals(message, expectLocked, Thread.holdsLock(lock));
+            return returnValue;
+        };
     }
 
     // TODO: [b/302724778] Remove manual JNI load

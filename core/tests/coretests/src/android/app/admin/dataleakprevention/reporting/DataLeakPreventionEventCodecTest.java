@@ -26,6 +26,7 @@ import androidx.test.runner.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,72 +36,30 @@ import java.util.List;
 public class DataLeakPreventionEventCodecTest {
 
     @Test
-    public void testCodecSerialization_CopyPasteEvent() throws Exception {
-        DataLeakPreventionEvent event = createCopyPasteEvent();
-        String serialized = DataLeakPreventionEventCodec.encode(event);
-        assertNotNull(serialized);
-        assertTrue(serialized.length() > 0);
-        DataLeakPreventionEvent decoded = DataLeakPreventionEventCodec.decode(serialized);
-        assertEquals(
-                TransferAction.ACTION_TYPE_COPY_PASTE, decoded.getTransferAction().getActionType());
-        assertEquals(event, decoded);
+    public void testCodecSerialization_Json_AllEvents() throws Exception {
+        verifyJsonSerialization(createCopyPasteEvent(), TransferAction.ACTION_TYPE_COPY_PASTE);
+        verifyJsonSerialization(createIntentShareEvent(), TransferAction.ACTION_TYPE_INTENT_SHARE);
+        verifyJsonSerialization(
+                createIntentShareResultEvent(), TransferAction.ACTION_TYPE_INTENT_SHARE_RESULT);
+        verifyJsonSerialization(
+                createScreenCaptureImageEvent(), TransferAction.ACTION_TYPE_SCREEN_CAPTURE_IMAGE);
+        verifyJsonSerialization(
+                createScreenCaptureVideoEvent(), TransferAction.ACTION_TYPE_SCREEN_CAPTURE_VIDEO);
     }
 
-    @Test
-    public void testCodecSerialization_IntentShareEvent() throws Exception {
-        DataLeakPreventionEvent event = createIntentShareEvent();
-        String serialized = DataLeakPreventionEventCodec.encode(event);
-        assertNotNull(serialized);
-        assertTrue(serialized.length() > 0);
-        DataLeakPreventionEvent decoded = DataLeakPreventionEventCodec.decode(serialized);
-        assertEquals(
-                TransferAction.ACTION_TYPE_INTENT_SHARE,
-                decoded.getTransferAction().getActionType());
-        assertEquals(event, decoded);
-    }
-
-    @Test
-    public void testCodecSerialization_IntentShareResultEvent() throws Exception {
-        DataLeakPreventionEvent event = createIntentShareResultEvent();
-        String serialized = DataLeakPreventionEventCodec.encode(event);
-        assertNotNull(serialized);
-        assertTrue(serialized.length() > 0);
-        DataLeakPreventionEvent decoded = DataLeakPreventionEventCodec.decode(serialized);
-        assertEquals(
-                TransferAction.ACTION_TYPE_INTENT_SHARE_RESULT,
-                decoded.getTransferAction().getActionType());
-        assertEquals(event, decoded);
-    }
-
-    @Test
-    public void testCodecSerialization_ScreenCaptureImageEvent() throws Exception {
-        DataLeakPreventionEvent event = createScreenCaptureImageEvent();
-        String serialized = DataLeakPreventionEventCodec.encode(event);
-        assertNotNull(serialized);
-        assertTrue(serialized.length() > 0);
-        DataLeakPreventionEvent decoded = DataLeakPreventionEventCodec.decode(serialized);
-        assertEquals(
-                TransferAction.ACTION_TYPE_SCREEN_CAPTURE_IMAGE,
-                decoded.getTransferAction().getActionType());
-        assertEquals(event, decoded);
-    }
-
-    @Test
-    public void testCodecSerialization_ScreenCaptureVideoEvent() throws Exception {
-        DataLeakPreventionEvent event = createScreenCaptureVideoEvent();
-        String serialized = DataLeakPreventionEventCodec.encode(event);
-        assertNotNull(serialized);
-        assertTrue(serialized.length() > 0);
-        DataLeakPreventionEvent decoded = DataLeakPreventionEventCodec.decode(serialized);
-        assertEquals(
-                TransferAction.ACTION_TYPE_SCREEN_CAPTURE_VIDEO,
-                decoded.getTransferAction().getActionType());
+    private void verifyJsonSerialization(DataLeakPreventionEvent event, int expectedActionType) {
+        String jsonStr = DataLeakPreventionEventCodec.encode(event);
+        assertNotNull(jsonStr);
+        assertTrue(jsonStr.startsWith("{"));
+        DataLeakPreventionEvent decoded = DataLeakPreventionEventCodec.decode(jsonStr);
+        assertNotNull(decoded);
+        assertEquals(expectedActionType, decoded.getTransferAction().getActionType());
         assertEquals(event, decoded);
     }
 
     private DataLeakPreventionEvent createCopyPasteEvent() {
         return new DataLeakPreventionEvent.Builder()
-                .setTimestamp(java.time.Instant.ofEpochMilli(12345L))
+                .setTimestamp(Instant.ofEpochMilli(12345L))
                 .setUserId(10)
                 .setRuleId("test-rule-id-cp")
                 .setSource(createAppSource())
@@ -113,7 +72,7 @@ public class DataLeakPreventionEventCodecTest {
 
     private DataLeakPreventionEvent createIntentShareEvent() {
         return new DataLeakPreventionEvent.Builder()
-                .setTimestamp(java.time.Instant.ofEpochMilli(22345L))
+                .setTimestamp(Instant.ofEpochMilli(22345L))
                 .setUserId(11)
                 .setRuleId("test-rule-id-is")
                 .setSource(createAppSource())
@@ -126,7 +85,7 @@ public class DataLeakPreventionEventCodecTest {
 
     private DataLeakPreventionEvent createIntentShareResultEvent() {
         return new DataLeakPreventionEvent.Builder()
-                .setTimestamp(java.time.Instant.ofEpochMilli(22346L))
+                .setTimestamp(Instant.ofEpochMilli(22346L))
                 .setUserId(11)
                 .setRuleId("test-rule-id-isr")
                 .setSource(createAppSource())
@@ -140,7 +99,7 @@ public class DataLeakPreventionEventCodecTest {
 
     private DataLeakPreventionEvent createScreenCaptureImageEvent() {
         return new DataLeakPreventionEvent.Builder()
-                .setTimestamp(java.time.Instant.ofEpochMilli(32345L))
+                .setTimestamp(Instant.ofEpochMilli(32345L))
                 .setUserId(12)
                 .setRuleId("test-rule-id-image")
                 .setSource(createAppSource())
@@ -154,7 +113,7 @@ public class DataLeakPreventionEventCodecTest {
 
     private DataLeakPreventionEvent createScreenCaptureVideoEvent() {
         return new DataLeakPreventionEvent.Builder()
-                .setTimestamp(java.time.Instant.ofEpochMilli(42345L))
+                .setTimestamp(Instant.ofEpochMilli(42345L))
                 .setUserId(13)
                 .setRuleId("test-rule-id-video")
                 .setSource(createAppSource())

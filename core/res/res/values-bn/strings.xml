@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"ট্যাবলেটের স্টোরেজে আর জায়গা খালি নেই৷ জায়গা খালি করতে কিছু ফাইল মুছে দিন৷"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"ঘড়ির স্টোরেজে আর জায়গা খালি নেই৷ জায়গা খালি করতে কিছু ফাইল মুছে দিন৷"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV ডিভাইসের স্টোরেজ ভর্তি হয়ে গেছে। জায়গা খালি করতে কিছু ফাইল মুছুন।"</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"ফোনের স্টোরেজে আর জায়গা খালি নেই৷ জায়গা খালি করতে কিছু ফাইল মুছে দিন৷"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{সার্টিফিকেট অথরিটি ইনস্টল করা হয়েছে}one{সার্টিফিকেট অথরিটি ইনস্টল করা হয়েছে}other{সার্টিফিকেট অথরিটি ইনস্টল করা হয়েছে}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"একটি অজানা তৃতীয় পক্ষের দ্বারা"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"আপনার ট্যাবলেট বন্ধ হবে৷"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"আপনার Android TV ডিভাইস বন্ধ করে দেওয়া হবে।"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"আপনার ঘড়ি বন্ধ হবে৷"</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"আপনার ফোন বন্ধ হবে৷"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"আপনি কি বন্ধ করতে চান?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"নিরাপদ মোড পুনরায় বুট করুন"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"অ্যাপকে স্ক্রিন চালু করার অনুমতি দেয়।"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"বায়োমেট্রিক হার্ডওয়্যার ব্যবহার করুন"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"অ্যাপটিকে যাচাইকরণের জন্য বায়োমেট্রিক হার্ডওয়্যার ব্যবহার করার অনুমতি দেয়"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"নিউরাল প্রসেসিং ইউনিট হার্ডওয়্যার ব্যবহার করুন"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"অ্যাপকে নিউরাল প্রসেসিং ইউনিট হার্ডওয়্যার ব্যবহার করার অনুমতি দেয়"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"আঙ্গুলের ছাপ নেওয়ার হার্ডওয়্যার পরিচালনা করুন"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"ব্যবহার করার জন্য আঙ্গুলের ছাপের টেম্প্লেটগুলি যোগ করা এবং মোছার পদ্ধতিগুলি গ্রহন করতে অ্যাপ্লিকেশানটিতে অমুমতি দেয়৷"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"আঙ্গুলের ছাপ নেওয়ার হার্ডওয়্যার ব্যবহার করুন"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"ডিভাইস আপনার ডানদিকে সরান"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"আপনার ক্যামেরার দিকে আরও সরাসরি তাকান"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"আপনার মুখ দেখা যাচ্ছে না। ফোন আপনার চোখের সোজাসুজি ধরুন।"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"মুখ শনাক্ত করা যায়নি।"</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"খুব বেশি নড়ছে। ফোনটি যাতে না কাঁপে সেইভাবে ধরুন।"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"খুব বেশি নড়ছে। ডিভাইস যাতে না কাঁপে সেইভাবে ধরুন।"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"আপনার মুখের ছবি আবার নথিভুক্ত করুন।"</string>
@@ -1521,9 +1524,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"এটিকে সেট-আপ করতে আলতো চাপুন"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"আপনার টাইম জোন পরিবর্তন হয়ে গেছে"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"আপনি এখন <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)-এ আছেন"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"ঘড়িতে সময় পরিবর্তন"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"ঘড়িতে সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> এগিয়ে গেছে। আপনি এখন <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)-এ আছেন।"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"ঘড়িতে সময় <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> পিছিয়ে গেছে। আপনি এখন <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)-এ আছেন।"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"সময় সেট করুন"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"তারিখ সেট করুন"</string>
     <string name="date_time_set" msgid="4603445265164486816">"সেট করুন"</string>
@@ -1822,6 +1843,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"ডিভাইসে সংযোগ করুন"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ডিভাইসে স্ক্রিন কাস্ট করুন"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"ডিভাইস সার্চ করা হচ্ছে…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"সেটিংস"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"ডিসকানেক্ট করুন"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"স্ক্যান করা হচ্ছে…"</string>
@@ -2732,6 +2755,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"ব্যবহারকারী পাল্টান"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"মিউট করুন"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"সাউন্ড মিউট করতে ট্যাপ করুন"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"ব্রাউজার"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"পরিচিতি"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ইমেল"</string>
@@ -2787,10 +2812,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> থেকে ডিসকানেক্ট করা হয়েছে"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"ক্রস-ডিভাইস স্ক্রিন অটোমেশন"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"আপনার সিঙ্ক করা ডিভাইসে কপি করা হয়েছে"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> থেকে পেস্ট করেছে"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g><xliff:g id="DEVICE_NAME">%2$s</xliff:g> থেকে পেস্ট করেছে"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"স্টোরের স্ট্যাটাস পরিবর্তন করা হয়েছে"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"এই অ্যাপ স্টোরটি আর Android-এ রেজিস্টার করা নেই। &lt;a href=%1$s&gt;আরো জানুন&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"মনে রাখবেন"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"এই অ্যাপের, আপনার ডিভাইসে অ্যাপ ইনস্টল ও ম্যানেজ করার অনুমতি রয়েছে। আপনি "<annotation id="settings_link">"সেটিংস"</annotation>" থেকে নিজের পছন্দ আপডেট করতে পারবেন"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"বন্ধ করুন"</string>
@@ -2802,8 +2831,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"স্টোরের শর্তাবলী, নীতি ও সহায়তা দেখুন"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"বুঝেছি"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"নিরাপত্তা এবং গোপনীয়তা"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"প্রোঅ্যাক্টিভ অ্যাসিস্ট্যান্স ডেটা"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"প্রোঅ্যাক্টিভ অ্যাসিস্ট্যান্স চালু আছে, সাজেশন দেওয়ার জন্য আপনার অ্যাপ থেকে ডেটা <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>-এর সাথে শেয়ার করা হচ্ছে"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"আর দেখতে চাই না"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ক্রস-ডিভাইস ট্রাস্ট"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"ক্রস-ডিভাইস ট্রাস্ট এজেন্ট"</string>

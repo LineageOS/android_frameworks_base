@@ -240,6 +240,12 @@ class DesktopScrimController(
      */
     @VisibleForTesting
     fun updateDesktopScrim(displayId: Int, applyLightOutEffect: Boolean) {
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "updateDesktopScrim: displayId=%d, applyLightOutEffect=%b",
+            displayId,
+            applyLightOutEffect,
+        )
         if (lastAppliedScrimState[displayId] == applyLightOutEffect) {
             return
         }
@@ -329,6 +335,11 @@ class DesktopScrimController(
         val coversAllSpace = taskCoversAllSpace(taskInfo, willMaximize, destinationBounds)
 
         if (Flags.desktopScrimAnimationDrivenMaximize() && coversAllSpace) {
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "handleToggleTaskSize: adding taskId=%d to maximizingTasks",
+                taskInfo.taskId,
+            )
             maximizingTasks.add(taskInfo.taskId)
             return
         }
@@ -388,9 +399,15 @@ class DesktopScrimController(
      * @param taskId the ID of the task that finished animating.
      */
     fun onTaskAnimationFinished(taskId: Int) {
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "onTaskAnimationFinished: taskId=%d", taskId)
+        val isTrackedMaximizingTask = maximizingTasks.contains(taskId)
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
+            "onTaskAnimationFinished: taskId=%d, isTrackedMaximizingTask=%b",
+            taskId,
+            isTrackedMaximizingTask,
+        )
         if (!Flags.desktopScrimAnimationDrivenMaximize()) return
-        if (maximizingTasks.contains(taskId)) {
+        if (isTrackedMaximizingTask) {
             val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
             if (taskInfo != null) {
                 updateDesktopScrim(taskInfo.displayId, applyLightOutEffect = true)
@@ -678,7 +695,19 @@ class DesktopScrimController(
         if (!Flags.desktopScrimNonResizableMaximizeBugfix()) return true
 
         val displayLayout = displayController.getDisplayLayout(taskInfo.displayId) ?: return true
-        return isMaximizedToStableBoundsEdges(displayLayout, destinationBounds)
+        val coversAllSpace = isMaximizedToStableBoundsEdges(displayLayout, destinationBounds)
+        if (!coversAllSpace) {
+            val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "taskCoversAllSpace: willMaximize is true but the task will not cover all space: " +
+                    "taskId=%d, destinationBounds=%s, stableBounds=%s",
+                taskInfo.taskId,
+                destinationBounds,
+                stableBounds,
+            )
+        }
+        return coversAllSpace
     }
 
     override fun onTransitionReady(

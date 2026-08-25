@@ -31,6 +31,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
+import android.os.UserHandle;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -128,6 +129,8 @@ public final class DeveloperVerificationSession implements Parcelable {
     @NonNull
     private final IDeveloperVerificationSessionInterface mSession;
     private final int mVerificationFlags;
+    @NonNull
+    private final UserHandle mUser;
     /**
      * The current policy that is active for the developer verification session. It might not be
      * the same as the original policy that was initially assigned for this verification session,
@@ -147,10 +150,10 @@ public final class DeveloperVerificationSession implements Parcelable {
             @NonNull List<SharedLibraryInfo> declaredLibraries,
             @Nullable PersistableBundle extensionParams,
             @PackageInstaller.DeveloperVerificationPolicy int defaultPolicy,
-            @NonNull IDeveloperVerificationSessionInterface session) {
+            @NonNull IDeveloperVerificationSessionInterface session, @NonNull UserHandle user) {
         this(id, installSessionId, packageName, stagedPackageUri,
                 signingInfo, declaredLibraries, extensionParams, defaultPolicy, session,
-                /* verificationFlags= */ 0);
+                /* verificationFlags= */ 0, user);
     }
 
     /**
@@ -162,7 +165,8 @@ public final class DeveloperVerificationSession implements Parcelable {
             @NonNull List<SharedLibraryInfo> declaredLibraries,
             @Nullable PersistableBundle extensionParams,
             @PackageInstaller.DeveloperVerificationPolicy int defaultPolicy,
-            @NonNull IDeveloperVerificationSessionInterface session, int verificationFlags) {
+            @NonNull IDeveloperVerificationSessionInterface session, int verificationFlags,
+            @NonNull UserHandle user) {
         mId = id;
         mInstallSessionId = installSessionId;
         mPackageName = packageName;
@@ -173,6 +177,7 @@ public final class DeveloperVerificationSession implements Parcelable {
         mPolicy = defaultPolicy;
         mSession = session;
         mVerificationFlags = verificationFlags;
+        mUser = user;
     }
 
     /**
@@ -384,6 +389,14 @@ public final class DeveloperVerificationSession implements Parcelable {
         return mVerificationFlags;
     }
 
+    /**
+     * Returns the {@link UserHandle} for which the package is being verified.
+     */
+    @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE_MULTIUSER)
+    public @NonNull UserHandle getUser() {
+        return mUser;
+    }
+
     private DeveloperVerificationSession(@NonNull Parcel in) {
         mId = in.readInt();
         mInstallSessionId = in.readInt();
@@ -395,6 +408,7 @@ public final class DeveloperVerificationSession implements Parcelable {
         mPolicy = in.readInt();
         mSession = IDeveloperVerificationSessionInterface.Stub.asInterface(in.readStrongBinder());
         mVerificationFlags = in.readInt();
+        mUser = UserHandle.CREATOR.createFromParcel(in);
     }
 
     @Override
@@ -414,6 +428,7 @@ public final class DeveloperVerificationSession implements Parcelable {
         dest.writeInt(mPolicy);
         dest.writeStrongBinder(mSession.asBinder());
         dest.writeInt(mVerificationFlags);
+        UserHandle.writeToParcel(mUser, dest);
     }
 
     @NonNull

@@ -39,6 +39,7 @@ import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.PolicyDefinition;
 import android.processor.devicepolicy.StringPolicyDefinition;
 import android.processor.devicepolicy.StringResolutionMechanism;
+import android.processor.devicepolicy.StringValidation;
 
 /** Branding related policies. */
 @FlaggedApi(FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE)
@@ -80,7 +81,7 @@ public class Branding {
                                             fullUserProfileOwner = DISALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
             resolutionMechanism = @StringResolutionMechanism(custom = true),
-            emptyStringAllowed = false)
+            validation = @StringValidation(emptyStringAllowed = false))
     public static final PolicyIdentifier<String> LOCK_SCREEN_MESSAGE =
             new PolicyIdentifier<>("LOCK_SCREEN_MESSAGE");
 
@@ -106,7 +107,7 @@ public class Branding {
                                             fullUserProfileOwner = ALLOWED,
                                             profileOwnerOnUser0 = ALLOWED),
                             allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
-            maxLength = MAX_SHORT_SUPPORT_MESSAGE_LENGTH,
+            validation = @StringValidation(maxLength = MAX_SHORT_SUPPORT_MESSAGE_LENGTH),
             resolutionMechanism = @StringResolutionMechanism(notCoexistable = true))
     public static final PolicyIdentifier<String> SHORT_SUPPORT_MESSAGE =
             new PolicyIdentifier<>("SHORT_SUPPORT_MESSAGE");

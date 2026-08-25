@@ -285,6 +285,8 @@ public class FreeformTaskTransitionObserver implements Transitions.TransitionObs
     public void onTransitionFinished(@NonNull IBinder transition, boolean aborted) {
         mDesktopInOrderTransitionObserver.ifPresent(
                 o -> o.onTransitionFinished(transition, aborted));
+        mFreeformFallbackTransitionObserver.ifPresent(
+                o -> o.onTransitionFinished(transition, aborted));
         final List<ActivityManager.RunningTaskInfo> taskInfo =
                 mTransitionToClosingTaskInfo.getOrDefault(transition, Collections.emptyList());
         mTransitionToClosingTaskInfo.remove(transition);

@@ -141,7 +141,6 @@ class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
         runCurrent()
 
         assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
-        assertThat(shortWhisperSceneRepository.mainContent).isNull()
     }
 
     @Test

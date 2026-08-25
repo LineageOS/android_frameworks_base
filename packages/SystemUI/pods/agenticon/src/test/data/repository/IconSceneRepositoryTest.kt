@@ -25,23 +25,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
-import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
-import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.advanceTimeBy
-import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.testKosmosNew
 import com.android.systemui.user.data.repository.userRepository
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import org.junit.Test
@@ -106,35 +99,15 @@ class IconSceneRepositoryTest : SysuiTestCase() {
     }
 
     @Test
-    fun clearIcon_clearsValues() = kosmos.runTest {
-        val state =
-            AgentTaskStateModel(
-                icon = icon,
-                clickAction = fakeClickAction,
-                shouldLoopAnimation = true,
-            )
+    fun onStateIconAnimationFinished_invokesCallback() = kosmos.runTest {
+        var finished = false
 
-        underTest.setToTaskIcon(state)
-        assertThat(underTest.icon).isEqualTo(icon)
-        assertThat(underTest.clickIntent).isEqualTo(fakeClickAction)
-        assertThat(underTest.shouldLoopAnimation).isTrue()
-        assertThat(underTest.shouldPlayAnimation).isTrue()
+        underTest.setToTaskIcon(AgentTaskStateModel(icon, fakeClickAction)) { finished = true }
+        underTest.onStateIconAnimationFinished(icon)
 
-        underTest.clearIcon()
-
-        assertThat(underTest.icon).isNull()
-        assertThat(underTest.clickIntent).isNull()
-        assertThat(underTest.shouldLoopAnimation).isNull()
-        assertThat(underTest.shouldPlayAnimation).isNull()
-    }
-
-    @Test
-    fun clearIcon_resetsHasAnimatedOnceToFalse() = kosmos.runTest {
-        underTest.iconAnimatedAtLeastOnce = true
-
-        underTest.clearIcon()
-
-        assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
+        assertThat(finished).isTrue()
+        assertThat(underTest.iconAnimatedAtLeastOnce).isTrue()
+        assertThat(underTest.onCurrentAnimationFinished).isNull()
     }
 
     @Test
@@ -219,80 +192,6 @@ class IconSceneRepositoryTest : SysuiTestCase() {
         assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
     }
 
-    @Test
-    fun setToTaskIcon_multipleStates_processedSequentially() = kosmos.runTest {
-        val stateA = AgentTaskStateModel(icon, fakeClickAction)
-        val stateB = AgentTaskStateModel(icon, fakeClickAction)
-
-        val deferredA = testScope.async { underTest.setToTaskIcon(stateA) }
-        runCurrent()
-        assertThat(deferredA.isCompleted).isTrue() // A is set immediately
-
-        val deferredB = testScope.async { underTest.setToTaskIcon(stateB) }
-        runCurrent()
-        assertThat(deferredB.isCompleted).isFalse() // B is buffered in channel
-
-        // Finish animation A
-        underTest.onStateIconAnimationFinished(stateA.icon)
-        runCurrent()
-        assertThat(deferredB.isCompleted).isTrue() // B is now popped and set
-    }
-
-    @Test
-    fun setToTaskIcon_animatedState_animationTimesOut() = kosmos.runTest {
-        val stateA = AgentTaskStateModel(icon, fakeClickAction)
-        val stateB = AgentTaskStateModel(icon, fakeClickAction)
-
-        val deferredA = testScope.async { underTest.setToTaskIcon(stateA) }
-        runCurrent()
-        assertThat(deferredA.isCompleted).isTrue() // A is set immediately
-
-        val deferredB = testScope.async { underTest.setToTaskIcon(stateB) }
-        runCurrent()
-        assertThat(deferredB.isCompleted).isFalse() // B is buffered in channel
-
-        // Wait for 2.9 seconds
-        advanceTimeBy(2.seconds + 900.milliseconds)
-        runCurrent()
-        assertThat(deferredB.isCompleted).isFalse()
-
-        // Wait 100ms more (reaches 3 seconds safety timeout)
-        advanceTimeBy(100.milliseconds)
-        runCurrent()
-        assertThat(deferredB.isCompleted).isTrue() // B is now popped and set due to timeout
-    }
-
-    @Test
-    fun clearIconQueue_cancelsAllAndDrains() = kosmos.runTest {
-        val stateA = AgentTaskStateModel(icon, fakeClickAction)
-        val stateB = AgentTaskStateModel(icon, fakeClickAction)
-        val stateC = AgentTaskStateModel(icon, fakeClickAction)
-
-        val deferredA = testScope.async { underTest.setToTaskIcon(stateA) }
-        runCurrent()
-        assertThat(deferredA.isCompleted).isTrue() // A is set immediately
-
-        val deferredB = testScope.async { underTest.setToTaskIcon(stateB) }
-        val deferredC = testScope.async { underTest.setToTaskIcon(stateC) }
-        runCurrent()
-        assertThat(deferredB.isCompleted).isFalse() // Buffered
-        assertThat(deferredC.isCompleted).isFalse() // Buffered
-
-        // Clear queue
-        underTest.clearIconQueue()
-        runCurrent()
-
-        // B and C should be completed immediately as cancelled
-        assertThat(deferredB.isCompleted).isTrue()
-        assertThat(deferredC.isCompleted).isTrue()
-
-        val resB = deferredB.await() as SetAgentTaskResultModel.Outcome
-        val resC = deferredC.await() as SetAgentTaskResultModel.Outcome
-
-        assertThat(resB.wasStateChanged).isFalse()
-        assertThat(resC.wasStateChanged).isFalse()
-    }
-
     // This test is meant to fail with high probability if accessing the map (with the current
     // methods) could trigger a ConcurrentModificationException.
     @Test
@@ -322,30 +221,6 @@ class IconSceneRepositoryTest : SysuiTestCase() {
 
         jobs.joinAll()
         assertThat(cmeThrown.get()).isFalse()
-    }
-
-    @Test
-    fun setToTaskIcon_queueNeverProcessed_timesOutAfterConfiguredTimeout() = kosmos.runTest {
-        // Unstarted repository so queue is not consumed
-        val unstartedRepo = unstartedIconSceneRepository
-        val state = AgentTaskStateModel(icon, fakeClickAction)
-        val deferred = testScope.async { unstartedRepo.setToTaskIcon(state) }
-        runCurrent()
-        assertThat(deferred.isCompleted).isFalse()
-
-        // Advance time by timeout - 1s
-        advanceTimeBy(AgentIconConfig.Icon.timeout - 1.seconds)
-        runCurrent()
-        assertThat(deferred.isCompleted).isFalse()
-
-        // Advance remaining time
-        advanceTimeBy(1.seconds)
-        runCurrent()
-        assertThat(deferred.isCompleted).isTrue()
-
-        val result = deferred.await() as SetAgentTaskResultModel.Outcome
-        assertThat(result.wasStateChanged).isFalse()
-        assertThat(result.wasEventShown).isFalse()
     }
 
     companion object {

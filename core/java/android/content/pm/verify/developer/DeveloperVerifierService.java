@@ -24,7 +24,9 @@ import android.app.Service;
 import android.content.Intent;
 import android.content.pm.Flags;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.IBinder;
+import android.os.UserHandle;
 
 /**
  * A base service implementation for the developer verifier agent to implement.
@@ -51,8 +53,28 @@ public abstract class DeveloperVerifierService extends Service {
      * Called when a package name is available for a pending verification,
      * giving the verifier opportunity to pre-fetch any relevant information
      * that may be needed should a verification for the package be required.
+     * <p>
+     * This method is only called on {@link Build.VERSION_CODES#BAKLAVA} and
+     * {@link Build.VERSION_CODES#CINNAMON_BUN}. Starting after
+     * {@link Build.VERSION_CODES#CINNAMON_BUN}, only
+     * {@link #onPackageNameAvailable(String, UserHandle)} will be called, which
+     * provides the {@link UserHandle} for the user that the package is available for.
+     * </p>
      */
     public abstract void onPackageNameAvailable(@NonNull String packageName);
+
+    /**
+     * Similar to {@link #onPackageNameAvailable(String)}, but provides the {@link UserHandle} for
+     * the user that the package is available for.
+     * <p>
+     * For backwards compatibility, the default implementation calls through to
+     * {@link #onPackageNameAvailable(String)}.
+     * </p>
+     */
+    @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE_MULTIUSER)
+    public void onPackageNameAvailable(@NonNull String packageName, @NonNull UserHandle user) {
+        onPackageNameAvailable(packageName);
+    }
 
     /**
      * Called when a package recently provided via {@link #onPackageNameAvailable}
@@ -63,8 +85,28 @@ public abstract class DeveloperVerifierService extends Service {
      * same package. Once a verification is officially requested by
      * {@link #onVerificationRequired}, it cannot be cancelled.
      * </p>
+     * <p>
+     * This method is only called on {@link Build.VERSION_CODES#BAKLAVA} and
+     * {@link Build.VERSION_CODES#CINNAMON_BUN}. Starting after
+     * {@link Build.VERSION_CODES#CINNAMON_BUN}, only
+     * {@link #onVerificationCancelled(String, UserHandle)} will be called, which
+     * provides the {@link UserHandle} for the user that the package is associated with.
+     * </p>
      */
     public abstract void onVerificationCancelled(@NonNull String packageName);
+
+    /**
+     * Similar to {@link #onVerificationCancelled(String)}, but provides the {@link UserHandle} for
+     * the user that the package is associated with.
+     * <p>
+     * For backwards compatibility, the default implementation calls through to
+     * {@link #onVerificationCancelled(String)}.
+     * </p>
+     */
+    @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE_MULTIUSER)
+    public void onVerificationCancelled(@NonNull String packageName, @NonNull UserHandle user) {
+        onVerificationCancelled(packageName);
+    }
 
     /**
      * Called when an application needs to be verified.
@@ -89,8 +131,28 @@ public abstract class DeveloperVerifierService extends Service {
 
     /**
      * Called in the case that an active verification has failed because of the timeout.
+     * <p>
+     * This method is only called on {@link Build.VERSION_CODES#BAKLAVA} and
+     * {@link Build.VERSION_CODES#CINNAMON_BUN}. Starting after
+     * {@link Build.VERSION_CODES#CINNAMON_BUN}, only
+     * {@link #onVerificationTimeout(int, UserHandle)} will be called, which
+     * provides the {@link UserHandle} for the user that the verification is associated with.
+     * </p>
      */
     public abstract void onVerificationTimeout(int verificationId);
+
+    /**
+     * Similar to {@link #onVerificationTimeout(int)}, but provides the {@link UserHandle} for the
+     * user that the verification is associated with.
+     * <p>
+     * For backwards compatibility, the default implementation calls through to
+     * {@link #onVerificationTimeout(int)}.
+     * </p>
+     */
+    @FlaggedApi(Flags.FLAG_VERIFICATION_SERVICE_MULTIUSER)
+    public void onVerificationTimeout(int verificationId, @NonNull UserHandle user) {
+        onVerificationTimeout(verificationId);
+    }
 
     /**
      * Called when the verifier service is bound to the system.
@@ -106,8 +168,20 @@ public abstract class DeveloperVerifierService extends Service {
             }
 
             @Override
+            public void onPackageNameAvailableForUser(@NonNull String packageName,
+                    @NonNull UserHandle user) {
+                DeveloperVerifierService.this.onPackageNameAvailable(packageName, user);
+            }
+
+            @Override
             public void onVerificationCancelled(@NonNull String packageName) {
                 DeveloperVerifierService.this.onVerificationCancelled(packageName);
+            }
+
+            @Override
+            public void onVerificationCancelledForUser(@NonNull String packageName,
+                    @NonNull UserHandle user) {
+                DeveloperVerifierService.this.onVerificationCancelled(packageName, user);
             }
 
             @Override
@@ -123,6 +197,11 @@ public abstract class DeveloperVerifierService extends Service {
             @Override
             public void onVerificationTimeout(int verificationId) {
                 DeveloperVerifierService.this.onVerificationTimeout(verificationId);
+            }
+
+            @Override
+            public void onVerificationTimeoutForUser(int verificationId, @NonNull UserHandle user) {
+                DeveloperVerifierService.this.onVerificationTimeout(verificationId, user);
             }
         };
     }

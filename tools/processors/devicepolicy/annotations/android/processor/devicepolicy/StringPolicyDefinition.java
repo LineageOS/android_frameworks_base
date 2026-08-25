@@ -28,41 +28,8 @@ public @interface StringPolicyDefinition {
     /** Base data for all policies. */
     PolicyDefinition base();
 
-    /**
-     * By default an empty string is not allowed as a policy value. Set it to true if it should be
-     * allowed.
-     */
-    boolean emptyStringAllowed() default false;
-
-    /**
-     * By default unprintable characters are not allowed in the policy value. Set it to true if they
-     * should be allowed.
-     *
-     * <p>ISO control characters (a set of unprintable characters mostly used to control terminal
-     * functionality) are the only unprintable characters being checked.
-     */
-    boolean unprintableCharactersAllowed() default false;
-
-    /**
-     * By default a string that only contains whitespace characters is not allowed as a policy
-     * value. A string is considered to be pure whitespace if it's not empty and {@link
-     * java.lang.String#isBlank()} returns true. Set this to true if pure whitespace strings should
-     * be allowed.
-     */
-    boolean pureWhitespaceAllowed() default false;
-
-    /**
-     * By default a string that contains leading or trailing whitespace is not allowed. A string is
-     * considered unstripped if it starts or ends with characters for which {@link
-     * java.lang.String#isBlank()} returns true.
-     */
-    boolean unstrippedStringAllowed() default false;
-
-    /**
-     * The maximum length allowed (inclusive) for the string. If not set, no maximum length is
-     * enforced. The length is equal to the number of Unicode code units in the string.
-     */
-    int maxLength() default Integer.MAX_VALUE;
+    /** String validation rules for this policy. */
+    StringValidation validation() default @StringValidation;
 
     /** Indicates the conflict resolution mechanism used by this policy. */
     StringResolutionMechanism resolutionMechanism();

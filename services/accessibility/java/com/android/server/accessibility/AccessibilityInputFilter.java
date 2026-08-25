@@ -178,6 +178,13 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
      */
     static final int FLAG_FEATURE_MOUSE_KEYS = 0x00002000;
 
+    /**
+     * Flag for enabling the Accessibility gamepad mouse feature.
+     *
+     * @see #setUserAndEnabledFeatures(int, int)
+     */
+    static final int FLAG_FEATURE_GAMEPAD_MOUSE = 0x00004000;
+
     static final int FEATURES_AFFECTING_MOTION_EVENTS =
             FLAG_FEATURE_INJECT_MOTION_EVENTS
                     | FLAG_FEATURE_AUTOCLICK
@@ -187,7 +194,8 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                     | FLAG_SERVICE_HANDLES_DOUBLE_TAP
                     | FLAG_REQUEST_MULTI_FINGER_GESTURES
                     | FLAG_REQUEST_2_FINGER_PASSTHROUGH
-                    | FLAG_FEATURE_INTERCEPT_GENERIC_MOTION_EVENTS;
+                    | FLAG_FEATURE_INTERCEPT_GENERIC_MOTION_EVENTS
+                    | FLAG_FEATURE_GAMEPAD_MOUSE;
 
     private final Context mContext;
 
@@ -213,6 +221,8 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
 
     private MouseKeysInterceptor mMouseKeysInterceptor;
 
+    private GamepadMouseInterceptor mGamepadMouseInterceptor;
+
     private MagnificationKeyHandler mMagnificationKeyHandler;
 
     private boolean mInstalled;
@@ -229,6 +239,7 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
 
     // State tracking for generic MotionEvents is display-agnostic so we only need one.
     private GenericMotionEventStreamState mGenericMotionEventStreamState;
+    private GamepadJoystickEventStreamState mGamepadJoystickEventStreamState;
     private int mCombinedGenericMotionEventSources = 0;
     private int mCombinedMotionEventObservedSources = 0;
 
@@ -481,6 +492,15 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
             if (mGenericMotionEventStreamState.shouldProcessMotionEvent((MotionEvent) event)) {
                 return mGenericMotionEventStreamState;
             }
+            if (com.android.input.flags.Flags.enableGamepadMouse()) {
+                if (mGamepadJoystickEventStreamState == null) {
+                    mGamepadJoystickEventStreamState = new GamepadJoystickEventStreamState();
+                }
+                if (mGamepadJoystickEventStreamState.shouldProcessMotionEvent(
+                        (MotionEvent) event)) {
+                    return mGamepadJoystickEventStreamState;
+                }
+            }
             if (event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)) {
                 EventStreamState touchScreenStreamState = mTouchScreenStreamStates.get(displayId);
                 if (touchScreenStreamState == null) {
@@ -499,7 +519,14 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
             }
         } else if (event instanceof KeyEvent) {
             // KeyEvents share a single KeyboardEventStreamState regardless of displayId.
-            if (event.isFromSource(InputDevice.SOURCE_KEYBOARD)) {
+            final boolean isKeyboard = event.isFromSource(InputDevice.SOURCE_KEYBOARD);
+            final boolean isGamepadOrDpad = event.isFromSource(InputDevice.SOURCE_GAMEPAD)
+                    || event.isFromSource(InputDevice.SOURCE_DPAD);
+            final boolean isGamepadMouseEnabled =
+                    com.android.input.flags.Flags.enableGamepadMouse()
+                            && (mEnabledFeatures & FLAG_FEATURE_GAMEPAD_MOUSE) != 0;
+
+            if (isKeyboard || (isGamepadMouseEnabled && isGamepadOrDpad)) {
                 if (mKeyboardStreamState == null) {
                     mKeyboardStreamState = new KeyboardEventStreamState();
                 }
@@ -925,19 +952,26 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
 
         if ((mEnabledFeatures & FLAG_FEATURE_MOUSE_KEYS) != 0) {
             if (mMouseKeysInterceptor == null) {
-                TimeSource systemClockTimeSource = new TimeSource() {
-                    @Override
-                    public long uptimeMillis() {
-                        return SystemClock.uptimeMillis();
-                    }
-                };
                 mMouseKeysInterceptor = new MouseKeysInterceptor(mAms,
                         mContext,
                         Looper.myLooper(),
                         Display.DEFAULT_DISPLAY,
-                        systemClockTimeSource,
+                        SystemClock::uptimeMillis,
                         mUserId);
                 addFirstEventHandler(Display.DEFAULT_DISPLAY, mMouseKeysInterceptor);
+            }
+        }
+
+        if (com.android.input.flags.Flags.enableGamepadMouse()
+                && (mEnabledFeatures & FLAG_FEATURE_GAMEPAD_MOUSE) != 0) {
+            if (mGamepadMouseInterceptor == null) {
+                mGamepadMouseInterceptor = new GamepadMouseInterceptor(mAms,
+                        mContext,
+                        mHandler.getLooper(),
+                        Display.DEFAULT_DISPLAY,
+                        SystemClock::uptimeMillis,
+                        mUserId);
+                addFirstEventHandler(Display.DEFAULT_DISPLAY, mGamepadMouseInterceptor);
             }
         }
 
@@ -1092,6 +1126,11 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         if (mMouseKeysInterceptor != null) {
             mMouseKeysInterceptor.onDestroy();
             mMouseKeysInterceptor = null;
+        }
+
+        if (mGamepadMouseInterceptor != null) {
+            mGamepadMouseInterceptor.onDestroy();
+            mGamepadMouseInterceptor = null;
         }
 
         if (mMagnificationKeyHandler != null) {
@@ -1487,6 +1526,12 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         }
     }
 
+    /**
+     * State tracking for generic MotionEvents consumed by an AccessibilityService via the
+     * {@link android.accessibilityservice.AccessibilityService#onMotionEvent} API, which that
+     * service must specify using the
+     * {@link android.accessibilityservice.AccessibilityServiceInfo#setMotionEventSources} API.
+     */
     private class GenericMotionEventStreamState extends EventStreamState {
         @Override
         public boolean shouldProcessMotionEvent(MotionEvent event) {
@@ -1498,11 +1543,29 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         }
     }
 
+    private class GamepadJoystickEventStreamState extends EventStreamState {
+        @Override
+        public boolean shouldProcessMotionEvent(MotionEvent event) {
+            final boolean isGamepadOrJoystick = event.isFromSource(InputDevice.SOURCE_JOYSTICK)
+                    || event.isFromSource(InputDevice.SOURCE_GAMEPAD);
+            final boolean isGamepadMouseEnabled =
+                    com.android.input.flags.Flags.enableGamepadMouse()
+                    && (mEnabledFeatures & FLAG_FEATURE_GAMEPAD_MOUSE) != 0;
+            return isGamepadMouseEnabled && isGamepadOrJoystick;
+        }
+
+        @Override
+        public boolean shouldProcessScroll() {
+            return true;
+        }
+    }
+
     private boolean anyServiceWantsGenericMotionEvent(MotionEvent event) {
         final boolean isTouchEvent = event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN);
         if (isTouchEvent && !canShareGenericTouchEvent()) {
             return false;
         }
+
         final int eventSourceWithoutClass = event.getSource() & ~InputDevice.SOURCE_CLASS_MASK;
         return (mCombinedGenericMotionEventSources & eventSourceWithoutClass) != 0;
     }
@@ -1665,6 +1728,8 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
                         joiner.add("MagnificationKeyHandler");
                     } else if (next instanceof MouseKeysInterceptor) {
                         joiner.add("MouseKeysInterceptor");
+                    } else if (next instanceof GamepadMouseInterceptor) {
+                        joiner.add("GamepadMouseInterceptor");
                     }
                     next = next.getNext();
                 }

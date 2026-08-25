@@ -236,6 +236,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"مساحة تخزين الجهاز اللوحي ممتلئة! احذف بعض الملفات لإخلاء مساحة."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"مساحة تخزين المشاهدة ممتلئة! احذف بعض الملفات لتحرير مساحة."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"‏مساحة تخزين جهاز Android TV ممتلئة. يُرجى حذف بعض الملفات لتوفير مساحة."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"مساحة تخزين الهاتف ممتلئة. احذف بعض الملفات لإخلاء مساحة."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{تم تثبيت مرجع التصديق.}zero{تم تثبيت مراجع التصديق.}two{تم تثبيت مرجعَي التصديق.}few{تم تثبيت مراجع التصديق.}many{تم تثبيت مراجع التصديق.}other{تم تثبيت مراجع التصديق.}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"بواسطة جهة خارجية غير معلومة"</string>
@@ -295,6 +297,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"سيتم إيقاف الجهاز اللوحي."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"‏سيتم إيقاف جهاز Android TV."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"سيتم إيقاف المشاهدة."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"سيتم إيقاف هاتفك."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"هل تريد إيقاف التشغيل؟"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"إعادة تشغيل في الوضع الآمن"</string>
@@ -702,10 +706,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"يسمح هذا الإذن للتطبيق بتفعيل الشاشة."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"استخدام الأجهزة البيومترية"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"للسماح للتطبيق باستخدام الأجهزة البيومترية للمصادقة"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"استخدام أجهزة وحدة المعالجة العصبية"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"يسمح هذا الإذن للتطبيق باستخدام أجهزة وحدة المعالجة العصبية"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"لإدارة أجهزة بصمة الإصبع"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"للسماح للتطبيق باستدعاء طرق لإضافة نماذج من بصمات الأصابع وحذفها."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"استخدام أجهزة بصمة الإصبع"</string>
@@ -827,7 +829,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"يجب تحريك الجهاز إلى اليمين"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"يُرجى النظر إلى الكاميرا مباشرةً"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"ارفع هاتفك إلى مستوى العين لأنّ وجهك لا يظهر"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"لم يتم رصد الوجه."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"حركة أكثر من اللازم. يُرجى حمل الهاتف بثبات."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"الجهاز يتحرك كثيرًا. يُرجى حمله بثبات."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"يُرجى إعادة تسجيل وجهك."</string>
@@ -1525,9 +1528,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"انقر لإعداده."</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"تم تغيير منطقتك الزمنية"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"أنت الآن في <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"أنت الآن في المنطقة الزمنية <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)، وهي تسبق توقيت منطقتك الزمنية الأساسية بمقدار <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"أنت الآن في المنطقة الزمنية <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)، وهي متأخرة عن توقيت منطقتك الزمنية الأساسية بمقدار <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"أنت الآن في المنطقة الزمنية <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)، وهي بتوقيت منطقتك الزمنية الأساسية نفسه."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"تغيير التوقيت"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"تم تقديم الوقت بمقدار <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>، وأصبح الآن على <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"تم تقديم الساعة بمقدار <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. أنت الآن في المنطقة الزمنية <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)، وهي تسبق توقيت منطقتك الزمنية الأساسية بمقدار <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"تم تقديم الساعة بمقدار <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. أنت الآن في المنطقة الزمنية <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)، وهي متأخرة عن توقيت منطقتك الزمنية الأساسية بمقدار <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"تم تقديم الساعة بمقدار <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. أنت الآن في المنطقة الزمنية <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)، وهي بتوقيت منطقتك الزمنية الأساسية نفسه."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"تم تأخير الساعة بمقدار <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. أنت الآن في <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‏ (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"تم تأخير الساعة بمقدار <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. أنت الآن في المنطقة الزمنية <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)، وهي تسبق توقيت منطقتك الزمنية الأساسية بمقدار <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"تم تأخير الساعة بمقدار <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. أنت الآن في المنطقة الزمنية <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)، وهي متأخرة عن توقيت منطقتك الزمنية الأساسية بمقدار <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"تم تأخير الساعة بمقدار <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. أنت الآن في المنطقة الزمنية <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)، وهي بتوقيت منطقتك الزمنية الأساسية نفسه."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"ضبط الوقت"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"تعيين التاريخ"</string>
     <string name="date_time_set" msgid="4603445265164486816">"ضبط"</string>
@@ -1826,6 +1838,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"الاتصال بجهاز"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"بث الشاشة على الجهاز"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"جارٍ البحث عن أجهزة…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"الإعدادات"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"قطع الاتصال"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"البحث عن الشبكات..."</string>
@@ -2236,8 +2250,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_messages" msgid="199947617572335069">"التطبيقات التي يمكنها الوصول إلى رسائلك"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"عرض الكل"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"متابعة"</string>
-    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"يمكنك الآن إضافة قفل التطبيق إلى عدة تطبيقات في الوقت نفسه"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"تم قفل \"<xliff:g id="APP_NAME">%1$s</xliff:g>\". يمكنك بسرعة إدارة قفل التطبيقات في أي وقت. ولتعزيز الأمان، يمكنك أيضًا الحدّ من إمكانية الوصول إلى تطبيقاتك من خلال طلب استخدام المقاييس الحيوية فقط."</string>
+    <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"يمكنك الآن إضافة قفل إلى عدة تطبيقات في الوقت نفسه"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"تم قفل \"<xliff:g id="APP_NAME">%1$s</xliff:g>\". يمكنك بسرعة إدارة قفل التطبيقات في أي وقت من خلال \"الإعدادات\". ولتعزيز الأمان، يمكنك أيضًا الحدّ من إمكانية الوصول إلى تطبيقاتك من خلال طلب استخدام المقاييس الحيوية فقط."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"أتريد إعادة تفعيل تطبيقات العمل؟"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"إعادة التفعيل"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"الطوارئ"</string>
@@ -2736,6 +2750,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"تبديل المستخدم"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"كتم الصوت"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"انقر لكتم الصوت"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"المتصفّح"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"جهات الاتصال"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"البريد الإلكتروني"</string>
@@ -2791,10 +2807,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"تم قطع الاتصال بجهاز \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"\"التفاعل الآلي مع الشاشة\" من خلال جهاز آخر"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"تم نسخ المقطع إلى أجهزتك التي تمت مزامنتها"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"تم لصق المقطع من \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"لصق \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" مقطعًا من \"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>\""</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"تم تغيير حالة المتجر"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"‏لم يعُد متجر التطبيقات هذا مسجّلاً في Android. &lt;a href=%1$s&gt;مزيد من المعلومات&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"تنبيه"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"يملك هذا التطبيق إذنًا بتثبيت التطبيقات وإدارتها على جهازك. يمكنك تعديل خياراتك المفضَّلة في "<annotation id="settings_link">"الإعدادات"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"إغلاق"</string>
@@ -2806,8 +2826,9 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"الاطّلاع على بنود المتجر وسياساته وخدمات الدعم"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"حسنًا"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"الأمان والخصوصية"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"بيانات ميزة \"المساعدة الاستباقية\""</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"ميزة \"المساعدة الاستباقية\" مفعَّلة، وتتم مشاركة بيانات واردة من تطبيقاتك مع \"<xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>\" لتقديم الاقتراحات"</string>
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ميزة \"المساعدة الاستباقية\" مفعَّلة"</string>
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"عدم الإظهار مرة أخرى"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"خدمة معتمَدة تعمل على أجهزة متعددة"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"وكيل معتمَد يعمل على أجهزة متعددة"</string>

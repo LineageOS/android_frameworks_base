@@ -234,6 +234,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Pomnilnik tabličnega računalnika je poln. Izbrišite nekaj datotek, da sprostite prostor."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Shramba ure je polna. Izbrišite nekaj datotek, da sprostite prostor."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Shramba naprave Android TV je polna. Izbrišite nekaj datotek, da sprostite prostor."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"Pomnilnik telefona je poln. Izbrišite nekaj datotek, da sprostite prostor."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Nameščen je overitelj potrdil}one{Nameščeni so overitelji potrdil}two{Nameščeni so overitelji potrdil}few{Nameščeni so overitelji potrdil}other{Nameščeni so overitelji potrdil}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Neznana tretja oseba"</string>
@@ -293,6 +295,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Tablični računalnik se bo zaustavil."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Naprava Android TV se bo zaustavila."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Ura se bo izklopila."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Telefon bo zaustavljen."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Ali želite izklopiti napravo?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Vnovičen zagon v varnem načinu"</string>
@@ -700,10 +704,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"Aplikaciji dovoli vklop zaslona."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"uporaba strojne opreme za biometrične podatke"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"Aplikaciji omogoča uporabo strojne opreme za biometrične podatke za preverjanje pristnosti"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"uporaba strojne opreme za nevronsko procesno enoto"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"Aplikaciji omogoča uporabo strojne opreme za nevronsko procesno enoto"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"upravljanje strojne opreme za prstne odtise"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"Aplikaciji omogoča sprožanje načinov za dodajanje in brisanje predlog s prstnimi odtisi za uporabo."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"uporaba strojne opreme za prstne odtise"</string>
@@ -825,7 +827,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Napravo premaknite v desno"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Glejte bolj naravnost v fotoaparat"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Obraz ni viden. Držite telefon v višini oči."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Obraz ni zaznan."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Preveč se premikate. Držite telefon pri miru."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Preveč se premikate. Napravo držite pri miru."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Znova registrirajte svoj obraz."</string>
@@ -1523,9 +1526,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Dotaknite se za nastavitev"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Časovni pas se je spremenil"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Zdaj ste v časovnem pasu <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Sprememba ure"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Ura je bila prestavljena naprej za toliko časa: <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Zdaj za vas velja <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Ura je bila prestavljena nazaj za toliko časa: <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Zdaj za vas velja <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Nastavi uro"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Nastavi datum"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Nastavi"</string>
@@ -1824,6 +1845,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Povezovanje z napravo"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Predvajanje zaslona v napravo"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Iskanje naprav …"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Nastavitve"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Prekini povezavo"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Pregledovanje ..."</string>
@@ -2734,6 +2757,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Preklop uporabnika"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Izklop zvoka"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Dotaknite se za izklop zvoka"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Brskalnik"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Stiki"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"E-pošta"</string>
@@ -2789,10 +2814,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Povezava z napravo <xliff:g id="DEVICE_NAME">%1$s</xliff:g> je prekinjena"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Avtomatizacija zaslona v več napravah"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopirano v sinhronizirane naprave"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Prilepljeno iz aplikacije <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je prilepila iz aplikacije <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Stanje trgovine je spremenjeno"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Ta trgovina z aplikacijami ni več registrirana v Androidu. &lt;a href=%1$s&gt;Več o tem&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Upoštevajte"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Ta aplikacija ima dovoljenje za nameščanje in upravljanje aplikacij v vaši napravi. Nastavitve lahko posodobite v "<annotation id="settings_link">"nastavitvah"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Zapri"</string>
@@ -2804,8 +2833,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Oglejte si pogoje, pravilnike in podporo za trgovino"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Razumem"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Varnost in zasebnost"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Podatki proaktivne pomoči"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Proaktivna pomoč je vklopljena, podatki iz aplikacij se delijo s pomočnikom <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> za predloge"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Tega ne prikaži več"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Zaupanje med več napravami"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Posrednik zaupanja v več napravah"</string>

@@ -38,7 +38,7 @@ public class StringConverter implements Converter<String> {
             return null;
         }
         if (bytes.length == 0) {
-            throw new IllegalArgumentException("Invalid byte array length.");
+            throw new SerializationException("Invalid byte array length.");
         }
         byte flag = bytes[0];
         if (flag == FLAG_NULL) {
@@ -52,7 +52,7 @@ public class StringConverter implements Converter<String> {
                 return new String(new byte[0], StandardCharsets.UTF_8);
             }
         } else {
-            throw new IllegalArgumentException("Invalid encoding flag: " + flag);
+            throw new SerializationException("Invalid encoding flag: " + flag);
         }
     }
 

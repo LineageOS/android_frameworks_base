@@ -29,8 +29,11 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.PermissionInfo;
 import android.content.pm.parsing.FrameworkParsingPackageUtils;
+import android.content.pm.parsing.result.ParseInput;
 import android.content.pm.parsing.result.ParseResult;
 import android.content.pm.parsing.result.ParseTypeImpl;
+import android.content.res.Resources;
+import android.content.res.XmlResourceParser;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.FileUtils;
@@ -41,18 +44,22 @@ import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Pair;
 import android.util.SparseIntArray;
+import android.view.Gravity;
 
-import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.pm.parsing.PackageParserException;
+import com.android.internal.pm.parsing.pkg.PackageImpl;
 import com.android.internal.pm.parsing.pkg.ParsedPackage;
+import com.android.internal.pm.pkg.component.ParsedActivity;
 import com.android.internal.pm.pkg.component.ParsedActivityUtils;
 import com.android.internal.pm.pkg.component.ParsedComponent;
 import com.android.internal.pm.pkg.component.ParsedIntentInfo;
 import com.android.internal.pm.pkg.component.ParsedPermission;
 import com.android.internal.pm.pkg.component.ParsedPermissionUtils;
+import com.android.internal.pm.pkg.parsing.ParsingPackage;
 import com.android.internal.util.ArrayUtils;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.test.service.server.R;
@@ -64,6 +71,7 @@ import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.xmlpull.v1.XmlPullParser;
 
 import java.io.File;
 import java.io.InputStream;
@@ -438,6 +446,35 @@ public class PackageParserLegacyCoreTest {
         finalConfigChanges = ParsedActivityUtils.getActivityConfigChanges(configChanges,
                 recreateOnConfigChanges);
         assertEquals(0x417B, finalConfigChanges); // Should be 100000001111011.
+    }
+
+    @Test
+    public void testParseActivityLayout_defaultGravityIsNoGravity() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Resources res = context.getResources();
+        XmlResourceParser parser = res.getXml(R.xml.activity_layout_no_gravity);
+        try {
+            int type;
+            while ((type = parser.next()) != XmlPullParser.START_TAG
+                    && type != XmlPullParser.END_DOCUMENT) {
+                // Advance to start tag
+            }
+            assertEquals(XmlPullParser.START_TAG, parser.getEventType());
+            assertEquals("activity", parser.getName());
+
+            ParsingPackage pkg = PackageImpl.forTesting("com.example");
+            ParseInput input = ParseTypeImpl.forDefaultParsing().reset();
+            ParseResult<ParsedActivity> result = ParsedActivityUtils.parseActivityOrReceiver(
+                    null, pkg, res, parser, 0, false, null, input);
+
+            assertTrue(result.isSuccess());
+            ParsedActivity activity = result.getResult();
+            assertNotNull(activity);
+            assertNotNull(activity.getWindowLayout());
+            assertEquals(Gravity.NO_GRAVITY, activity.getWindowLayout().gravity);
+        } finally {
+            parser.close();
+        }
     }
 
     /**

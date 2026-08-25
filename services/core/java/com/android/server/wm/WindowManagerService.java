@@ -132,6 +132,7 @@ import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_W
 import static com.android.server.wm.ActivityTaskManagerService.DEMOTE_TOP_REASON_EXPANDED_NOTIFICATION_SHADE;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND_FLOATING;
+import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_OVERRIDE_UNSET;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_SOLID_COLOR;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_WALLPAPER;
 import static com.android.server.wm.RootWindowContainer.MATCH_ATTACHED_TASK_ONLY;
@@ -182,6 +183,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -3515,6 +3517,20 @@ public class WindowManagerService extends IWindowManager.Stub
                 packageName, userId);
     }
 
+    /**
+     * Determines whether an activity is permitted to bypass App Lock authentication.
+     *
+     * @see AppLockOverlayController#isActivityPermittedToBypassAppLock
+     */
+    @GuardedBy("mGlobalLock")
+    boolean isActivityPermittedToBypassAppLock(@Nullable Intent intent,
+            @Nullable ActivityInfo aInfo, @Nullable String resolvedType, int userId,
+            int displayId) {
+        return mAppLockController != null
+                && mAppLockController.isActivityPermittedToBypassAppLock(
+                        intent, aInfo, resolvedType, userId, displayId);
+    }
+
     /** Returns {@code true} if this binder is a registered window token. */
     @Override
     public boolean isWindowToken(IBinder binder) {
@@ -4897,6 +4913,38 @@ public class WindowManagerService extends IWindowManager.Stub
                 return false;
             }
             return display.getIgnoreOrientationRequest();
+        }
+    }
+
+    @Override
+    @EnforcePermission(android.Manifest.permission.STATUS_BAR_SERVICE)
+    public boolean isSensitiveContentProtectionEnabled(int displayId) {
+        isSensitiveContentProtectionEnabled_enforcePermission();
+        final long origId = Binder.clearCallingIdentity();
+
+        try {
+            synchronized (mGlobalLock) {
+                final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
+                if (displayContent != null) {
+                    return mDisplayWindowSettings.isSensitiveContentProtectionEnabledLocked(
+                            displayContent);
+                }
+                final DisplayInfo displayInfo =
+                        mDisplayManagerInternal.getDisplayInfo(displayId);
+                if (displayInfo != null) {
+                    final boolean enabled = mDisplayWindowSettings
+                            .isSensitiveContentProtectionEnabledLocked(displayInfo);
+                    if (enabled) {
+                        Slog.d(TAG, "isSensitiveContentProtectionEnabled: "
+                                + "DisplayContent is null, using DisplayInfo fallback "
+                                + "for displayId=" + displayId);
+                    }
+                    return enabled;
+                }
+                return false;
+            }
+        } finally {
+            Binder.restoreCallingIdentity(origId);
         }
     }
 
@@ -7237,6 +7285,96 @@ public class WindowManagerService extends IWindowManager.Stub
         return mSafeMode;
     }
 
+    @NonNull
+    InputChannel prepareSurfaceForGestureMonitoringUnchecked(
+            @NonNull SurfaceControl spySurface, @NonNull String name, int displayId) {
+
+        Objects.requireNonNull(spySurface, "spySurface must not be null.");
+        Objects.requireNonNull(name, "name must not be null.");
+
+        if (!reparentSurfaceForGestureMonitor(spySurface, displayId)) {
+            // Not a binder method, we can throw upstream
+            throw new IllegalArgumentException(
+                    "Could not reparent surface for gesture monitoring on display: " + displayId);
+        }
+
+        final String inputChannelName = "[Gesture Monitor] " + name;
+        return mInputManager.createInputChannel(inputChannelName);
+    }
+
+    void removeGestureMonitorInputChannel(@NonNull IBinder token) {
+        mInputManager.removeInputChannel(token);
+    }
+
+    /**
+     * Reparents the given surface to the display's InputOverlay layer.
+     *
+     * @param spySurface The SurfaceControl for gesture monitoring.
+     * @param displayId The ID of the display.
+     * @return {@code true} if the surface was successfully reparented, {@code false} otherwise
+     *     (e.g., if the display or its input overlay layer couldn't be found).
+     */
+    private boolean reparentSurfaceForGestureMonitor(
+            @NonNull SurfaceControl spySurface, int displayId) {
+        synchronized (mGlobalLock) {
+            Slog.d(TAG, "Reparenting surface for gesture monitoring on display: " + displayId);
+
+            final DisplayContent dc = mRoot.getDisplayContent(displayId);
+            if (dc == null) {
+                Slog.e(
+                        TAG,
+                        "Failed to reparent the surface for gesture monitoring on display: "
+                                + displayId
+                                + " - DisplayContent not found.");
+                return false;
+            }
+            final SurfaceControl inputOverlay = dc.getInputOverlayLayer();
+            if (inputOverlay == null) {
+                Slog.e(
+                        TAG,
+                        "Failed to reparent the surface for gesture monitoring on display: "
+                                + displayId
+                                + " - Input overlay layer is not initialized.");
+                return false;
+            }
+
+            try (SurfaceControl.Transaction t = mTransactionFactory.get()) {
+                t.reparent(spySurface, inputOverlay).apply();
+            }
+            return true;
+        }
+    }
+
+    @Nullable
+    SurfaceControl createSurfaceForGestureMonitor(@NonNull String name, int displayId) {
+        synchronized (mGlobalLock) {
+            final DisplayContent dc = mRoot.getDisplayContent(displayId);
+            if (dc == null) {
+                Slog.e(
+                        TAG,
+                        "Failed to create a gesture monitor on display: "
+                                + displayId
+                                + " - DisplayContent not found.");
+                return null;
+            }
+            final SurfaceControl inputOverlay = dc.getInputOverlayLayer();
+            if (inputOverlay == null) {
+                Slog.e(
+                        TAG,
+                        "Failed to create a gesture monitor on display: "
+                                + displayId
+                                + " - Input overlay layer is not initialized.");
+                return null;
+            }
+            return makeSurfaceBuilder()
+                    .setContainerLayer()
+                    .setName(name)
+                    .setCallsite("WindowManagerService.createSurfaceForGestureMonitor")
+                    .setParent(inputOverlay)
+                    .build();
+        }
+    }
+
     @Override
     public boolean clearWindowContentFrameStats(IBinder token) {
         if (!checkCallingPermission(Manifest.permission.FRAME_STATS,
@@ -9319,26 +9457,7 @@ public class WindowManagerService extends IWindowManager.Stub
 
         @Override
         public boolean isSensitiveContentProtectionEnabled(int displayId) {
-            synchronized (mGlobalLock) {
-                final DisplayContent displayContent = mRoot.getDisplayContent(displayId);
-                if (displayContent != null) {
-                    return mDisplayWindowSettings.isSensitiveContentProtectionEnabledLocked(
-                            displayContent);
-                }
-                final DisplayInfo displayInfo =
-                        mDisplayManagerInternal.getDisplayInfo(displayId);
-                if (displayInfo != null) {
-                    final boolean enabled = mDisplayWindowSettings
-                            .isSensitiveContentProtectionEnabledLocked(displayInfo);
-                    if (enabled) {
-                        Slog.d(TAG_WM, "isSensitiveContentProtectionEnabled: "
-                                + "DisplayContent is null, using DisplayInfo fallback "
-                                + "for displayId=" + displayId);
-                    }
-                    return enabled;
-                }
-                return false;
-            }
+            return WindowManagerService.this.isSensitiveContentProtectionEnabled(displayId);
         }
 
         @Override
@@ -11275,6 +11394,39 @@ public class WindowManagerService extends IWindowManager.Stub
             default:
                 throw new AssertionError(
                         "Unexpected letterbox background type: " + letterboxBackgroundType);
+        }
+    }
+
+    @Override
+    public void setLetterboxBackgroundTypeOverride(
+            @AppCompatConfiguration.LetterboxBackgroundType int backgroundType) {
+        if (!Flags.appCompatEnableBlurWallpaperInShell()) {
+            return;
+        }
+        mAtmService.enforceTaskPermission("setLetterboxBackgroundTypeOverride");
+        final long origId = Binder.clearCallingIdentity();
+        try {
+            synchronized (mGlobalLock) {
+                switch (backgroundType) {
+                    case LETTERBOX_BACKGROUND_OVERRIDE_UNSET:
+                        mAppCompatConfiguration.resetLetterboxBackgroundType();
+                        break;
+                    case LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND_FLOATING:
+                    case LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND:
+                    case LETTERBOX_BACKGROUND_WALLPAPER:
+                    case LETTERBOX_BACKGROUND_SOLID_COLOR:
+                        mAppCompatConfiguration.setLetterboxBackgroundTypeOverride(backgroundType);
+                        break;
+                    default:
+                        throw new IllegalArgumentException(
+                                "Unexpected letterbox background type: " + backgroundType);
+                }
+                mRoot.forAllActivities(activity -> {
+                    activity.updateLetterboxSurfaceIfNeeded(activity.findMainWindow());
+                });
+            }
+        } finally {
+            Binder.restoreCallingIdentity(origId);
         }
     }
 

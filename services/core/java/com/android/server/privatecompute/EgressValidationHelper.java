@@ -17,7 +17,6 @@
 package com.android.server.privatecompute;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.annotation.WorkerThread;
 import android.app.privatecompute.AssistantQueryRequest;
@@ -30,7 +29,6 @@ import android.service.personalcontext.hint.ContextHint;
 import android.sysprop.PccProperties;
 import android.util.Log;
 
-import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.BackgroundThread;
 import com.android.server.LocalServices;
@@ -66,38 +64,33 @@ import java.util.concurrent.Executor;
  */
 public final class EgressValidationHelper implements EgressValidationHelperInternal {
     private static final String TAG = "EgressValidationHelper";
-    private static final long CLEANUP_INTERVAL_HOURS = 12;
-    private static final String JOB_NAMESPACE =
-            "com.android.server.privatecompute.egress_validation";
-    private static final int CLEANUP_JOB_ID = 1;
 
     private final Context mContext;
-    private final Object mDbLock = new Object();
-
     private final Executor mBackgroundExecutor;
-
     final Injector mInjector;
-
     private final EgressAuditLogger mAuditLogger;
     private final AssistantQueryEgressValidationProcessor mEgressValidationProcessor;
-
-    @GuardedBy("mDbLock")
-    @Nullable
-    private EgressValidationDatabase mDatabase;
+    @NonNull
+    private final EgressValidationDatabase mDatabase;
 
     /**
      * Constructs a new {@link EgressValidationHelper}.
      *
      * @param context The system {@link Context}.
      */
-    public EgressValidationHelper(final Context context) {
-        this(context, new Injector(), BackgroundThread.getExecutor());
+    public EgressValidationHelper(
+            final Context context, @NonNull final EgressValidationDatabase database) {
+        this(context, database, new Injector(), BackgroundThread.getExecutor());
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    EgressValidationHelper(final Context context, final Injector injector,
+    EgressValidationHelper(
+            final Context context,
+            @NonNull final EgressValidationDatabase database,
+            final Injector injector,
             final Executor backgroundExecutor) {
         mContext = context;
+        mDatabase = database;
         mInjector = injector;
         mBackgroundExecutor = backgroundExecutor;
         mAuditLogger = new EgressAuditLogger(this);
@@ -106,38 +99,35 @@ public final class EgressValidationHelper implements EgressValidationHelperInter
     }
 
     /**
-     * Publishes the {@link EgressValidationHelperInternal} local service
-     * and triggers an asynchronous task to clear the local SQLite database
-     * to recover from any potential past crashes.
+     * Publishes the {@link EgressValidationHelperInternal} local service.
      */
     public void start() {
         LocalServices.addService(EgressValidationHelperInternal.class, this);
-
-        // Wipe the database on startup asynchronously to recover from any past crashes
-        mBackgroundExecutor.execute(() -> {
-            EgressValidationDatabase db = getDatabase();
-            if (db != null) {
-                db.clearAllTables();
-                Log.d(TAG, "Successfully pruned all data from SQLite DB on startup.");
-            }
-        });
     }
 
-
-
-    @Nullable
-    EgressValidationDatabase getDatabase() {
-        synchronized (mDbLock) {
-            if (mDatabase == null) {
-                mDatabase = mInjector.getDatabase(mContext);
-            }
-            return mDatabase;
+    /**
+     * Handles user unlocking event to clear stale validation data from previous boots.
+     */
+    void onUserUnlocking(int userId) {
+        // User 0 (USER_SYSTEM) unlocks early on boot; wiping once here clears stale data
+        // from previous boots across all users since the database is shared.
+        if (userId == android.os.UserHandle.USER_SYSTEM) {
+            mBackgroundExecutor.execute(() -> {
+                mDatabase.clearHintsTable();
+                Log.d(TAG, "Successfully pruned all data from SQLite DB on user unlock.");
+            });
         }
+    }
+
+    @NonNull
+    EgressValidationDatabase getDatabase() {
+        return mDatabase;
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @WorkerThread
-    void onPruneStaleData() {
+    @Override
+    public void pruneStaleData() {
         mEgressValidationProcessor.pruneStaleData();
     }
 
@@ -265,10 +255,6 @@ public final class EgressValidationHelper implements EgressValidationHelperInter
                         default -> PccSandboxManager.STATUS_LIMITED;
                     })
                     .orElse(PccSandboxManager.STATUS_LIMITED);
-        }
-
-        EgressValidationDatabase getDatabase(Context context) {
-            return new EgressValidationDatabase(context);
         }
 
         AssistantQueryEgressValidationProcessor getEgressValidationProcessor(

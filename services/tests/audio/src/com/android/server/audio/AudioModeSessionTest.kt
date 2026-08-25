@@ -31,10 +31,13 @@ import android.media.audio.DeviceIdentity
 import android.media.audio.IAudioModeSession.Route
 import android.media.audio.IAudioModeSessionCallback
 import android.os.IBinder
+import android.os.RemoteException
 import android.platform.test.annotations.Presubmit
 import android.platform.test.ravenwood.RavenwoodRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import java.io.PrintWriter
+import java.io.StringWriter
 import java.util.concurrent.CompletableFuture
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +50,7 @@ import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
@@ -1298,5 +1302,87 @@ class AudioModeSessionTest {
         session.setMode(MODE_IN_COMMUNICATION)
         val restoreCommReqId = verifySetCommDevice(mScoHeadset)
         session.onRequestFulfilled(restoreCommReqId, true, mScoHeadset)
+    }
+
+    @Test
+    fun dump_includesAllSessionPropertiesAndState() {
+        val session = createSessionWithDevices(listOf(mSpeaker, mScoHeadset))
+        val reqId = session.setRequestedRoute(mScoHeadset)
+        session.onRequestFulfilled(reqId, true, mScoHeadset)
+
+        val stringWriter = StringWriter()
+        val printWriter = PrintWriter(stringWriter)
+        session.dump(printWriter, "  ")
+        val dumpOutput = stringWriter.toString()
+
+        assertThat(dumpOutput).contains("AudioModeSession [${session.shortId}]:")
+        assertThat(dumpOutput).contains("actual caller: uid=1000 pid=1234 pkg=com.test")
+        assertThat(dumpOutput).contains("on-behalf-of: none")
+        assertThat(dumpOutput).contains("mode: MODE_IN_COMMUNICATION (3)")
+        assertThat(dumpOutput).contains("isDisplayActiveUseCase: false")
+        assertThat(dumpOutput).contains("clientPaused=false")
+        assertThat(dumpOutput).contains("serverPaused=false")
+        assertThat(dumpOutput).contains("closed=false")
+        assertThat(dumpOutput).contains("isLive=true")
+        assertThat(dumpOutput).contains("requestedRoute: $mScoHeadset")
+        assertThat(dumpOutput).contains("selectedRoute: $mScoHeadset")
+        assertThat(dumpOutput).contains("appliedRoute: $mScoHeadset")
+        assertThat(dumpOutput).contains("pendingRequest: reqId=0")
+        assertThat(dumpOutput).contains("availableRoutes: [$mSpeaker, $mScoHeadset]")
+        assertThat(dumpOutput).contains("filteredRoutes: [$mSpeaker, $mScoHeadset]")
+
+        val eventWriter = StringWriter()
+        val eventPrintWriter = PrintWriter(eventWriter)
+        AudioModeSession.dumpEvents(eventPrintWriter, "  ")
+        val eventOutput = eventWriter.toString()
+        assertThat(eventOutput).contains("AudioModeSession events:")
+        assertThat(eventOutput).contains("[${session.shortId}]")
+    }
+
+    @Test
+    fun testPreInitDeath_skipsInitialization() {
+        val failingBinder: IBinder = mock {
+            on { linkToDeath(any(), anyInt()) } doThrow RemoteException("Binder died")
+        }
+        val failingCallback: IAudioModeSessionCallback = mock {
+            on { asBinder() } doReturn failingBinder
+        }
+
+        val session = AudioModeSession(
+            mAudioService,
+            mDeviceBroker,
+            createDefaultRequest(),
+            failingCallback,
+            { it.run() }
+        )
+
+        assertThat(session.isClosed).isTrue()
+
+        clearInvocations(mAudioService, mDeviceBroker)
+
+        assertThat(session.initializeState(mSpeaker, listOf(mSpeaker, mScoHeadset))).isFalse()
+
+        verify(mDeviceBroker, never()).setCommunicationDeviceForSession(any())
+        verify(mAudioService, never()).setModeForSession(anyInt(), any(), any())
+    }
+
+    @Test
+    fun testPreInitClose_skipsInitialization() {
+        val session = AudioModeSession(
+            mAudioService,
+            mDeviceBroker,
+            createDefaultRequest(),
+            mCallback,
+            { it.run() }
+        )
+
+        session.close()
+        assertThat(session.isClosed).isTrue()
+
+        clearInvocations(mAudioService, mDeviceBroker)
+        assertThat(session.initializeState(mSpeaker, listOf(mSpeaker, mScoHeadset))).isFalse()
+
+        verify(mDeviceBroker, never()).setCommunicationDeviceForSession(any())
+        verify(mAudioService, never()).setModeForSession(anyInt(), any(), any())
     }
 }

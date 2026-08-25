@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"平板電腦的儲存空間已滿。請刪除一些檔案，以釋放出可用空間。"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"手錶儲存空間已用盡，請刪除一些檔案以釋出可用空間。"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV 裝置的儲存空間已用盡。請刪除一些檔案，以釋出可用空間。"</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"手機儲存空間已滿。請刪除一些檔案，以釋放可用空間。"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{已安裝憑證授權單位憑證}other{已安裝憑證授權單位憑證}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"受到不明的第三方監控"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"你的平板電腦將會關機。"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"你的 Android TV 裝置即將關機。"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"你的手錶即將關機。"</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"手機即將關機。"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"你要關機嗎？"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"重新啟動進入安全模式"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"允許應用程式開啟螢幕。"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"使用生物特徵硬體"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"允許應用程式使用生物特徵硬體進行驗證"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"使用神經處理單元硬體"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"允許應用程式使用神經處理單元硬體"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"管理指紋硬體"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"允許應用程式呼叫方法來新增及移除可用的指紋範本"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"使用指紋硬體"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"請將裝置向右移"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"請盡可能直視鏡頭"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"未偵測到你的臉，請將手機舉到與眼睛同高的位置。"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"未偵測到臉孔。"</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"鏡頭過度晃動，請拿穩手機。"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"鏡頭過度晃動，請拿穩裝置。"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"請重新註冊你的臉孔。"</string>
@@ -1521,9 +1524,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"輕觸這裡即可進行設定"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"時區已變更"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"時鐘變更"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"時鐘已撥快 <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)。"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"時鐘已撥慢 <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)。"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"設定時間"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"日期設定"</string>
     <string name="date_time_set" msgid="4603445265164486816">"設定"</string>
@@ -1822,6 +1843,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"連線至裝置"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"將螢幕畫面投放到裝置上"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"正在搜尋裝置..."</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"設定"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"中斷連線"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"掃描中..."</string>
@@ -2732,6 +2755,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"切換使用者"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"靜音"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"輕觸即可設為靜音"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"瀏覽器"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"聯絡人"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"電子郵件"</string>
@@ -2787,10 +2812,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"已中斷與「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」的連線"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"跨裝置螢幕自動化"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"已複製到同步的裝置"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"已貼上來自「<xliff:g id="DEVICE_NAME">%1$s</xliff:g>」的資料"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」已貼上來自「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」的資料"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"商店狀態已變更"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"這個應用程式商店已不再是 Android 註冊商店。&lt;a href=%1$s&gt;瞭解詳情&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"注意事項"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"這個應用程式有權在裝置上安裝及管理應用程式。你可以前往「"<annotation id="settings_link">"設定"</annotation>"」更新偏好設定"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"關閉"</string>
@@ -2802,8 +2831,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"查看商店條款、政策和客戶服務"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"我知道了"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"安全性與隱私權"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"「主動協助」資料"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"「主動協助」功能已開啟，系統會將應用程式資料提供給「<xliff:g id="ASSISTANT_NAME">%1$s</xliff:g>」以取得建議"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"不要再顯示"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"跨裝置信任機制"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"跨裝置信任的代理程式"</string>

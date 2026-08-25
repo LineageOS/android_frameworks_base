@@ -751,6 +751,15 @@ public class WindowlessWindowManager implements IWindowSession {
     }
 
     @Override
+    public InputChannel prepareSurfaceForGestureMonitoring(
+            SurfaceControl sc, String name, int displayId) {
+        return null;
+    }
+
+    @Override
+    public void removeGestureMonitorInputChannel(IBinder inputToken) {}
+
+    @Override
     public void updateInputChannel(@NonNull WindowInputChannelParams params) {}
 
     @Override

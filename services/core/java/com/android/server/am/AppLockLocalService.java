@@ -371,9 +371,10 @@ public final class AppLockLocalService implements AppLockInternal,
                     synchronized (mLock) {
                         Boolean lastSentLockedState = getOrCreateAppLockLockedStateLocked(
                                 packageName, userId).mLastSentLockedState;
-                        // lastSentLockedState will only be null if the package was never locked.
-                        // As soon as it is locked once, there will always be a last sent state.
-                        return lastSentLockedState != null ? lastSentLockedState : false;
+                        // lastSentLockedState will only be null if an update was never sent for
+                        // this package. Since App Lock is enabled for the package (checked at step
+                        // 1), it defaults to locked (true).
+                        return lastSentLockedState == null || lastSentLockedState;
                     }
                 }
                 case ActivityTaskManagerInternal.APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS -> {
@@ -390,6 +391,20 @@ public final class AppLockLocalService implements AppLockInternal,
             // 5. Check if the package is in the foreground: at least one process belonging to the
             //    package should have a PROCESS_STATE_TOP state (includes the notification shade
             //    being pulled down while the app is in the foreground).
+            //    Note: If the package is currently locked, having a process in the foreground does
+            //    not unlock it; user authentication is required.
+            synchronized (mLock) {
+                final Boolean lastSentLockedState = getOrCreateAppLockLockedStateLocked(
+                        packageName, userId).mLastSentLockedState;
+                if (lastSentLockedState == null || lastSentLockedState) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "isPackageLocked: package has no visible tasks and is currently"
+                                + " locked, returning true");
+                    }
+                    return true;
+                }
+            }
+
             final boolean isPackageInBackground;
             final int uid = getPackageManagerInternal().getPackageUid(packageName, /* flags= */ 0,
                     userId);
@@ -491,8 +506,14 @@ public final class AppLockLocalService implements AppLockInternal,
                 // (unlocked) due to the authentication grace period. By ignoring it, we ensure
                 // that moving to the background correctly triggers handleLockedStateLocked to
                 // schedule the grace period lock.
-                final boolean isCurrentlyLocked = procState != PROCESS_STATE_TOP && isPackageLocked(
-                        packageName, userId, /* respectGracePeriod= */ false);
+                //
+                // Note: If the package is in PROCESS_STATE_TOP due to an activity permitted to
+                // bypass App Lock (e.g. ACTION_REVIEW_SECURE, see
+                // com.android.server.wm.AppLockOverlayController
+                // #isActivityPermittedToBypassAppLock), isPackageLocked will return the last sent
+                // locked state rather than forcing an unlocked state.
+                final boolean isCurrentlyLocked = isPackageLocked(packageName, userId,
+                        /* respectGracePeriod= */ false);
                 final ArrayList<PackageLockedStateListener> listenersToNotify;
                 synchronized (mLock) {
                     final Boolean lastSentLockedState = getOrCreateAppLockLockedStateLocked(
@@ -838,6 +859,13 @@ public final class AppLockLocalService implements AppLockInternal,
                     for (int j = 0; j < userPackages.size(); j++) {
                         final String packageName = userPackages.keyAt(j);
                         final AppLockLockedState state = userPackages.valueAt(j);
+                        // When the device locks, unconditionally invalidate any prior
+                        // authentication timestamps so that unlocking the device requires
+                        // re-authenticating for App Lock.
+                        if (state != null) {
+                            state.mLastAuthTimeSinceDeviceUnlock =
+                                    AppLockLockedState.INVALID_AUTH_TIME_MS;
+                        }
                         // When the device locks, all apps should be immediately locked.
                         if (state != null && updatePackageLockedStateLocked(packageName, userId,
                                 /* locked= */ true)) {
@@ -845,8 +873,6 @@ public final class AppLockLocalService implements AppLockInternal,
                                 Slog.d(TAG, packageName
                                         + " has become locked due to the device locking");
                             }
-                            state.mLastAuthTimeSinceDeviceUnlock =
-                                    AppLockLockedState.INVALID_AUTH_TIME_MS;
                             if (!packagesByUserIdToNotify.contains(userId)) {
                                 packagesByUserIdToNotify.put(userId, new ArraySet<>());
                             }

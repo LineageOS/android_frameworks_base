@@ -25,9 +25,7 @@ object GeneratorUtils {
     }
 
     fun writeEmptyProtoMessage(protoPath: List<String>): String {
-        if (protoPath.isEmpty()) {
-            return "${InjectedNames.WRITER_VARIABLE}.flush();"
-        }
+        require(protoPath.isNotEmpty())
         val outerPath = protoPath.dropLast(1)
         val lastField = protoPath.last()
         return wrapWithProtoSections(
@@ -70,7 +68,12 @@ object GeneratorUtils {
             return generateFieldLogStatements(field, field.name)
         }
 
-        val emptyMsg = writeEmptyProtoMessage(field.proto.path)
+        val emptyMsg =
+            if (field.proto.path.isNotEmpty()) {
+                writeEmptyProtoMessage(field.proto.path)
+            } else {
+                ""
+            }
         val logNested = generateFieldLogStatements(field, field.name)
         return if (field.isNullable) {
             """
@@ -125,7 +128,7 @@ object GeneratorUtils {
                 valueExpr
             }
         val lastProto = field.proto.path.last()
-        val body = "${InjectedNames.WRITER_VARIABLE}.logChange($lastProto, $logValue);"
+        val body = "${InjectedNames.WRITER_VARIABLE}.writeField($lastProto, $logValue);"
         return wrapWithProtoSections(body, field.proto.path.dropLast(1))
     }
 

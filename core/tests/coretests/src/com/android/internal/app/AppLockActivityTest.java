@@ -41,9 +41,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Activity;
-import android.app.DownloadManager;
 import android.app.KeyguardManager;
 import android.app.admin.DevicePolicyManager;
+import android.app.role.RoleManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
@@ -70,6 +70,7 @@ import android.widget.Toast;
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.R;
 
@@ -85,9 +86,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Unit tests for {@link AppLockActivity}.
@@ -104,9 +106,8 @@ public class AppLockActivityTest {
 
     private static final String APP_LOCK_SETTINGS_AUTH_ACTIVITY_NAME =
             ".safetycenter.ui.applock.AppLockAuthenticationActivity";
-    private static final String IMAGE_MIME_TYPE = "image/*";
-    private static final String VIDEO_MIME_TYPE = "video/*";
     private static final String SETTINGS_PACKAGE_NAME = "com.android.settings";
+    private static final String ROLE_SYSTEM_GALLERY = "android.app.role.SYSTEM_GALLERY";
     private static final String SYSTEM_PACKAGE_NAME = "android";
     private static final String TEST_PACKAGE_NAME = "com.android.test";
     private static final String TEST_APP_LABEL = "Test App";
@@ -129,6 +130,7 @@ public class AppLockActivityTest {
     public final TestableContext mContext = new TestableContext(
             ApplicationProvider.getApplicationContext());
 
+    private final Map<String, List<String>> mRoleHolders = new HashMap<>();
     private ApplicationInfo mApplicationInfo;
     @Mock
     private PackageManager mPackageManager;
@@ -147,6 +149,8 @@ public class AppLockActivityTest {
     public void setUp() throws Exception {
         mMockCloseable = MockitoAnnotations.openMocks(this);
 
+        mRoleHolders.clear();
+
         mApplicationInfo = spy(new ApplicationInfo());
 
         when(mPackageManager.getApplicationInfo(eq(TEST_PACKAGE_NAME), argThat(flags ->
@@ -156,6 +160,10 @@ public class AppLockActivityTest {
 
         AppLockActivity.setInjectorForTesting(mInjector);
 
+        when(mInjector.getRoleHolders(any(), anyString())).thenAnswer(invocation -> {
+            String roleName = invocation.getArgument(1);
+            return mRoleHolders.getOrDefault(roleName, Collections.emptyList());
+        });
         when(mInjector.getCallingUid()).thenReturn(Process.SYSTEM_UID);
         when(mInjector.getBiometricPromptBuilder(any())).thenReturn(mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.setTitle(any())).thenReturn(mBiometricPromptBuilder);
@@ -225,68 +233,80 @@ public class AppLockActivityTest {
     }
 
     @Test
-    public void getPermissionReviewType_calledBySystem_handlesImageMime_returnsPhotosReviewType() {
-        final List<ResolveInfo> resolveInfos = new ArrayList<>();
-        resolveInfos.add(new ResolveInfo());
-        when(mPackageManager.queryIntentActivities(argThat((Intent argIntent) ->
-                Intent.ACTION_VIEW.equals(argIntent.getAction())
-                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())
-                        && IMAGE_MIME_TYPE.equals(argIntent.getType())), anyInt()))
-                                .thenReturn(resolveInfos);
+    public void getPermissionReviewType_roleHolderApp_returnsMatchingReviewType(
+            @TestParameter({ROLE_SYSTEM_GALLERY, RoleManager.ROLE_SMS}) String role) {
+        mRoleHolders.put(role, List.of(TEST_PACKAGE_NAME));
 
-        int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
-        assertThat(reviewType).isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
+        final int expectedReviewType = ROLE_SYSTEM_GALLERY.equals(role)
+                ? AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS
+                : AppLockPermissionReviewActivity.REVIEW_TYPE_MESSAGES;
+        assertPermissionReviewType(expectedReviewType);
     }
 
     @Test
-    public void getPermissionReviewType_calledBySystem_handlesVideoMime_returnsPhotosReviewType() {
-        final List<ResolveInfo> resolveInfos = new ArrayList<>();
-        resolveInfos.add(new ResolveInfo());
-        when(mPackageManager.queryIntentActivities(argThat((Intent argIntent) ->
-                Intent.ACTION_VIEW.equals(argIntent.getAction())
-                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())
-                        && VIDEO_MIME_TYPE.equals(argIntent.getType())), anyInt()))
-                                .thenReturn(resolveInfos);
+    public void getPermissionReviewType_systemAppWithCategory_returnsMatchingReviewType(
+            @TestParameter boolean isUpdatedSystemApp,
+            @TestParameter({
+                Intent.CATEGORY_APP_GALLERY,
+                Intent.CATEGORY_APP_FILES,
+                Intent.CATEGORY_APP_MESSAGING
+            }) String category) {
+        if (isUpdatedSystemApp) {
+            setupUpdatedSystemApp();
+        } else {
+            setupSystemApp();
+        }
+        setupCategoryActivity(TEST_PACKAGE_NAME, category);
 
-        int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
-        assertThat(reviewType).isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
+        final int expectedReviewType = switch (category) {
+            case Intent.CATEGORY_APP_GALLERY -> AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS;
+            case Intent.CATEGORY_APP_FILES -> AppLockPermissionReviewActivity.REVIEW_TYPE_FILES;
+            case Intent.CATEGORY_APP_MESSAGING ->
+                    AppLockPermissionReviewActivity.REVIEW_TYPE_MESSAGES;
+            default -> AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID;
+        };
+
+        assertPermissionReviewType(expectedReviewType);
     }
 
     @Test
-    public void getPermissionReviewType_calledBySystem_isFilesApp_returnsFilesReviewType() {
-        final ResolveInfo resolveInfo = new ResolveInfo();
-        when(mPackageManager.resolveActivity(argThat((Intent argIntent) ->
-                DownloadManager.ACTION_VIEW_DOWNLOADS.equals(argIntent.getAction())
-                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())),
-                                any(PackageManager.ResolveInfoFlags.class)))
-                                        .thenReturn(resolveInfo);
-
-        int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
-        assertThat(reviewType).isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_FILES);
+    public void getPermissionReviewType_notReviewableApp_returnsInvalidReviewType() {
+        assertPermissionReviewType(AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID);
     }
 
     @Test
-    public void getPermissionReviewType_calledBySystem_notReviewableApp_returnsInvalidReviewType() {
-        when(mPackageManager.queryIntentActivities(any(Intent.class), anyInt())).thenReturn(
-                Collections.emptyList());
+    public void getPermissionReviewType_systemAppWithoutCategory_returnsInvalidReviewType(
+            @TestParameter boolean isUpdatedSystemApp) {
+        if (isUpdatedSystemApp) {
+            setupUpdatedSystemApp();
+        } else {
+            setupSystemApp();
+        }
 
-        int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
-        assertThat(reviewType).isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID);
+        assertPermissionReviewType(AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID);
     }
 
     @Test
-    public void getPermissionReviewType_calledBySystem_isMessagesApp_returnsMessagesReviewType(
-            @TestParameter(valuesProvider = MessagesSchemeProvider.class) String scheme) {
-        final ResolveInfo resolveInfo = new ResolveInfo();
-        when(mPackageManager.resolveActivity(argThat((Intent argIntent) ->
-                Intent.ACTION_SENDTO.equals(argIntent.getAction())
-                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())
-                        && scheme.equals(argIntent.getDataString())),
-                                any(PackageManager.ResolveInfoFlags.class)))
-                                        .thenReturn(resolveInfo);
+    public void getPermissionReviewType_nonSystemAppWithCategory_returnsInvalidReviewType(
+            @TestParameter({
+                Intent.CATEGORY_APP_GALLERY,
+                Intent.CATEGORY_APP_MESSAGING,
+                Intent.CATEGORY_APP_FILES
+            }) String category) {
+        setupCategoryActivity(TEST_PACKAGE_NAME, category);
 
-        int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
-        assertThat(reviewType).isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_MESSAGES);
+        assertPermissionReviewType(AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID);
+    }
+
+    @Test
+    public void getPermissionReviewType_packageNotFound_returnsInvalidReviewType()
+            throws Exception {
+        setupCategoryActivity(TEST_PACKAGE_NAME, Intent.CATEGORY_APP_FILES);
+        when(mPackageManager.getApplicationInfo(eq(TEST_PACKAGE_NAME),
+                any(PackageManager.ApplicationInfoFlags.class)))
+                .thenThrow(new PackageManager.NameNotFoundException());
+
+        assertPermissionReviewType(AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID);
     }
 
     @Test
@@ -294,8 +314,8 @@ public class AppLockActivityTest {
             @TestParameter(valuesProvider = UnauthorizedUidProvider.class) int callingUid) {
         when(mInjector.getCallingUid()).thenReturn(callingUid);
 
-        assertThrows(SecurityException.class,
-                () -> AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME));
+        assertThrows(SecurityException.class, () -> AppLockActivity.getPermissionReviewType(
+                mContext, TEST_PACKAGE_NAME));
     }
 
     @Test
@@ -667,13 +687,7 @@ public class AppLockActivityTest {
         mApplicationInfo.isAppLockSupported = true;
         mApplicationInfo.isAppLockEnabled = false;
 
-        final List<ResolveInfo> resolveInfos = new ArrayList<>();
-        resolveInfos.add(new ResolveInfo());
-        when(mPackageManager.queryIntentActivities(argThat((Intent argIntent) ->
-                Intent.ACTION_VIEW.equals(argIntent.getAction())
-                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())
-                        && IMAGE_MIME_TYPE.equals(argIntent.getType())), anyInt()))
-                                .thenReturn(resolveInfos);
+        mRoleHolders.put(ROLE_SYSTEM_GALLERY, List.of(TEST_PACKAGE_NAME));
 
         try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
             scenario.onActivity(activity -> {
@@ -696,12 +710,7 @@ public class AppLockActivityTest {
         mApplicationInfo.isAppLockSupported = true;
         mApplicationInfo.isAppLockEnabled = false;
 
-        final ResolveInfo resolveInfo = new ResolveInfo();
-        when(mPackageManager.resolveActivity(argThat((Intent argIntent) ->
-                DownloadManager.ACTION_VIEW_DOWNLOADS.equals(argIntent.getAction())
-                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())),
-                                any(PackageManager.ResolveInfoFlags.class)))
-                                        .thenReturn(resolveInfo);
+        setupFilesApp(TEST_PACKAGE_NAME);
 
         try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
             scenario.onActivity(activity -> {
@@ -719,19 +728,12 @@ public class AppLockActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
-    public void onActivityResult_userEducationOk_isMessagesApp_startsPermissionReview(
-            @TestParameter(valuesProvider = MessagesSchemeProvider.class) String scheme) {
+    public void onActivityResult_userEducationOk_isMessagesApp_startsPermissionReview() {
         final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
         mApplicationInfo.isAppLockSupported = true;
         mApplicationInfo.isAppLockEnabled = false;
 
-        final ResolveInfo resolveInfo = new ResolveInfo();
-        when(mPackageManager.resolveActivity(argThat((Intent argIntent) ->
-                Intent.ACTION_SENDTO.equals(argIntent.getAction())
-                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())
-                        && scheme.equals(argIntent.getDataString())),
-                                any(PackageManager.ResolveInfoFlags.class)))
-                                        .thenReturn(resolveInfo);
+        mRoleHolders.put(RoleManager.ROLE_SMS, List.of(TEST_PACKAGE_NAME));
 
         try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
             scenario.onActivity(activity -> {
@@ -963,6 +965,20 @@ public class AppLockActivityTest {
         }
     }
 
+    @Test
+    public void testInjector_defaultMethods() {
+        final AppLockActivity.Injector injector = new AppLockActivity.Injector();
+        assertThat(injector.getCallingUid()).isEqualTo(Process.myUid());
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .adoptShellPermissionIdentity();
+        try {
+            assertThat(injector.getRoleHolders(mContext, RoleManager.ROLE_SMS)).isNotNull();
+        } finally {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+    }
+
     private Intent createTestAppLockActivityIntentWithoutExtras() {
         return new Intent(mContext, TestAppLockActivity.class).setFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
@@ -1005,6 +1021,32 @@ public class AppLockActivityTest {
                 ArgumentCaptor.forClass(BiometricPrompt.AuthenticationCallback.class);
         verify(mBiometricPrompt).authenticate(any(), any(), callbackCaptor.capture());
         return callbackCaptor.getValue();
+    }
+
+    private void setupSystemApp() {
+        mApplicationInfo.flags |= ApplicationInfo.FLAG_SYSTEM;
+    }
+
+    private void setupUpdatedSystemApp() {
+        mApplicationInfo.flags |= ApplicationInfo.FLAG_UPDATED_SYSTEM_APP;
+    }
+
+    private void setupCategoryActivity(final String packageName, final String category) {
+        final ResolveInfo resolveInfo = new ResolveInfo();
+        when(mPackageManager.resolveActivity(argThat((Intent argIntent) ->
+                argIntent != null && Intent.ACTION_MAIN.equals(argIntent.getAction())
+                && argIntent.hasCategory(category) && packageName.equals(argIntent.getPackage())),
+                any(PackageManager.ResolveInfoFlags.class))).thenReturn(resolveInfo);
+    }
+
+    private void setupFilesApp(final String packageName) {
+        setupSystemApp();
+        setupCategoryActivity(packageName, Intent.CATEGORY_APP_FILES);
+    }
+
+    private void assertPermissionReviewType(final int expectedReviewType) {
+        final int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
+        assertThat(reviewType).isEqualTo(expectedReviewType);
     }
 
     /**
@@ -1091,14 +1133,6 @@ public class AppLockActivityTest {
                     UserHandle.getUid(TEST_USER_ID, Process.SYSTEM_UID),
                     UserHandle.getUid(TEST_USER_ID, Process.ROOT_UID)
             );
-        }
-    }
-
-    static final class MessagesSchemeProvider implements
-            TestParameter.TestParameterValuesProvider {
-        @Override
-        public List<String> provideValues() {
-            return List.of("sms:", "smsto:", "mms:", "mmsto:");
         }
     }
 }

@@ -39,6 +39,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.view.OneShotPreDrawListener;
 
 import java.util.ArrayList;
@@ -77,11 +78,13 @@ public class ExitTransitionCoordinator extends ActivityTransitionCoordinator {
     }
 
     @Override
-    protected void onReceiveResult(int resultCode, Bundle resultData) {
+    @VisibleForTesting
+    public void onReceiveResult(int resultCode, Bundle resultData) {
         switch (resultCode) {
             case MSG_SET_REMOTE_RECEIVER:
                 stopCancel();
-                mResultReceiver = resultData.getParcelable(KEY_REMOTE_RECEIVER, android.os.ResultReceiver.class);
+                mResultReceiver = resultData.getParcelable(KEY_REMOTE_RECEIVER,
+                        android.os.ResultReceiver.class);
                 if (mIsCanceled) {
                     mResultReceiver.send(MSG_CANCEL, null);
                     mResultReceiver = null;
@@ -105,7 +108,11 @@ public class ExitTransitionCoordinator extends ActivityTransitionCoordinator {
                 break;
             case MSG_CANCEL:
                 mIsCanceled = true;
-                finish();
+                if (mIsReturning) {
+                    finish();
+                } else {
+                    resetViews();
+                }
                 break;
         }
     }
@@ -474,7 +481,7 @@ public class ExitTransitionCoordinator extends ActivityTransitionCoordinator {
 
     private void finish() {
         stopCancel();
-        if (mExitCallbacks != null) {
+        if (mIsReturning && mExitCallbacks != null) {
             mExitCallbacks.onFinish();
             mExitCallbacks = null;
         }
@@ -483,7 +490,8 @@ public class ExitTransitionCoordinator extends ActivityTransitionCoordinator {
     }
 
     @Override
-    protected void clearState() {
+    @VisibleForTesting
+    public void clearState() {
         mHandler = null;
         mSharedElementBundle = null;
         if (mBackgroundAnimator != null) {
@@ -491,6 +499,7 @@ public class ExitTransitionCoordinator extends ActivityTransitionCoordinator {
             mBackgroundAnimator = null;
         }
         mExitSharedElementBundle = null;
+        mExitCallbacks = null;
         super.clearState();
     }
 
@@ -535,13 +544,20 @@ public class ExitTransitionCoordinator extends ActivityTransitionCoordinator {
         default void hideSharedElements() { };
     }
 
-    @Hide
+    /**
+     * Callbacks that finish the associated Activity upon transition completion.
+     */
+    @VisibleForTesting
     public static class ActivityExitTransitionCallbacks implements ExitTransitionCallbacks {
 
         @NonNull
         final Activity mActivity;
 
-        ActivityExitTransitionCallbacks(@NonNull Activity activity) {
+        /**
+         * Creates exit callbacks for the given Activity.
+         */
+        @VisibleForTesting
+        public ActivityExitTransitionCallbacks(@NonNull Activity activity) {
             mActivity = activity;
         }
 

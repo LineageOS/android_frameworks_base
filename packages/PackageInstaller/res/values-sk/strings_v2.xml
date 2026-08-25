@@ -64,12 +64,9 @@
     <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
     <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Všetky recenzie aplikácií, sťahovania a aktualizácie spravuje vývojár <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"Všetky recenzie aplikácií, sťahovania a aktualizácie spravuje vývojár obchodu"</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"Zobraziť zmluvné podmienky, pravidlá a podporu obchodu"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Ďalšie informácie"</annotation>" o registrovaných obchodoch s aplikáciami"</string>
     <string name="title_store_installed" msgid="381818133713397157">"Obchod bol nainštalovaný"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"Obchod bol aktualizovaný"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Táto aplikácia obvykle dostáva aktualizácie zo zdroja &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Ak aktualizujete z iného zdroja, môžete v budúcnosti dostávať aktualizácie z ľubovoľného zdroja v tablete. Funkcie aplikácie sa môžu zmeniť."</string>

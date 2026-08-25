@@ -18,9 +18,11 @@ package com.android.settingslib.graph
 
 import android.content.Context
 import android.service.settings.preferences.SettingsPreferenceMetadata
+import android.util.Log
 import com.android.settingslib.datastore.AllOfPermissions
 import com.android.settingslib.datastore.AnyOfPermissions
 import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.datastore.KeyValueStore
 import com.android.settingslib.datastore.Permissions
 import com.android.settingslib.metadata.KeyParametersSchema
 import com.android.settingslib.metadata.PersistentPreference
@@ -119,8 +121,12 @@ suspend fun PreferenceMetadata.toDefinition(
     }
 
     if (typeSpecsIncluded && this is ApiPreference<*, *>) {
-        val typeSpecResponse = typeSpecGenerator.generate(this.type, screenParamsSchema)
-        allTypeSpecs.add(typeSpecResponse)
+        try {
+            val typeSpecResponse = typeSpecGenerator.generate(this.type, screenParamsSchema)
+            allTypeSpecs.add(typeSpecResponse)
+        } catch (e: Throwable) {
+            Log.e("ModelConverters", "Error generating typeSpec for ${this.key}", e)
+        }
     }
 
     return PreferenceDefinition(
@@ -245,7 +251,25 @@ fun PreferenceMetadata.readValue(
                 Int::class.java,
                 Int::class.javaObjectType -> storage.getInt(key)?.let { BasicValue.ofInt(it) }
 
-                else -> null
+                Float::class.java,
+                Float::class.javaObjectType -> storage
+                    .getFloat(key)
+                    ?.let { BasicValue.ofDouble(it.toDouble()) }
+
+                Double::class.java,
+                Double::class.javaObjectType -> storage
+                    .getFloat(key)
+                    ?.let { BasicValue.ofDouble(it.toDouble()) }
+
+                Long::class.java,
+                Long::class.javaObjectType -> storage.getLong(key)?.let { BasicValue.ofLong(it) }
+
+                List::class.java ->
+                    getListStringValue(this, storage, key)?.let { BasicValue.ofString(it) }
+
+                else -> {
+                    null
+                }
             }
         } else {
             null
@@ -305,7 +329,12 @@ suspend fun ApiType<*, *>.toTypeSpecResponse(
         typeSpecKey = typeKey,
         params = screenParamsSchema,
         type = basicType,
-        description = this.getDescription(context) ?: "",
+        description = try {
+            this.getDescription(context) ?: ""
+        } catch (e: Throwable) {
+            Log.e("ModelConverters", "Error getting description for typeSpec ${typeKey}", e)
+            ""
+        },
         finite = this is FiniteOptionsType<*, *> || this is IntInRange,
         preconditions = emptySet(),
         unitOfMeasurement = unit

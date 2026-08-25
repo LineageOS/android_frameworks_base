@@ -23,6 +23,7 @@ import static android.view.WindowManagerPolicyConstants.FLAG_PASS_TO_USER;
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_AUTOCLICK;
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_CONTROL_SCREEN_MAGNIFICATION;
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_FILTER_KEY_EVENTS;
+import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_GAMEPAD_MOUSE;
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_INJECT_MOTION_EVENTS;
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_MAGNIFICATION_SINGLE_FINGER_TRIPLE_TAP;
 import static com.android.server.accessibility.AccessibilityInputFilter.FLAG_FEATURE_TOUCH_EXPLORATION;
@@ -55,9 +56,13 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.hardware.display.DisplayManagerGlobal;
 import android.hardware.input.IInputManager;
+import android.hardware.input.IVirtualMouse;
 import android.hardware.input.InputManager;
 import android.hardware.input.InputManagerGlobal;
+import android.hardware.input.VirtualMouseConfig;
 import android.os.Handler;
+import android.os.IBinder;
+import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.DisableFlags;
@@ -183,7 +188,7 @@ public class AccessibilityInputFilterTest {
     }
 
     @Before
-    public void setUp() {
+    public void setUp() throws RemoteException {
         MockitoAnnotations.initMocks(this);
         Context context = Mockito.spy(new ContextWrapper(InstrumentationRegistry.getContext()));
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
@@ -198,6 +203,22 @@ public class AccessibilityInputFilterTest {
         when(mMockWindowManagerService.getAccessibilityController()).thenReturn(
                 mMockA11yController);
         when(mMockA11yController.isAccessibilityTracingEnabled()).thenReturn(false);
+        when(mMockInputManager.createVirtualMouse(
+                any(IBinder.class), any(VirtualMouseConfig.class)))
+                .thenReturn(mock(IVirtualMouse.class));
+        when(mMockInputManager.getInputDeviceIds()).thenReturn(new int[0]);
+        InputDevice testGamepad = new InputDevice.Builder()
+                .setId(1)
+                .setName("Test Gamepad")
+                .setDescriptor("test_descriptor")
+                .setSources(InputDevice.SOURCE_GAMEPAD | InputDevice.SOURCE_JOYSTICK)
+                .build();
+        try {
+            when(mMockInputManager.getInputDevice(anyInt())).thenReturn(testGamepad);
+            when(mMockInputManager.getInputDeviceIds()).thenReturn(new int[0]);
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
         mInputManagerGlobalSession = InputManagerGlobal.createTestSession(mMockInputManager);
         InputManager inputManager = new InputManager(context);
         when(context.getSystemService(eq(Context.INPUT_SERVICE))).thenReturn(inputManager);
@@ -215,12 +236,18 @@ public class AccessibilityInputFilterTest {
 
     @After
     public void tearDown() {
-        mA11yInputFilter.onUninstalled();
-        mInputManagerGlobalSession.close();
+        if (mA11yInputFilter != null) {
+            mA11yInputFilter.onUninstalled();
+        }
+        if (mInputManagerGlobalSession != null) {
+            mInputManagerGlobalSession.close();
+        }
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
         LocalServices.removeServiceForTest(InputManagerInternal.class);
         LocalServices.removeServiceForTest(UserManagerInternal.class);
-        mAms.unregisterObservers();
+        if (mAms != null) {
+            mAms.unregisterObservers();
+        }
     }
 
     @Test
@@ -309,6 +336,15 @@ public class AccessibilityInputFilterTest {
         }
     }
 
+    @Test
+    @EnableFlags(com.android.input.flags.Flags.FLAG_ENABLE_GAMEPAD_MOUSE)
+    public void testEventHandler_withGamepadMouse_instantiatesGamepadMouseInterceptor() {
+        setDisplayCount(1);
+        mA11yInputFilter.setUserAndEnabledFeatures(0, FLAG_FEATURE_GAMEPAD_MOUSE);
+
+        assertThat(mEventHandler.get(DEFAULT_DISPLAY))
+                .isInstanceOf(GamepadMouseInterceptor.class);
+    }
     @Test
     public void testInputEvent_shouldDispatchToCorrespondingEventHandlers() {
         setDisplayCount(2);

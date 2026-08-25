@@ -1375,10 +1375,40 @@ class KeyGestureControllerTests {
     }
 
     @Test
+    fun testWearScreenshotShortcutChordPressed_stemCrown_forMoreThanTimeout() {
+        setupKeyGestureController()
+
+        sendKeys(
+            intArrayOf(KeyEvent.KEYCODE_STEM_CROWN, KeyEvent.KEYCODE_STEM_PRIMARY),
+            timeDelayMs = 10 * SCREENSHOT_CHORD_DELAY,
+        )
+        val requestCaptor = argumentCaptor<ScreenshotRequest>()
+        Mockito.verify(screenshotHelper, times(1))
+            .takeScreenshot(requestCaptor.capture(), any(), any())
+        assertEquals(
+            WindowManager.ScreenshotSource.SCREENSHOT_KEY_CHORD,
+            requestCaptor.lastValue.source,
+        )
+        assertEquals(DEFAULT_DISPLAY, requestCaptor.lastValue.displayId)
+    }
+
+    @Test
     fun testWearScreenshotShortcutChordPressed_forLessThanTimeout() {
         setupKeyGestureController()
 
         sendKeys(intArrayOf(KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_STEM_PRIMARY), timeDelayMs = 0)
+        Mockito.verify(screenshotHelper, never())
+            .takeScreenshot(any(ScreenshotRequest::class.java), any(), any())
+    }
+
+    @Test
+    fun testWearScreenshotShortcutChordPressed_stemCrown_forLessThanTimeout() {
+        setupKeyGestureController()
+
+        sendKeys(
+            intArrayOf(KeyEvent.KEYCODE_STEM_CROWN, KeyEvent.KEYCODE_STEM_PRIMARY),
+            timeDelayMs = 0,
+        )
         Mockito.verify(screenshotHelper, never())
             .takeScreenshot(any(ScreenshotRequest::class.java), any(), any())
     }

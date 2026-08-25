@@ -259,6 +259,9 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
             @NonNull String interactorPackageName, @NonNull String targetPackageName, int userId) {
         checkAccess_enforcePermission();
         validateInteractorPackage(interactorPackageName);
+        if (interactorPackageName.equals(targetPackageName)) {
+            return true;
+        }
         int accessState =
                 mAppInteractionManagerInternal.checkAccess(
                         interactorPackageName, targetPackageName, userId);

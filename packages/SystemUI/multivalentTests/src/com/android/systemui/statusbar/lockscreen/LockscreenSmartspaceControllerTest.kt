@@ -89,6 +89,7 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.eq
@@ -191,16 +192,15 @@ class LockscreenSmartspaceControllerTest : SysuiTestCase() {
     private val userHandlePrimary: UserHandle = UserHandle(0)
     private val userHandleManaged: UserHandle = UserHandle(2)
     private val userHandleSecondary: UserHandle = UserHandle(3)
+    private val userHandleSystem: UserHandle = UserHandle(4)
 
     @Mock private lateinit var userContextPrimary: Context
     @Mock private lateinit var userContextSecondary: Context
+    @Mock private lateinit var userContextSystem: Context
 
-    private val userList =
-        listOf(
-            mockUserInfo(userHandlePrimary, isManagedProfile = false),
-            mockUserInfo(userHandleManaged, isManagedProfile = true),
-            mockUserInfo(userHandleSecondary, isManagedProfile = false),
-        )
+    private lateinit var userInfoPrimary: UserInfo
+    private lateinit var userInfoSecondary: UserInfo
+    private lateinit var userList: List<UserInfo>
 
     private lateinit var controller: LockscreenSmartspaceController
 
@@ -220,7 +220,6 @@ class LockscreenSmartspaceControllerTest : SysuiTestCase() {
         `when`(weatherPlugin.getView(any()))
             .thenReturn(createWeatherSmartspaceView(), createWeatherSmartspaceView())
         `when`(plugin.getView(any())).thenReturn(createSmartspaceView(), createSmartspaceView())
-        `when`(userTracker.userProfiles).thenReturn(userList)
         `when`(statusBarStateController.dozeAmount).thenReturn(0.5f)
         `when`(deviceProvisionedController.isDeviceProvisioned).thenReturn(true)
         `when`(deviceProvisionedController.isCurrentUserSetup).thenReturn(true)
@@ -228,7 +227,18 @@ class LockscreenSmartspaceControllerTest : SysuiTestCase() {
         `when`(userContextPrimary.getSystemService(SmartspaceManager::class.java))
             .thenReturn(smartspaceManager)
 
-        setActiveUser(userHandlePrimary, userContextPrimary)
+        userInfoPrimary =
+            mockUserInfo(userHandlePrimary, isManagedProfile = false, isFullUser = true)
+        userInfoSecondary =
+            mockUserInfo(userHandlePrimary, isManagedProfile = false, isFullUser = true)
+        userList =
+            listOf(
+                userInfoPrimary,
+                mockUserInfo(userHandleManaged, isManagedProfile = true, isFullUser = false),
+                userInfoSecondary,
+            )
+
+        setActiveUser(userHandlePrimary, userInfoPrimary, userContextPrimary, userList)
         setAllowPrivateNotifications(userHandlePrimary, true)
         setAllowPrivateNotifications(userHandleManaged, true)
         setAllowPrivateNotifications(userHandleSecondary, true)
@@ -831,7 +841,7 @@ class LockscreenSmartspaceControllerTest : SysuiTestCase() {
 
         // WHEN the secondary user becomes the active user
         // Note: it doesn't switch to the SmartspaceManager for userContextSecondary
-        setActiveUser(userHandleSecondary, userContextSecondary)
+        setActiveUser(userHandleSecondary, userInfoSecondary, userContextSecondary, userList)
         userListener.onUserChanged(userHandleSecondary.identifier, context)
 
         // WHEN we receive a new list of targets
@@ -849,6 +859,30 @@ class LockscreenSmartspaceControllerTest : SysuiTestCase() {
 
         // THEN only non-sensitive content from the secondary user is shown
         verify(plugin).onTargetsAvailable(listOf(targets[1], targets[4]))
+    }
+
+    @Test
+    fun testSystemUserNoConnectThenPrimaryUserConnect() {
+        // GIVEN the active user is the HSUM system user
+        val userInfoSystem =
+            mockUserInfo(userHandleSystem, isManagedProfile = false, isFullUser = false)
+        val systemUserList = listOf(userInfoSystem)
+        setActiveUser(userHandleSystem, userInfoSystem, userContextSystem, userList)
+
+        // WHEN a view is attached
+        val dateView = controller.buildAndConnectDateView(context, false)
+        dateSmartspaceView = dateView as SmartspaceView
+        controller.stateChangeListener.onViewAttachedToWindow(dateView)
+
+        // THEN no smartspace session is established via the HSUM system user context
+        verifyNoInteractions(userContextSystem)
+
+        // WHEN we switch to the primary user and try to connect to a session
+        setActiveUser(userHandlePrimary, userInfoPrimary, userContextPrimary, userList)
+        connectSession()
+
+        // THEN a session is created for the primary user
+        verify(smartspaceManager).createSmartspaceSession(any())
     }
 
     @Test
@@ -1084,16 +1118,28 @@ class LockscreenSmartspaceControllerTest : SysuiTestCase() {
         clearInvocations(smartspaceView)
     }
 
-    private fun setActiveUser(userHandle: UserHandle, userContext: Context) {
+    private fun setActiveUser(
+        userHandle: UserHandle,
+        userInfo: UserInfo,
+        userContext: Context,
+        userList: List<UserInfo>,
+    ) {
         `when`(userTracker.userId).thenReturn(userHandle.identifier)
         `when`(userTracker.userHandle).thenReturn(userHandle)
+        `when`(userTracker.userInfo).thenReturn(userInfo)
         `when`(userTracker.userContext).thenReturn(userContext)
+        `when`(userTracker.userProfiles).thenReturn(userList)
     }
 
-    private fun mockUserInfo(userHandle: UserHandle, isManagedProfile: Boolean): UserInfo {
+    private fun mockUserInfo(
+        userHandle: UserHandle,
+        isFullUser: Boolean,
+        isManagedProfile: Boolean,
+    ): UserInfo {
         val userInfo = mock(UserInfo::class.java)
         `when`(userInfo.userHandle).thenReturn(userHandle)
         `when`(userInfo.isManagedProfile).thenReturn(isManagedProfile)
+        `when`(userInfo.isFull).thenReturn(isFullUser)
         return userInfo
     }
 

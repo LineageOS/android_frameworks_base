@@ -1756,6 +1756,8 @@ public class AudioDeviceBroker {
 
         mCommunicationStack.dump(pw, prefix);
 
+        dumpAudioModeSessions(pw, prefix);
+
         pw.println("\n" + prefix + "Computed Preferred communication device: "
                 +  preferredCommunicationDevice());
         pw.println("\n" + prefix + "Applied Preferred communication device: "
@@ -1794,6 +1796,24 @@ public class AudioDeviceBroker {
             }
         }
         pw.println();
+    }
+
+    private void dumpAudioModeSessions(PrintWriter pw, String prefix) {
+        pw.println("\n" + prefix + "AudioModeSessions:");
+        List<AudioModeSession> sessions;
+        synchronized (mAudioModeSessions) {
+            sessions = new ArrayList<>(mAudioModeSessions);
+        }
+        if (sessions.isEmpty()) {
+            pw.println(prefix + "  None");
+        } else {
+            for (int i = 0; i < sessions.size(); i++) {
+                pw.println(prefix + "  Session #" + (i + 1) + ":");
+                sessions.get(i).dump(pw, prefix + "    ");
+            }
+        }
+        pw.println();
+        AudioModeSession.dumpEvents(pw, prefix);
     }
 
     //---------------------------------------------------------------------
@@ -2290,7 +2310,12 @@ public class AudioDeviceBroker {
                                 availableRoutes.add(toRoute(device));
                             }
                         }
-                        session.initializeState(stableRoute, availableRoutes);
+                        if (!session.initializeState(stableRoute, availableRoutes)) {
+                            break;
+                        }
+                        synchronized (mAudioModeSessions) {
+                            mAudioModeSessions.add(session);
+                        }
                         Optional<RouteClient> oldTop;
                         Optional<RouteClient> newTop;
                         synchronized (mSetModeLock) {
@@ -3223,9 +3248,6 @@ public class AudioDeviceBroker {
             @NonNull IAudioModeSessionCallback callback) {
         AudioModeSession session =
                 new AudioModeSession(mAudioService, this, request, callback, mSessionExecutor);
-        synchronized (mAudioModeSessions) {
-            mAudioModeSessions.add(session);
-        }
         sendLMsgNoDelay(MSG_L_INIT_MODE_SESSION, SENDMSG_QUEUE, session);
         return session;
     }

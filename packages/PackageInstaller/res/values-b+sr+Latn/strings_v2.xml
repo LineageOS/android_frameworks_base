@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"Aplikacija <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> nije instalirana"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Došlo je do greške"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Želite da instalirate ovu prodavnicu aplikacija?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"Želite da ažurirate ovu prodavnicu aplikacija?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Ova prodavnica aplikacija je registrovana u Android-u"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Instaliranjem ove prodavnice omogućavate joj da instalira aplikacije na uređaju i upravlja njima"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Ova prodavnica može da instalira aplikacije na uređaju i upravlja njima"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Programer <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> upravlja svim recenzijama aplikacija, preuzimanjima i ažuriranjima"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"Programer prodavnice upravlja svim recenzijama aplikacija, preuzimanjima i ažuriranjima"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"Pregledajte uslove, smernice i podršku za prodavnicu"</string>

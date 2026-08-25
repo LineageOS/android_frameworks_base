@@ -58,6 +58,7 @@ import com.android.wm.shell.common.split.SplitScreenUtils;
 import com.android.wm.shell.shared.annotations.ShellDesktopThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.shared.bubbles.BubbleDropTargetBoundsProvider;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
 import com.android.wm.shell.windowdecor.tiling.SnapEventHandler;
@@ -138,6 +139,7 @@ public class DesktopModeVisualIndicator {
     private IndicatorType mCurrentType;
     private final DragStartState mDragStartState;
     private final SnapEventHandler mSnapEventHandler;
+    private final BubbleFeatureConfig mBubbleFeatureConfig;
 
     private final boolean mUseSmallTabletRegions;
     private boolean mIsReleased = false;
@@ -157,10 +159,11 @@ public class DesktopModeVisualIndicator {
             RootTaskDisplayAreaOrganizer taskDisplayAreaOrganizer,
             DragStartState dragStartState,
             @Nullable BubbleDropTargetBoundsProvider bubbleBoundsProvider,
+            BubbleFeatureConfig bubbleFeatureConfig,
             SnapEventHandler snapEventHandler, int displayId) {
         this(desktopExecutor, mainExecutor, syncQueue, taskInfo, displayController, context,
                 taskSurface, taskDisplayAreaOrganizer, dragStartState, bubbleBoundsProvider,
-                snapEventHandler, useSmallTabletRegions(
+                bubbleFeatureConfig, snapEventHandler, useSmallTabletRegions(
                         DesktopState.fromContext(context), displayController, displayId),
                 isLeftRightSplit(context, displayController, displayId), displayId);
     }
@@ -174,6 +177,7 @@ public class DesktopModeVisualIndicator {
             RootTaskDisplayAreaOrganizer taskDisplayAreaOrganizer,
             DragStartState dragStartState,
             @Nullable BubbleDropTargetBoundsProvider bubbleBoundsProvider,
+            BubbleFeatureConfig bubbleFeatureConfig,
             SnapEventHandler snapEventHandler,
             boolean useSmallTabletRegions,
             boolean isLeftRightSplit, int displayId) {
@@ -193,6 +197,7 @@ public class DesktopModeVisualIndicator {
         mCurrentType = NO_INDICATOR;
         mDragStartState = dragStartState;
         mSnapEventHandler = snapEventHandler;
+        mBubbleFeatureConfig = bubbleFeatureConfig;
         Display display = mDisplayController.getDisplay(mDisplayId);
         DisplayLayout displayLayout = mDisplayController.getDisplayLayout(mDisplayId);
         mVisualIndicatorViewContainer.createView(
@@ -401,6 +406,7 @@ public class DesktopModeVisualIndicator {
         }
 
         if (BubbleFlagHelper.enableBubbleToFullscreen()
+                && mBubbleFeatureConfig.areAppBubblesSupported()
                 && mDragStartState == DragStartState.FROM_FULLSCREEN) {
             if (calculateBubbleLeftRegion(layout).contains(x, y)) {
                 result = TO_BUBBLE_LEFT_INDICATOR;
@@ -535,7 +541,8 @@ public class DesktopModeVisualIndicator {
             DisplayLayout layout, boolean isLeftRightSplit) {
 
         List<Pair<Region, IndicatorType>> result = new ArrayList<>();
-        if (BubbleFlagHelper.enableBubbleToFullscreen()) {
+        if (BubbleFlagHelper.enableBubbleToFullscreen()
+                && mBubbleFeatureConfig.areAppBubblesSupported()) {
             result.add(new Pair<>(calculateBubbleLeftRegion(layout),
                     TO_BUBBLE_LEFT_INDICATOR));
             result.add(new Pair<>(calculateBubbleRightRegion(layout),
@@ -565,7 +572,8 @@ public class DesktopModeVisualIndicator {
         }
 
         List<Pair<Region, IndicatorType>> result = new ArrayList<>();
-        if (BubbleFlagHelper.enableBubbleAnything()) {
+        if (BubbleFlagHelper.enableBubbleAnything()
+                && mBubbleFeatureConfig.areAppBubblesSupported()) {
             result.add(new Pair<>(calculateBubbleLeftRegion(layout),
                     TO_BUBBLE_LEFT_INDICATOR));
             result.add(new Pair<>(calculateBubbleRightRegion(layout),
@@ -600,7 +608,8 @@ public class DesktopModeVisualIndicator {
         final List<Pair<Region, IndicatorType>> regions = new ArrayList<>();
 
         if (BubbleFlagHelper.enableBubbleToFullscreen()
-                && mDragStartState == DragStartState.FROM_FULLSCREEN) {
+                && mDragStartState == DragStartState.FROM_FULLSCREEN
+                && mBubbleFeatureConfig.areAppBubblesSupported()) {
             regions.add(new Pair<>(calculateBubbleLeftRegion(layout), TO_BUBBLE_LEFT_INDICATOR));
             regions.add(new Pair<>(calculateBubbleRightRegion(layout), TO_BUBBLE_RIGHT_INDICATOR));
         }

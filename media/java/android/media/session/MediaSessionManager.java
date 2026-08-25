@@ -131,8 +131,6 @@ public final class MediaSessionManager {
             mRemoteSessionCallbacks = new CopyOnWriteArrayList<>();
 
     private Context mContext;
-    private OnVolumeKeyLongPressListenerImpl mOnVolumeKeyLongPressListener;
-    private OnMediaKeyListenerImpl mOnMediaKeyListener;
 
     @Hide
     public MediaSessionManager(Context context) {
@@ -782,10 +780,16 @@ public final class MediaSessionManager {
             mRemoteSessionCallbacks.removeIf(pair -> pair.first.equals(callback));
             mRemoteSessionCallbacks.add(new Pair<>(callback, executor));
             if (shouldRegisterCallback) {
+                boolean callbackRegistered = false;
                 try {
                     mService.registerRemoteSessionCallback(mRemoteSessionCallbackStub);
+                    callbackRegistered = true;
                 } catch (RemoteException e) {
                     Log.e(TAG, "Failed to register remote volume controller callback", e);
+                } finally {
+                    if (!callbackRegistered) {
+                        mRemoteSessionCallbacks.clear();
+                    }
                 }
             }
         }
@@ -1024,15 +1028,13 @@ public final class MediaSessionManager {
         synchronized (mLock) {
             try {
                 if (listener == null) {
-                    mOnVolumeKeyLongPressListener = null;
                     mService.setOnVolumeKeyLongPressListener(null);
                 } else {
                     if (handler == null) {
                         handler = new Handler();
                     }
-                    mOnVolumeKeyLongPressListener =
-                            new OnVolumeKeyLongPressListenerImpl(listener, handler);
-                    mService.setOnVolumeKeyLongPressListener(mOnVolumeKeyLongPressListener);
+                    mService.setOnVolumeKeyLongPressListener(
+                            new OnVolumeKeyLongPressListenerImpl(listener, handler));
                 }
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to set volume key long press listener", e);
@@ -1058,14 +1060,12 @@ public final class MediaSessionManager {
         synchronized (mLock) {
             try {
                 if (listener == null) {
-                    mOnMediaKeyListener = null;
                     mService.setOnMediaKeyListener(null);
                 } else {
                     if (handler == null) {
                         handler = new Handler();
                     }
-                    mOnMediaKeyListener = new OnMediaKeyListenerImpl(listener, handler);
-                    mService.setOnMediaKeyListener(mOnMediaKeyListener);
+                    mService.setOnMediaKeyListener(new OnMediaKeyListenerImpl(listener, handler));
                 }
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to set media key listener", e);
@@ -1087,16 +1087,22 @@ public final class MediaSessionManager {
         Objects.requireNonNull(executor, "executor shouldn't be null");
         Objects.requireNonNull(listener, "listener shouldn't be null");
         synchronized (mLock) {
-            try {
-                boolean shouldRegisterListener = mOnMediaKeyEventDispatchedListeners.isEmpty();
-                mOnMediaKeyEventDispatchedListeners.removeIf(pair -> pair.first.equals(listener));
-                mOnMediaKeyEventDispatchedListeners.add(new Pair<>(listener, executor));
-                if (shouldRegisterListener) {
+            boolean shouldRegisterListener = mOnMediaKeyEventDispatchedListeners.isEmpty();
+            mOnMediaKeyEventDispatchedListeners.removeIf(pair -> pair.first.equals(listener));
+            mOnMediaKeyEventDispatchedListeners.add(new Pair<>(listener, executor));
+            if (shouldRegisterListener) {
+                boolean listenerRegistered = false;
+                try {
                     mService.addOnMediaKeyEventDispatchedListener(
                             mOnMediaKeyEventDispatchedListenerStub);
+                    listenerRegistered = true;
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Failed to set media key listener", e);
+                } finally {
+                    if (!listenerRegistered) {
+                        mOnMediaKeyEventDispatchedListeners.clear();
+                    }
                 }
-            } catch (RemoteException e) {
-                Log.e(TAG, "Failed to set media key listener", e);
             }
         }
     }
@@ -1142,24 +1148,29 @@ public final class MediaSessionManager {
         Objects.requireNonNull(executor, "executor shouldn't be null");
         Objects.requireNonNull(listener, "listener shouldn't be null");
         synchronized (mLock) {
-            try {
-                boolean shouldRegisterListener = mMediaKeyEventSessionChangedCallbacks.isEmpty();
-                mMediaKeyEventSessionChangedCallbacks.removeIf(pair -> pair.first.equals(listener));
-                mMediaKeyEventSessionChangedCallbacks.add(new Pair<>(listener, executor));
-                if (shouldRegisterListener) {
+            boolean shouldRegisterListener = mMediaKeyEventSessionChangedCallbacks.isEmpty();
+            mMediaKeyEventSessionChangedCallbacks.removeIf(pair -> pair.first.equals(listener));
+            mMediaKeyEventSessionChangedCallbacks.add(new Pair<>(listener, executor));
+            if (shouldRegisterListener) {
+                boolean listenerRegistered = false;
+                try {
                     mService.addOnMediaKeyEventSessionChangedListener(
                             mOnMediaKeyEventSessionChangedListenerStub, mContext.getPackageName());
+                    listenerRegistered = true;
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Failed to add MediaKeyEventSessionChangedListener", e);
+                } finally {
+                    if (!listenerRegistered) {
+                        mMediaKeyEventSessionChangedCallbacks.clear();
+                    }
                 }
-                if (!Flags.pushMediaKeyEventSessionFromServiceOnAdd()
-                        || mInitialMediaKeyEventSessionReceived) {
-                    executor.execute(
-                            () ->
-                                    listener.onMediaKeyEventSessionChanged(
-                                            mCurMediaKeyEventSessionPackage,
-                                            mCurMediaKeyEventSession));
-                }
-            } catch (RemoteException e) {
-                Log.e(TAG, "Failed to add MediaKeyEventSessionChangedListener", e);
+            }
+            if (!Flags.pushMediaKeyEventSessionFromServiceOnAdd()
+                    || mInitialMediaKeyEventSessionReceived) {
+                executor.execute(
+                        () ->
+                                listener.onMediaKeyEventSessionChanged(
+                                        mCurMediaKeyEventSessionPackage, mCurMediaKeyEventSession));
             }
         }
     }

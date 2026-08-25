@@ -81,6 +81,13 @@ public class CallerValidatorImpl implements CallerValidator {
     }
 
     @Override
+    public boolean isCallingPackageHoldingSystemPermission(int callingUid, int callingPid) {
+        return mContext.checkPermission(
+                        Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM, callingPid, callingUid)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
     @BinderThread
     public void verifyTargetUserHandle(
             @NonNull UserHandle targetUserHandle, @NonNull String claimedCallingPackage) {
@@ -139,13 +146,10 @@ public class CallerValidatorImpl implements CallerValidator {
             @NonNull String targetPackageName,
             @NonNull String functionId) {
         if (mContext.checkPermission(
-                        Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
-                        callingPid,
-                        callingUid)
+                        Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM, callingPid, callingUid)
                 == PackageManager.PERMISSION_GRANTED) {
             // System permission does not require allowlist validation.
-            return AndroidFuture.completedFuture(
-                    CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
+            return AndroidFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
         }
 
         return Objects.requireNonNull(mAllowlistReader)
@@ -169,55 +173,64 @@ public class CallerValidatorImpl implements CallerValidator {
             @NonNull String functionId) {
         final boolean isSamePackage = callerPackageName.equals(targetPackageName);
         if (isSamePackage) {
-            final boolean hasSystemPermission = mContext.checkPermission(
-                    Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
-                    callingPid,
-                    callingUid) == PackageManager.PERMISSION_GRANTED;
+            final boolean hasSystemPermission =
+                    mContext.checkPermission(
+                                    Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
+                                    callingPid,
+                                    callingUid)
+                            == PackageManager.PERMISSION_GRANTED;
             if (hasSystemPermission) {
                 return CompletableFuture.completedFuture(
                         CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
             }
             return isAllowlistedExecuteAppFunctionHolder(
-                    callingPid,
-                    callingUid,
-                    callerPackageName,
-                    targetPackageName,
-                    targetUser)
-                    .thenApply(status ->
-                            status == CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION
-                                    ? CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION
-                                    : CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_SAME_PACKAGE);
+                            callingPid,
+                            callingUid,
+                            callerPackageName,
+                            targetPackageName,
+                            targetUser)
+                    .thenApply(
+                            status ->
+                                    status == CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION
+                                            ? CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION
+                                            : CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_SAME_PACKAGE);
         }
 
         return getAccessLevelAsync(targetPackageName, functionId, targetUser)
-                .thenCompose(accessLevel -> {
-                    final boolean hasSystemPermission = mContext.checkPermission(
-                            Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
-                            callingPid,
-                            callingUid) == PackageManager.PERMISSION_GRANTED;
+                .thenCompose(
+                        accessLevel -> {
+                            final boolean hasSystemPermission =
+                                    mContext.checkPermission(
+                                                    Manifest.permission
+                                                            .EXECUTE_APP_FUNCTIONS_SYSTEM,
+                                                    callingPid,
+                                                    callingUid)
+                                            == PackageManager.PERMISSION_GRANTED;
 
-                    // Validate system caller access (applicable for SYSTEM or less restrictive
-                    // levels)
-                    if (hasSystemPermission
-                            && accessLevel >= AppFunctionMetadata.ACCESS_LEVEL_SYSTEM) {
-                        return CompletableFuture.completedFuture(
-                                CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
-                    }
+                            // Validate system caller access (applicable for SYSTEM or less
+                            // restrictive
+                            // levels)
+                            if (hasSystemPermission
+                                    && accessLevel >= AppFunctionMetadata.ACCESS_LEVEL_SYSTEM) {
+                                return CompletableFuture.completedFuture(
+                                        CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
+                            }
 
-                    // Validate EXECUTE_APP_FUNCTIONS holder access (applicable for TRUSTED
-                    // or less restrictive levels)
-                    if (accessLevel >= AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED) {
-                        return isAllowlistedExecuteAppFunctionHolder(
-                                callingPid,
-                                callingUid,
-                                callerPackageName,
-                                targetPackageName,
-                                targetUser);
-                    }
+                            // Validate EXECUTE_APP_FUNCTIONS holder access (applicable for TRUSTED
+                            // or less restrictive levels)
+                            if (accessLevel >= AppFunctionMetadata.ACCESS_LEVEL_ANDROID_TRUSTED) {
+                                return isAllowlistedExecuteAppFunctionHolder(
+                                        callingPid,
+                                        callingUid,
+                                        callerPackageName,
+                                        targetPackageName,
+                                        targetUser);
+                            }
 
-                    // Deny if no tier checks passed
-                    return CompletableFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_DENIED);
-                });
+                            // Deny if no tier checks passed
+                            return CompletableFuture.completedFuture(
+                                    CAN_EXECUTE_APP_FUNCTIONS_DENIED);
+                        });
     }
 
     private CompletableFuture<Integer> isAllowlistedExecuteAppFunctionHolder(
@@ -226,23 +239,27 @@ public class CallerValidatorImpl implements CallerValidator {
             @NonNull String callerPackageName,
             @NonNull String targetPackageName,
             @NonNull UserHandle targetUser) {
-        final boolean hasPermission = mContext.checkPermission(
-                Manifest.permission.EXECUTE_APP_FUNCTIONS, callingPid, callingUid)
-                == PackageManager.PERMISSION_GRANTED;
+        final boolean hasPermission =
+                mContext.checkPermission(
+                                Manifest.permission.EXECUTE_APP_FUNCTIONS, callingPid, callingUid)
+                        == PackageManager.PERMISSION_GRANTED;
         if (!hasPermission) {
             return CompletableFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_DENIED);
         }
         return Objects.requireNonNull(mAllowlistReader)
                 .isAllowlisted(callerPackageName, targetPackageName, targetUser.getIdentifier())
-                .thenApply(isAllowlisted -> isAllowlisted
-                        ? CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION
-                        : CAN_EXECUTE_APP_FUNCTIONS_DENIED_NOT_ALLOWLISTED);
+                .thenApply(
+                        isAllowlisted ->
+                                isAllowlisted
+                                        ? CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION
+                                        : CAN_EXECUTE_APP_FUNCTIONS_DENIED_NOT_ALLOWLISTED);
     }
 
     private CompletableFuture<Integer> getAccessLevelAsync(
             String targetPackageName, String functionId, UserHandle targetUser) {
-        AppSearchManager appSearchManager = mContext.createContextAsUser(targetUser, /* flags= */ 0)
-                .getSystemService(AppSearchManager.class);
+        AppSearchManager appSearchManager =
+                mContext.createContextAsUser(targetUser, /* flags= */ 0)
+                        .getSystemService(AppSearchManager.class);
         SearchContext staticMetadataSearchContext =
                 new SearchContext.Builder(
                                 AppFunctionStaticMetadataHelper.APP_FUNCTION_STATIC_METADATA_DB)
@@ -252,7 +269,8 @@ public class CallerValidatorImpl implements CallerValidator {
                         appSearchManager, THREAD_POOL_EXECUTOR, staticMetadataSearchContext);
 
         AppFunctionName targetAppFunction = new AppFunctionName(targetPackageName, functionId);
-        return mMetadataReader.getAppFunctionAccessLevels(futureSession, Set.of(targetAppFunction))
+        return mMetadataReader
+                .getAppFunctionAccessLevels(futureSession, Set.of(targetAppFunction))
                 .thenApply(
                         map ->
                                 map.getOrDefault(
@@ -293,8 +311,6 @@ public class CallerValidatorImpl implements CallerValidator {
 
         return AndroidFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_DENIED);
     }
-
-
 
     @Override
     public boolean verifyEnterprisePolicyIsAllowed(

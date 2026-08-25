@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"ที่จัดเก็บข้อมูลของแท็บเล็ตเต็ม ลบไฟล์บางไฟล์เพื่อเพิ่มพื้นที่ว่าง"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"ที่เก็บข้อมูลนาฬิกาเต็ม โปรดลบไฟล์บางไฟล์เพื่อเพิ่มพื้นที่ว่าง"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"พื้นที่เก็บข้อมูลของอุปกรณ์ Android TV เต็มแล้ว โปรดลบบางไฟล์เพื่อเพิ่มพื้นที่ว่าง"</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"ที่เก็บข้อมูลโทรศัพท์เต็ม ลบบางไฟล์เพื่อเพิ่มที่ว่าง"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{ติดตั้งผู้ออกใบรับรองแล้ว}other{ติดตั้งผู้ออกใบรับรองแล้ว}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"โดยบุคคลที่สามที่ไม่รู้จัก"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"แท็บเล็ตของคุณจะปิดการทำงาน"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"อุปกรณ์ Android TV จะปิดเครื่อง"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"นาฬิกาจะปิดการทำงาน"</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"โทรศัพท์ของคุณจะปิดเครื่อง"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"คุณต้องการปิดการทำงานหรือไม่"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"รีบูตเข้าสู่โหมดปลอดภัย"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"อนุญาตให้แอปเปิดหน้าจอ"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"ใช้ฮาร์ดแวร์ชีวมิติ"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"อนุญาตให้แอปใช้ฮาร์ดแวร์ชีวมิติเพื่อตรวจสอบสิทธิ์"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"ใช้ฮาร์ดแวร์หน่วยประมวลผลนิวรัล"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"อนุญาตให้แอปใช้ฮาร์ดแวร์หน่วยประมวลผลนิวรัล"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"จัดการฮาร์ดแวร์ลายนิ้วมือ"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"อนุญาตให้แอปเรียกใช้วิธีการเพื่อเพิ่มและลบเทมเพลตลายนิ้วมือสำหรับการใช้งาน"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"ใช้ฮาร์ดแวร์ลายนิ้วมือ"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"เลื่อนอุปกรณ์ไปทางขวา"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"มองตรงมาที่กล้องมากกว่านี้"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"ไม่เห็นใบหน้า ถือโทรศัพท์ไว้ที่ระดับสายตา"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"ไม่พบใบหน้า"</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"มีการเคลื่อนไหวมากเกินไป ถือโทรศัพท์นิ่งๆ"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"มีการเคลื่อนไหวมากเกินไป ถืออุปกรณ์ให้นิ่ง"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"โปรดลงทะเบียนใบหน้าอีกครั้ง"</string>
@@ -1521,9 +1524,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"แตะเพื่อตั้งค่า"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"เขตเวลามีการเปลี่ยนแปลง"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"ตอนนี้คุณอยู่ในเขตเวลา <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"ตอนนี้คุณอยู่ในเขตเวลา<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ซึ่งเร็วกว่าเขตเวลาที่บ้านของคุณ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>"</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"ตอนนี้คุณอยู่ในเขตเวลา<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ซึ่งช้ากว่าเขตเวลาที่บ้านของคุณ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>"</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"ตอนนี้คุณอยู่ในเขตเวลา<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ซึ่งเป็นเวลาเดียวกันกับเขตเวลาที่บ้านของคุณ"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"การเปลี่ยนแปลงของนาฬิกา"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"นาฬิกาปรับไปข้างหน้า <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ตอนนี้คุณอยู่ในเขตเวลา <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"นาฬิกาปรับไปข้างหน้า <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ตอนนี้คุณอยู่ในเขตเวลา<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ซึ่งเร็วกว่าเขตเวลาที่บ้านของคุณ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"นาฬิกาปรับไปข้างหน้า <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ตอนนี้คุณอยู่ในเขตเวลา<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ซึ่งช้ากว่าเขตเวลาที่บ้านของคุณ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"นาฬิกาปรับไปข้างหน้า <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ตอนนี้คุณอยู่ในเขตเวลา<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ซึ่งเป็นเวลาเดียวกันกับเขตเวลาที่บ้านของคุณ"</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"นาฬิกาปรับถอยหลัง <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ตอนนี้คุณอยู่ในเขตเวลา <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"นาฬิกาปรับถอยหลัง <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ตอนนี้คุณอยู่ในเขตเวลา<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ซึ่งเร็วกว่าเขตเวลาที่บ้านของคุณ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"นาฬิกาปรับถอยหลัง <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ตอนนี้คุณอยู่ในเขตเวลา<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ซึ่งช้ากว่าเขตเวลาที่บ้านของคุณ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"นาฬิกาปรับถอยหลัง <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ตอนนี้คุณอยู่ในเขตเวลา<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ซึ่งเป็นเวลาเดียวกันกับเขตเวลาที่บ้านของคุณ"</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"ตั้งเวลา"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"ตั้งวันที่"</string>
     <string name="date_time_set" msgid="4603445265164486816">"ตั้งค่า"</string>
@@ -1822,6 +1834,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"เชื่อมต่อกับอุปกรณ์"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"แคสต์หน้าจอไปยังอุปกรณ์"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"กำลังค้นหาอุปกรณ์…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"การตั้งค่า"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"ยกเลิกการเชื่อมต่อ"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"กำลังสแกน..."</string>
@@ -2224,7 +2238,7 @@
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"ระบบจะนำวิดเจ็ตและทางลัดออก"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"AI Agent และบริการที่คุณอนุญาตให้เข้าถึง %1$s จะยังคงเข้าถึงข้อมูลได้"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"เพิ่มการล็อกแอป"</string>
-    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"รูปภาพของคุณอาจยังคงแสดงในแอปอื่นๆ"</string>
+    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"รูปภาพของคุณอาจยังแสดงในแอ⁠ปอื่นๆ"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"แอปที่มีสิทธิ์เข้าถึงรูปภาพของคุณ"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"ไฟล์ของคุณอาจยังคงแสดงในแอปอื่นๆ"</string>
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"แอปที่มีสิทธิ์เข้าถึงไฟล์ของคุณ"</string>
@@ -2732,6 +2746,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"สลับผู้ใช้"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"ปิดเสียง"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"แตะเพื่อปิดเสียง"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"เบราว์เซอร์"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"รายชื่อติดต่อ"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"อีเมล"</string>
@@ -2787,10 +2803,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"ยกเลิกการเชื่อมต่อกับ <xliff:g id="DEVICE_NAME">%1$s</xliff:g> แล้ว"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"การโต้ตอบกับเนื้อหาบนหน้าจอโดยอัตโนมัติข้ามอุปกรณ์"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"คัดลอกไปยังอุปกรณ์ที่ซิงค์แล้ว"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"วางจาก <xliff:g id="DEVICE_NAME">%1$s</xliff:g> แล้ว"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"วาง <xliff:g id="APP_NAME">%1$s</xliff:g> จาก <xliff:g id="DEVICE_NAME">%2$s</xliff:g> แล้ว"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"สถานะ Store มีการเปลี่ยนแปลง"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"App Store นี้ไม่ได้ลงทะเบียนกับ Android อีกต่อไป &lt;a href=%1$s&gt;เรียนรู้เพิ่มเติม&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"โปรดทราบ"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"แอปนี้มีสิทธิ์ติดตั้งและจัดการแอปในอุปกรณ์ของคุณ คุณอัปเดตค่ากำหนดได้ใน"<annotation id="settings_link">"การตั้งค่า"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ปิด"</string>
@@ -2802,8 +2822,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ข้อกำหนด นโยบาย และการสนับสนุนของ Store"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"รับทราบ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ความปลอดภัยและความเป็นส่วนตัว"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"ข้อมูลการให้ความช่วยเหลือเชิงรุก"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"การให้ความช่วยเหลือเชิงรุกเปิดอยู่ ระบบจะแชร์ข้อมูลจากแอปของคุณกับ <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> เพื่อให้คำแนะนำ"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ไม่ต้องแสดงอีก"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ความน่าเชื่อถือข้ามอุปกรณ์"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"เอเจนต์ความน่าเชื่อถือข้ามอุปกรณ์"</string>

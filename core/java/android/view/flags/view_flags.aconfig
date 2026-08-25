@@ -312,3 +312,10 @@ flag {
     description: "Enable Abstract Gesture Action View APIs and subscription."
     bug: "493655760"
 }
+
+flag {
+     name: "expose_make_optional_fits_system_windows"
+     namespace: "windowing_frontend"
+     description: "Expose View.makeOptionalFitsSystemWindows() in public SDK to eliminate reflection"
+     bug: "542559093"
+ }

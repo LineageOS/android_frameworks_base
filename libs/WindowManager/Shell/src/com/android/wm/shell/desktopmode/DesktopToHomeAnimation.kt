@@ -30,16 +30,19 @@ import android.view.SurfaceControl
 import android.view.WindowManager
 import android.window.TransitionInfo
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.dagger.DynamicOverride
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
+import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.shared.animation.MinimizeAnimator
 import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
+import java.util.Optional
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
@@ -59,6 +62,7 @@ constructor(
     private val transactionSupplier: TransactionSupplier,
     private val desktopModeAnimationConfig: DesktopModeAnimationConfig,
     @param:DynamicOverride private val desksOrganizer: DesksOrganizer,
+    private val recentTasksController: Optional<RecentTasksController>,
 ) {
 
     /**
@@ -115,14 +119,22 @@ constructor(
         // wallpaper reveal in parallel.
         info.changes.removeAll(fadingChanges)
 
+        // This is a workaround to an issue where launching Overview fails after tasks are minimized
+        // when home behind desktop is enabled. See b/529376109 for more details.
+        // TODO(b/549859591): Remove this workaround.
+        if (Flags.notifyRecentsMinimize() && recentTasksController.isPresent) {
+            for (change in fadingChanges) {
+                recentTasksController.get().notifyTaskMinimized(change.taskInfo)
+            }
+        }
+
         val hasRemainingChanges = info.changes.isNotEmpty()
         val subAnimationCount = AtomicInteger(if (hasRemainingChanges) 2 else 1)
-        val finishCb =
-            Transitions.TransitionFinishCallback { _ ->
-                if (subAnimationCount.decrementAndGet() == 0) {
-                    mainExecutor.execute { finishCallback.onTransitionFinished(null) }
-                }
+        val finishCb = Transitions.TransitionFinishCallback { _ ->
+            if (subAnimationCount.decrementAndGet() == 0) {
+                mainExecutor.execute { finishCallback.onTransitionFinished(null) }
             }
+        }
 
         startAnimation(
             fadingChanges,

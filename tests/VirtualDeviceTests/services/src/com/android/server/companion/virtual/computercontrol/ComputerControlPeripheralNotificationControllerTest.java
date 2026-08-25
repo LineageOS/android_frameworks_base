@@ -487,6 +487,60 @@ public class ComputerControlPeripheralNotificationControllerTest {
         verify(mClientToken).unlinkToDeath(any(), eq(0));
     }
 
+    @Test
+    public void hasComputerControlPeripheralNotificationChannel_hasChannelInPending_returnsTrue() {
+        UUID token = UUID.randomUUID();
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        assertThat(mController.hasComputerControlPeripheralNotificationChannel(
+                PACKAGE_NAME, USER_ID, "test_channel")).isTrue();
+    }
+
+    @Test
+    public void hasComputerControlPeripheralNotificationChannel_hasChannelInActive_returnsTrue() {
+        UUID token = UUID.randomUUID();
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        mController.onMessageReceived(ASSOCIATION_ID,
+                createMessageWithSessionState(ComputerControlCrossDevicePayloadProto.ACTIVE)
+                        .getBytes());
+
+        assertThat(mController.hasComputerControlPeripheralNotificationChannel(
+                PACKAGE_NAME, USER_ID, "test_channel")).isTrue();
+    }
+
+    @Test
+    public void hasComputerControlPeripheralNotificationChannel_wrongPackage_returnsFalse() {
+        UUID token = UUID.randomUUID();
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        assertThat(mController.hasComputerControlPeripheralNotificationChannel(
+                "wrong.pkg", USER_ID, "test_channel")).isFalse();
+    }
+
+    @Test
+    public void hasComputerControlPeripheralNotificationChannel_wrongUser_returnsFalse() {
+        UUID token = UUID.randomUUID();
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        assertThat(mController.hasComputerControlPeripheralNotificationChannel(
+                PACKAGE_NAME, USER_ID + 1, "test_channel")).isFalse();
+    }
+
+    @Test
+    public void hasComputerControlPeripheralNotificationChannel_wrongChannel_returnsFalse() {
+        UUID token = UUID.randomUUID();
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        assertThat(mController.hasComputerControlPeripheralNotificationChannel(
+                PACKAGE_NAME, USER_ID, "wrong_channel")).isFalse();
+    }
+
     private static AssociationInfo createAssociation() {
         return new AssociationInfo.Builder(ASSOCIATION_ID, USER_ID, PACKAGE_NAME)
                 .setDisplayName("Device")

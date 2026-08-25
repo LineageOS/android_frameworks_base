@@ -328,7 +328,6 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
 
     companion object {
         private val TAG = "SettingsPrefGroupAdapter"
-        private val STATE_SET_NONE = intArrayOf()
         private val STATE_SET_SINGLE = intArrayOf(android.R.attr.state_single)
         private val STATE_SET_FIRST = intArrayOf(android.R.attr.state_first)
         private val STATE_SET_MIDDLE = intArrayOf(android.R.attr.state_middle)

@@ -259,13 +259,16 @@ public class DozeMachine {
         mQueuedRequests.add(requestedState);
         if (runNow) {
             mWakeLock.acquire(REASON_CHANGE_STATE);
-            for (int i = 0; i < mQueuedRequests.size(); i++) {
-                // Transitions in Parts can call back into requestState, which will
-                // cause mQueuedRequests to grow.
-                transitionTo(mQueuedRequests.get(i), pulseReason);
+            try {
+                for (int i = 0; i < mQueuedRequests.size(); i++) {
+                    // Transitions in Parts can call back into requestState, which will
+                    // cause mQueuedRequests to grow.
+                    transitionTo(mQueuedRequests.get(i), pulseReason);
+                }
+            } finally {
+                mQueuedRequests.clear();
+                mWakeLock.release(REASON_CHANGE_STATE);
             }
-            mQueuedRequests.clear();
-            mWakeLock.release(REASON_CHANGE_STATE);
         }
     }
 

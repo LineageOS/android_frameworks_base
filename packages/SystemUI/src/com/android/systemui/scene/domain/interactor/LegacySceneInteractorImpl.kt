@@ -94,6 +94,10 @@ constructor(
     ),
     LegacySceneInteractor {
 
+    @Deprecated(
+        "Prefer the more performant non-Flow version.",
+        replaceWith = ReplaceWith("currentSceneAsState"),
+    )
     override val currentScene: StateFlow<SceneKey> = repository.currentScene
 
     @Deprecated(

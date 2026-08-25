@@ -17,6 +17,7 @@
 package com.android.wm.shell.freeform;
 
 import android.os.IBinder;
+import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 
 /**
@@ -51,11 +52,15 @@ public interface FreeformTaskTransitionStarter {
      *
      * @param wct the {@link WindowContainerTransaction} that closes the task
      * @param taskId the ID of the closing task
+     * @param taskToken the token of the closing task
      *
      * @return the started transition
      */
     IBinder startRemoveTransition(
-            WindowContainerTransaction wct, int taskId, boolean useHideAndRemove);
+            WindowContainerTransaction wct,
+            int taskId,
+            WindowContainerToken taskToken,
+            boolean useHideAndRemove);
 
     /**
      * Starts PiP transition

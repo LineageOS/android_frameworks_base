@@ -44,6 +44,7 @@ import android.window.IWindowContainerToken
 import android.window.TransitionInfo
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
+import android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REMOVE_TASK
 import androidx.test.filters.SmallTest
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.testing.wm.util.StubTransaction
@@ -71,6 +72,7 @@ import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.freeform.FreeformTaskTransitionHandler
+import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.OneShotRemoteHandler
@@ -81,6 +83,7 @@ import com.google.common.truth.Truth.assertThat
 import java.util.Optional
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -135,6 +138,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     @Mock lateinit var desksTransitionObserver: DesksTransitionObserver
     @Mock private lateinit var desktopRepository: DesktopRepository
     @Mock lateinit var desksOrganizer: DesksOrganizer
+    @Mock lateinit var recentTasksController: RecentTasksController
 
     private val startTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val finishTx = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
@@ -205,6 +209,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 slideInFromDeskToFullscreenHandler,
                 desksOrganizer,
                 desktopToHomeAnimation,
+                recentTasksController,
                 transactionSupplier,
             )
         whenever(desktopToHomeAnimation.handleTransition(any(), any(), any(), any(), any(), any()))
@@ -230,7 +235,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         whenever(transitions.startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler))
             .thenReturn(transition)
 
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = true)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = true)
 
         verify(transitions).startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler)
         assertThat(mixedHandler.hasHideAndRemoveTransition(transition)).isTrue()
@@ -244,7 +249,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         whenever(transitions.startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler))
             .thenReturn(transition)
 
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = true)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = true)
 
         verify(transitions).startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler)
         assertThat(mixedHandler.hasHideAndRemoveTransition(transition)).isFalse()
@@ -258,7 +263,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         whenever(transitions.startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler))
             .thenReturn(transition)
 
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = false)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = false)
 
         verify(transitions).startTransition(WindowManager.TRANSIT_CLOSE, wct, mixedHandler)
         assertThat(mixedHandler.hasHideAndRemoveTransition(transition)).isFalse()
@@ -312,7 +317,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             .thenReturn(transitionInfo.changes)
         whenever(transitions.startTransition(anyInt(), eq(wct), eq(mixedHandler)))
             .thenReturn(transition)
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = false)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = false)
 
         val started =
             mixedHandler.startAnimation(
@@ -363,7 +368,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             )
             .thenReturn(transition)
 
-        mixedHandler.startRemoveTransition(wct, task.taskId, useHideAndRemove = true)
+        mixedHandler.startRemoveTransition(wct, task.taskId, task.token, useHideAndRemove = true)
         val finishCallback = mock<TransitionFinishCallback>()
 
         mixedHandler.startAnimation(
@@ -382,9 +387,113 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         val removalWctCaptor = argumentCaptor<WindowContainerTransaction>()
         verify(transitions)
             .startTransition(eq(WindowManager.TRANSIT_CLOSE), removalWctCaptor.capture(), eq(null))
-        assertThat(removalWctCaptor.firstValue.hierarchyOps).hasSize(1)
-        assertThat(removalWctCaptor.firstValue.hierarchyOps[0].container)
-            .isEqualTo(task.token.asBinder())
+        assertThat(
+                removalWctCaptor.firstValue.hierarchyOps.any {
+                    it.container == task.token.asBinder() &&
+                        it.type == HIERARCHY_OP_TYPE_REMOVE_TASK
+                }
+            )
+            .isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun animateCloseDesktopTaskTransition_hideAndRemove_tokenMismatch_throwsException() {
+        val wct = WindowContainerTransaction()
+        val transition = mock<IBinder>()
+        val task = createTask(WINDOWING_MODE_FREEFORM)
+        val registeredToken = mock<WindowContainerToken>()
+        val transitionInfo =
+            createCloseTransitionInfo(
+                transitType = WindowManager.TRANSIT_CLOSE,
+                changeMode = WindowManager.TRANSIT_TO_BACK,
+                task = task,
+            )
+
+        whenever(
+                transitions.startTransition(
+                    eq(WindowManager.TRANSIT_CLOSE),
+                    eq(wct),
+                    eq(mixedHandler),
+                )
+            )
+            .thenReturn(transition)
+
+        mixedHandler.startRemoveTransition(
+            wct,
+            task.taskId,
+            registeredToken,
+            useHideAndRemove = true,
+        )
+
+        assertThrows(IllegalStateException::class.java) {
+            mixedHandler.startAnimation(
+                transition = transition,
+                info = transitionInfo,
+                startTransaction = mock(),
+                finishTransaction = mock(),
+                finishCallback = mock(),
+            )
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun onTransitionConsumed_hideAndRemove_requestsTaskRemovalOnFinish() {
+        val wct = WindowContainerTransaction()
+        val transition = mock<IBinder>()
+        val task = createTask(WINDOWING_MODE_FREEFORM)
+
+        whenever(
+                transitions.startTransition(
+                    eq(WindowManager.TRANSIT_CLOSE),
+                    eq(wct),
+                    eq(mixedHandler),
+                )
+            )
+            .thenReturn(transition)
+
+        mixedHandler.startRemoveTransition(wct, task.taskId, task.token, useHideAndRemove = true)
+
+        mixedHandler.onTransitionConsumed(transition, aborted = false, finishTransaction = null)
+
+        val runnableCaptor = argumentCaptor<Runnable>()
+        verify(transitions).runOnIdle(runnableCaptor.capture())
+        runnableCaptor.firstValue.run()
+
+        val removalWctCaptor = argumentCaptor<WindowContainerTransaction>()
+        verify(transitions)
+            .startTransition(eq(WindowManager.TRANSIT_CLOSE), removalWctCaptor.capture(), eq(null))
+        assertThat(
+                removalWctCaptor.firstValue.hierarchyOps.any {
+                    it.container == task.token.asBinder() &&
+                        it.type == HIERARCHY_OP_TYPE_REMOVE_TASK
+                }
+            )
+            .isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_HIDE_AND_REMOVE)
+    fun onTransitionConsumed_notHideAndRemove_doesNotRemoveTask() {
+        val wct = WindowContainerTransaction()
+        val transition = mock<IBinder>()
+        val task = createTask(WINDOWING_MODE_FREEFORM)
+
+        whenever(
+                transitions.startTransition(
+                    eq(WindowManager.TRANSIT_CLOSE),
+                    eq(wct),
+                    eq(mixedHandler),
+                )
+            )
+            .thenReturn(transition)
+
+        mixedHandler.startRemoveTransition(wct, task.taskId, task.token, useHideAndRemove = false)
+
+        mixedHandler.onTransitionConsumed(transition, aborted = false, finishTransaction = null)
+
+        verify(transitions, never()).runOnIdle(any())
     }
 
     @Test
@@ -400,7 +509,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             .thenReturn(mock())
         whenever(transitions.startTransition(anyInt(), eq(wct), eq(mixedHandler)))
             .thenReturn(transition)
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = false)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = false)
 
         mixedHandler.startAnimation(
             transition = transition,
@@ -452,7 +561,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         whenever(transitions.startTransition(anyInt(), eq(wct), eq(mixedHandler)))
             .thenReturn(transition)
 
-        mixedHandler.startRemoveTransition(wct, 1, useHideAndRemove = false)
+        mixedHandler.startRemoveTransition(wct, 1, mock(), useHideAndRemove = false)
 
         mixedHandler.startAnimation(
             transition,
@@ -923,6 +1032,58 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
 
         verify(desktopMinimizationTransitionHandler)
             .startAnimation(eq(transition), eq(transitionInfo), any(), any(), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
+    fun startMinimizedModeTransition_flagEnabled_notifiesRecentTasksController() {
+        val wct = WindowContainerTransaction()
+        val minimizingTask = createTask(WINDOWING_MODE_FREEFORM)
+        val minimizingTaskChange = createChange(minimizingTask)
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_MINIMIZE), eq(wct), anyOrNull()))
+            .thenReturn(transition)
+
+        mixedHandler.startMinimizedModeTransition(
+            wct = wct,
+            taskId = minimizingTask.taskId,
+            isLastTask = false,
+        )
+        mixedHandler.startAnimation(
+            transition = transition,
+            info = createTransitionInfo(TRANSIT_MINIMIZE, listOf(minimizingTaskChange)),
+            startTransaction = mock(),
+            finishTransaction = mock(),
+            finishCallback = {},
+        )
+
+        verify(recentTasksController).notifyTaskMinimized(minimizingTaskChange.taskInfo)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
+    fun startMinimizedModeTransition_flagDisabled_doesNotNotifyRecentTasksController() {
+        val wct = WindowContainerTransaction()
+        val minimizingTask = createTask(WINDOWING_MODE_FREEFORM)
+        val minimizingTaskChange = createChange(minimizingTask)
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_MINIMIZE), eq(wct), anyOrNull()))
+            .thenReturn(transition)
+
+        mixedHandler.startMinimizedModeTransition(
+            wct = wct,
+            taskId = minimizingTask.taskId,
+            isLastTask = false,
+        )
+        mixedHandler.startAnimation(
+            transition = transition,
+            info = createTransitionInfo(TRANSIT_MINIMIZE, listOf(minimizingTaskChange)),
+            startTransaction = mock(),
+            finishTransaction = mock(),
+            finishCallback = {},
+        )
+
+        verify(recentTasksController, never()).notifyTaskMinimized(any())
     }
 
     @Test

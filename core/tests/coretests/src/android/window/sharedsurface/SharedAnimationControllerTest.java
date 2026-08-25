@@ -32,6 +32,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.IWindow;
 import android.view.IWindowSession;
 import android.view.SurfaceControl;
+import android.window.SurfaceSyncGroup;
 
 import androidx.test.filters.SmallTest;
 
@@ -178,7 +179,8 @@ public class SharedAnimationControllerTest {
         final SharedAnimationProvider provider = new SharedAnimationProvider(mainExecutor) {
             @Override
             public SharedSurfaceHandlerInfo onSharingSurface(SharedAnimationFilter filter,
-                    SurfaceControl canvas, int w, int h, SurfaceControl.Transaction t) {
+                    SurfaceControl canvas, int w, int h, SurfaceControl.Transaction t,
+                    SurfaceSyncGroup ssg) {
                 return new SharedSurfaceHandlerInfo(new Rect(0, 0, 100, 100), () -> {},
                         mainExecutor);
             }

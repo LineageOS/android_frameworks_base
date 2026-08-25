@@ -22,15 +22,21 @@ import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.app.admin.ConnectEvent;
 import android.app.admin.DeviceAdminReceiver;
 import android.app.admin.DnsEvent;
+import android.app.admin.INetworkLogEventsCallback;
 import android.app.admin.NetworkEvent;
 import android.content.Intent;
+import android.content.pm.ParceledListSlice;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.os.IpcDataCache;
 import android.os.Message;
 import android.os.Parcel;
@@ -45,10 +51,12 @@ import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @SmallTest
 public class NetworkEventTest extends DpmTestBase {
     private static final int MAX_EVENTS_PER_BATCH = 1200;
+    private static final int TEST_UID = 12345;
 
     private DpmMockContext mSpiedDpmMockContext;
     private DevicePolicyManagerServiceTestable mDpmTestable;
@@ -62,100 +70,220 @@ public class NetworkEventTest extends DpmTestBase {
         mSpiedDpmMockContext = spy(mMockContext);
         mSpiedDpmMockContext.callerPermissions.add(
                 android.Manifest.permission.MANAGE_DEVICE_ADMINS);
-        doNothing().when(mSpiedDpmMockContext).sendBroadcastAsUser(any(Intent.class),
-                any(UserHandle.class));
+        doNothing()
+                .when(mSpiedDpmMockContext)
+                .sendBroadcastAsUser(any(Intent.class), any(UserHandle.class));
         mDpmTestable = new DevicePolicyManagerServiceTestable(getServices(), mSpiedDpmMockContext);
         setUpPackageManagerForAdmin(admin1, DpmMockContext.CALLER_UID);
         mDpmTestable.setActiveAdmin(admin1, true, DpmMockContext.CALLER_USER_HANDLE, null);
-        mDpmTestable.mDeviceAdmins.getOwners()
+        mDpmTestable
+                .mDeviceAdmins
+                .getOwners()
                 .setProfileOwner(admin1, DpmMockContext.CALLER_USER_HANDLE);
+    }
+
+    private NetworkLoggingHandler createNetworkLoggingHandler(TestLooper looper) {
+        return createNetworkLoggingHandler(looper, 0L);
+    }
+
+    private NetworkLoggingHandler createNetworkLoggingHandler(TestLooper looper, long startingId) {
+        return new NetworkLoggingHandler(
+                looper.getLooper(),
+                mDpmTestable,
+                startingId,
+                /* targetUserId= */ DpmMockContext.CALLER_USER_HANDLE);
+    }
+
+    private INetworkLogEventsCallback mockNetworkLogEventsCallback() {
+        INetworkLogEventsCallback mockCallback = mock(INetworkLogEventsCallback.class);
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockBinder.isBinderAlive()).thenReturn(true);
+        when(mockCallback.asBinder()).thenReturn(mockBinder);
+        return mockCallback;
+    }
+
+    private void sendNetworkEvent(NetworkLoggingHandler handler, NetworkEvent event) {
+        Message msg = new Message();
+        msg.what = LOG_NETWORK_EVENT_MSG;
+        Bundle bundle = new Bundle();
+        bundle.putParcelable(NetworkLoggingHandler.NETWORK_EVENT_KEY, event);
+        msg.setData(bundle);
+        handler.handleMessage(msg);
+    }
+
+    private void sendConnectEvents(NetworkLoggingHandler handler, int count) {
+        for (int i = 0; i < count; i++) {
+            ConnectEvent event =
+                    new ConnectEvent(
+                            "10.0.0.1",
+                            80,
+                            "com.example.app",
+                            SystemClock.currentThreadTimeMillis());
+            sendNetworkEvent(handler, event);
+        }
     }
 
     @Test
     public void testNetworkEventId_monotonicallyIncreasing() throws Exception {
-        // GIVEN the handler has not processed any events.
         long startingId = 0;
-
-        // WHEN the handler has processed the events.
         List<NetworkEvent> events = fillHandlerWithFullBatchOfEvents(startingId);
 
-        // THEN the events are in a batch.
-        assertWithMessage("Batch not at the returned token.").that(events).isNotNull();
-        assertWithMessage("Batch not at the returned token.").that(events)
-                .hasSize(MAX_EVENTS_PER_BATCH);
+        assertThat(events).isNotNull();
+        assertThat(events).hasSize(MAX_EVENTS_PER_BATCH);
 
-        // THEN event ids are monotonically increasing.
         long expectedId = startingId;
         for (int i = 0; i < MAX_EVENTS_PER_BATCH; i++) {
             assertWithMessage("At index %s, the event has the wrong id.", i)
-                    .that(events.get(i).getId()).isEqualTo(expectedId);
+                    .that(events.get(i).getId())
+                    .isEqualTo(expectedId);
             expectedId++;
         }
     }
 
     @Test
     public void testNetworkEventId_wrapsAround() throws Exception {
-        // GIVEN the handler has almost processed Long.MAX_VALUE events.
         int gap = 5;
         long startingId = Long.MAX_VALUE - gap;
 
-        // WHEN the handler has processed the events.
         List<NetworkEvent> events = fillHandlerWithFullBatchOfEvents(startingId);
 
-        // THEN the events are in a batch.
-        assertWithMessage("Batch not at the returned token.").that(events).isNotNull();
-        assertWithMessage("Batch not at the returned token.").that(events)
-                .hasSize(MAX_EVENTS_PER_BATCH);
-        // THEN event ids are monotonically increasing.
+        assertThat(events).isNotNull();
+        assertThat(events).hasSize(MAX_EVENTS_PER_BATCH);
+
         long expectedId = startingId;
         for (int i = 0; i < gap; i++) {
             assertWithMessage("At index %s, the event has the wrong id.", i)
-                    .that(events.get(i).getId()).isEqualTo(expectedId);
+                    .that(events.get(i).getId())
+                    .isEqualTo(expectedId);
             expectedId++;
         }
-        // THEN event ids are reset when the id reaches the maximum possible value.
-        assertWithMessage("Event was not assigned the maximum id value.")
-                .that(events.get(gap).getId()).isEqualTo(Long.MAX_VALUE);
-        assertWithMessage("Event id was not reset.").that(events.get(gap + 1).getId()).isEqualTo(0);
-        // THEN event ids are monotonically increasing.
+        assertThat(events.get(gap).getId()).isEqualTo(Long.MAX_VALUE);
+        assertThat(events.get(gap + 1).getId()).isEqualTo(0);
+
         expectedId = 0;
         for (int i = gap + 1; i < MAX_EVENTS_PER_BATCH; i++) {
             assertWithMessage("At index %s, the event has the wrong id.", i)
-                    .that(events.get(i).getId()).isEqualTo(expectedId);
+                    .that(events.get(i).getId())
+                    .isEqualTo(expectedId);
             expectedId++;
         }
     }
 
-    private List<NetworkEvent> fillHandlerWithFullBatchOfEvents(long startingId) throws Exception {
-        // GIVEN a handler with events
-        NetworkLoggingHandler handler = new NetworkLoggingHandler(new TestLooper().getLooper(),
-                mDpmTestable, startingId, DpmMockContext.CALLER_USER_HANDLE);
-        // GIVEN network events are sent to the handler.
-        for (int i = 0; i < MAX_EVENTS_PER_BATCH; i++) {
-            ConnectEvent event = new ConnectEvent("some_ip_address", 800, "com.google.foo",
-                    SystemClock.currentThreadTimeMillis());
-            Message msg = new Message();
-            msg.what = LOG_NETWORK_EVENT_MSG;
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(NetworkLoggingHandler.NETWORK_EVENT_KEY, event);
-            msg.setData(bundle);
-            handler.handleMessage(msg);
-        }
+    @Test
+    public void testStreamingMode_dispatchesEventsViaCallback() throws Exception {
+        TestLooper testLooper = new TestLooper();
+        NetworkLoggingHandler handler = createNetworkLoggingHandler(testLooper);
+        INetworkLogEventsCallback callback = mockNetworkLogEventsCallback();
+        handler.setNetworkLogEventsCallback(TEST_UID, callback);
+        testLooper.dispatchAll();
 
-        // WHEN the handler processes the events.
+        ConnectEvent event =
+                new ConnectEvent(
+                        "10.0.0.1", 443, "com.example.app", SystemClock.currentThreadTimeMillis());
+        sendNetworkEvent(handler, event);
+
+        testLooper.moveTimeForward(TimeUnit.MINUTES.toMillis(1));
+        testLooper.dispatchAll();
+
+        ArgumentCaptor<ParceledListSlice<NetworkEvent>> sliceCaptor =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callback).onNewNetworkLogEvents(sliceCaptor.capture());
+        List<NetworkEvent> dispatchedEvents = sliceCaptor.getValue().getList();
+        assertThat(((ConnectEvent) dispatchedEvents.get(0)).getInetAddress().getHostAddress())
+                .isEqualTo("10.0.0.1");
+        assertThat(((ConnectEvent) dispatchedEvents.get(0)).getPort()).isEqualTo(443);
+    }
+
+    @Test
+    public void testDoesNotSendLegacyBatchBroadcast_whileStreaming() throws Exception {
+        TestLooper testLooper = new TestLooper();
+        NetworkLoggingHandler handler = createNetworkLoggingHandler(testLooper);
+        INetworkLogEventsCallback callback = mockNetworkLogEventsCallback();
+        handler.setNetworkLogEventsCallback(TEST_UID, callback);
+        testLooper.dispatchAll();
+
+        // Send 1,500 events (> MAX_EVENTS_PER_BATCH) to ensure no batch broadcast is triggered
+        sendConnectEvents(handler, 1500);
+
+        verify(mSpiedDpmMockContext, never())
+                .sendBroadcastAsUser(any(Intent.class), any(UserHandle.class));
+    }
+
+    @Test
+    public void testStreamingMode_bufferTransferOnModeChange() throws Exception {
+        TestLooper testLooper = new TestLooper();
+        NetworkLoggingHandler handler = createNetworkLoggingHandler(testLooper);
+
+        // Send 5 events in batching mode
+        sendConnectEvents(handler, 5);
+
+        // Registering callback transitions to streaming mode and flushes accumulated events
+        INetworkLogEventsCallback callback = mockNetworkLogEventsCallback();
+        handler.setNetworkLogEventsCallback(TEST_UID, callback);
+        testLooper.dispatchAll();
+
+        testLooper.moveTimeForward(TimeUnit.MINUTES.toMillis(1));
+        testLooper.dispatchAll();
+
+        ArgumentCaptor<ParceledListSlice<NetworkEvent>> sliceCaptor =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callback).onNewNetworkLogEvents(sliceCaptor.capture());
+        assertThat(sliceCaptor.getValue().getList()).hasSize(5);
+    }
+
+    @Test
+    public void testTransitionFromStreamingToBatching_preservesEventsAndNotifies()
+            throws Exception {
+        TestLooper testLooper = new TestLooper();
+        NetworkLoggingHandler handler = createNetworkLoggingHandler(testLooper);
+        INetworkLogEventsCallback callback = mockNetworkLogEventsCallback();
+        handler.setNetworkLogEventsCallback(TEST_UID, callback);
+        testLooper.dispatchAll();
+
+        // Send 1,200 events while streaming
+        sendConnectEvents(handler, MAX_EVENTS_PER_BATCH);
+
+        // Removing the callback should transition back to legacy batching mode, flush pending
+        // events to the main batch, and trigger the batch notification broadcast.
+        handler.setNetworkLogEventsCallback(TEST_UID, null);
+        testLooper.dispatchAll();
+
         ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
-        verify(mSpiedDpmMockContext).sendBroadcastAsUser(intentCaptor.capture(),
-                any(UserHandle.class));
+        verify(mSpiedDpmMockContext)
+                .sendBroadcastAsUser(intentCaptor.capture(), any(UserHandle.class));
+        assertThat(intentCaptor.getValue().getAction())
+                .isEqualTo(DeviceAdminReceiver.ACTION_NETWORK_LOGS_AVAILABLE);
+        long token =
+                intentCaptor
+                        .getValue()
+                        .getExtras()
+                        .getLong(DeviceAdminReceiver.EXTRA_NETWORK_LOGS_TOKEN, -1);
+        assertThat(token).isAtLeast(0L);
+
+        List<NetworkEvent> retrieved = handler.retrieveFullLogBatch(token);
+        assertThat(retrieved).hasSize(MAX_EVENTS_PER_BATCH);
+    }
+
+    private List<NetworkEvent> fillHandlerWithFullBatchOfEvents(long startingId) throws Exception {
+        TestLooper testLooper = new TestLooper();
+        NetworkLoggingHandler handler = createNetworkLoggingHandler(testLooper, startingId);
+        sendConnectEvents(handler, MAX_EVENTS_PER_BATCH);
+        testLooper.dispatchAll();
+
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mSpiedDpmMockContext)
+                .sendBroadcastAsUser(intentCaptor.capture(), any(UserHandle.class));
         assertThat(DeviceAdminReceiver.ACTION_NETWORK_LOGS_AVAILABLE)
                 .isEqualTo(intentCaptor.getValue().getAction());
-        long token = intentCaptor.getValue().getExtras().getLong(
-                DeviceAdminReceiver.EXTRA_NETWORK_LOGS_TOKEN, 0);
+        long token =
+                intentCaptor
+                        .getValue()
+                        .getExtras()
+                        .getLong(DeviceAdminReceiver.EXTRA_NETWORK_LOGS_TOKEN, 0);
         return handler.retrieveFullLogBatch(token);
     }
 
-    /**
-     * Test parceling and unparceling of a ConnectEvent.
-     */
+    /** Test parceling and unparceling of a ConnectEvent. */
     @Test
     public void testConnectEventParceling() {
         ConnectEvent event = new ConnectEvent("127.0.0.1", 80, "com.android.whateverdude", 100000);
@@ -172,13 +300,16 @@ public class NetworkEventTest extends DpmTestBase {
         assertThat(unparceledEvent.getId()).isEqualTo(event.getId());
     }
 
-    /**
-     * Test parceling and unparceling of a DnsEvent.
-     */
+    /** Test parceling and unparceling of a DnsEvent. */
     @Test
     public void testDnsEventParceling() {
-        DnsEvent event = new DnsEvent("d.android.com", new String[]{"192.168.0.1", "127.0.0.1"}, 2,
-                "com.android.whateverdude", 100000);
+        DnsEvent event =
+                new DnsEvent(
+                        "d.android.com",
+                        new String[] {"192.168.0.1", "127.0.0.1"},
+                        2,
+                        "com.android.whateverdude",
+                        100000);
         event.setId(5L);
         Parcel p = Parcel.obtain();
         p.writeParcelable(event, 0);
@@ -195,5 +326,36 @@ public class NetworkEventTest extends DpmTestBase {
         assertThat(unparceledEvent.getPackageName()).isEqualTo(event.getPackageName());
         assertThat(unparceledEvent.getTimestamp()).isEqualTo(event.getTimestamp());
         assertThat(unparceledEvent.getId()).isEqualTo(event.getId());
+    }
+
+    @Test
+    public void testStreamingMode_eventsSortedByTimestamp() throws Exception {
+        TestLooper testLooper = new TestLooper();
+        NetworkLoggingHandler handler = createNetworkLoggingHandler(testLooper);
+        INetworkLogEventsCallback callback = mockNetworkLogEventsCallback();
+        handler.setNetworkLogEventsCallback(TEST_UID, callback);
+        testLooper.dispatchAll();
+
+        long[] timestamps = new long[] {5000L, 1000L, 3000L};
+        for (long ts : timestamps) {
+            ConnectEvent event = new ConnectEvent("10.0.0.1", 80, "com.example.app", ts);
+            sendNetworkEvent(handler, event);
+        }
+
+        testLooper.moveTimeForward(TimeUnit.MINUTES.toMillis(1));
+        testLooper.dispatchAll();
+
+        ArgumentCaptor<ParceledListSlice<NetworkEvent>> sliceCaptor =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(callback).onNewNetworkLogEvents(sliceCaptor.capture());
+        List<NetworkEvent> dispatchedEvents = sliceCaptor.getValue().getList();
+        assertThat(dispatchedEvents).hasSize(3);
+        assertThat(dispatchedEvents.get(0).getTimestamp()).isEqualTo(1000L);
+        assertThat(dispatchedEvents.get(1).getTimestamp()).isEqualTo(3000L);
+        assertThat(dispatchedEvents.get(2).getTimestamp()).isEqualTo(5000L);
+
+        assertThat(dispatchedEvents.get(0).getId()).isEqualTo(0L);
+        assertThat(dispatchedEvents.get(1).getId()).isEqualTo(1L);
+        assertThat(dispatchedEvents.get(2).getId()).isEqualTo(2L);
     }
 }

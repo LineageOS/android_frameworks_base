@@ -64,12 +64,9 @@
     <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
     <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ઍપના કોઈપણ રિવ્યૂ, ડાઉનલોડ અને અપડેટ ડેવલપર, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> દ્વારા મેનેજ કરવામાં આવે છે"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ઍપના કોઈપણ રિવ્યૂ, ડાઉનલોડ અને અપડેટ સ્ટોરના ડેવલપર દ્વારા મેનેજ કરવામાં આવે છે"</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"સ્ટોરની શરતો, પૉલિસીઓ અને સપોર્ટ જુઓ"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"રજિસ્ટર કરેલા ઍપ સ્ટોર વિશે "<annotation id="link">"વધુ જાણો"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"સ્ટોર ઇન્સ્ટૉલ કર્યો"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"સ્ટોર અપડેટ કર્યો"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"આ ઍપ સામાન્ય રીતે &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; પરથી અપડેટ મેળવે છે. કોઈ અલગ સૉર્સ વડે અપડેટ કરીને, તમે તમારા ટૅબ્લેટ પર કોઈપણ સૉર્સ પરથી ભાવિ અપડેટ મેળવી શકો છો. ઍપની કાર્યક્ષમતા બદલાઈ શકે છે."</string>

@@ -28,9 +28,14 @@ import android.app.IApplicationThread;
 import android.app.ProfilerInfo;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManagerInternal;
+import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.Process;
 import android.os.UserHandle;
+import android.provider.MediaStore;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.view.Display;
@@ -92,9 +97,9 @@ import java.util.function.Consumer;
  *         overlay.</li>
  * </ul>
  *
- * <p>Note: an activity that can be shown when locked doesn't require App Lock authentication, so
- * in that case the overlay won't be applied, and in the case of the task-level strategy, the
- * activity-level strategy will be used.
+ * <p>Note: an activity that is permitted to bypass App Lock authentication doesn't require
+ * App Lock authentication, so in that case the overlay won't be applied, and in the case of the
+ * task-level strategy, the activity-level strategy will be used.
  *
  * <p>As a security fallback, if an overlay cannot be successfully launched or positioned, this
  * controller will either remove the associated task or finish the specific activity to prevent
@@ -111,6 +116,12 @@ import java.util.function.Consumer;
 final class AppLockOverlayController {
 
     private static final String SYSTEM_PACKAGE_NAME = "android";
+
+    private static final Set<String> PERMITTED_SECURE_INTENT_ACTIONS = Set.of(
+            MediaStore.ACTION_REVIEW_SECURE,
+            MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE,
+            MediaStore.ACTION_IMAGE_CAPTURE_SECURE,
+            MediaStore.ACTION_MOTION_PHOTO_CAPTURE_SECURE);
 
     /**
      * Maps a monitored task to its lifecycle listener. This is used to track when task visibility
@@ -231,10 +242,9 @@ final class AppLockOverlayController {
                 return;
             }
             if (packageName.equals(task.realActivity.getPackageName())
-                    && !topNonFinishingActivity.canShowWhenLocked()) {
+                    && !isActivityPermittedToBypassAppLock(topNonFinishingActivity)) {
                 // Apply task-level overlay only if the task belongs to the locked package, and
-                // the top activity cannot be shown when locked, i.e. App Lock allows activities
-                // that can be shown when locked to bypass authentication.
+                // the top activity is not permitted to bypass App Lock.
                 addLockedByAppLockTaskOverlay(task, packageName, userId);
                 removeTaskSnapshot(task, packageName, userId);
             } else {
@@ -254,7 +264,8 @@ final class AppLockOverlayController {
                         // Always register every locked activity in the shared task.
                         registerActivity(activity);
 
-                        if (!activity.canShowWhenLocked() && !foundOpaqueActivity.get()
+                        if (!isActivityPermittedToBypassAppLock(activity)
+                                && !foundOpaqueActivity.get()
                                 && topmostExposedLockedActivity.get() == null) {
                             topmostExposedLockedActivity.set(activity);
                         }
@@ -399,7 +410,7 @@ final class AppLockOverlayController {
      * <ul>
      *     <li>{@link ActivityTaskManagerInternal#APP_LOCK_TASK_VISIBILITY_UNLOCKED}: At least one
      *         associated task is visible, is not covered by an App Lock overlay, and the top
-     *         activity is not exempt (i.e., does not have {@code showWhenLocked} set). Furthermore,
+     *         activity is not permitted to bypass App Lock. Furthermore,
      *         the relevant package is either the owning package, or the package of the top
      *         activity. This indicates that private content is potentially visible.</li>
      *     <li>{@link ActivityTaskManagerInternal#APP_LOCK_TASK_VISIBILITY_NO_VISIBLE_TASKS}: No
@@ -417,9 +428,9 @@ final class AppLockOverlayController {
      *     <li>{@link ActivityTaskManagerInternal
      *         #APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED}:
      *         Visible tasks associated with the package exist and are not covered by an overlay,
-     *         but all the top activities that are not an App Lock overlay have explicitly requested
-     *         to be shown when locked (e.g., incoming call UI). These are considered exempt from
-     *         locking.</li>
+     *         but all top activities that are not an App Lock overlay are permitted to bypass
+     *         App Lock (e.g., secure camera/review activities). These are considered exempt from
+     *         authentication.</li>
      * </ul>
      *
      * @param packageName The name of the package to check.
@@ -487,12 +498,10 @@ final class AppLockOverlayController {
             // Found a visible non-overlay activity.
             allHaveAppLockOverlay.set(false);
 
-            // Check if the activity tied to the package is permitted to show over the lockscreen
-            // Once we have a found a visible non-overlay activity that cannot be
-            // shown if the activity is locked, we can stop looking.
-            // TODO(b/461861228): May need to take into account real activity's showWhenLocked
-            // state as well.
-            return !topNonAppLockOverlayActivity.canShowWhenLocked();
+            // Check if the activity tied to the package is permitted to bypass App Lock.
+            // Once we have found a visible non-overlay activity that is locked, we can stop
+            // looking.
+            return !isActivityPermittedToBypassAppLock(topNonAppLockOverlayActivity);
         });
 
         if (taskVisibilityUnlocked) {
@@ -511,8 +520,8 @@ final class AppLockOverlayController {
             return ActivityTaskManagerInternal
                     .APP_LOCK_TASK_VISIBILITY_ONLY_TASKS_WITH_INTERMEDIATE_ACTIVITIES;
         }
-        // Visible tasks exist without an overlay, but all of them are allowed to be shown when
-        // locked
+        // Visible tasks exist without an overlay, but all of them are permitted to bypass App
+        // Lock.
         return ActivityTaskManagerInternal
                 .APP_LOCK_TASK_VISIBILITY_ALL_NON_OVERLAY_CAN_SHOW_WHEN_LOCKED;
     }
@@ -581,19 +590,15 @@ final class AppLockOverlayController {
      *
      * @param targetActivity the activity to be locked with an overlay.
      */
-    // TODO(b/461861228): Do not add overlays for activities with ActivityRecord#showWhenLocked and
-    //  ActivityInfo#showWhenLocked. This also requires reacting to Keyguard flag changes in
-    //  DisplayContent#notifyKeyguardFlagsChanged, which indicates that activities' visibility needs
-    //  to be reevaluated.
     @GuardedBy("mWmService.mGlobalLock")
     void addLockedByAppLockActivityOverlay(@NonNull ActivityRecord targetActivity) {
         Objects.requireNonNull(targetActivity);
 
         ProtoLog.d(WM_DEBUG_APP_LOCK, "addLockedByAppLockActivityOverlay: targetActivity=%s",
                 targetActivity);
-        if (targetActivity.finishing) {
+        if (targetActivity.finishing || isActivityPermittedToBypassAppLock(targetActivity)) {
             ProtoLog.d(WM_DEBUG_APP_LOCK, "addLockedByAppLockActivityOverlay: Skipping %s, it is"
-                    + " finishing", targetActivity);
+                    + " finishing or permitted to bypass App Lock", targetActivity);
             return;
         }
         final Task targetTask = targetActivity.getTask();
@@ -902,12 +907,103 @@ final class AppLockOverlayController {
     }
 
     /**
+     * Determines whether an intent action is one of the secure actions permitted to bypass
+     * App Lock authentication (e.g. {@link MediaStore#ACTION_REVIEW_SECURE}).
+     *
+     * TODO(b/539542067): Add follow-up handling for incoming calls.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    static boolean isIntentActionPermittedToBypassAppLock(@Nullable String action) {
+        return action != null && PERMITTED_SECURE_INTENT_ACTIONS.contains(action);
+    }
+
+    /**
+     * Determines whether an activity is permitted to bypass App Lock authentication.
+     */
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    @GuardedBy("mWmService.mGlobalLock")
+    boolean isActivityPermittedToBypassAppLock(@Nullable ActivityRecord activity) {
+        if (activity == null) {
+            return false;
+        }
+        return isActivityPermittedToBypassAppLock(activity.intent, activity.info,
+                activity.resolvedType, activity.mUserId, activity.getDisplayId());
+    }
+
+
+    /**
+     * Determines whether an activity (represented by its intent, activity info, resolved type,
+     * user ID, and display ID) is permitted to bypass App Lock authentication.
+     *
+     * <p>In addition to checking whether the intent action is a permitted secure action and the
+     * Keyguard is currently locked on the target display, this verifies via
+     * {@link PackageManagerInternal} that the target activity genuinely declares an
+     * {@code <intent-filter>} matching the intent. This prevents explicit intent spoofing
+     * vulnerabilities where a malicious app sends an explicit intent to an arbitrary exported
+     * activity of a locked package (targeting API &le; 32) with a secure action.
+     */
+    @GuardedBy("mWmService.mGlobalLock")
+    boolean isActivityPermittedToBypassAppLock(@Nullable Intent intent,
+            @Nullable ActivityInfo aInfo, @Nullable String resolvedType, int userId,
+            int displayId) {
+        if (intent == null || aInfo == null || aInfo.packageName == null || aInfo.name == null) {
+            return false;
+        }
+        if (!isIntentActionPermittedToBypassAppLock(intent.getAction())) {
+            return false;
+        }
+        final KeyguardController kc = mAtmService.mKeyguardController;
+        if (kc == null || !kc.isKeyguardLocked(displayId)) {
+            return false;
+        }
+        final PackageManagerInternal pmi = mAtmService.getPackageManagerInternalLocked();
+        if (pmi == null) {
+            return false;
+        }
+        // Query PackageManagerInternal with an implicit intent scoped to the package to ensure
+        // the target activity explicitly declares an <intent-filter> matching this intent,
+        // preventing explicit intent spoofing attacks.
+        final Intent queryIntent = new Intent(intent);
+        queryIntent.setComponent(null);
+        // Explicitly clear the selector before calling setPackage to prevent
+        // IllegalArgumentException when untrusted intents contain a selector.
+        queryIntent.setSelector(null);
+        queryIntent.setPackage(aInfo.packageName);
+        // Query as SYSTEM_UID to bypass package visibility restrictions and ensure all matching
+        // components in the target package are evaluated.
+        final List<ResolveInfo> resolved = pmi.queryIntentActivities(
+                queryIntent, resolvedType, /* flags= */ 0, Process.SYSTEM_UID, userId);
+        if (resolved == null || resolved.isEmpty()) {
+            return false;
+        }
+        // Verify that the specific activity being launched is among the activities that
+        // declared a matching <intent-filter>.
+        // Note: When an <activity-alias> declares the filter, resolvedInfo.name contains the
+        // name of the alias (not the targetActivity), and aInfo.name also contains the alias
+        // name when launched via that alias. We intentionally match strictly on aInfo.name
+        // rather than falling back to targetActivity to prevent explicit intents from
+        // bypassing App Lock when targeting the underlying activity directly (which might not
+        // enforce secure mode restrictions).
+        for (int i = resolved.size() - 1; i >= 0; i--) {
+            final ResolveInfo ri = resolved.get(i);
+            if (ri != null && ri.activityInfo != null) {
+                final ActivityInfo resolvedInfo = ri.activityInfo;
+                if (aInfo.name.equals(resolvedInfo.name)) {
+                    ProtoLog.d(WM_DEBUG_APP_LOCK, "isActivityPermittedToBypassAppLock: %s is"
+                            + " permitted to bypass App Lock for action %s", aInfo.name,
+                            intent.getAction());
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * Returns {@code true} if the given activity is currently in a locked state by App Lock.
      *
-     * <p>This method checks if the activity's package is currently locked and verifies that there
-     * are no other visible, unlocked tasks for the same package (which would indicate an active,
-     * unlocked session). If an activity can be shown when locked, by definition, it cannot be
-     * locked by App Lock.
+     * <p>This method returns true if the activity's package is locked, provided the activity is
+     * neither finishing nor permitted to bypass App Lock.
      *
      * @param activity the activity to check for the App Lock locked state
      * @return {@code true} if the activity is locked
@@ -916,18 +1012,22 @@ final class AppLockOverlayController {
     boolean isActivityLockedByAppLock(@NonNull ActivityRecord activity) {
         Objects.requireNonNull(activity);
 
-        if (activity.finishing || activity.canShowWhenLocked()) {
-            ProtoLog.d(WM_DEBUG_APP_LOCK,
-                    "isActivityLockedByAppLock: activity.finishing: %b, activity"
-                            + ".canShowWhenLocked(): %b, activity: %s, returning false",
-                    activity.finishing, activity.canShowWhenLocked(), activity);
+        final String packageName = activity.packageName;
+        final int userId = activity.mUserId;
+        if (packageName == null
+                || !mWmService.isPackageLockedByAppLockLocked(packageName, userId)) {
             return false;
         }
 
-        final String packageName = activity.packageName;
-        final int userId = activity.mUserId;
-        return packageName != null
-                && mWmService.isPackageLockedByAppLockLocked(packageName, userId);
+        if (activity.finishing || isActivityPermittedToBypassAppLock(activity)) {
+            ProtoLog.d(WM_DEBUG_APP_LOCK,
+                    "isActivityLockedByAppLock: Skipping %s, it is finishing or permitted to"
+                            + " bypass App Lock, returning false",
+                    activity);
+            return false;
+        }
+
+        return true;
     }
 
     /**

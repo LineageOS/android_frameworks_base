@@ -35,6 +35,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.os.Handler;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.permission.PermissionControllerManager;
@@ -234,7 +235,9 @@ public class OneTimePermissionUserManager {
                             + " killedDelay=" + revokeAfterkilledDelay);
 
             mUid = uid;
-            mPccUid = android.os.Process.getPrivateComputeCoreUidForAppUid(uid);
+            mPccUid = Process.isApplicationUid(uid)
+                    ? Process.getPrivateComputeCoreUidForAppUid(uid)
+                    : Process.INVALID_UID;
             mPackageName = packageName;
             mDeviceId = deviceId;
             mTimeout = timeout;
@@ -315,7 +318,7 @@ public class OneTimePermissionUserManager {
 
         private int getCurrentState() {
             int state = getStateFromProcState(mActivityManagerInternal.getUidProcessState(mUid));
-            if (mPccUid != android.os.Process.INVALID_UID) {
+            if (mPccUid != Process.INVALID_UID) {
                 int pccState = getStateFromProcState(
                         mActivityManagerInternal.getUidProcessState(mPccUid));
                 state = Math.max(state, pccState);

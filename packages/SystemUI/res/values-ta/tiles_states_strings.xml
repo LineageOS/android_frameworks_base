@@ -151,9 +151,11 @@
     <item msgid="4765607635752003190">"முடக்கப்பட்டுள்ளது"</item>
     <item msgid="1697460731949649844">"இயக்கப்பட்டுள்ளது"</item>
   </string-array>
-    <!-- no translation found for tile_states_camera:0 (6949637342333406150) -->
-    <!-- no translation found for tile_states_camera:1 (983125763410727962) -->
-    <!-- no translation found for tile_states_camera:2 (3018538649233674095) -->
+  <string-array name="tile_states_camera">
+    <item msgid="6949637342333406150">"கிடைக்கவில்லை"</item>
+    <item msgid="983125763410727962">"ஆஃப்"</item>
+    <item msgid="3018538649233674095">"ஆன்"</item>
+  </string-array>
   <string-array name="tile_states_mictoggle">
     <item msgid="6895831614067195493">"கிடைக்கவில்லை"</item>
     <item msgid="3296179158646568218">"முடக்கப்பட்டுள்ளது"</item>

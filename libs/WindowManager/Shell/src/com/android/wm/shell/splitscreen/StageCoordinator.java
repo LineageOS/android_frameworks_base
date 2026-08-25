@@ -715,13 +715,25 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      */
     boolean requestEnterSplitSelect(RunningTaskInfo taskInfo,
             int splitPosition, Rect taskBounds, boolean startRecents,
-            @Nullable WindowContainerTransaction withRecentsWct) {
+            @Nullable WindowContainerTransaction withRecentsWct,
+            boolean skipHomeRevealAnimation) {
         Boolean requestHandled = false;
         for (SplitScreen.SplitSelectListener listener : mSelectListeners) {
             requestHandled |= listener.onRequestEnterSplitSelect(taskInfo, splitPosition,
-                    taskBounds, startRecents, withRecentsWct);
+                    taskBounds, startRecents, withRecentsWct, skipHomeRevealAnimation);
         }
         return requestHandled;
+    }
+
+    /**
+     * See {@link #requestEnterSplitSelect(RunningTaskInfo, int, Rect, boolean,
+     * WindowContainerTransaction, boolean)}
+     */
+    boolean requestEnterSplitSelect(RunningTaskInfo taskInfo,
+            int splitPosition, Rect taskBounds, boolean startRecents,
+            @Nullable WindowContainerTransaction withRecentsWct) {
+        return requestEnterSplitSelect(taskInfo, splitPosition, taskBounds, startRecents,
+                withRecentsWct, false /* skipHomeRevealAnimation */);
     }
 
     void startShortcut(String packageName, String shortcutId, @SplitPosition int position,
@@ -2309,10 +2321,13 @@ public class StageCoordinator extends StageCoordinatorAbstract {
     }
 
     private void updateRecentTasksSplitPair() {
-        // Preventing from single task update while processing recents.
-        if (!mShouldUpdateRecents || !mPausingTasks.isEmpty()) {
+        // Preventing from single task update while processing recents or while entering split.
+        if (!mShouldUpdateRecents || !mPausingTasks.isEmpty()
+                || mSplitTransitions.mPendingEnter != null) {
             ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "updateRecentTasksSplitPair: skipping reason=%s",
-                    !mShouldUpdateRecents ? "shouldn't update" : "no pausing tasks");
+                    !mShouldUpdateRecents ? "shouldn't update"
+                            : !mPausingTasks.isEmpty() ? "no pausing tasks"
+                            : "pending enter transition");
             return;
         }
         mRecentTasks.ifPresent(recentTasks -> {
@@ -3784,6 +3799,9 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             // Update divider state after animation so that it is still around and positioned
             // properly for the animation itself.
             mSplitLayout.release();
+        }
+        if (isSplitActive()) {
+            updateRecentTasksSplitPair();
         }
     }
 

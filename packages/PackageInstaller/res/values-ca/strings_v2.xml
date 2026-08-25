@@ -64,12 +64,9 @@
     <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
     <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"El desenvolupador, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>, gestiona totes les ressenyes, baixades i actualitzacions de l\'aplicació"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"El desenvolupador de la botiga gestiona totes les ressenyes, baixades i actualitzacions de l\'aplicació"</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"Consulta les condicions, les polítiques i el servei d\'assistència de la botiga"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987"><annotation id="link">"Més informació"</annotation>" sobre les botigues d\'aplicacions registrades"</string>
     <string name="title_store_installed" msgid="381818133713397157">"S\'ha instal·lat la botiga"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"S\'ha actualitzat la botiga"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Aquesta aplicació sol rebre actualitzacions de &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Si l\'actualitzes utilitzant una font diferent, pot ser que en el futur rebis actualitzacions a la teva tauleta des de qualsevol font. És possible que la funcionalitat de l\'aplicació canviï."</string>

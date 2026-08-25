@@ -37,6 +37,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * and record a Perfetto trace with the category {@code debug.view_invalidation} enabled.
  */
 @Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass(
+        comment = "Always disabled (until someone needs it)")
 public final class ViewInvalidationTracer {
 
     @VisibleForTesting
@@ -54,6 +56,7 @@ public final class ViewInvalidationTracer {
      *
      * @param descendant The view that was invalidated.}
      */
+    @android.ravenwood.annotation.RavenwoodIgnore
     public void recordInvalidation(View descendant) {
         if (sEnabled && PerfettoCategories.VIEW_INVALIDATION_CATEGORY.isEnabled()) {
             final long flowId = sFlowIdCounter.getAndIncrement();
@@ -80,6 +83,7 @@ public final class ViewInvalidationTracer {
      *
      * @param title The title of the window or section being logged.
      */
+    @android.ravenwood.annotation.RavenwoodIgnore
     public void traceTraversals(CharSequence title) {
         if (sEnabled && PerfettoCategories.VIEW_INVALIDATION_CATEGORY.isEnabled()) {
             if (mCurrentFlowIds.size() != 0) {

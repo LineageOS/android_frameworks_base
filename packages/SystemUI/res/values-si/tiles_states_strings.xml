@@ -151,9 +151,11 @@
     <item msgid="4765607635752003190">"අක්‍රියයි"</item>
     <item msgid="1697460731949649844">"සක්‍රියයි"</item>
   </string-array>
-    <!-- no translation found for tile_states_camera:0 (6949637342333406150) -->
-    <!-- no translation found for tile_states_camera:1 (983125763410727962) -->
-    <!-- no translation found for tile_states_camera:2 (3018538649233674095) -->
+  <string-array name="tile_states_camera">
+    <item msgid="6949637342333406150">"නොමැත"</item>
+    <item msgid="983125763410727962">"ක්‍රියාවිරහිතයි"</item>
+    <item msgid="3018538649233674095">"ක්‍රියාත්මකයි"</item>
+  </string-array>
   <string-array name="tile_states_mictoggle">
     <item msgid="6895831614067195493">"නොමැත"</item>
     <item msgid="3296179158646568218">"අක්‍රියයි"</item>

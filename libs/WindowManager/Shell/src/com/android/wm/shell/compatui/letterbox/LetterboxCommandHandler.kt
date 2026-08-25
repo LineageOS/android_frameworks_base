@@ -18,6 +18,8 @@ package com.android.wm.shell.compatui.letterbox
 
 import android.content.Context
 import android.graphics.Color
+import android.os.RemoteException
+import android.view.IWindowManager
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.dagger.WMSingleton
@@ -41,6 +43,7 @@ constructor(
     shellInit: ShellInit,
     shellCommandHandler: ShellCommandHandler,
     private val letterboxConfiguration: LetterboxConfiguration,
+    private val windowManager: IWindowManager,
 ) : ShellCommandActionHandler {
 
     companion object {
@@ -156,7 +159,18 @@ constructor(
                     pw,
                     value,
                     ::strToInt { LetterboxConfiguration.LetterboxBackgroundMode.validForInput(it) },
-                    { type -> letterboxConfiguration.setLetterboxBackgroundType(type) },
+                    { type ->
+                        letterboxConfiguration.setLetterboxBackgroundType(type)
+                        try {
+                            windowManager.setLetterboxBackgroundTypeOverride(type)
+                        } catch (e: RemoteException) {
+                            ProtoLog.e(
+                                WM_SHELL_APP_COMPAT,
+                                "Failed to set letterbox background type override in Core: %s",
+                                e,
+                            )
+                        }
+                    },
                     { t ->
                         "$t is not a valid background type. It must be an integer between 0 and 3."
                     },
@@ -246,6 +260,17 @@ constructor(
                     return false
                 }
                 letterboxConfiguration.resetLetterboxBackgroundType()
+                try {
+                    windowManager.setLetterboxBackgroundTypeOverride(
+                        LetterboxConfiguration.LetterboxBackgroundMode.OVERRIDE_UNSET.id
+                    )
+                } catch (e: RemoteException) {
+                    ProtoLog.e(
+                        WM_SHELL_APP_COMPAT,
+                        "Failed to reset letterbox background type override in Core: %s",
+                        e,
+                    )
+                }
                 return true
             }
 

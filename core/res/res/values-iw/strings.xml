@@ -233,6 +233,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"נפח האחסון של הטאבלט מלא. צריך למחוק קבצים כדי לפנות מקום."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"מקום האחסון של השעון מלא. אפשר למחוק כמה קבצים כדי לפנות מקום."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"‏האחסון של מכשיר ה-Android TV מלא. יש למחוק חלק מהקבצים כדי לפנות מקום."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"מקום האחסון של הטלפון מלא. אפשר למחוק חלק מהקבצים כדי לפנות מקום."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{רשות אישורים הותקנה}one{רשויות אישורים הותקנו}two{רשויות אישורים הותקנו}other{רשויות אישורים הותקנו}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"על ידי צד שלישי לא ידוע"</string>
@@ -292,6 +294,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"הטאבלט שלך ייכבה."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"‏מכשיר ה-Android TV יכבה."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"השעון יכבה."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"הטלפון שלך ייכבה."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"לכבות את הטלפון?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"אתחול למצב בטוח"</string>
@@ -699,10 +703,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"ההרשאה מאפשרת לאפליקציה להפעיל את המסך."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"שימוש בחומרה ביומטרית"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"מאפשרת לאפליקציה להשתמש בחומרה ביומטרית לצורך אימות"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"שימוש בחומרה של יחידת עיבוד עצבי"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"ההרשאה מאפשרת לאפליקציה להשתמש בחומרה של יחידת עיבוד עצבי"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"ניהול חומרה של טביעות אצבעות"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"מאפשרת לאפליקציה להפעיל שיטות להוספה ומחיקה של תבניות טביעות אצבעות שבהן ייעשה שימוש."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"שימוש בחומרה של טביעות אצבעות"</string>
@@ -824,7 +826,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"צריך להזיז את המכשיר ימינה"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"צריך להביט ישירות במצלמה"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"לא רואים את הפנים שלך. יש להחזיק את הטלפון בגובה העיניים."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"הפנים לא זוהו."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"יותר מדי תנועה. יש להחזיק את הטלפון בצורה יציבה."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"יש יותר מדי תנועה. צריך להחזיק את המכשיר בצורה יציבה."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"יש לסרוק שוב את הפנים."</string>
@@ -1522,9 +1525,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"יש ללחוץ כדי להגדיר"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"אזור הזמן שלך השתנה"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"שינוי השעה בשעון"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"השעונים הוזזו קדימה ב-<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"השעונים הוזזו אחורה ב<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"הגדרת שעה"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"הגדרת תאריך"</string>
     <string name="date_time_set" msgid="4603445265164486816">"הגדרה"</string>
@@ -1823,6 +1844,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"התחברות למכשיר"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"‏הפעלת Cast של התוכן במסך אל מכשיר"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"המערכת מחפשת מכשירים…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"הגדרות"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"ניתוק"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"מתבצעת סריקה..."</string>
@@ -2207,7 +2230,7 @@
     <string name="locked_app_biometric_prompt_desc_three_apps" msgid="3590677738674355237">"‫<xliff:g id="APP1">%1$s</xliff:g>,‏ <xliff:g id="APP2">%2$s</xliff:g> וגם <xliff:g id="APP3">%3$s</xliff:g> מוגנות באמצעות נעילה"</string>
     <string name="locked_app_biometric_prompt_desc_four_or_more_apps" msgid="4843581760325558789">"{count,plural, =1{‫{app1}, ‏{app2}, ‏{app3} ועוד אפליקציה אחת מוגנות באמצעות נעילה}one{‫{app1}, ‏{app2}, ‏{app3} ועוד # אפליקציות מוגנות באמצעות נעילה}two{‫{app1}, ‏{app2}, ‏{app3} ועוד # אפליקציות מוגנות באמצעות נעילה}other{‫{app1}, ‏{app2}, ‏{app3} ועוד # אפליקציות מוגנות באמצעות נעילה}}"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"כדי לגשת לאפליקציה במסך הזה, קודם עליך לאמת את הזהות שלך במכשיר השני"</string>
-    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"להוסיף נעילת אפליקציות אל <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"להוסיף נעילת אפליקציה אל <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"מטעמי אבטחה, רק לך יש אפשרות לגשת לאפליקציה הזו באמצעות הקוד הסודי"</string>
     <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"מטעמי אבטחה, רק לך יש אפשרות לגשת לאפליקציה הזו באמצעות קו פתיחת הנעילה"</string>
     <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"מטעמי אבטחה, רק לך יש אפשרות לגשת לאפליקציה הזו באמצעות הסיסמה"</string>
@@ -2220,11 +2243,11 @@
     <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"מטעמי אבטחה, רק לך יש אפשרות לגשת לאפליקציה הזו באמצעות פתיחה בטביעת אצבע, פתיחה בזיהוי פנים או הקוד הסודי שהגדרת"</string>
     <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"מטעמי אבטחה, רק לך יש אפשרות לגשת לאפליקציה הזו באמצעות פתיחה בטביעת אצבע, פתיחה בזיהוי פנים או קו פתיחת הנעילה"</string>
     <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"מטעמי אבטחה, רק לך יש אפשרות לגשת לאפליקציה הזו באמצעות פתיחה בטביעת אצבע, פתיחה בזיהוי פנים או הסיסמה"</string>
-    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"כשנעילת אפליקציות מופעלת"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"כשנעילת האפליקציה מופעלת"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"תוכן ההתראות יוסתר"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"הווידג\'טים וקיצורי הדרך יוסרו"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"‏סוכני AI ושירותי AI שנתת להם הרשאת גישה אל %1$s עדיין יוכלו לראות את נתוני האפליקציה"</string>
-    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"הוספה של נעילת אפליקציות"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"נעילת האפליקציה"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"התמונות שלך עדיין יכולות להופיע באפליקציות אחרות"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"אפליקציות עם הרשאת גישה לתמונות שלך"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"הקבצים שלך עדיין יכולים להופיע באפליקציות אחרות"</string>
@@ -2234,7 +2257,7 @@
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"הצגת הכול"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"המשך"</string>
     <string name="app_lock_settings_promo_dialog_title" msgid="1734484532709325836">"עכשיו אפשר להוסיף נעילה לכמה אפליקציות בבת אחת"</string>
-    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"האפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> נעולה. תמיד אפשר לשנות את נעילת האפליקציה במהירות בהגדרות. כדי לשפר את האבטחה, אפשר גם לדרוש אימות ביומטרי בלבד וככה להגביל את הגישה לאפליקציות."</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="5765163155407037532">"האפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> נעולה. תמיד אפשר לשנות את אפשרויות נעילת האפליקציות בקלות בהגדרות. כדי לשפר את האבטחה, אפשר גם לדרוש אימות ביומטרי בלבד וככה להגביל את הגישה לאפליקציות."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"להפעיל את האפליקציות לעבודה?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"ביטול ההשהיה"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"שיחת חירום"</string>
@@ -2733,6 +2756,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"החלפת משתמש"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"השתקה"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"כדי להשתיק את הצליל, צריך ללחוץ כאן"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"דפדפן"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"אנשי קשר"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"אימייל"</string>
@@ -2788,10 +2813,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"מנותק מ-<xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"משימות אוטומטיות במסך במכשירים מקושרים אחרים"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"הועתק למכשירים המסונכרנים"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"בוצעה הדבקה מ-<xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"האפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> הדביקה מ-<xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"סטטוס החנות השתנה"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"‏חנות האפליקציות הזו כבר לא רשומה ב-Android. &lt;a href=%1$s&gt;למידע נוסף&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"חשוב לזכור"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"לאפליקציה הזו יש הרשאה להתקין ולנהל אפליקציות במכשיר שלך. אפשר לשנות את ההעדפה ב"<annotation id="settings_link">"הגדרות"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"סגירה"</string>
@@ -2803,8 +2832,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"מידע נוסף על התנאים, המדיניות והתמיכה לגבי החנות"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"הבנתי"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"אבטחה ופרטיות"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"נתונים של הצעות שימושיות"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"התכונה \"הצעות שימושיות\" מופעלת ונתונים מהאפליקציות שלך משותפים עם <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> כדי לתת לך הצעות"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"לא להציג את זה שוב"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"מהימנות בין מכשירים"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"סביבה אמינה בין מכשירים"</string>

@@ -108,7 +108,7 @@ class DeviceSettingServiceConnection(
         }
     }
 
-    private var isServiceEnabled =
+    private val isServiceEnabled =
         coroutineScope.async(backgroundCoroutineContext, start = CoroutineStart.LAZY) {
             val states =
                 getSettingsProviderServices(includeOptional = false)?.values ?: return@async false
@@ -141,7 +141,7 @@ class DeviceSettingServiceConnection(
                 .firstOrNull() ?: false
         }
 
-    private var config =
+    private val config =
         coroutineScope.async(backgroundCoroutineContext, start = CoroutineStart.LAZY) {
             val intent =
                 tryGetEndpointFromMetadata(cachedDevice)?.toIntent()
@@ -309,7 +309,7 @@ class DeviceSettingServiceConnection(
 
     private suspend fun readConfig(): DeviceSettingsConfig? = config.await()
 
-    private var settingsProviderServices =
+    private val settingsProviderServices =
         coroutineScope.async(backgroundCoroutineContext, start = CoroutineStart.LAZY) {
             distinctEndPoints()
                 ?.mapNotNull { endpoint ->

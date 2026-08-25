@@ -16,11 +16,11 @@
 
 package com.android.systemui.statusbar.policy;
 
+import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.provider.Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS;
 
-
-
 import android.annotation.MainThread;
+import android.annotation.WorkerThread;
 import android.app.IActivityManager;
 import android.app.role.OnRoleHoldersChangedListener;
 import android.app.role.RoleManager;
@@ -38,6 +38,8 @@ import android.service.notification.StatusBarNotification;
 import android.telephony.TelephonyManager;
 import android.util.ArraySet;
 import android.util.Log;
+import android.view.Display;
+import android.view.IWindowManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -47,6 +49,7 @@ import com.android.internal.util.FrameworkStatsLog;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.settings.DisplayTracker;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.util.Assert;
 import com.android.systemui.util.ListenerSet;
@@ -67,16 +70,20 @@ public class SensitiveNotificationProtectionControllerImpl
     private final SensitiveNotificationProtectionControllerLogger mLogger;
     private final PackageManager mPackageManager;
     private final RoleManager mRoleManager;
+    private final DisplayTracker mDisplayTracker;
+    private final IWindowManager mIWindowManager;
+    private final Handler mMainHandler;
     // Packages exempt from projection session protections (if they start a projection session)
     private final ArraySet<String> mSessionProtectionExemptPackages = new ArraySet<>();
     // Packages exempt from individual notification protections (if they post a notification)
     private final ArraySet<String> mNotificationProtectionExemptPackages = new ArraySet<>();
     private final ListenerSet<Runnable> mListeners = new ListenerSet<>();
+    private final ArraySet<Integer> mProtectedDisplays = new ArraySet<>();
+    private final ArraySet<String> mProtectedDisplayOwnerPackages = new ArraySet<>();
     private volatile MediaProjectionInfo mProjection;
     private ArraySet<RoleHolder> mNotificationProtectionExemptByRolePackages = new ArraySet<>();
     private SensitiveNotificatioMediaProjectionSession mActiveMediaProjectionSession;
     boolean mDisableScreenShareProtections = false;
-
 
     private static class SensitiveNotificatioMediaProjectionSession {
         final long mSessionId;
@@ -154,8 +161,27 @@ public class SensitiveNotificationProtectionControllerImpl
                 }
             };
 
+    @VisibleForTesting
+    final DisplayTracker.Callback mDisplayTrackerCallback =
+            new DisplayTracker.Callback() {
+                @Override
+                public void onDisplayAdded(int displayId) {
+                    updateProtectedDisplaysFromBackground();
+                }
+
+                @Override
+                public void onDisplayRemoved(int displayId) {
+                    updateProtectedDisplaysFromBackground();
+                }
+
+                @Override
+                public void onDisplayChanged(int displayId) {
+                    updateProtectedDisplaysFromBackground();
+                }
+            };
+
     private void logSensitiveContentProtectionSessionStart(
-            long sessionId, int projectionAppUid, boolean exempt) {
+        long sessionId, int projectionAppUid, boolean exempt) {
         mActiveMediaProjectionSession =
                 new SensitiveNotificatioMediaProjectionSession(sessionId, projectionAppUid, exempt);
         logSensitiveContentProtectionSession(
@@ -193,14 +219,24 @@ public class SensitiveNotificationProtectionControllerImpl
             PackageManager packageManager,
             TelephonyManager telephonyManager,
             RoleManager roleManager,
+            DisplayTracker displayTracker,
+            IWindowManager iWindowManager,
             @Main Handler mainHandler,
             @Background Executor bgExecutor,
             SensitiveNotificationProtectionControllerLogger logger) {
         mLogger = logger;
         mPackageManager = packageManager;
         mRoleManager = roleManager;
+        mDisplayTracker = displayTracker;
+        mIWindowManager = iWindowManager;
+        mMainHandler = mainHandler;
 
-
+        if (supportSingleAppMirroring()) {
+            mDisplayTracker.addDisplayChangeCallback(mDisplayTrackerCallback, bgExecutor);
+            // DisplayTracker only dispatches subsequent display changes and does not replay
+            // callbacks for displays that already exist. Initialize protected displays on startup.
+            bgExecutor.execute(this::updateProtectedDisplaysFromBackground);
+        }
 
         ExecutorContentObserver developerOptionsObserver = new ExecutorContentObserver(bgExecutor) {
             @Override
@@ -372,9 +408,52 @@ public class SensitiveNotificationProtectionControllerImpl
         mListeners.remove(onSensitiveStateChanged);
     }
 
+    @WorkerThread
+    private void updateProtectedDisplaysFromBackground() {
+        ArraySet<Integer> protectedDisplays = new ArraySet<>();
+        ArraySet<String> protectedOwnerPackages = new ArraySet<>();
+        Display[] displays = mDisplayTracker.getAllDisplays();
+        if (displays != null) {
+            for (Display display : displays) {
+                try {
+                    if (mIWindowManager.isSensitiveContentProtectionEnabled(
+                            display.getDisplayId())) {
+                        protectedDisplays.add(display.getDisplayId());
+                        if (display.getOwnerPackageName() != null) {
+                            protectedOwnerPackages.add(display.getOwnerPackageName());
+                        }
+                    }
+                } catch (RemoteException e) {
+                    Log.w(LOG_TAG, "Error checking sensitive content protection for display "
+                            + display.getDisplayId(), e);
+                }
+            }
+        }
+
+        mMainHandler.post(() -> {
+            Assert.isMainThread();
+            boolean wasSensitive = isSensitiveStateActive();
+            mProtectedDisplays.clear();
+            mProtectedDisplays.addAll(protectedDisplays);
+            mProtectedDisplayOwnerPackages.clear();
+            mProtectedDisplayOwnerPackages.addAll(protectedOwnerPackages);
+
+            if (wasSensitive != isSensitiveStateActive()) {
+                mListeners.forEach(Runnable::run);
+            }
+        });
+    }
+
     @Override
     public boolean isSensitiveStateActive() {
-        return mProjection != null;
+        if (!supportSingleAppMirroring()) {
+            return mProjection != null;
+        }
+
+        if (mDisableScreenShareProtections) {
+            return false;
+        }
+        return mProjection != null || !mProtectedDisplays.isEmpty();
     }
 
     @Override
@@ -384,16 +463,29 @@ public class SensitiveNotificationProtectionControllerImpl
         }
 
         MediaProjectionInfo projection = mProjection;
-        if (projection == null) {
-            return false;
-        }
+        StatusBarNotification sbn = entry.getSbn();
 
         // Exempt foreground service notifications from protection in effort to keep screen share
         // stop actions easily accessible
-        StatusBarNotification sbn = entry.getSbn();
-        if (sbn.getNotification().isFgsOrUij()
-                && sbn.getPackageName().equals(projection.getPackageName())) {
-            return false;
+        if (supportSingleAppMirroring()) {
+            boolean isMediaProjectionFgs = projection != null
+                    && sbn.getPackageName().equals(projection.getPackageName());
+            boolean isVirtualDisplayOwnerFgs =
+                    mProtectedDisplayOwnerPackages.contains(sbn.getPackageName());
+
+            if (sbn.getNotification().isFgsOrUij()
+                    && (isMediaProjectionFgs || isVirtualDisplayOwnerFgs)) {
+                return false;
+            }
+        } else {
+            if (projection == null) {
+                return false;
+            }
+
+            if (sbn.getNotification().isFgsOrUij()
+                    && sbn.getPackageName().equals(projection.getPackageName())) {
+                return false;
+            }
         }
 
         if (UserHandle.isCore(sbn.getUid())) {

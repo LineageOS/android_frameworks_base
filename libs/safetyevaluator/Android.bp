@@ -104,6 +104,8 @@ droidstubs {
     flags: [
         "--hide InternalClasses",
         "--hide UnflaggedApi",
+        "--hide HiddenSuperclass",
+        "--hide InheritChangesSignature",
     ],
     check_api: {
         current: {

@@ -28,6 +28,7 @@ import android.hardware.input.VirtualMouseRelativeEvent;
 import android.hardware.input.VirtualMouseScrollEvent;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Message;
 import android.util.Slog;
 
 import androidx.annotation.VisibleForTesting;
@@ -163,6 +164,11 @@ public abstract class VirtualMouseInterceptor extends BaseEventStreamTransformat
             mVirtualMouse = null;
         }
         Slog.i(LOG_TAG, getClass().getSimpleName() + ".onDestroy() called!");
+    }
+
+    @Override
+    public boolean handleMessage(Message msg) {
+        return false;
     }
 
     @Override

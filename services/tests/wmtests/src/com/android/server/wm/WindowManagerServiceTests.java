@@ -58,6 +58,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.hardware.input.Flags.FLAG_ENABLE_HID_API_INPUT_REPORTS;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_APP_COLOR_BACKGROUND_FLOATING;
+import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_OVERRIDE_UNSET;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_SOLID_COLOR;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_BACKGROUND_WALLPAPER;
 
@@ -1754,6 +1755,37 @@ public class WindowManagerServiceTests extends WindowTestsBase {
         assertThat(setupLetterboxConfigurationWithBackgroundType(
                 LETTERBOX_BACKGROUND_SOLID_COLOR)).isFalse();
     }
+
+    /**
+     * Verifies that {@link WindowManagerService#setLetterboxBackgroundTypeOverride(int)} updates
+     * the letterbox background type when the flag is enabled.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_ENABLE_BLUR_WALLPAPER_IN_SHELL)
+    public void testSetLetterboxBackgroundTypeOverride_updatesBackgroundType() {
+        mWm.setLetterboxBackgroundTypeOverride(LETTERBOX_BACKGROUND_WALLPAPER);
+
+        assertEquals(LETTERBOX_BACKGROUND_WALLPAPER,
+                mWm.mAppCompatConfiguration.getLetterboxBackgroundType());
+    }
+
+    /**
+     * Verifies that passing {@link AppCompatConfiguration#LETTERBOX_BACKGROUND_OVERRIDE_UNSET}
+     * resets the letterbox background type override.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_ENABLE_BLUR_WALLPAPER_IN_SHELL)
+    public void testSetLetterboxBackgroundTypeOverride_unset_resetsBackgroundType() {
+        mWm.setLetterboxBackgroundTypeOverride(LETTERBOX_BACKGROUND_WALLPAPER);
+        assertEquals(LETTERBOX_BACKGROUND_WALLPAPER,
+                mWm.mAppCompatConfiguration.getLetterboxBackgroundType());
+
+        mWm.setLetterboxBackgroundTypeOverride(LETTERBOX_BACKGROUND_OVERRIDE_UNSET);
+
+        assertNotEquals(LETTERBOX_BACKGROUND_WALLPAPER,
+                mWm.mAppCompatConfiguration.getLetterboxBackgroundType());
+    }
+
 
     @Test
     public void testCaptureDisplay() {

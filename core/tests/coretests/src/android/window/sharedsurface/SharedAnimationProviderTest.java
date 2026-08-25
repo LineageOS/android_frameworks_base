@@ -43,6 +43,7 @@ import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 import android.view.SurfaceControl;
+import android.window.SurfaceSyncGroup;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -84,7 +85,8 @@ public class SharedAnimationProviderTest {
         SharedAnimationProvider provider = new SharedAnimationProvider(mMainExecutor) {
             @Override
             public SharedSurfaceHandlerInfo onSharingSurface(SharedAnimationFilter filter,
-                    SurfaceControl canvas, int w, int h, SurfaceControl.Transaction t) {
+                    SurfaceControl canvas, int w, int h, SurfaceControl.Transaction t,
+                    SurfaceSyncGroup syncGroup) {
                 fakeT[0] = t;
                 return new SharedSurfaceHandlerInfo(new Rect(0, 0, 100, 100), () -> {},
                         mMainExecutor);
@@ -108,6 +110,92 @@ public class SharedAnimationProviderTest {
             fail("Not receive transaction complete");
         }
         verify(mockReady, times(1)).onHandlerReady(any(SharedSurfaceHandlerInfo.class));
+    }
+
+    @Test
+    public void testCreateSurfaceHandler_withInfo_waitsSyncGroup()
+            throws RemoteException, InterruptedException {
+        runCreateSurfaceHandlerTest(false /* returnNullInfo */, true /* addChildSync */);
+    }
+
+    @Test
+    public void testCreateSurfaceHandler_nullInfo_notifiesImmediately()
+            throws RemoteException, InterruptedException {
+        runCreateSurfaceHandlerTest(true /* returnNullInfo */, false /* addChildSync */);
+    }
+
+    @Test
+    public void testCreateSurfaceHandler_nullInfo_waitsSyncGroup_notifiesImmediately()
+            throws RemoteException, InterruptedException {
+        runCreateSurfaceHandlerTest(true /* returnNullInfo */, true /* addChildSync */);
+    }
+
+    private void runCreateSurfaceHandlerTest(boolean returnNullInfo, boolean addChildSync)
+            throws RemoteException, InterruptedException {
+        final ISharedAnimationReady mockReady = mock(ISharedAnimationReady.class);
+        final SharedAnimationFilter mockFilter = new SharedAnimationFilter.Builder()
+                .setPackageName("com.test.app")
+                .setUserId(10).build();
+        final SurfaceControl fakeCanvas = new SurfaceControl.Builder()
+                .setName("FakeLeash")
+                .build();
+
+        final SurfaceSyncGroup[] childSsgRef = new SurfaceSyncGroup[1];
+        SharedAnimationProvider provider = new SharedAnimationProvider(mMainExecutor) {
+            @Override
+            public SharedSurfaceHandlerInfo onSharingSurface(SharedAnimationFilter filter,
+                    SurfaceControl canvas, int w, int h, SurfaceControl.Transaction t,
+                    SurfaceSyncGroup syncGroup) {
+                if (addChildSync) {
+                    childSsgRef[0] = new SurfaceSyncGroup("testChild");
+                    syncGroup.add(childSsgRef[0], null /* runnable */);
+                }
+                return returnNullInfo ? null
+                        : new SharedSurfaceHandlerInfo(new Rect(0, 0, 100, 100), () -> {},
+                                mMainExecutor);
+            }
+        };
+
+        final CountDownLatch latch = new CountDownLatch(1);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            latch.countDown();
+            return null;
+        }).when(mockReady).onHandlerReady(any());
+
+        final SharedAnimationProvider.SharedAnimationProviderWrapper wrapper =
+                new SharedAnimationProvider.SharedAnimationProviderWrapper(provider);
+        wrapper.createSurfaceHandler(mockFilter, fakeCanvas, 100, 100, mockReady);
+        waitHandlerIdle(mMainHandler);
+
+        if (returnNullInfo) {
+            // When onSharingSurface returns null, ready is notified right away without waiting
+            // for the SurfaceSyncGroup.
+            if (!latch.await(1000, TimeUnit.MILLISECONDS)) {
+                fail("Did not receive onHandlerReady(null) callback right away when "
+                        + "onSharingSurface returned null");
+            }
+            verify(mockReady, times(1)).onHandlerReady(null);
+        } else {
+            // Verify callback is not invoked yet because childSsg has not been marked ready.
+            verify(mockReady, never()).onHandlerReady(any());
+        }
+
+        if (addChildSync) {
+            assertNotNull(childSsgRef[0]);
+            childSsgRef[0].markSyncReady();
+            waitHandlerIdle(mMainHandler);
+        }
+
+        if (!returnNullInfo) {
+            if (!latch.await(1000, TimeUnit.MILLISECONDS)) {
+                fail("Did not receive onHandlerReady callback after marking child SurfaceSyncGroup "
+                        + "ready");
+            }
+            verify(mockReady, times(1)).onHandlerReady(any(SharedSurfaceHandlerInfo.class));
+        } else {
+            // Verify no second invocation occurred when the child SurfaceSyncGroup completed.
+            verify(mockReady, times(1)).onHandlerReady(null);
+        }
     }
 
     @Test
@@ -302,7 +390,8 @@ public class SharedAnimationProviderTest {
         SharedAnimationProvider provider = new SharedAnimationProvider(mMainExecutor) {
             @Override
             public SharedSurfaceHandlerInfo onSharingSurface(SharedAnimationFilter m,
-                    SurfaceControl c, int w, int h, SurfaceControl.Transaction t) {
+                    SurfaceControl c, int w, int h, SurfaceControl.Transaction t,
+                    SurfaceSyncGroup syncGroup) {
                 return null;
             }
         };
@@ -326,7 +415,8 @@ public class SharedAnimationProviderTest {
         SharedAnimationProvider provider = new SharedAnimationProvider(mMainExecutor) {
             @Override
             public SharedSurfaceHandlerInfo onSharingSurface(SharedAnimationFilter m,
-                    SurfaceControl c, int w, int h, SurfaceControl.Transaction t) {
+                    SurfaceControl c, int w, int h, SurfaceControl.Transaction t,
+                    SurfaceSyncGroup syncGroup) {
                 return null;
             }
         };
@@ -340,7 +430,8 @@ public class SharedAnimationProviderTest {
         SharedAnimationProvider provider = new SharedAnimationProvider(mMainExecutor) {
             @Override
             public SharedSurfaceHandlerInfo onSharingSurface(SharedAnimationFilter m,
-                    SurfaceControl c, int w, int h, SurfaceControl.Transaction t) {
+                    SurfaceControl c, int w, int h, SurfaceControl.Transaction t,
+                    SurfaceSyncGroup syncGroup) {
                 return null;
             }
         };
@@ -359,7 +450,8 @@ public class SharedAnimationProviderTest {
         final SharedAnimationProvider provider = new SharedAnimationProvider(Runnable::run) {
             @Override
             public SharedSurfaceHandlerInfo onSharingSurface(SharedAnimationFilter filter,
-                    SurfaceControl canvas, int w, int h, SurfaceControl.Transaction t) {
+                    SurfaceControl canvas, int w, int h, SurfaceControl.Transaction t,
+                    SurfaceSyncGroup syncGroup) {
                 return null;
             }
         };
@@ -375,30 +467,6 @@ public class SharedAnimationProviderTest {
         wrapper.createSurfaceHandler(mockFilter, fakeCanvas, 100, 100, mockReady);
     }
 
-    @Test
-    public void testCreateSurfaceHandlerReturnsNull() throws RemoteException {
-        final ISharedAnimationReady mockReady = mock(ISharedAnimationReady.class);
-        final SharedAnimationFilter mockFilter = new SharedAnimationFilter.Builder()
-                .setPackageName("com.test.app")
-                .setUserId(10).build();
-        final SharedAnimationProvider provider = new SharedAnimationProvider(Runnable::run) {
-            @Override
-            public SharedSurfaceHandlerInfo onSharingSurface(SharedAnimationFilter filter,
-                    SurfaceControl canvas, int w, int h, SurfaceControl.Transaction t) {
-                return null;
-            }
-        };
-        final SharedAnimationProvider.SharedAnimationProviderWrapper wrapper =
-                new SharedAnimationProvider.SharedAnimationProviderWrapper(provider);
-
-        final SurfaceControl fakeCanvas = new SurfaceControl.Builder()
-                .setName("FakeLeash")
-                .build();
-
-        wrapper.createSurfaceHandler(mockFilter, fakeCanvas, 100, 100, mockReady);
-
-        verify(mockReady, times(1)).onHandlerReady(null);
-    }
 
     @Test
     public void testSharedAnimationFilterPackageNameParcelable() {

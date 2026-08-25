@@ -1827,14 +1827,16 @@ private fun ContentScope.Metadata(
                         }
 
                         if (hasSubtitle) {
-                            Text(
-                                text = subtitle!!,
-                                modifier = Modifier.sysuiResTag(MediaRes.ARTIST),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = color,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            subtitle?.let {
+                                Text(
+                                    text = it,
+                                    modifier = Modifier.sysuiResTag(MediaRes.ARTIST),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = color,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }

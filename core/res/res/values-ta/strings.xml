@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"டேப்லெட் சேமிப்பிடம் நிரம்பியது. இடத்தைக் காலியாக்க சில ஃபைல்களை அழிக்கவும்."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"வாட்ச் சேமிப்பிடம் நிரம்பியது. இடத்தைக் காலியாக்க சில ஃபைல்களை நீக்கவும்."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TVயின் சேமிப்பிடம் நிரம்பிவிட்டது. இடத்தைக் காலியாக்க சில ஃபைல்களை நீக்கவும்."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"மொபைல் சேமிப்பிடம் நிரம்பியது. இடத்தைக் காலியாக்க சில ஃபைல்களை அழிக்கவும்."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{சான்றிதழ் அங்கீகாரம் நிறுவப்பட்டது}other{சான்றிதழ் அங்கீகாரங்கள் நிறுவப்பட்டன}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"அறியப்படாத மூன்றாம் தரப்பினரின்படி"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"உங்கள் டேப்லெட் முடக்கப்படும்."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"உங்கள் Android TV ஆஃப் ஆகிவிடும்."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"வாட்ச் மூடப்படும்."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"உங்கள் தொலைபேசி முடக்கப்படும்."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"மூட விரும்புகிறீர்களா?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"பாதுகாப்பான பயன்முறைக்கு மீண்டும் தொடங்கவும்"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"திரையைக் காட்ட ஆப்ஸை அனுமதிக்கும்."</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"பயோமெட்ரிக் வன்பொருளைப் பயன்படுத்து"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"பயோமெட்ரிக் வன்பொருளைப் பயன்படுத்தி அங்கீகரிப்பதற்கு, ஆப்ஸை அனுமதிக்கும்"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"நியூரல் பிராசஸிங் யூனிட் வன்பொருளைப் பயன்படுத்துதல்"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"நியூரல் பிராசஸிங் யூனிட் வன்பொருளைப் பயன்படுத்த ஆப்ஸை அனுமதிக்கும்"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"கைரேகை வன்பொருளை நிர்வகி"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"பயன்படுத்துவதற்காக, கைரேகை டெம்ப்ளேட்களைச் சேர்க்க மற்றும் நீக்குவதற்கான செயல்முறைகளை இயக்குவதற்குப் ஆப்ஸை அனுமதிக்கும்."</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"கைரேகை வன்பொருளைப் பயன்படுத்து"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"சாதனத்தை உங்களுக்கு வலதுபுறம் நகர்த்துங்கள்"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"கேமராவை நேராகப் பார்க்கவும்"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"முகம் சரியாகத் தெரியவில்லை. மொபைலைக் கண்களுக்கு நேராகப் பிடிக்கவும்."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"முகம் கண்டறியப்படவில்லை."</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"அதிகமாக அசைகிறது. மொபைலை அசைக்காமல் பிடிக்கவும்."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"அதிகமாக அசைகிறது. சாதனத்தை அசைக்காமல் பிடியுங்கள்."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"உங்கள் முகத்தை மீண்டும் பதிவுசெய்யுங்கள்."</string>
@@ -1521,9 +1524,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"அமைக்க, தட்டவும்"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"உங்கள் நேர மண்டலம் மாற்றப்பட்டது"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"நீங்கள் இப்போது இருப்பது: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"கடிகார மாற்றம்"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"கடிகாரங்கள் <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> முன்நகர்த்தப்பட்டன. நீங்கள் இப்போது இருப்பது: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"கடிகாரங்கள் <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> பின்னோக்கி நகர்த்தப்பட்டன. நீங்கள் இப்போது இருப்பது: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"நேரத்தை அமை"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"தேதியை அமை"</string>
     <string name="date_time_set" msgid="4603445265164486816">"அமை"</string>
@@ -1822,6 +1843,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"சாதனத்துடன் இணைக்கவும்"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ஸ்கிரீனை சாதனத்தில் அலைபரப்பு"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"சாதனங்களைத் தேடுகிறது..."</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"அமைப்புகள்"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"துண்டி"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"ஸ்கேன் செய்கிறது..."</string>
@@ -2732,6 +2755,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"பயனரை மாற்றுங்கள்"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"ஒலியடக்கு"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"ஒலியடக்க தட்டவும்"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"உலாவி"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"தொடர்புகள்"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"மின்னஞ்சல்"</string>
@@ -2787,10 +2812,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> இணைப்பு துண்டிக்கப்பட்டது"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"பன்முகச் சாதன ஸ்கிரீன் ஆட்டோமேஷன்"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"ஒத்திசைக்கப்பட்ட சாதனங்களுக்கு நகலெடுக்கப்பட்டது"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> சாதனத்திலிருந்து ஒட்டப்பட்டது"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> சாதனத்திலிருந்து <xliff:g id="APP_NAME">%1$s</xliff:g> ஒட்டப்பட்டது"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ஸ்டோர் நிலை மாற்றப்பட்டது"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"இந்த ஆப்ஸ்டோர் இப்போது Android உடன் பதிவுசெய்யப்படவில்லை. &lt;a href=%1$s&gt;மேலும் தெரிந்துகொள்ளுங்கள்&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"நினைவில்கொள்ள வேண்டியவை"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"உங்கள் சாதனத்தில் ஆப்ஸை நிறுவவும் நிர்வகிக்கவும் இந்த ஆப்ஸுக்கு அனுமதி உள்ளது. "<annotation id="settings_link">"அமைப்புகளில்"</annotation>" உங்கள் விருப்பத்தேர்வை மாற்றலாம்."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"மூடு"</string>
@@ -2802,8 +2831,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ஸ்டோர் விதிமுறைகள், கொள்கைகள் &amp; உதவியைக் காட்டும்"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"சரி"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"பாதுகாப்பும் தனியுரிமையும்"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"முன்கூட்டிய உதவிக்கான தரவு"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"முன்கூட்டிய உதவி ஆன் செய்யப்பட்டுள்ளது, பரிந்துரைகளுக்காக உங்கள் ஆப்ஸில் உள்ள தரவு <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> உடன் பகிரப்படுகிறது"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"மீண்டும் காட்டாதே"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"பன்முகச் சாதனத்திற்கான நம்பிக்கை"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"பன்முகச் சாதனத்திற்கான நம்பகமான ஏஜெண்ட்"</string>

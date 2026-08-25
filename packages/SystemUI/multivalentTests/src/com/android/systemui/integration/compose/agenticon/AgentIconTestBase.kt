@@ -16,7 +16,6 @@
 
 package com.android.systemui.integration.compose.agenticon
 
-import android.app.PendingIntent
 import android.graphics.drawable.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -26,7 +25,7 @@ import com.android.systemui.agenticon.data.repository.setAgentIconSupported
 import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconUiDispatcher
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
-import com.android.systemui.agenticon.domain.interactor.startAgentIconUiRepositories
+import com.android.systemui.agenticon.domain.interactor.enableAgentIconSetting
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
@@ -84,7 +83,7 @@ open class AgentIconTestBase : IntegrationTestBase() {
         composeTestRule.runOnUiThread {
             setAgentIconSupported(true)
             setAgentIconClickable(true)
-            startAgentIconUiRepositories()
+            enableAgentIconSetting()
             agentIconInteractor.setDefaultAgentState(defaultAgentIconState)
         }
         setContentWithDisplay { content?.invoke() ?: sceneContainerSetup.Content(Modifier) }
@@ -96,17 +95,11 @@ open class AgentIconTestBase : IntegrationTestBase() {
      * for whisper timeout.
      */
     protected suspend fun Kosmos.setAgentTask(
-        clickAction: PendingIntent? = null,
+        state: AgentTaskStateModel? = null,
         event: AgentTaskEventModel? = null,
         async: Boolean = true,
     ) {
-        val newTaskState =
-            AgentTaskStateModel(
-                icon = customStateIcon,
-                clickAction = clickAction,
-                shouldLoopAnimation = false,
-            )
-        val update = AgentTaskUpdateModel(state = newTaskState, event = event)
+        val update = AgentTaskUpdateModel(state = state, event = event)
         if (async) {
             composeTestRule.runOnUiThread {
                 backgroundScope.launch { agentIconInteractor.setAgentTask(update) }

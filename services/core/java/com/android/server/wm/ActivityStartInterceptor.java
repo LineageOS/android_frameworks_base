@@ -428,21 +428,38 @@ class ActivityStartInterceptor {
         if (!mService.mWindowManager.isPackageLockedByAppLockLocked(launchingPackage, mUserId)) {
             return false;
         }
-        // Do not intercept if the activity can be shown over the lockscreen.
-        if ((mAInfo.flags & ActivityInfo.FLAG_SHOW_WHEN_LOCKED) != 0
-                && (mUserManager.isUserUnlocked(mUserId) || mAInfo.directBootAware)) {
+
+        final boolean isActivityPermittedToBypass = mService.mWindowManager
+                .isActivityPermittedToBypassAppLock(mIntent, mAInfo, mResolvedType, mUserId,
+                        mPresumableLaunchDisplayArea.getDisplayId());
+
+        if (isActivityPermittedToBypass && (mUserManager.isUserUnlocked(mUserId)
+                || mAInfo.directBootAware)) {
             final String displayName = mAInfo.name != null ? mAInfo.name : launchingPackage;
             Slog.i(TAG, "Not intercepting " + displayName + " from an App Lock locked package "
-                    + "because the activity can be shown when locked.");
+                    + "because the activity is permitted to show without authentication.");
             return false;
         }
 
+        final int targetFlags = mRequestCode >= 0
+                ? (FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_CANCEL_CURRENT)
+                : FLAG_IMMUTABLE;
+
+        if (mRequestCode >= 0 && mIntent != null) {
+            mIntent.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+        }
+
+        final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
+                targetFlags);
+
         // The launching package is locked. Redirect the user to LockedAppActivity for
         // authentication, which will unlock the package upon success.
-        final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
-                FLAG_IMMUTABLE);
         mIntent = LockedAppActivity.createLockedAppActivityIntent(launchingPackage, mUserId,
                 target);
+
+        if (mRequestCode >= 0) {
+            mIntent.putExtra(LockedAppActivity.EXTRA_EXPECTS_RESULT, true);
+        }
 
         if (mActivityOptions == null) {
             mActivityOptions = ActivityOptions.makeBasic();
@@ -758,7 +775,8 @@ class ActivityStartInterceptor {
     }
 
     private boolean interceptHomeIfNeeded() {
-        if (mPresumableLaunchDisplayArea == null || mService.mRootWindowContainer == null) {
+        if (mIntent == null || mPresumableLaunchDisplayArea == null
+                || mService.mRootWindowContainer == null) {
             return false;
         }
 

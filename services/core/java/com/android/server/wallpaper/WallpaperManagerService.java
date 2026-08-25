@@ -20,6 +20,7 @@ import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
 import static android.Manifest.permission.MANAGE_EXTERNAL_STORAGE;
 import static android.Manifest.permission.READ_WALLPAPER_INTERNAL;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
+import static android.app.Flags.dimByAppId;
 import static android.app.Flags.earlyWallpaperColorsCaching;
 import static android.app.WallpaperManager.COMMAND_REAPPLY;
 import static android.app.WallpaperManager.FLAG_LOCK;
@@ -85,6 +86,7 @@ import android.graphics.RectF;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManager.DisplayListener;
 import android.os.Binder;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.FileObserver;
 import android.os.FileUtils;
@@ -3044,14 +3046,16 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
     @Override
     public void setWallpaperDimAmount(float dimAmount, int displayId, boolean temporary)
             throws RemoteException {
-        setWallpaperDimAmountForUid(Binder.getCallingUid(), dimAmount, displayId, temporary);
+        int uid = Binder.getCallingUid();
+        int id = dimByAppId() ? UserHandle.getAppId(uid) : uid;
+        setWallpaperDimAmountForAppId(id, dimAmount, displayId, temporary);
     }
 
     /**
      * Sets wallpaper dim amount for the calling UID. This applies to all destinations (home, lock)
      * with an active wallpaper engine.
      *
-     * @param uid Caller UID that wants to set the wallpaper dim amount
+     * @param appId Caller app id that wants to set the wallpaper dim amount
      * @param dimAmount Dim amount where 0f reverts any dimming applied by the caller (fully bright)
      *                  and 1f is fully black
      * @param displayId The display ID to apply the dimming, use INVALID_DISPLAY to apply to all
@@ -3060,7 +3064,99 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
      *                  lockscreen wallpaper is different from the home wallpaper.
      * @throws RemoteException
      */
-    public void setWallpaperDimAmountForUid(int uid, float dimAmount, int displayId,
+    public void setWallpaperDimAmountForAppId(int appId, float dimAmount, int displayId,
+            boolean temporary) {
+        if (!dimByAppId()) {
+            setWallpaperDimAmountForUid(appId, dimAmount, displayId, temporary);
+            return;
+        }
+        checkPermission(android.Manifest.permission.SET_WALLPAPER_DIM_AMOUNT);
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            synchronized (mLock) {
+                // If called in boot before mCurrentUserId is set, sets the dim for USER_SYSTEM.
+                int userId = mCurrentUserId != UserHandle.USER_NULL
+                        ? mCurrentUserId : UserHandle.USER_SYSTEM;
+                WallpaperData homeWallpaper = mWallpaperMap.get(userId);
+                WallpaperData lockWallpaper = mLockWallpaperMap.get(userId);
+                List<WallpaperData> wallpapers = (lockWallpaper != null)
+                        ? List.of(homeWallpaper, lockWallpaper)
+                        : List.of(homeWallpaper);
+                boolean permanentDimChanged = false;
+                boolean dimApplied = false;
+                for (WallpaperData wallpaper : wallpapers) {
+                    if (displayId < 0) {
+                        if (!temporary) {
+                            for (int i = wallpaper.mAppIdToDimAmount.size() - 1; i >= 0;
+                                    i--) {
+                                int key = wallpaper.mAppIdToDimAmount.keyAt(i);
+                                if (key != appId && UserHandle.getAppId(key) == appId) {
+                                    // remove old uid-based entries before adding the new appId one
+                                    wallpaper.mAppIdToDimAmount.removeAt(i);
+                                }
+                            }
+                            if (dimAmount == 0.0f) {
+                                wallpaper.mAppIdToDimAmount.remove(appId);
+                            } else {
+                                wallpaper.mAppIdToDimAmount.put(appId, dimAmount);
+                            }
+                        }
+
+                        float maxDimAmount = getHighestDimAmountFromMap(
+                                wallpaper.mAppIdToDimAmount);
+                        if (wallpaper.mWallpaperDimAmount != maxDimAmount && !temporary) {
+                            // When the permanent dim caused the dim saved in wallpaper data
+                            // changed, update the value saved.
+                            permanentDimChanged = true;
+                            wallpaper.mWallpaperDimAmount = maxDimAmount;
+                        }
+
+                        if (wallpaper.connection != null) {
+                            wallpaper.connection.forEachDisplayConnector(connector -> {
+                                if (temporary) {
+                                    connector.setTemporaryDimAmount(dimAmount);
+                                }
+                                connector.applyDimming(maxDimAmount);
+                            });
+                            dimApplied = true;
+                        }
+                    } else {
+                        if (!temporary) {
+                            throw new UnsupportedOperationException("Currently, display specific "
+                                    + "dimming has to be temporary");
+                        }
+                        if (wallpaper.connection != null) {
+                            final DisplayConnector targetConnector =
+                                    wallpaper.connection.mDisplayConnector.get(displayId);
+                            if (targetConnector != null) {
+                                targetConnector.setTemporaryDimAmount(dimAmount);
+                                targetConnector.applyDimming(wallpaper.mWallpaperDimAmount);
+                            }
+                        }
+                    }
+                }
+                if (fallbackWallpaperDimAmountBugfix() && displayId >= 0
+                        && mFallbackWallpaper != null && mFallbackWallpaper.connection != null) {
+                    final DisplayConnector fallbackConnector =
+                            mFallbackWallpaper.connection.mDisplayConnector.get(displayId);
+                    if (fallbackConnector != null) {
+                        fallbackConnector.setTemporaryDimAmount(dimAmount);
+                        fallbackConnector.applyDimming(mFallbackWallpaper.mWallpaperDimAmount);
+                    }
+                }
+                if (permanentDimChanged && dimApplied) {
+                    // Save the settings if any active wallpaper is updated for a non-temporary
+                    // dim amount update.
+                    saveSettingsLocked(homeWallpaper.userId);
+                }
+            }
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
+
+    /** Legacy method */
+    private void setWallpaperDimAmountForUid(int uid, float dimAmount, int displayId,
             boolean temporary) {
         checkPermission(android.Manifest.permission.SET_WALLPAPER_DIM_AMOUNT);
         final long ident = Binder.clearCallingIdentity();
@@ -3075,13 +3171,13 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
 
                     if (!temporary) {
                         if (dimAmount == 0.0f) {
-                            wallpaper.mUidToDimAmount.remove(uid);
+                            wallpaper.mAppIdToDimAmount.remove(uid);
                         } else {
-                            wallpaper.mUidToDimAmount.put(uid, dimAmount);
+                            wallpaper.mAppIdToDimAmount.put(uid, dimAmount);
                         }
                     }
 
-                    float maxDimAmount = getHighestDimAmountFromMap(wallpaper.mUidToDimAmount);
+                    float maxDimAmount = getHighestDimAmountFromMap(wallpaper.mAppIdToDimAmount);
                     boolean permanentDimChanged = false;
                     if (wallpaper.mWallpaperDimAmount != maxDimAmount && !temporary) {
                         // When the permanent dim caused the dim saved in wallpaper data changed,
@@ -3887,6 +3983,8 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
             newConn.mReply = reply;
             updateCurrentWallpapers(wallpaper);
             updateFallbackConnection(componentUid);
+
+            saveWallpaperPackageNameToSystemProperties(componentName);
         } catch (RemoteException e) {
             String msg = "Remote exception for " + componentName + "\n" + e;
             if (fromUser) {
@@ -3898,6 +3996,31 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
             t.traceEnd();
         }
         return true;
+    }
+
+    @VisibleForTesting
+    void saveWallpaperPackageNameToSystemProperties(ComponentName componentName) {
+        if (!Build.IS_DEBUGGABLE) {
+            return;
+        }
+        String packageName = "";
+        String className = "";
+        if (componentName != null && !WallpaperData.NO_COMPONENT.equals(componentName)) {
+            packageName = componentName.getPackageName();
+            className = componentName.getClassName();
+            if (packageName.length() > SystemProperties.PROP_VALUE_MAX) {
+                packageName = packageName.substring(0, SystemProperties.PROP_VALUE_MAX);
+            }
+            if (className.length() > SystemProperties.PROP_VALUE_MAX) {
+                className = className.substring(0, SystemProperties.PROP_VALUE_MAX);
+            }
+        }
+        try {
+            SystemProperties.set("debug.tracing.wallpaper.package_name", packageName);
+            SystemProperties.set("debug.tracing.wallpaper.class_name", className);
+        } catch (IllegalArgumentException e) {
+            Slog.w(TAG, "Failed to set wallpaper tracing properties", e);
+        }
     }
 
     private Handler getHandlerForBindingWallpaperLocked() {
@@ -4387,10 +4510,11 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         pw.print("  mWallpaperDimAmount="); pw.println(wallpaper.mWallpaperDimAmount);
         pw.print("  mWallpaperComponent="); pw.println(wallpaper.getComponent());
         pw.print("  isColorExtracted="); pw.println(wallpaper.mIsColorExtractedFromDim);
-        pw.println("  mUidToDimAmount:");
-        for (int j = 0; j < wallpaper.mUidToDimAmount.size(); j++) {
-            pw.print("    UID="); pw.print(wallpaper.mUidToDimAmount.keyAt(j));
-            pw.print(" dimAmount="); pw.println(wallpaper.mUidToDimAmount.valueAt(j));
+        pw.println(dimByAppId() ? "  mAppIdToDimAmount:" : "  mUidToDimAmount:");
+        for (int j = 0; j < wallpaper.mAppIdToDimAmount.size(); j++) {
+            String dimIdTag = dimByAppId() ? "    appId=" : "    UID=";
+            pw.print(dimIdTag); pw.print(wallpaper.mAppIdToDimAmount.keyAt(j));
+            pw.print(" dimAmount="); pw.println(wallpaper.mAppIdToDimAmount.valueAt(j));
         }
         if (wallpaper.connection != null) {
             WallpaperConnection conn = wallpaper.connection;

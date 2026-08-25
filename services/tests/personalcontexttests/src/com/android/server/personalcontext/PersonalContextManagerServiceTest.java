@@ -105,6 +105,7 @@ import android.service.personalcontext.insight.PromptInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.testing.TestableContext;
 import android.util.ArrayMap;
+import android.util.Pair;
 import android.view.autofill.AutofillId;
 
 import androidx.test.filters.SmallTest;
@@ -2046,12 +2047,15 @@ public class PersonalContextManagerServiceTest {
 
     private void assertPersonalContextModeChangeBroadcasts(
             List<String> expectedBroadcastReceivers) {
-        final List<Intent> broadcasts = mContext.getBroadcastIntents();
+        final List<Pair<Intent, UserHandle>> broadcasts = mContext.getBroadcastIntentsWithUser();
         assertThat(broadcasts).hasSize(expectedBroadcastReceivers.size());
 
         final List<String> actualBroadcastReceivers = new ArrayList<>();
 
-        for (Intent intent : broadcasts) {
+        for (Pair<Intent, UserHandle> broadcast : broadcasts) {
+            Intent intent = broadcast.first;
+            UserHandle user = broadcast.second;
+            assertThat(user).isEqualTo(UserHandle.of(USER_ID_1));
             assertThat(intent.getAction()).isEqualTo(Intent.ACTION_PERSONAL_CONTEXT_MODE_CHANGED);
             // This is the package for which the setting changed.
             assertThat(intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
@@ -2109,6 +2113,7 @@ public class PersonalContextManagerServiceTest {
     private final class PersonalContextTestableContext extends TestableContext {
         private final ArrayMap<UserHandle, Context> mMockUserContexts = new ArrayMap<>();
         private final List<Intent> mBroadcastIntents = new ArrayList<>();
+        private final List<Pair<Intent, UserHandle>> mBroadcastIntentsWithUser = new ArrayList<>();
 
         PersonalContextTestableContext(Context base) {
             super(base);
@@ -2143,6 +2148,7 @@ public class PersonalContextManagerServiceTest {
         public void sendBroadcastAsUser(
                 Intent intent, UserHandle user, String receiverPermission, Bundle options) {
             mBroadcastIntents.add(intent);
+            mBroadcastIntentsWithUser.add(Pair.create(intent, user));
         }
 
         @Override
@@ -2152,6 +2158,10 @@ public class PersonalContextManagerServiceTest {
 
         public List<Intent> getBroadcastIntents() {
             return mBroadcastIntents;
+        }
+
+        public List<Pair<Intent, UserHandle>> getBroadcastIntentsWithUser() {
+            return mBroadcastIntentsWithUser;
         }
 
         public List<Intent> getStartedIntents() {

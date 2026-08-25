@@ -229,6 +229,33 @@ final class ComputerControlPeripheralNotificationController implements
         }
     }
 
+    boolean hasComputerControlPeripheralNotificationChannel(@NonNull String packageName,
+            int userId, @NonNull String channelId) {
+        final List<NotificationKey> pendingKeys = mPendingAgentNotificationMap.keys();
+        for (int i = 0; i < pendingKeys.size(); i++) {
+            final NotificationKey key = pendingKeys.get(i);
+            if (key.packageName().equals(packageName) && key.userId() == userId) {
+                final NotificationEntry entry = mPendingAgentNotificationMap.get(key);
+                if (entryHasChannelId(entry, channelId)) {
+                    return true;
+                }
+            }
+        }
+
+        synchronized (mActiveAgentNotificationMap) {
+            for (int i = 0; i < mActiveAgentNotificationMap.size(); i++) {
+                final NotificationKey key = mActiveAgentNotificationMap.keyAt(i);
+                if (key.packageName().equals(packageName) && key.userId() == userId) {
+                    final NotificationEntry entry = mActiveAgentNotificationMap.valueAt(i);
+                    if (entryHasChannelId(entry, channelId)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     @SuppressLint("AndroidFrameworkRequiresPermission")
     private int getAssociationIdFromToken(@NonNull UUID token) {
         final AssociationInfo info =
@@ -333,6 +360,17 @@ final class ComputerControlPeripheralNotificationController implements
         }
     }
 
+    void monitor() {
+        mPendingAgentNotificationMap.monitor();
+        synchronized (mActiveAgentNotificationMap) { /* no-op */ }
+    }
+
+    private static boolean entryHasChannelId(
+            @Nullable NotificationEntry entry, @NonNull String channelId) {
+        return entry != null && Objects.equals(
+                entry.params().getNotification().getChannelId(), channelId);
+    }
+
     /**
      * A bounded map that holds entries for a fixed duration. Entries are automatically
      * pruned after their time-to-live (TTL) expires.
@@ -392,6 +430,14 @@ final class ComputerControlPeripheralNotificationController implements
 
             // Eviction must happen without holding any locks.
             evictValues(valuesForEviction);
+        }
+
+        @Nullable
+        V get(@NonNull K key) {
+            synchronized (mLock) {
+                final Entry<V> entry = mMap.get(key);
+                return entry != null ? entry.value() : null;
+            }
         }
 
         @Nullable
@@ -468,6 +514,10 @@ final class ComputerControlPeripheralNotificationController implements
                     mOnEvict.accept(values.get(i));
                 }
             }
+        }
+
+        void monitor() {
+            synchronized (mLock) { /* no-op */ }
         }
 
         private record Entry<T>(T value, long expirationTimeMs) {

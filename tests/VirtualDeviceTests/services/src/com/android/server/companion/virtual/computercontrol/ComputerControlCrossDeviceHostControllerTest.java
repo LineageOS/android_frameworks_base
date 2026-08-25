@@ -25,8 +25,8 @@ import static org.mockito.Mockito.when;
 
 import android.companion.DeviceId;
 import android.companion.virtual.computercontrol.LifecycleState;
-import android.platform.test.annotations.Presubmit;
 import android.os.UserHandle;
+import android.platform.test.annotations.Presubmit;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.util.proto.ProtoInputStream;
 
@@ -41,6 +41,9 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.function.BiConsumer;
+import java.util.function.IntFunction;
+
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class ComputerControlCrossDeviceHostControllerTest {
@@ -50,9 +53,9 @@ public class ComputerControlCrossDeviceHostControllerTest {
     private static final int PERIPHERAL_AGENT_USER_ID = 123;
 
     @Mock
-    private ComputerControlCdmMonitor mCdmMonitor;
+    private BiConsumer<DeviceId, byte[]> mPayloadConsumer;
     @Mock
-    private ComputerControlSessionProcessor mProcessor;
+    private IntFunction<CrossDeviceAuthenticatedMessage> mMessageProvider;
     @Mock
     private CrossDeviceAuthenticatedMessage mAuthenticatedMessage;
     @Mock
@@ -76,10 +79,11 @@ public class ComputerControlCrossDeviceHostControllerTest {
         when(mCallingPackage.getPackageName()).thenReturn(PERIPHERAL_PACKAGE_NAME);
         when(mCallingPackage.getUser()).thenReturn(UserHandle.of(PERIPHERAL_AGENT_USER_ID));
         when(mAuthenticatedMessage.getCallingPackage()).thenReturn(mCallingPackage);
-        when(mProcessor.getCrossDeviceAuthenticatedMessage(VIRTUAL_DEVICE_ID))
-                .thenReturn(mAuthenticatedMessage);
 
-        mController = new ComputerControlCrossDeviceHostController(mCdmMonitor, mProcessor);
+        when(mMessageProvider.apply(VIRTUAL_DEVICE_ID)).thenReturn(mAuthenticatedMessage);
+
+        mController = new ComputerControlCrossDeviceHostController(
+                mPayloadConsumer, mMessageProvider);
     }
 
     @After
@@ -89,18 +93,18 @@ public class ComputerControlCrossDeviceHostControllerTest {
 
     @Test
     public void onSessionStateChanged_noDeviceId_doesNothing() {
-        when(mProcessor.getCrossDeviceAuthenticatedMessage(VIRTUAL_DEVICE_ID)).thenReturn(null);
+        when(mMessageProvider.apply(VIRTUAL_DEVICE_ID)).thenReturn(null);
 
         mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, LifecycleState.ACTIVE);
 
-        verify(mCdmMonitor, never()).sendPayload(any(), any());
+        verify(mPayloadConsumer, never()).accept(any(), any());
     }
 
     @Test
     public void onSessionStateChanged_activeState_sendsPayload() throws Exception {
         mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, LifecycleState.ACTIVE);
 
-        verify(mCdmMonitor).sendPayload(eq(mDeviceId), mPayloadCaptor.capture());
+        verify(mPayloadConsumer).accept(eq(mDeviceId), mPayloadCaptor.capture());
         assertPayload(mPayloadCaptor.getValue(), ComputerControlCrossDevicePayloadProto.ACTIVE);
     }
 
@@ -108,7 +112,7 @@ public class ComputerControlCrossDeviceHostControllerTest {
     public void onSessionStateChanged_closedState_sendsPayload() throws Exception {
         mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, new LifecycleState.Closed(0));
 
-        verify(mCdmMonitor).sendPayload(eq(mDeviceId), mPayloadCaptor.capture());
+        verify(mPayloadConsumer).accept(eq(mDeviceId), mPayloadCaptor.capture());
         assertPayload(mPayloadCaptor.getValue(), ComputerControlCrossDevicePayloadProto.CLOSED);
     }
 
@@ -116,7 +120,7 @@ public class ComputerControlCrossDeviceHostControllerTest {
     public void onSessionStateChanged_unsupportedState_doesNothing() {
         mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, new LifecycleState.Blocked(0, null));
 
-        verify(mCdmMonitor, never()).sendPayload(any(), any());
+        verify(mPayloadConsumer, never()).accept(any(), any());
     }
 
     private static void assertPayload(byte[] payload, int expectedState) throws Exception {

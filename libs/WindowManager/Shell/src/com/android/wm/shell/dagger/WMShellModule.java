@@ -926,6 +926,7 @@ public abstract class WMShellModule {
             DesktopModeUiEventLogger desktopModeUiEventLogger,
             DesktopWallpaperActivityTokenProvider desktopWallpaperActivityTokenProvider,
             Optional<BubbleController> bubbleController,
+            BubbleFeatureConfig bubbleFeatureConfig,
             OverviewToDesktopTransitionObserver overviewToDesktopTransitionObserver,
             @DynamicOverride DesksOrganizer desksOrganizer,
             Optional<DesksTransitionObserver> desksTransitionObserver,
@@ -1000,6 +1001,7 @@ public abstract class WMShellModule {
                 desktopModeUiEventLogger,
                 desktopWallpaperActivityTokenProvider,
                 bubbleController,
+                bubbleFeatureConfig,
                 overviewToDesktopTransitionObserver,
                 desksOrganizer,
                 desksTransitionObserver.get(),
@@ -1098,7 +1100,8 @@ public abstract class WMShellModule {
             ShellController shellController,
             Optional<PinnedLayerController> pinnedLayerController,
             @DynamicOverride DesksOrganizer desksOrganizer,
-            Lazy<DesktopScrimController> desktopScrimController) {
+            Lazy<DesktopScrimController> desktopScrimController,
+            Lazy<Optional<FreeformFallbackTransitionObserver>> freeformFallbackTransitionObserver) {
         if (desktopState.canEnterDesktopMode()) {
             return Optional.of(
                     new DesktopTaskChangeListener(
@@ -1107,7 +1110,8 @@ public abstract class WMShellModule {
                             shellController,
                             pinnedLayerController.orElse(null),
                             desksOrganizer,
-                            desktopScrimController));
+                            desktopScrimController,
+                            freeformFallbackTransitionObserver));
         }
         return Optional.empty();
     }
@@ -1887,16 +1891,14 @@ public abstract class WMShellModule {
             @NonNull DesktopModeEventLogger desktopModeEventLogger,
             @NonNull ShellController shellController,
             @NonNull DisplayController displayController,
-            DesktopHomeScreenPeekController desktopHomeScreenPeekController,
-            RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer
+            DesktopHomeScreenPeekController desktopHomeScreenPeekController
     ) {
         if (desktopState.canEnterDesktopModeOrShowAppHandle()) {
             return Optional.of(
                     new DesksTransitionObserver(desktopUserRepositories, desksOrganizer,
                             transitions, desktopWallpaperActivityTokenProvider, mainScope,
                             desktopModeEventLogger, shellController, displayController,
-                            desktopHomeScreenPeekController, desktopState,
-                            rootTaskDisplayAreaOrganizer));
+                            desktopHomeScreenPeekController, desktopState));
         }
         return Optional.empty();
     }
@@ -1915,8 +1917,8 @@ public abstract class WMShellModule {
             Optional<FreeformFallbackTransitionHandler> freeformFallbackTransitionHandler,
             DisplayController displayController,
             DesktopState desktopState,
-            Optional<DesktopMixedTransitionHandler> desktopMixedTransitionHandler
-    ) {
+            Optional<DesktopMixedTransitionHandler> desktopMixedTransitionHandler,
+            ShellTaskOrganizer shellTaskOrganizer) {
         if (desktopState.canEnterDesktopModeOrShowAppHandle()) {
             return Optional.of(
                     new FreeformFallbackTransitionObserver(
@@ -1930,9 +1932,8 @@ public abstract class WMShellModule {
                             desktopConfig,
                             freeformFallbackTransitionHandler,
                             displayController,
-                            desktopMixedTransitionHandler
-                    )
-            );
+                            desktopMixedTransitionHandler,
+                            shellTaskOrganizer));
         }
         return Optional.empty();
     }
@@ -1983,6 +1984,7 @@ public abstract class WMShellModule {
             SlideInFromDeskToFullscreenHandler slideInFromDeskToFullscreenHandler,
             @DynamicOverride DesksOrganizer desksOrganizer,
             DesktopToHomeAnimation desktopToHomeAnimation,
+            Optional<RecentTasksController> recentTasksController,
             TransactionSupplier transactionSupplier
     ) {
         if (!desktopState.canEnterDesktopMode()
@@ -2012,6 +2014,7 @@ public abstract class WMShellModule {
                         slideInFromDeskToFullscreenHandler,
                         desksOrganizer,
                         desktopToHomeAnimation,
+                        recentTasksController.orElse(null),
                         transactionSupplier));
     }
 
@@ -2134,31 +2137,36 @@ public abstract class WMShellModule {
     static DesktopWindowingEducationTooltipController
             provideDesktopWindowingEducationTooltipController(
                     Context context,
+                    @ShellMainThread ShellExecutor mainExecutor,
                     AdditionalSystemViewContainer.Factory additionalSystemViewContainerFactory,
                     DisplayController displayController,
                     ShellController shellController) {
         return new DesktopWindowingEducationTooltipController(
-                context, additionalSystemViewContainerFactory, displayController, shellController);
+                context,
+                mainExecutor,
+                additionalSystemViewContainerFactory,
+                displayController,
+                shellController);
     }
 
     @WMSingleton
     @Provides
     static DesktopWindowingEducationPromoController provideDesktopWindowingEducationPromoController(
             Context context,
+            @ShellMainThread ShellExecutor mainExecutor,
             AdditionalSystemViewContainer.Factory additionalSystemViewContainerFactory,
             DisplayController displayController,
             ShellController shellController,
             @ShellBackgroundThread MainCoroutineDispatcher bgDispatcher,
-            DecorThemeUtil.Factory decorThemeUtilFactory
-    ) {
+            DecorThemeUtil.Factory decorThemeUtilFactory) {
         return new DesktopWindowingEducationPromoController(
                 context,
+                mainExecutor,
                 additionalSystemViewContainerFactory,
                 displayController,
                 shellController,
                 bgDispatcher,
-                decorThemeUtilFactory
-        );
+                decorThemeUtilFactory);
     }
 
     @OptIn(markerClass = ExperimentalCoroutinesApi.class)

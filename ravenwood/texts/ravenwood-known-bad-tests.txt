@@ -1,0 +1,14 @@
+# Known-to-be-bad tests
+#
+# Format:
+# ExpirationDate TestModule[:TestClass[#testMethod]]
+#
+# - ExpirationDate must be in yyyy-mm-dd format.
+# - The following tests will be skipped ONLY WHEN $RAVENWOOD_SKIP_BAD_TESTS is set to 1.
+# - `run-ravenwood-tests.sh --skip-bad-tests` and `run-ravenwood-tests.sh --presubmit` will ignore them
+
+# Entries for manual tests
+#2030-12-31 RavenwoodMinimumTest
+#2030-12-31 RavenwoodMockitoTest:com.android.ravenwoodtest.mockito.RavenwoodExtendedMockitoComplexTest
+#2030-12-31 RavenwoodMockitoTest:com.android.ravenwoodtest.mockito.RavenwoodMockitoVarargTest#testMultipleMockitoVersions_varArg0
+

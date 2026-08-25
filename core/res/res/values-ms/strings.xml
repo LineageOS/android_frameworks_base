@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Storan tablet penuh. Padamkan beberapa fail untuk mengosongkan ruang."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Storan tontonan penuh. Padamkan beberapa fail untuk mengosongkan ruang."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Storan peranti Android TV penuh. Padamkan sebahagian fail untuk mengosongkan ruang."</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"Storan telefon penuh. Padamkan beberapa fail untuk mengosongkan ruang."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Pihak berkuasa sijil dipasang}other{Pihak berkuasa sijil dipasang}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Oleh pihak ketiga yang tidak diketahui"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Tablet anda akan dimatikan."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Peranti Android TV anda akan ditutup."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Tontonan anda akan dimatikan."</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Telefon anda akan dimatikan."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Adakah anda mahu menutup?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"But semula ke mod selamat"</string>
@@ -821,7 +825,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Alihkan peranti ke sebelah kanan anda"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Lihat terus pada kamera anda"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Wajah tidak kelihatan. Pegang telefon pada aras mata."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"Wajah tidak dikesan."</string>
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Wajah tidak dikesan. Semak suis privasi kamera."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Terlalu bnyk gerakan. Pegang telefon dgn stabil."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Gerakan berlebihan. Pegang peranti dengan stabil."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Sila daftarkan semula wajah anda."</string>
@@ -1519,9 +1523,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Ketik untuk menyediakannya"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Zon waktu anda berubah"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Kini anda berada dalam <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Kini anda berada dalam zon <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), iaitu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> lebih awal daripada zon waktu rumah anda."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Kini anda berada dalam zon <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), iaitu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> di belakang zon waktu rumah anda."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Kini anda berada dalam zon <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), iaitu waktu yang sama dengan zon waktu rumah anda."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Perubahan jam"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Jam dialihkan ke hadapan <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Kini anda berada dalam <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Jam dicepatkan <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Kini anda berada dalam zon <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), iaitu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> lebih awal daripada zon waktu rumah anda."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Jam dicepatkan <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Kini anda berada dalam zon <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), iaitu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> di belakang zon waktu rumah anda."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Jam dicepatkan <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Kini anda berada dalam zon <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), iaitu waktu yang sama dengan zon waktu rumah anda."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Jam dialihkan ke belakang <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Kini anda berada dalam <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Jam diundur <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Kini anda berada dalam zon <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), iaitu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> lebih awal daripada zon waktu rumah anda."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Jam diundur <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Kini anda berada dalam zon <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), iaitu <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> di belakang zon waktu rumah anda."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Jam diundur <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Kini anda berada dalam zon <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), iaitu waktu yang sama dengan zon waktu rumah anda."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Tetapkan masa"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Tetapkan tarikh"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Tetapkan"</string>
@@ -1820,6 +1833,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Sambung ke peranti"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Hantar skrin kepada peranti"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Mencari peranti..."</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Tetapan"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Putuskan sambungan"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Mengimbas…"</string>
@@ -2730,6 +2745,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Tukar pengguna"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Redam"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Ketik untuk meredamkan bunyi"</string>
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Bunyi daripada pengguna lain"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Penyemak Imbas"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Kenalan"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"E-mel"</string>
@@ -2785,10 +2801,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Diputuskan sambungan daripada <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automasi skrin silang peranti"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Disalin kepada peranti anda yang disegerakkan"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Ditampal daripada <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> ditampal daripada <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Status kedai ditukar"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Gedung apl ini tidak didaftarkan dengan Android lagi. &lt;a href=%1$s&gt;Ketahui lebih lanjut&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Sentiasa ingat"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Apl ini mendapat kebenaran untuk memasang dan mengurus apl pada peranti anda. Anda boleh mengemaskinikan pilihan anda dalam "<annotation id="settings_link">"tetapan"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Tutup"</string>
@@ -2800,8 +2820,9 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Lihat syarat, dasar &amp; sokongan gedung"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Keselamatan &amp; privasi"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"Data bantuan proaktif"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"Bantuan proaktif dihidupkan, data daripada apl anda dikongsi dengan <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> untuk mendapatkan cadangan"</string>
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Bantuan Proaktif dihidupkan"</string>
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Jangan tunjukkan lagi"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Kepercayaan Silang Peranti"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Ejen amanah silang peranti"</string>

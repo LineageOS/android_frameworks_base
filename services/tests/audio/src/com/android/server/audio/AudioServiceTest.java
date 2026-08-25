@@ -1513,7 +1513,7 @@ public class AudioServiceTest {
     private static void writeSampleLayout(ByteBuffer buf, boolean forVolume,
             int usage, int contentType, int deviceType, String address) {
         buf.order(ByteOrder.nativeOrder());
-        int queueOffset = forVolume ? 698416 : 0;
+        int queueOffset = forVolume ? AudioRoutingCache.QUEUE_BYTE_SIZE : 0;
         buf.putInt(queueOffset + 0, 0x41524348); // MAGIC
         buf.putInt(queueOffset + 4, 1); // version
         buf.putInt(queueOffset + 8, 0); // activeIndex
@@ -1535,13 +1535,15 @@ public class AudioServiceTest {
         int deviceTypesOffset = numDevicesOffset + 4;
         buf.putInt(deviceTypesOffset, deviceType);
 
-        int deviceAddressesOffset = deviceTypesOffset + 64;
+        int deviceAddressesOffset = deviceTypesOffset + (4 * Integer.BYTES);
         if (address != null && !address.isEmpty()) {
             byte[] addrBytes = address.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            for (int b = 0; b < addrBytes.length && b < 63; b++) {
+            for (int b = 0; b < addrBytes.length
+                    && b < AudioRoutingCache.MAX_DEVICE_ADDRESS_STRING_LEN; b++) {
                 buf.put(deviceAddressesOffset + b, addrBytes[b]);
             }
-            buf.put(deviceAddressesOffset + Math.min(addrBytes.length, 63), (byte) 0);
+            buf.put(deviceAddressesOffset + Math.min(addrBytes.length,
+                    AudioRoutingCache.MAX_DEVICE_ADDRESS_STRING_LEN), (byte) 0);
         }
     }
 

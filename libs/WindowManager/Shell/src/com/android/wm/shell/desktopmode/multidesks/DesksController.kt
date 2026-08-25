@@ -50,23 +50,31 @@ class DesksController(
     // TODO(b/467367552): Remove temporal dependency to DesktopTasksController.
     private lateinit var backDependency: DesktopTasksController
 
+    /** Sets the temporal back dependency to [DesktopTasksController]. */
     fun setBackDependency(backDep: DesktopTasksController) {
         backDependency = backDep
     }
 
+    /** Recreates a desk root for the specified user in the destination display. */
     override suspend fun recreateDeskRoot(
         userId: Int,
         destinationDisplayId: Int,
         deskId: Int,
     ): Int? = createDeskRootSuspending(displayId = destinationDisplayId, userId = userId)
 
+    /** Removes desk roots matching the provided requests. */
     override suspend fun removeDeskRoots(requests: List<DeskRootHelper.DeskRootRemovalRequest>) {
         val wct = WindowContainerTransaction()
         for (request in requests) {
             desksOrganizer.removeDesk(wct, request.deskId, request.userId)
         }
         if (!wct.isEmpty()) {
-            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "removeDeskRoots: applying removal of %s", requests)
+            ProtoLog.d(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: removeDeskRoots: applying removal of %s",
+                TAG,
+                requests,
+            )
             shellTaskOrganizer.applyTransaction(wct)
         }
     }
@@ -154,44 +162,38 @@ class DesksController(
         activateDesk: Boolean = false,
         enterReason: EnterReason = EnterReason.UNKNOWN_ENTER,
     ): Int? {
+        val repository = userRepositories.getProfile(userId)
+        val parentUserId = repository.userId
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "createDeskSuspending displayId=%d, userId=%d enforceDeskLimit=%b",
+            "%s: createDeskSuspending displayId=%d, userId=%d, parentUserId=%d, enforceDeskLimit=%b",
+            TAG,
             displayId,
             userId,
+            parentUserId,
             enforceDeskLimit,
         )
         if (!canCreateDeskInDisplay(displayId, userId, enforceDeskLimit)) {
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
-                "createDeskSuspending new desk cannot be created, ignoring request",
+                "%s: createDeskSuspending new desk cannot be created, ignoring request",
+                TAG,
             )
             return null
         }
-        val repository = userRepositories.getProfile(userId)
-        val parentUserId = repository.userId
         val deskId = createDeskRootSuspending(displayId, parentUserId)
         if (deskId == null) {
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
-                "Failed to add desk in displayId=%d for userId=%d",
+                "%s: Failed to add desk in displayId=%d for userId=%d (parentUserId=%d)",
+                TAG,
                 displayId,
+                userId,
                 parentUserId,
             )
-        } else {
-            repository.addDesk(
-                displayId = displayId,
-                deskId = deskId,
-                uniqueDisplayId = displayController.getDisplayUniqueId(displayId),
-            )
-            if (activateDesk) {
-                backDependency.activateDesk(
-                    deskId = deskId,
-                    userId = parentUserId,
-                    enterReason = enterReason,
-                )
-            }
+            return null
         }
+        onDeskCreated(displayId, deskId, parentUserId, activateDesk, enterReason)
         return deskId
     }
 
@@ -207,46 +209,170 @@ class DesksController(
         enterReason: EnterReason = EnterReason.UNKNOWN_ENTER,
         onResult: ((Int) -> Unit) = {},
     ) {
+        val repository = userRepositories.getProfile(userId)
+        val parentUserId = repository.userId
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "createDesk displayId=%d, userId=%d enforceDeskLimit=%b",
+            "%s: createDesk displayId=%d, userId=%d, parentUserId=%d, enforceDeskLimit=%b",
+            TAG,
             displayId,
             userId,
+            parentUserId,
             enforceDeskLimit,
         )
         if (!canCreateDeskInDisplay(displayId, userId, enforceDeskLimit)) {
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
-                "createDesk new desk cannot be created, ignoring request",
+                "%s: createDesk new desk cannot be created, ignoring request",
+                TAG,
             )
             return
         }
-        val repository = userRepositories.getProfile(userId)
-        val parentUserId = repository.userId
         createDeskRoot(displayId, parentUserId) { deskId ->
             if (deskId == null) {
                 ProtoLog.w(
                     WM_SHELL_DESKTOP_MODE,
-                    "Failed to add desk in displayId=%d for userId=%d",
+                    "%s: Failed to add desk in displayId=%d for userId=%d (parentUserId=%d)",
+                    TAG,
                     displayId,
+                    userId,
                     parentUserId,
                 )
             } else {
-                repository.addDesk(
-                    displayId = displayId,
-                    deskId = deskId,
-                    uniqueDisplayId = displayController.getDisplayUniqueId(displayId),
-                )
+                onDeskCreated(displayId, deskId, parentUserId, activateDesk, enterReason)
                 onResult(deskId)
-                if (activateDesk) {
-                    backDependency.activateDesk(
-                        deskId = deskId,
-                        userId = parentUserId,
-                        enterReason = enterReason,
-                    )
-                }
             }
         }
+    }
+
+    /**
+     * Creates and returns the id of a new desk container in the given display for the given user
+     * if it can be created synchronously, or null if it cannot.
+     */
+    @Deprecated("Use createDeskSuspending() instead.", ReplaceWith("createDeskSuspending()"))
+    fun createDeskImmediate(displayId: Int, userId: Int): Int? {
+        val repository = userRepositories.getProfile(userId)
+        val parentUserId = repository.userId
+        ProtoLog.v(
+            WM_SHELL_DESKTOP_MODE,
+            "%s: createDeskImmediate displayId=%d, userId=%d, parentUserId=%d",
+            TAG,
+            displayId,
+            userId,
+            parentUserId,
+        )
+        val deskId = createDeskRootImmediate(displayId, parentUserId)
+        if (deskId == null) {
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: Failed to add desk in displayId=%d for userId=%d (parentUserId=%d)",
+                TAG,
+                displayId,
+                userId,
+                parentUserId,
+            )
+            return null
+        }
+        onDeskCreated(
+            displayId,
+            deskId,
+            parentUserId,
+            activateDesk = false,
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+        return deskId
+    }
+
+    private fun onDeskCreated(
+        displayId: Int,
+        deskId: Int,
+        parentUserId: Int,
+        activateDesk: Boolean,
+        enterReason: EnterReason,
+    ) {
+        val repository = userRepositories.getProfile(parentUserId)
+        repository.addDesk(
+            displayId = displayId,
+            deskId = deskId,
+            uniqueDisplayId = displayController.getDisplayUniqueId(displayId),
+        )
+        if (activateDesk) {
+            backDependency.activateDesk(
+                deskId = deskId,
+                userId = parentUserId,
+                enterReason = enterReason,
+            )
+        }
+    }
+
+    /**
+     * Creates a desk root immediately for the specified display and parent user.
+     * Returns null if it cannot be created synchronously.
+     */
+    @Deprecated(
+        "Use createDeskRootSuspending() instead.",
+        ReplaceWith("createDeskRootSuspending()"),
+    )
+    private fun createDeskRootImmediate(displayId: Int, parentUserId: Int): Int? {
+        if (displayId == INVALID_DISPLAY) {
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: createDeskRootImmediate attempt with invalid displayId=%d",
+                TAG,
+                displayId,
+            )
+            return null
+        }
+        if (UserManager.isHeadlessSystemUserMode() && UserHandle.USER_SYSTEM == parentUserId) {
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: createDeskRootImmediate ignoring attempt for system user",
+                TAG,
+            )
+            return null
+        }
+        return desksOrganizer.createDeskImmediate(displayId, parentUserId)
+    }
+
+    /**
+     * Returns the id of the default desk in [displayId], or creates a new one immediately if none
+     * exists.
+     */
+    @Deprecated(
+        "Use getOrCreateDefaultDeskIdSuspending() instead",
+        ReplaceWith("getOrCreateDefaultDeskIdSuspending()"),
+    )
+    fun getOrCreateDefaultDeskId(displayId: Int, userId: Int): Int? {
+        val repository = userRepositories.getProfile(userId)
+        val existingDefaultDeskId = repository.getDefaultDeskId(displayId)
+        if (existingDefaultDeskId != null) {
+            return existingDefaultDeskId
+        }
+        val parentUserId = repository.userId
+        val immediateDeskId = createDeskImmediate(displayId, parentUserId)
+        if (immediateDeskId == null) {
+            ProtoLog.e(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: Failed to create immediate desk in displayId=%d for userId=%d (parentUserId=%d):\n%s",
+                TAG,
+                displayId,
+                userId,
+                parentUserId,
+                Throwable().stackTraceToString(),
+            )
+        }
+        return immediateDeskId
+    }
+
+    /**
+     * Returns the id of the default desk in [displayId], or creates a new one suspending if none
+     * exists.
+     */
+    suspend fun getOrCreateDefaultDeskIdSuspending(displayId: Int, userId: Int): Int? {
+        val repository = userRepositories.getProfile(userId)
+        val parentUserId = repository.userId
+        return repository.getDefaultDeskId(displayId)
+            ?: createDeskSuspending(displayId, parentUserId, enforceDeskLimit = false)
     }
 
     /**
@@ -264,29 +390,37 @@ class DesksController(
     // TODO(b/467367552): Consider implementing a DesksController wrapper for suspend enhancement.
     suspend fun createDeskRootSuspending(displayId: Int, userId: Int): Int? =
         suspendCoroutine { cont ->
-            createDeskRoot(displayId, userId) { deskId -> cont.resumeWith(Result.success(deskId)) }
+            val parentUserId = userRepositories.getProfile(userId).userId
+            createDeskRoot(displayId, parentUserId) { deskId ->
+                cont.resumeWith(Result.success(deskId))
+            }
         }
 
-    private fun createDeskRoot(displayId: Int, userId: Int, onResult: (Int?) -> Unit) {
+    private fun createDeskRoot(displayId: Int, parentUserId: Int, onResult: (Int?) -> Unit) {
         if (displayId == INVALID_DISPLAY) {
             ProtoLog.w(
                 WM_SHELL_DESKTOP_MODE,
-                "createDesk attempt with invalid displayId: %d",
+                "%s: createDesk attempt with invalid displayId: %d",
+                TAG,
                 displayId,
             )
             onResult(null)
             return
         }
-        val parentUserId = userRepositories.getProfile(userId).userId
         if (UserManager.isHeadlessSystemUserMode() && UserHandle.USER_SYSTEM == parentUserId) {
-            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "createDesk ignoring attempt for system user")
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: createDesk ignoring attempt for system user",
+                TAG,
+            )
             onResult(null)
             return
         }
         desksOrganizer.createDesk(displayId, parentUserId) { deskId ->
             ProtoLog.d(
                 WM_SHELL_DESKTOP_MODE,
-                "createDesk obtained deskId=%d for displayId=%d and userId=%d",
+                "%s: createDesk obtained deskId=%d for displayId=%d and parentUserId=%d",
+                TAG,
                 deskId,
                 displayId,
                 parentUserId,

@@ -52,3 +52,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "memory_limiter_trim_signals"
+    namespace: "system_performance"
+    description: "Send memory trim signals from MemoryLimiter"
+    bug: "552001358"
+}

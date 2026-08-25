@@ -41,6 +41,7 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSA
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MTE;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ORGANIZATION_IDENTITY;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PACKAGE_STATE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION;
@@ -19024,7 +19025,22 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         if (!mHasFeature) {
             return;
         }
-        // TODO(b/532837736): Implement in a follow-up CL.
+        if (!Flags.networkLogStreamingEnabled()) {
+            return;
+        }
+
+        final CallerIdentity caller = getCallerIdentity(callingPackage);
+        mPermissions.enforce(MANAGE_DEVICE_POLICY_NETWORK_LOGGING, caller);
+
+        if (mNetworkLogger != null) {
+            if (Flags.multiUserManagementReporting()) {
+                int targetUserId = getNetworkLoggingEnabledUser(caller.getUserId());
+                mNetworkLogger.setNetworkLogEventsCallback(
+                        targetUserId, caller.getUid(), callback);
+            } else {
+                mNetworkLogger.setNetworkLogEventsCallback(caller.getUid(), callback);
+            }
+        }
     }
 
     @Override

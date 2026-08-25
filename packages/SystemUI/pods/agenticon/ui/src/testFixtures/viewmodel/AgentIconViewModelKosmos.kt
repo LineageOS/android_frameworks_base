@@ -45,6 +45,7 @@ val Kosmos.iconSceneViewModelImpl by Kosmos.Fixture {
 
 val Kosmos.shortWhisperSceneViewModelImpl by Kosmos.Fixture {
     ShortWhisperSceneViewModelImpl(
+        agentIconInteractor = agentIconInteractor,
         interactor = shortWhisperSceneInteractor,
         agentIconViewModelHelper = agentIconViewModelHelper,
         imageLoader = imageLoader,

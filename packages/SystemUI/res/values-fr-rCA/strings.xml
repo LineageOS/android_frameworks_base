@@ -69,6 +69,66 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Produit inconnu (<xliff:g id="VENDOR_ID">%1$04X</xliff:g> :<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"Autoriser"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"Ne pas autoriser"</string>
+    <!-- no translation found for usb_known_interface_unspecified (1035089173262791037) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_audio (513319181059262602) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_communications (5666035798319947284) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_hid (2939700204485346562) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_keyboard (5233117754558201363) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_mouse (5497238500175192487) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_physical (1313092240350103477) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_image (2225247216983311819) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_printer (2612224689542248259) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_storage (5201972020241555996) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_hub (7837920030152283928) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_cdc_data (4357287067665831523) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_smart_card (594754611248260464) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_content_security (6815729357024820544) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_video (360033620618698953) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_webcam (4930845898428577277) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_personal_healthcare (213370761006758629) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_audio_video (6854923290961152660) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_billboard (4534985275144384707) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_type_c_bridge (5390386202297080931) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_i3c (6988226247116701003) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_diagnostic (4626208918783965837) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_wireless_controller (7403868014520758210) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_miscellaneous (6297504170097922093) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_application_specific (9041950000169723101) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_vendor_specific (8067816310377439334) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_composite (3532275482255609853) -->
+    <skip />
+    <!-- no translation found for usb_known_interface_generic (9023884745644860121) -->
+    <skip />
+    <!-- no translation found for usb_untrusted_info_single (252845414413170903) -->
+    <skip />
+    <!-- no translation found for usb_untrusted_info_multi (1537014761386733972) -->
+    <skip />
     <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Autoriser <xliff:g id="APP_NAME">%1$s</xliff:g> à accéder à un appareil d\'interface humaine (HID, human interface device)?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g> a besoin d\'un accès direct à l\'appareil HID suivant. Assurez-vous de faire confiance à cette appli. Notez qu\'une seule appli peut accéder à votre appareil HID à la fois."</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Refuser"</string>
@@ -318,8 +378,7 @@
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Confirmer"</string>
     <string name="biometric_dialog_confirm_payment" msgid="2140838990824416421">"Confirmez pour payer"</string>
     <string name="biometric_dialog_confirm_login" msgid="2589295406230415990">"Confirmez pour vous connecter"</string>
-    <!-- no translation found for biometric_dialog_delayed_auth_button (7830858746823680469) -->
-    <skip />
+    <string name="biometric_dialog_delayed_auth_button" msgid="7830858746823680469">"Continuer l\'authentification"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Réessayer"</string>
     <string name="biometric_dialog_empty_space_description" msgid="3330555462071453396">"Touchez ici pour annuler l\'authentification"</string>
     <string name="biometric_dialog_face_icon_description_idle" msgid="4351777022315116816">"Veuillez réessayer"</string>
@@ -371,8 +430,6 @@
     <string name="fingerprint_re_enroll_notification_title" msgid="4539432429683916604">"Configurer le Déverrouillage par empreinte digitale à nouveau"</string>
     <string name="fingerprint_re_enroll_notification_name" msgid="630798657797645704">"Déverrouillage par empreinte digitale"</string>
     <string name="fingerprint_re_enroll_dialog_title" msgid="3526033128113925780">"Configurer le Déverrouillage par empreinte digitale"</string>
-    <string name="fingerprint_re_enroll_dialog_content" msgid="4866561176695984879">"Pour configurer le Déverrouillage par empreinte digitale à nouveau, les images et les modèles actuels de votre empreinte digitale devront être supprimés.\n\nAprès cela, vous devrez configurer le Déverrouillage par empreinte digitale à nouveau pour utiliser votre empreinte digitale afin de déverrouiller votre téléphone."</string>
-    <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"Pour configurer le Déverrouillage par empreinte digitale à nouveau, les images et les modèles actuels de votre empreinte digitale devront être supprimés.\n\nAprès cela, vous devrez configurer le Déverrouillage par empreinte digitale à nouveau pour utiliser votre empreinte digitale afin de déverrouiller votre téléphone."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"Impossible de configurer le Déverrouillage par empreinte digitale. Accédez au menu Paramètres pour réessayer."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"Touchez le capteur d\'empreintes digitales"</string>
     <string name="fingerprint_dialog_touch_sensor_payment" msgid="6283116638544233322">"Touchez le capteur d\'empreintes digitales pour payer"</string>
@@ -505,8 +562,7 @@
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Rotation automatique de l\'écran"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Localisation"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Accès à la caméra"</string>
-    <!-- no translation found for quick_settings_camera_tile_label (5812354432333446833) -->
-    <skip />
+    <string name="quick_settings_camera_tile_label" msgid="5812354432333446833">"Appareil photo"</string>
     <string name="quick_settings_mic_label" msgid="8392773746295266375">"Accès au micro"</string>
     <string name="quick_settings_camera_mic_available" msgid="1453719768420394314">"Accessible"</string>
     <string name="quick_settings_camera_mic_blocked" msgid="4710884905006788281">"Bloqué"</string>
@@ -969,7 +1025,6 @@
     <string name="status_bar_alarm" msgid="87160847643623352">"Alarme"</string>
     <string name="active_mode_content_description" msgid="1627555562186515927">"Le mode <xliff:g id="MODENAME">%1$s</xliff:g> est activé"</string>
     <string name="wallet_title" msgid="5369767670735827105">"Portefeuille"</string>
-    <string name="wallet_empty_state_label" msgid="7776761245237530394">"Préparez-vous à faire des achats plus rapidement et de façon plus sûre avec votre téléphone"</string>
     <string name="wallet_app_button_label" msgid="7123784239111190992">"Tout afficher"</string>
     <string name="wallet_secondary_label_no_card" msgid="8488069304491125713">"Touchez pour ouvrir"</string>
     <string name="wallet_secondary_label_updating" msgid="5726130686114928551">"Mise à jour en cours…"</string>
@@ -1032,10 +1087,8 @@
     <string name="inline_ok_button" msgid="603075490581280343">"Appliquer"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Désactiver"</string>
     <string name="bridged_by_header_subtext" msgid="1545832586801138027">"Synchronisé par <xliff:g id="BRIDGING_APP">%1$s</xliff:g>"</string>
-    <!-- no translation found for bridged_source_device (5874764742374714062) -->
-    <skip />
-    <!-- no translation found for inline_bridged_open_device_settings (4776714441756475597) -->
-    <skip />
+    <string name="bridged_source_device" msgid="5874764742374714062">"téléphone"</string>
+    <string name="inline_bridged_open_device_settings" msgid="4776714441756475597">"Paramètres"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Mode Silencieux"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Par défaut"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Automatique"</string>
@@ -1046,8 +1099,7 @@
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Peut sonner ou vibrer, selon les paramètres de l\'appareil. Conversations des bulles de <xliff:g id="APP_NAME">%1$s</xliff:g> par défaut."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"Faire en sorte que le système détermine si cette notification devrait émettre un son ou vibrer"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;État :&lt;/b&gt; élevé à la catégorie Par défaut"</string>
-    <!-- no translation found for notification_channel_summary_bridged (3822133173709429984) -->
-    <skip />
+    <string name="notification_channel_summary_bridged" msgid="3822133173709429984">"Vous pouvez gérer les notifications de <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> dans les paramètres"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;État :&lt;/b&gt; abaissé à la catégorie Silencieux"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;État :&lt;/b&gt; élevé d\'un niveau"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;État :&lt;/b&gt; abaissé d\'un niveau"</string>
@@ -1090,8 +1142,7 @@
     <string name="snoozed_for_time" msgid="7586689374860469469">"Reporté pour <xliff:g id="TIME_AMOUNT">%1$s</xliff:g>"</string>
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# heure}=2{# heures}one{# heure}many{# d\'heures}other{# heures}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# minute}one{# minute}many{# de minutes}other{# minutes}}"</string>
-    <!-- no translation found for notification_heads_up_hide_action (6112721241465211235) -->
-    <skip />
+    <string name="notification_heads_up_hide_action" msgid="6112721241465211235">"Masquer"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="3990917152060198541">"ouvrir le menu de rétrogradation"</string>
     <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"Mettre en évidence les notifications urgentes de <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Économiseur de pile"</string>
@@ -1509,9 +1560,7 @@
     <string name="controls_dialog_message" msgid="342066938390663844">"Suggestion de <xliff:g id="APP">%s</xliff:g>"</string>
     <string name="controls_tile_locked" msgid="731547768182831938">"Appareil verrouillé"</string>
     <string name="controls_settings_show_controls_dialog_title" msgid="3357852503553809554">"Afficher et contrôler les appareils à partir de l\'écran de verrouillage?"</string>
-    <string name="controls_settings_show_controls_dialog_message" msgid="7666211700524587969">"Vous pouvez ajouter des commandes pour vos appareils externes à l\'écran de verrouillage.\n\nL\'appli de votre appareil peut vous permettre de contrôler certains appareils sans déverrouiller votre téléphone ou votre tablette.\n\nVous pouvez apporter des modifications à tout moment dans les paramètres."</string>
     <string name="controls_settings_trivial_controls_dialog_title" msgid="7593188157655036677">"Contrôler les appareils à partir de l\'écran de verrouillage?"</string>
-    <string name="controls_settings_trivial_controls_dialog_message" msgid="397178734990952575">"Vous pouvez contrôler certains appareils sans déverrouiller votre téléphone ou votre tablette. L\'appli de votre appareil détermine quels appareils peuvent être contrôlés de cette manière."</string>
     <string name="controls_settings_dialog_neutral_button" msgid="4514446354793124140">"Non merci"</string>
     <string name="controls_settings_dialog_positive_button" msgid="436070672551674863">"Oui"</string>
     <string name="controls_pin_use_alphanumeric" msgid="8478371861023048414">"Le NIP contient des lettres ou des symboles"</string>
@@ -1540,7 +1589,6 @@
     <string name="controls_media_button_connecting" msgid="3138354625847598095">"Connexion en cours…"</string>
     <string name="controls_media_output_chip" msgid="324952606619594635">"Ouvrez les paramètres de sortie"</string>
     <string name="media_transfer_undo" msgid="1895606387620728736">"Annuler"</string>
-    <string name="media_move_closer_to_start_cast" msgid="2673104707465013176">"Rapprochez-vous pour faire jouer le contenu sur <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
     <string name="media_move_closer_to_end_cast" msgid="7302555909119374738">"Pour faire jouer le contenu ici, rapprochez-vous de <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
     <string name="media_transfer_playing_different_device" msgid="7186806382609785610">"Lecture sur <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
     <string name="media_transfer_failed" msgid="7955354964610603723">"Une erreur s\'est produite. Réessayez."</string>
@@ -1625,7 +1673,6 @@
     <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"Entrer le NIP"</string>
     <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"Entrer le mot de passe"</string>
     <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"Dessiner le schéma"</string>
-    <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Toucher le capteur d\'empreintes digitales. Il s\'agit du bouton le plus court sur le côté du téléphone"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"Capteur d\'empreintes digitales"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"authentifier"</string>
     <string name="accessibility_enter_hint" msgid="2617864063504824834">"accéder à l\'appareil"</string>
@@ -1637,8 +1684,7 @@
     <string name="ongoing_notification_extra_content_description" msgid="2098752668861351265">"En cours"</string>
     <string name="status_bar_chip_custom_a11y_action_expand_notification" msgid="3937742348749607401">"développer la notification"</string>
     <string name="status_bar_chip_custom_a11y_action_collapse_notification" msgid="8413156834916891757">"réduire la notification"</string>
-    <!-- no translation found for summarization_icon_content_description (7303504040115961257) -->
-    <skip />
+    <string name="summarization_icon_content_description" msgid="7303504040115961257">"Notification résumée :"</string>
     <string name="headline_previous_content_description" msgid="2518528055715555507">"Puce précédente"</string>
     <string name="headline_next_content_description" msgid="6355168597466861298">"Puce suivante"</string>
     <string name="mobile_data_settings_title" msgid="3955246641380064901">"Données cellulaires"</string>

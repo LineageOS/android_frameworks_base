@@ -17,6 +17,7 @@
 package android.content.pm.verify.developer;
 
 import android.content.pm.verify.developer.DeveloperVerificationSession;
+import android.os.UserHandle;
 
 /**
  * Oneway interface that allows the system to communicate to the developer verification service
@@ -29,4 +30,8 @@ oneway interface IDeveloperVerifierService {
     void onVerificationRequired(in DeveloperVerificationSession session);
     void onVerificationRetry(in DeveloperVerificationSession session);
     void onVerificationTimeout(int verificationId);
+
+    void onPackageNameAvailableForUser(in String packageName, in UserHandle user);
+    void onVerificationCancelledForUser(in String packageName, in UserHandle user);
+    void onVerificationTimeoutForUser(int verificationId, in UserHandle user);
 }

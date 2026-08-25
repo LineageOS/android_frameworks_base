@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"平板电脑存储空间已满。请删除一些文件以腾出空间。"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"手表存储空间已满。请删除一些文件以腾出空间。"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV 设备的存储空间已满。请删除一些文件以腾出空间。"</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"手机存储空间已满。请删除一些文件以腾出空间。"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{已安装证书授权服务}other{已安装证书授权服务}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"受到不明第三方的监控"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"您的平板电脑会关闭。"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"您的 Android TV 设备将关闭。"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"您的手表即将关机。"</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"您的手机将会关机。"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"您要关机吗？"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"重新启动并进入安全模式"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"允许应用唤醒屏幕。"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"使用生物特征硬件"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"允许该应用使用生物特征硬件进行身份验证"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"使用神经处理单元硬件"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"允许该应用使用神经处理单元硬件"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"管理指纹硬件"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"允许该应用调用方法来添加和删除可用的指纹模板。"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"使用指纹硬件"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"将设备向右移动"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"请尽量直视摄像头"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"看不到您的脸，请将手机举到与眼睛齐平的位置"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"未检测到人脸。"</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"摄像头过于晃动。请将手机拿稳。"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"摄像头过于晃动。请拿稳设备。"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"请重新注册您的面孔。"</string>
@@ -1521,9 +1524,27 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"点按即可进行设置"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"您的时区已更改"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"当前所处时区为<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
+    <skip />
+    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
+    <skip />
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"时钟更改"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"时钟已向前调<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。当前所处时区为<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)。"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
+    <skip />
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"时钟已向后调<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。当前所处时区为<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)。"</string>
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
+    <skip />
+    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
+    <skip />
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"设置时间"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"设置日期"</string>
     <string name="date_time_set" msgid="4603445265164486816">"设置"</string>
@@ -1822,6 +1843,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"连接到设备"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"投屏到设备上"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"正在搜索设备…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"设置"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"断开连接"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"正在扫描..."</string>
@@ -2732,6 +2755,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"切换用户"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"静音"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"点按即可设为静音"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"浏览器"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"通讯录"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"电子邮件"</string>
@@ -2787,10 +2812,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"已断开与<xliff:g id="DEVICE_NAME">%1$s</xliff:g>的连接"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"跨设备屏幕自动化操作"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"已复制到同步的设备"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"已从<xliff:g id="DEVICE_NAME">%1$s</xliff:g>粘贴"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”已从<xliff:g id="DEVICE_NAME">%2$s</xliff:g>粘贴"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"商店状态已更改"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"此应用商店已不再是 Android 注册商店。&lt;a href=%1$s&gt;了解详情&lt;/a&gt;"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"注意事项"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"此应用有权在您的设备上安装和管理应用。您可以在"<annotation id="settings_link">"设置"</annotation>"中更新偏好设置"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"关闭"</string>
@@ -2802,8 +2831,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"参阅商店条款、政策和支持"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"知道了"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"安全和隐私"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"主动协助数据"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"主动协助功能已开启，系统会与 <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> 共享您的应用数据，以便为您提供建议"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"不再显示"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"跨设备信任"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"跨设备可信代理"</string>

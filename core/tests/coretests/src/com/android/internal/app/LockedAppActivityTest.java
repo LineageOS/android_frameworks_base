@@ -700,6 +700,37 @@ public class LockedAppActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
+    public void launchActivity_inTargetTask_withPackageUnlocked_finishesBeforeSendingIntent()
+            throws RemoteException {
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.INTERCEPT)
+                .putExtra(LockedAppActivity.EXTRA_IN_TARGET_TASK, true);
+        when(mIAppLockManager.isPackageLocked(TEST_PACKAGE_NAME, TEST_USER_ID)).thenReturn(false);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            assertThat(scenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
+            assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+            assertThat(mTestInjector.wasFinishingWhenIntentSent()).isTrue();
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_inTargetTask_withExpectsResult_sendsIntentBeforeFinishing()
+            throws RemoteException {
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.INTERCEPT)
+                .putExtra(LockedAppActivity.EXTRA_IN_TARGET_TASK, true)
+                .putExtra(LockedAppActivity.EXTRA_EXPECTS_RESULT, true);
+        when(mIAppLockManager.isPackageLocked(TEST_PACKAGE_NAME, TEST_USER_ID)).thenReturn(false);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            assertThat(scenario.getState()).isEqualTo(Lifecycle.State.DESTROYED);
+            assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+            assertThat(mTestInjector.wasFinishingWhenIntentSent()).isFalse();
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
     public void launchActivity_inOneShotAuthModes_withPackageUnlocked_doesNotFinish(
             @TestParameter(value = {"UNINSTALL", "CLEAR_STORAGE"}) ActivityMode activityMode)
             throws RemoteException {
@@ -890,6 +921,67 @@ public class LockedAppActivityTest {
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
     @Test
+    public void authSucceeded_inInterceptMode_inTargetTask_finishesBeforeSendingTargetIntent()
+            throws RemoteException {
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.INTERCEPT)
+                .putExtra(LockedAppActivity.EXTRA_IN_TARGET_TASK, true);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            // Mock successful authentication.
+            captureAuthenticationCallback().onAuthenticationSucceeded(
+                    mock(BiometricPrompt.AuthenticationResult.class));
+
+            verify(mIAppLockManager).setAppLockEnabledPackageSuccessfullyAuthenticated(
+                    TEST_PACKAGE_NAME, TEST_USER_ID);
+            assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+            assertThat(mTestInjector.wasFinishingWhenIntentSent()).isTrue();
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void authSucceeded_inInterceptMode_expectsResult_sendsTargetIntentBeforeFinishing()
+            throws RemoteException {
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.INTERCEPT)
+                .putExtra(LockedAppActivity.EXTRA_EXPECTS_RESULT, true);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            // Mock successful authentication.
+            captureAuthenticationCallback().onAuthenticationSucceeded(
+                    mock(BiometricPrompt.AuthenticationResult.class));
+
+            verify(mIAppLockManager).setAppLockEnabledPackageSuccessfullyAuthenticated(
+                    TEST_PACKAGE_NAME, TEST_USER_ID);
+            assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+            assertThat(mTestInjector.wasFinishingWhenIntentSent()).isFalse();
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void authSucceeded_inTargetTask_expectsResult_sendsIntentBeforeFinishing()
+            throws RemoteException {
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.INTERCEPT)
+                .putExtra(LockedAppActivity.EXTRA_IN_TARGET_TASK, true)
+                .putExtra(LockedAppActivity.EXTRA_EXPECTS_RESULT, true);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            // Mock successful authentication.
+            captureAuthenticationCallback().onAuthenticationSucceeded(
+                    mock(BiometricPrompt.AuthenticationResult.class));
+
+            verify(mIAppLockManager).setAppLockEnabledPackageSuccessfullyAuthenticated(
+                    TEST_PACKAGE_NAME, TEST_USER_ID);
+            assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+            assertThat(mTestInjector.wasFinishingWhenIntentSent()).isFalse();
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
     public void authSucceeded_inLockedTaskMode_finishesWithUnlockingWithoutSendingIntent()
             throws RemoteException {
         Intent intent = createTestLockedAppActivityIntent(ActivityMode.LOCKED_TASK);
@@ -957,11 +1049,7 @@ public class LockedAppActivityTest {
 
             // Manually trigger the package locked state listener to simulate a race condition
             // or another event that calls completeUnlockAndFinish().
-            ArgumentCaptor<IPackageLockedStateListener> ipcListenerCaptor =
-                    ArgumentCaptor.forClass(IPackageLockedStateListener.class);
-            verify(mIAppLockManager).registerPackageLockedStateListener(
-                    ipcListenerCaptor.capture());
-            ipcListenerCaptor.getValue().onPackageLockedStateChanged(TEST_PACKAGE_NAME,
+            capturePackageLockedStateListener().onPackageLockedStateChanged(TEST_PACKAGE_NAME,
                     TEST_USER_ID, false);
 
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
@@ -1344,11 +1432,7 @@ public class LockedAppActivityTest {
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             // Capture the locked state listener and mock the package being unlocked.
-            ArgumentCaptor<IPackageLockedStateListener> ipcListenerCaptor =
-                    ArgumentCaptor.forClass(IPackageLockedStateListener.class);
-            verify(mIAppLockManager).registerPackageLockedStateListener(
-                    ipcListenerCaptor.capture());
-            ipcListenerCaptor.getValue().onPackageLockedStateChanged(TEST_PACKAGE_NAME,
+            capturePackageLockedStateListener().onPackageLockedStateChanged(TEST_PACKAGE_NAME,
                     TEST_USER_ID, false);
 
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
@@ -1356,6 +1440,53 @@ public class LockedAppActivityTest {
             verify(mIAppLockManager, never()).setAppLockEnabledPackageSuccessfullyAuthenticated(
                     TEST_PACKAGE_NAME, TEST_USER_ID);
             assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+            assertThat(mTestInjector.wasFinishingWhenIntentSent()).isTrue();
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void
+            packageUnlockedViaListener_inInterceptMode_inTargetTask_finishesBeforeSendingIntent()
+            throws RemoteException {
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.INTERCEPT)
+                .putExtra(LockedAppActivity.EXTRA_IN_TARGET_TASK, true);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            // Capture the locked state listener and mock the package being unlocked.
+            capturePackageLockedStateListener().onPackageLockedStateChanged(TEST_PACKAGE_NAME,
+                    TEST_USER_ID, false);
+
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+            verify(mIAppLockManager, never()).setAppLockEnabledPackageSuccessfullyAuthenticated(
+                    TEST_PACKAGE_NAME, TEST_USER_ID);
+            assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+            assertThat(mTestInjector.wasFinishingWhenIntentSent()).isTrue();
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void packageUnlockedViaListener_inTargetTask_expectsResult_sendsIntentFirst()
+            throws RemoteException {
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.INTERCEPT)
+                .putExtra(LockedAppActivity.EXTRA_IN_TARGET_TASK, true)
+                .putExtra(LockedAppActivity.EXTRA_EXPECTS_RESULT, true);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            // Capture the locked state listener and mock the package being unlocked.
+            capturePackageLockedStateListener().onPackageLockedStateChanged(TEST_PACKAGE_NAME,
+                    TEST_USER_ID, false);
+
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+            verify(mIAppLockManager, never()).setAppLockEnabledPackageSuccessfullyAuthenticated(
+                    TEST_PACKAGE_NAME, TEST_USER_ID);
+            assertThat(mTestInjector.wasTargetIntentSent()).isTrue();
+            assertThat(mTestInjector.wasFinishingWhenIntentSent()).isFalse();
             scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
         }
     }
@@ -1369,11 +1500,7 @@ public class LockedAppActivityTest {
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             // Capture the locked state listener and mock the package being unlocked.
-            ArgumentCaptor<IPackageLockedStateListener> ipcListenerCaptor =
-                    ArgumentCaptor.forClass(IPackageLockedStateListener.class);
-            verify(mIAppLockManager).registerPackageLockedStateListener(
-                    ipcListenerCaptor.capture());
-            ipcListenerCaptor.getValue().onPackageLockedStateChanged(TEST_PACKAGE_NAME,
+            capturePackageLockedStateListener().onPackageLockedStateChanged(TEST_PACKAGE_NAME,
                     TEST_USER_ID, false);
 
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
@@ -1393,11 +1520,7 @@ public class LockedAppActivityTest {
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             // Capture the locked state listener and mock a different package being unlocked.
-            ArgumentCaptor<IPackageLockedStateListener> ipcListenerCaptor =
-                    ArgumentCaptor.forClass(IPackageLockedStateListener.class);
-            verify(mIAppLockManager).registerPackageLockedStateListener(
-                    ipcListenerCaptor.capture());
-            ipcListenerCaptor.getValue().onPackageLockedStateChanged(otherPackage,
+            capturePackageLockedStateListener().onPackageLockedStateChanged(otherPackage,
                     TEST_USER_ID, false);
 
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
@@ -1508,6 +1631,13 @@ public class LockedAppActivityTest {
         verify(mBiometricPrompt).authenticateUser(any(), any(), callbackCaptor.capture(),
                 eq(TEST_USER_ID));
         return callbackCaptor.getValue();
+    }
+
+    private IPackageLockedStateListener capturePackageLockedStateListener() throws RemoteException {
+        ArgumentCaptor<IPackageLockedStateListener> listenerCaptor =
+                ArgumentCaptor.forClass(IPackageLockedStateListener.class);
+        verify(mIAppLockManager).registerPackageLockedStateListener(listenerCaptor.capture());
+        return listenerCaptor.getValue();
     }
 
     private void verifyBiometricPromptDisplayedWithAppLogo(String expectedDescription,

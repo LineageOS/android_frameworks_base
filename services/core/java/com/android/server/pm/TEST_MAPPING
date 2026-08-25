@@ -299,24 +299,6 @@
           "exclude-annotation": "androidx.test.filters.FlakyTest"
         }
       ]
-    },
-    {
-      "file_patterns": ["(/|^)PackageManagerService\\.java",
-        "(/|^)PackageInstallerService\\.java",
-        "(/|^)PackageInstallerSession\\.java",
-        "(/|^)RegisteredAppStoreController\\.java",
-        "(/|^)RegisteredAppStoreAllowlistConnector\\.java",
-        "(/|^)ComputerEngine\\.java"
-      ],
-      "name": "CtsJobSchedulerTestCases",
-      "options": [
-        {
-          "exclude-annotation": "androidx.test.filters.FlakyTest"
-        },
-        {
-          "include-filter": "android.jobscheduler.cts.RegisteredAppStoreJobTest"
-        }
-      ]
     }
   ],
 "kernel-presubmit": [

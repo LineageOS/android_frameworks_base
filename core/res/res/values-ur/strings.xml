@@ -232,6 +232,8 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"ٹیبلیٹ اسٹوریج بھرا ہوا ہے. جگہ خالی کرنے کیلئے کچھ فائلیں حذف کریں۔"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"دیکھنے کا اسٹوریج بھرا ہوا ہے۔ جگہ خالی کرنے کیلئے کچھ فائلیں حذف کریں۔"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"‏Android TV آلہ کی اسٹوریج بھری ہوئی ہے۔ جگہ خالی کرنے کے لیے کچھ فائلیں حذف کریں۔"</string>
+    <!-- no translation found for low_memory (461904490546137284) -->
+    <skip />
     <string name="low_memory" product="default" msgid="2539532364144025569">"فون اسٹوریج بھرا ہوا ہے۔ جگہ خالی کرنے کیلئے کچھ فائلیں حذف کریں۔"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{سرٹیفکیٹ کی اتھارٹی انسٹال ہو گئی}other{سرٹیفیکیٹ کی اتھارٹیز انسٹال ہو گئیں}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"ایک نامعلوم فریق ثالث کے لحاظ سے"</string>
@@ -291,6 +293,8 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"آپ کا ٹیبلیٹ بند ہو جائے گا۔"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"‏آپ کا Android TV آلہ بند ہو جائے گا۔"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"آپ کی گھڑی بند ہو جائے گی۔"</string>
+    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
+    <skip />
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"آپ کا فون بند ہو جائے گا۔"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"کیا آپ بند کرنا چاہتے ہیں؟"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"محفوظ طرز میں ریبوٹ کریں"</string>
@@ -698,10 +702,8 @@
     <string name="permdesc_turnScreenOn" msgid="4394606875897601559">"ایپ کو اسکرین آن کرنے کی اجازت دیتا ہے۔"</string>
     <string name="permlab_useBiometric" msgid="6314741124749633786">"بایومیٹرک ہارڈ ویئر استعمال کریں"</string>
     <string name="permdesc_useBiometric" msgid="7502858732677143410">"ایپ کو توثیق کے لیے بایومیٹرک ہارڈ ویئر استعمال کرنے کی اجازت دیتا ہے"</string>
-    <!-- no translation found for permlab_useNpu (1723737211459148266) -->
-    <skip />
-    <!-- no translation found for permdesc_useNpu (1052940579188453079) -->
-    <skip />
+    <string name="permlab_useNpu" msgid="1723737211459148266">"نیورل پروسیسنگ یونٹ ہارڈویئر استعمال کریں"</string>
+    <string name="permdesc_useNpu" msgid="1052940579188453079">"ایپ کو نیورل پروسیسنگ یونٹ ہارڈویئر استعمال کرنے کی اجازت دیتا ہے"</string>
     <string name="permlab_manageFingerprint" msgid="7432667156322821178">"فنگر پرنٹ ہارڈ ویئر کا نظم کریں"</string>
     <string name="permdesc_manageFingerprint" msgid="2025616816437339865">"ایپ کو استعمال کیلئے فنگر پرنٹ کی تمثیلات شامل کرنے اور حذف کرنے کیلئے طریقوں کو کالعدم قرار دینے کی اجازت دیتا ہے۔"</string>
     <string name="permlab_useFingerprint" msgid="1001421069766751922">"فنگر پرنٹ ہارڈ ویئر استعمال کریں"</string>
@@ -823,7 +825,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"آلہ کو اپنی دائیں طرف لے جائیں"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"اپنے کیمرے کی طرف چہرے کو بالکل سیدھا رکھیں"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"آپ کا چہرہ دکھائی نہیں دے رہا۔ اپنے فون کو آنکھ کی سطح پر پکڑیں۔"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="5989469565899363607">"چہرے کا پتہ نہیں چلا۔"</string>
+    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"کافی حرکت ہو رہی ہے۔ فون کو مضبوطی سے پکڑیں۔"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"کافی حرکت ہو رہی ہے۔ آلہ کو مستحکم رکھیں۔"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"براہ کرم اپنے چہرے کو دوبارہ مندرج کریں۔"</string>
@@ -1521,9 +1524,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"اسے سیٹ اپ کرنے کیلئے تھپتھپائیں"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"آپ کا ٹائم زون تبدیل ہو گیا"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"آپ اب <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) میں ہیں"</string>
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"اب آپ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) میں ہیں، جو آپ کے ہوم ٹائم زون سے <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> آگے ہے۔"</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"اب آپ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) میں ہیں، جو آپ کے ہوم ٹائم زون سے <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> پیچھے ہے۔"</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"اب آپ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) میں ہیں، جو آپ کے ہوم ٹائم زون کے برابر ہے۔"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"گھڑی میں تبدیلی"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"گھڑیوں کو <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> آگے بڑھایا گیا۔ آپ اب <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) میں ہیں۔"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"گھڑیوں کو <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> آگے بڑھایا گیا۔ اب آپ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) میں ہیں، جو آپ کے ہوم ٹائم زون سے <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> آگے ہے۔"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"گھڑیوں کو <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> آگے بڑھایا گیا۔ اب آپ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) میں ہیں، جو آپ کے گھر کے ٹائم زون سے <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> پیچھے ہے۔"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"گھڑیوں کو <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> آگے بڑھایا گیا۔ اب آپ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) میں ہیں، جو آپ کے ہوم ٹائم زون کے مطابق ہے۔"</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"گھڑیوں کو <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> پیچھے کر دیا گیا۔ آپ اب <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) میں ہیں۔"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"گھڑیوں کو <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> پیچھے کر دیا گیا۔ اب آپ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) میں ہیں، جو آپ کے ہوم ٹائم زون سے <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> آگے ہے۔"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"گھڑیوں کو <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> پیچھے کر دیا گیا۔ اب آپ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) میں ہیں، جو آپ کے گھر کے ٹائم زون سے <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> پیچھے ہے۔"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"گھڑیوں کو <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> پیچھے کر دیا گیا۔ اب آپ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) میں ہیں، جو آپ کے ہوم ٹائم زون کے مطابق ہے۔"</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"وقت سیٹ کریں"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"تاریخ سیٹ کریں"</string>
     <string name="date_time_set" msgid="4603445265164486816">"سیٹ کریں"</string>
@@ -1822,6 +1834,8 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"آلہ سے مربوط ہوں"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"اسکرین کو آلہ پر کاسٹ کریں"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"آلات تلاش کر رہا ہے…"</string>
+    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
+    <skip />
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"ترتیبات"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"منقطع کریں"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"اسکین کر رہا ہے…"</string>
@@ -2732,6 +2746,8 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"صارف سوئچ کریں"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"خاموش کریں"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"آواز کو خاموش کرنے کے لیے تھپتھپائیں"</string>
+    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
+    <skip />
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"براؤزر"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"رابطے"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ای میل"</string>
@@ -2787,10 +2803,14 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"‫<xliff:g id="DEVICE_NAME">%1$s</xliff:g> سے غیر منسلک ہو گيا"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"کراس آلہ اسکرین آٹومیشن"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"آپ کے مطابقت پذیر آلات پر کاپی کر دیا گیا"</string>
-    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> سے پیسٹ کیا گیا"</string>
-    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> کو <xliff:g id="DEVICE_NAME">%2$s</xliff:g> سے پیسٹ کیا گیا"</string>
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
+    <skip />
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"اسٹور کی صورتحال تبدیل ہو گئی"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"‏یہ ایپ اسٹور اب Android کے ساتھ رجسٹرڈ نہیں ہے۔ ‎&lt;a href=%1$s&gt;‎مزید جانیں‎&lt;/a&gt;‎"</string>
+    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
+    <skip />
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"ذہن میں رکھیں"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"اس ایپ کو آپ کے آلے پر ایپس انسٹال کرنے اور ان کا نظم کرنے کی اجازت ہے۔ آپ "<annotation id="settings_link">"ترتیبات"</annotation>" میں اپنی ترجیح کو اپ ڈیٹ کر سکتے ہیں"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"بند کریں"</string>
@@ -2802,8 +2822,10 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"اسٹور کی شرائط، پالیسیاں اور سپورٹ دیکھیں"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"سمجھ آ گئی"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"سیکیورٹی اور رازداری"</string>
-    <string name="pcc_egress_reminder_title" msgid="3150542766211667020">"فعال معاونت کا ڈیٹا"</string>
-    <string name="pcc_egress_reminder_text" msgid="2574933689915036945">"فعال معاونت آن ہے، تجاویز کے لیے آپ کی ایپس کا ڈیٹا <xliff:g id="ASSISTANT_NAME">%1$s</xliff:g> کے ساتھ اشتراک کیا جاتا ہے"</string>
+    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
+    <skip />
+    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
+    <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"دوبارہ نہ دکھائیں"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"کراس آلہ ٹرسٹ"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"کراس آلہ ٹرسٹ ایجنٹ"</string>

@@ -297,7 +297,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         }
 
         composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+            fakeAgentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
         }
 
         composeTestRule.waitForIdle()
@@ -310,7 +310,8 @@ class ShortWhisperSceneTest : SysuiTestCase() {
 
         composeTestRule.waitForIdle()
 
-        assertThat(fakeShortWhisperSceneInteractor.mainContent).isNull()
+        assertThat(fakeAgentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.Icon)
     }
 
     @Test
@@ -338,7 +339,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
         }
 
         composeTestRule.runOnUiThread {
-            agentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+            fakeAgentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
         }
 
         composeTestRule.waitForIdle()
@@ -352,7 +353,9 @@ class ShortWhisperSceneTest : SysuiTestCase() {
             assertThat(clickCallback.called).isTrue()
 
             performSemanticsAction(SemanticsActions.Dismiss)
-            assertThat(fakeShortWhisperSceneInteractor.mainContent).isNull()
+
+            assertThat(fakeAgentIconInteractor.stlState.currentScene)
+                .isEqualTo(AgentIconStl.Scenes.Icon)
         }
     }
 

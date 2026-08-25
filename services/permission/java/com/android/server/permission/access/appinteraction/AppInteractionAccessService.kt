@@ -569,7 +569,10 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             return
         }
         val methodName = "addOnAccessChangedListener"
-        enforceCallingOrSelfCrossUserPermission(methodName, userId)
+        enforceCallingOrSelfCrossUserPermission(methodName, userId, allowAll = true)
+        if (userId != UserHandle.USER_ALL && !userExists(methodName, userId)) {
+            return
+        }
         permissionEnforcer.enforceCallingOrSelfAnyPermission(
             methodName,
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
@@ -585,7 +588,10 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             return
         }
         val methodName = "removeOnAccessChangedListener"
-        enforceCallingOrSelfCrossUserPermission(methodName, userId)
+        enforceCallingOrSelfCrossUserPermission(methodName, userId, allowAll = true)
+        if (userId != UserHandle.USER_ALL && !userExists(methodName, userId)) {
+            return
+        }
         permissionEnforcer.enforceCallingOrSelfAnyPermission(
             methodName,
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
@@ -602,12 +608,17 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         enforceCallingOrSelfCrossUserPermission(message, targetUserId)
     }
 
-    private fun enforceCallingOrSelfCrossUserPermission(message: String?, userId: Int) {
+    private fun enforceCallingOrSelfCrossUserPermission(
+        message: String?,
+        userId: Int,
+        allowAll: Boolean = false,
+    ) {
         permissionEnforcer.enforceCallingOrSelfCrossUserPermission(
             userId,
             enforceFullPermission = true,
             enforceShellRestriction = true,
             message,
+            allowAll,
         )
     }
 
@@ -768,7 +779,16 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
         override fun handleMessage(msg: Message) {
             val interactorUid = msg.what
-            listeners[UserHandle.getUserId(interactorUid)]?.broadcast { listener ->
+            val userId = UserHandle.getUserId(interactorUid)
+            listeners[userId]?.let { notifyListeners(it, interactorUid) }
+            listeners[UserHandle.USER_ALL]?.let { notifyListeners(it, interactorUid) }
+        }
+
+        private fun notifyListeners(
+            listeners: RemoteCallbackList<IOnAppInteractionAccessChangeListener>,
+            interactorUid: Int,
+        ) {
+            listeners.broadcast { listener ->
                 try {
                     listener.onAppInteractionAccessChanged(interactorUid)
                 } catch (e: RemoteException) {

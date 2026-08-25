@@ -211,9 +211,13 @@ public class RavenwoodActivityDriver {
             });
         }
         mFocusedActivity = activity;
-        RavenwoodUtils.getMainHandler().post(() ->
-                activity.getWindow().getDecorView().getViewRootImpl().windowFocusChanged(
-                        true, View.FOCUS_UNDEFINED));
+        RavenwoodUtils.getMainHandler().post(() -> {
+            var decor = activity.getWindow().getDecorView();
+            if (decor != null && decor.getViewRootImpl() != null) {
+                decor.getViewRootImpl().windowFocusChanged(true, View.FOCUS_UNDEFINED);
+            }
+            activity.dispatchEnterAnimationComplete();
+        });
 
         Log.i(TAG, "Activity: resumed: id=#" + id + " class=" + clazz);
 

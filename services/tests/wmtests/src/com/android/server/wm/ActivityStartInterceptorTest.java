@@ -39,6 +39,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 
@@ -69,6 +70,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.MediaStore;
 import android.testing.DexmakerShareClassLoaderRule;
 import android.util.Pair;
 import android.util.SparseArray;
@@ -233,8 +235,8 @@ public class ActivityStartInterceptorTest {
                 .thenReturn(UserPackage.of(TEST_USER_ID, PLATFORM_PACKAGE_NAME));
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
 
         // THEN the returned intent is the admin support intent
         assertEquals(ACTION_SHOW_SUSPENDED_PACKAGE_ADMIN_SUPPORT_DETAILS,
@@ -251,8 +253,8 @@ public class ActivityStartInterceptorTest {
                 .thenReturn(UserPackage.of(TEST_USER_ID, PLATFORM_PACKAGE_NAME));
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
 
         // THEN the returned intent is the admin support intent
         assertEquals(ADMIN_SUPPORT_INTENT, mInterceptor.mIntent);
@@ -263,8 +265,8 @@ public class ActivityStartInterceptorTest {
         final String suspendingPackage = "com.test.suspending.package";
         final SuspendDialogInfo dialogInfo = suspendPackage(suspendingPackage);
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
 
         // Check intent parameters
         assertEquals(dialogInfo,
@@ -300,11 +302,67 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null, false);
+                0, null, mTaskDisplayArea, false);
 
         // THEN the launch is intercepted and the intent is replaced with the locked app intent.
         assertTrue(intercepted);
         verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+        assertThat(mInterceptor.mIntent.getFlags() & Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                .isEqualTo(0);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testLockedByAppLock_interceptedWithResult_addsForwardResultFlagToOriginalIntent() {
+        // GIVEN the package is locked by App Lock and an original intent is provided.
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        final Intent originalIntent = new Intent(Intent.ACTION_MAIN);
+
+        // WHEN the interceptor is run with a result expected (mRequestCode >= 0).
+        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
+                null, null, 0, 0, null, null, false);
+
+        // THEN the launch is intercepted, the original intent receives
+        // FLAG_ACTIVITY_FORWARD_RESULT, and the locked app interceptor intent does NOT receive
+        // FLAG_ACTIVITY_FORWARD_RESULT.
+        assertTrue(intercepted);
+        verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+        assertThat(originalIntent.getFlags() & Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                .isNotEqualTo(0);
+        assertThat(mInterceptor.mIntent.getFlags() & Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                .isEqualTo(0);
+        assertThat(mInterceptor.mIntent.getBooleanExtra(
+                LockedAppActivity.EXTRA_EXPECTS_RESULT, false)).isTrue();
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testLockedByAppLock_intercepted_noResult() {
+        // GIVEN the package is locked by App Lock.
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+
+        // Set request code to -1
+        mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
+                TEST_START_FLAGS, TEST_CALLING_PACKAGE, /* callingFeatureId= */ null,
+                TEST_SOURCE_DISPLAY_ID, -1, TEST_REAL_CALLING_UID);
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
+                0, null, null, false);
+
+        // THEN the launch is intercepted and does NOT have the FORWARD_RESULT flag.
+        assertTrue(intercepted);
+        verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+        assertThat(mInterceptor.mIntent.getFlags() & Intent.FLAG_ACTIVITY_FORWARD_RESULT)
+                .isEqualTo(0);
+        assertThat(mInterceptor.mIntent.getBooleanExtra(
+                LockedAppActivity.EXTRA_EXPECTS_RESULT, false)).isFalse();
     }
 
     @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
@@ -328,7 +386,8 @@ public class ActivityStartInterceptorTest {
         }
         mInterceptor.mInTask = mockTask;
         // WHEN the interceptor is run.
-        mInterceptor.intercept(null, null, mAInfo, null, mockTask, null, 0, 0, null, null, false);
+        mInterceptor.intercept(null, null, mAInfo, null, mockTask, null, 0, 0, null,
+                mTaskDisplayArea, false);
 
         // THEN the ActivityOptions are updated with taskOverlay and launchTaskId.
         final ActivityOptions options = mInterceptor.mActivityOptions;
@@ -340,62 +399,19 @@ public class ActivityStartInterceptorTest {
 
     @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
             android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
     @Test
-    public void testLockedByAppLock_showWhenLocked_userUnlocked_notIntercepted() {
-        // GIVEN the package is locked, but the activity can be shown over the lockscreen and the
-        // user is unlocked.
+    public void testLockedByAppLock_showWhenLocked_intercepted() {
+        // GIVEN the package is locked and the activity sets showWhenLocked, but showWhenLocked
+        // activities are not exempt from App Lock.
         Intent originalIntent = new Intent();
         when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
                 .thenReturn(true);
         mAInfo.flags |= ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
-        when(mUserManager.isUserUnlocked(eq(TEST_USER_ID))).thenReturn(true);
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
-                null, null, 0, 0, null, null, false);
-
-        // THEN the launch is not intercepted.
-        assertFalse(intercepted);
-        assertEquals(originalIntent, mInterceptor.mIntent);
-    }
-
-    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
-            android.security.Flags.FLAG_APP_LOCK_CORE})
-    @Test
-    public void testLockedByAppLock_showWhenLocked_directBootAware_notIntercepted() {
-        // GIVEN the package is locked, but the activity can be shown over the lockscreen and is
-        // direct boot aware.
-        Intent originalIntent = new Intent();
-        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
-                .thenReturn(true);
-        mAInfo.flags |= ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
-        mAInfo.directBootAware = true;
-        when(mUserManager.isUserUnlocked(eq(TEST_USER_ID))).thenReturn(false);
-
-        // WHEN the interceptor is run.
-        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
-                null, null, 0, 0, null, null, false);
-
-        // THEN the launch is not intercepted.
-        assertFalse(intercepted);
-        assertEquals(originalIntent, mInterceptor.mIntent);
-    }
-
-    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
-            android.security.Flags.FLAG_APP_LOCK_CORE})
-    @Test
-    public void testLockedByAppLock_showWhenLocked_userLocked_intercepted() {
-        // GIVEN the package is locked and the activity can be shown over the lockscreen, but the
-        // user is locked and the activity is not direct boot aware.
-        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
-                .thenReturn(true);
-        mAInfo.flags |= ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
-        mAInfo.directBootAware = false;
-        when(mUserManager.isUserUnlocked(eq(TEST_USER_ID))).thenReturn(false);
-
-        // WHEN the interceptor is run.
-        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null, false);
+                null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is intercepted.
         assertTrue(intercepted);
@@ -404,6 +420,108 @@ public class ActivityStartInterceptorTest {
 
     @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
             android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testLockedByAppLock_activityPermittedToBypass_userUnlocked_notIntercepted() {
+        // GIVEN the package is locked, the activity is permitted to bypass and the user is
+        // unlocked.
+        Intent originalIntent = new Intent(MediaStore.ACTION_REVIEW_SECURE);
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        when(mWmService.isActivityPermittedToBypassAppLock(eq(originalIntent), eq(mAInfo),
+                isNull(), eq(TEST_USER_ID), anyInt()))
+                .thenReturn(true);
+        when(mUserManager.isUserUnlocked(eq(TEST_USER_ID))).thenReturn(true);
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
+                null, null, 0, 0, null, mTaskDisplayArea, false);
+
+        // THEN the launch is not intercepted.
+        assertFalse(intercepted);
+        assertEquals(originalIntent, mInterceptor.mIntent);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testLockedByAppLock_activityPermittedToBypass_onSecondaryDisplay_notIntercepted() {
+        // GIVEN the launch targets a secondary display where Keyguard is locked, and bypass is
+        // permitted.
+        final int secondaryDisplayId = 2;
+        when(mTaskDisplayArea.getDisplayId()).thenReturn(secondaryDisplayId);
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchDisplayId(secondaryDisplayId);
+        Intent originalIntent = new Intent(MediaStore.ACTION_REVIEW_SECURE);
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        when(mWmService.isActivityPermittedToBypassAppLock(eq(originalIntent), eq(mAInfo),
+                isNull(), eq(TEST_USER_ID), eq(secondaryDisplayId)))
+                .thenReturn(true);
+        when(mUserManager.isUserUnlocked(eq(TEST_USER_ID))).thenReturn(true);
+
+        // WHEN the interceptor is run with target display options.
+        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
+                null, null, 0, 0, options, mTaskDisplayArea, false);
+
+        // THEN the launch is not intercepted.
+        assertFalse(intercepted);
+        assertEquals(originalIntent, mInterceptor.mIntent);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testLockedByAppLock_activityNotPermittedToBypass_intercepted() {
+        // GIVEN the package is locked, the activity is NOT permitted to bypass and the user is
+        // unlocked.
+        Intent originalIntent = new Intent(Intent.ACTION_MAIN);
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        when(mWmService.isActivityPermittedToBypassAppLock(eq(originalIntent), eq(mAInfo),
+                isNull(), eq(TEST_USER_ID), anyInt()))
+                .thenReturn(false);
+        when(mUserManager.isUserUnlocked(eq(TEST_USER_ID))).thenReturn(true);
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
+                null, null, 0, 0, null, mTaskDisplayArea, false);
+
+        // THEN the launch is intercepted.
+        assertTrue(intercepted);
+        verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
+    @Test
+    public void testLockedByAppLock_bypassPermitted_userLocked_notDirectBootAware_intercepted() {
+        // GIVEN the package is locked and the activity is permitted to bypass, but user is locked
+        // and activity is not direct boot aware.
+        Intent originalIntent = new Intent(MediaStore.ACTION_REVIEW_SECURE);
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        when(mWmService.isActivityPermittedToBypassAppLock(eq(originalIntent), eq(mAInfo),
+                isNull(), eq(TEST_USER_ID), anyInt()))
+                .thenReturn(true);
+        when(mUserManager.isUserUnlocked(eq(TEST_USER_ID))).thenReturn(false);
+        mAInfo.directBootAware = false;
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
+                null, null, 0, 0, null, mTaskDisplayArea, false);
+
+        // THEN the launch is intercepted.
+        assertTrue(intercepted);
+        verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @SuppressWarnings("GuardedBy")
     @Test
     public void testNotLockedByAppLock_notInterceptedByAppLock() {
         // GIVEN the package is not locked by App Lock.
@@ -413,7 +531,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
-                null, null, 0, 0, null, null, false);
+                null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is not intercepted.
         assertFalse(intercepted);
@@ -431,7 +549,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null, false);
+                0, null, mTaskDisplayArea, false);
 
         // THEN the launch is intercepted by the quiet mode logic, which has higher priority.
         assertTrue(intercepted);
@@ -450,7 +568,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
-                0, null, null, false);
+                0, null, mTaskDisplayArea, false);
 
         // THEN the launch is intercepted by the App Lock logic, which has higher priority.
         assertTrue(intercepted);
@@ -468,7 +586,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run.
         final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
-                null, null, 0, 0, null, null, false);
+                null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is not intercepted.
         assertFalse(intercepted);
@@ -494,8 +612,8 @@ public class ActivityStartInterceptorTest {
                 TEST_USER_ID, TEST_PACKAGE_NAME, LOCK_TASK_LAUNCH_MODE_DEFAULT))
                 .thenReturn(false);
 
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
 
         assertTrue(BlockedAppActivity.createIntent(TEST_USER_ID, TEST_PACKAGE_NAME)
                 .filterEquals(mInterceptor.mIntent));
@@ -507,8 +625,8 @@ public class ActivityStartInterceptorTest {
         when(mUserManager.isQuietModeEnabled(eq(UserHandle.of(TEST_USER_ID)))).thenReturn(true);
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
 
         // THEN the returned intent is the quiet mode intent
         assertTrue(UnlaunchableAppActivity.createInQuietModeDialogIntent(TEST_USER_ID)
@@ -522,8 +640,8 @@ public class ActivityStartInterceptorTest {
         when(mUserManager.isQuietModeEnabled(eq(UserHandle.of(TEST_USER_ID)))).thenReturn(true);
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
 
         // THEN the returned intent is the quiet mode intent
         assertTrue(UnlaunchableAppActivity.createInQuietModeDialogIntent(TEST_USER_ID)
@@ -536,7 +654,8 @@ public class ActivityStartInterceptorTest {
         when(mAmInternal.shouldConfirmCredentials(TEST_USER_ID)).thenReturn(true);
 
         // THEN calling intercept returns true
-        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null, false);
+        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false);
 
         // THEN the returned intent is the confirm credentials intent
         assertTrue(CONFIRM_CREDENTIALS_INTENT.filterEquals(mInterceptor.mIntent));
@@ -569,7 +688,8 @@ public class ActivityStartInterceptorTest {
         mAInfo.directBootAware = false;
 
         // THEN calling intercept returns true
-        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null, false);
+        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false);
 
         // THEN the returned intent is the confirm credentials intent
         assertTrue(CONFIRM_CREDENTIALS_INTENT.filterEquals(mInterceptor.mIntent));
@@ -600,8 +720,8 @@ public class ActivityStartInterceptorTest {
                 .thenReturn("This app is bad");
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
 
         // THEN the returned intent is the harmful app warning intent
         assertEquals(HarmfulAppWarningActivity.class.getName(),
@@ -720,8 +840,8 @@ public class ActivityStartInterceptorTest {
         // GIVEN that none of the interception conditions are met
 
         // THEN calling intercept returns false
-        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
     }
 
     @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
@@ -744,7 +864,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is intercepted
         assertThat(intercepted).isTrue();
@@ -791,7 +911,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is intercepted
         assertThat(intercepted).isTrue();
@@ -826,7 +946,8 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, options, null, false);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, options,
+                mTaskDisplayArea, false);
 
         // THEN the launch is intercepted
         assertThat(intercepted).isTrue();
@@ -861,7 +982,8 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, options, null, false);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, options,
+                mTaskDisplayArea, false);
 
         // THEN the launch is intercepted
         assertThat(intercepted).isTrue();
@@ -898,7 +1020,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is intercepted and has NEW_TASK flag
         assertThat(intercepted).isTrue();
@@ -929,7 +1051,8 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                originalIntent, null, mAInfo, null, null, null, 0, 0, null, null, false);
+                originalIntent, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false);
 
         // THEN the launch is intercepted
         assertThat(intercepted).isTrue();
@@ -972,7 +1095,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -998,7 +1121,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -1020,7 +1143,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -1047,7 +1170,7 @@ public class ActivityStartInterceptorTest {
 
         // WHEN the interceptor is run
         final boolean intercepted = mInterceptor.intercept(
-                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, mTaskDisplayArea, false);
 
         // THEN the launch is not intercepted
         assertFalse(intercepted);
@@ -1214,8 +1337,8 @@ public class ActivityStartInterceptorTest {
                 new Intent("android.test.foo"),
                 ActivityOptions.makeBasic().setLaunchDisplayId(3));
 
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
         assertEquals("android.test.foo", mInterceptor.mIntent.getAction());
         assertEquals(3, mInterceptor.mActivityOptions.getLaunchDisplayId());
     }
@@ -1224,8 +1347,8 @@ public class ActivityStartInterceptorTest {
     public void testInterceptionCallback_singleCallbackReturnsNull() {
         addMockInterceptorCallback(null, null);
 
-        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
     }
 
     @Test
@@ -1233,8 +1356,8 @@ public class ActivityStartInterceptorTest {
         addMockInterceptorCallback(null, null);
         addMockInterceptorCallback(new Intent("android.test.second"), null);
 
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
         assertEquals("android.test.second", mInterceptor.mIntent.getAction());
     }
 
@@ -1244,8 +1367,8 @@ public class ActivityStartInterceptorTest {
                 new Intent("android.test.foo"),
                 ActivityOptions.makeBasic().setLaunchDisplayId(3), true);
         ActivityInfo aInfo = mAInfo;
-        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
         assertEquals("android.test.foo", mInterceptor.mIntent.getAction());
         assertEquals(3, mInterceptor.mActivityOptions.getLaunchDisplayId());
         assertEquals(aInfo, mInterceptor.mAInfo); // mAInfo should not be resolved
@@ -1257,8 +1380,8 @@ public class ActivityStartInterceptorTest {
                 new Intent("android.test.foo"),
                 ActivityOptions.makeBasic().setLaunchDisplayId(3));
         ActivityInfo aInfo = mAInfo;
-        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null, null,
-                false));
+        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null,
+                mTaskDisplayArea, false));
         assertEquals("android.test.foo", mInterceptor.mIntent.getAction());
         assertEquals(3, mInterceptor.mActivityOptions.getLaunchDisplayId());
         assertNotEquals(aInfo, mInterceptor.mAInfo); // mAInfo should be resolved after intercept

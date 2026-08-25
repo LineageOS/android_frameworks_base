@@ -18,7 +18,6 @@ package com.android.wm.shell.common.split;
 
 import static android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW;
 import static android.view.PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW;
-
 import static com.android.internal.config.sysui.SystemUiDeviceConfigFlags.CURSOR_HOVER_STATES_ENABLED;
 import static com.android.wm.shell.common.split.DividerSnapAlgorithm.SNAP_FLEXIBLE_HYBRID;
 
@@ -66,7 +65,6 @@ import com.android.wm.shell.common.split.DividerViewInteractivityHelper.DividerI
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.shared.animation.Interpolators;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
-
 import com.google.android.msdl.data.model.MSDLToken;
 
 import java.io.PrintWriter;
@@ -322,12 +320,15 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
         lp.gravity = isLeftRightSplit ? Gravity.TOP : Gravity.CENTER;
         mDividerBar.setLayoutParams(lp);
 
+        final boolean isDesktopOnDisplay = Flags.fixSplitDividerTouchTargetHeight()
+                ? desktopState.isDesktopModeSupportedOnDisplay(getContext().getDisplayId())
+                : desktopState.canEnterDesktopMode();
         mHandleRegionWidth = getResources().getDimensionPixelSize(isLeftRightSplit
                 ? R.dimen.split_divider_handle_region_height
                 : R.dimen.split_divider_handle_region_width);
         mHandleRegionHeight = getResources().getDimensionPixelSize(isLeftRightSplit
                 ? R.dimen.split_divider_handle_region_width
-                : desktopState.canEnterDesktopMode()
+                : isDesktopOnDisplay
                         ? R.dimen.desktop_mode_portrait_split_divider_handle_region_height
                         : R.dimen.split_divider_handle_region_height);
 
@@ -771,6 +772,16 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
     /** Returns true if the divider is currently being physically controlled by the user. */
     boolean isMoving() {
         return mMoving;
+    }
+
+    @VisibleForTesting
+    int getHandleRegionWidth() {
+        return mHandleRegionWidth;
+    }
+
+    @VisibleForTesting
+    int getHandleRegionHeight() {
+        return mHandleRegionHeight;
     }
 
     /** Dumps the state of this divider view. */

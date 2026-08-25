@@ -19,8 +19,10 @@ import android.app.smartspace.SmartspaceManager
 import android.app.smartspace.SmartspaceSession
 import android.app.smartspace.SmartspaceTarget
 import android.content.Context
+import android.content.pm.UserInfo
 import android.graphics.drawable.Drawable
 import android.os.Handler
+import android.os.UserHandle
 import android.testing.TestableLooper
 import android.view.View
 import android.view.ViewGroup
@@ -46,7 +48,9 @@ import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.Mockito.anyInt
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
@@ -62,6 +66,12 @@ class DreamSmartspaceControllerTest : SysuiTestCase() {
     @Mock private lateinit var userTracker: UserTracker
 
     @Mock private lateinit var userContextPrimary: Context
+    @Mock private lateinit var userContextSystem: Context
+
+    private val userHandlePrimary: UserHandle = UserHandle(0)
+    private val userHandleSystem: UserHandle = UserHandle(1)
+
+    private lateinit var userInfoPrimary: UserInfo
 
     @Mock private lateinit var smartspaceManager: SmartspaceManager
 
@@ -145,7 +155,9 @@ class DreamSmartspaceControllerTest : SysuiTestCase() {
         `when`(weatherViewComponent.getView()).thenReturn(weatherSmartspaceView)
         `when`(smartspaceManager.createSmartspaceSession(any())).thenReturn(session)
 
-        `when`(userTracker.userContext).thenReturn(userContextPrimary)
+        userInfoPrimary = mockUserInfo(userHandlePrimary, isFullUser = true)
+        setActiveUser(userHandlePrimary, userInfoPrimary, userContextPrimary)
+
         `when`(userContextPrimary.getSystemService(SmartspaceManager::class.java))
             .thenReturn(smartspaceManager)
 
@@ -160,6 +172,19 @@ class DreamSmartspaceControllerTest : SysuiTestCase() {
                 Optional.of(plugin),
                 Optional.of(weatherPlugin),
             )
+    }
+
+    private fun mockUserInfo(userHandle: UserHandle, isFullUser: Boolean): UserInfo {
+        val userInfo = mock(UserInfo::class.java)
+        `when`(userInfo.userHandle).thenReturn(userHandle)
+        `when`(userInfo.isFull).thenReturn(isFullUser)
+        return userInfo
+    }
+
+    private fun setActiveUser(userHandle: UserHandle, userInfo: UserInfo, userContext: Context) {
+        `when`(userTracker.userHandle).thenReturn(userHandle)
+        `when`(userTracker.userInfo).thenReturn(userInfo)
+        `when`(userTracker.userContext).thenReturn(userContext)
     }
 
     @Test
@@ -309,5 +334,29 @@ class DreamSmartspaceControllerTest : SysuiTestCase() {
         // And the listener receives an empty list of targets and unregisters the notifier
         verify(weatherPlugin).onTargetsAvailable(emptyList())
         verify(weatherPlugin).setEventDispatcher(null)
+    }
+
+    @Test
+    fun testSystemUserNoConnectThenPrimaryUserConnect() {
+        `when`(precondition.conditionsMet()).thenReturn(true)
+
+        // Given the active user is the HSUM system user
+        var userInfoSystem = mockUserInfo(userHandleSystem, isFullUser = false)
+        setActiveUser(userHandleSystem, userInfoSystem, userContextSystem)
+
+        // When a listener is attached
+        controller.addListener(listener)
+        controller.removeListener(listener)
+
+        // Then no smartspace session should be created
+        verifyNoInteractions(userContextSystem)
+
+        // When the active user switched to the primary user and a listener is attached
+        setActiveUser(userHandlePrimary, userInfoPrimary, userContextPrimary)
+        controller.addListener(listener)
+        controller.removeListener(listener)
+
+        // Then a smartspace session should be created
+        verify(smartspaceManager).createSmartspaceSession(any())
     }
 }

@@ -3429,6 +3429,7 @@
   <java-symbol type="dimen" name="notification_content_margin_top" />
   <java-symbol type="dimen" name="notification_content_margin_start" />
   <java-symbol type="dimen" name="notification_min_height" />
+  <java-symbol type="dimen" name="notification_max_collapsed_height_templated" />
   <java-symbol type="dimen" name="notification_content_min_height" />
   <java-symbol type="dimen" name="notification_content_margin_start_summarization" />
   <java-symbol type="dimen" name="notification_text_message_start_padding_summarization" />
@@ -6897,5 +6898,6 @@
   <java-symbol type="string" name="pcc_egress_reminder_title" />
   <java-symbol type="string" name="pcc_egress_reminder_text" />
   <java-symbol type="string" name="pcc_egress_reminder_action_do_not_show_again" />
+  <java-symbol type="drawable" name="ic_notification_badge_general" />
 </resources>
 

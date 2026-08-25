@@ -48,13 +48,13 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.InsightActionDetails;
 import android.service.personalcontext.insight.InsightDisplayDetails;
 import android.service.personalcontext.insight.PromptInsight;
 import android.service.personalcontext.insight.ScreenWhisperAutofillInsight;
 import android.service.personalcontext.insight.ScreenWhisperInsight;
+import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.view.autofill.AutofillId;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -107,6 +107,7 @@ public class ScreenWhisperRendererTest {
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
         when(mUser.getUserHandle()).thenReturn(mUserHandle);
+        when(mUser.getUserIdentifier()).thenReturn(TEST_USER_ID);
         when(mUserHandle.getIdentifier()).thenReturn(TEST_USER_ID);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.getSystemService(PermissionManager.class)).thenReturn(mPermissionManager);
@@ -263,8 +264,7 @@ public class ScreenWhisperRendererTest {
         mFakeExecutor.runAll();
 
         final IScreenWhisperBridgeCallback callback = captureShowRemoteAutofillCallback();
-        callback.onWhisperClicked(
-                new ContextInsightWrapper(HintConversionUtils.toApp(insight)));
+        callback.onWhisperClicked();
 
         verify(mPersonalContextManagerInternal).triggerPromptDisambiguation(
                 eq(promptInsight), any(), eq(TEST_USER_ID));
@@ -298,6 +298,69 @@ public class ScreenWhisperRendererTest {
 
         verify(pendingIntent).send(
                 eq(mContext), eq(0), isNull(), isNull(), isNull(), isNull(), any());
+    }
+
+    @Test
+    public void testRender_whisperSurface_reportsEventShow() throws Exception {
+        final PromptInsight promptInsight = createPromptInsight("hint");
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(promptInsight);
+        final ContextSurface surface = mScreenWhisperRenderer.mintWhisperSurface();
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+
+        verify(mPersonalContextManagerInternal).reportInsightEvent(
+                eq(TEST_USER_ID), eq(insight), eq(InsightEvent.EVENT_SHOW));
+    }
+
+    @Test
+    public void testOnWhisperClicked_reportsEventUserTap() throws Exception {
+        final PromptInsight promptInsight = createPromptInsight("hint");
+        final ScreenWhisperAutofillInsight insight =
+                createScreenWhisperAutofillInsight(promptInsight);
+        final ContextSurface surface =
+                mScreenWhisperRenderer.mintAutofillSurface(
+                        new AutofillId(10), new ActivityId(20, new Binder()));
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        final IScreenWhisperBridgeCallback callback = captureShowRemoteAutofillCallback();
+        callback.onWhisperClicked();
+
+        verify(mPersonalContextManagerInternal).reportInsightEvent(
+                eq(TEST_USER_ID), eq(insight), eq(InsightEvent.EVENT_USER_TAP));
+    }
+
+    @Test
+    public void testOnWhisperLongClicked_reportsAttributionAndLongPressEvents()
+            throws Exception {
+        final PromptInsight promptInsight = createPromptInsight("hint");
+        final ScreenWhisperAutofillInsight insight =
+                createScreenWhisperAutofillInsight(promptInsight);
+        final ContextSurface surface =
+                mScreenWhisperRenderer.mintAutofillSurface(
+                        new AutofillId(10), new ActivityId(20, new Binder()));
+
+        mScreenWhisperRenderer.render(
+                new InsightRenderParams(UUID.randomUUID(), insight, null), surface);
+        mFakeExecutor.runAll();
+        connectBridgeService();
+        mFakeExecutor.runAll();
+
+        final IScreenWhisperBridgeCallback callback = captureShowRemoteAutofillCallback();
+        callback.onWhisperLongClicked();
+
+        verify(mPersonalContextManagerInternal).reportInsightEvent(
+                eq(TEST_USER_ID), eq(insight),
+                eq(InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED));
+        verify(mPersonalContextManagerInternal).reportInsightEvent(
+                eq(TEST_USER_ID), eq(insight), eq(InsightEvent.EVENT_USER_LONG_PRESS));
     }
 
     private void connectBridgeService() {

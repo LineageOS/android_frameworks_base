@@ -33,17 +33,12 @@ import com.android.systemui.keyguard.shared.model.StatusBarState
 import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.testKosmos
 import com.google.common.collect.Range
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,145 +80,133 @@ class LockscreenToAodTransitionViewModelTest(flags: FlagsParameterization) : Sys
     }
 
     @Test
-    fun backgroundViewAlpha_shadeNotExpanded() =
-        testScope.runTest {
-            val actual by collectLastValue(underTest.deviceEntryBackgroundViewAlpha)
-            shadeExpanded(false)
-            runCurrent()
+    fun backgroundViewAlpha_shadeNotExpanded() = testScope.runTest {
+        val actual by collectLastValue(underTest.deviceEntryBackgroundViewAlpha)
+        shadeExpanded(false)
+        runCurrent()
 
-            // fade out
-            repository.sendTransitionStep(step(0f, TransitionState.STARTED))
-            assertThat(actual).isEqualTo(1f)
+        // fade out
+        repository.sendTransitionStep(step(0f, TransitionState.STARTED))
+        assertThat(actual).isEqualTo(1f)
 
-            repository.sendTransitionStep(step(.3f))
-            assertThat(actual).isIn(Range.closed(.1f, .9f))
+        repository.sendTransitionStep(step(.3f))
+        assertThat(actual).isIn(Range.closed(.1f, .9f))
 
-            // finish fading out before the end of the full transition
-            repository.sendTransitionStep(step(.7f))
-            assertThat(actual).isEqualTo(0f)
+        // finish fading out before the end of the full transition
+        repository.sendTransitionStep(step(.7f))
+        assertThat(actual).isEqualTo(0f)
 
-            repository.sendTransitionStep(step(1f, TransitionState.FINISHED))
-            assertThat(actual).isEqualTo(0f)
-        }
-
-    @Test
-    fun backgroundViewAlpha_shadeExpanded() =
-        testScope.runTest {
-            val values by collectValues(underTest.deviceEntryBackgroundViewAlpha)
-            shadeExpanded(true)
-            runCurrent()
-
-            repository.sendTransitionSteps(
-                steps = listOf(step(0f, TransitionState.STARTED), step(.3f), step(.7f), step(1f)),
-                testScope = testScope,
-            )
-            // immediately 0f
-            values.forEach { assertThat(it).isEqualTo(0f) }
-        }
+        repository.sendTransitionStep(step(1f, TransitionState.FINISHED))
+        assertThat(actual).isEqualTo(0f)
+    }
 
     @Test
-    fun deviceEntryParentViewAlpha_udfpsEnrolled_shadeNotExpanded() =
-        testScope.runTest {
-            val values by collectValues(underTest.deviceEntryParentViewAlpha)
-            fingerprintPropertyRepository.supportsUdfps()
-            biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
-            shadeExpanded(false)
-            runCurrent()
+    fun backgroundViewAlpha_shadeExpanded() = testScope.runTest {
+        val values by collectValues(underTest.deviceEntryBackgroundViewAlpha)
+        shadeExpanded(true)
+        runCurrent()
 
-            repository.sendTransitionSteps(
-                steps = listOf(step(0f, TransitionState.STARTED), step(.3f), step(.7f), step(1f)),
-                testScope = testScope,
-            )
-            // immediately 1f
-            values.forEach { assertThat(it).isEqualTo(1f) }
-        }
+        repository.sendTransitionSteps(
+            steps = listOf(step(0f, TransitionState.STARTED), step(.3f), step(.7f), step(1f)),
+            testScope = testScope,
+        )
+        // immediately 0f
+        values.forEach { assertThat(it).isEqualTo(0f) }
+    }
 
     @Test
-    fun deviceEntryParentViewAlpha_udfpsEnrolled_shadeExpanded() =
-        testScope.runTest {
-            val actual by collectLastValue(underTest.deviceEntryParentViewAlpha)
-            fingerprintPropertyRepository.supportsUdfps()
-            biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
-            shadeExpanded(true)
-            runCurrent()
+    fun deviceEntryParentViewAlpha_udfpsEnrolled_shadeNotExpanded() = testScope.runTest {
+        val values by collectValues(underTest.deviceEntryParentViewAlpha)
+        fingerprintPropertyRepository.supportsUdfps()
+        biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+        shadeExpanded(false)
+        runCurrent()
 
-            // fade in
-            repository.sendTransitionStep(step(0f, TransitionState.STARTED))
-            runCurrent()
-            assertThat(actual).isEqualTo(0f)
-
-            repository.sendTransitionStep(step(.3f))
-            runCurrent()
-            assertThat(actual).isIn(Range.closed(.1f, .9f))
-
-            // finish fading in before the end of the full transition
-            repository.sendTransitionStep(step(.7f))
-            runCurrent()
-            assertThat(actual).isEqualTo(1f)
-
-            repository.sendTransitionStep(step(1f, TransitionState.FINISHED))
-            runCurrent()
-            assertThat(actual).isEqualTo(1f)
-        }
+        repository.sendTransitionSteps(
+            steps = listOf(step(0f, TransitionState.STARTED), step(.3f), step(.7f), step(1f)),
+            testScope = testScope,
+        )
+        // immediately 1f
+        values.forEach { assertThat(it).isEqualTo(1f) }
+    }
 
     @Test
-    fun deviceEntryParentViewAlpha_rearFp_shadeNotExpanded() =
-        testScope.runTest {
-            val actual by collectLastValue(underTest.deviceEntryParentViewAlpha)
-            fingerprintPropertyRepository.supportsRearFps()
-            shadeExpanded(false)
-            runCurrent()
+    fun deviceEntryParentViewAlpha_udfpsEnrolled_shadeExpanded() = testScope.runTest {
+        val actual by collectLastValue(underTest.deviceEntryParentViewAlpha)
+        fingerprintPropertyRepository.supportsUdfps()
+        biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
+        shadeExpanded(true)
+        runCurrent()
 
-            // fade out
-            repository.sendTransitionStep(step(0f, TransitionState.STARTED))
-            runCurrent()
-            assertThat(actual).isEqualTo(1f)
+        // fade in
+        repository.sendTransitionStep(step(0f, TransitionState.STARTED))
+        runCurrent()
+        assertThat(actual).isEqualTo(0f)
 
-            repository.sendTransitionStep(step(.1f))
-            runCurrent()
-            assertThat(actual).isIn(Range.closed(.1f, .9f))
+        repository.sendTransitionStep(step(.3f))
+        runCurrent()
+        assertThat(actual).isIn(Range.closed(.1f, .9f))
 
-            // finish fading out before the end of the full transition
-            repository.sendTransitionStep(step(.7f))
-            runCurrent()
-            assertThat(actual).isEqualTo(0f)
+        // finish fading in before the end of the full transition
+        repository.sendTransitionStep(step(.7f))
+        runCurrent()
+        assertThat(actual).isEqualTo(1f)
 
-            repository.sendTransitionStep(step(1f, TransitionState.FINISHED))
-            runCurrent()
-            assertThat(actual).isEqualTo(0f)
-        }
+        repository.sendTransitionStep(step(1f, TransitionState.FINISHED))
+        runCurrent()
+        assertThat(actual).isEqualTo(1f)
+    }
 
     @Test
-    fun deviceEntryParentViewAlpha_rearFp_shadeExpanded() =
-        testScope.runTest {
-            val values by collectValues(underTest.deviceEntryParentViewAlpha)
-            fingerprintPropertyRepository.supportsRearFps()
-            shadeExpanded(true)
-            runCurrent()
+    fun deviceEntryParentViewAlpha_rearFp_shadeNotExpanded() = testScope.runTest {
+        val actual by collectLastValue(underTest.deviceEntryParentViewAlpha)
+        fingerprintPropertyRepository.supportsRearFps()
+        shadeExpanded(false)
+        runCurrent()
 
-            repository.sendTransitionSteps(
-                steps = listOf(step(0f, TransitionState.STARTED), step(.3f), step(.7f), step(1f)),
-                testScope = testScope,
-            )
-            // immediately 0f
-            values.forEach { assertThat(it).isEqualTo(0f) }
-        }
+        // fade out
+        repository.sendTransitionStep(step(0f, TransitionState.STARTED))
+        runCurrent()
+        assertThat(actual).isEqualTo(1f)
+
+        repository.sendTransitionStep(step(.1f))
+        runCurrent()
+        assertThat(actual).isIn(Range.closed(.1f, .9f))
+
+        // finish fading out before the end of the full transition
+        repository.sendTransitionStep(step(.7f))
+        runCurrent()
+        assertThat(actual).isEqualTo(0f)
+
+        repository.sendTransitionStep(step(1f, TransitionState.FINISHED))
+        runCurrent()
+        assertThat(actual).isEqualTo(0f)
+    }
+
+    @Test
+    fun deviceEntryParentViewAlpha_rearFp_shadeExpanded() = testScope.runTest {
+        val values by collectValues(underTest.deviceEntryParentViewAlpha)
+        fingerprintPropertyRepository.supportsRearFps()
+        shadeExpanded(true)
+        runCurrent()
+
+        repository.sendTransitionSteps(
+            steps = listOf(step(0f, TransitionState.STARTED), step(.3f), step(.7f), step(1f)),
+            testScope = testScope,
+        )
+        // immediately 0f
+        values.forEach { assertThat(it).isEqualTo(0f) }
+    }
 
     private suspend fun shadeExpanded(expanded: Boolean) {
         if (expanded) {
             shadeTestUtil.setQsExpansion(1f)
-            // Some slower devices are failing here. The flow doesn't update fast enough, so delay
-            // in real-time, not virtual test time.
-            withContext(Dispatchers.Default.limitedParallelism(1)) {
-                withTimeout(1000L) {
-                    kosmos.shadeInteractor.isAnyFullyExpanded.first { it == true }
-                }
-            }
         } else {
             keyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
             shadeTestUtil.setQsExpansion(0f)
             shadeTestUtil.setLockscreenShadeExpansion(0f)
         }
+        testScope.runCurrent()
     }
 
     private fun step(

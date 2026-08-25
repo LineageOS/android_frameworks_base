@@ -108,6 +108,7 @@ extern int register_android_graphics_HardwareBufferRenderer(JNIEnv* env);
 extern int register_android_view_VelocityTracker(JNIEnv* env);
 extern int register_com_android_internal_os_ApplicationSharedMemory(JNIEnv* env);
 extern int register_com_android_internal_util_VirtualRefBasePtr(JNIEnv* env);
+extern int register_core_jni_helpers(JNIEnv* env);
 
 #define REG_JNI(name) \
     { name }
@@ -402,6 +403,10 @@ void abort_handler(const char* abort_message) {
 }
 
 /*static*/ int AndroidRuntime::startReg(JNIEnv* env) {
+    // First as it may be used in downstream registration.
+    if (register_core_jni_helpers(env) < 0) {
+        return JNI_ERR;
+    }
     if (register_android_core_classes(env) < 0) {
         return JNI_ERR;
     }

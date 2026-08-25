@@ -41,6 +41,7 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellController
 import com.google.common.truth.Truth.assertThat
+import java.util.Optional
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,6 +88,7 @@ class DesktopTaskChangeListenerTest : ShellTestCase() {
                 pinnedController,
                 desksOrganizer,
                 dagger.Lazy { desktopScrimController },
+                dagger.Lazy { Optional.empty() },
             )
 
         whenever(desktopUserRepositories.current).thenReturn(desktopRepository)

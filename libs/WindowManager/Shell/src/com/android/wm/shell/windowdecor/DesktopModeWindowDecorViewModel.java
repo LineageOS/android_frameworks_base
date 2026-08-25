@@ -54,6 +54,7 @@ import android.content.res.Configuration;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.Region;
+import android.hardware.display.DisplayTopology;
 import android.hardware.input.InputManager;
 import android.net.Uri;
 import android.os.Handler;
@@ -297,6 +298,13 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final WindowDecorViewHostSupplier<WindowDecorViewHost> mWindowDecorViewHostSupplier;
 
     private final DisplayChangeController.OnDisplayChangingListener mOnDisplayChangingListener;
+    private final DisplayController.OnDisplaysChangedListener mOnDisplaysChangedListener =
+            new DisplayController.OnDisplaysChangedListener() {
+                @Override
+                public void onTopologyChanged(DisplayTopology topology) {
+                    forAllWindowDecorations(WindowDecorationWrapper::cancelDrag);
+                }
+            };
     private final WindowDecorationActions mWindowDecorationActions;
     private final TaskPositionerFactory mTaskPositionerFactory;
     private final FocusTransitionObserver mFocusTransitionObserver;
@@ -658,6 +666,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             );
         }
         mDisplayController.addDisplayChangingController(mOnDisplayChangingListener);
+        mDisplayController.addDisplayWindowListener(mOnDisplaysChangedListener);
         if (mShellDesktopState.canEnterDesktopModeOrShowAppHandle()
                 && Flags.enableDesktopWindowingAppHandleEducation()) {
             mAppHandleEducationController.setAppHandleEducationTooltipCallbacks(
@@ -861,6 +870,20 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             decoration.relayout(taskInfo, decoration.getHasGlobalFocus(),
                     decoration.getExclusionRegion());
         });
+    }
+
+    /**
+     * Creates an {@link InteractionJankMonitor.Configuration.Builder} for the given task and CUJ,
+     * or {@code null} if no window decoration exists for the task.
+     */
+    @Nullable
+    public InteractionJankMonitor.Configuration.Builder createJankConfigBuilder(
+            int taskId, int cujType, long timeoutMs, Handler handler) {
+        final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
+        if (decoration == null) {
+            return null;
+        }
+        return decoration.createJankConfigBuilder(cujType, timeoutMs, handler);
     }
 
     private void forAllWindowDecorations(Consumer<WindowDecorationWrapper> callback) {

@@ -27,10 +27,7 @@ import kotlin.time.Duration
 @SysUISingleton
 class ShortWhisperSceneInteractorImpl
 @Inject
-constructor(
-    private val repository: ShortWhisperSceneRepository,
-    private val agentIconInteractor: AgentIconInteractor,
-) : ShortWhisperSceneInteractor {
+constructor(private val repository: ShortWhisperSceneRepository) : ShortWhisperSceneInteractor {
     override val mainContent: EventMainContentModel?
         get() = repository.mainContent
 
@@ -48,8 +45,4 @@ constructor(
 
     override val currentTimeout: Duration?
         get() = repository.currentTimeout
-
-    override fun dismiss() {
-        agentIconInteractor.dismissWhisper()
-    }
 }

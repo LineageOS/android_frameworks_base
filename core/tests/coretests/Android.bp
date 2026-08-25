@@ -84,6 +84,7 @@ android_test {
         "android.content.res.flags-aconfig-java",
         "android.os.binder.flags-aconfig-java",
         "android.security.flags-aconfig-java",
+        "android.service.notification.flags-aconfig-java",
         "android.view.accessibility.flags-aconfig-java",
         "androidx.core_core",
         "androidx.core_core-ktx",

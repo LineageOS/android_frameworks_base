@@ -3933,14 +3933,14 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     /**
-     * Enforces that the uid of the caller matches the uid of the package.
+     * Enforces that the uid of the caller (i.e. {@link Binder#getCallingUid()}) matches the uid of
+     * the package since the package name can be arbitrarily passed in.
      *
      * @param packageName the name of the package to match uid against.
      * @param callingUid the uid of the caller.
-     * @param throwException throw exception if the uid does not match
      * @throws SecurityException if the calling uid doesn't match uid of the package.
      */
-    private void enforceCallingPackage(String packageName, int callingUid, boolean throwException) {
+    private void enforceCallingPackage(String packageName, int callingUid) {
         if (packageName == null) {
             throw new IllegalArgumentException("callingPackage cannot be null");
         }
@@ -3948,23 +3948,19 @@ public class ActivityManagerService extends IActivityManager.Stub
             // System and Root are always allowed
             return;
         }
-        if (Process.isSdkSandboxUid(callingUid)) {
-            // Sdk sandbox uids are expected to call on behalf of other uids and have their own
-            // checks and restrictions
-            return;
-        }
 
         final int userId = UserHandle.getUserId(callingUid);
         final PackageManagerInternal pmi = getPackageManagerInternal();
         boolean isSameApp = pmi.isSameApp(packageName, /*flags*/ 0, callingUid, userId);
+        if (!isSameApp && Process.isSdkSandboxUid(callingUid)) {
+            // SDK sandbox may be calling on behalf of its client app uid so allow this if the
+            // package name is the same as the client app uid.
+            final int clientAppUid = Process.getAppUidForSdkSandboxUid(callingUid);
+            isSameApp = pmi.isSameApp(packageName, /*flags*/ 0, clientAppUid, userId);
+        }
+
         if (!isSameApp) {
-            final SecurityException e =
-                    new SecurityException(packageName + " does not belong to uid " + callingUid);
-            if (throwException) {
-                throw e;
-            } else {
-                Slog.wtf(TAG, e);
-            }
+            throw new SecurityException(packageName + " does not belong to uid " + callingUid);
         }
     }
 
@@ -5828,6 +5824,25 @@ public class ActivityManagerService extends IActivityManager.Stub
             if (mPlatformCompat != null) {
                 mPlatformCompat.resetReporting(app.info);
             }
+            boolean enableOopr = false;
+            if (com.android.graphics.libgui.flags.Flags.outOfProcessRendering()) {
+                final boolean isSystemApp = (appInfo.flags & (ApplicationInfo.FLAG_SYSTEM
+                        | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+                if (isSystemApp) {
+                    final PackageManagerInternal pmInt = getPackageManagerInternal();
+                    if (pmInt != null) {
+                        final ComponentName sysUiComponent = pmInt.getSystemUiServiceComponent();
+                        final boolean isSystemUi = sysUiComponent != null
+                                && appInfo.packageName.equals(sysUiComponent.getPackageName());
+                        final ComponentName defaultHome = pmInt.getDefaultHomeActivity(app.userId);
+                        final boolean isDefaultHome = defaultHome != null
+                                && appInfo.packageName.equals(defaultHome.getPackageName());
+                        final boolean isHomeProcess =
+                                app.getWindowProcessController().isHomeProcess();
+                        enableOopr = isSystemUi || isDefaultHome || isHomeProcess;
+                    }
+                }
+            }
             final ProviderInfoList providerList = ProviderInfoList.fromList(providers);
             app.mProfile.mLastCpuDelayTime.set(app.getCpuDelayTime());
             if (app.getIsolatedEntryPoint() != null) {
@@ -5879,7 +5894,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                         serializedSystemFontMap,
                         mApplicationSharedMemoryReadOnlyFd,
                         app.getStartElapsedTime(),
-                        app.getStartUptime());
+                        app.getStartUptime(),
+                        enableOopr);
             }
 
             Message msg = mHandler.obtainMessage(BIND_APPLICATION_TIMEOUT_SOFT_MSG);
@@ -7916,6 +7932,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             final int modeFlags, int userId) {
         enforceNotIsolatedCaller("grantUriPermission");
         GrantUri grantUri = new GrantUri(userId, uri, modeFlags);
+        final int callingUid;
+        final int callingUserId;
         synchronized (mGlobalLock) {
             final ProcessRecord r = getRecordForAppLOSP(caller);
             if (r == null) {
@@ -7926,22 +7944,29 @@ public class ActivityManagerService extends IActivityManager.Stub
             if (targetPkg == null) {
                 throw new IllegalArgumentException("null target");
             }
-            final int callingUserId = UserHandle.getUserId(r.uid);
-            if (mPackageManagerInt.filterAppAccess(targetPkg, r.uid, callingUserId)) {
+            callingUid = r.uid;
+            callingUserId = UserHandle.getUserId(r.uid);
+            if (getPackageManagerInternal().filterAppAccess(targetPkg, r.uid, callingUserId)) {
                 return;
             }
+        }
 
-            Preconditions.checkFlagsArgument(modeFlags, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                    | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        Preconditions.checkFlagsArgument(modeFlags, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
 
-            final Intent intent = new Intent();
-            intent.setData(ContentProvider.maybeAddUserId(uri, userId));
-            intent.setFlags(modeFlags);
+        final Intent intent = new Intent();
+        intent.setData(ContentProvider.maybeAddUserId(uri, userId));
+        intent.setFlags(modeFlags);
 
-            final NeededUriGrants needed = mUgmInternal.checkGrantUriPermissionFromIntent(intent,
-                    r.uid, targetPkg, callingUserId);
+        // Carefully collect grants without holding mGlobalLock. Resolving dynamic URI permissions
+        // or launching target ContentProviders (e.g. checkContentProviderUriPermission) can block
+        // for several seconds, which starves mGlobalLock and triggers Watchdog timeouts.
+        final NeededUriGrants needed = mUgmInternal.checkGrantUriPermissionFromIntent(intent,
+                callingUid, targetPkg, callingUserId);
+
+        synchronized (mGlobalLock) {
             mUgmInternal.grantUriPermissionUncheckedFromIntent(needed, null);
         }
     }
@@ -15093,10 +15118,11 @@ public class ActivityManagerService extends IActivityManager.Stub
             boolean isSdkSandboxService, int sdkSandboxClientAppUid,
             String sdkSandboxClientAppPackage, String instanceName)
             throws TransactionTooLargeException {
+        final int callingUid = mInjector.getCallingUid();
+        final int callingPid = Binder.getCallingPid();
         enforceNotIsolatedCaller("startService");
         enforceAllowedToStartOrBindServiceIfSdkSandbox(service);
-        enforceCallingPackage(callingPackage, Binder.getCallingUid(),
-                com.android.server.am.Flags.serviceCheckCallingPkg());
+        enforceCallingPackage(callingPackage, callingUid);
         addCreatorToken(service, callingPackage);
         if (service != null) {
             // Refuse possible leaked file descriptors
@@ -15121,8 +15147,6 @@ public class ActivityManagerService extends IActivityManager.Stub
                             + resolvedType
                             + " fg="
                             + requireForeground);
-        final int callingPid = Binder.getCallingPid();
-        final int callingUid = Binder.getCallingUid();
         final long origId = Binder.clearCallingIdentity();
         ComponentName res;
         try {
@@ -15190,8 +15214,7 @@ public class ActivityManagerService extends IActivityManager.Stub
     @Override
     public IBinder peekService(Intent service, String resolvedType, String callingPackage) {
         enforceNotIsolatedCaller("peekService");
-        enforceCallingPackage(callingPackage, Binder.getCallingUid(),
-                com.android.server.am.Flags.serviceCheckCallingPkg());
+        enforceCallingPackage(callingPackage, mInjector.getCallingUid());
         // Refuse possible leaked file descriptors
         if (service != null && service.hasFileDescriptors() == true) {
             throw new IllegalArgumentException("File descriptors passed in Intent");
@@ -15440,10 +15463,9 @@ public class ActivityManagerService extends IActivityManager.Stub
             throws TransactionTooLargeException {
         enforceNotIsolatedCaller("bindService");
         enforceAllowedToStartOrBindServiceIfSdkSandbox(service);
-        final int callingUid = Binder.getCallingUid();
+        final int callingUid = mInjector.getCallingUid();
         final int callingPid = Binder.getCallingPid();
-        enforceCallingPackage(callingPackage, callingUid,
-                com.android.server.am.Flags.serviceCheckCallingPkg());
+        enforceCallingPackage(callingPackage, callingUid);
 
         if (service != null) {
             // Refuse possible leaked file descriptors
@@ -15771,8 +15793,8 @@ public class ActivityManagerService extends IActivityManager.Stub
     @Override
     public void backupAgentCreated(
             String agentPackageName, IBinder agent, @CanBeCURRENT @UserIdInt int userId) {
-        final int callingUid = Binder.getCallingUid();
-        enforceCallingPackage(agentPackageName, callingUid, /* throwException= */ true);
+        final int callingUid = mInjector.getCallingUid();
+        enforceCallingPackage(agentPackageName, callingUid);
 
         // Resolve the target user id and enforce permissions.
         userId = mUserController.handleIncomingUser(Binder.getCallingPid(), callingUid,

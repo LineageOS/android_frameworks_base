@@ -132,6 +132,7 @@ run_all_commands() {
     run unset RAVENWOOD_DUMP_TESTS_ONLY
     run unset RAVENWOOD_SLOW_TIMEOUT_SECONDS
     run unset RAVENWOOD_DIE_TIMEOUT_SECONDS
+    run unset RAVENWOOD_SKIP_BAD_TESTS
 
     run_test "Run with no arguments" run-ravenwood-tests-wrapper
 
@@ -239,6 +240,8 @@ run_all_commands() {
     run_test "No experimental API (long option)" run-ravenwood-tests-wrapper --no-experimental
 
     run_test "Skip expected failure stack" run-ravenwood-tests-wrapper --skip-expected-failure-stack
+
+    run_test "Skip bad tests" run-ravenwood-tests-wrapper --skip-bad-tests
 
     run_test "Max warnings" run-ravenwood-tests-wrapper -W 50
     run_test "Max warnings (long option)" run-ravenwood-tests-wrapper --max-warnings 50

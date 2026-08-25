@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -28,8 +29,10 @@ import static org.mockito.Mockito.when;
 import android.app.admin.ConnectEvent;
 import android.app.admin.DeviceAdminReceiver;
 import android.app.admin.DnsEvent;
+import android.app.admin.INetworkLogEventsCallback;
 import android.app.admin.NetworkEvent;
 import android.content.Intent;
+import android.content.pm.ParceledListSlice;
 import android.net.INetdEventCallback;
 import android.os.Handler;
 import android.os.IpcDataCache;
@@ -54,8 +57,7 @@ import java.util.concurrent.TimeUnit;
 @RunWith(AndroidJUnit4.class)
 public class NetworkLoggerTest extends DpmTestBase {
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     /** Set up fixtures. */
     @org.junit.Before
@@ -63,16 +65,14 @@ public class NetworkLoggerTest extends DpmTestBase {
         IpcDataCache.disableForTestMode();
 
         // Setup mocks
-        when(getServices().iipConnectivityMetrics
-                .addNetdEventCallback(anyInt(), any())).thenReturn(true);
-        when(getServices().iipConnectivityMetrics
-                .removeNetdEventCallback(anyInt())).thenReturn(true);
+        when(getServices().iipConnectivityMetrics.addNetdEventCallback(anyInt(), any()))
+                .thenReturn(true);
+        when(getServices().iipConnectivityMetrics.removeNetdEventCallback(anyInt()))
+                .thenReturn(true);
     }
 
     @Test
-    @EnableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerMultiUserRouting() throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
 
@@ -80,8 +80,7 @@ public class NetworkLoggerTest extends DpmTestBase {
                 ArgumentCaptor.forClass(INetdEventCallback.class);
 
         // Instantiate NetworkLogger
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal);
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
 
         // Set logging enabled for two users
         int user1 = 10;
@@ -90,9 +89,10 @@ public class NetworkLoggerTest extends DpmTestBase {
         assertThat(networkLogger.setLoggingEnabled(user2, true)).isTrue();
 
         // Verify callback was registered and capture it
-        verify(getServices().iipConnectivityMetrics).addNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
-                callbackCaptor.capture());
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
         INetdEventCallback callback = callbackCaptor.getValue();
         assertThat(callback).isNotNull();
 
@@ -104,8 +104,15 @@ public class NetworkLoggerTest extends DpmTestBase {
 
         // Trigger events via callback
         // DnsEvent for user1
-        callback.onDnsEvent(0, 0, 0, "user1.com", new String[]{"1.1.1.1"}, 1,
-                System.currentTimeMillis(), uid1);
+        callback.onDnsEvent(
+                0,
+                0,
+                0,
+                "user1.com",
+                new String[] {"1.1.1.1"},
+                1,
+                System.currentTimeMillis(),
+                uid1);
         // ConnectEvent for user2
         callback.onConnectEvent("2.2.2.2", 80, System.currentTimeMillis(), uid2);
 
@@ -114,9 +121,10 @@ public class NetworkLoggerTest extends DpmTestBase {
         flushHandler(networkLogger.getHandler(user2));
 
         // Force finalization to make logs available for retrieval
-        mMockContext.binder.withCleanCallingIdentity(() -> {
-            networkLogger.forceBatchFinalization();
-        });
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.forceBatchFinalization();
+                });
 
         // Retrieve logs and verify routing
         List<NetworkEvent> logs1 = networkLogger.retrieveLogs(user1, 1L);
@@ -134,16 +142,13 @@ public class NetworkLoggerTest extends DpmTestBase {
     }
 
     @Test
-    @EnableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerMultiUser_callbackUnregisteredAfterAllUsersDisabled()
             throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
 
         // Instantiate NetworkLogger
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal);
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
 
         // Set logging enabled for two users (starts logging)
         int user1 = 10;
@@ -152,8 +157,8 @@ public class NetworkLoggerTest extends DpmTestBase {
         assertThat(networkLogger.setLoggingEnabled(user2, true)).isTrue();
 
         // Verify callback was registered
-        verify(getServices().iipConnectivityMetrics).addNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY), any());
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY), any());
 
         // Disable user2
         assertThat(networkLogger.setLoggingEnabled(user2, false)).isTrue();
@@ -165,14 +170,12 @@ public class NetworkLoggerTest extends DpmTestBase {
         assertThat(networkLogger.setLoggingEnabled(user1, false)).isTrue();
 
         // Verify callback IS unregistered now (no users active)
-        verify(getServices().iipConnectivityMetrics).removeNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY));
+        verify(getServices().iipConnectivityMetrics)
+                .removeNetdEventCallback(eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY));
     }
 
     @Test
-    @DisableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @DisableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerSingleUser_routesEventsOnlyForTargetUser() throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
 
@@ -180,8 +183,8 @@ public class NetworkLoggerTest extends DpmTestBase {
         int user2 = 11;
 
         // Instantiate NetworkLogger with target user1
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal, user1);
+        NetworkLogger networkLogger =
+                new NetworkLogger(dpms, getServices().packageManagerInternal, user1);
 
         ArgumentCaptor<INetdEventCallback> callbackCaptor =
                 ArgumentCaptor.forClass(INetdEventCallback.class);
@@ -190,9 +193,10 @@ public class NetworkLoggerTest extends DpmTestBase {
         assertThat(networkLogger.startNetworkLogging()).isTrue();
 
         // Verify callback was registered and capture it
-        verify(getServices().iipConnectivityMetrics).addNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
-                callbackCaptor.capture());
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
         INetdEventCallback callback = callbackCaptor.getValue();
         assertThat(callback).isNotNull();
 
@@ -204,8 +208,15 @@ public class NetworkLoggerTest extends DpmTestBase {
 
         // Trigger events via callback
         // DnsEvent for user1 (target user) -> should be logged
-        callback.onDnsEvent(0, 0, 0, "user1.com", new String[]{"1.1.1.1"}, 1,
-                System.currentTimeMillis(), uid1);
+        callback.onDnsEvent(
+                0,
+                0,
+                0,
+                "user1.com",
+                new String[] {"1.1.1.1"},
+                1,
+                System.currentTimeMillis(),
+                uid1);
         // ConnectEvent for user2 (non-target user) -> should be ignored
         callback.onConnectEvent("2.2.2.2", 80, System.currentTimeMillis(), uid2);
 
@@ -213,9 +224,10 @@ public class NetworkLoggerTest extends DpmTestBase {
         flushHandler(networkLogger.getHandler(user1));
 
         // Force finalization to make logs available for retrieval
-        mMockContext.binder.withCleanCallingIdentity(() -> {
-            networkLogger.forceBatchFinalization();
-        });
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.forceBatchFinalization();
+                });
 
         // Retrieve logs and verify routing
         List<NetworkEvent> logs = networkLogger.retrieveLogs(1L);
@@ -226,52 +238,47 @@ public class NetworkLoggerTest extends DpmTestBase {
     }
 
     @Test
-    @DisableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @DisableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerSingleUser_callbackUnregisteredWhenLoggingStopped()
             throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
 
         // Instantiate NetworkLogger
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal);
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
 
         // Start logging
         assertThat(networkLogger.startNetworkLogging()).isTrue();
 
         // Verify callback was registered
-        verify(getServices().iipConnectivityMetrics).addNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY), any());
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY), any());
 
         // Stop logging
         assertThat(networkLogger.stopNetworkLogging()).isTrue();
 
         // Verify callback IS unregistered
-        verify(getServices().iipConnectivityMetrics).removeNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY));
+        verify(getServices().iipConnectivityMetrics)
+                .removeNetdEventCallback(eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY));
     }
 
     @Test
-    @EnableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerPause_preventsNotifications() throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
         ArgumentCaptor<INetdEventCallback> callbackCaptor =
                 ArgumentCaptor.forClass(INetdEventCallback.class);
 
         // Instantiate NetworkLogger
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal);
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
 
         int userId = UserHandle.USER_ALL;
         assertThat(networkLogger.setLoggingEnabled(userId, true)).isTrue();
 
         // Capture callback
-        verify(getServices().iipConnectivityMetrics).addNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
-                callbackCaptor.capture());
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
         INetdEventCallback callback = callbackCaptor.getValue();
 
         // Mock PM
@@ -281,39 +288,38 @@ public class NetworkLoggerTest extends DpmTestBase {
         // Test Pause
         networkLogger.pause();
 
-        callback.onDnsEvent(0, 0, 0, "user1.com", new String[]{"1.1.1.1"}, 1,
-                System.currentTimeMillis(), uid);
+        callback.onDnsEvent(
+                0, 0, 0, "user1.com", new String[] {"1.1.1.1"}, 1, System.currentTimeMillis(), uid);
         flushHandler(networkLogger.getHandler(userId));
 
         // Force finalization
-        mMockContext.binder.withCleanCallingIdentity(() -> {
-            networkLogger.forceBatchFinalization();
-        });
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.forceBatchFinalization();
+                });
 
         // Verify NO broadcast was sent because it is paused
         verify(mMockContext.spiedContext, never()).sendBroadcastAsUser(any(), any());
     }
 
     @Test
-    @EnableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerResume_sendsNotifications() throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
         ArgumentCaptor<INetdEventCallback> callbackCaptor =
                 ArgumentCaptor.forClass(INetdEventCallback.class);
 
         // Instantiate NetworkLogger
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal);
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
 
         int userId = UserHandle.USER_ALL;
         assertThat(networkLogger.setLoggingEnabled(userId, true)).isTrue();
 
         // Capture callback
-        verify(getServices().iipConnectivityMetrics).addNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
-                callbackCaptor.capture());
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
         INetdEventCallback callback = callbackCaptor.getValue();
 
         // Mock PM
@@ -323,22 +329,24 @@ public class NetworkLoggerTest extends DpmTestBase {
         // Pause logging to capture events without immediate broadcast
         networkLogger.pause();
 
-        callback.onDnsEvent(0, 0, 0, "user1.com", new String[]{"1.1.1.1"}, 1,
-                System.currentTimeMillis(), uid);
+        callback.onDnsEvent(
+                0, 0, 0, "user1.com", new String[] {"1.1.1.1"}, 1, System.currentTimeMillis(), uid);
         flushHandler(networkLogger.getHandler(userId));
 
         // Force finalization
-        mMockContext.binder.withCleanCallingIdentity(() -> {
-            networkLogger.forceBatchFinalization();
-        });
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.forceBatchFinalization();
+                });
 
         // Verify NO broadcast was sent because it is paused
         verify(mMockContext.spiedContext, never()).sendBroadcastAsUser(any(), any());
 
         // Test Resume
-        mMockContext.binder.withCleanCallingIdentity(() -> {
-            networkLogger.resume();
-        });
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.resume();
+                });
         // resume() is an asynchronous method that posts to the Handler thread;
         // flush the handler to wait for resume processing to complete before assertions.
         flushHandler(networkLogger.getHandler(userId));
@@ -352,39 +360,38 @@ public class NetworkLoggerTest extends DpmTestBase {
     }
 
     @Test
-    @EnableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerDiscardLogs_discardsCollectedLogs() throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
         ArgumentCaptor<INetdEventCallback> callbackCaptor =
                 ArgumentCaptor.forClass(INetdEventCallback.class);
 
         // Instantiate NetworkLogger
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal);
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
 
         int userId = UserHandle.USER_ALL;
         assertThat(networkLogger.setLoggingEnabled(userId, true)).isTrue();
 
         // Capture callback
-        verify(getServices().iipConnectivityMetrics).addNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
-                callbackCaptor.capture());
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
         INetdEventCallback callback = callbackCaptor.getValue();
 
         // Mock PM
         int uid = UserHandle.getUid(10, 10001);
         when(getServices().packageManagerInternal.getNameForUid(uid)).thenReturn("app.user1");
 
-        callback.onDnsEvent(0, 0, 0, "user1.com", new String[]{"1.1.1.1"}, 1,
-                System.currentTimeMillis(), uid);
+        callback.onDnsEvent(
+                0, 0, 0, "user1.com", new String[] {"1.1.1.1"}, 1, System.currentTimeMillis(), uid);
         flushHandler(networkLogger.getHandler(userId));
 
         // Force finalization
-        mMockContext.binder.withCleanCallingIdentity(() -> {
-            networkLogger.forceBatchFinalization();
-        });
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.forceBatchFinalization();
+                });
 
         // Test Discard
         networkLogger.discardLogs(userId);
@@ -392,9 +399,7 @@ public class NetworkLoggerTest extends DpmTestBase {
     }
 
     @Test
-    @EnableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerMultiUserRoutingAllUsers() throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
 
@@ -402,16 +407,16 @@ public class NetworkLoggerTest extends DpmTestBase {
                 ArgumentCaptor.forClass(INetdEventCallback.class);
 
         // Instantiate NetworkLogger
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal);
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
 
         // Set logging enabled for USER_ALL
         assertThat(networkLogger.setLoggingEnabled(UserHandle.USER_ALL, true)).isTrue();
 
         // Capture callback
-        verify(getServices().iipConnectivityMetrics).addNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
-                callbackCaptor.capture());
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
         INetdEventCallback callback = callbackCaptor.getValue();
 
         // Trigger events for different users
@@ -422,16 +427,24 @@ public class NetworkLoggerTest extends DpmTestBase {
         when(getServices().packageManagerInternal.getNameForUid(uid1)).thenReturn("app.user1");
         when(getServices().packageManagerInternal.getNameForUid(uid2)).thenReturn("app.user2");
 
-        callback.onDnsEvent(0, 0, 0, "user1.com", new String[]{"1.1.1.1"}, 1,
-                System.currentTimeMillis(), uid1);
+        callback.onDnsEvent(
+                0,
+                0,
+                0,
+                "user1.com",
+                new String[] {"1.1.1.1"},
+                1,
+                System.currentTimeMillis(),
+                uid1);
         callback.onConnectEvent("2.2.2.2", 80, System.currentTimeMillis(), uid2);
 
         // Both should be routed to USER_ALL handler
         flushHandler(networkLogger.getHandler(UserHandle.USER_ALL));
 
-        mMockContext.binder.withCleanCallingIdentity(() -> {
-            networkLogger.forceBatchFinalization();
-        });
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.forceBatchFinalization();
+                });
 
         List<NetworkEvent> logs = networkLogger.retrieveLogs(UserHandle.USER_ALL, 1L);
         assertThat(logs).isNotNull();
@@ -439,24 +452,22 @@ public class NetworkLoggerTest extends DpmTestBase {
     }
 
     @Test
-    @EnableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerEventsIgnoredWhenDisabled() throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
 
         ArgumentCaptor<INetdEventCallback> callbackCaptor =
                 ArgumentCaptor.forClass(INetdEventCallback.class);
 
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal);
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
 
         int userId = 10;
         assertThat(networkLogger.setLoggingEnabled(userId, true)).isTrue();
 
-        verify(getServices().iipConnectivityMetrics).addNetdEventCallback(
-                eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
-                callbackCaptor.capture());
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
         INetdEventCallback callback = callbackCaptor.getValue();
 
         // Disable logging
@@ -464,8 +475,8 @@ public class NetworkLoggerTest extends DpmTestBase {
 
         // Trigger event
         int uid = UserHandle.getUid(userId, 10001);
-        callback.onDnsEvent(0, 0, 0, "user1.com", new String[]{"1.1.1.1"}, 1,
-                System.currentTimeMillis(), uid);
+        callback.onDnsEvent(
+                0, 0, 0, "user1.com", new String[] {"1.1.1.1"}, 1, System.currentTimeMillis(), uid);
 
         // Handler should be null
         assertThat(networkLogger.getHandler(userId)).isNull();
@@ -475,14 +486,11 @@ public class NetworkLoggerTest extends DpmTestBase {
     }
 
     @Test
-    @EnableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLogger_handlingDuplicateEnablingAndInvalidUsers() throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
 
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal);
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
 
         int userId = 10;
         // Enable first time
@@ -503,14 +511,11 @@ public class NetworkLoggerTest extends DpmTestBase {
     }
 
     @Test
-    @EnableFlags({
-            android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING
-    })
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerMixingUsers_rejectsConflictingSpecificAndAllUsersLogging()
             throws Exception {
         DevicePolicyManagerServiceTestable dpms = createDpms();
-        NetworkLogger networkLogger = new NetworkLogger(
-                dpms, getServices().packageManagerInternal);
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
 
         int userId1 = 10;
 
@@ -602,6 +607,53 @@ public class NetworkLoggerTest extends DpmTestBase {
     }
 
     @Test
+    @EnableFlags({
+        android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING,
+        android.app.admin.flags.Flags.FLAG_NETWORK_LOG_STREAMING_ENABLED
+    })
+    public void testNetworkLogger_streamingCallback_multiUser() throws Exception {
+        DevicePolicyManagerServiceTestable dpms = createDpms();
+        ArgumentCaptor<INetdEventCallback> callbackCaptor =
+                ArgumentCaptor.forClass(INetdEventCallback.class);
+
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
+
+        int user1 = 10;
+        int user2 = 11;
+        assertThat(networkLogger.setLoggingEnabled(user1, true)).isTrue();
+        assertThat(networkLogger.setLoggingEnabled(user2, true)).isTrue();
+
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
+        INetdEventCallback netdCallback = callbackCaptor.getValue();
+
+        int uid1 = UserHandle.getUid(user1, 10001);
+        when(getServices().packageManagerInternal.getNameForUid(uid1)).thenReturn("app.user1");
+
+        INetworkLogEventsCallback streamingCallback = mockNetworkLogEventsCallback();
+        networkLogger.setNetworkLogEventsCallback(user1, uid1, streamingCallback);
+
+        netdCallback.onConnectEvent("1.2.3.4", 443, System.currentTimeMillis(), uid1);
+        networkLogger
+                .getHandler(user1)
+                .sendEmptyMessage(NetworkLoggingHandler.MSG_DISPATCH_STREAMING_EVENTS);
+        flushHandler(networkLogger.getHandler(user1));
+
+        ArgumentCaptor<ParceledListSlice<NetworkEvent>> sliceCaptor =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(streamingCallback).onNewNetworkLogEvents(sliceCaptor.capture());
+        List<NetworkEvent> events = sliceCaptor.getValue().getList();
+        assertThat(events).hasSize(1);
+        assertThat(events.get(0)).isInstanceOf(ConnectEvent.class);
+        assertThat(((ConnectEvent) events.get(0)).getInetAddress().getHostAddress())
+                .isEqualTo("1.2.3.4");
+
+        verify(mMockContext.spiedContext, never()).sendBroadcastAsUser(any(), any());
+    }
+
+    @Test
     @DisableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
     public void testNetworkLoggerSingleUser_retrieveLogs_invalidBatchTokenReturnsNull()
             throws Exception {
@@ -648,6 +700,57 @@ public class NetworkLoggerTest extends DpmTestBase {
         List<NetworkEvent> logs = networkLogger.retrieveLogs(1L);
         assertThat(logs).isNotNull();
         assertThat(logs.size()).isEqualTo(1);
+    }
+
+    @Test
+    @DisableFlags({android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING})
+    @EnableFlags({android.app.admin.flags.Flags.FLAG_NETWORK_LOG_STREAMING_ENABLED})
+    public void testNetworkLogger_streamingCallback_singleUser() throws Exception {
+        DevicePolicyManagerServiceTestable dpms = createDpms();
+        ArgumentCaptor<INetdEventCallback> callbackCaptor =
+                ArgumentCaptor.forClass(INetdEventCallback.class);
+
+        int user1 = 10;
+        NetworkLogger networkLogger =
+                new NetworkLogger(dpms, getServices().packageManagerInternal, user1);
+
+        assertThat(networkLogger.startNetworkLogging()).isTrue();
+
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
+        INetdEventCallback netdCallback = callbackCaptor.getValue();
+
+        int uid1 = UserHandle.getUid(user1, 10001);
+        when(getServices().packageManagerInternal.getNameForUid(uid1)).thenReturn("app.user1");
+
+        INetworkLogEventsCallback streamingCallback = mockNetworkLogEventsCallback();
+        networkLogger.setNetworkLogEventsCallback(uid1, streamingCallback);
+
+        netdCallback.onDnsEvent(
+                0,
+                0,
+                0,
+                "example.com",
+                new String[] {"1.1.1.1"},
+                1,
+                System.currentTimeMillis(),
+                uid1);
+        networkLogger
+                .getHandler(user1)
+                .sendEmptyMessage(NetworkLoggingHandler.MSG_DISPATCH_STREAMING_EVENTS);
+        flushHandler(networkLogger.getHandler(user1));
+
+        ArgumentCaptor<ParceledListSlice<NetworkEvent>> sliceCaptor =
+                ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(streamingCallback).onNewNetworkLogEvents(sliceCaptor.capture());
+        List<NetworkEvent> events = sliceCaptor.getValue().getList();
+        assertThat(events).hasSize(1);
+        assertThat(events.get(0)).isInstanceOf(DnsEvent.class);
+        assertThat(((DnsEvent) events.get(0)).getHostname()).isEqualTo("example.com");
+
+        verify(mMockContext.spiedContext, never()).sendBroadcastAsUser(any(), any());
     }
 
     @Test
@@ -709,21 +812,69 @@ public class NetworkLoggerTest extends DpmTestBase {
         verify(mMockContext.spiedContext, never()).sendBroadcastAsUser(any(), any());
     }
 
+    @Test
+    @EnableFlags({
+        android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_REPORTING,
+        android.app.admin.flags.Flags.FLAG_NETWORK_LOG_STREAMING_ENABLED
+    })
+    public void testNetworkLogger_clearingStreamingCallback_returnsToBatchMode() throws Exception {
+        DevicePolicyManagerServiceTestable dpms = createDpms();
+        ArgumentCaptor<INetdEventCallback> callbackCaptor =
+                ArgumentCaptor.forClass(INetdEventCallback.class);
+
+        NetworkLogger networkLogger = new NetworkLogger(dpms, getServices().packageManagerInternal);
+
+        int userId = 10;
+        int uid = UserHandle.getUid(userId, 10001);
+        when(getServices().packageManagerInternal.getNameForUid(uid)).thenReturn("app.user");
+
+        assertThat(networkLogger.setLoggingEnabled(userId, true)).isTrue();
+        verify(getServices().iipConnectivityMetrics)
+                .addNetdEventCallback(
+                        eq(INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY),
+                        callbackCaptor.capture());
+        INetdEventCallback netdCallback = callbackCaptor.getValue();
+
+        INetworkLogEventsCallback streamingCallback = mockNetworkLogEventsCallback();
+        networkLogger.setNetworkLogEventsCallback(userId, uid, streamingCallback);
+
+        // Clear callback to return to batch mode
+        networkLogger.setNetworkLogEventsCallback(userId, uid, null);
+
+        netdCallback.onConnectEvent("1.2.3.4", 80, System.currentTimeMillis(), uid);
+        flushHandler(networkLogger.getHandler(userId));
+
+        mMockContext.binder.withCleanCallingIdentity(
+                () -> {
+                    networkLogger.forceBatchFinalization();
+                });
+
+        List<NetworkEvent> logs = networkLogger.retrieveLogs(userId, 1L);
+        assertThat(logs).isNotNull();
+        assertThat(logs).hasSize(1);
+    }
+
+    private INetworkLogEventsCallback mockNetworkLogEventsCallback() {
+        INetworkLogEventsCallback callback = mock(INetworkLogEventsCallback.class);
+        when(callback.asBinder()).thenReturn(mock(android.os.IBinder.class));
+        return callback;
+    }
+
     private void flushHandler(Handler handler) throws Exception {
         if (handler == null) return;
         final CountDownLatch latch = new CountDownLatch(1);
         handler.post(latch::countDown);
         assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
     }
+
     private DevicePolicyManagerServiceTestable createDpms() {
         return new DevicePolicyManagerServiceTestable(getServices(), mMockContext) {
             @Override
-            void sendDeviceManagementAppCommand(String action, android.os.Bundle extras,
-                    int userId) {
+            void sendDeviceManagementAppCommand(
+                    String action, android.os.Bundle extras, int userId) {
                 Intent intent = new Intent(action);
                 intent.addFlags(Intent.FLAG_RECEIVER_INCLUDE_BACKGROUND);
-                mMockContext.spiedContext.sendBroadcastAsUser(intent,
-                        android.os.UserHandle.SYSTEM);
+                mMockContext.spiedContext.sendBroadcastAsUser(intent, android.os.UserHandle.SYSTEM);
             }
         };
     }

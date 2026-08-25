@@ -134,6 +134,7 @@ import java.util.concurrent.Executor;
 /** Implementation of the AppFunctionManagerService. */
 public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     private static final String TAG = AppFunctionManagerServiceImpl.class.getSimpleName();
+    private static final boolean DEBUG = Build.TYPE.equals("eng");
 
     private final RemoteServiceCaller<IAppFunctionService> mRemoteServiceCaller;
     private final CallerValidator mCallerValidator;
@@ -531,6 +532,8 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                         canExecuteResult -> {
                             boolean allowed =
                                     checkAppInteractionAccess(
+                                            callingUid,
+                                            callingPid,
                                             requestInternal.getSession(),
                                             requestInternal.getCallingPackage(),
                                             targetPackageName,
@@ -601,6 +604,8 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
     }
 
     private boolean checkAppInteractionAccess(
+            int callingUid,
+            int callingPid,
             @Nullable IAppInteractionSession session,
             @NonNull String callingPackage,
             @NonNull String targetPackageName,
@@ -610,9 +615,21 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         }
 
         if (session == null) {
-            // TODO: Start checking AppInteractionManagerInternal.checkAccess() once compatibility
-            // grant is implemented.
-            return true;
+            if (mCallerValidator.isCallingPackageHoldingSystemPermission(callingUid, callingPid)) {
+                // Callers holding system permission are already required to ask user consent
+                // separately.
+                return true;
+            }
+            if (callingPackage.equals(targetPackageName)) {
+                return true;
+            }
+            final int accessState = mAppInteractionManagerInternal.checkAccess(
+                    callingPackage, targetPackageName, userId);
+            if (DEBUG) {
+                Slog.d(TAG, "checkAccess without session for " + callingPackage + " to "
+                        + targetPackageName + " in user " + userId + ": " + accessState);
+            }
+            return accessState == AppInteractionManagerInternal.ACCESS_ALLOWED;
         }
 
         if (!(session instanceof AppInteractionSessionServer)) {

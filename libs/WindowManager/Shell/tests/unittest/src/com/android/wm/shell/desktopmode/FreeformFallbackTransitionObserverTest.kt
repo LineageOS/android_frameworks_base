@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.app.ActivityManager
 import android.app.TaskInfo
 import android.graphics.Rect
 import android.os.Binder
@@ -28,6 +29,7 @@ import android.view.WindowManager.TRANSIT_TO_BACK
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 import androidx.test.filters.SmallTest
+import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
@@ -83,6 +85,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
     private val freeformFallbackTransitionHandler = mock<FreeformFallbackTransitionHandler>()
     private val displayController = mock<DisplayController>()
     private val desktopMixedTransitionHandler = mock<DesktopMixedTransitionHandler>()
+    private val shellTaskOrganizer = mock<ShellTaskOrganizer>()
 
     private lateinit var transitionObserver: FreeformFallbackTransitionObserver
 
@@ -128,6 +131,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
                 Optional.of(freeformFallbackTransitionHandler),
                 displayController,
                 Optional.of(desktopMixedTransitionHandler),
+                shellTaskOrganizer,
             )
     }
 
@@ -419,6 +423,168 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
             verify(transitions).startTransition(any(), any(), any())
         }
     }
+
+    @Test
+    fun onTransitionFinished_abortedEmptyTransition_taskRescued_callsListener() =
+        testScope.runTest {
+            val transition = Binder()
+            whenever(transitions.startTransition(any(), any(), anyOrNull())).thenReturn(transition)
+
+            val mockTaskInfo = createFreeformTask(displayId = 0)
+            val info =
+                TransitionInfo(TRANSIT_TO_BACK, 0).apply {
+                    addChange(
+                        TransitionInfo.Change(mockTaskInfo.token, mock()).apply {
+                            taskInfo = mockTaskInfo
+                            mode = TRANSIT_TO_BACK
+                        }
+                    )
+                }
+
+            whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
+            whenever(desktopRepository.isDeskActive(MOCK_DESK_ID)).thenReturn(false)
+            whenever(desktopTasksController.getInitialBounds(any(), any(), any()))
+                .thenReturn(Rect())
+
+            val listener = mock<(ActivityManager.RunningTaskInfo) -> Unit>()
+            transitionObserver.addOnNonTransitionInvisibleTaskRescuedListener(listener)
+
+            // This sets up pendingRescueTransitions with the rescued task (simulating our WCT
+            // observer start)
+            transitionObserver.onTransitionReady(mock(), info)
+            verify(desksOrganizer)
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
+            verify(transitions).startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull())
+
+            whenever(shellTaskOrganizer.getRunningTaskInfo(mockTaskInfo.taskId))
+                .thenReturn(mockTaskInfo)
+            whenever(desksOrganizer.getDeskIdFromTaskInfo(mockTaskInfo)).thenReturn(MOCK_DESK_ID)
+
+            // Finish transition that actually fired (aborted = true) simulating the empty WCT abort
+            transitionObserver.onTransitionFinished(transition, aborted = true)
+
+            verify(listener).invoke(mockTaskInfo)
+        }
+
+    @Test
+    fun onTransitionFinished_mixedTransition_taskRescued_callsListenerForInvisibleTaskOnly() =
+        testScope.runTest {
+            val transition = Binder()
+            whenever(transitions.startTransition(any(), any(), anyOrNull())).thenReturn(transition)
+
+            // The invisible task that we are trying to rescue
+            val hideTaskInfo = createFreeformTask(displayId = 0, taskId = 1)
+
+            // The visible task that is bundled in the same transition
+            val openTaskInfo = createFreeformTask(displayId = 0, taskId = 2)
+
+            // Setup initial observer tracking
+            val initialInfo =
+                TransitionInfo(TRANSIT_TO_BACK, 0).apply {
+                    addChange(
+                        TransitionInfo.Change(hideTaskInfo.token, mock()).apply {
+                            taskInfo = hideTaskInfo
+                            mode = TRANSIT_TO_BACK
+                        }
+                    )
+                    addChange(
+                        TransitionInfo.Change(openTaskInfo.token, mock()).apply {
+                            taskInfo = openTaskInfo
+                            mode = TRANSIT_OPEN
+                        }
+                    )
+                }
+
+            whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
+            val listener = mock<(ActivityManager.RunningTaskInfo) -> Unit>()
+            transitionObserver.addOnNonTransitionInvisibleTaskRescuedListener(listener)
+
+            // Trigger initial observer tracking for both tasks
+            transitionObserver.onTransitionReady(mock(), initialInfo)
+            verify(desksOrganizer)
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(hideTaskInfo), any(), any())
+            verify(desksOrganizer)
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(openTaskInfo), any(), any())
+            verify(transitions).startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull())
+
+            // Simulate repository updates following a successful rescue
+            whenever(desktopRepository.isActiveTask(openTaskInfo.taskId)).thenReturn(true)
+
+            // Mixed TransitionInfo presented to onTransitionReady
+            // Notice it ONLY contains the openTaskInfo (visible), mimicking Core WM omitting the
+            // invisible changes
+            val mixedInfo =
+                TransitionInfo(TRANSIT_CHANGE, 0).apply {
+                    addChange(
+                        TransitionInfo.Change(openTaskInfo.token, mock()).apply {
+                            taskInfo = openTaskInfo
+                            mode = TRANSIT_CHANGE
+                        }
+                    )
+                }
+
+            // We call onTransitionReady on this mixed rescue transition
+            // This will filter our pendingRescueTransitions and leave hideTaskInfo since it is NOT
+            // in mixedInfo
+            transitionObserver.onTransitionReady(transition, mixedInfo)
+
+            whenever(shellTaskOrganizer.getRunningTaskInfo(hideTaskInfo.taskId))
+                .thenReturn(hideTaskInfo)
+            whenever(desksOrganizer.getDeskIdFromTaskInfo(hideTaskInfo)).thenReturn(MOCK_DESK_ID)
+
+            whenever(shellTaskOrganizer.getRunningTaskInfo(openTaskInfo.taskId))
+                .thenReturn(openTaskInfo)
+            whenever(desksOrganizer.getDeskIdFromTaskInfo(openTaskInfo)).thenReturn(MOCK_DESK_ID)
+
+            // Finish transition that actually fired (aborted = false) since the mixed transition
+            // had visual changes
+            transitionObserver.onTransitionFinished(transition, aborted = false)
+
+            verify(listener).invoke(hideTaskInfo)
+            verify(listener, never()).invoke(openTaskInfo)
+        }
+
+    @Test
+    fun onTransitionFinished_realAbortedTransition_taskNotRescued_doesNotCallListener() =
+        testScope.runTest {
+            val transition = Binder()
+            whenever(transitions.startTransition(any(), any(), anyOrNull())).thenReturn(transition)
+
+            val mockTaskInfo = createFreeformTask(displayId = 0)
+            val info =
+                TransitionInfo(TRANSIT_TO_BACK, 0).apply {
+                    addChange(
+                        TransitionInfo.Change(mockTaskInfo.token, mock()).apply {
+                            taskInfo = mockTaskInfo
+                            mode = TRANSIT_TO_BACK
+                        }
+                    )
+                }
+
+            whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
+            whenever(desktopRepository.isDeskActive(MOCK_DESK_ID)).thenReturn(false)
+            whenever(desktopTasksController.getInitialBounds(any(), any(), any()))
+                .thenReturn(Rect())
+
+            val listener = mock<(ActivityManager.RunningTaskInfo) -> Unit>()
+            transitionObserver.addOnNonTransitionInvisibleTaskRescuedListener(listener)
+
+            // This sets up pendingRescueTransitions with the rescued task
+            transitionObserver.onTransitionReady(mock(), info)
+            verify(desksOrganizer)
+                .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
+            verify(transitions).startTransition(eq(TRANSIT_CHANGE), any(), anyOrNull())
+
+            whenever(shellTaskOrganizer.getRunningTaskInfo(mockTaskInfo.taskId))
+                .thenReturn(mockTaskInfo)
+            // Simulate real abort by NOT assigning a desk ID to the task
+            whenever(desksOrganizer.getDeskIdFromTaskInfo(mockTaskInfo)).thenReturn(null)
+
+            // Finish transition (aborted = true)
+            transitionObserver.onTransitionFinished(transition, aborted = true)
+
+            verify(listener, never()).invoke(any())
+        }
 
     companion object {
         private const val MOCK_DESK_ID = 0

@@ -64,12 +64,9 @@
     <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
     <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ఏవైనా యాప్ రివ్యూలు, డౌన్‌లోడ్‌లు, అప్‌డేట్‌లను డెవలపర్, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> మేనేజ్ చేస్తారు"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ఏవైనా యాప్ రివ్యూలు, డౌన్‌లోడ్‌లు, అప్‌డేట్‌లను స్టోర్ డెవలపర్ మేనేజ్ చేస్తారు."</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"స్టోర్ నియమాలు, పాలసీలు &amp; సపోర్ట్‌ను చూడండి"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"రిజిస్టర్ చేసిన యాప్ స్టోర్‌ల గురించి "<annotation id="link">"మరింత తెలుసుకోండి"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"స్టోర్ ఇన్‌స్టాల్ అయింది"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"స్టోర్ అప్‌డేట్ అయింది"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"ఈ యాప్ సాధారణంగా &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; నుండి అప్‌డేట్‌లు అందుకుంటుంది. వేరే సోర్స్‌ను ఉపయోగించి అప్‌డేట్ చేయడం ద్వారా, భవిష్యత్తులో మీ టాబ్లెట్‌లోని ఏ సోర్స్ నుండి అయినా మీరు అప్‌డేట్‌లను పొందవచ్చు. యాప్ ఫంక్షనాలిటీ మారవచ్చు."</string>

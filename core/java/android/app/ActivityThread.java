@@ -1065,6 +1065,7 @@ public final class ActivityThread extends ClientTransactionHandler
 
         long startRequestedElapsedTime;
         long startRequestedUptime;
+        boolean enableOopr;
 
         @Override
         public String toString() {
@@ -1445,7 +1446,8 @@ public final class ActivityThread extends ClientTransactionHandler
                 SharedMemory serializedSystemFontMap,
                 FileDescriptor applicationSharedMemoryFd,
                 long startRequestedElapsedTime,
-                long startRequestedUptime) {
+                long startRequestedUptime,
+                boolean enableOopr) {
             DebugStore.recordScheduleBindApplication();
             if (services != null) {
                 if (false) {
@@ -1527,6 +1529,7 @@ public final class ActivityThread extends ClientTransactionHandler
             data.mSerializedSystemFontMap = serializedSystemFontMap;
             data.startRequestedElapsedTime = startRequestedElapsedTime;
             data.startRequestedUptime = startRequestedUptime;
+            data.enableOopr = enableOopr;
             updateCompatOverrideScale(compatInfo);
             updateCameraCompatInfo(compatInfo);
             CompatibilityInfo.applyOverrideIfNeeded(config);
@@ -8330,15 +8333,23 @@ public final class ActivityThread extends ClientTransactionHandler
         // Early initialization for Out of Process Rendering (OOPR).
         // Must happen before any RenderNodes or Bitmaps are created.
         if (com.android.graphics.libgui.flags.Flags.outOfProcessRendering()) {
-            String ooprPackages = SystemProperties.get("viewroot.ipc_rendering_packages", "");
-            if (!ooprPackages.isEmpty()) {
-                for (String pkg : ooprPackages.split(",")) {
-                    pkg = pkg.trim();
-                    if (!pkg.isEmpty() && pkg.equals(data.appInfo.packageName)) {
-                        android.graphics.HardwareRenderer.enableOopr();
-                        break;
+            boolean enableOopr = data.enableOopr;
+            if (!enableOopr) {
+                String ooprPackages = SystemProperties.get("viewroot.ipc_rendering_packages", "");
+                if (!ooprPackages.isEmpty()) {
+                    for (String pkg : ooprPackages.split(",")) {
+                        pkg = pkg.trim();
+                        if (!pkg.isEmpty() && pkg.equals(data.appInfo.packageName)) {
+                            enableOopr = true;
+                            Log.i(TAG, "Enabling OOPR via viewroot.ipc_rendering_packages ("
+                                    + ooprPackages + ") for " + data.appInfo.packageName);
+                            break;
+                        }
                     }
                 }
+            }
+            if (enableOopr) {
+                android.graphics.HardwareRenderer.enableOopr();
             }
         }
 

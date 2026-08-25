@@ -81,6 +81,8 @@ import kotlinx.coroutines.launch
  * @param overflowDotLayoutSpace the layout space reserved for the overflow indicator dot
  * @param iconsLimit the maximum number of icons to display before forcing an overflow, regardless
  *   of available space
+ * @param enableOverflowDot whether to display an animated overflow indicator dot when icons exceed
+ *   available space or [iconsLimit]
  * @param content the content block to define icons, scoped to [EllipsizingRowScope]
  */
 @Composable
@@ -92,6 +94,7 @@ fun NotificationIconsEllipsizingRow(
     overflowDotSize: TextUnit = 4.sp,
     overflowDotLayoutSpace: TextUnit = 12.sp,
     iconsLimit: Int = Int.MAX_VALUE,
+    enableOverflowDot: Boolean = true,
     content: EllipsizingRowScope.() -> Unit,
 ) {
     val layoutState = remember { IconLayoutState() }
@@ -206,8 +209,9 @@ fun NotificationIconsEllipsizingRow(
         val hasLimitOverflow = measurables.size > iconsLimit
         val measurablesToMeasure =
             if (hasLimitOverflow) {
-                // Add one to account for the overflow dot
-                measurables.take(iconsLimit + 1)
+                // Add one to account for the overflow dot if enabled
+                val takeCount = if (enableOverflowDot) iconsLimit + 1 else iconsLimit
+                measurables.take(takeCount)
             } else {
                 measurables.toList()
             }
@@ -229,6 +233,7 @@ fun NotificationIconsEllipsizingRow(
                 dotLayoutSpacePx = dotLayoutSpacePx,
                 fillDirection = fillDirection,
                 forceOverflow = hasLimitOverflow,
+                enableOverflowDot = enableOverflowDot,
                 orderedKeys = orderedKeys,
                 incomingKeys = incomingKeys,
             )
@@ -381,6 +386,7 @@ private fun measureIcons(
     dotLayoutSpacePx: Int,
     fillDirection: FillDirection,
     forceOverflow: Boolean,
+    enableOverflowDot: Boolean = true,
     orderedKeys: List<Any>,
     incomingKeys: Set<Any>,
 ): MeasureResult {
@@ -390,7 +396,7 @@ private fun measureIcons(
     var overflowTargetIndex: Int? = null
 
     val forcedOverflowIndex =
-        if (forceOverflow && iconPlaceables.isNotEmpty()) {
+        if (enableOverflowDot && forceOverflow && iconPlaceables.isNotEmpty()) {
             iconPlaceables.size - 1
         } else {
             -1
@@ -431,12 +437,14 @@ private fun measureIcons(
             }
         } else {
             // This is the first icon (from the right) that doesn't fit.
-            overflowTargetIndex = index
+            if (enableOverflowDot) {
+                overflowTargetIndex = index
+            }
             break
         }
     }
 
-    if (overflowTargetIndex != null) {
+    if (enableOverflowDot && overflowTargetIndex != null) {
         var spaceRequiredForOverflow =
             if (visibleIconIndices.isNotEmpty()) {
                 dotLayoutSpacePx + spacingPx

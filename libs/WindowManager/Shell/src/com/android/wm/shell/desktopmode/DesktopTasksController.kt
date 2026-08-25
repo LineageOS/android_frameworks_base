@@ -179,6 +179,7 @@ import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellDesktopThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.logging.BubbleLog
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
@@ -216,7 +217,6 @@ import java.util.Optional
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
-import kotlin.coroutines.suspendCoroutine
 import kotlin.jvm.optionals.getOrNull
 import kotlin.text.repeat
 import kotlin.text.toFloat
@@ -279,6 +279,7 @@ class DesktopTasksController(
     private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
     private val bubbleController: Optional<BubbleController>,
+    private val bubbleFeatureConfig: BubbleFeatureConfig,
     private val overviewToDesktopTransitionObserver: OverviewToDesktopTransitionObserver,
     private val desksOrganizer: DesksOrganizer,
     private val desksTransitionObserver: DesksTransitionObserver,
@@ -900,32 +901,8 @@ class DesktopTasksController(
     }
 
     @Deprecated("Use createDeskSuspending() instead.", ReplaceWith("createDeskSuspending()"))
-    private fun createDeskImmediate(displayId: Int, userId: Int): Int? {
-        ProtoLog.v(
-            WM_SHELL_DESKTOP_MODE,
-            "createDeskImmediate displayId=%d, userId=%d",
-            displayId,
-            userId,
-        )
-        val repository = userRepositories.getProfile(userId)
-        val parentUserId = repository.userId
-        val deskId = createDeskRootImmediate(displayId, parentUserId)
-        if (deskId == null) {
-            ProtoLog.w(
-                WM_SHELL_DESKTOP_MODE,
-                "Failed to add desk in displayId=%d for userId=%d",
-                displayId,
-                parentUserId,
-            )
-            return null
-        }
-        repository.addDesk(
-            displayId = displayId,
-            deskId = deskId,
-            uniqueDisplayId = displayController.getDisplayUniqueId(displayId),
-        )
-        return deskId
-    }
+    private fun createDeskImmediate(displayId: Int, userId: Int): Int? =
+        desksController.createDeskImmediate(displayId, userId)
 
     /**
      * Creates a new desk in the given display for the given user.
@@ -937,35 +914,12 @@ class DesktopTasksController(
         displayId: Int,
         userId: Int,
         enforceDeskLimit: Boolean = true,
-    ): Int = suspendCoroutine { cont ->
-        createDesk(displayId = displayId, userId = userId, enforceDeskLimit = enforceDeskLimit) {
-            deskId ->
-            cont.resumeWith(Result.success(deskId))
-        }
-    }
-
-    @Deprecated(
-        "Use createDeskRootSuspending() instead.",
-        ReplaceWith("createDeskRootSuspending()"),
-    )
-    private fun createDeskRootImmediate(displayId: Int, userId: Int): Int? {
-        if (displayId == INVALID_DISPLAY) {
-            ProtoLog.w(
-                WM_SHELL_DESKTOP_MODE,
-                "createDeskRootImmediate attempt with invalid displayId=%d",
-                displayId,
-            )
-            return null
-        }
-        if (UserManager.isHeadlessSystemUserMode() && UserHandle.USER_SYSTEM == userId) {
-            ProtoLog.w(
-                WM_SHELL_DESKTOP_MODE,
-                "createDeskRootImmediate ignoring attempt for system user",
-            )
-            return null
-        }
-        return desksOrganizer.createDeskImmediate(displayId, userId)
-    }
+    ): Int? =
+        desksController.createDeskSuspending(
+            displayId = displayId,
+            userId = userId,
+            enforceDeskLimit = enforceDeskLimit,
+        )
 
     /**
      * Returns a WindowContainerTransaction containing all the changes when a display is
@@ -1634,7 +1588,7 @@ class DesktopTasksController(
                         displayId = displayId,
                         userId = userId,
                         enforceDeskLimit = false,
-                    )
+                    ) ?: return@forEach
                 ProtoLog.d(
                     WM_SHELL_DESKTOP_MODE,
                     "restoreDisplay: created new desk deskId=%d from preserved deskId=%d",
@@ -2029,9 +1983,11 @@ class DesktopTasksController(
         }
 
         try {
+            val deskId =
+                getOrCreateDefaultDeskIdSuspending(displayId, userId) ?: return@runBlocking null
             return@runBlocking moveTaskToDeskAndActivate(
                 taskId = taskId,
-                deskId = getOrCreateDefaultDeskIdSuspending(displayId, userId),
+                deskId = deskId,
                 userId = userId,
                 wct = wct,
                 transitionSource = transitionSource,
@@ -2855,7 +2811,12 @@ class DesktopTasksController(
                 wct.removeTask(task.token)
             }
             val transition =
-                freeformTaskTransitionStarter.startRemoveTransition(wct, taskId, useHideAndRemove)
+                freeformTaskTransitionStarter.startRemoveTransition(
+                    wct,
+                    taskId,
+                    task.token,
+                    useHideAndRemove,
+                )
             if (transition != null && runOnTransitionStart != null) {
                 runOnTransitionStart.invoke(transition)
             }
@@ -2896,7 +2857,11 @@ class DesktopTasksController(
                 wct.removeTask(task.token)
                 transitions.startTransition(TRANSIT_CLOSE, wct, /* handler= */ null)
             } else {
-                fullscreenHideAndRemoveTransitionHandler.startHideAndRemoveTransition(wct, taskId)
+                fullscreenHideAndRemoveTransitionHandler.startHideAndRemoveTransition(
+                    wct,
+                    taskId,
+                    task.token,
+                )
             }
             ProtoLog.i(
                 WM_SHELL_DESKTOP_MODE,
@@ -5127,50 +5092,21 @@ class DesktopTasksController(
             repository.removeTask(task.taskId)
         }
 
-        if (
-            desktopState.shouldShowHomeBehindDesktop(task.displayId) &&
-                rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(task.displayId)
-        ) {
-            val taskIds = repository.getActiveTaskIdsInDesk(activeDeskId)
-            val minimizedTaskIds = mutableListOf<Int>()
-            for (taskId in taskIds) {
-                val taskToMinimize = shellTaskOrganizer.getRunningTaskInfo(taskId)
-                if (taskToMinimize != null) {
-                    desksOrganizer.minimizeTask(
-                        wct = wct,
-                        deskId = checkNotNull(activeDeskId) { "Expected non-null deskId" },
-                        task = taskToMinimize,
-                    )
-                    minimizedTaskIds.add(taskId)
-                }
-            }
-            if (!minimizedTaskIds.isEmpty()) {
-                desktopTasksLimiter.ifPresent {
-                    it.addPendingMinimizeChange(
-                        transition = transition,
-                        displayId = task.displayId,
-                        taskIds = minimizedTaskIds,
-                        minimizeReason = MinimizeReason.HOME_GESTURE,
-                    )
-                }
-            }
-        } else {
-            val exitAction = deskExitPolicy.getDeskExitActionForHomeLaunch(activeDeskId)
-            val runOnTransitStart =
-                performDesktopExitCleanUp(
-                    wct = wct,
-                    deskId = activeDeskId,
-                    displayId = task.displayId,
-                    userId = task.userId,
-                    exitAction = exitAction,
-                    removingLastTaskId = null,
-                    shouldEndUpAtHome = true,
-                    // No need to clean up the wallpaper / home order if Home is launching directly.
-                    skipWallpaperAndHomeOrdering = true,
-                    exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
-                )
-            runOnTransitStart?.invoke(transition)
-        }
+        val exitAction = deskExitPolicy.getDeskExitActionForHomeLaunch(activeDeskId)
+        val runOnTransitStart =
+            performDesktopExitCleanUp(
+                wct = wct,
+                deskId = activeDeskId,
+                displayId = task.displayId,
+                userId = task.userId,
+                exitAction = exitAction,
+                removingLastTaskId = null,
+                shouldEndUpAtHome = true,
+                // No need to clean up the wallpaper / home order if Home is launching directly.
+                skipWallpaperAndHomeOrdering = true,
+                exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
+            )
+        runOnTransitStart?.invoke(transition)
         return wct
     }
 
@@ -6342,10 +6278,9 @@ class DesktopTasksController(
             wct.setDensityDpi(taskInfo.token, getDefaultDensityDpi())
         }
         wct.reparent(taskInfo.token, tdaInfo.token, /* onTop= */ true)
-        // Reorder with including parents to make destination display focused
-        if (sourceDisplayId != destinationDisplayId) {
-            wct.reorder(taskInfo.token, /* onTop= */ true, /* includeParents= */ true)
-        }
+
+        // When entering fullscreen, the destination display should always take global focus.
+        wct.reorder(taskInfo.token, /* onTop= */ true, /* includeParents= */ true)
         if (
             enableHomeScreenPeeking() && desktopHomeScreenPeekController.isPeeking(sourceDisplayId)
         ) {
@@ -7331,32 +7266,11 @@ class DesktopTasksController(
         "Use getOrCreateDefaultDeskIdSuspending() instead",
         ReplaceWith("getOrCreateDefaultDeskIdSuspending()"),
     )
-    fun getOrCreateDefaultDeskId(displayId: Int, userId: Int): Int? {
-        val repository = userRepositories.getProfile(userId)
-        val existingDefaultDeskId = repository.getDefaultDeskId(displayId)
-        if (existingDefaultDeskId != null) {
-            return existingDefaultDeskId
-        }
-        val parentUserId = repository.userId
-        val immediateDeskId = createDeskImmediate(displayId, parentUserId)
-        if (immediateDeskId == null) {
-            ProtoLog.e(
-                WM_SHELL_DESKTOP_MODE,
-                "Failed to create immediate desk in displayId=%d for userId=%d:\n%s",
-                displayId,
-                parentUserId,
-                Throwable().stackTraceToString(),
-            )
-        }
-        return immediateDeskId
-    }
+    fun getOrCreateDefaultDeskId(displayId: Int, userId: Int): Int? =
+        desksController.getOrCreateDefaultDeskId(displayId, userId)
 
-    private suspend fun getOrCreateDefaultDeskIdSuspending(displayId: Int, userId: Int): Int {
-        val repository = userRepositories.getProfile(userId)
-        val parentUserId = repository.userId
-        return repository.getDefaultDeskId(displayId)
-            ?: createDeskSuspending(displayId, parentUserId, enforceDeskLimit = false)
-    }
+    private suspend fun getOrCreateDefaultDeskIdSuspending(displayId: Int, userId: Int): Int? =
+        desksController.getOrCreateDefaultDeskIdSuspending(displayId, userId)
 
     /** Removes the given desk. */
     fun removeDesk(
@@ -7612,7 +7526,10 @@ class DesktopTasksController(
     fun requestFloat(taskInfo: RunningTaskInfo, left: Boolean? = null) {
         val isDragging = dragToDesktopTransitionHandler.inProgress
         val shouldRequestFloat =
-            taskInfo.isFullscreen || taskInfo.isFreeform || isDragging || taskInfo.isMultiWindow
+            (taskInfo.isFullscreen ||
+                taskInfo.isFreeform ||
+                isDragging ||
+                taskInfo.isMultiWindow) && bubbleFeatureConfig.areAppBubblesSupported()
         if (!shouldRequestFloat) return
         if (isDragging) {
             releaseVisualIndicator()
@@ -7772,6 +7689,7 @@ class DesktopTasksController(
                     rootTaskDisplayAreaOrganizer,
                     dragStartState,
                     bubbleController.getOrNull()?.bubbleDropTargetBoundsProvider,
+                    bubbleFeatureConfig,
                     snapController,
                     displayId,
                 )

@@ -56,6 +56,79 @@ package com.android.extensions.safetyevaluator {
 
 package com.android.extensions.safetyevaluator.events {
 
+  public final class AppInteractionSessionCreateSafetyEvent extends com.android.extensions.safetyevaluator.events.SafetyEvent implements android.os.Parcelable {
+    method public void close();
+    method public int describeContents();
+    method @NonNull public String getCallingPackageName();
+    method @NonNull public android.os.Bundle getExtras();
+    method @NonNull public java.util.List<String> getRequestedTargetPackages();
+    field @NonNull public static final android.os.Parcelable.Creator<com.android.extensions.safetyevaluator.events.AppInteractionSessionCreateSafetyEvent> CREATOR;
+  }
+
+  public static final class AppInteractionSessionCreateSafetyEvent.Builder {
+    ctor public AppInteractionSessionCreateSafetyEvent.Builder(@NonNull String, @NonNull java.util.List<String>);
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionCreateSafetyEvent.Builder addFlags(int);
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionCreateSafetyEvent build();
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionCreateSafetyEvent.Builder setEventId(@NonNull String);
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionCreateSafetyEvent.Builder setExtras(@NonNull android.os.Bundle);
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionCreateSafetyEvent.Builder setFlags(int);
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionCreateSafetyEvent.Builder setTimestampNanos(long);
+  }
+
+  public final class AppInteractionSessionUpdateSafetyEvent extends com.android.extensions.safetyevaluator.events.SafetyEvent implements android.os.Parcelable {
+    method public void close();
+    method public int describeContents();
+    method @NonNull public String getCallingPackageName();
+    method @NonNull public android.os.Bundle getExtras();
+    method @NonNull public java.util.List<String> getRequestedAdditionalTargetPackages();
+    field @NonNull public static final android.os.Parcelable.Creator<com.android.extensions.safetyevaluator.events.AppInteractionSessionUpdateSafetyEvent> CREATOR;
+  }
+
+  public static final class AppInteractionSessionUpdateSafetyEvent.Builder {
+    ctor public AppInteractionSessionUpdateSafetyEvent.Builder(@NonNull String, @NonNull java.util.List<String>);
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionUpdateSafetyEvent.Builder addFlags(int);
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionUpdateSafetyEvent build();
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionUpdateSafetyEvent.Builder setEventId(@NonNull String);
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionUpdateSafetyEvent.Builder setExtras(@NonNull android.os.Bundle);
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionUpdateSafetyEvent.Builder setFlags(int);
+    method @NonNull public com.android.extensions.safetyevaluator.events.AppInteractionSessionUpdateSafetyEvent.Builder setTimestampNanos(long);
+  }
+
+  public final class ExecuteAppFunctionRequestSafetyEvent extends com.android.extensions.safetyevaluator.events.SafetyEvent implements android.os.Parcelable {
+    method public void close();
+    method public int describeContents();
+    method @NonNull public String getCallingPackageName();
+    method @NonNull public android.app.appfunctions.ExecuteAppFunctionRequest getExecuteAppFunctionRequest();
+    field @NonNull public static final android.os.Parcelable.Creator<com.android.extensions.safetyevaluator.events.ExecuteAppFunctionRequestSafetyEvent> CREATOR;
+  }
+
+  public static final class ExecuteAppFunctionRequestSafetyEvent.Builder {
+    ctor public ExecuteAppFunctionRequestSafetyEvent.Builder(@NonNull String, @NonNull android.app.appfunctions.ExecuteAppFunctionRequest);
+    method @NonNull public com.android.extensions.safetyevaluator.events.ExecuteAppFunctionRequestSafetyEvent.Builder addFlags(int);
+    method @NonNull public com.android.extensions.safetyevaluator.events.ExecuteAppFunctionRequestSafetyEvent build();
+    method @NonNull public com.android.extensions.safetyevaluator.events.ExecuteAppFunctionRequestSafetyEvent.Builder setEventId(@NonNull String);
+    method @NonNull public com.android.extensions.safetyevaluator.events.ExecuteAppFunctionRequestSafetyEvent.Builder setFlags(int);
+    method @NonNull public com.android.extensions.safetyevaluator.events.ExecuteAppFunctionRequestSafetyEvent.Builder setTimestampNanos(long);
+  }
+
+  public final class ExecuteAppFunctionResponseSafetyEvent extends com.android.extensions.safetyevaluator.events.SafetyEvent implements android.os.Parcelable {
+    method public void close();
+    method public int describeContents();
+    method @NonNull public String getCallingPackageName();
+    method @NonNull public android.app.appfunctions.ExecuteAppFunctionResponse getExecuteAppFunctionResponse();
+    method @NonNull public String getTargetPackageName();
+    field @NonNull public static final android.os.Parcelable.Creator<com.android.extensions.safetyevaluator.events.ExecuteAppFunctionResponseSafetyEvent> CREATOR;
+  }
+
+  public static final class ExecuteAppFunctionResponseSafetyEvent.Builder {
+    ctor public ExecuteAppFunctionResponseSafetyEvent.Builder(@NonNull String, @NonNull String, @NonNull android.app.appfunctions.ExecuteAppFunctionResponse);
+    method @NonNull public com.android.extensions.safetyevaluator.events.ExecuteAppFunctionResponseSafetyEvent.Builder addFlags(int);
+    method @NonNull public com.android.extensions.safetyevaluator.events.ExecuteAppFunctionResponseSafetyEvent build();
+    method @NonNull public com.android.extensions.safetyevaluator.events.ExecuteAppFunctionResponseSafetyEvent.Builder setEventId(@NonNull String);
+    method @NonNull public com.android.extensions.safetyevaluator.events.ExecuteAppFunctionResponseSafetyEvent.Builder setFlags(int);
+    method @NonNull public com.android.extensions.safetyevaluator.events.ExecuteAppFunctionResponseSafetyEvent.Builder setTimestampNanos(long);
+  }
+
   public abstract class SafetyEvent implements AutoCloseable android.os.Parcelable {
     method public abstract void close();
     method @NonNull public final String getEventId();
@@ -64,6 +137,10 @@ package com.android.extensions.safetyevaluator.events {
     method public final long getTimestampNanos();
     method @CallSuper public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<com.android.extensions.safetyevaluator.events.SafetyEvent> CREATOR;
+    field public static final int EVENT_TYPE_APP_FUNCTION_EXECUTE_REQUEST = 2000; // 0x7d0
+    field public static final int EVENT_TYPE_APP_FUNCTION_EXECUTE_RESPONSE = 2001; // 0x7d1
+    field public static final int EVENT_TYPE_SESSION_CREATE = 3000; // 0xbb8
+    field public static final int EVENT_TYPE_SESSION_UPDATE = 3001; // 0xbb9
     field public static final int EVENT_TYPE_UNSPECIFIED = 0; // 0x0
     field public static final int FLAG_DEBUG = 1; // 0x1
     field public static final int FLAG_NONE = 0; // 0x0

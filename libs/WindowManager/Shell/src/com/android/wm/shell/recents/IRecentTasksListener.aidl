@@ -58,8 +58,16 @@ oneway interface IRecentTasksListener {
     /** A task has moved to front. Only used if enableShellTopTaskTracking() is disabled. */
     void onTaskMovedToFront(in GroupedTaskInfo taskToFront);
 
-    /** A task has moved to back. Only used if enableShellTopTaskTracking() is disabled. */
-    void onTaskMovedToBack(in RunningTaskInfo taskToBack);
+    /**
+     * A task has minimized. Only used if enableShellTopTaskTracking() is disabled.
+     *
+     * <p>This is a temporary workaround to a bug where launching Overview fails after tasks are
+     * minimized when the home behind desktop is enabled. Therefore, this method does nothing when
+     * the home behind desktop is disabled. A proper fix is WIP. See b/529376109 for more details.
+     *
+     * <p>TODO(b/549859591): Remove this workaround.
+     */
+    void onTaskMinimized(in RunningTaskInfo taskInfo);
 
     /** A task info has changed. Only used if enableShellTopTaskTracking() is disabled. */
     void onTaskInfoChanged(in RunningTaskInfo taskInfo);

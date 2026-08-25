@@ -1068,14 +1068,14 @@ class PhysicsAnimator<T> private constructor(target: T) {
          * Callback to notify that a new animator was created. Used in [PhysicsAnimatorTestUtils] to
          * be able to keep track of animators and wait for them to finish.
          */
-        internal var onAnimatorCreated: (PhysicsAnimator<*>, Any) -> Unit = { _, _ -> }
+        internal var onAnimatorCreated: ((PhysicsAnimator<*>, Any) -> Unit)? = null
 
         @JvmStatic
         @Suppress("UNCHECKED_CAST")
         fun <T : Any> getInstance(target: T): PhysicsAnimator<T> {
             if (!animators.containsKey(target)) {
                 val animator = PhysicsAnimator(target)
-                onAnimatorCreated(animator, target)
+                onAnimatorCreated?.invoke(animator, target)
                 animators[target] = animator
             }
 

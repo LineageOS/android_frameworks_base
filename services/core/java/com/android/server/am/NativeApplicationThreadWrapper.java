@@ -277,7 +277,8 @@ public class NativeApplicationThreadWrapper implements IApplicationThread {
             SharedMemory serializedSystemFontMap,
             FileDescriptor applicationSharedMemoryFd,
             long startRequestedElapsedTime,
-            long startRequestedUptime)
+            long startRequestedUptime,
+            boolean enableOopr)
             throws RemoteException {
         // TODO(b/431634361): Send necessary or useful information to native processes.
         try {

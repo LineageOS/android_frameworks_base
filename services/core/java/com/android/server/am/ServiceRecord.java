@@ -36,6 +36,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UptimeMillisLong;
+import android.app.ActivityOptions;
 import android.app.BackgroundStartPrivileges;
 import android.app.IApplicationThread;
 import android.app.Notification;
@@ -54,6 +55,7 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Build.VERSION_CODES;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.NativeZygoteProcess;
 import android.os.PowerExemptionManager;
@@ -1718,9 +1720,14 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
                                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
                                 runningIntent.setData(Uri.fromParts("package",
                                         appInfo.packageName, null));
-                                PendingIntent pi = PendingIntent.getActivityAsUser(ams.mContext, 0,
-                                        runningIntent, FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE, null,
-                                        UserHandle.of(userId));
+                                Bundle options = ActivityOptions.makeBasic()
+                                        .setPendingIntentCreatorBackgroundActivityStartMode(
+                                                ActivityOptions
+                                                        .MODE_BACKGROUND_ACTIVITY_START_DENIED)
+                                        .toBundle();
+                                PendingIntent pi = ams.mInternal.getPendingIntentActivityAsApp(0,
+                                        runningIntent, FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE,
+                                        options, appInfo.packageName, appUid);
                                 notiBuilder.setColor(ams.mContext.getColor(
                                         com.android.internal
                                                 .R.color.system_notification_accent_color));

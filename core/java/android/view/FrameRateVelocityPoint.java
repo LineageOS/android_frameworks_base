@@ -19,7 +19,6 @@ package android.view;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.os.Parcelable.Creator;
 
 import java.util.Objects;
 
@@ -29,6 +28,7 @@ import java.util.Objects;
  * For example, if the velocity is greater than 300 dp (density-independent pixels) per second,
  * then we need frame rate to be 120 to ensure the smoothness.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class FrameRateVelocityPoint implements Parcelable {
     private final float mFramePerSecond;
     private final float mDpPerSecond;

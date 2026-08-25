@@ -483,8 +483,8 @@ public class RavenwoodErrorHandler {
         var signature = getStackTraceSignature(st);
         synchronized (sWarnings) {
             sTotalWarningCount++;
-            sMethodWarningCount++;
             if (sSeenWarnings.add(signature)) {
+                sMethodWarningCount++;
                 Log.w(TAG, "Warning detected: " + message, st);
                 sWarnings.add(st);
             } else {

@@ -79,6 +79,7 @@ class DesktopTasksTransitionObserver(
                 DesktopMixedTransitionHandler.PendingMixedTransition.Close(
                     transition,
                     desktopClosingTaskInfo.taskId,
+                    desktopClosingTaskInfo.token,
                     isHideAndRemove = false,
                 )
             )

@@ -97,6 +97,7 @@ public final class ServiceBindingOomAdjPolicyTest extends BaseServiceTest {
 
         mCurrentCallingUid = TEST_APP1_UID;
         mCurrentCallingPid = TEST_APP1_PID;
+        setupCallingUid(CALLING_PACKAGE_NAME);
     }
 
     @After

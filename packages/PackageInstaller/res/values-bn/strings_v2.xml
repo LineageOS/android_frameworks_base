@@ -64,12 +64,9 @@
     <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
     <skip />
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ডেভেলপার <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> অ্যাপের সমস্ত রিভিউ, ডাউনলোড ও আপডেট ম্যানেজ করেন"</string>
-    <!-- no translation found for registered_app_store_reviews_managed_no_dev_name (4001549741780811645) -->
-    <skip />
-    <!-- no translation found for see_store_terms_policies_support (887353135466976802) -->
-    <skip />
-    <!-- no translation found for registered_app_store_about_registered_stores (7586805527851175987) -->
-    <skip />
+    <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"অ্যাপের সমস্ত রিভিউ, ডাউনলোড ও আপডেট, স্টোর ডেভেলপার ম্যানেজ করেন"</string>
+    <string name="see_store_terms_policies_support" msgid="887353135466976802">"স্টোরের শর্তাবলী, নীতি ও সহায়তা সম্পর্কে দেখুন"</string>
+    <string name="registered_app_store_about_registered_stores" msgid="7586805527851175987">"রেজিস্টার করা অ্যাপ স্টোর সম্পর্কে "<annotation id="link">"আরও জানুন"</annotation></string>
     <string name="title_store_installed" msgid="381818133713397157">"স্টোর ইনস্টল করা হয়েছে"</string>
     <string name="title_store_updated" msgid="5988721477410113270">"স্টোর আপডেট করা হয়েছে"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"এই অ্যাপ সাধারণত &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt; থেকে আপডেট হয়। অন্য কোনও সোর্স থেকে আপডেট করলে, আপনার ট্যাবলেটে ভবিষ্যতে যেকোনও সোর্স থেকে আপডেট পেতে পারেন। ফলে অ্যাপের কার্যকারিতা পরিবর্তন হতে পারে।"</string>
@@ -79,7 +76,7 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"আপনার নিরাপত্তার কথা ভেবে, এই সোর্স থেকে বর্তমানে আপনার টিভিতে অজানা অ্যাপ ইনস্টল করা যাবে না। আপনি সেটিংস থেকে এটি পরিবর্তন করতে পারবেন।"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"আপনার নিরাপত্তার কথা ভেবে, বর্তমানে এই সোর্স থেকে আপনার স্মার্ট ওয়াচে অজানা অ্যাপ ইনস্টল করা যাবে না। আপনি সেটিংস থেকে এটি পরিবর্তন করতে পারবেন।"</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"আপনার নিরাপত্তার কথা ভেবে, এই সোর্স থেকে বর্তমানে আপনার ফোনে অজানা অ্যাপ ইনস্টল করা যাবে না। আপনি সেটিংস থেকে এটি পরিবর্তন করতে পারবেন।"</string>
-    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"এই সোর্স থেকে অ্যাপ ইনস্টল করার জন্য বর্তমানে আপনার ডিভাইস বর্তমানে কনফিগার করা নেই। এই সোর্সকে অ্যাপ ইনস্টল করার অনুমতি দিলে আপনার ডিভাইস ও ডেটা ঝুঁকির মধ্যে পড়তে পারে। আপনি <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> থেকে এই অনুমতি নিয়ন্ত্রণ করতে পারবেন।"</string>
+    <string name="message_three_button_unknown_source" product="default" msgid="5022996913479592411">"এই সোর্স থেকে অ্যাপ ইনস্টল করার জন্য বর্তমানে আপনার ডিভাইস কনফিগার করা নেই। এই সোর্সকে অ্যাপ ইনস্টল করার অনুমতি দিলে আপনার ডিভাইস ও ডেটা ঝুঁকির মধ্যে পড়তে পারে। আপনি <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> থেকে এই অনুমতি নিয়ন্ত্রণ করতে পারবেন।"</string>
     <string name="message_three_button_unknown_source" product="tv" msgid="2585622159874000595">"এই সোর্স থেকে অ্যাপ ইনস্টল করার জন্য বর্তমানে আপনার টিভি কনফিগার করা নেই। এই সোর্সকে অ্যাপ ইনস্টল করার অনুমতি দিলে আপনার ডিভাইস ও ডেটা ঝুঁকির মধ্যে পড়তে পারে। আপনি <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> থেকে এই অনুমতি নিয়ন্ত্রণ করতে পারবেন।"</string>
     <string name="message_three_button_unknown_source" product="watch" msgid="2978261904238081367">"এই সোর্স থেকে অ্যাপ ইনস্টল করার জন্য বর্তমানে আপনার স্মার্টওয়াচ কনফিগার করা নেই। এই সোর্সকে অ্যাপ ইনস্টল করার অনুমতি দিলে আপনার ডিভাইস ও ডেটা ঝুঁকির মধ্যে পড়তে পারে। আপনি <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> থেকে এই অনুমতি নিয়ন্ত্রণ করতে পারবেন।"</string>
     <string name="message_three_button_unknown_source" product="tablet" msgid="3724113402647536783">"এই সোর্স থেকে অ্যাপ ইনস্টল করার জন্য বর্তমানে আপনার ট্যাবলেট কনফিগার করা নেই। এই সোর্সকে অ্যাপ ইনস্টল করার অনুমতি দিলে আপনার ডিভাইস ও ডেটা ঝুঁকির মধ্যে পড়তে পারে। আপনি <xliff:g id="SETTINGS_LINK">%1$s</xliff:g> থেকে এই অনুমতি নিয়ন্ত্রণ করতে পারবেন।"</string>

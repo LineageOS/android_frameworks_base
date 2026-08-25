@@ -23,6 +23,9 @@ import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
 
+import java.util.function.BiConsumer;
+import java.util.function.IntFunction;
+
 /**
  * Handles communication with remote devices during a computer control session.
  * Encodes session state and target packages into notifications to be sent to the remote device,
@@ -34,14 +37,14 @@ final class ComputerControlCrossDeviceHostController implements
     private static final String TAG = "ComputerControlCrossDeviceHostController";
     private static final int PROTO_VERSION = 1;
 
-    private final ComputerControlCdmMonitor mCdmMonitor;
-    private final ComputerControlSessionProcessor mProcessor;
+    private final BiConsumer<DeviceId, byte[]> mPayloadConsumer;
+    private final IntFunction<CrossDeviceAuthenticatedMessage> mMessageProvider;
 
     ComputerControlCrossDeviceHostController(
-            @NonNull ComputerControlCdmMonitor cdmMonitor,
-            @NonNull ComputerControlSessionProcessor processor) {
-        mCdmMonitor = cdmMonitor;
-        mProcessor = processor;
+            @NonNull BiConsumer<DeviceId, byte[]> payloadConsumer,
+            @NonNull IntFunction<CrossDeviceAuthenticatedMessage> messageSupplier) {
+        mPayloadConsumer = payloadConsumer;
+        mMessageProvider = messageSupplier;
     }
 
     @Override
@@ -66,7 +69,7 @@ final class ComputerControlCrossDeviceHostController implements
         proto.write(ComputerControlCrossDevicePayloadProto.VERSION, PROTO_VERSION);
         proto.write(ComputerControlCrossDevicePayloadProto.SESSION_STATE, sessionState);
         final CrossDeviceAuthenticatedMessage message =
-                mProcessor.getCrossDeviceAuthenticatedMessage(virtualDeviceId);
+                mMessageProvider.apply(virtualDeviceId);
         if (message == null) {
             Slog.w(TAG, "x-device auth message not found for session with virtual device id "
                     + virtualDeviceId);
@@ -79,6 +82,6 @@ final class ComputerControlCrossDeviceHostController implements
 
         final DeviceId deviceId = message.getSourceDeviceId();
         Slog.v(TAG, "Sending notification payload to peripheral for CDM DeviceId " + deviceId);
-        mCdmMonitor.sendPayload(deviceId, proto.getBytes());
+        mPayloadConsumer.accept(deviceId, proto.getBytes());
     }
 }

@@ -218,6 +218,7 @@ object AgentIconDimensions {
     // All icon-only status bar content uses `sp` as the size so that the status bar icons continue
     // to be readable for users that increase their font size (but not display size).
     val IconSize = 20.sp
+    val IconEndPadding = 2.dp
     val WhisperHeight = StatusBarDimensions.ChipHeight
     val IconInWhisperSize = 20.dp
 

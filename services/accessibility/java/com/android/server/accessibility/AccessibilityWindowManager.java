@@ -284,6 +284,17 @@ public class AccessibilityWindowManager {
         private int mProxyDisplayAccessibilityFocusedWindow =
                 AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
         private boolean mIsProxy;
+        /**
+         * Whether the observer is currently registering with Window Manager.
+         * True during registration to ignore synchronous callbacks.
+         */
+        private boolean mIsRegistering;
+
+        /**
+         * Whether we have received the first asynchronous window update from Window Manager
+         * after registration.
+         */
+        private boolean mReceivedFirstAsyncUpdate;
 
         /**
          * Constructor for DisplayWindowsObserver.
@@ -308,8 +319,13 @@ public class AccessibilityWindowManager {
                     logTraceWM("setWindowsForAccessibilityCallback",
                             "displayId=" + mDisplayId + ";callback=" + this);
                 }
-                mWindowManagerInternal.setWindowsForAccessibilityCallback(
-                        mDisplayId, this);
+                mIsRegistering = true;
+                try {
+                    mWindowManagerInternal.setWindowsForAccessibilityCallback(
+                            mDisplayId, this);
+                } finally {
+                    mIsRegistering = false;
+                }
             }
         }
 
@@ -325,6 +341,7 @@ public class AccessibilityWindowManager {
                 mWindowManagerInternal.setWindowsForAccessibilityCallback(
                         mDisplayId, null);
                 mTrackingWindows = false;
+                mReceivedFirstAsyncUpdate = false;
                 clearWindowsLocked();
             }
         }
@@ -579,6 +596,9 @@ public class AccessibilityWindowManager {
                     Slogf.d(LOG_TAG, "onAccessibilityWindowsChanged(): NOT updating windows for "
                                     + "display %d and token %s",
                             topFocusedDisplayId, topFocusedWindowToken);
+                }
+                if (!mIsRegistering && !mReceivedFirstAsyncUpdate) {
+                    mReceivedFirstAsyncUpdate = true;
                 }
             }
         }
@@ -2682,6 +2702,29 @@ public class AccessibilityWindowManager {
             pw.append(mWindowAttributes.toString());
             pw.append("]");
             pw.println();
+        }
+    }
+
+    /**
+     * Returns whether the windows are ready for the given user.
+     * Ready means we have received at least one asynchronous window update from
+     * Window Manager for all displays assigned to the user.
+     *
+     * @param userId The user ID to check.
+     * @return True if windows are ready, false otherwise.
+     */
+    public boolean areWindowsReadyForUser(@UserIdInt int userId) {
+        synchronized (mLock) {
+            for (int i = 0; i < mDisplayWindowsObservers.size(); i++) {
+                DisplayWindowsObserver observer = mDisplayWindowsObservers.valueAt(i);
+                int observerUserId = enableConcurrentUiAutomation()
+                        ? getUserAssignedToDisplayLocked(observer.mDisplayId)
+                        : mAccessibilityUserManager.getCurrentUserIdLocked();
+                if (observerUserId == userId && !observer.mReceivedFirstAsyncUpdate) {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 

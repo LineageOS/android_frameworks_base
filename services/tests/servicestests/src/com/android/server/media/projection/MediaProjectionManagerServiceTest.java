@@ -1379,7 +1379,6 @@ public class MediaProjectionManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_START_UID_CHECK)
     public void createProjection_cannotBeStartedFromDifferentUid() throws Exception {
         doReturn(mAppInfo).when(mPackageManager).getApplicationInfoAsUser(anyString(),
                 any(ApplicationInfoFlags.class), any(UserHandle.class));

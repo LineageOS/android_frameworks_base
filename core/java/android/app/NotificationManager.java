@@ -21,6 +21,7 @@ import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 import static android.app.Flags.refactorModesCode;
 import static android.app.NotificationChannel.DEFAULT_CHANNEL_ID;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+import static android.service.notification.Flags.setNotificationPolicyAccessGrantedUserAware;
 import static android.service.notification.Flags.splitSoundVibrationForNotificationBreakthrough;
 
 import android.annotation.CallbackExecutor;
@@ -2278,11 +2279,25 @@ public class NotificationManager {
         }
     }
 
+    @UserHandleAware(specialUsersAllowed = SpecialUser.DISALLOW_EVERY)
     @FlaggedApi(android.companion.Flags.FLAG_ENABLE_MEDICAL_PROFILE)
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_NOTIFICATIONS)
     public void setNotificationPolicyAccessGranted(@NonNull String pkg, boolean granted) {
         try {
+            if (setNotificationPolicyAccessGrantedUserAware()) {
+                if (refactorModesCode()) {
+                    getModesService()
+                            .setNotificationPolicyAccessGrantedForUser(
+                                    pkg, mContext.getUserId(), granted);
+                } else {
+                    service()
+                            .setNotificationPolicyAccessGrantedForUser(
+                                    pkg, mContext.getUserId(), granted);
+                }
+                return;
+            }
+
             if (refactorModesCode()) {
                 getModesService().setNotificationPolicyAccessGranted(pkg, granted);
             } else {
