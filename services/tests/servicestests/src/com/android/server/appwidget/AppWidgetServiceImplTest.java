@@ -80,8 +80,11 @@ import android.os.DeadObjectException;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.ResultReceiver;
+import android.os.ShellCallback;
 import android.os.TransactionTooLargeException;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -99,6 +102,8 @@ import android.widget.RemoteViews;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
+
+import java.io.FileDescriptor;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.frameworks.servicestests.R;
@@ -2107,6 +2112,19 @@ public class AppWidgetServiceImplTest {
 
         verify(mMockHost, never()).updateAppWidget(eq(widgetId), isNull());
         verify(mMockHost, times(1)).appWidgetRemoved(eq(widgetId));
+    }
+
+    @Test
+    public void testOnShellCommand() {
+        ShellCallback shellCallback = new ShellCallback();
+        ResultReceiver resultReceiver = new ResultReceiver(new Handler(Looper.getMainLooper()));
+        mService.onShellCommand(
+                FileDescriptor.in,
+                FileDescriptor.out,
+                FileDescriptor.err,
+                new String[]{"help"},
+                shellCallback,
+                resultReceiver);
     }
 
     private class TestContext extends ContextWrapper {
