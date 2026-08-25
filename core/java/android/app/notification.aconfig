@@ -212,13 +212,6 @@ flag {
 # =============================================================================
 # go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
-  name: "accurate_smart_suggestions_logging"
-  namespace: "notifications"
-  description: "Accurately log visible Smart Suggestions (REPLY/ACTION/ANIMATION) post-measure in NotificationContentView."
-  bug: "421296838"
-}
-
-flag {
   name: "always_show_minimal_hun"
   namespace: "notifications"
   description: "[prototype] Always show Minimal HUN, even if the device is not in full screen."

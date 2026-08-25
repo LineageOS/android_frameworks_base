@@ -24,7 +24,6 @@ import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIB
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.NOT_FOREGROUND_SERVICE;
 import static android.app.ActivityManagerInternal.ServiceNotificationPolicy.SHOW_IMMEDIATELY;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
-import static android.app.Flags.FLAG_ACCURATE_SMART_SUGGESTIONS_LOGGING;
 import static android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI;
 import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.app.Flags.FLAG_NM_OLD_NAS_MIGRATION_CLEANUP;
@@ -12122,38 +12121,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(FLAG_ACCURATE_SMART_SUGGESTIONS_LOGGING)
-    public void testLogSmartSuggestionsVisible_hasAnimatedReply_triggersAnimatedReplyLogs() {
-        final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
-        final SpannableStringBuilder animatedReplyString =
-            new SpannableStringBuilder("smart reply");
-        final Annotation animatedReplyAnnotation = new Annotation("isAnimatedReply", "1");
-        final ArrayList<CharSequence> smartReplies = new ArrayList<>();
-        animatedReplyString.setSpan(
-                animatedReplyAnnotation,
-                0,
-                animatedReplyString.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        smartReplies.add(animatedReplyString);
-        r.setNumSmartRepliesAdded(1);
-        r.setSmartReplies(smartReplies);
-        mService.addNotification(r);
-
-        mService.mNotificationDelegate.onNotificationExpansionChanged(r.getKey(), false, true,
-                NOTIFICATION_LOCATION_UNKNOWN);
-        NotificationVisibility[] notificationVisibility = new NotificationVisibility[] {
-                NotificationVisibility.obtain(r.getKey(), 0, 0, true)
-        };
-        mService.mNotificationDelegate.onNotificationVisibilityChanged(notificationVisibility,
-                new NotificationVisibility[0]);
-
-        assertEquals(3, mNotificationRecordLogger.numCalls());
-        assertEquals(NotificationRecordLogger.NotificationEvent
-                .NOTIFICATION_ANIMATED_REPLY_VISIBLE, mNotificationRecordLogger.event(1));
-    }
-
-    @Test
-    @EnableFlags(FLAG_ACCURATE_SMART_SUGGESTIONS_LOGGING)
     public void testLogSmartSuggestionsVisible_hasAnimatedReply_triggersLogs() {
         final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         r.setNumSmartRepliesAdded(1);
@@ -12195,33 +12162,6 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(FLAG_ACCURATE_SMART_SUGGESTIONS_LOGGING)
-    public void testLogSmartSuggestionsVisible_hasAnimatedAction_triggersAnimatedActionLogs() {
-        final Bundle bundle = new Bundle();
-        bundle.putBoolean(Notification.Action.EXTRA_IS_ANIMATED, true);
-        final Notification.Action action =
-                new Notification.Action.Builder(null, "text", mActivityIntent)
-                .addExtras(bundle).build();
-        final NotificationRecord r =
-                generateNotificationRecord(mTestNotificationChannel, null, action, false);
-        r.setNumSmartActionsAdded(1);
-        mService.addNotification(r);
-
-        mService.mNotificationDelegate.onNotificationExpansionChanged(r.getKey(), false, true,
-                NOTIFICATION_LOCATION_UNKNOWN);
-        NotificationVisibility[] notificationVisibility = new NotificationVisibility[] {
-                NotificationVisibility.obtain(r.getKey(), 0, 0, true)
-        };
-        mService.mNotificationDelegate.onNotificationVisibilityChanged(notificationVisibility,
-                new NotificationVisibility[0]);
-
-        assertEquals(3, mNotificationRecordLogger.numCalls());
-        assertEquals(NotificationRecordLogger.NotificationEvent
-                .NOTIFICATION_ANIMATED_ACTION_VISIBLE, mNotificationRecordLogger.event(1));
-    }
-
-    @Test
-    @EnableFlags(FLAG_ACCURATE_SMART_SUGGESTIONS_LOGGING)
     public void testLogSmartSuggestionsVisible_hasAnimatedAction_triggersLogs() {
         final NotificationRecord r = generateNotificationRecord(mTestNotificationChannel);
         r.setNumSmartActionsAdded(1);
