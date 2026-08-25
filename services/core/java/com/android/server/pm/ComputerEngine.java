@@ -963,8 +963,11 @@ public class ComputerEngine implements Computer {
                     ps, filterCallingUid, component, TYPE_ACTIVITY, userId)) {
                 return null;
             }
+            final boolean shouldFixSystemAppInstalledInUserBehavior =
+                    shouldFixSystemAppInstalledInUserBehavior(ps, flags, filterCallingUid);
             return PackageInfoUtils.generateActivityInfo(pkg,
-                    a, flags, ps.getUserStateOrDefault(userId), userId, ps);
+                    a, flags, ps.getUserStateOrDefault(userId), userId, ps,
+                    shouldFixSystemAppInstalledInUserBehavior);
         }
         if (resolveComponentName().equals(component)) {
             return PackageInfoUtils.generateDelegateActivityInfo(mResolveActivity,
@@ -1001,14 +1004,17 @@ public class ComputerEngine implements Computer {
                 return null;
             }
             if (ps.getAndroidPackage() == null) {
-                final PackageInfo pInfo = generatePackageInfo(ps, flags, userId);
+                final PackageInfo pInfo = generatePackageInfo(ps, flags, userId, filterCallingUid);
                 if (pInfo != null) {
                     return pInfo.applicationInfo;
                 }
                 return null;
             }
+            final boolean shouldFixSystemAppInstalledInUserBehavior =
+                    shouldFixSystemAppInstalledInUserBehavior(ps, flags, filterCallingUid);
             ApplicationInfo ai = PackageInfoUtils.generateApplicationInfo(ps.getPkg(),
-                    flags, ps.getUserStateOrDefault(userId), userId, ps);
+                    flags, ps.getUserStateOrDefault(userId), userId, ps,
+                    shouldFixSystemAppInstalledInUserBehavior);
             if (ai != null) {
                 ai.packageName = resolveExternalPackageName(ps.getPkg());
             }
@@ -1071,8 +1077,11 @@ public class ComputerEngine implements Computer {
                 return null;
             }
             // Note: isEnabledLP() does not apply here - always return info
+            final boolean shouldFixSystemAppInstalledInUserBehavior =
+                    shouldFixSystemAppInstalledInUserBehavior(ps, flags, filterCallingUid);
             ApplicationInfo ai = PackageInfoUtils.generateApplicationInfo(
-                    p, flags, ps.getUserStateOrDefault(userId), userId, ps);
+                    p, flags, ps.getUserStateOrDefault(userId), userId, ps,
+                    shouldFixSystemAppInstalledInUserBehavior);
             if (ai != null) {
                 ai.packageName = resolveExternalPackageName(p);
             }
@@ -1519,11 +1528,15 @@ public class ComputerEngine implements Computer {
 
     public final PackageInfo generatePackageInfo(PackageStateInternal ps,
             @PackageManager.PackageInfoFlagsBits long flags, int userId) {
+        return generatePackageInfo(ps, flags, userId, Binder.getCallingUid());
+    }
+
+    public final PackageInfo generatePackageInfo(PackageStateInternal ps,
+            @PackageManager.PackageInfoFlagsBits long flags, int userId, int callingUid) {
         if (!mUserManager.exists(userId)) return null;
         if (ps == null) {
             return null;
         }
-        final int callingUid = Binder.getCallingUid();
         // Filter out ephemeral app metadata:
         //   * The system/shell/root can see metadata for any app
         //   * An installed app can see metadata for 1) other installed apps
@@ -1534,7 +1547,10 @@ public class ComputerEngine implements Computer {
             return null;
         }
 
-        if (!Flags.returnOnlySystemAppsInstalledInUser()
+        final boolean shouldFixSystemAppInstalledInUserBehavior =
+                shouldFixSystemAppInstalledInUserBehavior(ps, flags, callingUid);
+
+        if (!shouldFixSystemAppInstalledInUserBehavior
                 && (flags & MATCH_UNINSTALLED_PACKAGES) != 0 && ps.isSystem()) {
             flags |= MATCH_ANY_USER;
         }
@@ -1556,7 +1572,8 @@ public class ComputerEngine implements Computer {
 
             PackageInfo packageInfo = PackageInfoUtils.generate(p, gids, flags,
                     state.getFirstInstallTimeMillis(), ps.getLastUpdateTime(), installedPermissions,
-                    grantedPermissions, state, userId, ps);
+                    grantedPermissions, state, userId, ps,
+                    shouldFixSystemAppInstalledInUserBehavior);
 
             if (packageInfo == null) {
                 return null;
@@ -1790,7 +1807,7 @@ public class ComputerEngine implements Computer {
                 if (shouldFilterApplication(ps, callingUid, userId)) {
                     continue;
                 }
-                final PackageInfo pi = generatePackageInfo(ps, flags, userId);
+                final PackageInfo pi = generatePackageInfo(ps, flags, userId, callingUid);
                 if (pi != null) {
                     list.add(pi);
                 }
@@ -1818,7 +1835,7 @@ public class ComputerEngine implements Computer {
                 if (shouldFilterApplication(ps, callingUid, userId)) {
                     continue;
                 }
-                final PackageInfo pi = generatePackageInfo(ps, flags, userId);
+                final PackageInfo pi = generatePackageInfo(ps, flags, userId, callingUid);
                 if (pi != null) {
                     list.add(pi);
                 }
@@ -1894,8 +1911,11 @@ public class ComputerEngine implements Computer {
                     ps, callingUid, component, TYPE_SERVICE, userId)) {
                 return null;
             }
+            final boolean shouldFixSystemAppInstalledInUserBehavior =
+                    shouldFixSystemAppInstalledInUserBehavior(ps, flags, callingUid);
             return PackageInfoUtils.generateServiceInfo(pkg,
-                    s, flags, ps.getUserStateOrDefault(userId), userId, ps);
+                    s, flags, ps.getUserStateOrDefault(userId), userId, ps,
+                    shouldFixSystemAppInstalledInUserBehavior);
         }
         return null;
     }
@@ -3949,8 +3969,11 @@ public class ComputerEngine implements Computer {
             if (shouldFilterApplication(ps, callingUid, component, TYPE_RECEIVER, userId)) {
                 return null;
             }
+            final boolean shouldFixSystemAppInstalledInUserBehavior =
+                    shouldFixSystemAppInstalledInUserBehavior(ps, flags, callingUid);
             return PackageInfoUtils.generateActivityInfo(ps.getPkg(),
-                    a, flags, ps.getUserStateOrDefault(userId), userId, ps);
+                    a, flags, ps.getUserStateOrDefault(userId), userId, ps,
+                    shouldFixSystemAppInstalledInUserBehavior);
         }
         return null;
     }
@@ -4303,14 +4326,17 @@ public class ComputerEngine implements Computer {
                     ps, callingUid, component, TYPE_PROVIDER, userId)) {
                 return null;
             }
+            final boolean shouldFixSystemAppInstalledInUserBehavior =
+                    shouldFixSystemAppInstalledInUserBehavior(ps, flags, callingUid);
             PackageUserStateInternal state = ps.getUserStateOrDefault(userId);
             final ApplicationInfo appInfo =
-                    PackageInfoUtils.generateApplicationInfo(ps.getPkg(), flags, state, userId, ps);
+                    PackageInfoUtils.generateApplicationInfo(ps.getPkg(), flags, state, userId, ps,
+                            shouldFixSystemAppInstalledInUserBehavior);
             if (appInfo == null) {
                 return null;
             }
             return PackageInfoUtils.generateProviderInfo(ps.getPkg(), p, flags, state, appInfo,
-                    userId, ps);
+                    userId, ps, shouldFixSystemAppInstalledInUserBehavior);
         }
         return null;
     }
@@ -4853,7 +4879,9 @@ public class ComputerEngine implements Computer {
             for (PackageStateInternal ps : packageStates.values()) {
                 ApplicationInfo ai;
                 long effectiveFlags = flags;
-                if (!Flags.returnOnlySystemAppsInstalledInUser() && ps.isSystem()) {
+                final boolean shouldFixSystemAppInstalledInUserBehavior =
+                        shouldFixSystemAppInstalledInUserBehavior(ps, flags, callingUid);
+                if (!shouldFixSystemAppInstalledInUserBehavior && ps.isSystem()) {
                     effectiveFlags |= PackageManager.MATCH_ANY_USER;
                 }
                 if (ps.getPkg() != null) {
@@ -4872,7 +4900,8 @@ public class ComputerEngine implements Computer {
                         continue;
                     }
                     ai = PackageInfoUtils.generateApplicationInfo(ps.getPkg(), effectiveFlags,
-                            ps.getUserStateOrDefault(userId), userId, ps);
+                            ps.getUserStateOrDefault(userId), userId, ps,
+                            shouldFixSystemAppInstalledInUserBehavior);
                     if (ai != null) {
                         ai.packageName = resolveExternalPackageName(ps.getPkg());
                     }
@@ -4902,8 +4931,11 @@ public class ComputerEngine implements Computer {
                 if (shouldFilterApplication(packageState, callingUid, userId)) {
                     continue;
                 }
+                final boolean shouldFixSystemAppInstalledInUserBehavior =
+                        shouldFixSystemAppInstalledInUserBehavior(packageState, flags, callingUid);
                 ApplicationInfo ai = PackageInfoUtils.generateApplicationInfo(pkg, flags,
-                        packageState.getUserStateOrDefault(userId), userId, packageState);
+                        packageState.getUserStateOrDefault(userId), userId, packageState,
+                        shouldFixSystemAppInstalledInUserBehavior);
                 if (ai != null) {
                     ai.packageName = resolveExternalPackageName(pkg);
                     list.add(ai);
@@ -5125,9 +5157,12 @@ public class ComputerEngine implements Computer {
                 ps, callingUid, component, TYPE_UNKNOWN, userId)) {
             return null;
         }
+        final boolean shouldFixSystemAppInstalledInUserBehavior =
+                shouldFixSystemAppInstalledInUserBehavior(ps, flags, callingUid);
         final ParsedInstrumentation i = mInstrumentation.get(component);
         final PackageUserStateInternal state = ps.getUserStateOrDefault(userId);
-        return PackageInfoUtils.generateInstrumentationInfo(i, pkg, flags, state, userId, ps);
+        return PackageInfoUtils.generateInstrumentationInfo(i, pkg, flags, state, userId, ps,
+                shouldFixSystemAppInstalledInUserBehavior);
     }
 
     @NonNull
@@ -5154,9 +5189,12 @@ public class ComputerEngine implements Computer {
                         || shouldFilterApplication(pkgSetting, callingUid, userId)) {
                     continue;
                 }
+                final boolean shouldFixSystemAppInstalledInUserBehavior =
+                        shouldFixSystemAppInstalledInUserBehavior(pkgSetting, flags, callingUid);
                 final PackageUserStateInternal state = pkgSetting.getUserStateOrDefault(userId);
                 InstrumentationInfo ii = PackageInfoUtils.generateInstrumentationInfo(p,
-                        pkg, flags, state, userId, pkgSetting);
+                        pkg, flags, state, userId, pkgSetting,
+                        shouldFixSystemAppInstalledInUserBehavior);
                 if (ii != null) {
                     finalList.add(ii);
                 }
@@ -5831,6 +5869,7 @@ public class ComputerEngine implements Computer {
 
         final int numPackages = mPackages.size();
         final int userId = UserHandle.getCallingUserId();
+        final int callingUid = Binder.getCallingUid();
         for (int index = 0; index < numPackages; index++) {
             final AndroidPackage p = mPackages.valueAt(index);
             var packageState = mSettings.getPackage(p.getPackageName());
@@ -5845,8 +5884,11 @@ public class ComputerEngine implements Computer {
                     && (matchesUnaware || matchesAware)) {
                 PackageStateInternal ps = mSettings.getPackage(p.getPackageName());
                 if (ps != null) {
+                    final boolean shouldFixSystemAppInstalledInUserBehavior =
+                            shouldFixSystemAppInstalledInUserBehavior(ps, flags, callingUid);
                     ApplicationInfo ai = PackageInfoUtils.generateApplicationInfo(p, flags,
-                            ps.getUserStateOrDefault(userId), userId, ps);
+                            ps.getUserStateOrDefault(userId), userId, ps,
+                            shouldFixSystemAppInstalledInUserBehavior);
                     if (ai != null) {
                         finalList.add(ai);
                     }
@@ -6003,7 +6045,25 @@ public class ComputerEngine implements Computer {
         return Build.VERSION_CODES.CUR_DEVELOPMENT;
     }
 
-    @Nullable
+    // Since CompatChanges.isChangeEnabled internally calls getApplicationInfo, we need to
+    // suppress the AndroidFrameworkCompatChange warning here and use the targetSdkVersion of
+    // the caller directly.
+    @SuppressWarnings({"AndroidFrameworkCompatChange", "AndroidFrameworkTargetSdk"})
+    @Override
+    public boolean shouldFixSystemAppInstalledInUserBehavior(
+            @Nullable PackageStateInternal ps, long flags, int callingUid) {
+        if (!PackageInfoUtils.matchUninstalledOrHidden(flags)) {
+            return false;
+        }
+        if (ps == null || !ps.isSystem()) {
+            return false;
+        }
+        if (!Flags.returnOnlySystemAppsInstalledInUser()) {
+            return false;
+        }
+        return getUidTargetSdkVersion(callingUid) > Build.VERSION_CODES.CINNAMON_BUN;
+    }
+
     @Override
     public ArrayMap<String, ProcessInfo> getProcessesForUid(int uid) {
         if (Process.isSdkSandboxUid(uid)) {
