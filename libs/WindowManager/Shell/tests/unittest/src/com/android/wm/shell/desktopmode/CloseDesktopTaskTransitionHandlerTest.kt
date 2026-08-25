@@ -30,6 +30,7 @@ import android.view.SurfaceControl
 import android.view.WindowManager
 import android.window.TransitionInfo
 import androidx.test.filters.SmallTest
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
@@ -37,6 +38,8 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
+import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel
+import java.util.Optional
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -44,6 +47,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Answers
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -65,6 +69,8 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
     private val mockHandler = mock<Handler>()
     private val displayController = mock<DisplayController>()
     private val desksOrganizer = mock<DesksOrganizer>()
+    private val desktopModeWindowDecorViewModel = mock<DesktopModeWindowDecorViewModel>()
+    private val interactionJankMonitor = mock<InteractionJankMonitor>()
 
     private val transactionSupplier =
         mock<TransactionSupplier> { on { get() } doReturn mock<SurfaceControl.Transaction>() }
@@ -73,6 +79,11 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
 
     @Before
     fun setUp() {
+        val mockJankBuilder = mock<InteractionJankMonitor.Configuration.Builder>()
+        whenever(
+                desktopModeWindowDecorViewModel.createJankConfigBuilder(any(), any(), any(), any())
+            )
+            .thenReturn(mockJankBuilder)
         handler =
             CloseDesktopTaskTransitionHandler(
                 context,
@@ -82,6 +93,8 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
                 mockHandler,
                 displayController,
                 desksOrganizer,
+                { Optional.of(desktopModeWindowDecorViewModel) },
+                interactionJankMonitor,
             )
     }
 
@@ -163,6 +176,7 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
         verify(startTransaction).show(closingTaskLeash)
         // Verifies that startTransaction is applied to prevent leaks when the transition is handled
         verify(startTransaction).apply()
+        verify(interactionJankMonitor).begin(any<InteractionJankMonitor.Configuration.Builder>())
     }
 
     @Test
@@ -231,6 +245,27 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
 
         assertFalse("Should not animate desk change", animates)
         verify(finishTransaction).hide(closingTaskLeash)
+    }
+
+    @Test
+    fun startAnimation_noWindowDecoration_doesNotBeginJankMonitoring() {
+        whenever(
+                desktopModeWindowDecorViewModel.createJankConfigBuilder(any(), any(), any(), any())
+            )
+            .thenReturn(null)
+        val info = createTransitionInfo(task = createTask(WINDOWING_MODE_FREEFORM))
+        val animates =
+            handler.startAnimation(
+                transition = mock(),
+                info,
+                startTransaction = mock(defaultAnswer = Answers.RETURNS_SELF),
+                finishTransaction = mock(),
+                finishCallback = {},
+            )
+
+        assertTrue("Should animate closing freeform task", animates)
+        verify(interactionJankMonitor, never())
+            .begin(any<InteractionJankMonitor.Configuration.Builder>())
     }
 
     private fun createTransitionInfo(

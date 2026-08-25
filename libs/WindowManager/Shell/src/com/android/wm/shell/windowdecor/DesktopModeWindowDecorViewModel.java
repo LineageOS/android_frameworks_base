@@ -872,6 +872,20 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         });
     }
 
+    /**
+     * Creates an {@link InteractionJankMonitor.Configuration.Builder} for the given task and CUJ,
+     * or {@code null} if no window decoration exists for the task.
+     */
+    @Nullable
+    public InteractionJankMonitor.Configuration.Builder createJankConfigBuilder(
+            int taskId, int cujType, long timeoutMs, Handler handler) {
+        final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
+        if (decoration == null) {
+            return null;
+        }
+        return decoration.createJankConfigBuilder(cujType, timeoutMs, handler);
+    }
+
     private void forAllWindowDecorations(Consumer<WindowDecorationWrapper> callback) {
         forAllWindowDecorations(callback, /* reverseOrder= */ false);
     }
