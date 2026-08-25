@@ -31,4 +31,12 @@ public abstract class ComputerControlPeripheralManagerInternal {
      */
     public abstract boolean hasComputerControlPeripheralNotification(@NonNull String packageName,
             int userId, int associationId);
+
+    /**
+     * Returns whether the given {@code channelId} is a notification channel owned by a computer
+     * control peripheral agent with the given {@code packageName} running on the given
+     * {@code userId}.
+     */
+    public abstract boolean hasComputerControlPeripheralNotificationChannel(
+            @NonNull String packageName, int userId, @NonNull String channelId);
 }

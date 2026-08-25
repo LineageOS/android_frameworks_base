@@ -1752,6 +1752,13 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             return mComputerControlSessionProcessor.hasComputerControlPeripheralNotification(
                     packageName, userId, associationId);
         }
+
+        @Override
+        public boolean hasComputerControlPeripheralNotificationChannel(
+                @NonNull String packageName, int userId, @NonNull String channelId) {
+            return mComputerControlSessionProcessor.hasComputerControlPeripheralNotificationChannel(
+                    packageName, userId, channelId);
+        }
     }
 
     private static final class PendingTrampolineMap {

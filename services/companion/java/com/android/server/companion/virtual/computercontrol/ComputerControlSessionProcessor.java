@@ -318,6 +318,22 @@ public final class ComputerControlSessionProcessor {
                 packageName, userId, associationId);
     }
 
+    /**
+     * Returns whether the given {@code channelId} is a notification channel owned by a computer
+     * control peripheral agent with the given {@code packageName} running on the given
+     * {@code userId}.
+     */
+    public boolean hasComputerControlPeripheralNotificationChannel(@NonNull String packageName,
+            int userId, @NonNull String channelId) {
+        if (mPeripheralNotificationController == null) {
+            Slog.w(TAG, "hasComputerControlPeripheralNotificationChannel: peripheral controller"
+                    + " not present");
+            return false;
+        }
+        return mPeripheralNotificationController.hasComputerControlPeripheralNotificationChannel(
+                packageName, userId, channelId);
+    }
+
     /** Listen to state changes for all ComputerControlSessions. */
     public void addSessionStateListener(@NonNull SessionLifecycleListener listener) {
         synchronized (mSessionLifecycleListeners) {

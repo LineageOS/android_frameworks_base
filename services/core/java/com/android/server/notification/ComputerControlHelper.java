@@ -21,9 +21,8 @@ import android.annotation.Nullable;
 import android.os.Process;
 
 import com.android.server.LocalServices;
+import com.android.server.companion.virtual.ComputerControlPeripheralManagerInternal;
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
-
-import java.util.Objects;
 
 /** NotificationManagerService helper for computer control notifications. */
 public interface ComputerControlHelper {
@@ -44,43 +43,67 @@ public interface ComputerControlHelper {
      */
     boolean isUidEligibleToSetComputerControlFlag(int uid);
 
-    @Nullable
+    @NonNull
     static ComputerControlHelper forLocalService() {
-        VirtualDeviceManagerInternal virtualDeviceManagerInternal =
-                LocalServices.getService(VirtualDeviceManagerInternal.class);
-        if (virtualDeviceManagerInternal == null) {
-            return null;
-        }
-        return new ComputerControlHelper.Impl(virtualDeviceManagerInternal);
+        return new Impl();
     }
 
     class Impl implements ComputerControlHelper {
 
-        @NonNull
-        private final VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
-
-        public Impl(@NonNull VirtualDeviceManagerInternal virtualDeviceManagerInternal) {
-            mVirtualDeviceManagerInternal = Objects.requireNonNull(virtualDeviceManagerInternal);
-        }
+        @Nullable
+        private VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
+        @Nullable
+        private ComputerControlPeripheralManagerInternal mComputerControlPeripheralManagerInternal;
 
         @Override
         public boolean isComputerControlNotification(
                 int notificationId, @Nullable String notificationTag, @NonNull String packageName) {
-            return mVirtualDeviceManagerInternal.isComputerControlNotification(
+            final VirtualDeviceManagerInternal virtualDeviceManagerInternal =
+                    getVirtualDeviceManagerInternal();
+            return virtualDeviceManagerInternal != null
+                    && virtualDeviceManagerInternal.isComputerControlNotification(
                     notificationId, notificationTag, packageName);
         }
 
         @Override
         public boolean isNotificationChannelAssociatedWithAnyComputerControlSession(
                 @NonNull String packageName, int userId, @NonNull String channelId) {
-            return mVirtualDeviceManagerInternal
+            final VirtualDeviceManagerInternal virtualDeviceManagerInternal =
+                    getVirtualDeviceManagerInternal();
+            if (virtualDeviceManagerInternal != null && virtualDeviceManagerInternal
                     .isNotificationChannelAssociatedWithAnyComputerControlSession(
+                            packageName, userId, channelId)) {
+                return true;
+            }
+            final ComputerControlPeripheralManagerInternal
+                    computerControlPeripheralManagerInternal =
+                    getComputerControlPeripheralManagerInternal();
+            return computerControlPeripheralManagerInternal != null
+                    && computerControlPeripheralManagerInternal.hasComputerControlPeripheralNotificationChannel(
                             packageName, userId, channelId);
         }
 
         @Override
         public boolean isUidEligibleToSetComputerControlFlag(int uid) {
             return uid == Process.SYSTEM_UID;
+        }
+
+        @Nullable
+        private VirtualDeviceManagerInternal getVirtualDeviceManagerInternal() {
+            if (mVirtualDeviceManagerInternal == null) {
+                mVirtualDeviceManagerInternal = LocalServices.getService(
+                        VirtualDeviceManagerInternal.class);
+            }
+            return mVirtualDeviceManagerInternal;
+        }
+
+        @Nullable
+        private ComputerControlPeripheralManagerInternal getComputerControlPeripheralManagerInternal() {
+            if (mComputerControlPeripheralManagerInternal == null) {
+                mComputerControlPeripheralManagerInternal = LocalServices.getService(
+                        ComputerControlPeripheralManagerInternal.class);
+            }
+            return mComputerControlPeripheralManagerInternal;
         }
     }
 }
