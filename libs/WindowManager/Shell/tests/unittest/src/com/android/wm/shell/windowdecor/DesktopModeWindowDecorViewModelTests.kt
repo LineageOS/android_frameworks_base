@@ -80,6 +80,7 @@ import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.splitscreen.SplitScreen
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.windowdecor.DesktopModeWindowDecorViewModel.DefaultWindowDecorationActions
+import com.android.wm.shell.windowdecor.common.WindowDecorationGestureExclusionTracker
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback
 import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility
 import com.google.common.truth.Truth.assertThat
@@ -98,6 +99,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
@@ -1113,6 +1115,22 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
+    fun testOnTopologyChanged_cancelsDrag() {
+        val decoration1 = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)
+        val decoration2 = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)
+        val decoration3 = createOpenTaskDecoration(windowingMode = WINDOWING_MODE_FREEFORM)
+
+        val listenerArgumentCaptor = argumentCaptor<DisplayController.OnDisplaysChangedListener>()
+        verify(mockDisplayController, atLeastOnce())
+            .addDisplayWindowListener(listenerArgumentCaptor.capture())
+        listenerArgumentCaptor.allValues.forEach { it.onTopologyChanged(mock()) }
+
+        verify(decoration1).cancelDrag()
+        verify(decoration2).cancelDrag()
+        verify(decoration3).cancelDrag()
+    }
+
+    @Test
     fun testCloseButtonInFreeform_closeWindow_ignoreMoveEventsWithoutBoundsChange() {
         val onClickListenerCaptor = argumentCaptor<View.OnClickListener>()
         val gestureInterceptorCaptor = argumentCaptor<WindowDecorLinearLayout.GestureInterceptor>()
@@ -1461,9 +1479,12 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     fun testGestureExclusionChanged_updatesDecorations_onlyOnItsDisplayId() {
         val gestureExclusionCaptor = argumentCaptor<ISystemGestureExclusionListener>()
         val displayListenerCaptor = argumentCaptor<DisplayController.OnDisplaysChangedListener>()
-        verify(mockDisplayController).addDisplayWindowListener(displayListenerCaptor.capture())
-        displayListenerCaptor.firstValue.onDisplayAdded(DEFAULT_DISPLAY)
-        displayListenerCaptor.firstValue.onDisplayAdded(SECOND_DISPLAY)
+        verify(mockDisplayController, times(2))
+            .addDisplayWindowListener(displayListenerCaptor.capture())
+        val gestureTrackerListener =
+            displayListenerCaptor.allValues.first { it is WindowDecorationGestureExclusionTracker }
+        gestureTrackerListener.onDisplayAdded(DEFAULT_DISPLAY)
+        gestureTrackerListener.onDisplayAdded(SECOND_DISPLAY)
         verify(mockWindowManager)
             .registerSystemGestureExclusionListener(
                 gestureExclusionCaptor.capture(),
