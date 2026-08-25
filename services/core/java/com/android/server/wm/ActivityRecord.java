@@ -282,6 +282,7 @@ import android.os.IBinder;
 import android.os.IRemoteCallback;
 import android.os.PersistableBundle;
 import android.os.Process;
+import android.os.RemoteCallback;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -837,6 +838,15 @@ final class ActivityRecord extends WindowToken {
     /** True if the activity has reported stopped; False if the activity becomes visible. */
     @TrackedField(proto = APP_STOPPED)
     boolean mAppStopped;
+
+    /** True if the activity is in the process of being prewarmed in the background. */
+    boolean mPrewarming;
+    /**
+     * Callback for when background start (prewarming) completes or fails.
+     * Triggered with {@link android.os.Bundle#EMPTY} when the activity reaches the STOPPED state
+     * (successful background launch), or with {@code null} if the activity fails to launch.
+     */
+    RemoteCallback mStartInBgCompleteCallback;
     // A hint to override the window specified rotation animation, or -1 to use the window specified
     // value. We use this so that we can select the right animation in the cases of starting
     // windows, where the app hasn't had time to set a value on the window.
@@ -1156,6 +1166,13 @@ final class ActivityRecord extends WindowToken {
         }
         if (mAppStopped) {
             pw.print(prefix); pw.print("mAppStopped="); pw.println(mAppStopped);
+        }
+        if (mPrewarming) {
+            pw.print(prefix); pw.print("mPrewarming="); pw.println(mPrewarming);
+        }
+        if (mStartInBgCompleteCallback != null) {
+            pw.print(prefix); pw.print("mStartInBgCompleteCallback=");
+            pw.println(mStartInBgCompleteCallback);
         }
         if (mNumInterestingWindows != 0 || mNumDrawnWindows != 0 || allDrawn) {
             pw.print(prefix); pw.print("mNumInterestingWindows=");
@@ -4437,11 +4454,21 @@ final class ActivityRecord extends WindowToken {
             cleanUpActivityServices();
         }
 
+        resolveStartInBgCompleteCallback(null);
+
         // Get rid of any pending idle timeouts.
         removeTimeouts();
         // Clean-up activities are no longer relaunching (e.g. app process died). Notify window
         // manager so it can update its bookkeeping.
         clearRelaunching();
+    }
+
+    private void resolveStartInBgCompleteCallback(Bundle result) {
+        if (mStartInBgCompleteCallback != null) {
+            mStartInBgCompleteCallback.sendResult(result);
+            mStartInBgCompleteCallback = null;
+        }
+        mPrewarming = false;
     }
 
     boolean isRelaunching() {
@@ -5676,7 +5703,11 @@ final class ActivityRecord extends WindowToken {
             mTaskSupervisor.onProcessActivityStateChanged(app, false /* forceBatch */);
         }
         logAppCompatState();
-        if (!visible) {
+        if (visible) {
+            if (mPrewarming) {
+                resolveStartInBgCompleteCallback(Bundle.EMPTY);
+            }
+        } else {
             final InputTarget imeInputTarget = mDisplayContent.getImeInputTarget();
             mLastImeShown = imeInputTarget != null && imeInputTarget.getWindowState() != null
                     && imeInputTarget.getWindowState().mActivityRecord == this
@@ -6822,6 +6853,8 @@ final class ActivityRecord extends WindowToken {
             mAtmService.updatePreviousProcess(this);
         }
         mTaskSupervisor.checkReadyForSleepLocked();
+
+        resolveStartInBgCompleteCallback(Bundle.EMPTY);
     }
 
     private void resetVisibleDrawingState() {

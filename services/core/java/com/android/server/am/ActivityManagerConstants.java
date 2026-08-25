@@ -2361,6 +2361,8 @@ final class ActivityManagerConstants extends ContentObserver {
                 mNoKillCachedProcessesPostBootCompletedDurationMillis;
         oomConstants.mFreezerCutoffAdj = mFreezerCutoffAdj;
         oomConstants.mFollowUpOomadjUpdateWaitDuration = FOLLOW_UP_OOMADJ_UPDATE_WAIT_DURATION;
+        oomConstants.mApwsEnabled = mService.mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_enableWearActivityPrewarmingService);
 
         return oomConstants;
     }

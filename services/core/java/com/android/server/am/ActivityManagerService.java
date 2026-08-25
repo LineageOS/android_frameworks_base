@@ -4790,6 +4790,38 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
     }
 
+    /**
+     * Sets the list of apps that should receive elevated OOM adjustment due to prewarming.
+     *
+     * <p>Note: Target packages are intentionally not validated against
+     * {@code SystemConfig.getWearPrewarmPackages()}. The {@code wear-prewarm-packages} system
+     * configuration declares default apps to prewarm rather than an allowlist; privileged callers
+     * with {@link android.Manifest.permission#MANAGE_ACTIVITY_TASKS} may dynamically adjust
+     * prewarmed apps (e.g. for active complication providers).
+     */
+    @Override
+    @EnforcePermission(MANAGE_ACTIVITY_TASKS)
+    @SuppressWarnings("GuardedBy")
+    public void setPrewarmedApps(@Nullable List<String> added, @Nullable List<String> removed,
+            int userId, boolean triggerOomAdjUpdate) {
+        setPrewarmedApps_enforcePermission();
+        if (!mOomAdjuster.isWearActivityPrewarmingEnabled()) {
+            return;
+        }
+        userId = mUserController.handleIncomingUser(Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "setPrewarmedApps", null);
+        final long origId = Binder.clearCallingIdentity();
+        try {
+            synchronized (mGlobalLock) {
+                synchronized (mProcLock) {
+                    mOomAdjuster.setPrewarmedApps(added, removed, userId, triggerOomAdjUpdate);
+                }
+            }
+        } finally {
+            Binder.restoreCallingIdentity(origId);
+        }
+    }
+
     @Override
     public boolean registerForegroundServiceObserver(IForegroundServiceObserver callback) {
         final int callingUid = Binder.getCallingUid();

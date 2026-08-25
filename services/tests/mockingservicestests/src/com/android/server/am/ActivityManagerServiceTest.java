@@ -191,6 +191,7 @@ import com.android.internal.os.Zygote;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.sdksandbox.flags.Flags;
+import com.android.server.am.psc.OomAdjuster;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
 import com.android.server.SystemConfig;
@@ -4983,9 +4984,9 @@ public class ActivityManagerServiceTest {
         }
     }
 
-    @SuppressWarnings("GuardedBy")
     @Test
     @EnableFlags(com.android.server.am.Flags.FLAG_FGS_BOOT_COMPLETED_ALLOWLIST_SEPARATION)
+    @SuppressWarnings("GuardedBy")
     public void testFgsBootCompletedAllowlistSeparation_processCleanup() {
         final ActivityManagerService ams = mAms;
         final String processName = "com.android.test.cleanup";
@@ -5083,5 +5084,79 @@ public class ActivityManagerServiceTest {
     // TODO: [b/302724778] Remove manual JNI load
     static {
         System.loadLibrary("mockingservicestestjni");
+    }
+    @Test
+    @EnableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    @SuppressWarnings("GuardedBy")
+    public void testSetPrewarmedApps_delegatesToOomAdjuster() {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .adoptShellPermissionIdentity(
+                        Manifest.permission.READ_DEVICE_CONFIG,
+                        Manifest.permission.WRITE_DEVICE_CONFIG,
+                        Manifest.permission.WRITE_ALLOWLISTED_DEVICE_CONFIG,
+                        Manifest.permission.MANAGE_ACTIVITY_TASKS);
+
+        try {
+            OomAdjuster mockOomAdjuster = mock(OomAdjuster.class);
+            doReturn(true).when(mockOomAdjuster).isWearActivityPrewarmingEnabled();
+            mAms.mOomAdjuster = mockOomAdjuster;
+
+            List<String> added = List.of("com.test.added");
+            List<String> removed = List.of("com.test.removed");
+
+            mAms.setPrewarmedApps(added, removed, TEST_USER_ID, true);
+
+            verify(mockOomAdjuster).setPrewarmedApps(added, removed, TEST_USER_ID, true);
+        } finally {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+    }
+
+    @Test
+    @DisableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    @SuppressWarnings("GuardedBy")
+    public void testSetPrewarmedApps_noOpWhenDisabled() {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .adoptShellPermissionIdentity(
+                        Manifest.permission.READ_DEVICE_CONFIG,
+                        Manifest.permission.WRITE_DEVICE_CONFIG,
+                        Manifest.permission.WRITE_ALLOWLISTED_DEVICE_CONFIG,
+                        Manifest.permission.MANAGE_ACTIVITY_TASKS);
+
+        try {
+            OomAdjuster mockOomAdjuster = mock(OomAdjuster.class);
+            doReturn(false).when(mockOomAdjuster).isWearActivityPrewarmingEnabled();
+            mAms.mOomAdjuster = mockOomAdjuster;
+
+            List<String> added = List.of("com.test.added");
+            List<String> removed = List.of("com.test.removed");
+
+            mAms.setPrewarmedApps(added, removed, TEST_USER_ID, true);
+
+            verify(mockOomAdjuster, never()).setPrewarmedApps(any(), any(), anyInt(), anyBoolean());
+        } finally {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+    }
+
+    @Test
+    @EnableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testSetPrewarmedApps_requiresManageActivityTasksPermission() {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .adoptShellPermissionIdentity(
+                        Manifest.permission.READ_DEVICE_CONFIG,
+                        Manifest.permission.WRITE_DEVICE_CONFIG,
+                        Manifest.permission.WRITE_ALLOWLISTED_DEVICE_CONFIG);
+
+        try {
+            assertThrows(SecurityException.class, () -> {
+                mAms.setPrewarmedApps(List.of("added"), List.of("removed"), TEST_USER_ID, true);
+            });
+        } finally {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
     }
 }

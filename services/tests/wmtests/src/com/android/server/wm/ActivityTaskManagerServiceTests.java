@@ -29,11 +29,13 @@ import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
 import static com.android.server.wm.ActivityInterceptorCallback.MAINLINE_FIRST_ORDERED_ID;
 import static com.android.server.wm.ActivityInterceptorCallback.SYSTEM_FIRST_ORDERED_ID;
@@ -61,6 +63,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
@@ -94,6 +97,7 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.IPackageManager;
+import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
 import android.content.pm.ResolveInfo;
@@ -108,6 +112,7 @@ import android.os.IBinder;
 import android.os.LocaleList;
 import android.os.PowerManagerInternal;
 import android.os.Process;
+import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -2849,5 +2854,298 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
     @EnableFlags(FLAG_SHELL_CONTROLLED_LAUNCH_PARAMS)
     public void testGetLaunchParamsControllerV2_initialized_returnsController() {
         assertNotNull(mAtm.getLaunchParamsControllerV2());
+    }
+
+    private ActivityStarter setupPrewarmStarterMock(ActivityRecord activityRecord) {
+        final ActivityStarter starter = mock(ActivityStarter.class, Mockito.RETURNS_DEEP_STUBS);
+        final ActivityStartController startController = mAtm.getActivityStartController();
+        spyOn(startController);
+        doReturn(starter).when(startController).obtainStarter(any(), anyString());
+
+        doReturn(starter).when(starter).setActivityOptions(any());
+        doReturn(starter).when(starter).setUserId(anyInt());
+
+        if (activityRecord != null) {
+            spyOn(activityRecord);
+            doReturn(false).when(activityRecord).attachedToProcess();
+        }
+
+        doAnswer(invocation -> {
+            Object[] args = invocation.getArguments();
+            ((ActivityRecord[]) args[0])[0] = activityRecord;
+            return starter;
+        }).when(starter).setOutActivity(any());
+
+        doReturn(ActivityManager.START_SUCCESS).when(starter).execute();
+
+        spyOn(mAtm.mTaskSupervisor);
+        doNothing().when(mAtm.mTaskSupervisor)
+                .startSpecificActivity(any(), anyBoolean(), anyBoolean());
+
+        return starter;
+    }
+
+    @Test
+    public void testPrewarmPackage_permissionDenied_throwsSecurityException() {
+        final MockitoSession session = mockitoSession()
+                .strictness(Strictness.LENIENT)
+                .spyStatic(ActivityTaskManagerService.class)
+                .startMocking();
+        try {
+            doReturn(PERMISSION_DENIED).when(() -> ActivityTaskManagerService.checkPermission(
+                    eq(Manifest.permission.MANAGE_ACTIVITY_TASKS), anyInt(), anyInt()));
+            doReturn(PERMISSION_DENIED).when(() -> ActivityTaskManagerService.checkPermission(
+                    eq(Manifest.permission.MANAGE_ACTIVITY_STACKS), anyInt(), anyInt()));
+
+            assertThrows(SecurityException.class, () ->
+                    mAtm.prewarmPackage("com.test.app", mock(RemoteCallback.class), 0));
+        } finally {
+            session.finishMocking();
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testPrewarmPackage_flagDisabled_returnsFalseAndNotifiesCallback() {
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        final boolean result = mAtm.prewarmPackage("com.test.app", callback, 0);
+
+        assertFalse(result);
+        verify(callback).sendResult(isNull());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testPrewarmPackage_nullPackageName_returnsFalseAndNotifiesCallback() {
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        final boolean result = mAtm.prewarmPackage(null, callback, 0);
+
+        assertFalse(result);
+        verify(callback).sendResult(isNull());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testPrewarmPackage_noExportedMainActivity_returnsFalseAndNotifiesCallback() {
+        final String packageName = "com.test.noexport";
+        final PackageManager pm = mAtm.mContext.getPackageManager();
+        doReturn(null).when(pm).getLaunchIntentForPackage(packageName);
+
+        final ResolveInfo unexportedInfo = new ResolveInfo();
+        unexportedInfo.activityInfo = new ActivityInfo();
+        unexportedInfo.activityInfo.packageName = packageName;
+        unexportedInfo.activityInfo.name = "UnexportedActivity";
+        unexportedInfo.activityInfo.exported = false;
+        unexportedInfo.activityInfo.enabled = true;
+
+        final ResolveInfo disabledInfo = new ResolveInfo();
+        disabledInfo.activityInfo = new ActivityInfo();
+        disabledInfo.activityInfo.packageName = packageName;
+        disabledInfo.activityInfo.name = "DisabledActivity";
+        disabledInfo.activityInfo.exported = true;
+        disabledInfo.activityInfo.enabled = false;
+
+        doReturn(List.of(unexportedInfo, disabledInfo)).when(pm)
+                .queryIntentActivities(any(Intent.class), anyInt());
+        doReturn(List.of(unexportedInfo, disabledInfo)).when(pm)
+                .queryIntentActivities(any(Intent.class),
+                        any(PackageManager.ResolveInfoFlags.class));
+
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        final boolean result = mAtm.prewarmPackage(packageName, callback,
+                mAtm.mContext.getUserId());
+
+        assertFalse(result);
+        verify(callback).sendResult(isNull());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testPrewarmPackage_launchIntentAvailable_startsActivityWithFlags() {
+        final String packageName = "com.test.launchintent";
+        final PackageManager pm = mAtm.mContext.getPackageManager();
+        final Intent launchIntent = new Intent(Intent.ACTION_MAIN)
+                .setComponent(new ComponentName(packageName, "MainActivity"));
+        doReturn(launchIntent).when(pm).getLaunchIntentForPackage(packageName);
+
+        final ActivityRecord activityRecord = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final ActivityStarter starter = setupPrewarmStarterMock(activityRecord);
+        final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        final ActivityStartController startController = mAtm.getActivityStartController();
+        doReturn(starter).when(startController)
+                .obtainStarter(intentCaptor.capture(), eq("start-in-bg"));
+
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        final boolean result = mAtm.prewarmPackage(packageName, callback,
+                mAtm.mContext.getUserId());
+
+        assertTrue(result);
+        final Intent capturedIntent = intentCaptor.getValue();
+        assertEquals(new ComponentName(packageName, "MainActivity"), capturedIntent.getComponent());
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION,
+                capturedIntent.getFlags()
+                        & (Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testPrewarmPackage_fallbackToExportedMainActivity_resolvesComponent() {
+        final String packageName = "com.test.fallback";
+        final PackageManager pm = mAtm.mContext.getPackageManager();
+        doReturn(null).when(pm).getLaunchIntentForPackage(packageName);
+
+        final ResolveInfo exportedInfo = new ResolveInfo();
+        exportedInfo.activityInfo = new ActivityInfo();
+        exportedInfo.activityInfo.packageName = packageName;
+        exportedInfo.activityInfo.name = "ExportedMainActivity";
+        exportedInfo.activityInfo.exported = true;
+        exportedInfo.activityInfo.enabled = true;
+        exportedInfo.activityInfo.applicationInfo = new ApplicationInfo();
+        exportedInfo.activityInfo.applicationInfo.packageName = packageName;
+        exportedInfo.activityInfo.applicationInfo.enabled = true;
+
+        doReturn(List.of(exportedInfo)).when(pm).queryIntentActivities(any(), anyInt());
+        doReturn(List.of(exportedInfo)).when(pm)
+                .queryIntentActivities(any(), any(PackageManager.ResolveInfoFlags.class));
+
+        final ActivityRecord activityRecord = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final ActivityStarter starter = setupPrewarmStarterMock(activityRecord);
+        final ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        final ActivityStartController startController = mAtm.getActivityStartController();
+        doReturn(starter).when(startController)
+                .obtainStarter(intentCaptor.capture(), eq("start-in-bg"));
+
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        final boolean result = mAtm.prewarmPackage(packageName, callback,
+                mAtm.mContext.getUserId());
+
+        assertTrue(result);
+        final Intent capturedIntent = intentCaptor.getValue();
+        assertEquals(new ComponentName(packageName, "ExportedMainActivity"),
+                capturedIntent.getComponent());
+        assertEquals(Intent.ACTION_MAIN, capturedIntent.getAction());
+        assertEquals(packageName, capturedIntent.getPackage());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testPrewarmPackage_startResultFailed_returnsFalseAndNotifiesCallback() {
+        final String packageName = "com.test.startfailed";
+        final PackageManager pm = mAtm.mContext.getPackageManager();
+        final Intent launchIntent = new Intent(Intent.ACTION_MAIN)
+                .setComponent(new ComponentName(packageName, "MainActivity"));
+        doReturn(launchIntent).when(pm).getLaunchIntentForPackage(packageName);
+
+        final ActivityRecord activityRecord = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final ActivityStarter starter = setupPrewarmStarterMock(activityRecord);
+        doReturn(ActivityManager.START_ABORTED).when(starter).execute();
+
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        final boolean result = mAtm.prewarmPackage(packageName, callback,
+                mAtm.mContext.getUserId());
+
+        assertFalse(result);
+        verify(callback).sendResult(isNull());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testPrewarmPackage_outActivityNull_returnsFalseAndNotifiesCallback() {
+        final String packageName = "com.test.nulloutactivity";
+        final PackageManager pm = mAtm.mContext.getPackageManager();
+        final Intent launchIntent = new Intent(Intent.ACTION_MAIN)
+                .setComponent(new ComponentName(packageName, "MainActivity"));
+        doReturn(launchIntent).when(pm).getLaunchIntentForPackage(packageName);
+
+        setupPrewarmStarterMock(null);
+
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        final boolean result = mAtm.prewarmPackage(packageName, callback,
+                mAtm.mContext.getUserId());
+
+        assertFalse(result);
+        verify(callback).sendResult(isNull());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void
+            testPrewarmPackage_activityAlreadyAttachedToProcess_sendsEmptyBundleAndReturnsTrue() {
+        final String packageName = "com.test.attached";
+        final PackageManager pm = mAtm.mContext.getPackageManager();
+        final Intent launchIntent = new Intent(Intent.ACTION_MAIN)
+                .setComponent(new ComponentName(packageName, "MainActivity"));
+        doReturn(launchIntent).when(pm).getLaunchIntentForPackage(packageName);
+
+        final ActivityRecord activityRecord = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        setupPrewarmStarterMock(activityRecord);
+        doReturn(true).when(activityRecord).attachedToProcess();
+
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        final boolean result = mAtm.prewarmPackage(packageName, callback,
+                mAtm.mContext.getUserId());
+
+        assertTrue(result);
+        verify(callback).sendResult(eq(Bundle.EMPTY));
+        assertFalse(activityRecord.mPrewarming);
+        assertNull(activityRecord.mStartInBgCompleteCallback);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void
+            testPrewarmPackage_activityNotAttached_marksPrewarmingAndStartsSpecificActivity() {
+        final String packageName = "com.test.notattached";
+        final PackageManager pm = mAtm.mContext.getPackageManager();
+        final Intent launchIntent = new Intent(Intent.ACTION_MAIN)
+                .setComponent(new ComponentName(packageName, "MainActivity"));
+        doReturn(launchIntent).when(pm).getLaunchIntentForPackage(packageName);
+
+        final ActivityRecord activityRecord = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        setupPrewarmStarterMock(activityRecord);
+
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        final boolean result = mAtm.prewarmPackage(packageName, callback,
+                mAtm.mContext.getUserId());
+
+        assertTrue(result);
+        assertTrue(activityRecord.mPrewarming);
+        assertEquals(callback, activityRecord.mStartInBgCompleteCallback);
+        verify(mAtm.mTaskSupervisor)
+                .startSpecificActivity(eq(activityRecord), eq(false), eq(false));
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testPrewarmPackage_multipleCallbacks_chainsCallbacks() {
+        final String packageName = "com.test.chain";
+        final PackageManager pm = mAtm.mContext.getPackageManager();
+        final Intent launchIntent = new Intent(Intent.ACTION_MAIN)
+                .setComponent(new ComponentName(packageName, "MainActivity"));
+        doReturn(launchIntent).when(pm).getLaunchIntentForPackage(packageName);
+
+        final ActivityRecord activityRecord = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final RemoteCallback firstCallback = mock(RemoteCallback.class);
+        activityRecord.mStartInBgCompleteCallback = firstCallback;
+        activityRecord.mPrewarming = true;
+
+        setupPrewarmStarterMock(activityRecord);
+
+        final RemoteCallback secondCallback = mock(RemoteCallback.class);
+        final boolean result = mAtm.prewarmPackage(packageName, secondCallback,
+                mAtm.mContext.getUserId());
+
+        assertTrue(result);
+        assertNotNull(activityRecord.mStartInBgCompleteCallback);
+        verify(mAtm.mTaskSupervisor, never())
+                .startSpecificActivity(any(), anyBoolean(), anyBoolean());
+
+        // Verify that triggering the combined callback notifies both callbacks
+        final Bundle testResult = new Bundle();
+        testResult.putString("key", "value");
+        activityRecord.mStartInBgCompleteCallback.sendResult(testResult);
+
+        verify(firstCallback).sendResult(eq(testResult));
+        verify(secondCallback).sendResult(eq(testResult));
     }
 }

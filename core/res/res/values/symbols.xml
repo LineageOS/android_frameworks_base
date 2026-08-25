@@ -6898,5 +6898,8 @@
   <java-symbol type="string" name="pcc_egress_reminder_text" />
   <java-symbol type="string" name="pcc_egress_reminder_action_do_not_show_again" />
   <java-symbol type="drawable" name="ic_notification_badge_general" />
+
+  <!-- Whether the device enables the Wear Activity Prewarming Service -->
+  <java-symbol type="bool" name="config_enableWearActivityPrewarmingService" />
 </resources>
 

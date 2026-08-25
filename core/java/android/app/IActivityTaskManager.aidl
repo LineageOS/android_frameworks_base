@@ -146,6 +146,9 @@ interface IActivityTaskManager {
     void setFrontActivityScreenCompatMode(int mode);
     void setFocusedTask(int taskId);
     boolean setTaskIsPerceptible(int taskId, boolean isPerceptible);
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)")
+    boolean prewarmPackage(in @nullable String packageName,
+            in @nullable RemoteCallback completeCallback, int userId);
     boolean removeTask(int taskId);
     void removeAllVisibleRecentTasks();
     List<ActivityManager.RunningTaskInfo> getTasks(int maxNum, boolean filterOnlyVisibleRecents,

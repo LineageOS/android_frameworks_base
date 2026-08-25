@@ -85,4 +85,9 @@ interface ISystemConfig {
      * @see SystemConfigManager#getImmutableBackgroundAndDataSaverPackages
      */
     List<String> getImmutableBackgroundAndDataSaverPackages();
+
+    /**
+     * @see SystemConfigManager#getWearPrewarmPackages
+     */
+    List<String> getWearPrewarmPackages();
 }

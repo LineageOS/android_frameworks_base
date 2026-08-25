@@ -173,6 +173,9 @@ public abstract class ProcessRecordInternal {
     @NonNull
     public abstract String getPackageName();
 
+    /** Returns whether this process hosts the given package. */
+    public abstract boolean hasPackage(String packageName);
+
     /** Returns whether this process is for an instant app. */
     public abstract boolean isInstantApp();
 

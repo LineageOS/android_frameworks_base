@@ -42,6 +42,7 @@ import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ACTIVITY;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_BACKUP;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_NONE;
+import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_PREWARMING;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
 
@@ -155,6 +156,7 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
@@ -381,6 +383,7 @@ public class MockingOomAdjusterTests {
                 .setHostingTypeProvider(mService)
                 .build();
         mOomConstants = mProcessStateController.getOomConstants();
+        mOomConstants.mApwsEnabled = false;
         mActivityStateAsyncUpdater = mProcessStateController.createActivityStateAsyncUpdater(
                 mActivityStateHandlerThread.getLooper());
         mService.mProcessStateController = mProcessStateController;
@@ -5345,5 +5348,243 @@ public class MockingOomAdjusterTests {
                 expectedAdj, MockUtils.getCurAdj(app));
         assertEquals("Unexpected initial oom raw adj for hosting type " + hostingType,
                 expectedAdj, MockUtils.getCurRawAdj(app));
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testUpdateOomAdj_DoOne_PrewarmedApp() {
+        mOomConstants.mApwsEnabled = true;
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, true);
+        MockUtils.setCurRawAdj(app, CACHED_APP_MIN_ADJ);
+        MockUtils.setCurAdj(app, CACHED_APP_MIN_ADJ);
+        setTopProcess(null);
+        setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
+        mService.mOomAdjuster.setPrewarmedApps(List.of(MOCKAPP_PACKAGENAME), null, app.userId,
+                true);
+        updateOomAdj(app);
+
+        assertProcStates(app, PROCESS_STATE_CACHED_EMPTY, CACHED_APP_MIN_ADJ,
+                SCHED_GROUP_BACKGROUND);
+        assertThatProcess(app).notHasImplicitCpuTimeCapability();
+
+        mService.mOomAdjuster.setPrewarmedApps(null, List.of(MOCKAPP_PACKAGENAME), app.userId,
+                true);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testUpdateOomAdj_setPrewarmedApps_triggerOomAdjUpdateTrue() {
+        mOomConstants.mApwsEnabled = true;
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, true);
+        setTopProcess(null);
+        setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
+
+        // Add package first
+        mService.mOomAdjuster.setPrewarmedApps(List.of(MOCKAPP_PACKAGENAME), null, app.userId,
+                true);
+        // Reset app score to standard cached adj manually
+        MockUtils.setCurAdj(app, sFirstCachedAdj + 1);
+        assertEquals(sFirstCachedAdj + 1, MockUtils.getCurAdj(app));
+
+        // Call setPrewarmedApps with no new package changes, but triggerOomAdjUpdate = true
+        mService.mOomAdjuster.setPrewarmedApps(List.of(MOCKAPP_PACKAGENAME), null, app.userId,
+                true);
+
+        // Since triggerOomAdjUpdate is true, the state should get updated to boosted immediately!
+        assertEquals(CACHED_APP_MIN_ADJ, MockUtils.getCurAdj(app));
+
+        // Cleanup
+        mService.mOomAdjuster.setPrewarmedApps(null, List.of(MOCKAPP_PACKAGENAME), app.userId,
+                true);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testUpdateOomAdj_setPrewarmedApps_triggerOomAdjUpdateFalse() {
+        mOomConstants.mApwsEnabled = true;
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, true);
+        setTopProcess(null);
+        setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
+
+        // Add package first
+        mService.mOomAdjuster.setPrewarmedApps(List.of(MOCKAPP_PACKAGENAME), null, app.userId,
+                true);
+        // Reset app score to standard cached adj manually
+        MockUtils.setCurAdj(app, sFirstCachedAdj + 1);
+        final int expectedStandardAdj = sFirstCachedAdj + 1;
+        assertEquals(expectedStandardAdj, MockUtils.getCurAdj(app));
+
+        // Call setPrewarmedApps with no new package changes and triggerOomAdjUpdate = false
+        mService.mOomAdjuster.setPrewarmedApps(List.of(MOCKAPP_PACKAGENAME), null, app.userId,
+                false);
+
+        // Since no list change occurred and triggerOomAdjUpdate is false, state should NOT get
+        // updated immediately.
+        assertEquals(expectedStandardAdj, MockUtils.getCurAdj(app));
+
+        // Run update manually now, and verify it gets boosted now.
+        updateOomAdj();
+        assertEquals(CACHED_APP_MIN_ADJ, MockUtils.getCurAdj(app));
+
+        // Cleanup
+        mService.mOomAdjuster.setPrewarmedApps(null, List.of(MOCKAPP_PACKAGENAME), app.userId,
+                true);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testUpdateOomAdj_setPrewarmedApps_multipleApps() {
+        mOomConstants.mApwsEnabled = true;
+        ProcessRecord app1 = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, true);
+        ProcessRecord app2 = makeDefaultProcessRecord(MOCKAPP2_PID, MOCKAPP2_UID,
+                MOCKAPP2_PROCESSNAME, MOCKAPP2_PACKAGENAME, true);
+        setTopProcess(null);
+        setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
+
+        // Put both under standard cached adj first.
+        updateOomAdj(app1);
+        updateOomAdj(app2);
+        final int preWarmAdj1 = MockUtils.getCurAdj(app1);
+        final int preWarmAdj2 = MockUtils.getCurAdj(app2);
+        assertNotEquals(CACHED_APP_MIN_ADJ, preWarmAdj1);
+        assertNotEquals(CACHED_APP_MIN_ADJ, preWarmAdj2);
+
+        // Add both packages
+        mService.mOomAdjuster.setPrewarmedApps(List.of(MOCKAPP_PACKAGENAME, MOCKAPP2_PACKAGENAME),
+                null, app1.userId, true);
+
+        // Since triggerOomAdjUpdate is true, both got updated to boosted adj
+        assertEquals(CACHED_APP_MIN_ADJ, MockUtils.getCurAdj(app1));
+        assertEquals(CACHED_APP_MIN_ADJ, MockUtils.getCurAdj(app2));
+
+        // Now remove one of the packages (MOCKAPP2_PACKAGENAME)
+        mService.mOomAdjuster.setPrewarmedApps(null, List.of(MOCKAPP2_PACKAGENAME), app1.userId,
+                true);
+
+        // app1 should still be boosted, but app2 should no longer be boosted
+        assertEquals(CACHED_APP_MIN_ADJ, MockUtils.getCurAdj(app1));
+        assertEquals(preWarmAdj2, MockUtils.getCurAdj(app2));
+
+        // Cleanup all
+        mService.mOomAdjuster.setPrewarmedApps(null, List.of(MOCKAPP_PACKAGENAME), app1.userId,
+                true);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testUpdateOomAdj_CachedAdjOffset_PrewarmingEnabled() {
+        mOomConstants.mApwsEnabled = true;
+        ProcessRecord app = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID, MOCKAPP_PROCESSNAME,
+                MOCKAPP_PACKAGENAME, true);
+        MockUtils.setCurRawAdj(app, CACHED_APP_MIN_ADJ);
+        MockUtils.setCurAdj(app, CACHED_APP_MIN_ADJ);
+        setTopProcess(null);
+        setWakefulness(PowerManagerInternal.WAKEFULNESS_AWAKE);
+        updateOomAdj(app);
+
+        final int expectedAdj = sFirstCachedAdj + 1;
+        assertProcStates(app, PROCESS_STATE_CACHED_EMPTY, expectedAdj,
+                SCHED_GROUP_BACKGROUND);
+        assertThatProcess(app).notHasImplicitCpuTimeCapability();
+    }
+
+    @Test
+    @EnableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testOnUserStoppedOrRemoved_removesPrewarmedPackages() {
+        mOomConstants.mApwsEnabled = true;
+
+        SparseArray<ArraySet<String>> prewarmedPackages = new SparseArray<>();
+        ArraySet<String> pkgs10 = new ArraySet<>();
+        pkgs10.add("com.example.app");
+        prewarmedPackages.put(10, pkgs10);
+        ArraySet<String> pkgs20 = new ArraySet<>();
+        pkgs20.add("com.example.app2");
+        prewarmedPackages.put(20, pkgs20);
+
+        setFieldValue(OomAdjuster.class, mService.mOomAdjuster, "mPrewarmedPackages",
+                prewarmedPackages);
+
+        mService.mOomAdjuster.onUserStoppedOrRemoved(10);
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mUpdateHandler).post(runnableCaptor.capture());
+
+        runnableCaptor.getValue().run();
+
+        assertEquals(-1, prewarmedPackages.indexOfKey(10));
+        assertTrue(prewarmedPackages.indexOfKey(20) >= 0);
+    }
+
+    @Test
+    @DisableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testOnUserStoppedOrRemoved_featureDisabled_doesNothing() {
+        mOomConstants.mApwsEnabled = false;
+
+        mService.mOomAdjuster.onUserStoppedOrRemoved(10);
+
+        verify(mUpdateHandler, never()).post(any(Runnable.class));
+    }
+
+    @Test
+    @EnableFlags(android.server.Flags.FLAG_ENABLE_WEAR_ACTIVITY_PREWARMING_SERVICE)
+    public void testOnUserStoppedOrRemoved_notPrewarmed_doesNothing() {
+        mOomConstants.mApwsEnabled = true;
+
+        SparseArray<ArraySet<String>> prewarmedPackages = new SparseArray<>();
+        ArraySet<String> pkgs20 = new ArraySet<>();
+        pkgs20.add("com.example.app");
+        prewarmedPackages.put(20, pkgs20);
+
+        setFieldValue(OomAdjuster.class, mService.mOomAdjuster, "mPrewarmedPackages",
+                prewarmedPackages);
+
+        mService.mOomAdjuster.onUserStoppedOrRemoved(10);
+
+        ArgumentCaptor<Runnable> runnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mUpdateHandler).post(runnableCaptor.capture());
+
+        runnableCaptor.getValue().run();
+
+        assertEquals(1, prewarmedPackages.size());
+        assertTrue(prewarmedPackages.indexOfKey(20) >= 0);
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testDumpPrewarmedPackagesLocked_featureDisabled_doesNothing() {
+        mOomConstants.mApwsEnabled = false;
+        android.util.IndentingPrintWriter pw = mock(android.util.IndentingPrintWriter.class);
+        mService.mOomAdjuster.dumpPrewarmedPackagesLocked(pw, null);
+
+        verify(pw, never()).println();
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testDumpPrewarmedPackagesLocked_doesNotCrash() {
+        mOomConstants.mApwsEnabled = true;
+
+        SparseArray<ArraySet<String>> prewarmedPackages = new SparseArray<>();
+        ArraySet<String> pkgs10 = new ArraySet<>();
+        pkgs10.add("com.example.app");
+        prewarmedPackages.put(10, pkgs10);
+
+        setFieldValue(OomAdjuster.class, mService.mOomAdjuster, "mPrewarmedPackages",
+                prewarmedPackages);
+
+        android.util.IndentingPrintWriter pw = mock(android.util.IndentingPrintWriter.class);
+
+        // Verify that this doesn't throw any exceptions
+        mService.mOomAdjuster.dumpPrewarmedPackagesLocked(pw, null);
+        mService.mOomAdjuster.dumpPrewarmedPackagesLocked(pw, "com.example.app");
     }
 }

@@ -150,6 +150,7 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.os.PersistableBundle;
 import android.os.Process;
+import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -4334,5 +4335,51 @@ public class ActivityRecordTests extends WindowTestsBase {
         assertTrue(serverAssignedPath.contains(String.valueOf(activity.getTask().mTaskId)));
         assertTrue(serverAssignedPath.contains(ActivityRecord.ACTIVITY_ICON_SUFFIX));
     }
-}
 
+    @Test
+    public void testStartInBgCompleteCallback_triggeredOnActivityStopped() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setCreateTask(true).build();
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        activity.mStartInBgCompleteCallback = callback;
+        activity.mPrewarming = true;
+        activity.setState(STOPPING, "test");
+
+        activity.activityStopped(null, null, null, null);
+
+        verify(callback).sendResult(eq(Bundle.EMPTY));
+        assertNull(activity.mStartInBgCompleteCallback);
+        assertFalse(activity.mPrewarming);
+    }
+
+    @Test
+    public void testStartInBgCompleteCallback_triggeredOnCleanUp() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setCreateTask(true).build();
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        activity.mStartInBgCompleteCallback = callback;
+        activity.mPrewarming = true;
+
+        activity.cleanUp(true /* cleanServices */, false /* setState */);
+
+        verify(callback).sendResult(null);
+        assertNull(activity.mStartInBgCompleteCallback);
+        assertFalse(activity.mPrewarming);
+    }
+
+    @Test
+    public void testStartInBgCompleteCallback_triggeredOnSetVisibleRequested() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setCreateTask(true).build();
+        activity.setVisibleRequested(false);
+        final RemoteCallback callback = mock(RemoteCallback.class);
+        activity.mStartInBgCompleteCallback = callback;
+        activity.mPrewarming = true;
+
+        activity.setVisibleRequested(true);
+
+        verify(callback).sendResult(eq(Bundle.EMPTY));
+        assertNull(activity.mStartInBgCompleteCallback);
+        assertFalse(activity.mPrewarming);
+    }
+}

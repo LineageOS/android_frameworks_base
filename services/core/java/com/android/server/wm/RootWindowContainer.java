@@ -2003,17 +2003,22 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             // Consume the pending record.
             activities.remove(i);
             final TaskFragment tf = r.getTaskFragment();
-            if (tf == null || r.finishing || r.app != null
+            if (tf == null || r.finishing || r.app != null || !r.showToCurrentUser()) {
+                continue;
+            }
+            final boolean isPrewarming = r.mPrewarming
+                    && !r.isVisibleRequested() && r.isAttached();
+            if (!isPrewarming
                     // Ignore keyguard because the app may use show-when-locked when creating.
-                    || !r.shouldBeVisible(true /* ignoringKeyguard */)
-                    || !r.showToCurrentUser()) {
+                    && !r.shouldBeVisible(true /* ignoringKeyguard */)) {
                 continue;
             }
             try {
                 final boolean canResume = r.isFocusable() && r == tf.topRunningActivity()
-                        && tf.getVisibility(r) == TASK_FRAGMENT_VISIBILITY_VISIBLE;
+                        && tf.getVisibility(r) == TASK_FRAGMENT_VISIBILITY_VISIBLE
+                        && !isPrewarming;
                 if (mTaskSupervisor.realStartActivityLocked(r, app, canResume,
-                        true /* checkConfig */)) {
+                        !isPrewarming /* checkConfig */)) {
                     hasActivityStarted = true;
                 }
             } catch (RemoteException e) {
