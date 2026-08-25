@@ -1096,6 +1096,15 @@ public interface WindowManager extends ViewManager {
 
     /**
      * Application level {@link android.content.pm.PackageManager.Property PackageManager.Property}
+     * for an app to inform the system that it should be excluded from display compat mode.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_DISPLAY_COMPAT_MODE_PER_APP_OVERRIDE)
+    String PROPERTY_COMPAT_ALLOW_DISPLAY_COMPAT_MODE =
+            "android.window.PROPERTY_COMPAT_ALLOW_DISPLAY_COMPAT_MODE";
+
+    /**
+     * Application level {@link android.content.pm.PackageManager.Property PackageManager.Property}
      * for an app to inform the system that the app should be excluded from the activity "refresh"
      * after the camera compatibility force rotation treatment.
      *

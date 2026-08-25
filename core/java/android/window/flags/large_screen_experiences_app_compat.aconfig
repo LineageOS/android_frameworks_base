@@ -220,3 +220,10 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "display_compat_mode_per_app_override"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Guard the per-app override for enabling display compat mode."
+  bug: "552173546"
+}

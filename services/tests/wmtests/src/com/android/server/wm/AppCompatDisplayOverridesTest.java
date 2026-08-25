@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import static android.content.pm.ActivityInfo.OVERRIDE_AUTO_RESTART_ON_DISPLAY_MOVE;
+import static android.content.pm.ActivityInfo.OVERRIDE_ENABLE_DISPLAY_COMPAT_MODE;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 
@@ -68,6 +69,24 @@ public class AppCompatDisplayOverridesTest extends WindowTestsBase {
         });
     }
 
+    @Test
+    @EnableCompatChanges({OVERRIDE_ENABLE_DISPLAY_COMPAT_MODE})
+    public void testIsDisplayCompatModeOverrideEnabled_overrideEnabled_returnsTrue() {
+        runTestScenario((robot) -> {
+            robot.activity().createActivityWithComponent();
+            robot.checkIsDisplayCompatModeOverrideEnabled(true);
+        });
+    }
+
+    @Test
+    @DisableCompatChanges({OVERRIDE_ENABLE_DISPLAY_COMPAT_MODE})
+    public void testIsDisplayCompatModeOverrideEnabled_overrideDisabled_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.activity().createActivityWithComponent();
+            robot.checkIsDisplayCompatModeOverrideEnabled(false);
+        });
+    }
+
     void runTestScenario(@NonNull Consumer<DisplayOverridesRobotTest> consumer) {
         final DisplayOverridesRobotTest robot = new DisplayOverridesRobotTest(this);
         consumer.accept(robot);
@@ -89,5 +108,11 @@ public class AppCompatDisplayOverridesTest extends WindowTestsBase {
             assertEquals(expected, activity().top().mAppCompatController.getDisplayOverrides()
                     .shouldRestartOnDisplayMove());
         }
+
+        void checkIsDisplayCompatModeOverrideEnabled(boolean expected) {
+            assertEquals(expected, activity().top().mAppCompatController.getDisplayOverrides()
+                    .isDisplayCompatModeOverrideEnabled());
+        }
     }
 }
+

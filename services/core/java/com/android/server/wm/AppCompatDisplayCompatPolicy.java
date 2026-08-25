@@ -224,10 +224,24 @@ class AppCompatDisplayCompatPolicy {
         return configMask;
     }
 
+    private boolean isDisplayCompatModeEnabled() {
+        if (com.android.window.flags.Flags.displayCompatModePerAppOverride()) {
+            if (mActivityRecord.mAppCompatController.getDisplayOverrides()
+                    .isDisplayCompatModeOptOut()) {
+                return false;
+            }
+            if (mActivityRecord.mAppCompatController.getDisplayOverrides()
+                    .isDisplayCompatModeOverrideEnabled()) {
+                return true;
+            }
+        }
+        return mActivityRecord.info.applicationInfo.category == ApplicationInfo.CATEGORY_GAME;
+    }
+
     private int getStaticDisplayCompatModeConfigMask() {
-        if (mActivityRecord.info.applicationInfo.category != ApplicationInfo.CATEGORY_GAME) {
+        if (!isDisplayCompatModeEnabled()) {
             // A large majority of apps that crash with display move are games. Apply this compat
-            // treatment only to games to minimize risk.
+            // treatment to games by default or apps opted in via per-app override.
             return 0;
         }
 
