@@ -21,7 +21,6 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:layout_marginTop="@dimen/app_snippet_layout_vertical_margin"
     android:orientation="horizontal"
     android:visibility="gone">
 
@@ -29,8 +28,7 @@
         android:id="@+id/app_icon"
         android:layout_width="@dimen/app_snippet_icon_dimen"
         android:layout_height="@dimen/app_snippet_icon_dimen"
-        android:layout_marginEnd="@dimen/app_icon_margin"
-        android:layout_marginVertical="@dimen/app_icon_margin" />
+        android:layout_marginEnd="@dimen/app_icon_margin" />
 
     <LinearLayout android:id="@+id/app_label_and_dev_name"
         android:layout_width="match_parent"

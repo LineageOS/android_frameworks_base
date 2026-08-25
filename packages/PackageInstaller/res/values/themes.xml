@@ -58,6 +58,10 @@
     </style>
 
     <style name="Theme.PackageInstaller.BottomSheetDialog" parent="Theme.Material3.DayNight.BottomSheetDialog">
+        <item name="enableEdgeToEdge">true</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:backgroundDimAmount">@dimen/bottom_sheet_dim_amount</item>
         <item name="colorPrimary">@color/primaryColor</item>
         <item name="colorOnPrimary">@color/onPrimaryColor</item>
         <item name="colorSurfaceBright">@color/surfaceBrightColor</item>
@@ -77,6 +81,7 @@
         <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.PackageInstaller.BottomSheet</item>
         <item name="behavior_skipCollapsed">true</item>
+        <item name="paddingBottomSystemWindowInsets">false</item>
     </style>
 
     <style name="ShapeAppearance.PackageInstaller.BottomSheet" parent="">
