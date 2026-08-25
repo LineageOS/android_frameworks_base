@@ -5092,50 +5092,21 @@ class DesktopTasksController(
             repository.removeTask(task.taskId)
         }
 
-        if (
-            desktopState.shouldShowHomeBehindDesktop(task.displayId) &&
-                rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(task.displayId)
-        ) {
-            val taskIds = repository.getActiveTaskIdsInDesk(activeDeskId)
-            val minimizedTaskIds = mutableListOf<Int>()
-            for (taskId in taskIds) {
-                val taskToMinimize = shellTaskOrganizer.getRunningTaskInfo(taskId)
-                if (taskToMinimize != null) {
-                    desksOrganizer.minimizeTask(
-                        wct = wct,
-                        deskId = checkNotNull(activeDeskId) { "Expected non-null deskId" },
-                        task = taskToMinimize,
-                    )
-                    minimizedTaskIds.add(taskId)
-                }
-            }
-            if (!minimizedTaskIds.isEmpty()) {
-                desktopTasksLimiter.ifPresent {
-                    it.addPendingMinimizeChange(
-                        transition = transition,
-                        displayId = task.displayId,
-                        taskIds = minimizedTaskIds,
-                        minimizeReason = MinimizeReason.HOME_GESTURE,
-                    )
-                }
-            }
-        } else {
-            val exitAction = deskExitPolicy.getDeskExitActionForHomeLaunch(activeDeskId)
-            val runOnTransitStart =
-                performDesktopExitCleanUp(
-                    wct = wct,
-                    deskId = activeDeskId,
-                    displayId = task.displayId,
-                    userId = task.userId,
-                    exitAction = exitAction,
-                    removingLastTaskId = null,
-                    shouldEndUpAtHome = true,
-                    // No need to clean up the wallpaper / home order if Home is launching directly.
-                    skipWallpaperAndHomeOrdering = true,
-                    exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
-                )
-            runOnTransitStart?.invoke(transition)
-        }
+        val exitAction = deskExitPolicy.getDeskExitActionForHomeLaunch(activeDeskId)
+        val runOnTransitStart =
+            performDesktopExitCleanUp(
+                wct = wct,
+                deskId = activeDeskId,
+                displayId = task.displayId,
+                userId = task.userId,
+                exitAction = exitAction,
+                removingLastTaskId = null,
+                shouldEndUpAtHome = true,
+                // No need to clean up the wallpaper / home order if Home is launching directly.
+                skipWallpaperAndHomeOrdering = true,
+                exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
+            )
+        runOnTransitStart?.invoke(transition)
         return wct
     }
 

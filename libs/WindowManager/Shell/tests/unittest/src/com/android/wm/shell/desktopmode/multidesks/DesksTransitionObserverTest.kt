@@ -18,7 +18,6 @@ package com.android.wm.shell.desktopmode.multidesks
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
-import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.graphics.Rect
 import android.os.Binder
@@ -33,15 +32,12 @@ import android.view.WindowManager.TRANSIT_FLAG_AOD_APPEARING
 import android.view.WindowManager.TRANSIT_FLAG_KEYGUARD_APPEARING
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.TRANSIT_TO_FRONT
-import android.window.DisplayAreaInfo
 import android.window.TransitionInfo
 import android.window.TransitionInfo.Change
 import android.window.WindowContainerTransaction
 import android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_REORDER
 import androidx.test.filters.SmallTest
-import com.android.testing.wm.util.MockToken
 import com.android.window.flags.Flags
-import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
@@ -55,8 +51,6 @@ import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createHomeTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.data.DesktopRepository
-import com.android.wm.shell.desktopmode.desktopfirst.DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
-import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
@@ -106,7 +100,6 @@ class DesksTransitionObserverTest : ShellTestCase() {
     private val mockDesktopModeEventLogger = mock<DesktopModeEventLogger>()
     private val mockDisplayController = mock<DisplayController>()
     private val mockDesktopHomeScreenPeekController = mock<DesktopHomeScreenPeekController>()
-    private val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
     val testScope = TestScope()
 
     private lateinit var desktopUserRepositories: DesktopUserRepositories
@@ -146,7 +139,6 @@ class DesksTransitionObserverTest : ShellTestCase() {
                 displayController = mockDisplayController,
                 desktopHomeScreenPeekController = mockDesktopHomeScreenPeekController,
                 desktopState = desktopState,
-                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
         whenever(mockDesksOrganizer.activateDesk(wct = any(), deskId = any(), skipReorder = any()))
             .thenAnswer { invocationOnMock ->
@@ -170,10 +162,6 @@ class DesksTransitionObserverTest : ShellTestCase() {
         whenever(dl.width()).thenReturn(DISPLAY_BOUNDS.width())
         whenever(dl.height()).thenReturn(DISPLAY_BOUNDS.height())
         whenever(mockDisplayController.getDisplayLayout(DEFAULT_DISPLAY)).thenReturn(dl)
-
-        val tda = DisplayAreaInfo(MockToken().token(), DEFAULT_DISPLAY, 0)
-        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
-        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DEFAULT_DISPLAY)).thenReturn(tda)
     }
 
     @After
@@ -1351,38 +1339,6 @@ class DesksTransitionObserverTest : ShellTestCase() {
                 deskId = DESK_ID_1,
                 displayId = displayId,
             )
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_DEACTIVATE_DESK_ON_HOME_TOBACK)
-    fun independentDeskTransition_homeToFront_shouldShowHomeTrueAndDesktopFirst_reactivatesDesk() =
-        testScope.runTest {
-            desktopState.shouldShowHomeBehindDesktop = true
-            val displayId = DEFAULT_DISPLAY
-            val tda = mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(displayId)
-                ?: error("expected to find DisplayAreaInfo")
-            tda.configuration.windowConfiguration.windowingMode =
-                DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
-            val repository = desktopUserRepositories.getProfile(USER_ID_1)
-            repository.addDesk(displayId, DESK_ID_1)
-            repository.setActiveDesk(displayId, DESK_ID_1)
-
-            observer.onTransitionReady(
-                transition = Binder(),
-                info =
-                    buildTransitionInfo()
-                        .addHomeChange(
-                            mode = TRANSIT_TO_FRONT,
-                            userId = repository.userId,
-                            displayId = displayId,
-                        ),
-            )
-            runCurrent()
-
-            // The desk root must be activated (without order) to clear the launch root.
-            verify(mockDesksOrganizer, never())
-                .deactivateDesk(any(), deskId = eq(5), skipReorder = any())
-            assertThat(repository.getActiveDeskId(displayId)).isEqualTo(DESK_ID_1)
         }
 
     @Test
