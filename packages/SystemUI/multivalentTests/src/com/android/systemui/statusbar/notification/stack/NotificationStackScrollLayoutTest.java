@@ -54,8 +54,8 @@ import static org.mockito.Mockito.when;
 import android.annotation.DimenRes;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.graphics.ComposeShader;
 import android.graphics.Insets;
-import android.graphics.LinearGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
@@ -2863,8 +2863,66 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         Canvas canvas = mock(Canvas.class);
         mStackScroller.dispatchDraw(canvas);
 
-        // Then: setCompositeShader is called with a LinearGradient
-        verify(sectionOverlay).setCompositeShader(any(LinearGradient.class));
+        // Then: setCompositeShader is called
+        verify(sectionOverlay).setCompositeShader(any(ComposeShader.class));
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI,
+        android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    })
+    public void dispatchDraw_hunPresent_setsCompositeShaderOnOverlay() {
+        // Given: SectionOverlay returned by NotificationSectionsManager, HUN present
+        SectionOverlay sectionOverlay = setupSectionOverlayMock();
+        setupNotificationSectionMock(/* top= */ 100f, /* bottom= */ 600f);
+
+        ExpandableNotificationRow hun = mock(ExpandableNotificationRow.class);
+        mStackScroller.setTopHeadsUpRow(hun);
+        when(hun.getTranslationY()).thenReturn(0f);
+        when(hun.getActualHeight()).thenReturn(250);
+        when(hun.isHeadsUpState()).thenReturn(true);
+
+        when(mAmbientState.isOnKeyguard()).thenReturn(false);
+        when(mAmbientState.getExpansionFraction()).thenReturn(1.0f);
+
+        // When: dispatchDraw is called
+        Canvas canvas = mock(Canvas.class);
+        mStackScroller.dispatchDraw(canvas);
+
+        // Then: setCompositeShader is called
+        verify(sectionOverlay).setCompositeShader(any(ComposeShader.class));
+    }
+
+    @Test
+    @EnableFlags({
+        android.app.Flags.FLAG_HIGHLIGHTS_SECTION_UI,
+        android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH
+    })
+    public void dispatchDraw_hunAndShelfPresent_setsCompositeShaderOnOverlay() {
+        // Given: both HUN and shelf are present and close to the highlighted section
+        SectionOverlay sectionOverlay = setupSectionOverlayMock();
+        setupNotificationSectionMock(/* top= */ 100f, /* bottom= */ 2600f);
+
+        ExpandableNotificationRow hun = mock(ExpandableNotificationRow.class);
+        mStackScroller.setTopHeadsUpRow(hun);
+        when(hun.getTranslationY()).thenReturn(0f);
+        when(hun.getActualHeight()).thenReturn(250);
+        when(hun.isHeadsUpState()).thenReturn(true);
+
+        when(mNotificationShelf.getVisibility()).thenReturn(View.VISIBLE);
+        doReturn(100).when(mNotificationShelf).getActualHeight();
+        doReturn(2300f).when(mNotificationShelf).getTranslationY();
+
+        when(mAmbientState.isOnKeyguard()).thenReturn(false);
+        when(mAmbientState.getExpansionFraction()).thenReturn(1.0f);
+
+        // When: dispatchDraw is called
+        Canvas canvas = mock(Canvas.class);
+        mStackScroller.dispatchDraw(canvas);
+
+        // Then: setCompositeShader is called with a ComposeShader
+        verify(sectionOverlay).setCompositeShader(any(ComposeShader.class));
     }
 
     @Test
