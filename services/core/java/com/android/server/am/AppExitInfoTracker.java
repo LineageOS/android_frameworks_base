@@ -41,6 +41,7 @@ import static com.android.server.am.ActivityManagerUtils.getDefiningUidOrFallbac
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.app.ApplicationExitInfo.Reason;
 import android.app.ApplicationExitInfo.SubReason;
@@ -1103,11 +1104,15 @@ public final class AppExitInfoTracker {
                 .endNested()
                 .endProto()
                 .emit();
+        final int procState = mService != null
+                ? mService.mProcessStateInfoMap.getProcessStateForActiveOrRecentlyExitedProcess(
+                        info.getPid(), info.getRealUid())
+                : ActivityManager.PROCESS_STATE_NONEXISTENT;
         FrameworkStatsLog.write(FrameworkStatsLog.APP_PROCESS_DIED,
                 info.getPackageUid(), info.getProcessName(), info.getReason(),
                 info.getSubReason(), info.getImportance(), (int) info.getPss(),
                 (int) info.getRss(), info.hasForegroundServices(), info.getStatus(),
-                info.getPid());
+                info.getPid(), ActivityManager.processStateAmToProto(procState));
     }
 
     @GuardedBy("mLock")

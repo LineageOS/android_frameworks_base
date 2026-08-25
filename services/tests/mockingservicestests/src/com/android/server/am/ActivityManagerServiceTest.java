@@ -191,17 +191,17 @@ import com.android.internal.os.Zygote;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.modules.utils.testing.TestableDeviceConfig;
 import com.android.sdksandbox.flags.Flags;
-import com.android.server.am.psc.OomAdjuster;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
 import com.android.server.SystemConfig;
 import com.android.server.am.BroadcastController.StickyBroadcast;
 import com.android.server.am.ProcessList.IsolatedUidRange;
 import com.android.server.am.ProcessList.IsolatedUidRangeAllocator;
+import com.android.server.am.ProcessStateInfoMap.ProcessStateInfo;
 import com.android.server.am.UidObserverController.ChangeRecord;
+import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
-import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.job.JobSchedulerInternal;
@@ -4025,7 +4025,7 @@ public class ActivityManagerServiceTest {
 
     @Test
     @SuppressWarnings("GuardedBy")
-    public void testProcessStateInfoMapPopulatedOnAdd() throws Exception {
+    public void testProcessStateInfoMap_PopulatedOnAdd() throws Exception {
         final int pid = 1234;
         final int uid = 10001;
         final String processName = "com.test.app";
@@ -4039,12 +4039,16 @@ public class ActivityManagerServiceTest {
 
         mAms.addPidLocked(app);
 
-        final ActivityManagerService.ProcessStateInfo info = mAms.mProcessStateInfoMap.get(pid);
-        assertThat(info).isNotNull();
-        assertThat(info.mOomAdj).isEqualTo(adj);
-        assertThat(info.mProcState).isEqualTo(procState);
-        assertThat(info.mHasForegroundServices).isEqualTo(hasFgs);
-        assertThat(info.mLastProcStateChangeTime).isEqualTo(changeTime);
+        final ProcessStateInfo info = new ProcessStateInfo();
+        final boolean found = mAms.mProcessStateInfoMap.get(pid, info);
+        assertThat(found).isTrue();
+        assertThat(info.getUid()).isEqualTo(uid);
+        assertThat(info.getOomAdj()).isEqualTo(adj);
+        assertThat(info.getProcState()).isEqualTo(procState);
+        assertThat(info.hasForegroundServices()).isEqualTo(hasFgs);
+        assertThat(info.getLastProcStateChangeTime()).isEqualTo(changeTime);
+        assertThat(info.isExited()).isFalse();
+        assertThat(info.getExpiryElapsedRealtime()).isEqualTo(0L);
 
         // Clean up mAms internal structures
         mAms.removePidLocked(pid, app);
@@ -4052,7 +4056,7 @@ public class ActivityManagerServiceTest {
 
     @Test
     @SuppressWarnings("GuardedBy")
-    public void testProcessStateInfoMapDepopulatedOnRemove() throws Exception {
+    public void testProcessStateInfoMap_DepopulatedOnRemove() throws Exception {
         final int pid = 1234;
         final int uid = 10001;
         final String processName = "com.test.app";
@@ -4068,53 +4072,8 @@ public class ActivityManagerServiceTest {
 
         mAms.removePidLocked(pid, app);
 
-        assertThat(mAms.mProcessStateInfoMap.get(pid)).isNull();
-    }
-
-    @Test
-    @SuppressWarnings("GuardedBy")
-    public void testProcessStateInfoMapUpdatedOnProcStateChange() throws Exception {
-        final int pid = 1234;
-        final int oldAdj = 100;
-        final int oldProcState = 2;
-        final long oldChangeTime = 1000L;
-        final int newAdj = 200;
-        final int newProcState = 4;
-        final long newChangeTime = 2000L;
-
-        mAms.mProcessStateInfoMap.put(pid, new ActivityManagerService.ProcessStateInfo(
-                oldAdj, oldProcState, false, oldChangeTime));
-
-        mAms.updateProcessStateInfoMap(pid, newAdj, newProcState, newChangeTime);
-
-        final ActivityManagerService.ProcessStateInfo info = mAms.mProcessStateInfoMap.get(pid);
-        assertThat(info).isNotNull();
-        assertThat(info.mOomAdj).isEqualTo(newAdj);
-        assertThat(info.mProcState).isEqualTo(newProcState);
-        assertThat(info.mLastProcStateChangeTime).isEqualTo(newChangeTime);
-        assertThat(info.mHasForegroundServices).isFalse(); // Should remain unchanged
-    }
-
-    @Test
-    @SuppressWarnings("GuardedBy")
-    public void testProcessStateInfoMapUpdatedOnFgsChange() throws Exception {
-        final int pid = 1234;
-        final int adj = 100;
-        final int procState = 2;
-        final long changeTime = 1000L;
-        final boolean newFgs = true;
-
-        mAms.mProcessStateInfoMap.put(pid,
-                new ActivityManagerService.ProcessStateInfo(adj, procState, false, changeTime));
-
-        mAms.updateProcessForegroundStateInfoMap(pid, newFgs);
-
-        final ActivityManagerService.ProcessStateInfo info = mAms.mProcessStateInfoMap.get(pid);
-        assertThat(info).isNotNull();
-        assertThat(info.mOomAdj).isEqualTo(adj); // Should remain unchanged
-        assertThat(info.mProcState).isEqualTo(procState); // Should remain unchanged
-        assertThat(info.mLastProcStateChangeTime).isEqualTo(changeTime); // Should remain unchanged
-        assertThat(info.mHasForegroundServices).isEqualTo(newFgs);
+        final ProcessStateInfo info = new ProcessStateInfo();
+        assertThat(mAms.mProcessStateInfoMap.get(pid, info)).isFalse();
     }
 
     private void setupPermissions(int componentUid, boolean singletonGranted) throws Exception {

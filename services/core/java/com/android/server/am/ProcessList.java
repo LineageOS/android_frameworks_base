@@ -963,7 +963,8 @@ public final class ProcessList extends ProcessListInternal
                                                 ActiveServices.sNumForegroundServices.get();
                                         LmkdStatsReporter.logKillOccurred(inputData,
                                                 foregroundServices.first,
-                                                foregroundServices.second);
+                                                foregroundServices.second,
+                                                mService);
                                         return true;
                                     default:
                                         return false;
