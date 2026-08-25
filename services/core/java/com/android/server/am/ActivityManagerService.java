@@ -5824,6 +5824,25 @@ public class ActivityManagerService extends IActivityManager.Stub
             if (mPlatformCompat != null) {
                 mPlatformCompat.resetReporting(app.info);
             }
+            boolean enableOopr = false;
+            if (com.android.graphics.libgui.flags.Flags.outOfProcessRendering()) {
+                final boolean isSystemApp = (appInfo.flags & (ApplicationInfo.FLAG_SYSTEM
+                        | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0;
+                if (isSystemApp) {
+                    final PackageManagerInternal pmInt = getPackageManagerInternal();
+                    if (pmInt != null) {
+                        final ComponentName sysUiComponent = pmInt.getSystemUiServiceComponent();
+                        final boolean isSystemUi = sysUiComponent != null
+                                && appInfo.packageName.equals(sysUiComponent.getPackageName());
+                        final ComponentName defaultHome = pmInt.getDefaultHomeActivity(app.userId);
+                        final boolean isDefaultHome = defaultHome != null
+                                && appInfo.packageName.equals(defaultHome.getPackageName());
+                        final boolean isHomeProcess =
+                                app.getWindowProcessController().isHomeProcess();
+                        enableOopr = isSystemUi || isDefaultHome || isHomeProcess;
+                    }
+                }
+            }
             final ProviderInfoList providerList = ProviderInfoList.fromList(providers);
             app.mProfile.mLastCpuDelayTime.set(app.getCpuDelayTime());
             if (app.getIsolatedEntryPoint() != null) {
@@ -5875,7 +5894,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                         serializedSystemFontMap,
                         mApplicationSharedMemoryReadOnlyFd,
                         app.getStartElapsedTime(),
-                        app.getStartUptime());
+                        app.getStartUptime(),
+                        enableOopr);
             }
 
             Message msg = mHandler.obtainMessage(BIND_APPLICATION_TIMEOUT_SOFT_MSG);
