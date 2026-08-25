@@ -20,6 +20,10 @@ import android.annotation.Hide;
 import android.annotation.RequiresNoPermission;
 import android.app.ActivityOptions;
 import android.app.PendingIntent;
+import android.app.appfunctions.AppFunctionException;
+import android.app.appfunctions.AppFunctionManager;
+import android.app.appfunctions.ExecuteAppFunctionRequest;
+import android.app.appfunctions.ExecuteAppFunctionResponse;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.IOpCallback;
 import android.app.personalcontext.builtin.IScreenWhisperBridge;
@@ -31,12 +35,16 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.os.Binder;
+import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.OutcomeReceiver;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.UserHandle;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.hint.HintConversionUtils;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
@@ -308,7 +316,11 @@ public final class ScreenWhisperRenderer
                 pendingIntent = actionDetails.getPendingIntent();
             } else if (actionDetails.getRemoteAction() != null) {
                 pendingIntent = actionDetails.getRemoteAction().getActionIntent();
+            } else if (Flags.enablePersonalContextAppFunctionsSupport()
+                    && actionDetails.getRemoteAppFunctionAction() != null) {
+                executeAppFunctionAction(actionDetails.getRemoteAppFunctionAction().getRequest());
             }
+
             if (pendingIntent != null) {
                 final ActivityOptions options = ActivityOptions.makeBasic()
                         .setPendingIntentBackgroundActivityStartMode(
@@ -344,6 +356,33 @@ public final class ScreenWhisperRenderer
                     }
                 }
             }
+        }
+    }
+
+    private void executeAppFunctionAction(ExecuteAppFunctionRequest request) {
+        final AppFunctionManager appFunctionManager =
+                mContext.getSystemService(AppFunctionManager.class);
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            if (appFunctionManager != null) {
+                appFunctionManager.executeAppFunction(
+                        request,
+                        mContext.getMainExecutor(),
+                        new CancellationSignal(),
+                        new OutcomeReceiver<ExecuteAppFunctionResponse, AppFunctionException>() {
+                            @Override
+                            public void onResult(ExecuteAppFunctionResponse result) {
+                                Slog.d(TAG, "AppFunction execution complete.");
+                            }
+
+                            @Override
+                            public void onError(AppFunctionException e) {
+                                Slog.e(TAG, "Error in executing AppFunction", e);
+                            }
+                        });
+            }
+        } finally {
+            Binder.restoreCallingIdentity(identity);
         }
     }
 }
