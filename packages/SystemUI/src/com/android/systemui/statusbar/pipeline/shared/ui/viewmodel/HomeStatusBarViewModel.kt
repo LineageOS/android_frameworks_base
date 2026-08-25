@@ -131,6 +131,9 @@ import kotlinx.coroutines.launch
  * so that it's all in one place and easily testable outside of the fragment.
  */
 interface HomeStatusBarViewModel : Activatable {
+    /** [LogBuffer] for the status bar */
+    val logBuffer: LogBuffer
+
     /** Factory for the unified (percent embedded) battery view model */
     val unifiedBatteryViewModel: BatteryViewModel.BasedOnUserSetting.Factory
 
@@ -366,7 +369,7 @@ constructor(
     @DisplayAware private val agentIconSuppressionViewModel: AgentIconSuppressionViewModel,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
-    val logger = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
+    override val logBuffer = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
     val tableLogger = tableLoggerFactory.getOrCreate(tableLogBufferName(thisDisplayId), 200)
 
     private val quickActionChipsViewModel by lazy {
@@ -558,7 +561,7 @@ constructor(
     }
 
     override fun onStatusBarTap(eventX: Float) {
-        logger.d({ double1 = eventX.toDouble() }, { "Statusbar Tap at x=$double1" })
+        logBuffer.d({ double1 = eventX.toDouble() }, { "Statusbar Tap at x=$double1" })
         scrollToTopInteractor.onScrollToTop(thisDisplayId, eventX.toInt())
     }
 
@@ -804,7 +807,7 @@ constructor(
             .hydratedStateOf(initialValue = selectedUserInteractor.isGuestUser())
 
     override fun onSignOut() {
-        logger.d { "onSignOut" }
+        logBuffer.d { "onSignOut" }
         enqueueOnActivatedScope { userLogoutInteractor.logOutToSystemUser() }
     }
 

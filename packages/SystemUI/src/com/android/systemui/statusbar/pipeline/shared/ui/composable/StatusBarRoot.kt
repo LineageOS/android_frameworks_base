@@ -329,6 +329,7 @@ fun StatusBarRoot(
             statusBarIconController = iconController,
             iconManagerFactory = tintedIconManagerFactory,
             iconViewStore = iconViewStore,
+            appHandlesViewModel = appHandlesViewModel,
             modifier =
                 modifier.forwardVerticalDragAndSwipeToShadeRootView(
                     shadeWindowRootView,
