@@ -91,6 +91,7 @@ internal fun WhisperIcons(
 internal data class WhisperBackgroundPainter(
     val painter: Painter,
     val textColor: Color,
+    val backgroundProtectionColor: Color,
     val border: BorderStroke? = null,
 )
 
@@ -120,6 +121,7 @@ internal fun rememberWhisperBackground(
             WhisperBackgroundPainter(
                 painter = ColorPainter(color = MaterialTheme.colorScheme.surfaceContainerLowest),
                 textColor = MaterialTheme.colorScheme.onSurface,
+                backgroundProtectionColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             )
         }
@@ -158,7 +160,11 @@ internal fun rememberWhisperBackground(
                 }
                 onDispose { job?.cancel() }
             }
-            WhisperBackgroundPainter(painter, customBackground.textColor)
+            WhisperBackgroundPainter(
+                painter = painter,
+                textColor = customBackground.textColor,
+                backgroundProtectionColor = customBackground.primaryWallpaperColor,
+            )
         }
     }
 }

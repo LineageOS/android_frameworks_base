@@ -134,7 +134,13 @@ constructor(
                     } else {
                         Color.Black
                     }
-                WhisperBackground.Custom(drawable, contrastingTextColor)
+
+                val primaryWallpaperColor = Color(wallpaperColors.primaryColor.toArgb())
+                WhisperBackground.Custom(
+                    backgroundDrawable = drawable,
+                    textColor = contrastingTextColor,
+                    primaryWallpaperColor = primaryWallpaperColor,
+                )
             } else {
                 logger.w({
                     "Color couldn't be extracted from whisper background; using default"

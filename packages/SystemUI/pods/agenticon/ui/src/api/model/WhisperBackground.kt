@@ -32,6 +32,13 @@ sealed interface WhisperBackground {
      *
      * @property backgroundDrawable the loaded background
      * @property textColor the text color that best contrasts with the custom background.
+     * @property primaryWallpaperColor the color that best matches the custom background, per
+     *   [android.app.WallpaperColors]. This color is set as an opaque background to the whisper to
+     *   protect against transparent whispers
      */
-    data class Custom(val backgroundDrawable: Drawable, val textColor: Color) : WhisperBackground
+    data class Custom(
+        val backgroundDrawable: Drawable,
+        val textColor: Color,
+        val primaryWallpaperColor: Color,
+    ) : WhisperBackground
 }

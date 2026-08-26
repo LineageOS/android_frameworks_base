@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.composable
 import android.graphics.Rect
 import android.text.TextUtils
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,7 +87,8 @@ fun ContentScope.ShortWhisperScene(
     val bounds by rememberUpdatedState(modifiableBounds)
 
     val shape = MaterialTheme.shapes.extraLarge
-    val (backgroundPainter, textColor, border) = rememberWhisperBackground(viewModel = viewModel)
+    val (backgroundPainter, textColor, backgroundProtectionColor, border) =
+        rememberWhisperBackground(viewModel = viewModel)
 
     Box(
         modifier =
@@ -139,7 +141,7 @@ fun ContentScope.ShortWhisperScene(
             Image(
                 painter = backgroundPainter,
                 contentDescription = null,
-                modifier = Modifier.matchParentSize(),
+                modifier = Modifier.matchParentSize().background(backgroundProtectionColor),
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.CenterStart,
             )

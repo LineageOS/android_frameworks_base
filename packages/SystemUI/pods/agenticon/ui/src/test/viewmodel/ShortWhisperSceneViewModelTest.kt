@@ -256,6 +256,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         val custom = result as WhisperBackground.Custom
         assertThat(custom.textColor).isEqualTo(Color.Black)
         assertThat(custom.backgroundDrawable).isNotNull()
+        assertThat(custom.primaryWallpaperColor).isEqualTo(Color.White)
     }
 
     @Test
@@ -276,6 +277,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         val custom = result as WhisperBackground.Custom
         assertThat(custom.textColor).isEqualTo(Color.White)
         assertThat(custom.backgroundDrawable).isNotNull()
+        assertThat(custom.primaryWallpaperColor).isEqualTo(Color.Black)
     }
 
     @Test
@@ -297,6 +299,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         val custom = result as WhisperBackground.Custom
         assertThat(custom.textColor).isEqualTo(Color.Black)
         assertThat(custom.backgroundDrawable).isNotNull()
+        assertThat(custom.primaryWallpaperColor).isEqualTo(Color(lightBlue))
     }
 
     @Test
@@ -318,6 +321,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         val custom = result as WhisperBackground.Custom
         assertThat(custom.textColor).isEqualTo(Color.White)
         assertThat(custom.backgroundDrawable).isNotNull()
+        assertThat(custom.primaryWallpaperColor).isEqualTo(Color(darkBlue))
     }
 
     /** Regression test for b/546074830. */
@@ -340,6 +344,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         val custom = result as WhisperBackground.Custom
         assertThat(custom.textColor).isEqualTo(Color.Black)
         assertThat(custom.backgroundDrawable).isNotNull()
+        assertThat(custom.primaryWallpaperColor).isEqualTo(Color(lightPink))
     }
 
     /** Regression test for b/546074830. */
@@ -362,6 +367,7 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         val custom = result as WhisperBackground.Custom
         assertThat(custom.textColor).isEqualTo(Color.White)
         assertThat(custom.backgroundDrawable).isNotNull()
+        assertThat(custom.primaryWallpaperColor).isEqualTo(Color(darkPink))
     }
 
     @Test
