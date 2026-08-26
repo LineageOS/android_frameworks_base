@@ -16,6 +16,7 @@
 
 package android.processor.devicepolicy
 
+import android.processor.devicepolicy.protos.ComplexType
 import android.processor.devicepolicy.protos.FullyQualifiedClassName
 import android.processor.devicepolicy.protos.PolicyGroup
 import android.processor.devicepolicy.protos.PolicyMetadata
@@ -89,6 +90,7 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
                 ListOfStringProcessor(processingEnv),
                 PackageProcessor(processingEnv),
                 ListOfPackageProcessor(processingEnv),
+                ComplexTypeProcessor(processingEnv),
             )
 
         val policyDefinitionsWithProcessor =
@@ -107,9 +109,17 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
 
         validatePolicyNamesAreUnique(roundEnvironment, policies)
 
+        val complexTypes = processComplexTypes(roundEnvironment, processingEnv, policies)
+
         try {
-            writePolicyMetadata(policies, groups)
-            writePolicyInitializer(policies)
+            writePolicyMetadata(policies, groups, complexTypes)
+
+            // TODO(b/500963120): Add support for complex-type policy metadata and remove this
+            // filter.
+            val simplePolicies = policies.filter {
+                !it.typeSpecificMetadata.hasComplexTypeMetadata()
+            }
+            writePolicyInitializer(simplePolicies)
         } catch (e: FilerException) {
             processingEnv.messager.printMessage(
                 Diagnostic.Kind.WARNING,
@@ -172,8 +182,12 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
         return Pair(packageName, className)
     }
 
-    private fun writePolicyMetadata(policies: List<PolicyMetadata>, groups: List<PolicyGroup>) {
-        if (policies.isEmpty() && groups.isEmpty()) {
+    private fun writePolicyMetadata(
+        policies: List<PolicyMetadata>,
+        groups: List<PolicyGroup>,
+        complexTypes: Collection<ComplexType> = emptyList(),
+    ) {
+        if (policies.isEmpty() && groups.isEmpty() && complexTypes.isEmpty()) {
             return
         }
 
@@ -181,6 +195,7 @@ class DevicePolicyAnnotationProcessor : AbstractProcessor() {
             PolicyMetadataList.newBuilder()
                 .addAllPolicyMetadata(policies)
                 .addAllPolicyGroups(groups)
+                .addAllComplexTypes(complexTypes)
                 .build()
 
         val protoWriter = createResourceWriter(outputFileName)
