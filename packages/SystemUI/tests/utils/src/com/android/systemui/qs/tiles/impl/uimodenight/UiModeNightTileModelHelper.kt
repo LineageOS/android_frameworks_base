@@ -29,6 +29,7 @@ object UiModeNightTileModelHelper {
     fun createModel(
         nightMode: Boolean = false,
         powerSave: Boolean = false,
+        powerSaveForceNightMode: Boolean = true,
         uiMode: Int = Configuration.UI_MODE_NIGHT_NO,
         isLocationEnabled: Boolean = true,
         nighModeCustomType: Int = DEFAULT_NIGHT_MODE_CUSTOM_TYPE,
@@ -40,6 +41,7 @@ object UiModeNightTileModelHelper {
             uiMode,
             nightMode,
             powerSave,
+            powerSaveForceNightMode,
             isLocationEnabled,
             nighModeCustomType,
             is24HourFormat,

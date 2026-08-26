@@ -42,7 +42,7 @@ constructor(
         with(input) {
             when (action) {
                 is QSTileUserAction.Click -> {
-                    if (!input.data.isPowerSave) {
+                    if (!(input.data.isPowerSave && input.data.isPowerSaveForceNightMode)) {
                         withContext(backgroundContext) {
                             uiModeManager.setNightModeActivated(!input.data.isNightMode)
                         }

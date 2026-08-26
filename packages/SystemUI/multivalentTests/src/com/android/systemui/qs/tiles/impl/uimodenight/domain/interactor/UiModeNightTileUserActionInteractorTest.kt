@@ -80,8 +80,13 @@ class UiModeNightTileUserActionInteractorTest : SysuiTestCase() {
     fun clickToEnableDoesNothingWhenInPowerSaveInNightMode() = runTest {
         val isNightMode = true
         val isPowerSave = true
+        val isPowerSaveForceNightMode = true
 
-        underTest.handleInput(QSTileInputTestKtx.click(createModel(isNightMode, isPowerSave)))
+        underTest.handleInput(
+            QSTileInputTestKtx.click(
+                createModel(isNightMode, isPowerSave, isPowerSaveForceNightMode)
+            )
+        )
 
         verify(uiModeManager, never()).setNightModeActivated(any())
     }
@@ -90,10 +95,45 @@ class UiModeNightTileUserActionInteractorTest : SysuiTestCase() {
     fun clickToEnableDoesNothingWhenInPowerSaveNotInNightMode() = runTest {
         val isNightMode = false
         val isPowerSave = true
+        val isPowerSaveForceNightMode = true
 
-        underTest.handleInput(QSTileInputTestKtx.click(createModel(isNightMode, isPowerSave)))
+        underTest.handleInput(
+            QSTileInputTestKtx.click(
+                createModel(isNightMode, isPowerSave, isPowerSaveForceNightMode)
+            )
+        )
 
         verify(uiModeManager, never()).setNightModeActivated(any())
+    }
+
+    @Test
+    fun clickToDisableSucceedsWhenInPowerSaveWithoutForceNightMode() = runTest {
+        val isNightMode = true
+        val isPowerSave = true
+        val isPowerSaveForceNightMode = false
+
+        underTest.handleInput(
+            QSTileInputTestKtx.click(
+                createModel(isNightMode, isPowerSave, isPowerSaveForceNightMode)
+            )
+        )
+
+        verify(uiModeManager).setNightModeActivated(!isNightMode)
+    }
+
+    @Test
+    fun clickToEnableSucceedsWhenInPowerSaveWithoutForceNightMode() = runTest {
+        val isNightMode = false
+        val isPowerSave = true
+        val isPowerSaveForceNightMode = false
+
+        underTest.handleInput(
+            QSTileInputTestKtx.click(
+                createModel(isNightMode, isPowerSave, isPowerSaveForceNightMode)
+            )
+        )
+
+        verify(uiModeManager).setNightModeActivated(!isNightMode)
     }
 
     @Test
