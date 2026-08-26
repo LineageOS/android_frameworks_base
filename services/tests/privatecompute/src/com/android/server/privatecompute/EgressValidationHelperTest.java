@@ -140,6 +140,7 @@ public class EgressValidationHelperTest {
         AssistantQueryRequest mockRequest = mock(AssistantQueryRequest.class);
         AssistantQueryRequest.Query mockQuery = mock(AssistantQueryRequest.Query.class);
         when(mockQuery.getSessionId()).thenReturn(sessionId);
+        when(mockQuery.getQueryString()).thenReturn(TEST_REQUEST_CONTENT);
         when(mockRequest.getQuery()).thenReturn(mockQuery);
         when(mockRequest.toString()).thenReturn(TEST_REQUEST_CONTENT);
         return mockRequest;
