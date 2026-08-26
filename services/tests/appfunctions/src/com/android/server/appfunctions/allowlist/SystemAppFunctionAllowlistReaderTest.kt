@@ -335,6 +335,7 @@ class SystemAppFunctionAllowlistReaderTest {
     }
 
     @Test
+    @RequiresFlagsDisabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     fun isAllowlisted_multipleCertificates_usesLastCertificateShouldReturnTrue() {
         val packageInfo = PackageInfo().apply { this.packageName = AGENT_PACKAGE }
         val mockSigningInfo = mock(SigningInfo::class.java)
@@ -355,6 +356,7 @@ class SystemAppFunctionAllowlistReaderTest {
     }
 
     @Test
+    @RequiresFlagsDisabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
     fun isAllowlisted_multipleCertificates_useFirstCertificateShouldReturnFalse() {
         val packageInfo = PackageInfo().apply { this.packageName = AGENT_PACKAGE }
         val mockSigningInfo = mock(SigningInfo::class.java)
@@ -1069,6 +1071,18 @@ class SystemAppFunctionAllowlistReaderTest {
         return SignedPackageWithMetadata(SignedPackage(packageName, digest), metadata)
     }
 
+    private fun buildSignedPackageWithMetadata(
+        packageName: String,
+        signatures: List<Signature>,
+        metadata: Bundle = Bundle(),
+    ): SignedPackageWithMetadata {
+        val digests = signatures.map { PackageUtils.computeSha256DigestBytes(it.toByteArray()) }
+        return SignedPackageWithMetadata(
+            SignedPackage.createWithCertificateDigestHistory(packageName, digests),
+            metadata,
+        )
+    }
+
     private fun setupAllowlistResponseV2(
         status: Int,
         allowlistMap: Map<SignedPackageWithMetadata, List<SignedPackageWithMetadata>>?,
@@ -1183,6 +1197,58 @@ class SystemAppFunctionAllowlistReaderTest {
         setupAllowlistResponse(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
 
         val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_v2FlagEnabled_certificateHistoryMatches_returnsTrue() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = true)
+        val packageInfo = PackageInfo().apply { this.packageName = AGENT_PACKAGE }
+        val mockSigningInfo = mock(SigningInfo::class.java)
+        `when`(mockSigningInfo.signingCertificateHistory)
+            .thenReturn(arrayOf(SIGNATURE, WRONG_SIGNATURE))
+        packageInfo.signingInfo = mockSigningInfo
+        `when`(packageManager.getPackageInfoAsUser(eq(AGENT_PACKAGE), anyInt(), eq(0)))
+            .thenReturn(packageInfo)
+        val metadata = Bundle().apply {
+            putBoolean(AllowlistManager.METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED, true)
+        }
+        val agentSigned = buildSignedPackageWithMetadata(
+            AGENT_PACKAGE, listOf(SIGNATURE, WRONG_SIGNATURE), metadata
+        )
+        val targetSigned = buildSignedPackageWithMetadata(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSigned to listOf(targetSigned))
+        setupAllowlistResponseV2(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    fun isAllowlisted_v2FlagEnabled_certificateHistoryMismatch_returnsFalse() {
+        setUpReaderWithPackageUtils(isPrivilegedOrKnownSigner = true)
+        val packageInfo = PackageInfo().apply { this.packageName = AGENT_PACKAGE }
+        val mockSigningInfo = mock(SigningInfo::class.java)
+        `when`(mockSigningInfo.signingCertificateHistory)
+            .thenReturn(arrayOf(SIGNATURE, WRONG_SIGNATURE))
+        packageInfo.signingInfo = mockSigningInfo
+        `when`(packageManager.getPackageInfoAsUser(eq(AGENT_PACKAGE), anyInt(), eq(0)))
+            .thenReturn(packageInfo)
+        val metadata = Bundle().apply {
+            putBoolean(AllowlistManager.METADATA_KEY_APP_FUNCTION_TYPE_DOWNLOADED, true)
+        }
+        val agentSigned = buildSignedPackageWithMetadata(
+            AGENT_PACKAGE, listOf(WRONG_SIGNATURE), metadata
+        )
+        val targetSigned = buildSignedPackageWithMetadata(TARGET_PACKAGE)
+        val allowlistMap = mapOf(agentSigned to listOf(targetSigned))
+        setupAllowlistResponseV2(AllowlistManager.RESPONSE_STATUS_SUCCESS, allowlistMap)
+
+        val result = allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
         assertThat(result).isFalse()
     }
 

@@ -31,15 +31,15 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SignedPackage;
+import android.content.pm.SignedPackageWithMetadata;
 import android.content.pm.SigningInfo;
 import android.os.Build;
-import android.os.SystemClock;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistManager.ResponseStatus;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
-import android.content.pm.SignedPackageWithMetadata;
 import android.os.allowlist.SignedPackageMultiMap;
 import android.os.allowlist.SignedPackageWithMetadataMultiMap;
 import android.util.ArrayMap;
@@ -335,14 +335,10 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             return AndroidFuture.completedFuture(null);
         }
 
-        byte[] agentLatestCertificate = getLatestCertificateDigest(agentPackageInfo);
-        if (agentLatestCertificate == null) {
+        SignedPackage agentSignedPackage = createSignedPackage(agentPackageInfo);
+        if (agentSignedPackage == null) {
             return AndroidFuture.completedFuture(null);
         }
-        SignedPackage agentSignedPackage =
-                new SignedPackage(
-                        agentPackageName,
-                        android.util.PackageUtils.computeSha256DigestBytes(agentLatestCertificate));
 
         maybeStartAlowlistListener();
         return fetchAllowlistEntry(agentSignedPackage)
@@ -719,6 +715,53 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                 AllowlistManager.REQUEST_KEY_FILTER_TARGETS, new ArrayList<>());
         requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);
         return new AllowlistRequest(AllowlistManager.ALLOWLIST_ID_APP_FUNCTION, requestData);
+    }
+
+    @Nullable
+    private SignedPackage createSignedPackage(@NonNull PackageInfo packageInfo) {
+        if (allowlistV2ChangesEnabled()) {
+            List<byte[]> certDigestHistory = getCertificateDigestHistory(packageInfo);
+            if (certDigestHistory == null) {
+                return null;
+            }
+            return SignedPackage.createWithCertificateDigestHistory(
+                    packageInfo.packageName, certDigestHistory);
+        } else {
+            byte[] agentLatestCertificate = getLatestCertificateDigest(packageInfo);
+            if (agentLatestCertificate == null) {
+                return null;
+            }
+            return new SignedPackage(
+                    packageInfo.packageName,
+                    android.util.PackageUtils.computeSha256DigestBytes(agentLatestCertificate));
+        }
+    }
+
+    @Nullable
+    private List<byte[]> getCertificateDigestHistory(@NonNull PackageInfo packageInfo) {
+        SigningInfo signingInfo = packageInfo.signingInfo;
+        if (signingInfo == null) {
+            if (DEBUG) {
+                Slog.d(TAG, "Unable to resolve SigningInfo from " + packageInfo.packageName);
+            }
+            return null;
+        }
+        // Multi-signer packages are not supported.
+        Signature[] histories = signingInfo.getSigningCertificateHistory();
+        if (histories == null || histories.length == 0) {
+            if (DEBUG) {
+                Slog.d(
+                        TAG,
+                        "Unable to resolve certificate history from " + packageInfo.packageName);
+            }
+            return null;
+        }
+        List<byte[]> digests = new ArrayList<>(histories.length);
+        for (Signature signature : histories) {
+            digests.add(
+                    android.util.PackageUtils.computeSha256DigestBytes(signature.toByteArray()));
+        }
+        return digests;
     }
 
     @Nullable
