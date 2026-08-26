@@ -100,10 +100,10 @@ public class ProcessRecordInternalTest {
             return TEST_PACKAGE_NAME;
         }
 
-            @Override
-            public boolean hasPackage(String packageName) {
-                return TEST_PACKAGE_NAME.equals(packageName);
-            }
+        @Override
+        public boolean hasPackage(String packageName) {
+            return TEST_PACKAGE_NAME.equals(packageName);
+        }
 
         @Override
         public boolean isInstantApp() {
