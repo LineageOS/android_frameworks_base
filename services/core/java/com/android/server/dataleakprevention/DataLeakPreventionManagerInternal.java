@@ -220,7 +220,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @return the {@link DataLeakPreventionVerdict} indicating if the content URI access is allowed
      */
     public abstract DataLeakPreventionVerdict checkContentUriPermissionGrant(
-            @NonNull Uri uri, int targetUid, @Nullable Bundle extras);
+            @NonNull Uri uri, int targetUid, Bundle extras);
 
     /**
      * Evaluates whether a specific app (UID) can access the given content URI.
@@ -234,7 +234,7 @@ public abstract class DataLeakPreventionManagerInternal {
      * @return the {@link DataLeakPreventionVerdict} indicating if the content URI access is allowed
      */
     public abstract DataLeakPreventionVerdict checkContentUriPermissionCheck(
-            @NonNull Uri uri, int targetUid, @Nullable Bundle extras);
+            @NonNull Uri uri, int targetUid, Bundle extras);
 
     /**
      * Evaluates whether an intent sharing action (such as an activity launch or a result Intent) is

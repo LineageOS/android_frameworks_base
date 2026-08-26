@@ -39,6 +39,38 @@ import java.util.Set;
 public class DataLeakPreventionVerdictTest {
 
     @Test
+    public void testDataLeakPreventionVerdict_defaultMethods_allow() {
+        DataLeakPreventionVerdict verdict = new DataLeakPreventionVerdictAllow();
+        assertThat(verdict.isAllow()).isTrue();
+        assertThat(verdict.isBlock()).isFalse();
+        assertThat(verdict.isRedact()).isFalse();
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdict_defaultMethods_block() {
+        DataLeakPreventionVerdict verdict = new DataLeakPreventionVerdictBlock();
+        assertThat(verdict.isAllow()).isFalse();
+        assertThat(verdict.isBlock()).isTrue();
+        assertThat(verdict.isRedact()).isFalse();
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdict_defaultMethods_redact() {
+        DataLeakPreventionVerdict verdict = new DataLeakPreventionVerdictRedact(Set.of(1));
+        assertThat(verdict.isAllow()).isFalse();
+        assertThat(verdict.isBlock()).isFalse();
+        assertThat(verdict.isRedact()).isTrue();
+    }
+
+    @Test
+    public void testDataLeakPreventionVerdict_defaultMethods_custom() {
+        DataLeakPreventionVerdict verdict = new DataLeakPreventionVerdict() {};
+        assertThat(verdict.isAllow()).isFalse();
+        assertThat(verdict.isBlock()).isFalse();
+        assertThat(verdict.isRedact()).isFalse();
+    }
+
+    @Test
     public void testDataLeakPreventionVerdictAllow_toString() {
         DataLeakPreventionVerdictAllow verdict = new DataLeakPreventionVerdictAllow();
         assertThat(verdict.toString()).isEqualTo("DataLeakPreventionVerdictAllow{}");

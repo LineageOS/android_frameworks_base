@@ -18,10 +18,27 @@ package android.app.admin.dataleakprevention;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.SystemApi;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /** Represents the verdict of a Data Leak Prevention (DLP) check. */
-@Hide
+@SystemApi
 @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
 @RavenwoodKeepWholeClass
-public interface DataLeakPreventionVerdict {}
+public interface DataLeakPreventionVerdict {
+    /** Returns true if the verdict is {@link DataLeakPreventionVerdictAllow}. */
+    default boolean isAllow() {
+        return this instanceof DataLeakPreventionVerdictAllow;
+    }
+
+    /** Returns true if the verdict is {@link DataLeakPreventionVerdictBlock}. */
+    default boolean isBlock() {
+        return this instanceof DataLeakPreventionVerdictBlock;
+    }
+
+    /** Returns true if the verdict is {@link DataLeakPreventionVerdictRedact}. */
+    @Hide
+    default boolean isRedact() {
+        return this instanceof DataLeakPreventionVerdictRedact;
+    }
+}

@@ -45,6 +45,11 @@ public final class FastRule {
     private static final int DESTINATION_TYPE_SHARED_STORAGE = 2;
     private static final int DESTINATION_TYPE_PORTABLE_STORAGE = 3;
 
+    /**
+     * The index of the rule in the original list of rules. Smaller value indicates higher priority.
+     */
+    private final int indexInPoliciesList;
+
     private final DataLeakPreventionRule originalRule;
     private final @Nullable ArraySet<String> sourcePackages;
     private final @Nullable ArraySet<String> destinationPackages;
@@ -74,7 +79,14 @@ public final class FastRule {
     /** The type of the destination matching. */
     private final int destinationType;
 
-    public FastRule(@NonNull DataLeakPreventionRule rule) {
+    /**
+     * Constructs a FastRule from a DataLeakPreventionRule.
+     *
+     * @param indexInPoliciesList the index of the rule in the original list of rules
+     * @param rule the DataLeakPreventionRule to convert
+     */
+    public FastRule(int indexInPoliciesList, @NonNull DataLeakPreventionRule rule) {
+        this.indexInPoliciesList = indexInPoliciesList;
         this.originalRule = rule;
 
         SourceMatcher sourceMatcher = rule.getSourceMatcher();
@@ -245,6 +257,55 @@ public final class FastRule {
                 destinationPackage,
                 userAffiliatedState,
                 /* requireExplicitDestinationMatch= */ false);
+    }
+
+    /**
+     * Resolves the most restrictive rule between two FastRules.
+     *
+     * <p>Priority of the rule in their original list is not considered in this method.
+     *
+     * @param firstRule the first FastRule
+     * @param secondRule the second FastRule
+     * @return the most restrictive FastRule, or null if both are null
+     */
+    public static FastRule resolveMostRestrictive(
+            @Nullable FastRule firstRule, @Nullable FastRule secondRule) {
+        if (firstRule == null) {
+            return secondRule;
+        }
+        if (secondRule == null) {
+            return firstRule;
+        }
+        return firstRule
+                        .getOriginalRule()
+                        .equals(
+                                DataLeakPreventionRule.resolveMostRestrictive(
+                                        firstRule.getOriginalRule(), secondRule.getOriginalRule()))
+                ? firstRule
+                : secondRule;
+    }
+
+    /**
+     * Resolves the higher priority rule between two FastRules.
+     *
+     * <p>The priority of the rule is determined by the index in their original list, the smaller
+     * the index, the higher the priority.
+     *
+     * @param firstRule the first FastRule
+     * @param secondRule the second FastRule
+     * @return the higher priority FastRule, or null if both are null
+     */
+    public static FastRule resolveHigherPriority(
+            @Nullable FastRule firstRule, @Nullable FastRule secondRule) {
+        if (firstRule == null) {
+            return secondRule;
+        }
+        if (secondRule == null) {
+            return firstRule;
+        }
+        return firstRule.indexInPoliciesList <= secondRule.indexInPoliciesList
+                ? firstRule
+                : secondRule;
     }
 
     private boolean matches(

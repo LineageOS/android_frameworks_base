@@ -1997,6 +1997,71 @@ package android.app.admin {
 
 }
 
+package android.app.admin.dataleakprevention {
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class CheckContentUriAccessParams implements android.os.Parcelable {
+    method @NonNull public static android.app.admin.dataleakprevention.CheckContentUriAccessParams.Builder builder(@NonNull android.net.Uri, int, int);
+    method public int describeContents();
+    method @Nullable public String getFilePath();
+    method public int getModeFlags();
+    method public int getUid();
+    method @NonNull public android.net.Uri getUri();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.CheckContentUriAccessParams> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public static final class CheckContentUriAccessParams.Builder {
+    method @NonNull public android.app.admin.dataleakprevention.CheckContentUriAccessParams build();
+    method @NonNull public android.app.admin.dataleakprevention.CheckContentUriAccessParams.Builder setFilePath(@Nullable String);
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class CheckContentUriOperationParams implements android.os.Parcelable {
+    method @NonNull public static android.app.admin.dataleakprevention.CheckContentUriOperationParams.Builder builder(@NonNull android.net.Uri, @NonNull android.net.Uri);
+    method public int describeContents();
+    method @NonNull public android.net.Uri getDestination();
+    method public int getFileOperationType();
+    method @NonNull public android.net.Uri getSource();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.CheckContentUriOperationParams> CREATOR;
+    field public static final int FILE_OPERATION_TYPE_COMPRESS = 3; // 0x3
+    field public static final int FILE_OPERATION_TYPE_COPY_AND_PASTE = 1; // 0x1
+    field public static final int FILE_OPERATION_TYPE_MOVE = 2; // 0x2
+    field public static final int FILE_OPERATION_TYPE_UNKNOWN = 0; // 0x0
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public static final class CheckContentUriOperationParams.Builder {
+    method @NonNull public android.app.admin.dataleakprevention.CheckContentUriOperationParams build();
+    method @NonNull public android.app.admin.dataleakprevention.CheckContentUriOperationParams.Builder setFileOperationType(int);
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class DataLeakPreventionManager {
+    method @NonNull @RequiresPermission(android.Manifest.permission.CHECK_DATA_LEAK_PREVENTION) public android.app.admin.dataleakprevention.DataLeakPreventionVerdict checkContentUriAccess(@NonNull android.app.admin.dataleakprevention.CheckContentUriAccessParams, int);
+    method @NonNull @RequiresPermission(android.Manifest.permission.CHECK_DATA_LEAK_PREVENTION) public android.app.admin.dataleakprevention.DataLeakPreventionVerdict checkContentUriOperation(@NonNull android.app.admin.dataleakprevention.CheckContentUriOperationParams, int);
+    method @RequiresPermission(android.Manifest.permission.CHECK_DATA_LEAK_PREVENTION) public boolean isDataLeakPreventionEnabled();
+    field public static final int UI_HANDLING_MODE_CALLER_OWNED = 2; // 0x2
+    field public static final int UI_HANDLING_MODE_SILENT = 0; // 0x0
+    field public static final int UI_HANDLING_MODE_SYSTEM_OWNED = 1; // 0x1
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public interface DataLeakPreventionVerdict {
+    method public default boolean isAllow();
+    method public default boolean isBlock();
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class DataLeakPreventionVerdictAllow implements android.app.admin.dataleakprevention.DataLeakPreventionVerdict android.os.Parcelable {
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow> CREATOR;
+  }
+
+  @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class DataLeakPreventionVerdictBlock implements android.app.admin.dataleakprevention.DataLeakPreventionVerdict android.os.Parcelable {
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.dataleakprevention.DataLeakPreventionVerdictBlock> CREATOR;
+  }
+
+}
+
 package android.app.admin.policy {
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") public class ApplicationManagement {
@@ -5081,6 +5146,7 @@ package android.content {
     field public static final String CONTEXTHUB_SERVICE = "contexthub";
     field public static final String CONTEXTUAL_SEARCH_SERVICE = "contextual_search";
     field @FlaggedApi("android.bettertogether.flags.enable_d2d_connectivity_service") public static final String D2D_CONNECTIVITY_SERVICE = "d2d_connectivity";
+    field @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public static final String DATA_LEAK_PREVENTION_SERVICE = "data_leak_prevention";
     field @FlaggedApi("android.permission.flags.enhanced_confirmation_mode_apis_enabled") public static final String ECM_ENHANCED_CONFIRMATION_SERVICE = "ecm_enhanced_confirmation";
     field public static final String ETHERNET_SERVICE = "ethernet";
     field public static final String EUICC_CARD_SERVICE = "euicc_card";

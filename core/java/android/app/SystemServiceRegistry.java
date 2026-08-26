@@ -36,6 +36,8 @@ import android.annotation.SystemApi;
 import android.app.ContextImpl.ServiceInitializationState;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.IDevicePolicyManager;
+import android.app.admin.dataleakprevention.DataLeakPreventionManager;
+import android.app.admin.dataleakprevention.IDataLeakPreventionManager;
 import android.app.ambientcontext.AmbientContextManager;
 import android.app.ambientcontext.IAmbientContextManager;
 import android.app.appfunctions.AppFunctionManager;
@@ -2297,6 +2299,24 @@ public final class SystemServiceRegistry {
                                 : new AppLockManager(IAppLockManager.Stub.asInterface(b));
                     }
                 });
+
+        if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()) {
+            registerService(Context.DATA_LEAK_PREVENTION_SERVICE, DataLeakPreventionManager.class,
+                    new CachedServiceFetcher<DataLeakPreventionManager>() {
+                        @Override
+                        public DataLeakPreventionManager createService(ContextImpl ctx)
+                                throws ServiceNotFoundException {
+                            IBinder binder = ServiceManager.getService(
+                                Context.DATA_LEAK_PREVENTION_SERVICE);
+                            if (binder == null) {
+                                return null;
+                            }
+                            return new DataLeakPreventionManager(
+                                ctx, IDataLeakPreventionManager.Stub.asInterface(binder));
+                        }
+                    });
+        }
+
 
         sInitializing = true;
         try {
