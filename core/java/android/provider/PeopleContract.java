@@ -506,12 +506,10 @@ public final class PeopleContract {
          * key.
          *
          * <p>To construct a stable reference to a person identity in storages like call log
-         * entries, or notification attributions, append the person's {@link #LOOKUP_KEY} to this
-         * URI along with the originating directory's {@link Directory#PACKAGE_NAME} as a query
-         * parameter using {@link Uri.Builder}. For example, if a person's lookup key is {@code
-         * "foo"} and the directory's package name is "com.example.app", then the persistent
-         * reference would be {@code
-         * content://com.android.people/persons/lookup/foo?package_name=com.example.app}.
+         * entries, append the person's {@link #LOOKUP_KEY} to this URI using
+         * {@link Uri.Builder} or {@link Uri#withAppendedPath(Uri, String)}. For example, if a
+         * person's lookup key is {@code "foo"}, then the persistent reference would be
+         * {@code content://com.android.people/persons/lookup/foo}.
          *
          * <p><b>Note:</b> This URI is intended exclusively for persistent identification and
          * referencing across system components. Direct queries against this URI on the People
@@ -760,12 +758,11 @@ public final class PeopleContract {
          * The content:// style base URI for persistently referencing a group record by its lookup
          * key.
          *
-         * <p>To construct a stable reference to a group identity in storages like call log entries,
-         * or notification attributions, append the group's {@link #LOOKUP_KEY} to this URI along
-         * with the originating directory's {@link Directory#PACKAGE_NAME} as a query parameter
-         * using {@link Uri.Builder}. For example, if a group's lookup key is {@code "foo"} and the
-         * directory's package name is "com.example.app", then the persistent reference would be
-         * {@code content://com.android.people/groups/lookup/foo?package_name=com.example.app}.
+         * <p>To construct a stable reference to a group identity in storages like call log
+         * entries, append the group's {@link #LOOKUP_KEY} to this URI using
+         * {@link Uri.Builder} or {@link Uri#withAppendedPath(Uri, String)}. For example, if a
+         * group's lookup key is {@code "foo"}, then the persistent reference would be
+         * {@code content://com.android.people/groups/lookup/foo}.
          *
          * <p><b>Note:</b> Direct queries against this URI on the People Provider are unsupported;
          * to resolve a group by lookup key, client applications must query {@link #CONTENT_URI}
