@@ -197,7 +197,7 @@ constructor(
         if (serviceInfo.panelActivity == null) {
             launchFavoritingActivity(serviceInfo.componentName)
         } else {
-            val appName = serviceInfo.loadLabel() ?: ""
+            val appName = serviceInfo.loadLabel()
             dialog =
                 panelConfirmationDialogFactory
                     .createConfirmationDialog(this, appName) { ok ->
