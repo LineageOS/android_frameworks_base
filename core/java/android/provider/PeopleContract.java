@@ -278,9 +278,24 @@ public final class PeopleContract {
      * group in a target People Directory application.
      *
      * <p><b>For client applications:</b> Clients invoke this method with the desired interaction
-     * type and query criteria identifying the target record. The returned {@link PendingIntent} is
-     * minted under the People Provider's identity, enabling secure initiation of communication
-     * flows.
+     * type and a {@code queryArgs} bundle identifying the target person or group. The {@code
+     * queryArgs} bundle must be constructed using {@link Persons.Query.Builder} and contain exactly
+     * one target sub-query targeting a single People Directory application. Clients can identify
+     * targets using:
+     *
+     * <ul>
+     *   <li>{@link Persons.Query.Builder#addLookupQuery(String, List)}: To target a specific person
+     *       by their lookup key.
+     *   <li>{@link Persons.Query.Builder#addPhoneQuery(String, List)}: To target a person by phone
+     *       number.
+     *   <li>{@link Persons.Query.Builder#addEmailQuery(String, List)}: To target a person by email
+     *       address.
+     *   <li>{@link Persons.Query.Builder#addGroupQuery(String, List)}: To target a communication
+     *       session with a group by group lookup key.
+     * </ul>
+     *
+     * The returned {@link PendingIntent} is minted under the People Provider's identity, enabling
+     * secure initiation of communication flows.
      *
      * <p><b>For People Directory applications:</b> People Directory applications do not call this
      * method. To support interaction requests, People Directory applications must declare an
@@ -289,15 +304,17 @@ public final class PeopleContract {
      * launched by a client, the People Directory application receives an Intent containing {@link
      * Intents#EXTRA_PEOPLE_INTERACTION_TYPE} and {@link Intents#EXTRA_PEOPLE_QUERY_ARGS}. Based
      * upon the {@link Intents#EXTRA_PEOPLE_INTERACTION_TYPE} and {@link
-     * Intents#EXTRA_PEOPLE_QUERY_ARGS}, People Directory applications should start the desired
-     * activity for the person/group mentioned.
+     * Intents#EXTRA_PEOPLE_QUERY_ARGS}, People Directory applications should inspect the selection
+     * type and values to start the desired communication session for the matching person or group.
      *
      * @param resolver The {@link ContentResolver} used to interact with the People Provider.
      * @param interactionType The desired type of communication, which must be one of the {@code
      *     PEOPLE_INTERACTION_TYPE_*} constants defined in {@link Intents}.
      * @param queryArgs A query arguments {@link Bundle} identifying the target person or group.
      *     This bundle must contain exactly one target sub-query generated using {@link
-     *     Persons.Query.Builder} or {@link Groups.Query.Builder}.
+     *     Persons.Query.Builder} (e.g. via {@link Persons.Query.Builder#addLookupQuery}, {@link
+     *     Persons.Query.Builder#addPhoneQuery}, {@link Persons.Query.Builder#addEmailQuery}, or
+     *     {@link Persons.Query.Builder#addGroupQuery}).
      * @return A {@link PendingIntent} configured to launch the interaction Activity in the target
      *     directory application, or {@code null} if the request could not be processed.
      * @throws NullPointerException if any argument is null.
@@ -597,10 +614,14 @@ public final class PeopleContract {
             /**
              * Helper class for building structured query argument bundles to pass into {@link
              * ContentResolver#query(Uri, String[], Bundle, CancellationSignal)} when querying
-             * {@link Persons#CONTENT_URI}.
+             * {@link Persons#CONTENT_URI}, or when minting interaction requests with {@link
+             * PeopleContract#createPeopleInteractionRequest(ContentResolver, String, Bundle)}.
              *
-             * <p>Multiple sub-queries targeting different directory packages or selection criteria
-             * can be combined onto a single builder instance before calling {@link #build()}.
+             * <p>When querying {@link Persons#CONTENT_URI}, multiple sub-queries targeting
+             * different directory packages or selection criteria can be combined onto a single
+             * builder instance before calling {@link #build()}. When used with {@link
+             * #createPeopleInteractionRequest}, exactly one sub-query targeting a single People
+             * Directory application must be configured.
              */
             @FlaggedApi(Flags.FLAG_ENABLE_PEOPLE_CONTRACT)
             public static final class Builder {
@@ -954,14 +975,14 @@ public final class PeopleContract {
          * using {@code intent.getBundleExtra(Intents.EXTRA_PEOPLE_QUERY_ARGS)}, then extract the
          * list of query bundles using {@code queryArgs.getParcelableArrayList(QUERY_ARG_QUERIES,
          * Bundle.class)}. Inspect each bundle for {@link PeopleContract#QUERY_ARG_SELECTION_TYPE}
-         * (e.g., {@link Persons.Query#SELECTION_TYPE_LOOKUP_KEY}) and its matching string array
-         * under {@link PeopleContract#QUERY_ARG_SELECTION_VALUE}.
+         * (e.g., {@link Persons.Query#SELECTION_TYPE_LOOKUP_KEY} for an individual person or
+         * {@link Persons.Query#SELECTION_TYPE_GROUP_LOOKUP_KEY} for a group) and its matching
+         * string array under {@link PeopleContract#QUERY_ARG_SELECTION_VALUE}.
          *
          * <p>This bundle must contain exactly one target sub-query generated using {@link
-         * Persons.Query.Builder} or {@link Groups.Query.Builder}.
+         * Persons.Query.Builder}.
          *
-         * <p>Type: Bundle (constructed using {@link Persons.Query.Builder} or {@link
-         * Groups.Query.Builder}).
+         * <p>Type: Bundle (constructed using {@link Persons.Query.Builder}).
          */
         public static final String EXTRA_PEOPLE_QUERY_ARGS =
                 "android.provider.extra.PEOPLE_QUERY_ARGS";
