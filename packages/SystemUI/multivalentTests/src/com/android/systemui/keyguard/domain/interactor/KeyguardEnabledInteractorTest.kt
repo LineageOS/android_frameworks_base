@@ -62,41 +62,172 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
     private val underTest = kosmos.keyguardEnabledInteractor
 
     @Test
-    fun keyguardDisabledByLockPatternUtils_updatesOnTransitionToLockscreen() = kosmos.runTest {
-        biometricUnlockInteractor.setBiometricUnlockState(
-            unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-            biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
-            userId = 0,
-        )
-
-        val transitionStateFlow =
-            MutableStateFlow<ObservableTransitionState>(
-                ObservableTransitionState.Idle(Scenes.Lockscreen)
+    fun keyguardDisabledByLockPatternUtils_updatesOnTransitionToKeyguardScenes() = kosmos.runTest {
+        val keyguardScenes =
+            listOf(
+                Scenes.Lockscreen,
+                Scenes.Dream,
+                Scenes.Communal,
+                Scenes.Occluded,
+                Scenes.Supervision,
             )
-        sceneInteractor.setTransitionState(transitionStateFlow)
-        transitionStateFlow.value = ObservableTransitionState.Idle(Scenes.Gone)
 
-        underTest.start()
-
-        val isKeyguardEnabled by collectLastValue(underTest.isKeyguardEnabled)
-        assertThat(isKeyguardEnabled).isTrue()
-
-        // Now disable as if by ADB
-        whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
-
-        // Then next transition to Lockscreen should refresh this value
-        transitionStateFlow.value =
-            ObservableTransitionState.Transition(
-                fromScene = Scenes.Gone,
-                toScene = Scenes.Lockscreen,
-                currentScene = flowOf(Scenes.Gone),
-                progress = flowOf(0.1f),
-                isInitiatedByUserInput = false,
-                isUserInputOngoing = flowOf(false),
+        for (scene in keyguardScenes) {
+            biometricUnlockInteractor.setBiometricUnlockState(
+                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
-        runCurrent()
-        assertThat(isKeyguardEnabled).isFalse()
+
+            val transitionStateFlow =
+                MutableStateFlow<ObservableTransitionState>(
+                    ObservableTransitionState.Idle(Scenes.Lockscreen)
+                )
+            sceneInteractor.setTransitionState(transitionStateFlow)
+            transitionStateFlow.value = ObservableTransitionState.Idle(Scenes.Gone)
+
+            whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false)
+            underTest.start()
+
+            val isKeyguardEnabled by collectLastValue(underTest.isKeyguardEnabled)
+            assertThat(isKeyguardEnabled).isTrue()
+
+            // Now disable as if by ADB
+            whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
+
+            // Then next transition to a keyguard scene should refresh this value
+            transitionStateFlow.value =
+                ObservableTransitionState.Transition(
+                    fromScene = Scenes.Gone,
+                    toScene = scene,
+                    currentScene = flowOf(Scenes.Gone),
+                    progress = flowOf(0.1f),
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                )
+            runCurrent()
+            assertThat(isKeyguardEnabled).isFalse()
+        }
     }
+
+    @Test
+    fun keyguardDisabledByLockPatternUtils_updatesOnIdleOnKeyguardScenes() = kosmos.runTest {
+        val keyguardScenes =
+            listOf(
+                Scenes.Lockscreen,
+                Scenes.Dream,
+                Scenes.Communal,
+                Scenes.Occluded,
+                Scenes.Supervision,
+            )
+
+        for (scene in keyguardScenes) {
+            biometricUnlockInteractor.setBiometricUnlockState(
+                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
+            )
+
+            val transitionStateFlow =
+                MutableStateFlow<ObservableTransitionState>(
+                    ObservableTransitionState.Idle(Scenes.Lockscreen)
+                )
+            sceneInteractor.setTransitionState(transitionStateFlow)
+            transitionStateFlow.value = ObservableTransitionState.Idle(Scenes.Gone)
+
+            whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false)
+            underTest.start()
+
+            val isKeyguardEnabled by collectLastValue(underTest.isKeyguardEnabled)
+            assertThat(isKeyguardEnabled).isTrue()
+
+            // Now disable as if by ADB
+            whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
+
+            // Then idling on a keyguard scene should refresh this value
+            transitionStateFlow.value = ObservableTransitionState.Idle(scene)
+            runCurrent()
+            assertThat(isKeyguardEnabled).isFalse()
+        }
+    }
+
+    @Test
+    fun keyguardDisabledByLockPatternUtils_doesNotUpdateOnTransitionToNonKeyguardScenes() =
+        kosmos.runTest {
+            val nonKeyguardScenes = listOf(Scenes.Shade, Scenes.QuickSettings)
+
+            for (scene in nonKeyguardScenes) {
+                biometricUnlockInteractor.setBiometricUnlockState(
+                    unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+                    biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                    userId = 0,
+                )
+
+                val transitionStateFlow =
+                    MutableStateFlow<ObservableTransitionState>(
+                        ObservableTransitionState.Idle(Scenes.Lockscreen)
+                    )
+                sceneInteractor.setTransitionState(transitionStateFlow)
+                transitionStateFlow.value = ObservableTransitionState.Idle(Scenes.Gone)
+
+                whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false)
+                underTest.start()
+
+                val isKeyguardEnabled by collectLastValue(underTest.isKeyguardEnabled)
+                assertThat(isKeyguardEnabled).isTrue()
+
+                // Now disable as if by ADB
+                whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
+
+                // Transition to a non-keyguard scene should NOT refresh this value
+                transitionStateFlow.value =
+                    ObservableTransitionState.Transition(
+                        fromScene = Scenes.Gone,
+                        toScene = scene,
+                        currentScene = flowOf(Scenes.Gone),
+                        progress = flowOf(0.1f),
+                        isInitiatedByUserInput = false,
+                        isUserInputOngoing = flowOf(false),
+                    )
+                runCurrent()
+                assertThat(isKeyguardEnabled).isTrue()
+            }
+        }
+
+    @Test
+    fun keyguardDisabledByLockPatternUtils_doesNotUpdateOnIdleOnNonKeyguardScenes() =
+        kosmos.runTest {
+            val nonKeyguardScenes = listOf(Scenes.Shade, Scenes.QuickSettings)
+
+            for (scene in nonKeyguardScenes) {
+                biometricUnlockInteractor.setBiometricUnlockState(
+                    unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+                    biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                    userId = 0,
+                )
+
+                val transitionStateFlow =
+                    MutableStateFlow<ObservableTransitionState>(
+                        ObservableTransitionState.Idle(Scenes.Lockscreen)
+                    )
+                sceneInteractor.setTransitionState(transitionStateFlow)
+                transitionStateFlow.value = ObservableTransitionState.Idle(Scenes.Gone)
+
+                whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(false)
+                underTest.start()
+
+                val isKeyguardEnabled by collectLastValue(underTest.isKeyguardEnabled)
+                assertThat(isKeyguardEnabled).isTrue()
+
+                // Now disable as if by ADB
+                whenever(lockPatternUtils.isLockScreenDisabled(anyInt())).thenReturn(true)
+
+                // Idling on a non-keyguard scene should NOT refresh this value
+                transitionStateFlow.value = ObservableTransitionState.Idle(scene)
+                runCurrent()
+                assertThat(isKeyguardEnabled).isTrue()
+            }
+        }
 
     @Test
     fun keyguardDisabledByLockPatternUtils_updates_onSwitchToUserWithNoLockscreen() =
