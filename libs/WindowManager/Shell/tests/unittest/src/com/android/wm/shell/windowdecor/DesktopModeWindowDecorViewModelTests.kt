@@ -2401,6 +2401,36 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
+    fun testOnFocusedTaskChanged_notFocusedGlobally_cancelsDrag() {
+        val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
+        val decoration = setUpMockDecorationForTask(task)
+        windowDecorByTaskIdSpy.put(task.taskId, decoration)
+
+        desktopModeWindowDecorViewModel.onFocusedTaskChanged(
+            task,
+            false /* isFocusedOnDisplay */,
+            false, /* isFocusedGlobally */
+        )
+
+        verify(decoration).cancelDrag()
+    }
+
+    @Test
+    fun testOnFocusedTaskChanged_focusedGlobally_doesNotCancelDrag() {
+        val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
+        val decoration = setUpMockDecorationForTask(task)
+        windowDecorByTaskIdSpy.put(task.taskId, decoration)
+
+        desktopModeWindowDecorViewModel.onFocusedTaskChanged(
+            task,
+            true /* isFocusedOnDisplay */,
+            true, /* isFocusedGlobally */
+        )
+
+        verify(decoration, never()).cancelDrag()
+    }
+
+    @Test
     fun splitScreenListener_onSplitBoundsChangeFinished_relayoutsDecorations() {
         val listenerCaptor = argumentCaptor<SplitScreen.SplitScreenListener>()
         verify(mockSplitScreenController).registerSplitScreenListener(listenerCaptor.capture())
