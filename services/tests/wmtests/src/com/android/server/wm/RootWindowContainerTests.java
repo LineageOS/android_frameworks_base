@@ -85,6 +85,7 @@ import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerInternal;
 import android.os.IBinder;
+import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
@@ -496,6 +497,33 @@ public class RootWindowContainerTests extends WindowTestsBase {
         mAtm.mStartingProcessActivities.add(activity);
         mAtm.mInternal.onProcessRemoved(proc);
         assertFalse(mAtm.mStartingProcessActivities.isEmpty());
+    }
+
+    @Test
+    public void testAttachApplicationWhenStartInBgCallbackPresent() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setCreateTask(true).build();
+        activity.mPrewarming = true;
+        activity.setVisibleRequested(false);
+        activity.mStartInBgCompleteCallback = mock(RemoteCallback.class);
+        activity.detachFromProcess();
+
+        mAtm.startProcessAsync(activity, false /* knownToBeDead */,
+                true /* isTop */, "test" /* hostingType */);
+        assertEquals(1, mAtm.mStartingProcessActivities.size());
+
+        final WindowProcessController proc = mSystemServicesTestRule.addProcess(
+                activity.packageName, activity.processName,
+                6789 /* pid */, activity.info.applicationInfo.uid);
+        mAtm.mInternal.preBindApplication(proc, proc.mInfo);
+
+        try {
+            mRootWindowContainer.attachApplication(proc);
+            verify(mSupervisor).realStartActivityLocked(eq(activity), eq(proc),
+                    eq(false) /* canResume */, eq(false) /* checkConfig */);
+        } catch (RemoteException e) {
+            e.rethrowAsRuntimeException();
+        }
     }
 
     /**

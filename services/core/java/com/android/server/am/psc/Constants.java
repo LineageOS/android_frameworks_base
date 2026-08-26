@@ -181,6 +181,13 @@ public final class Constants {
     // don't have an oom adj assigned by the system).
     public static final int NATIVE_ADJ = -1000;
 
+    /**
+     * OOM adjustment score offset reserved for prewarmed applications in the cached bucket.
+     * When Activity Prewarming Service is enabled, score CACHED_APP_MIN_ADJ (900) is reserved
+     * for prewarmed apps, shifting regular non-prewarmed cached apps by PREWARMED_APP_ADJ_OFFSET.
+     */
+    public static final int PREWARMED_APP_ADJ_OFFSET = 1;
+
     @IntDef(prefix = { "SCHED_GROUP_" }, value = {
             SCHED_GROUP_UNDEFINED,
             SCHED_GROUP_BACKGROUND,

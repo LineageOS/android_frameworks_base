@@ -8546,5 +8546,8 @@
 
     <!-- Package name for the default Help application. -->
     <string name="config_defaultHelpPackage" translatable="false"></string>
+
+    <!-- Whether the device enables the Wear Activity Prewarming Service -->
+    <bool name="config_enableWearActivityPrewarmingService">false</bool>
 </resources>
 

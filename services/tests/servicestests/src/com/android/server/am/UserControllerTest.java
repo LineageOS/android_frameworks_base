@@ -124,6 +124,7 @@ import com.android.server.FgThread;
 import com.android.server.SystemService;
 import com.android.server.am.UserController.UserAndLmkThreshold;
 import com.android.server.am.UserState.KeyEvictedCallback;
+import com.android.server.am.psc.OomAdjuster;
 import com.android.server.locksettings.LockSettingsInternal;
 import com.android.server.pm.UserJourneyLogger;
 import com.android.server.pm.UserManagerInternal;
@@ -3007,6 +3008,7 @@ public class UserControllerTest {
         private final AudioManagerInternal mAudioManagerInternal;
         private final KeyguardManager mKeyguardManagerMock;
         private final LockPatternUtils mLockPatternUtilsMock;
+        private final OomAdjuster mOomAdjusterMock;
         private long mLastUserUnlockingUptime = 0;
 
         private final UserJourneyLogger mUserJourneyLoggerMock;
@@ -3044,6 +3046,7 @@ public class UserControllerTest {
                 mUnlockedUsers.add(userId);
                 return null;
             }).when(mLockPatternUtilsMock).unlockUserKeyIfUnsecured(anyInt());
+            mOomAdjusterMock = mock(OomAdjuster.class);
             mUserJourneyLoggerMock = mock(UserJourneyLogger.class);
         }
 
@@ -3217,6 +3220,11 @@ public class UserControllerTest {
         @Override
         boolean isCeStorageUnlocked(@UserIdInt int userId) {
             return mUnlockedUsers.contains(userId);
+        }
+
+        @Override
+        OomAdjuster getOomAdjuster() {
+            return mOomAdjusterMock;
         }
     }
 

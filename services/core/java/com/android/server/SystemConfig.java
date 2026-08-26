@@ -314,6 +314,10 @@ public class SystemConfig {
     // the camera privacy state is enabled.
     final ArraySet<String> mAllowlistCameraPrivacy = new ArraySet<>();
 
+    // These are the Wear OS packages that are allow-listed to be prewarmed,
+    // as read from the configuration files.
+    final ArraySet<String> mWearPrewarmPackages = new ArraySet<>();
+
     // These are the action strings of broadcasts which are whitelisted to
     // be delivered anonymously even to apps which target O+.
     final ArraySet<String> mAllowImplicitBroadcasts = new ArraySet<>();
@@ -509,6 +513,10 @@ public class SystemConfig {
 
     public ArraySet<String> getAllowInPowerSave() {
         return mAllowInPowerSave;
+    }
+
+    public ArraySet<String> getWearPrewarmPackages() {
+        return mWearPrewarmPackages;
     }
 
     public ArraySet<String> getAllowInDataUsageSave() {
@@ -999,6 +1007,11 @@ public class SystemConfig {
                     case "allow-in-power-save":
                         readAllowInPowerSave(parser, permFile, allowOverrideAppRestrictions, name);
                         break;
+                    case "wear-prewarm-packages":
+                    case "wear-prewarm-package":
+                        readWearPrewarmPackages(
+                                parser, permFile, allowOverrideAppRestrictions, name);
+                        break;
                     case "allow-in-data-usage-save":
                         readAllowInDataUsageSave(
                                 parser, permFile, allowOverrideAppRestrictions, name);
@@ -1371,6 +1384,22 @@ public class SystemConfig {
                         + permFile + " at " + parser.getPositionDescription());
             } else {
                 mAllowInPowerSave.add(pkgname);
+            }
+        } else {
+            logNotAllowedInPartition(name, permFile, parser);
+        }
+        XmlUtils.skipCurrentTag(parser);
+    }
+
+    private void readWearPrewarmPackages(XmlPullParser parser, File permFile, boolean allow,
+            String name) throws IOException, XmlPullParserException {
+        if (allow) {
+            String pkgname = parser.getAttributeValue(null, "package");
+            if (pkgname == null) {
+                Slog.w(TAG, "<" + name + "> without package in "
+                        + permFile + " at " + parser.getPositionDescription());
+            } else {
+                mWearPrewarmPackages.add(pkgname);
             }
         } else {
             logNotAllowedInPartition(name, permFile, parser);

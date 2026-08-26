@@ -1767,6 +1767,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     }
 
     @Override
+    public boolean hasPackage(String packageName) {
+        return mPkgList.containsKey(packageName);
+    }
+
+    @Override
     public boolean shouldKeepWarm() {
         final ArraySet<ComponentName> warmServices = mService.mConstants.KEEP_WARMING_SERVICES;
         for (int i = warmServices.size() - 1; i >= 0; i--) {

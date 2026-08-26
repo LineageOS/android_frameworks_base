@@ -545,9 +545,15 @@ public abstract class ActivityManagerInternal {
     public static final int OOM_ADJ_REASON_BATCH_UPDATE_REQUEST = 26;
 
     /**
+     * Oom Adj Reason: Prewarming request.
+     */
+    @Hide
+    public static final int OOM_ADJ_REASON_PREWARMING = 27;
+
+    /**
      * Number of Oom Adj Reasons
      */
-    public static final int OOM_ADJ_REASON_COUNT = 27;
+    public static final int OOM_ADJ_REASON_COUNT = 28;
 
     @IntDef(prefix = {"OOM_ADJ_REASON_"}, value = {
         OOM_ADJ_REASON_NONE,
@@ -577,6 +583,7 @@ public abstract class ActivityManagerInternal {
         OOM_ADJ_REASON_RECONFIGURATION,
         OOM_ADJ_REASON_SERVICE_BINDER_CALL,
         OOM_ADJ_REASON_BATCH_UPDATE_REQUEST,
+        OOM_ADJ_REASON_PREWARMING,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface OomAdjReason {}
