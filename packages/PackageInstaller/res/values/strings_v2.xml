@@ -77,6 +77,8 @@
     <string name="registered_app_store_about_registered_stores"><annotation id="link">Learn more</annotation> about registered app stores</string>
     <string name="title_store_installed">Store installed</string>
     <string name="title_store_updated">Store updated</string>
+    <string name="title_store_failed_not_installed">Store not installed</string>
+    <string name="title_store_failed_not_updated">Store not updated</string>
     <!-- Dialog Titles end -->
 
     <!-- Dialog Messages -->
