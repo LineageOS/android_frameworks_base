@@ -31,6 +31,7 @@ import android.app.ActivityOptions;
 import android.app.BroadcastOptions;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
+import android.app.personalcontext.IUnderstanderCallback;
 import android.app.personalcontext.understander.AttributionRequest;
 import android.app.personalcontext.understander.RegistrationRequest;
 import android.app.personalcontext.understander.RegistrationResponse;
@@ -235,6 +236,7 @@ public class PersonalContextManagerService extends SystemService {
         void cleanup() {
             monitor.unregister();
             observer.unregister();
+            componentManager.cleanup();
         }
 
         Set<PackageMonitor> monitors() {
@@ -1466,8 +1468,31 @@ public class PersonalContextManagerService extends SystemService {
         if (!Flags.allowUnderstanderRegistration()) {
             return Collections.emptyList();
         }
-        final UnderstanderSettings settings = getSettingsForUser(userId);
-        return settings.getEnabledUnderstanderComponentNames();
+        final UserState userState = getUserStateSynchronized(userId);
+        if (userState == null) {
+            return Collections.emptyList();
+        }
+        return userState.componentManager().getRegisteredUnderstanders();
+    }
+
+    void registerUnderstanderCallback(int userId, IUnderstanderCallback callback) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        final UserState userState = getUserStateSynchronized(userId);
+        if (userState != null) {
+            userState.componentManager().registerUnderstanderCallback(callback);
+        }
+    }
+
+    void unregisterUnderstanderCallback(int userId, IUnderstanderCallback callback) {
+        if (!Flags.allowUnderstanderRegistration()) {
+            return;
+        }
+        final UserState userState = getUserStateSynchronized(userId);
+        if (userState != null) {
+            userState.componentManager().unregisterUnderstanderCallback(callback);
+        }
     }
 
     private void setUnderstanderEnabled(
@@ -1658,8 +1683,7 @@ public class PersonalContextManagerService extends SystemService {
         // Reload components for this package to apply new filter
         final UserState userState = getUserStateSynchronized(userId);
         if (userState != null) {
-            userState.componentManager().unregisterComponentsForPackage(packageName);
-            userState.componentManager().registerComponentsForPackage(packageName);
+            userState.componentManager().reloadComponentsForPackage(packageName);
         }
     }
 
@@ -1680,7 +1704,7 @@ public class PersonalContextManagerService extends SystemService {
         });
     }
 
-    @VisibleForTesting
+    @VisibleForTesting(otherwise = VisibleForTesting.PACKAGE_PRIVATE)
     static final class ServiceInvocation {
         private final PersonalContextManagerMetadata mMetadata;
         private final int mCallingPid;
@@ -1713,7 +1737,7 @@ public class PersonalContextManagerService extends SystemService {
         }
     }
 
-    @VisibleForTesting
+    @VisibleForTesting(otherwise = VisibleForTesting.PACKAGE_PRIVATE)
     static final class BinderProxy {
         private static final String TAG = "PersonalContext";
 
@@ -2471,6 +2495,52 @@ public class PersonalContextManagerService extends SystemService {
                 verifyMetadata(invocation);
                 return Binder.withCleanCallingIdentity(
                         () -> getService().getEnabledUnderstanders(invocation.getUserId()));
+            }
+        }
+
+        public void registerUnderstanderCallback(
+                ServiceInvocation invocation, IUnderstanderCallback callback) {
+            if (!Flags.allowUnderstanderRegistration()) {
+                throw new UnsupportedOperationException(
+                        "registerUnderstanderCallback is disabled");
+            }
+            if (Flags.serviceExecutor()) {
+                executeServiceImplementation(
+                        invocation,
+                        /* permissionCheck= */ null,
+                        (callingUid, service) ->
+                                service.registerUnderstanderCallback(
+                                        invocation.getUserId(), callback));
+            } else {
+                verifyMetadata(invocation);
+                Binder.withCleanCallingIdentity(
+                        () ->
+                                getService()
+                                        .registerUnderstanderCallback(
+                                                invocation.getUserId(), callback));
+            }
+        }
+
+        public void unregisterUnderstanderCallback(
+                ServiceInvocation invocation, IUnderstanderCallback callback) {
+            if (!Flags.allowUnderstanderRegistration()) {
+                throw new UnsupportedOperationException(
+                        "unregisterUnderstanderCallback is disabled");
+            }
+            if (Flags.serviceExecutor()) {
+                executeServiceImplementation(
+                        invocation,
+                        /* permissionCheck= */ null,
+                        (callingUid, service) ->
+                                service.unregisterUnderstanderCallback(
+                                        invocation.getUserId(), callback));
+            } else {
+                verifyMetadata(invocation);
+                Binder.withCleanCallingIdentity(
+                        () ->
+                                getService()
+                                        .unregisterUnderstanderCallback(
+                                                invocation.getUserId(), callback));
             }
         }
 

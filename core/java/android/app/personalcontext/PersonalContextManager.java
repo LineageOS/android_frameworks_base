@@ -62,11 +62,11 @@ import android.os.ResultReceiver;
 import android.provider.Settings;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.embedded.InsightVisualizerSession;
+import android.util.ArrayMap;
 import android.util.Log;
 import android.view.autofill.AutofillId;
 
 import com.android.internal.R;
-import com.android.internal.annotations.VisibleForTesting;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -269,66 +269,14 @@ public final class PersonalContextManager {
     private final Context mContext;
     private final IPersonalContextManager mService;
     private final PersonalContextManagerMetadata mMetadata;
-    private final ArrayList<UnderstanderCallbackWrapper> mUnderstanderCallbacks =
-            new ArrayList<>();
-    private ContentObserver mUnderstanderObserver;
+    private final ArrayMap<Runnable, Executor> mUnderstanderCallbacks = new ArrayMap<>();
+    private IUnderstanderCallback mUnderstanderCallback;
     private final List<PersonalContextEnabledChangedListenerWrapper>
             mEnabledChangedListeners = new ArrayList<>();
     private ContentObserver mEnabledChangedObserver;
     private final List<PersonalContextModeChangedListenerWrapper>
             mModeChangedListeners = new ArrayList<>();
     private BroadcastReceiver mModeChangedReceiver;
-    private final SettingsProvider mDefaultSettingsProvider = new SettingsProvider() {
-        @Override
-        public String getString(String name) {
-            return Settings.Secure.getStringForUser(
-                    mContext.getContentResolver(), name, mContext.getUserId());
-        }
-
-        @Override
-        public void registerContentObserver(Uri uri, ContentObserver observer) {
-            mContext.getContentResolver().registerContentObserver(
-                    uri, false, observer, mContext.getUserId());
-        }
-
-        @Override
-        public void unregisterContentObserver(ContentObserver observer) {
-            mContext.getContentResolver().unregisterContentObserver(observer);
-        }
-    };
-    private SettingsProvider mSettingsProvider = mDefaultSettingsProvider;
-
-    @Hide
-    @VisibleForTesting
-    public interface SettingsProvider {
-        /**
-         * Returns the string value for the given setting.
-         */
-        String getString(String name);
-
-        /**
-         * Registers a content observer for the given URI.
-         */
-        void registerContentObserver(Uri uri, ContentObserver observer);
-
-        /**
-         * Unregisters a content observer.
-         */
-        void unregisterContentObserver(ContentObserver observer);
-    }
-
-    /**
-     * Sets the SettingsProvider for testing.
-     */
-    @Hide
-    @VisibleForTesting
-    public void setSettingsProviderForTesting(@Nullable SettingsProvider settingsProvider) {
-        if (settingsProvider == null) {
-            mSettingsProvider = mDefaultSettingsProvider;
-        } else {
-            mSettingsProvider = settingsProvider;
-        }
-    }
 
     @Hide
     public PersonalContextManager(
@@ -1254,16 +1202,6 @@ public final class PersonalContextManager {
         }
     }
 
-    private static final class UnderstanderCallbackWrapper {
-        final Executor mExecutor;
-        final Runnable mCallback;
-
-        UnderstanderCallbackWrapper(Executor executor, Runnable callback) {
-            mExecutor = executor;
-            mCallback = callback;
-        }
-    }
-
     /**
      * Registers a callback to be notified when the list of enabled personal context understanders
      * changes.
@@ -1282,25 +1220,21 @@ public final class PersonalContextManager {
         Objects.requireNonNull(callback, "callback cannot be null");
 
         synchronized (mUnderstanderCallbacks) {
-            for (UnderstanderCallbackWrapper wrapper : mUnderstanderCallbacks) {
-                if (wrapper.mCallback == callback) {
-                    return;
+            mUnderstanderCallbacks.put(callback, executor);
+
+            if (mUnderstanderCallback == null) {
+                mUnderstanderCallback =
+                        new IUnderstanderCallback.Stub() {
+                            @Override
+                            public void onEnabledUnderstandersChanged() {
+                                handleUnderstanderCallbacksChanged();
+                            }
+                        };
+                try {
+                    mService.registerUnderstanderCallback(mMetadata, mUnderstanderCallback);
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
                 }
-            }
-
-            mUnderstanderCallbacks.add(new UnderstanderCallbackWrapper(executor, callback));
-
-            if (mUnderstanderObserver == null) {
-                mUnderstanderObserver = new ContentObserver(null) {
-                    @Override
-                    public void onChange(boolean selfChange, Uri uri) {
-                        handleUnderstanderCallbacksChanged();
-                    }
-                };
-                mSettingsProvider.registerContentObserver(
-                        Settings.Secure.getUriFor(
-                                Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS),
-                        mUnderstanderObserver);
             }
         }
     }
@@ -1315,33 +1249,25 @@ public final class PersonalContextManager {
         Objects.requireNonNull(callback, "callback cannot be null");
 
         synchronized (mUnderstanderCallbacks) {
-            UnderstanderCallbackWrapper toRemove = null;
-            for (UnderstanderCallbackWrapper wrapper : mUnderstanderCallbacks) {
-                if (wrapper.mCallback == callback) {
-                    toRemove = wrapper;
-                    break;
+            mUnderstanderCallbacks.remove(callback);
+
+            if (mUnderstanderCallbacks.isEmpty() && mUnderstanderCallback != null) {
+                try {
+                    mService.unregisterUnderstanderCallback(mMetadata, mUnderstanderCallback);
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
                 }
-            }
-
-            if (toRemove != null) {
-                mUnderstanderCallbacks.remove(toRemove);
-            }
-
-            if (mUnderstanderCallbacks.isEmpty() && mUnderstanderObserver != null) {
-                mSettingsProvider.unregisterContentObserver(mUnderstanderObserver);
-                mUnderstanderObserver = null;
+                mUnderstanderCallback = null;
             }
         }
     }
 
     private void handleUnderstanderCallbacksChanged() {
-        final List<UnderstanderCallbackWrapper> callbacksCopy;
+        final ArrayMap<Runnable, Executor> copy;
         synchronized (mUnderstanderCallbacks) {
-            callbacksCopy = new ArrayList<>(mUnderstanderCallbacks);
+            copy = new ArrayMap<>(mUnderstanderCallbacks);
         }
-        for (UnderstanderCallbackWrapper wrapper : callbacksCopy) {
-            wrapper.mExecutor.execute(wrapper.mCallback);
-        }
+        copy.forEach((cb, exec) -> exec.execute(cb));
     }
 
     /**

@@ -29,11 +29,15 @@ import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.app.NotificationManager;
+import android.app.personalcontext.IUnderstanderCallback;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -312,6 +316,7 @@ public class ContextComponentManagerTest {
         assertThat(manager.getUnderstanders()).hasSize(1);
         final Understander understander = manager.getUnderstanders().iterator().next();
         assertThat(understander).isInstanceOf(ServiceClientUnderstander.class);
+        assertThat(manager.getRegisteredUnderstanders()).containsExactly(component);
     }
 
     @Test
@@ -517,6 +522,29 @@ public class ContextComponentManagerTest {
         assertThat(manager.getUnderstanders()).isEmpty();
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testUnderstanderCallback_registeredAndNotified() throws Exception {
+        final ContextComponentManager manager = new ContextComponentManager(
+                mContext, mUserHandle, mOperatingModeProvider, mAccessController,
+                mUnderstanderSettings);
+
+        final IUnderstanderCallback callback = spy(new IUnderstanderCallback.Stub() {
+            @Override
+            public void onEnabledUnderstandersChanged() {}
+        });
+
+        manager.registerUnderstanderCallback(callback);
+        verify(callback, never()).onEnabledUnderstandersChanged();
+
+        manager.notifyUnderstanderCallbacks();
+        verify(callback).onEnabledUnderstandersChanged();
+
+        manager.unregisterUnderstanderCallback(callback);
+
+        manager.notifyUnderstanderCallbacks();
+        verify(callback, times(1)).onEnabledUnderstandersChanged();
+    }
 
     private static ResolveInfo createResolveInfo(String packageName, String name) {
         final ResolveInfo resolve = new ResolveInfo();

@@ -47,6 +47,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.PendingIntent;
 import android.app.assist.ActivityId;
+import android.app.personalcontext.IUnderstanderCallback;
 import android.app.personalcontext.destination.ContextDestination;
 import android.app.personalcontext.insight.PromptRequest;
 import android.app.personalcontext.insight.PromptResponse;
@@ -1594,16 +1595,34 @@ public class PersonalContextManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
-    public void testGetEnabledUnderstanders_returnsEnabledComponents() {
-        mService.onUserStarting(mUser1);
+    public void testGetEnabledUnderstanders_returnsEnabledComponents() throws Exception {
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED,
+                1,
+                USER_ID_1);
         final ComponentName comp1 = new ComponentName("test.pkg1", "Service1");
         final ComponentName comp2 = new ComponentName("test.pkg2", "Service2");
+        final ServiceInfo serviceInfo1 = new ServiceInfo();
+        serviceInfo1.packageName = comp1.getPackageName();
+        serviceInfo1.name = comp1.getClassName();
+        serviceInfo1.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo1).when(mPackageManager).getServiceInfo(eq(comp1), anyInt());
+
+        final ServiceInfo serviceInfo2 = new ServiceInfo();
+        serviceInfo2.packageName = comp2.getPackageName();
+        serviceInfo2.name = comp2.getClassName();
+        serviceInfo2.applicationInfo = new ApplicationInfo();
+        doReturn(serviceInfo2).when(mPackageManager).getServiceInfo(eq(comp2), anyInt());
+
         mEnabledUnderstanders.add(
                 new UnderstanderSettings.EnabledUnderstander(
                         comp1, PersonalContextManager.UNDERSTANDER_TYPE_AGENT));
         mEnabledUnderstanders.add(
                 new UnderstanderSettings.EnabledUnderstander(
                         comp2, PersonalContextManager.UNDERSTANDER_TYPE_OEM));
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
 
         List<ComponentName> result = mBinderService.getEnabledUnderstanders(mMetadataUser1);
 
@@ -1619,6 +1638,56 @@ public class PersonalContextManagerServiceTest {
                 mBinderService.getEnabledUnderstanders(mMetadataUser1);
 
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterUnderstanderCallback_flagDisabled_throwsException() {
+        IUnderstanderCallback callback = new IUnderstanderCallback.Stub() {
+            @Override
+            public void onEnabledUnderstandersChanged() {}
+        };
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mBinderService.registerUnderstanderCallback(mMetadataUser1, callback));
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> mBinderService.unregisterUnderstanderCallback(mMetadataUser1, callback));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALLOW_UNDERSTANDER_REGISTRATION)
+    public void testRegisterUnderstanderCallback_notifiedOnUnderstanderChanges() throws Exception {
+        Settings.Secure.putIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED,
+                1,
+                USER_ID_1);
+        mService.onUserStarting(mUser1);
+        mService.onUserUnlocked(mUser1);
+
+        final java.util.concurrent.atomic.AtomicInteger callCount =
+                new java.util.concurrent.atomic.AtomicInteger(0);
+        IUnderstanderCallback callback = new IUnderstanderCallback.Stub() {
+            @Override
+            public void onEnabledUnderstandersChanged() {
+                callCount.incrementAndGet();
+            }
+        };
+        mBinderService.registerUnderstanderCallback(mMetadataUser1, callback);
+
+        assertThat(callCount.get()).isEqualTo(0);
+
+        // Trigger change
+        mService.handleIsEnabledSettingChanged(USER_ID_1);
+
+        assertThat(callCount.get()).isEqualTo(1);
+
+        // Unregister callback
+        mBinderService.unregisterUnderstanderCallback(mMetadataUser1, callback);
+
+        mService.handleIsEnabledSettingChanged(USER_ID_1);
+        assertThat(callCount.get()).isEqualTo(1);
     }
 
     @Test

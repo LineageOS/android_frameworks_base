@@ -446,6 +446,37 @@ public class ServiceClientUnderstanderTest {
         assertThat(mIUnderstander.mDestinations).doesNotContain(embeddedDestination);
     }
 
+    @Test
+    public void testGetInterestedHintClusters_typeUnknown_filterIsNull() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = TEST_PACKAGE_NAME;
+        serviceInfo.name = "unknownTypeService";
+
+        ServiceClientUnderstander understander =
+                new ServiceClientUnderstander(
+                        mContext,
+                        mAccessController,
+                        UUID.randomUUID(),
+                        serviceInfo,
+                        mUserHandle,
+                        /* allowLegacyUnderstand= */ false,
+                        mFakeExecutor,
+                        mHandler,
+                        mOperatingModeProvider,
+                        PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN,
+                        AccessController.ACCESS_ACTIVE_ASSISTANT_ROLE);
+
+        final BundleHint hint = new BundleHint.Builder().build();
+        assertThat(understander.getInterestedHintClusters(Set.of(hint))).isNull();
+    }
+
+    @Test
+    public void testGetInterestedHintClusters_typeAgent_filterIsDefaultNonNull() {
+        final BundleHint hint = new BundleHint.Builder().build();
+        assertThat(mServiceClientUnderstander.getInterestedHintClusters(Set.of(hint)))
+                .containsExactly(hint);
+    }
+
     private static final class FakeExecutor implements Executor {
         private final Queue<Runnable> mQueue = new ArrayDeque<>();
 

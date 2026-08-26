@@ -21,19 +21,18 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.personalcontext.IUnderstanderCallback;
 import android.content.ComponentName;
 import android.content.Context;
-import android.database.ContentObserver;
-import android.net.Uri;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.provider.Settings;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -43,6 +42,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -54,13 +54,9 @@ public class UnderstanderCallbackTest {
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    private static final String SETTING_KEY =
-            Settings.Secure.PERSONAL_CONTEXT_ENABLED_UNDERSTANDER_COMPONENTS;
-
     private Context mContext;
     private IPersonalContextManager mMockService;
     private PersonalContextManager mManager;
-    private FakeSettingsProvider mFakeSettingsProvider;
     private TestCallbackListener mMockListener;
     private Runnable mCallback;
     private final Executor mExecutor = Runnable::run; // Synchronous executor
@@ -77,14 +73,7 @@ public class UnderstanderCallbackTest {
         mMockService = mock(IPersonalContextManager.class);
         mManager = new PersonalContextManager(mContext, mMockService);
 
-        mFakeSettingsProvider = new FakeSettingsProvider();
-        mManager.setSettingsProviderForTesting(mFakeSettingsProvider);
-
         mMockListener = mock(TestCallbackListener.class);
-
-        // Clear setting
-        putStringSecureSettingAndWait(SETTING_KEY, "");
-
         mCallback = mMockListener::onEnabledUnderstandersChanged;
     }
 
@@ -93,8 +82,6 @@ public class UnderstanderCallbackTest {
         if (mCallback != null) {
             mManager.unregisterUnderstanderCallback(mCallback);
         }
-        // Restore default settings provider
-        mManager.setSettingsProviderForTesting(null);
     }
 
     @Test
@@ -108,62 +95,31 @@ public class UnderstanderCallbackTest {
     }
 
     @Test
-    public void testSettingsChanged_triggersCallback() {
+    public void testRegisterCallback_registersWithServiceAndTriggers() throws Exception {
         mManager.registerUnderstanderCallback(mExecutor, mCallback);
 
-        // Verify no initial call was made
+        ArgumentCaptor<IUnderstanderCallback> captor =
+                ArgumentCaptor.forClass(IUnderstanderCallback.class);
+        verify(mMockService).registerUnderstanderCallback(any(), captor.capture());
+
         verify(mMockListener, never()).onEnabledUnderstandersChanged();
 
-        final ComponentName comp = new ComponentName("test.pkg", "TestService");
-
-        // Write setting
-        putStringSecureSettingAndWait(SETTING_KEY, comp.flattenToString() + "#1");
+        // Trigger remote callback
+        captor.getValue().onEnabledUnderstandersChanged();
 
         verify(mMockListener, times(1)).onEnabledUnderstandersChanged();
     }
 
     @Test
-    public void testStopObserving_stopsCallback() {
+    public void testUnregisterCallback_unregistersFromService() throws Exception {
         mManager.registerUnderstanderCallback(mExecutor, mCallback);
+
+        ArgumentCaptor<IUnderstanderCallback> captor =
+                ArgumentCaptor.forClass(IUnderstanderCallback.class);
+        verify(mMockService).registerUnderstanderCallback(any(), captor.capture());
+
         mManager.unregisterUnderstanderCallback(mCallback);
 
-        final ComponentName comp = new ComponentName("test.pkg", "TestService");
-        putStringSecureSettingAndWait(SETTING_KEY, comp.flattenToString() + "#1");
-
-        // Verify that callback was NOT called (was unregistered before the change)
-        verify(mMockListener, never()).onEnabledUnderstandersChanged();
-    }
-
-    private void putStringSecureSettingAndWait(String key, String value) {
-        mFakeSettingsProvider.putStringAndNotify(value);
-    }
-
-    private static class FakeSettingsProvider implements PersonalContextManager.SettingsProvider {
-        private String mValue = "";
-        private ContentObserver mObserver;
-
-        @Override
-        public String getString(String name) {
-            return mValue;
-        }
-
-        @Override
-        public void registerContentObserver(Uri uri, ContentObserver observer) {
-            mObserver = observer;
-        }
-
-        @Override
-        public void unregisterContentObserver(ContentObserver observer) {
-            if (mObserver == observer) {
-                mObserver = null;
-            }
-        }
-
-        void putStringAndNotify(String value) {
-            mValue = value;
-            if (mObserver != null) {
-                mObserver.onChange(false, Settings.Secure.getUriFor(SETTING_KEY));
-            }
-        }
+        verify(mMockService).unregisterUnderstanderCallback(any(), eq(captor.getValue()));
     }
 }

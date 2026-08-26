@@ -71,7 +71,7 @@ public class ServiceClientUnderstander
         extends BaseServiceClientComponent<IUnderstander> implements Understander {
     private static final String TAG = "ServiceClientUnderstander";
 
-    private HintFilter mFilter = null;
+    private HintFilter mFilter;
     private final @UnderstanderType int mType;
     private final UserHandle mUserHandle;
     private final @AccessController.Access int mAccessFlags;
@@ -117,6 +117,11 @@ public class ServiceClientUnderstander
         mType = type;
         mUserHandle = userHandle;
         mAccessFlags = accessFlags;
+        mFilter =
+                type != PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN
+                        ? HintConversionUtils.toService(
+                                new android.app.personalcontext.hint.HintFilter.Builder().build())
+                        : null;
         getServiceIntent().putExtra(
                 ContextUnderstanderService.EXTRA_ALLOW_LEGACY_UNDERSTAND, allowLegacyUnderstand);
 
@@ -274,6 +279,11 @@ public class ServiceClientUnderstander
     public String toString() {
         return super.toString()
                 + " (type=" + PersonalContextManager.understanderTypeToString(mType) + ")";
+    }
+
+    /** Gets the understander type for this component. */
+    public @UnderstanderType int getType() {
+        return mType;
     }
 
     /** Gets the access flags for this component. */
