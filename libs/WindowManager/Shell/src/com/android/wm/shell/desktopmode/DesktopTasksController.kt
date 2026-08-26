@@ -1965,33 +1965,15 @@ class DesktopTasksController(
             )
             return@runBlocking null
         }
-        if (!DesktopExperienceFlags.ENABLE_DEFAULT_DESK_WITHOUT_WARMUP_MIGRATION.isTrue) {
-            val deskId = getOrCreateDefaultDeskId(displayId, userId) ?: return@runBlocking null
-            return@runBlocking moveTaskToDeskAndActivate(
-                taskId = taskId,
-                deskId = deskId,
-                userId = userId,
-                wct = wct,
-                transitionSource = transitionSource,
-                remoteTransition = remoteTransition,
-            )
-        }
-
-        try {
-            val deskId =
-                getOrCreateDefaultDeskIdSuspending(displayId, userId) ?: return@runBlocking null
-            return@runBlocking moveTaskToDeskAndActivate(
-                taskId = taskId,
-                deskId = deskId,
-                userId = userId,
-                wct = wct,
-                transitionSource = transitionSource,
-                remoteTransition = remoteTransition,
-            )
-        } catch (t: Throwable) {
-            ProtoLog.e(WM_SHELL_DESKTOP_MODE, "Failed to move task to default desk: %s", t.message)
-        }
-        return@runBlocking null
+        val deskId = getOrCreateDefaultDeskId(displayId, userId) ?: return@runBlocking null
+        return@runBlocking moveTaskToDeskAndActivate(
+            taskId = taskId,
+            deskId = deskId,
+            userId = userId,
+            wct = wct,
+            transitionSource = transitionSource,
+            remoteTransition = remoteTransition,
+        )
     }
 
     /**
