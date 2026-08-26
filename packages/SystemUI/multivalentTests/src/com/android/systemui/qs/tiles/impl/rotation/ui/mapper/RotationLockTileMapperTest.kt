@@ -17,14 +17,16 @@
 package com.android.systemui.qs.tiles.impl.rotation.ui.mapper
 
 import android.graphics.drawable.TestStubDrawable
+import android.platform.test.flag.junit.FlagsParameterization
+import android.text.TextUtils
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.defaultDeviceState
 import com.android.systemui.deviceStateManager
 import com.android.systemui.foldedDeviceStateList
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileStateSubject
 import com.android.systemui.qs.tiles.impl.rotation.domain.model.RotationLockTileModel
@@ -38,16 +40,22 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.whenever
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class RotationLockTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class RotationLockTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val rotationLockTileConfig = kosmos.qsRotationLockTileConfig
     private val devicePostureController = kosmos.devicePostureController
     private val deviceStateManager = kosmos.deviceStateManager
 
     private lateinit var mapper: RotationLockTileMapper
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @Before
     fun setup() {
@@ -179,14 +187,23 @@ class RotationLockTileMapperTest : SysuiTestCase() {
         iconRes: Int,
     ): QSTileState {
         val label = context.getString(R.string.quick_settings_rotation_unlocked_label)
+        val contentDescriptionLabel =
+            context.getString(R.string.accessibility_quick_settings_rotation)
+        val contentDescription =
+            if (QsTilesAccessibilityImprovements.isEnabled && !TextUtils.isEmpty(secondaryLabel)) {
+                "$contentDescriptionLabel, $secondaryLabel"
+            } else {
+                contentDescriptionLabel
+            }
         return QSTileState(
             Icon.Loaded(context.getDrawable(iconRes)!!, null, iconRes),
             label,
             activationState,
             secondaryLabel,
             setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK),
-            context.getString(R.string.accessibility_quick_settings_rotation),
-            secondaryLabel,
+            contentDescription = contentDescription,
+            stateDescription =
+                if (QsTilesAccessibilityImprovements.isEnabled) null else secondaryLabel,
             QSTileState.SideViewIcon.None,
             QSTileState.EnabledState.ENABLED,
             Switch::class.qualifiedName,
@@ -195,5 +212,13 @@ class RotationLockTileMapperTest : SysuiTestCase() {
 
     private companion object {
         private const val EMPTY_SECONDARY_STRING = ""
+
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

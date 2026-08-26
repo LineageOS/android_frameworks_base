@@ -19,14 +19,16 @@ package com.android.systemui.qs.tiles.impl.flashlight.ui.mapper
 import android.content.res.Configuration
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
+import android.text.TextUtils
 import android.widget.Button
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.flashlight.shared.model.FlashlightModel
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.impl.flashlight.qsFlashlightTileConfig
 import com.android.systemui.res.R
@@ -36,13 +38,19 @@ import java.util.Locale
 import junit.framework.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class FlashlightTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class FlashlightTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val qsTileConfig = kosmos.qsFlashlightTileConfig
     private val underTest = kosmos.flashlightTileMapper
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @DisableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
     @Test
@@ -162,209 +170,190 @@ class FlashlightTileMapperTest : SysuiTestCase() {
 
     @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
     @Test
-    fun permanentlyUnavailableNotSupported() =
-        kosmos.runTest {
-            val actual =
-                underTest.map(qsTileConfig, FlashlightModel.Unavailable.Permanently.NotSupported)
+    fun permanentlyUnavailableNotSupported() = kosmos.runTest {
+        val actual =
+            underTest.map(qsTileConfig, FlashlightModel.Unavailable.Permanently.NotSupported)
 
-            assertThat(actual)
-                .isEqualTo(createFlashlightState(QSTileState.ActivationState.UNAVAILABLE))
-        }
+        assertThat(actual).isEqualTo(createFlashlightState(QSTileState.ActivationState.UNAVAILABLE))
+    }
 
     @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
     @Test
-    fun temporarilyUnavailableLoading() =
-        kosmos.runTest {
-            val actual =
-                underTest.map(qsTileConfig, FlashlightModel.Unavailable.Temporarily.Loading)
+    fun temporarilyUnavailableLoading() = kosmos.runTest {
+        val actual = underTest.map(qsTileConfig, FlashlightModel.Unavailable.Temporarily.Loading)
 
-            assertThat(actual)
-                .isEqualTo(createFlashlightState(QSTileState.ActivationState.UNAVAILABLE))
-        }
+        assertThat(actual).isEqualTo(createFlashlightState(QSTileState.ActivationState.UNAVAILABLE))
+    }
 
     @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
     @Test
-    fun temporarilyUnavailableNotFound() =
-        kosmos.runTest {
-            val actual =
-                underTest.map(qsTileConfig, FlashlightModel.Unavailable.Temporarily.NotFound)
+    fun temporarilyUnavailableNotFound() = kosmos.runTest {
+        val actual = underTest.map(qsTileConfig, FlashlightModel.Unavailable.Temporarily.NotFound)
 
-            assertThat(actual)
-                .isEqualTo(createFlashlightState(QSTileState.ActivationState.UNAVAILABLE))
-        }
+        assertThat(actual).isEqualTo(createFlashlightState(QSTileState.ActivationState.UNAVAILABLE))
+    }
 
     @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
     @Test
-    fun temporarilyUnavailableCameraInUse() =
-        kosmos.runTest {
-            val actual =
-                underTest.map(qsTileConfig, FlashlightModel.Unavailable.Temporarily.CameraInUse)
+    fun temporarilyUnavailableCameraInUse() = kosmos.runTest {
+        val actual =
+            underTest.map(qsTileConfig, FlashlightModel.Unavailable.Temporarily.CameraInUse)
 
-            assertThat(actual)
-                .isEqualTo(
-                    createFlashlightState(
-                        activationState = QSTileState.ActivationState.UNAVAILABLE,
-                        secondaryLabel =
-                            context.getString(R.string.quick_settings_flashlight_camera_in_use),
-                    )
+        assertThat(actual)
+            .isEqualTo(
+                createFlashlightState(
+                    activationState = QSTileState.ActivationState.UNAVAILABLE,
+                    secondaryLabel =
+                        context.getString(R.string.quick_settings_flashlight_camera_in_use),
                 )
-        }
-
-    @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
-    @Test
-    fun availableBinaryDisabled() =
-        kosmos.runTest {
-            val actual = underTest.map(qsTileConfig, FlashlightModel.Available.Binary(false))
-
-            assertThat(actual)
-                .isEqualTo(createFlashlightState(QSTileState.ActivationState.INACTIVE))
-        }
-
-    @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
-    @Test
-    fun availableBinaryEnabled() =
-        kosmos.runTest {
-            val actual = underTest.map(qsTileConfig, FlashlightModel.Available.Binary(true))
-
-            assertThat(actual).isEqualTo(createFlashlightState(QSTileState.ActivationState.ACTIVE))
-        }
-
-    @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
-    @Test
-    fun availableLevelDisabled() =
-        kosmos.runTest {
-            val actual =
-                underTest.map(
-                    qsTileConfig,
-                    FlashlightModel.Available.Level(false, DEFAULT_LEVEL, MAX_LEVEL),
-                )
-
-            assertThat(actual)
-                .isEqualTo(
-                    createFlashlightState(
-                        activationState = QSTileState.ActivationState.INACTIVE,
-                        toggleable = true,
-                    )
-                )
-        }
-
-    @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
-    @Test
-    fun availableLevelEnabled_whenDataInCorrectRange() =
-        kosmos.runTest {
-            context.orCreateTestableResources.overrideConfiguration(
-                Configuration(context.resources.configuration).apply { setLocale(Locale.US) }
             )
-            val actual =
-                underTest.map(
-                    qsTileConfig,
-                    FlashlightModel.Available.Level(true, DEFAULT_LEVEL, MAX_LEVEL),
-                )
-
-            assertThat(actual)
-                .isEqualTo(
-                    createFlashlightState(
-                        activationState = QSTileState.ActivationState.ACTIVE,
-                        toggleable = true,
-                    )
-                )
-        }
+    }
 
     @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
     @Test
-    fun availableLevelEnabled_whenDataInCorrectRange_withFrenchLocale() =
-        kosmos.runTest {
-            context.orCreateTestableResources.overrideConfiguration(
-                Configuration(context.resources.configuration).apply { setLocale(Locale.FRANCE) }
+    fun availableBinaryDisabled() = kosmos.runTest {
+        val actual = underTest.map(qsTileConfig, FlashlightModel.Available.Binary(false))
+
+        assertThat(actual).isEqualTo(createFlashlightState(QSTileState.ActivationState.INACTIVE))
+    }
+
+    @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
+    @Test
+    fun availableBinaryEnabled() = kosmos.runTest {
+        val actual = underTest.map(qsTileConfig, FlashlightModel.Available.Binary(true))
+
+        assertThat(actual).isEqualTo(createFlashlightState(QSTileState.ActivationState.ACTIVE))
+    }
+
+    @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
+    @Test
+    fun availableLevelDisabled() = kosmos.runTest {
+        val actual =
+            underTest.map(
+                qsTileConfig,
+                FlashlightModel.Available.Level(false, DEFAULT_LEVEL, MAX_LEVEL),
             )
 
-            val actual =
-                underTest.map(
-                    qsTileConfig,
-                    FlashlightModel.Available.Level(true, DEFAULT_LEVEL, MAX_LEVEL),
+        assertThat(actual)
+            .isEqualTo(
+                createFlashlightState(
+                    activationState = QSTileState.ActivationState.INACTIVE,
+                    toggleable = true,
                 )
-
-            assertThat(actual)
-                .isEqualTo(
-                    createFlashlightState(
-                        activationState = QSTileState.ActivationState.ACTIVE,
-                        toggleable = true,
-                    )
-                )
-        }
+            )
+    }
 
     @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
     @Test
-    fun availableLevelEnabled_whenMaxIsLessThanCurrentLevel() =
-        kosmos.runTest {
-            val actual =
-                underTest.map(
-                    qsTileConfig,
-                    FlashlightModel.Available.Level(true, MAX_LEVEL + 1, MAX_LEVEL),
-                )
+    fun availableLevelEnabled_whenDataInCorrectRange() = kosmos.runTest {
+        context.orCreateTestableResources.overrideConfiguration(
+            Configuration(context.resources.configuration).apply { setLocale(Locale.US) }
+        )
+        val actual =
+            underTest.map(
+                qsTileConfig,
+                FlashlightModel.Available.Level(true, DEFAULT_LEVEL, MAX_LEVEL),
+            )
 
-            assertThat(actual)
-                .isEqualTo(
-                    createFlashlightState(
-                        activationState = QSTileState.ActivationState.ACTIVE,
-                        toggleable = true,
-                    )
+        assertThat(actual)
+            .isEqualTo(
+                createFlashlightState(
+                    activationState = QSTileState.ActivationState.ACTIVE,
+                    toggleable = true,
                 )
-        }
-
-    @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
-    @Test
-    fun availableLevelEnabled_whenLevelIsLessThanBase() =
-        kosmos.runTest {
-            val actual =
-                underTest.map(
-                    qsTileConfig,
-                    FlashlightModel.Available.Level(true, BASE_LEVEL - 1, MAX_LEVEL),
-                )
-
-            assertThat(actual)
-                .isEqualTo(
-                    createFlashlightState(
-                        activationState = QSTileState.ActivationState.ACTIVE,
-                        toggleable = true,
-                    )
-                )
-        }
+            )
+    }
 
     @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
     @Test
-    fun availableLevelEnabled_whenMaxIsLessThanBase() =
-        kosmos.runTest {
-            val actual =
-                underTest.map(
-                    qsTileConfig,
-                    FlashlightModel.Available.Level(true, BASE_LEVEL, BASE_LEVEL - 1),
-                )
+    fun availableLevelEnabled_whenDataInCorrectRange_withFrenchLocale() = kosmos.runTest {
+        context.orCreateTestableResources.overrideConfiguration(
+            Configuration(context.resources.configuration).apply { setLocale(Locale.FRANCE) }
+        )
 
-            assertThat(actual)
-                .isEqualTo(
-                    createFlashlightState(
-                        activationState = QSTileState.ActivationState.ACTIVE,
-                        toggleable = true,
-                    )
+        val actual =
+            underTest.map(
+                qsTileConfig,
+                FlashlightModel.Available.Level(true, DEFAULT_LEVEL, MAX_LEVEL),
+            )
+
+        assertThat(actual)
+            .isEqualTo(
+                createFlashlightState(
+                    activationState = QSTileState.ActivationState.ACTIVE,
+                    toggleable = true,
                 )
-        }
+            )
+    }
 
     @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
     @Test
-    fun availableLevelEnabled_whenMaxIs0_noSecondaryLabel() =
-        kosmos.runTest {
-            val actual =
-                underTest.map(qsTileConfig, FlashlightModel.Available.Level(true, DEFAULT_LEVEL, 0))
+    fun availableLevelEnabled_whenMaxIsLessThanCurrentLevel() = kosmos.runTest {
+        val actual =
+            underTest.map(
+                qsTileConfig,
+                FlashlightModel.Available.Level(true, MAX_LEVEL + 1, MAX_LEVEL),
+            )
 
-            assertThat(actual)
-                .isEqualTo(
-                    createFlashlightState(
-                        activationState = QSTileState.ActivationState.ACTIVE,
-                        toggleable = true,
-                    )
+        assertThat(actual)
+            .isEqualTo(
+                createFlashlightState(
+                    activationState = QSTileState.ActivationState.ACTIVE,
+                    toggleable = true,
                 )
-        }
+            )
+    }
+
+    @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
+    @Test
+    fun availableLevelEnabled_whenLevelIsLessThanBase() = kosmos.runTest {
+        val actual =
+            underTest.map(
+                qsTileConfig,
+                FlashlightModel.Available.Level(true, BASE_LEVEL - 1, MAX_LEVEL),
+            )
+
+        assertThat(actual)
+            .isEqualTo(
+                createFlashlightState(
+                    activationState = QSTileState.ActivationState.ACTIVE,
+                    toggleable = true,
+                )
+            )
+    }
+
+    @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
+    @Test
+    fun availableLevelEnabled_whenMaxIsLessThanBase() = kosmos.runTest {
+        val actual =
+            underTest.map(
+                qsTileConfig,
+                FlashlightModel.Available.Level(true, BASE_LEVEL, BASE_LEVEL - 1),
+            )
+
+        assertThat(actual)
+            .isEqualTo(
+                createFlashlightState(
+                    activationState = QSTileState.ActivationState.ACTIVE,
+                    toggleable = true,
+                )
+            )
+    }
+
+    @EnableFlags(com.android.systemui.Flags.FLAG_FLASHLIGHT_STRENGTH)
+    @Test
+    fun availableLevelEnabled_whenMaxIs0_noSecondaryLabel() = kosmos.runTest {
+        val actual =
+            underTest.map(qsTileConfig, FlashlightModel.Available.Level(true, DEFAULT_LEVEL, 0))
+
+        assertThat(actual)
+            .isEqualTo(
+                createFlashlightState(
+                    activationState = QSTileState.ActivationState.ACTIVE,
+                    toggleable = true,
+                )
+            )
+    }
 
     private fun createFlashlightState(
         activationState: QSTileState.ActivationState,
@@ -376,6 +365,12 @@ class FlashlightTileMapperTest : SysuiTestCase() {
             if (activationState == QSTileState.ActivationState.ACTIVE)
                 R.drawable.qs_flashlight_icon_on
             else R.drawable.qs_flashlight_icon_off
+        val contentDescription =
+            if (QsTilesAccessibilityImprovements.isEnabled && !TextUtils.isEmpty(secondaryLabel)) {
+                "$label, $secondaryLabel"
+            } else {
+                label
+            }
         return QSTileState(
             Icon.Loaded(context.getDrawable(iconRes)!!, null, iconRes),
             label,
@@ -389,8 +384,9 @@ class FlashlightTileMapperTest : SysuiTestCase() {
                         setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.TOGGLE_CLICK)
                     else setOf(QSTileState.UserAction.CLICK)
             },
-            label,
-            secondaryLabel,
+            contentDescription = contentDescription,
+            stateDescription =
+                if (QsTilesAccessibilityImprovements.isEnabled) null else secondaryLabel,
             QSTileState.SideViewIcon.None,
             QSTileState.EnabledState.ENABLED,
             if (toggleable) Button::class.qualifiedName else Switch::class.qualifiedName,
@@ -401,5 +397,13 @@ class FlashlightTileMapperTest : SysuiTestCase() {
         const val BASE_LEVEL = 1
         const val DEFAULT_LEVEL = 21
         const val MAX_LEVEL = 45
+
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

@@ -20,6 +20,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.testing.TestableLooper
@@ -43,6 +45,7 @@ import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.qs.QSHost
 import com.android.systemui.qs.QsEventLogger
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.logging.QSLogger
 import com.android.systemui.qs.pipeline.domain.interactor.PanelInteractor
 import com.android.systemui.qs.tileimpl.QSTileImpl
@@ -287,6 +290,39 @@ class DeviceControlsTileTest : SysuiTestCase() {
         testableLooper.processAllMessages()
 
         assertThat(tile.state.state).isEqualTo(Tile.STATE_INACTIVE)
+    }
+
+    @Test
+    @DisableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    fun testStateInactive_secondaryLabelInStateDescription() {
+        verify(controlsListingController)
+            .observe(any(LifecycleOwner::class.java), capture(listingCallbackCaptor))
+        `when`(controlsComponent.getVisibility())
+            .thenReturn(ControlsComponent.Visibility.AVAILABLE_AFTER_UNLOCK)
+
+        listingCallbackCaptor.value.onServicesUpdated(listOf(serviceInfo))
+        testableLooper.processAllMessages()
+
+        val secondaryLabel = tile.state.secondaryLabel.toString()
+        assertThat(secondaryLabel).isNotEmpty()
+        assertThat(tile.state.stateDescription).isEqualTo(secondaryLabel)
+    }
+
+    @Test
+    @EnableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    fun testStateInactive_secondaryLabelInContentDescription() {
+        verify(controlsListingController)
+            .observe(any(LifecycleOwner::class.java), capture(listingCallbackCaptor))
+        `when`(controlsComponent.getVisibility())
+            .thenReturn(ControlsComponent.Visibility.AVAILABLE_AFTER_UNLOCK)
+
+        listingCallbackCaptor.value.onServicesUpdated(listOf(serviceInfo))
+        testableLooper.processAllMessages()
+
+        val secondaryLabel = tile.state.secondaryLabel.toString()
+        assertThat(secondaryLabel).isNotEmpty()
+        assertThat(tile.state.contentDescription).isEqualTo("${tile.state.label}, $secondaryLabel")
+        assertThat(tile.state.stateDescription).isNull()
     }
 
     @Test

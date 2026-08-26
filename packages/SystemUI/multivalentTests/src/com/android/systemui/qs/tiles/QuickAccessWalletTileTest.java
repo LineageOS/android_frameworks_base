@@ -17,6 +17,7 @@
 package com.android.systemui.qs.tiles;
 
 import static android.content.pm.PackageManager.FEATURE_NFC_HOST_CARD_EMULATION;
+import static android.platform.test.flag.junit.FlagsParameterization.allCombinationsOf;
 import static android.provider.Settings.Secure.NFC_PAYMENT_DEFAULT_COMPONENT;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -46,8 +47,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.os.Handler;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.FlagsParameterization;
 import android.service.quickaccesswallet.GetWalletCardsError;
 import android.service.quickaccesswallet.GetWalletCardsResponse;
 import android.service.quickaccesswallet.QuickAccessWalletClient;
@@ -56,7 +56,6 @@ import android.service.quickaccesswallet.WalletCard;
 import android.service.quicksettings.Tile;
 import android.testing.TestableLooper;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.logging.MetricsLogger;
@@ -67,6 +66,7 @@ import com.android.systemui.plugins.qs.QSTile;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
@@ -84,11 +84,22 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.Collections;
+import java.util.List;
 
-@RunWith(AndroidJUnit4.class)
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
+
+@RunWith(ParameterizedAndroidJunit4.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @SmallTest
 public class QuickAccessWalletTileTest extends SysuiTestCase {
+
+    @Parameters(name = "{0}")
+    public static List<FlagsParameterization> getParams() {
+        return allCombinationsOf(
+            QsTilesAccessibilityImprovements.FLAG_NAME
+        );
+    }
 
     private static final String CARD_ID = "card_id";
     private static final String LABEL = "QAW";
@@ -134,6 +145,10 @@ public class QuickAccessWalletTileTest extends SysuiTestCase {
     private Context mSpiedContext;
     private TestableLooper mTestableLooper;
     private QuickAccessWalletTile mTile;
+
+    public QuickAccessWalletTileTest(FlagsParameterization flags) {
+        mSetFlagsRule.setFlagsParameterization(flags);
+    }
 
     @Before
     public void setUp() throws Exception {
@@ -255,7 +270,11 @@ public class QuickAccessWalletTileTest extends SysuiTestCase {
         mTile.handleUpdateState(state, null);
 
         assertEquals(LABEL, state.label.toString());
-        assertTrue(state.label.toString().contentEquals(state.contentDescription));
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            assertTrue(state.contentDescription.toString().startsWith(state.label.toString()));
+        } else {
+            assertTrue(state.label.toString().contentEquals(state.contentDescription));
+        }
         assertEquals(mTileIcon, state.icon.getDrawable(mContext));
     }
 
@@ -268,7 +287,11 @@ public class QuickAccessWalletTileTest extends SysuiTestCase {
         mTile.handleUpdateState(state, null);
 
         assertEquals(LABEL, state.label.toString());
-        assertTrue(state.label.toString().contentEquals(state.contentDescription));
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            assertTrue(state.contentDescription.toString().startsWith(state.label.toString()));
+        } else {
+            assertTrue(state.label.toString().contentEquals(state.contentDescription));
+        }
         assertEquals(icon, state.icon);
     }
 
@@ -301,7 +324,12 @@ public class QuickAccessWalletTileTest extends SysuiTestCase {
         assertEquals(Tile.STATE_INACTIVE, state.state);
         assertEquals(
                 mContext.getString(R.string.wallet_secondary_label_updating), state.secondaryLabel);
-        assertNotNull(state.stateDescription);
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            assertThat(state.contentDescription.toString()).contains(state.secondaryLabel);
+            assertThat(state.stateDescription).isNull();
+        } else {
+            assertNotNull(state.stateDescription);
+        }
         assertNull(state.sideViewCustomDrawable);
 
         // Wallet cards fetching completed.
@@ -312,7 +340,12 @@ public class QuickAccessWalletTileTest extends SysuiTestCase {
 
         assertEquals(Tile.STATE_ACTIVE, state.state);
         assertEquals(CARD_DESCRIPTION, state.secondaryLabel);
-        assertNotNull(state.stateDescription);
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            assertThat(state.contentDescription.toString()).contains(state.secondaryLabel);
+            assertThat(state.stateDescription).isNull();
+        } else {
+            assertNotNull(state.stateDescription);
+        }
         assertNotNull(state.sideViewCustomDrawable);
     }
 
@@ -326,7 +359,12 @@ public class QuickAccessWalletTileTest extends SysuiTestCase {
 
         assertEquals(Tile.STATE_INACTIVE, state.state);
         assertEquals(CARD_DESCRIPTION, state.secondaryLabel);
-        assertNotNull(state.stateDescription);
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            assertThat(state.contentDescription.toString()).contains(state.secondaryLabel);
+            assertThat(state.stateDescription).isNull();
+        } else {
+            assertNotNull(state.stateDescription);
+        }
         assertNotNull(state.sideViewCustomDrawable);
     }
 
@@ -340,7 +378,12 @@ public class QuickAccessWalletTileTest extends SysuiTestCase {
 
         assertEquals(Tile.STATE_ACTIVE, state.state);
         assertEquals(CARD_DESCRIPTION, state.secondaryLabel);
-        assertNotNull(state.stateDescription);
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            assertThat(state.contentDescription.toString()).contains(state.secondaryLabel);
+            assertThat(state.stateDescription).isNull();
+        } else {
+            assertNotNull(state.stateDescription);
+        }
         assertNotNull(state.sideViewCustomDrawable);
     }
 
@@ -356,7 +399,12 @@ public class QuickAccessWalletTileTest extends SysuiTestCase {
         assertEquals(
                 mContext.getString(R.string.wallet_secondary_label_no_card),
                 state.secondaryLabel);
-        assertNotNull(state.stateDescription);
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            assertThat(state.contentDescription.toString()).contains(state.secondaryLabel);
+            assertThat(state.stateDescription).isNull();
+        } else {
+            assertNotNull(state.stateDescription);
+        }
         assertNull(state.sideViewCustomDrawable);
     }
 
@@ -369,6 +417,7 @@ public class QuickAccessWalletTileTest extends SysuiTestCase {
 
         assertEquals(Tile.STATE_UNAVAILABLE, state.state);
         assertNull(state.stateDescription);
+        assertThat(state.secondaryLabel).isNull();
         assertNull(state.sideViewCustomDrawable);
     }
 
@@ -381,6 +430,7 @@ public class QuickAccessWalletTileTest extends SysuiTestCase {
 
         assertEquals(Tile.STATE_UNAVAILABLE, state.state);
         assertNull(state.stateDescription);
+        assertThat(state.secondaryLabel).isNull();
         assertNull(state.sideViewCustomDrawable);
     }
 

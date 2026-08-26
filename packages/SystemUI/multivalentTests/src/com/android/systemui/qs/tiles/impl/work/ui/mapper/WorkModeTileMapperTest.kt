@@ -23,12 +23,14 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.TestStubDrawable
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.service.quicksettings.Tile
+import android.text.TextUtils
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileStateSubject
 import com.android.systemui.qs.tiles.impl.work.domain.model.WorkModeTileModel
@@ -44,16 +46,22 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class WorkModeTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class WorkModeTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val qsTileConfig = kosmos.qsWorkModeTileConfig
     private val devicePolicyManager = kosmos.devicePolicyManager
     private val testLabel = context.getString(R.string.quick_settings_work_mode_label)
     private val devicePolicyResourceManager = mock<DevicePolicyResourcesManager>()
     private lateinit var mapper: WorkModeTileMapper
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @Before
     fun setup() {
@@ -179,30 +187,46 @@ class WorkModeTileMapperTest : SysuiTestCase() {
                 R.drawable.qs_work_mode_icon_off
             }
         val icon = customIcon ?: Icon.Loaded(context.getDrawable(iconRes)!!, null, iconRes)
+        val secondaryLabel =
+            if (activationState == QSTileState.ActivationState.INACTIVE) {
+                context.getString(R.string.quick_settings_work_mode_paused_state)
+            } else if (activationState == QSTileState.ActivationState.UNAVAILABLE) {
+                context.resources.getStringArray(R.array.tile_states_work)[Tile.STATE_UNAVAILABLE]
+            } else {
+                ""
+            }
+        val contentDescription =
+            if (QsTilesAccessibilityImprovements.isEnabled && !TextUtils.isEmpty(secondaryLabel)) {
+                "$label, $secondaryLabel"
+            } else {
+                label
+            }
         return QSTileState(
             icon = icon,
             label = label,
             activationState = activationState,
-            secondaryLabel =
-                if (activationState == QSTileState.ActivationState.INACTIVE) {
-                    context.getString(R.string.quick_settings_work_mode_paused_state)
-                } else if (activationState == QSTileState.ActivationState.UNAVAILABLE) {
-                    context.resources
-                        .getStringArray(R.array.tile_states_work)[Tile.STATE_UNAVAILABLE]
-                } else {
-                    ""
-                },
+            secondaryLabel = secondaryLabel,
             supportedActions =
                 if (activationState == QSTileState.ActivationState.UNAVAILABLE) {
                     setOf()
                 } else {
                     setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK)
                 },
-            contentDescription = label,
+            contentDescription = contentDescription,
             stateDescription = null,
             sideViewIcon = QSTileState.SideViewIcon.None,
             enabledState = QSTileState.EnabledState.ENABLED,
             expandedAccessibilityClassName = Switch::class.qualifiedName,
         )
+    }
+
+    private companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

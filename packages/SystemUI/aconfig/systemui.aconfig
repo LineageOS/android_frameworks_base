@@ -1747,6 +1747,16 @@ flag {
 }
 
 flag {
+    name: "qs_tiles_accessibility_improvements"
+    namespace: "systemui"
+    description: "Address accessibility mismatches on tiles, by correctly using state description and roles"
+    bug: "508070531"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "qs_tiles_reveal_animation"
     namespace: "systemui"
     description: "Enables a new reveal animation for Quick Settings tiles."

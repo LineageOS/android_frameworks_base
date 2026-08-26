@@ -3,9 +3,11 @@ package com.android.systemui.qs.tiles
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.os.Handler
+import android.platform.test.annotations.EnableFlags
 import android.provider.AlarmClock
 import android.service.quicksettings.Tile
 import android.testing.TestableLooper
+import android.widget.Button
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.MetricsLogger
@@ -16,6 +18,7 @@ import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.qs.QSHost
 import com.android.systemui.qs.QsEventLogger
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.logging.QSLogger
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.policy.NextAlarmController
@@ -23,6 +26,7 @@ import com.android.systemui.util.mockito.capture
 import com.android.systemui.util.mockito.eq
 import com.android.systemui.util.mockito.nullable
 import com.google.common.truth.Truth.assertThat
+import kotlin.jvm.java
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -153,5 +157,11 @@ class AlarmTileTest : SysuiTestCase() {
                 eq(pendingIntent),
                 nullable<ActivityTransitionAnimator.Controller>(),
             )
+    }
+
+    @Test
+    @EnableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    fun testAccessibilityRoleButton() {
+        assertThat(tile.state.expandedAccessibilityClassName).isEqualTo(Button::class.java.name)
     }
 }

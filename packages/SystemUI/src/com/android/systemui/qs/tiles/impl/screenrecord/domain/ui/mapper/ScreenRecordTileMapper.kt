@@ -18,7 +18,9 @@ package com.android.systemui.qs.tiles.impl.screenrecord.domain.ui.mapper
 
 import android.content.res.Resources
 import android.text.TextUtils
+import android.widget.Button
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfig
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
@@ -72,6 +74,9 @@ constructor(
             contentDescription =
                 if (TextUtils.isEmpty(secondaryLabel)) label
                 else TextUtils.concat(label, ", ", secondaryLabel)
+            if (QsTilesAccessibilityImprovements.isEnabled) {
+                expandedAccessibilityClass = Button::class
+            }
         }
 
     private fun getLabel(isLargeScreen: Boolean): String {

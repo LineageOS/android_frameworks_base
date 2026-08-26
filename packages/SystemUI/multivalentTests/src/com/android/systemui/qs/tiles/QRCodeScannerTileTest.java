@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.tiles;
 
+import static com.google.common.truth.Truth.assertThat;
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertFalse;
 import static junit.framework.Assert.assertNull;
@@ -23,6 +24,8 @@ import static junit.framework.Assert.assertNull;
 import static org.mockito.Mockito.when;
 
 import android.os.Handler;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.service.quicksettings.Tile;
 import android.testing.TestableLooper;
 
@@ -38,6 +41,7 @@ import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qrcodescanner.controller.QRCodeScannerController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
@@ -105,6 +109,7 @@ public class QRCodeScannerTileTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
     public void testTileDetails() {
         QSTile.State state = new QSTile.State();
 
@@ -116,6 +121,19 @@ public class QRCodeScannerTileTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    public void testTileDetails_accessibilityFlagEnabled() {
+        QSTile.State state = new QSTile.State();
+
+        mTile.handleUpdateState(state, null);
+
+        assertEquals(state.label, mContext.getString(R.string.qr_code_scanner_title));
+        assertEquals(state.contentDescription,
+                mContext.getString(R.string.qr_code_scanner_title) + ", " + state.secondaryLabel);
+        assertEquals(state.icon, createExpectedIcon(R.drawable.ic_qr_code_scanner));
+    }
+
+    @Test
     public void testQRCodeTileUnavailable() {
         when(mController.isAbleToLaunchScannerActivity()).thenReturn(false);
         QSTile.State state = new QSTile.State();
@@ -123,6 +141,19 @@ public class QRCodeScannerTileTest extends SysuiTestCase {
         assertEquals(state.state, Tile.STATE_UNAVAILABLE);
         assertEquals(state.secondaryLabel.toString(),
                      mContext.getString(R.string.qr_code_scanner_updating_secondary_label));
+    }
+
+    @Test
+    @EnableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    public void testQRCodeTileUnavailable_secondaryLabelInContentDescription() {
+        when(mController.isAbleToLaunchScannerActivity()).thenReturn(false);
+        QSTile.State state = new QSTile.State();
+        mTile.handleUpdateState(state, null);
+        assertEquals(state.state, Tile.STATE_UNAVAILABLE);
+        assertThat(state.secondaryLabel.toString()).isNotEmpty();
+        assertThat(state.contentDescription.toString()).isEqualTo(
+                state.label + ", " + state.secondaryLabel
+        );
     }
 
     @Test

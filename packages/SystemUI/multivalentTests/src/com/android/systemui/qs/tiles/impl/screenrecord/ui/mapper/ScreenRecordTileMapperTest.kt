@@ -17,13 +17,15 @@
 package com.android.systemui.qs.tiles.impl.screenrecord.ui.mapper
 
 import android.graphics.drawable.TestStubDrawable
+import android.platform.test.flag.junit.FlagsParameterization
 import android.text.TextUtils
+import android.widget.Button
 import android.widget.Switch
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileStateSubject
 import com.android.systemui.qs.tiles.impl.screenrecord.domain.model.ScreenRecordTileModel
@@ -35,13 +37,19 @@ import com.android.systemui.testKosmosNew
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class ScreenRecordTileMapperTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class ScreenRecordTileMapperTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmosNew()
     private val config = kosmos.qsScreenRecordTileConfig
     private lateinit var mapper: ScreenRecordTileMapper
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @Before
     fun setup() {
@@ -180,7 +188,22 @@ class ScreenRecordTileMapperTest : SysuiTestCase() {
                 QSTileState.SideViewIcon.Chevron
             else QSTileState.SideViewIcon.None,
             QSTileState.EnabledState.ENABLED,
-            Switch::class.qualifiedName,
+            expandedAccessibilityClassName =
+                if (QsTilesAccessibilityImprovements.isEnabled) {
+                    Button::class.qualifiedName
+                } else {
+                    Switch::class.qualifiedName
+                },
         )
+    }
+
+    private companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun getFlagsParameterization(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                QsTilesAccessibilityImprovements.FLAG_NAME
+            )
+        }
     }
 }

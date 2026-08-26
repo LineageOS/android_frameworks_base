@@ -14,6 +14,8 @@
 
 package com.android.systemui.qs.tiles;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static junit.framework.Assert.assertTrue;
 import static junit.framework.TestCase.assertEquals;
 
@@ -54,6 +56,7 @@ import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tiles.dialog.CastDetailsViewModel;
 import com.android.systemui.shade.domain.interactor.FakeShadeDialogContextInteractor;
@@ -360,6 +363,53 @@ public class CastTileTest extends SysuiTestCase {
         assertEquals(Tile.STATE_ACTIVE, mCastTile.getState().state);
         assertTrue(mCastTile.getState().secondaryLabel.toString()
                 .startsWith("Test Projection Device"));
+    }
+
+    @Test
+    @DisableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    public void testProjectionOnly_secondaryLabel_inStateDescription() {
+        createAndStartTile();
+        CastDevice device = new CastDevice(
+                "id",
+                /* name= */ "Test Projection Device",
+                /* description= */ null,
+                /* state= */ CastDevice.CastState.Connected,
+                /* origin= */ CastDevice.CastOrigin.MediaProjection,
+                /* tag= */ mock(MediaProjectionInfo.class));
+        List<CastDevice> devices = new ArrayList<>();
+        devices.add(device);
+        when(mController.getCastDevices()).thenReturn(devices);
+
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
+
+        String secondaryLabel = mCastTile.getState().secondaryLabel.toString();
+        assertThat(secondaryLabel).isNotEmpty();
+        assertThat(mCastTile.getState().stateDescription.toString()).contains(secondaryLabel);
+    }
+
+    @Test
+    @EnableFlags(QsTilesAccessibilityImprovements.FLAG_NAME)
+    public void testProjectionOnly_secondaryLabel_inContentDescription() {
+        createAndStartTile();
+        CastDevice device = new CastDevice(
+                "id",
+                /* name= */ "Test Projection Device",
+                /* description= */ null,
+                /* state= */ CastDevice.CastState.Connected,
+                /* origin= */ CastDevice.CastOrigin.MediaProjection,
+                /* tag= */ mock(MediaProjectionInfo.class));
+        List<CastDevice> devices = new ArrayList<>();
+        devices.add(device);
+        when(mController.getCastDevices()).thenReturn(devices);
+
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
+
+        String secondaryLabel = mCastTile.getState().secondaryLabel.toString();
+        assertThat(secondaryLabel).isNotEmpty();
+        assertThat(mCastTile.getState().contentDescription.toString()).contains(secondaryLabel);
+        assertThat(mCastTile.getState().stateDescription).isNull();
     }
 
     @Test

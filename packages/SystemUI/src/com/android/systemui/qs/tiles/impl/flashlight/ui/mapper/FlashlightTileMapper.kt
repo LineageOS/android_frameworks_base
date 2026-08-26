@@ -18,12 +18,14 @@ package com.android.systemui.qs.tiles.impl.flashlight.ui.mapper
 
 import android.content.res.Resources
 import android.content.res.Resources.Theme
+import android.text.TextUtils
 import android.widget.Button
 import android.widget.Switch
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.flashlight.flags.FlashlightStrength
 import com.android.systemui.flashlight.shared.logger.FlashlightLogger
 import com.android.systemui.flashlight.shared.model.FlashlightModel
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfig
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
@@ -56,7 +58,13 @@ constructor(
                 }
 
                 contentDescription = label
-                stateDescription = secondaryLabel
+                if (QsTilesAccessibilityImprovements.isEnabled) {
+                    if (!TextUtils.isEmpty(secondaryLabel)) {
+                        contentDescription = "$label, $secondaryLabel"
+                    }
+                } else {
+                    stateDescription = secondaryLabel
+                }
             } else { // flag off, preserving as much of the old code as possible
 
                 val iconRes =
@@ -81,7 +89,13 @@ constructor(
                 } else { // available but inactive
                     activationState = QSTileState.ActivationState.INACTIVE
                 }
-                stateDescription = secondaryLabel
+                if (QsTilesAccessibilityImprovements.isEnabled) {
+                    if (!TextUtils.isEmpty(secondaryLabel)) {
+                        contentDescription = "$label, $secondaryLabel"
+                    }
+                } else {
+                    stateDescription = secondaryLabel
+                }
                 supportedActions = setOf(QSTileState.UserAction.CLICK)
             }
         }
