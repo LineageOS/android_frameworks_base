@@ -1,5 +1,7 @@
 # Bug component: 929241
 # includes OWNERS from parent directories
 
+include platform/frameworks/base:/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/OWNERS
+
 # Files related to input method handling
 per-file DesktopImeHandlerTest* = file:/services/core/java/com/android/server/inputmethod/OWNERS
