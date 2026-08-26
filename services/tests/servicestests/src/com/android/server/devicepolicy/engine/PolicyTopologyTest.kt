@@ -324,4 +324,16 @@ class PolicyTopologyTest {
     fun getAffectedResources_nonExistentScope_throwsException() {
         topology.getAffectedResources(SCOPE_USER_10, listOf(PolicyPropagationRule.SELF))
     }
+
+    @Test
+    fun getScopes_returnsAllScopesInTopology() {
+        assertThat(topology.scopes).containsExactly(SCOPE_DEVICE)
+
+        topology.processEvent(Event.UserCreated(USER_10))
+        topology.processEvent(Event.UserCreated(USER_20))
+        assertThat(topology.scopes).containsExactly(SCOPE_DEVICE, SCOPE_USER_10, SCOPE_USER_20)
+
+        topology.processEvent(Event.UserRemoved(USER_10))
+        assertThat(topology.scopes).containsExactly(SCOPE_DEVICE, SCOPE_USER_20)
+    }
 }
