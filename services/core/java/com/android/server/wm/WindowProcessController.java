@@ -190,7 +190,11 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     // The actual proc...  may be null only if 'persistent' is true (in which case we are in the
     // process of launching the app)
     private IApplicationThread mThread;
-    // Currently desired scheduling class
+    /**
+     * Currently desired scheduling class.
+     * When {@link Flags#encapsulateCurSchedGroup()} is enabled, the value is updated after the
+     * computation is done.
+     */
     private volatile @SchedGroup int mCurSchedGroup;
     /**
      * Currently computed process state.
@@ -457,6 +461,16 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
 
     @SchedGroup int getCurrentSchedulingGroup() {
         return mCurSchedGroup;
+    }
+
+    /**
+     * Sets the current scheduling group.
+     *
+     * @param curSchedGroup The new scheduling group.
+     */
+    @HotPath(caller = HotPath.OOM_ADJUSTMENT)
+    public void setCurrentSchedulingGroup(@SchedGroup int curSchedGroup) {
+        mCurSchedGroup = curSchedGroup;
     }
 
     /**
@@ -2269,6 +2283,8 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
 
     @Override
     public void onCurrentSchedulingGroupChanged(@SchedGroup int curSchedGroup) {
+        // TODO(b/549435765): Remove this method after {@link Flags#encapsulateCurSchedGroup()}
+        //                    is enabled.
         mCurSchedGroup = curSchedGroup;
     }
 

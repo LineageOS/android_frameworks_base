@@ -136,8 +136,7 @@ public final class ProcessStateDataSource
                     pr.getStartElapsedTime());
             os.write(AndroidProcessStateSnapshot.Record.PROCESS_GROUP,
                     Process.processGroupToTrackEventProto(
-                            OomAdjuster.schedGroupToThreadGroup(
-                                    pr.getCurrentSchedulingGroup())));
+                            OomAdjuster.schedGroupToThreadGroup(pr.getSchedGroup())));
             os.end(t);
         }
         return os;

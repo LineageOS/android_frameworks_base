@@ -546,6 +546,7 @@ import com.android.server.Watchdog;
 import com.android.server.am.LowMemDetector.MemFactor;
 import com.android.server.am.psc.ActiveUidsInternal;
 import com.android.server.am.psc.Constants.OomAdjust;
+import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.OomAdjusterDebugLogger;
 import com.android.server.am.psc.ProcessListInternal.ProcessChangeItem;
@@ -9576,8 +9577,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                     Slog.d("UI_FIFO", "Set RenderThread tid " + tid + " for pid " + pid);
                 }
                 // promote to FIFO now
-                if (proc.getCurrentSchedulingGroup() == SCHED_GROUP_TOP_APP) {
-                    if (DEBUG_OOM_ADJ) Slog.d("UI_FIFO", "Promoting " + tid + "out of band");
+                if (proc.getSchedGroup() == SCHED_GROUP_TOP_APP) {
+                    if (DEBUG_OOM_ADJ) Slog.d("UI_FIFO", "Promoting " + tid + " out of band");
                     if (proc.useFifoUiScheduling()) {
                         setThreadScheduler(proc.getRenderThreadTid(),
                                 SCHED_FIFO | SCHED_RESET_ON_FORK, 1);
@@ -21417,6 +21418,16 @@ public class ActivityManagerService extends IActivityManager.Stub
                 mPhantomProcessList.setProcessGroupForPhantomProcessOfApp(
                         (ProcessRecord) app, group);
             }
+        }
+
+        @Override
+        @GuardedBy({"ActivityManagerService.this", "ActivityManagerService.this.mProcLock"})
+        public void onSchedGroupChanged(@NonNull ProcessRecordInternal appInternal,
+                @SchedGroup int newSchedGroup) {
+            // ProcessRecord is the only derived class of the abstract ProcessRecordInternal class,
+            // so it's safe to cast the type.
+            final ProcessRecord app = (ProcessRecord) appInternal;
+            app.onSchedGroupUpdated(newSchedGroup);
         }
 
         @Override

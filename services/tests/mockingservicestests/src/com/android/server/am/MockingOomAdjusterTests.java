@@ -118,7 +118,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyBoolean;
-import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
@@ -4444,7 +4443,7 @@ public class MockingOomAdjusterTests {
         updateOomAdj(client);
 
         assertTrue(host.getScheduleLikeTopApp());
-        assertEquals(SCHED_GROUP_TOP_APP, host.getCurrentSchedulingGroup());
+        assertEquals(SCHED_GROUP_TOP_APP, host.getSchedGroup());
     }
 
     @SuppressWarnings("GuardedBy")
@@ -4461,7 +4460,7 @@ public class MockingOomAdjusterTests {
         updateOomAdj(client);
 
         assertFalse(host.getScheduleLikeTopApp());
-        assertNotEquals(SCHED_GROUP_TOP_APP, host.getCurrentSchedulingGroup());
+        assertNotEquals(SCHED_GROUP_TOP_APP, host.getSchedGroup());
     }
 
     @SuppressWarnings("GuardedBy")
@@ -4481,7 +4480,27 @@ public class MockingOomAdjusterTests {
         updateOomAdj(client);
 
         assertTrue(host.getScheduleLikeTopApp());
-        assertEquals(SCHED_GROUP_TOP_APP, host.getCurrentSchedulingGroup());
+        assertEquals(SCHED_GROUP_TOP_APP, host.getSchedGroup());
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(Flags.FLAG_ENCAPSULATE_CUR_SCHED_GROUP)
+    public void testUpdateOomAdj_encapsulateCurSchedGroup_callsOnSchedGroupChangedCallback() {
+        ProcessRecord host = makeDefaultProcessRecord(MOCKAPP_PID, MOCKAPP_UID,
+                MOCKAPP_PROCESSNAME, MOCKAPP_PACKAGENAME, true);
+        MockUtils.setCurrentSchedulingGroup(host, SCHED_GROUP_BACKGROUND);
+        MockUtils.setSetSchedGroup(host, SCHED_GROUP_BACKGROUND);
+        ProcessRecord client = makeDefaultProcessRecord(MOCKAPP2_PID, MOCKAPP2_UID,
+                MOCKAPP2_PROCESSNAME, MOCKAPP2_PACKAGENAME, false);
+        mProcessStateController.setMaxAdj(client, SYSTEM_ADJ);
+
+        bindService(host, client, null, null, Context.BIND_SCHEDULE_LIKE_TOP_APP,
+                mock(IBinder.class));
+        updateOomAdj(client);
+
+        assertEquals(SCHED_GROUP_TOP_APP, host.getSchedGroup());
+        verify(mCallback).onSchedGroupChanged(host, SCHED_GROUP_TOP_APP);
     }
 
     @SuppressWarnings("GuardedBy")
