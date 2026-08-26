@@ -61,16 +61,17 @@ class IntegerProcessor(processingEnv: ProcessingEnvironment) :
             )
         }
 
+        val validation = integerDefinition.validation
         val integerMetadataBuilder =
             TypeSpecificPolicyMetadata.IntegerPolicyMetadata.newBuilder()
                 .setResolutionMechanism(getResolutionMechanism(integerDefinition, element))
-        if (integerDefinition.minValue != Integer.MIN_VALUE) {
-            integerMetadataBuilder.setMinValue(integerDefinition.minValue)
+        if (validation.minValue != Integer.MIN_VALUE) {
+            integerMetadataBuilder.setMinValue(validation.minValue)
         }
-        if (integerDefinition.maxValue != Integer.MAX_VALUE) {
-            integerMetadataBuilder.setMaxValue(integerDefinition.maxValue)
+        if (validation.maxValue != Integer.MAX_VALUE) {
+            integerMetadataBuilder.setMaxValue(validation.maxValue)
         }
-        if (integerDefinition.minValue > integerDefinition.maxValue) {
+        if (validation.minValue > validation.maxValue) {
             printError(element, "minValue cannot be larger than maxValue.")
         }
 
