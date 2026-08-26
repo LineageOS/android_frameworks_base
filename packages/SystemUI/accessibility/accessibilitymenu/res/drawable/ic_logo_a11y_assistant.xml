@@ -1,10 +1,29 @@
+<!--
+  ~ Copyright (C) 2025 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="24.0"
-    android:viewportHeight="24.0"
-    android:tint="@color/colorControlNormal">
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <!-- Rounded background (rx=30 on a 60x60 canvas is a full circle). -->
     <path
-        android:fillColor="@android:color/white"
-        android:pathData="M19,2L5,2c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h4l3,3 3,-3h4c1.1,0 2,-0.9 2,-2L21,4c0,-1.1 -0.9,-2 -2,-2zM13.88,12.88L12,17l-1.88,-4.12L6,11l4.12,-1.88L12,5l1.88,4.12L18,11l-4.12,1.88z"/>
+        android:fillColor="#653661"
+        android:pathData="M30,0A30,30 0,0 1,60 30A30,30 0,0 1,30 60A30,30 0,0 1,0 30A30,30 0,0 1,30 0z"/>
+    <!-- Assistant sparkle glyph. -->
+    <path
+        android:fillColor="#F1B3E6"
+        android:pathData="M42.2085,16.3164C42.8272,16.3164 43.3576,16.537 43.7983,16.9775C44.2386,17.4181 44.4584,17.9479 44.4585,18.5664V38.1797C44.4584,38.7983 44.2387,39.3281 43.7983,39.7686C43.3576,40.2093 42.8272,40.4297 42.2085,40.4297L33.6919,40.3398L29.7915,46.2275L25.8911,40.3398H17.7915C17.1728,40.3398 16.6431,40.1195 16.2026,39.6787C15.762,39.2382 15.5415,38.7085 15.5415,38.0898V18.4775C15.5415,17.8589 15.762,17.3294 16.2026,16.8887C16.6431,16.4482 17.1728,16.2275 17.7915,16.2275L42.2085,16.3164ZM30.1011,22.2275C29.9592,22.2275 29.8643,22.3008 29.8169,22.4473C29.4384,23.8635 28.7315,25.0892 27.6958,26.124C26.6597,27.1589 25.4312,27.8622 24.0112,28.2344C23.8648,28.2588 23.7915,28.3511 23.7915,28.5098C23.7916,28.6682 23.8617,28.7708 24.0015,28.8174C25.4248,29.19 26.6556,29.8949 27.6938,30.9316C28.7324,31.9682 29.4386,33.197 29.812,34.6182C29.8586,34.7577 29.9516,34.828 30.0913,34.8281C30.2311,34.8281 30.3249,34.7579 30.3716,34.6182C30.7449,33.1948 31.4512,31.9641 32.4897,30.9258C33.528,29.8873 34.7588,29.181 36.1821,28.8076C36.3219,28.761 36.3921,28.6672 36.3921,28.5273C36.392,28.3567 36.3186,28.2589 36.1724,28.2344C34.7547,27.8625 33.528,27.1601 32.4937,26.126C31.4595,25.0916 30.7562,23.865 30.3843,22.4473C30.3369,22.301 30.2428,22.2276 30.1011,22.2275Z"/>
 </vector>
