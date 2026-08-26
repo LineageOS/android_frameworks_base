@@ -131,6 +131,7 @@ import static com.android.internal.tracing.winscope.protos.Viewrootimpl.ViewRoot
 import static com.android.internal.tracing.winscope.protos.Viewrootimpl.ViewRootImplProto.WINDOW_ATTRIBUTES;
 import static com.android.internal.tracing.winscope.protos.Viewrootimpl.ViewRootImplProto.WIN_FRAME;
 import static com.android.window.flags.Flags.alwaysSeqIdLayout;
+import static com.android.window.flags.Flags.backKeyEventTrackDown;
 import static com.android.window.flags.Flags.canControlTouchModeApi;
 import static com.android.window.flags.Flags.reduceChangedExclusionRectsMsgs;
 import static com.android.window.flags.Flags.updatePointerIconOnOutOfBoundsEvents;
@@ -8685,6 +8686,7 @@ public final class ViewRootImpl implements ViewParent,
                 return FINISH_NOT_HANDLED;
             }
             if (topCallback != null) {
+                final KeyEvent.DispatcherState state = mAttachInfo.mKeyDispatchState;
                 switch (keyEvent.getAction()) {
                     case KeyEvent.ACTION_DOWN:
                         // ACTION_DOWN is emitted twice: once when the user presses the button,
@@ -8693,12 +8695,21 @@ public final class ViewRootImpl implements ViewParent,
                         // - 0 means the button was pressed.
                         // - 1 means the button continues to be pressed (long press).
                         if (keyEvent.getRepeatCount() == 0) {
+                            if (backKeyEventTrackDown()) {
+                                state.startTracking(keyEvent, this);
+                            }
                             dispatcher.onBackStarted(topCallback,
                                     new BackEvent(0, 0, 0f, BackEvent.EDGE_NONE), /* observerOnly */
                                     topCallback instanceof ImeBackAnimationController);
                         }
                         break;
                     case KeyEvent.ACTION_UP:
+                        if (backKeyEventTrackDown()) {
+                            state.handleUpEvent(keyEvent);
+                            if (!keyEvent.isTracking()) {
+                                break;
+                            }
+                        }
                         if (keyEvent.isCanceled()) {
                             dispatcher.onBackCancelled(topCallback);
                         } else {

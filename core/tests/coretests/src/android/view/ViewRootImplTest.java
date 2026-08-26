@@ -2133,6 +2133,24 @@ public class ViewRootImplTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_BACK_KEY_EVENT_TRACK_DOWN)
+    public void backKey_upWithoutDown_doesNotInvokeTopBackCallback() throws Exception {
+        mView = new View(sContext);
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+        final CountDownLatch latch = new CountDownLatch(1);
+        mViewRootImpl.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, latch::countDown);
+
+        KeyEvent upEvent = new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK);
+        sInstrumentation.runOnMainSync(() -> mViewRootImpl.dispatchKeyFromIme(upEvent));
+        sInstrumentation.waitForIdleSync();
+
+        assertEquals("OnBackInvokedCallback should not be called for orphaned UP event",
+                1, latch.getCount());
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
     public void testSyncedAnimation_clearsCachedInsetsOnEnd() {
         mView = new View(sContext);
