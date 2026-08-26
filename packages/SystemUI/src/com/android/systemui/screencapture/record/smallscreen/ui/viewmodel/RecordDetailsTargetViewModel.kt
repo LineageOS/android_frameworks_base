@@ -52,12 +52,7 @@ constructor(
     val selectedAppLabel: CharSequence? by derivedStateOf {
         (model.currentTargetModel as? RecordDetailsTargetModel.SingleApp)?.appLabel
     }
-    var warningMessage: String? by
-        mutableStateOf(
-            warningMessageInteractor.getInitialMessage(
-                model.currentTargetModel is RecordDetailsTargetModel.EntireScreen
-            )
-        )
+    var warningMessage: String? by mutableStateOf(null)
         private set
 
     val canChangeTarget by

@@ -98,8 +98,9 @@ constructor(
                 "ScreenRecordCameraInteractor#isCameraSupported",
                 coroutineScope,
                 SharingStarted.Eagerly,
-                true,
+                null,
             )
+            .filterNotNull()
     val canTap: StateFlow<Boolean> =
         combine(isCameraSupported, screenRecordingServiceInteractor.status) {
                 isCameraSupported,
