@@ -369,3 +369,10 @@ flag {
     description: "Feature flag for extending work durations under thermal condition"
     bug: "546251232"
 }
+
+flag {
+    name: "multipoint_auto_brightness"
+    namespace: "display_manager"
+    description: "Enable the Multi-Point Short-Term Model for auto-brightness."
+    bug: "537258766"
+}
