@@ -128,32 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"განიბლოკა სახით. დააჭირეთ გასახსნელად."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"განიბლოკა სახით"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"განიბლოკა სახით"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"ანაბეჭდით განბლოკვის ხელახლა დასაყენებლად ამჟამინდელი ანაბეჭდის ფოტოები და მოდელები წაიშლება.\n\nმათი წაშლის შემდეგ მოგიწევთ ანაბეჭდით განბლოკვის ხელახლა დაყენება, ტელეფონის ანაბეჭდით განსაბლოკად ან ვინაობის დასადასტურებლად."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"ანაბეჭდით განბლოკვის ხელახლა დასაყენებლად ამჟამინდელი ანაბეჭდის ფოტოები და მოდელები წაიშლება.\n\nმათი წაშლის შემდეგ მოგიწევთ ანაბეჭდით განბლოკვის ხელახლა დაყენება, მოწყობილობის ანაბეჭდით განსაბლოკად ან ვინაობის დასადასტურებლად."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"ანაბეჭდით განბლოკვის ხელახლა დასაყენებლად ამჟამინდელი ანაბეჭდის ფოტოები და მოდელები წაიშლება.\n\nმათი წაშლის შემდეგ მოგიწევთ ანაბეჭდით განბლოკვის ხელახლა დაყენება, ტელეფონის ანაბეჭდით განსაბლოკად ან ვინაობის დასადასტურებლად."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"ანაბეჭდით განბლოკვის ხელახლა დასაყენებლად ამჟამინდელი ანაბეჭდის ფოტოები და მოდელები წაიშლება.\n\nმათი წაშლის შემდეგ მოგიწევთ ანაბეჭდით განბლოკვის ხელახლა დაყენება, მოწყობილობის ანაბეჭდით განსაბლოკად ან ვინაობის დასადასტურებლად."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"დააყენეთ, რათა თქვენი ტელეფონის საშუალებით უფრო სწრაფად და უსაფრთხოდ შეასრულოთ შესყიდვები"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"დააყენეთ, რათა თქვენი მოწყობილობის საშუალებით უფრო სწრაფად და უსაფრთხოდ შეასრულოთ შესყიდვები"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"შეგიძლიათ დაამატოთ მართვის საშუალებები გარე მოწყობილობებისთვის, ჩაკეტილ ეკრანზე.\n\nთქვენი მოწყობილობის აპმა შეიძლება მოგცეთ საშუალება, მართოთ ზოგიერთი მოწყობილობა თქვენი ტელეფონის ან ტაბლეტის განბლოკვის გარეშე.\n\nცვლილებების შეტანა ნებისმიერ დროს შეგიძლიათ პარამეტრებიდან."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"შეგიძლიათ დაამატოთ მართვის საშუალებები გარე მოწყობილობებისთვის, ჩაკეტილ ეკრანზე.\n\nთქვენი მოწყობილობის აპმა შეიძლება მოგცეთ საშუალება, მართოთ ზოგიერთი მოწყობილობა თქვენი მოწყობილობის განბლოკვის გარეშე.\n\nცვლილებების შეტანა ნებისმიერ დროს შეგიძლიათ პარამეტრებიდან."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"შეგიძლიათ ზოგიერთი მოწყობილობის მართვა ტელეფონის ან ტაბლეტის განბლოკვის გარეშე. თქვენი მოწყობილობის აპი განსაზღვრავს, რომელი მოწყობილობები იმართება ამგვარად."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"შეგიძლიათ მართოთ რამდენიმე მოწყობილობა თქვენი მოწყობილობის განბლოკვის გარეშე. თქვენი მოწყობილობის აპი განსაზღვრავს, რომელი მოწყობილობები იმართება ამგვარად."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"შეეხეთ თითის ანაბეჭდის სენსორს. ეს არის მოკლე ღილაკი ტელეფონის კიდეზე"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"შეეხეთ თითის ანაბეჭდის სენსორს. ეს არის ღილაკი მოწყობილობის გვერდით"</string>
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"მიიტანეთ უფრო ახლოს, რომ დაუკრათ <xliff:g id="DEVICENAME">%1$s</xliff:g>-ზე"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"მიიტანეთ უფრო ახლოს, რომ დაუკრათ <xliff:g id="DEVICENAME">%1$s</xliff:g>-ზე"</string>
 </resources>

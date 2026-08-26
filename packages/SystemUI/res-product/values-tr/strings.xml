@@ -128,32 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Kilidi yüzünüzle açtınız. Açmak için basın."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Kilidi yüzünüzle açtınız"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Kilidi yüzünüzle açtınız"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"Parmak İzi Kilidi\'ni tekrar kurmak için mevcut parmak izi görüntüleriniz ve modelleriniz silinir.\n\nBunlar silindikten sonra, parmak izinizi kullanarak telefonunuzun kilidini açmak veya kimliğinizi doğrulamak için Parmak İzi Kilidi\'ni tekrar kurmanız gerekir."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"Parmak İzi Kilidi\'ni tekrar kurmak için mevcut parmak izi görüntüleriniz ve modelleriniz silinir.\n\nBunlar silindikten sonra, parmak izinizi kullanarak cihazınızın kilidini açmak veya kimliğinizi doğrulamak için Parmak İzi Kilidi\'ni tekrar kurmanız gerekir."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"Parmak İzi Kilidi\'ni tekrar kurmak için mevcut parmak izi görüntüleriniz ve modelleriniz silinir.\n\nBunlar silindikten sonra, parmak izinizi kullanarak telefonunuzun kilidini açmak veya kimliğinizi doğrulamak için Parmak İzi Kilidi\'ni tekrar kurmanız gerekir."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"Parmak İzi Kilidi\'ni tekrar kurmak için mevcut parmak izi görüntüleriniz ve modeliniz silinir.\n\nBunlar silindikten sonra, parmak izinizi kullanarak cihazınızın kilidini açmak veya kimliğinizi doğrulamak için Parmak İzi Kilidi\'ni tekrar kurmanız gerekir."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"Telefonunuzla daha hızlı ve güvenli satın alma işlemleri gerçekleştirmek için gerekli ayarları yapın"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"Cihazınızla satın alma işlemlerini daha hızlı ve güvenli bir şekilde gerçekleştirmek için gerekli ayarları yapın"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"Kilit ekranına harici cihazlarınız için kontroller ekleyebilirsiniz.\n\nCihaz uygulamanız, bazı cihazları telefonunuzun veya tabletinizin kilidini açmadan kontrol etmenize izin verebilir.\n\nAyarlar\'da istediğiniz zaman değişiklik yapabilirsiniz."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"Kilit ekranına harici cihazlarınız için kontroller ekleyebilirsiniz.\n\nCihaz uygulamanız, bazı cihazları cihazınızın kilidini açmadan kontrol etmenize izin verebilir.\n\nAyarlar\'da istediğiniz zaman değişiklik yapabilirsiniz."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"Bazı cihazları telefonunuzun veya tabletinizin kilidini açmadan kontrol edebilirsiniz.Hangi cihazların bu şekilde kontrol edilebileceğini cihaz uygulamanız belirler."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Bazı cihazları, cihazınızın kilidini açmadan kontrol edebilirsiniz. Hangi cihazların bu şekilde kontrol edilebileceğini cihaz uygulamanız belirler."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Parmak izi sensörüne dokunun. Sensör, telefonun yan tarafındaki daha kısa olan düğmedir."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Parmak izi sensörüne dokunun. Cihazın yan tarafındaki düğmedir."</string>
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"<xliff:g id="DEVICENAME">%1$s</xliff:g> cihazında oynatmak için yaklaşın"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"<xliff:g id="DEVICENAME">%1$s</xliff:g> cihazında oynatmak için yaklaşın"</string>
 </resources>

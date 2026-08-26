@@ -128,30 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Déverrouillé avec le visage. Appuyez pour ouvrir."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Déverrouillé avec le visage"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Déverrouillé avec le visage"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"Pour configurer à nouveau le Déverrouillage par empreinte digitale, les images et les modèles actuels de votre empreinte digitale seront supprimés.\n\n Après leur suppression, vous devrez configurer le Déverrouillage par empreinte digitale à nouveau pour utiliser votre empreinte digitale afin de déverrouiller votre téléphone ou de confirmer votre identité."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"Pour configurer à nouveau le Déverrouillage par empreinte digitale, les images et les modèles actuels de votre empreinte digitale seront supprimés.\n\nAprès leur suppression, vous devrez configurer à nouveau le Déverrouillage par empreinte digitale pour utiliser votre empreinte digitale afin de déverrouiller votre appareil ou de confirmer votre identité."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"Pour configurer à nouveau le Déverrouillage par empreinte digitale à nouveau, les images et les modèles actuels de votre empreinte digitale seront supprimés.\n\nAprès leur suppression, vous devrez configurer le Déverrouillage par empreinte digitale à nouveau pour utiliser votre empreinte digitale afin de déverrouiller votre téléphone ou de confirmer votre identité."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"Pour configurer à nouveau le Déverrouillage par empreinte digitale, les images et le modèle actuels de votre empreinte digitale seront supprimés.\n\nAprès leur suppression, vous devrez configurer à nouveau le Déverrouillage par empreinte digitale pour utiliser votre empreinte digitale afin de déverrouiller votre appareil ou de confirmer votre identité."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"Préparez-vous à faire des achats plus rapidement et de façon plus sûre avec votre téléphone"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"Préparez-vous à faire des achats plus rapidement et de façon plus sûre avec votre appareil"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"Vous pouvez ajouter des commandes pour vos appareils externes à l\'écran de verrouillage.\n\nVotre appli pour appareil peut vous permettre de contrôler certains appareils sans déverrouiller votre téléphone ou votre tablette.\n\nVous pouvez apporter des modifications à tout moment dans les paramètres."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"Vous pouvez ajouter des commandes pour vos appareils externes à l\'écran de verrouillage.\n\nVotre appli pour appareil peut vous permettre de contrôler certains appareils sans déverrouiller votre appareil.\n\nVous pouvez apporter des modifications à tout moment dans les paramètres."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"Vous pouvez contrôler certains appareils sans déverrouiller votre téléphone ou votre tablette. Votre appli pour appareil détermine quels appareils peuvent être contrôlés de cette manière."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Vous pouvez contrôler certains appareils sans déverrouiller votre appareil. Votre appli pour appareil détermine quels appareils peuvent être contrôlés de cette manière."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Toucher le capteur d\'empreintes digitales. Il s\'agit du bouton le plus court sur le côté du téléphone"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Toucher le capteur d\'empreintes digitales. Il s\'agit d\'un bouton situé sur le côté de l\'appareil"</string>
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
     <skip />
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->

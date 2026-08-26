@@ -128,32 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Разблокировано сканированием лица. Нажмите, чтобы открыть."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Разблокировано сканированием лица."</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Разблокировано сканированием лица."</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"Для повторной настройки разблокировки по отпечатку пальца существующие изображения и модели отпечатков будут удалены.\n\nЧтобы разблокировать телефон или подтвердить личность по отпечатку пальца, вам потребуется настроить эту функцию заново."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"Для повторной настройки разблокировки по отпечатку пальца существующие изображения и модели отпечатков будут удалены.\n\nЧтобы разблокировать устройство или подтвердить личность по отпечатку пальца, вам потребуется настроить эту функцию заново."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"Для повторной настройки разблокировки по отпечатку пальца существующие изображения и модель отпечатков будут удалены.\n\nЧтобы разблокировать телефон или подтвердить личность по отпечатку пальца, вам потребуется настроить эту функцию заново."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"Для повторной настройки разблокировки по отпечатку пальца существующие изображения и модель отпечатков будут удалены.\n\nЧтобы разблокировать устройство или подтвердить личность по отпечатку пальца, вам потребуется настроить эту функцию заново."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"Расплачивайтесь через телефон быстро и безопасно."</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"Расплачивайтесь через устройство быстро и безопасно."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"Вы можете добавить элементы управления внешними устройствами на заблокированный экран.\n\nПриложение на вашем телефоне или планшете может допускать управление некоторыми устройствами с заблокированного экрана.\n\nИзменить параметры можно в любое время в настройках."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"Вы можете добавить элементы управления внешними устройствами на заблокированный экран.\n\nПриложение на вашем устройстве может допускать управление некоторыми устройствами с заблокированного экрана.\n\nИзменить параметры можно в любое время в настройках."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"Некоторыми устройствами можно управлять с телефона или планшета без разблокировки экрана. Список доступных устройств зависит от приложения для управления."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Некоторыми устройствами можно управлять без разблокировки экрана. Список доступных устройств зависит от приложения для управления."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Коснитесь сканера отпечатков пальцев. Это самая короткая кнопка сбоку на телефоне."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Коснитесь сканера отпечатков пальцев. Это кнопка сбоку на устройстве."</string>
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"Чтобы начать трансляцию на устройстве \"<xliff:g id="DEVICENAME">%1$s</xliff:g>\", подойдите к нему ближе"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"Чтобы начать трансляцию на устройстве \"<xliff:g id="DEVICENAME">%1$s</xliff:g>\", подойдите к нему ближе"</string>
 </resources>
