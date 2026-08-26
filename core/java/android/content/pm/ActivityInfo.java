@@ -1319,6 +1319,15 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     public static final long OVERRIDE_RESPECT_REQUESTED_ORIENTATION = 236283604L; // buganizer id
 
     /**
+     * This change id enables display compat mode on a per-app basis.
+     */
+    @Hide
+    @ChangeId
+    @Overridable
+    @Disabled
+    public static final long OVERRIDE_ENABLE_DISPLAY_COMPAT_MODE = 552173546L;
+
+    /**
      * This change id excludes the packages it is applied to from the camera compat force rotation
      * treatment. See com.android.server.wm.DisplayRotationCompatPolicy for context.
      */
