@@ -54,8 +54,7 @@
                     android:src="@drawable/ic_suggestion_lightbulb_sparkle"
                     android:layout_gravity="center_horizontal"
                     android:contentDescription="@null"
-                    android:tint="@color/materialColorPrimary"
-                    android:layout_marginBottom="@dimen/app_lock_margin_medium"/>
+                    android:tint="@color/materialColorPrimary"/>
 
                 <TextView
                     android:id="@+id/app_lock_promo_title"
@@ -64,7 +63,8 @@
                     android:text="@string/app_lock_settings_promo_dialog_title"
                     android:textAppearance="@style/TextAppearance.DeviceDefault.AppLock.Title"
                     android:gravity="center"
-                    android:layout_marginBottom="@dimen/app_lock_margin_medium" />
+                    android:paddingTop="@dimen/app_lock_spacing_m"
+                    android:paddingBottom="@dimen/app_lock_spacing_xs" />
 
                 <TextView
                     android:id="@+id/app_lock_promo_description"
@@ -73,7 +73,8 @@
                     android:text="@string/app_lock_settings_promo_dialog_description"
                     android:textAppearance="@style/TextAppearance.DeviceDefault.AppLock.Body"
                     android:textAlignment="viewStart"
-                    android:layout_marginBottom="@dimen/app_lock_margin_medium" />
+                    android:paddingTop="@dimen/app_lock_spacing_xs"
+                    android:paddingBottom="@dimen/app_lock_spacing_m" />
             </LinearLayout>
         </ScrollView>
 
@@ -81,7 +82,7 @@
             android:id="@+id/app_lock_promo_dialog_bottom_sheet_divider"
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginBottom="@dimen/app_lock_item_margin_small"
+            android:layout_marginBottom="@dimen/app_lock_spacing_xs"
             android:background="?android:attr/listDivider" />
 
         <LinearLayout
@@ -90,8 +91,8 @@
             android:orientation="vertical"
             android:paddingStart="?android:attr/dialogPreferredPadding"
             android:paddingEnd="?android:attr/dialogPreferredPadding"
-            android:paddingTop="@dimen/app_lock_padding_extra_small"
-            android:paddingBottom="@dimen/app_lock_padding_large">
+            android:paddingTop="@dimen/app_lock_spacing_xs"
+            android:paddingBottom="@dimen/app_lock_spacing_xl">
 
             <Button
                 android:id="@+id/app_lock_settings_promo_dialog_positive_button"
@@ -102,7 +103,7 @@
                 android:paddingTop="@dimen/app_lock_button_padding"
                 android:paddingBottom="@dimen/app_lock_button_padding"
                 android:minHeight="@dimen/app_lock_edu_button_min_height"
-                android:layout_marginBottom="@dimen/app_lock_item_margin_small"
+                android:layout_marginBottom="@dimen/app_lock_spacing_xs"
                 android:elevation="0dp"
                 android:stateListAnimator="@null"
                 android:text="@string/global_action_settings"
@@ -117,7 +118,7 @@
                 android:paddingTop="@dimen/app_lock_button_padding"
                 android:paddingBottom="@dimen/app_lock_button_padding"
                 android:minHeight="@dimen/app_lock_edu_button_min_height"
-                android:layout_marginTop="@dimen/app_lock_item_margin_small"
+                android:layout_marginTop="@dimen/app_lock_spacing_xs"
                 android:text="@string/close_button_text"
                 android:textColor="@color/materialColorPrimary"
                 android:textAllCaps="false"/>
