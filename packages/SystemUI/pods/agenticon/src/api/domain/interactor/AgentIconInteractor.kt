@@ -80,7 +80,7 @@ interface AgentIconInteractor {
     fun resetAndTransitionToDefaultState()
 
     /** Dismisses the current whisper and transitions to the appropriate scene. */
-    fun dismissWhisper()
+    fun dismissWhisper(reason: String)
 
     /** Generates a new instance ID, used for tracking UI events on whispers. */
     fun generateInstanceId(): InstanceId

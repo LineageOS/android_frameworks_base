@@ -108,6 +108,22 @@ constructor(
         scheduler.start()
         collectAgentIconSetting()
         collectSchedulerState()
+        observeSceneSwipes()
+    }
+
+    private fun observeSceneSwipes() {
+        agentIconRepository.onTransitionEnd = { transition ->
+            val isFromShortWhisper = transition.fromContent == AgentIconStl.Scenes.ShortWhisper
+            val isSettledOnRestingScene =
+                transition.currentScene == AgentIconStl.Scenes.Icon ||
+                    transition.currentScene == AgentIconStl.Scenes.Gone
+            val isWhisperDismissedBySwipe =
+                transition.isInitiatedByUserInput && isFromShortWhisper && isSettledOnRestingScene
+
+            if (isWhisperDismissedBySwipe) {
+                dismissWhisper(reason = "user swipe")
+            }
+        }
     }
 
     private fun collectAgentIconSetting() {
@@ -351,7 +367,8 @@ constructor(
         updateRestingSceneIfIdle()
     }
 
-    override fun dismissWhisper() {
+    override fun dismissWhisper(reason: String) {
+        logger.d({ "Whisper dismissed ($str1)" }) { str1 = reason }
         val activeState = scheduler.activeState.value
         if (activeState is SchedulerState.Active) {
             val activeEvent = activeState.event

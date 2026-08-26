@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:Suppress("FunctionName")
+
 package com.android.systemui.agenticon.domain.interactor
 
 import android.app.PendingIntent
@@ -23,6 +25,8 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.SceneKey
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.data.repository.agentIconRepository
 import com.android.systemui.agenticon.data.repository.iconSceneRepository
@@ -2203,7 +2207,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual Text")
 
         // WHEN whisper is dismissed
-        underTest.dismissWhisper()
+        underTest.dismissWhisper("test")
 
         // THEN transitions back to Icon scene
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
@@ -2235,7 +2239,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
 
         // WHEN whisper is dismissed
-        underTest.dismissWhisper()
+        underTest.dismissWhisper("test")
 
         // THEN transitions back to Icon scene, showing the new task state icon
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
@@ -2280,13 +2284,168 @@ class AgentIconInteractorTest : SysuiTestCase() {
         contextualDeferred.assertNotCompleted()
 
         // WHEN active whisper is dismissed
-        underTest.dismissWhisper()
+        underTest.dismissWhisper("test")
 
         // THEN only the active whisper is dismissed, and queued contextual whisper is displayed
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
         assertThat(shortWhisperSceneRepository.mainContent?.text)
             .isEqualTo("Queued Contextual Whisper")
         contextualDeferred.assertNotCompleted()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun onTransitionEnd_userSwipeToIcon_dismissesActiveWhisper() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val taskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Test Whisper"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val taskDeferred = testScope.async {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = taskEvent))
+        }
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        taskDeferred.assertNotCompleted()
+
+        // WHEN user swipes whisper to Icon scene
+        val transition =
+            createFakeTransition(
+                fromScene = AgentIconStl.Scenes.ShortWhisper,
+                toScene = AgentIconStl.Scenes.Icon,
+                currentScene = AgentIconStl.Scenes.Icon,
+                isInitiatedByUserInput = true,
+            )
+        agentIconRepository.onTransitionEnd(transition)
+
+        // THEN whisper is dismissed
+        taskDeferred.assertCompleted()
+        val result = taskDeferred.await() as SetAgentTaskResultModel.Outcome
+        assertThat(result.wasEventShown).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun onTransitionEnd_userSwipeToGone_dismissesActiveWhisper() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val taskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Test Whisper"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val taskDeferred = testScope.async {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = taskEvent))
+        }
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        taskDeferred.assertNotCompleted()
+
+        // WHEN user swipes whisper to Gone scene (e.g. when icon is disabled)
+        val transition =
+            createFakeTransition(
+                fromScene = AgentIconStl.Scenes.ShortWhisper,
+                toScene = AgentIconStl.Scenes.Gone,
+                currentScene = AgentIconStl.Scenes.Gone,
+                isInitiatedByUserInput = true,
+            )
+        agentIconRepository.onTransitionEnd(transition)
+
+        // THEN whisper is dismissed
+        taskDeferred.assertCompleted()
+        val result = taskDeferred.await() as SetAgentTaskResultModel.Outcome
+        assertThat(result.wasEventShown).isFalse()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun onTransitionEnd_programmaticTransition_doesNotDismissWhisper() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val taskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Test Whisper"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val taskDeferred = testScope.async {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = taskEvent))
+        }
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        taskDeferred.assertNotCompleted()
+
+        // WHEN a programmatic transition ends (isInitiatedByUserInput = false)
+        val transition =
+            createFakeTransition(
+                fromScene = AgentIconStl.Scenes.ShortWhisper,
+                toScene = AgentIconStl.Scenes.Icon,
+                currentScene = AgentIconStl.Scenes.Icon,
+                isInitiatedByUserInput = false,
+            )
+        agentIconRepository.onTransitionEnd(transition)
+
+        // THEN whisper is NOT dismissed
+        taskDeferred.assertNotCompleted()
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun onTransitionEnd_cancelledUserSwipe_doesNotDismissWhisper() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val taskEvent =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Test Whisper"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val taskDeferred = testScope.async {
+            underTest.setAgentTask(AgentTaskUpdateModel(state = null, event = taskEvent))
+        }
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        taskDeferred.assertNotCompleted()
+
+        // WHEN user starts a swipe but cancels it (settles back on ShortWhisper)
+        val transition =
+            createFakeTransition(
+                fromScene = AgentIconStl.Scenes.ShortWhisper,
+                toScene = AgentIconStl.Scenes.Icon,
+                currentScene = AgentIconStl.Scenes.ShortWhisper,
+                isInitiatedByUserInput = true,
+            )
+        agentIconRepository.onTransitionEnd(transition)
+
+        // THEN whisper is NOT dismissed
+        taskDeferred.assertNotCompleted()
+    }
+
+    private fun createFakeTransition(
+        fromScene: SceneKey,
+        toScene: SceneKey,
+        currentScene: SceneKey = toScene,
+        isInitiatedByUserInput: Boolean = true,
+    ): TransitionState.Transition.ChangeScene {
+        return object : TransitionState.Transition.ChangeScene(fromScene, toScene) {
+            override val currentScene: SceneKey = currentScene
+            override val progress: Float = 1f
+            override val progressVelocity: Float = 0f
+            override val isInitiatedByUserInput: Boolean = isInitiatedByUserInput
+            override val isUserInputOngoing: Boolean = false
+
+            override suspend fun run() {}
+
+            override fun freezeAndAnimateToCurrentState() {}
+        }
     }
 
     companion object {

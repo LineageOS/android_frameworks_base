@@ -65,5 +65,5 @@ interface ShortWhisperSceneViewModel {
     ): Drawable?
 
     /** Dismisses any current whisper. */
-    fun dismiss()
+    fun dismiss(reason: String)
 }
