@@ -10281,6 +10281,30 @@ public class TelephonyManager {
     }
 
     /**
+     * Has the calling application been granted carrier privileges for the specified segment by the
+     * carrier.
+     *
+     * If any of the packages in the calling UID has carrier privileges for the specified
+     * segment, the call will return true. This access is granted by the owner of the UICC card and
+     * does not depend on the registered carrier.
+     *
+     * Note that this API applies to both physical and embedded subscriptions and is a superset
+     * of the checks done in SubscriptionManager#canManageSubscription.
+     *
+     * @param segment The carrier privilege segment to check access for.
+     * @return true if the app has carrier privileges for the specified segment.
+     * @throws UnsupportedOperationException If the device does not have {@link
+     *     PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
+     */
+    @SuppressLint("RequiresSystemPermission")
+    @SystemApi
+    @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
+    @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_CARRIER_PRIVILEGE_SEGMENTATION)
+    public boolean hasCarrierPrivilegesForSegment(@CarrierPrivilegeAccessRule.Segment int segment) {
+        return hasCarrierPrivileges(getSubId(), segment);
+    }
+
+    /**
      * Has the calling application been granted carrier privileges by the carrier.
      *
      * If any of the packages in the calling UID has carrier privileges, the
@@ -10302,19 +10326,50 @@ public class TelephonyManager {
                 return false;
             }
             int status = telephony.getCarrierPrivilegeStatus(subId);
-            switch (status) {
-                case CARRIER_PRIVILEGE_STATUS_HAS_ACCESS:
-                    return true;
-                case CARRIER_PRIVILEGE_STATUS_NO_ACCESS:
-                    return false;
-                default:
+            return switch (status) {
+                case CARRIER_PRIVILEGE_STATUS_HAS_ACCESS -> true;
+                case CARRIER_PRIVILEGE_STATUS_NO_ACCESS -> false;
+                default -> {
                     Rlog.e(TAG, "hasCarrierPrivileges: " + status);
-                    return false;
-            }
+                    yield false;
+                }
+            };
         } catch (RemoteException ex) {
             Rlog.e(TAG, "hasCarrierPrivileges RemoteException", ex);
         }
         return false;
+    }
+
+    /**
+     * Has the calling application been granted carrier privileges for the specified segment by the
+     * carrier.
+     *
+     * @param subId The subscription to use.
+     * @param segment The carrier privilege segment to check access for.
+     * @return true if the app has carrier privileges for the specified segment.
+     */
+    @Hide
+    @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_CARRIER_PRIVILEGE_SEGMENTATION)
+    public boolean hasCarrierPrivileges(
+            int subId, @CarrierPrivilegeAccessRule.Segment int segment) {
+        try {
+            ITelephony telephony = getITelephony();
+            if (telephony == null) {
+                throw new IllegalStateException("telephony service is null.");
+            }
+            int status = telephony.getCarrierPrivilegeStatusWithSegment(subId, segment);
+            return switch (status) {
+                case CARRIER_PRIVILEGE_STATUS_HAS_ACCESS -> true;
+                case CARRIER_PRIVILEGE_STATUS_NO_ACCESS -> false;
+                default -> {
+                    Rlog.e(TAG, "hasCarrierPrivileges: " + status);
+                    yield false;
+                }
+            };
+        } catch (RemoteException ex) {
+            Rlog.e(TAG, "hasCarrierPrivileges RemoteException", ex);
+            throw ex.rethrowAsRuntimeException();
+        }
     }
 
     /**
@@ -10483,13 +10538,20 @@ public class TelephonyManager {
     }
 
     /**
-     * @throws UnsupportedOperationException If the device does not have
-     *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
+     * Returns the carrier privilege status for the given package name on the subscription
+     * associated with this {@link TelephonyManager} instance.
+     *
+     * This check is evaluated for the package installed under the caller's user handle.
+     *
+     * @param pkgName The package name to check.
+     * @return The carrier privilege status.
+     * @throws UnsupportedOperationException If the device does not have {@link
+     *     PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
-    public int checkCarrierPrivilegesForPackage(String pkgName) {
+    public @CarrierPrivilegeStatus int checkCarrierPrivilegesForPackage(String pkgName) {
         try {
             ITelephony telephony = getITelephony();
             if (telephony == null) return CARRIER_PRIVILEGE_STATUS_NO_ACCESS;
@@ -10502,13 +10564,46 @@ public class TelephonyManager {
     }
 
     /**
+     * Returns the carrier privilege status for the given package name on the subscription
+     * associated with this {@link TelephonyManager} instance for a specific privilege segment.
+     *
+     * This check is evaluated for the package installed under the caller's user handle.
+     *
+     * @param pkgName The package name to check.
+     * @param segment The carrier privilege access rule segment to check against.
+     * @return The carrier privilege status.
+     * @throws UnsupportedOperationException If the device does not have {@link
+     *     PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
+     * @throws IllegalStateException If the Telephony process is not currently available.
+     */
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
+    @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
+    @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_CARRIER_PRIVILEGE_SEGMENTATION)
+    public @CarrierPrivilegeStatus int checkCarrierPrivilegesForPackage(
+            @NonNull String pkgName, @CarrierPrivilegeAccessRule.Segment int segment) {
+        try {
+            ITelephony telephony = getITelephony();
+            if (telephony == null) {
+                throw new IllegalStateException("telephony service is null.");
+            }
+
+            return telephony.checkCarrierPrivilegesForPackageWithSegment(
+                    getSubId(), pkgName, segment);
+        } catch (RemoteException ex) {
+            Rlog.e(TAG, "checkCarrierPrivilegesForPackage RemoteException", ex);
+            throw ex.rethrowAsRuntimeException();
+        }
+    }
+
+    /**
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
-    public int checkCarrierPrivilegesForPackageAnyPhone(String pkgName) {
+    public @CarrierPrivilegeStatus int checkCarrierPrivilegesForPackageAnyPhone(String pkgName) {
         try {
             ITelephony telephony = getITelephony();
             if (telephony != null)

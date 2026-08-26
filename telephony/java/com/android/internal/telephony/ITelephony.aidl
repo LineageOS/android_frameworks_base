@@ -933,6 +933,11 @@ interface ITelephony {
     int getCarrierPrivilegeStatus(int subId);
 
     /**
+     * Similar to above, but check for the given segment.
+     */
+    int getCarrierPrivilegeStatusWithSegment(int subId, int segment);
+
+    /**
      * Similar to above, but check for the given uid.
      */
     int getCarrierPrivilegeStatusForUid(int subId, int uid);
@@ -941,12 +946,24 @@ interface ITelephony {
      * Similar to above, but check for the package whose name is pkgName.
      * Requires that the calling app has READ_PRIVILEGED_PHONE_STATE permission
      */
+    @JavaPassthrough(annotation = "@android.annotation.RequiresPermission("
+            + "android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)")
     int checkCarrierPrivilegesForPackage(int subId, String pkgName);
+
+    /**
+     * Similar to above, but check for the package whose name is pkgName.
+     * Requires that the calling app has READ_PRIVILEGED_PHONE_STATE permission
+     */
+    @JavaPassthrough(annotation = "@android.annotation.RequiresPermission("
+            + "android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)")
+    int checkCarrierPrivilegesForPackageWithSegment(int subId, String pkgName, int segment);
 
     /**
      * Similar to above, but check across all phones.
      * Requires that the calling app has READ_PRIVILEGED_PHONE_STATE permission
      */
+    @JavaPassthrough(annotation = "@android.annotation.RequiresPermission("
+            + "android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)")
     int checkCarrierPrivilegesForPackageAnyPhone(String pkgName);
 
     /**
