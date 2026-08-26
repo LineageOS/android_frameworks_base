@@ -18,10 +18,10 @@ package com.android.settingslib.graph
 import android.app.Application
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import androidx.annotation.RequiresApi
-import com.android.settingslib.catalyst.flags.Flags
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.graph.proto.PreconditionStability as PreconditionStabilityProto
 import com.android.settingslib.ipc.ApiPermissionChecker
@@ -30,6 +30,10 @@ import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.PreferenceScreenMetadata
 import com.android.settingslib.metadata.PreferenceScreenRegistry
 import com.android.settingslib.metadata.ReadWritePermit
+import com.android.settingslib.metadata.SettingsApiCallerSource
+import com.android.settingslib.metadata.SettingsApiOperationType
+import com.android.settingslib.metadata.SettingsApiProviderMetricsLogger
+import com.android.settingslib.metadata.SettingsApiResult
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.isExposable
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
@@ -44,7 +48,9 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.ValuePrecon
 import com.android.settingslib.metadata.usePreferenceHierarchyScope
 import kotlin.collections.forEach
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.supervisorScope
@@ -139,6 +145,9 @@ constructor(
     private val readPermissionChecker: ApiPermissionChecker<Any>,
     private val writePermissionChecker: ApiPermissionChecker<SetPreferencesRequest>,
     private val timeoutRunner: ScreenTimeoutRunner = AsyncScreenTimeoutRunner(),
+    @SettingsApiCallerSource
+    private val callerSource: Int = SettingsApiCallerSource.INTERNAL,
+    private val metricsLogger: SettingsApiProviderMetricsLogger? = null,
 ) : CatalystV2Provider {
 
     private val application: Context
@@ -159,12 +168,39 @@ constructor(
         callingPid: Int,
         callingUid: Int,
     ): GetScreensResponse {
-        if (!Flags.settingsCatalystInfraUpdate26q4()) {
-            Log.d(TAG, "getScreens: Catalyst V2 flag disabled")
-            return GetScreensResponse()
+        val startTime = SystemClock.elapsedRealtime()
+        val screenKeys = request.includeFilters.mapNotNull { it.key }
+        var resultCode = SettingsApiResult.SUCCESS
+        try {
+            checkPermission(readPermissionChecker, request, callingPid, callingUid)
+            return getScreensInternal(request, callingPid, callingUid)
+        } catch (e: SecurityException) {
+            resultCode = SettingsApiResult.PERMISSION_DENIED
+            throw e
+        } catch (e: IllegalArgumentException) {
+            resultCode = SettingsApiResult.INVALID_ARGUMENT
+            throw e
+        } catch (e: TimeoutCancellationException) {
+            resultCode = SettingsApiResult.TIMEOUT
+            throw e
+        } catch (e: CancellationException) {
+            resultCode = SettingsApiResult.CANCELLED
+            throw e
+        } catch (e: Exception) {
+            resultCode = SettingsApiResult.FAILED
+            throw e
+        } finally {
+            val latencyMs = SystemClock.elapsedRealtime() - startTime
+            metricsLogger?.logOperation(
+                callerSource = callerSource,
+                callingUid = callingUid,
+                operationType = SettingsApiOperationType.GET_SCREENS,
+                screenKeys = screenKeys,
+                preferenceKeys = emptyList(),
+                result = resultCode,
+                latencyMs = latencyMs,
+            )
         }
-        checkPermission(readPermissionChecker, request, callingPid, callingUid)
-        return getScreensInternal(request, callingPid, callingUid)
     }
 
     /**
@@ -184,8 +220,39 @@ constructor(
         callingPid: Int,
         callingUid: Int,
     ): GetPreferencesResponse {
-        checkPermission(readPermissionChecker, request, callingPid, callingUid)
-        return getPreferencesInternal(request, callingPid, callingUid)
+        val startTime = SystemClock.elapsedRealtime()
+        val preferenceKeys = request.includeFilters.mapNotNull { it.key }
+        var resultCode = SettingsApiResult.SUCCESS
+        try {
+            checkPermission(readPermissionChecker, request, callingPid, callingUid)
+            return getPreferencesInternal(request, callingPid, callingUid)
+        } catch (e: SecurityException) {
+            resultCode = SettingsApiResult.PERMISSION_DENIED
+            throw e
+        } catch (e: IllegalArgumentException) {
+            resultCode = SettingsApiResult.INVALID_ARGUMENT
+            throw e
+        } catch (e: TimeoutCancellationException) {
+            resultCode = SettingsApiResult.TIMEOUT
+            throw e
+        } catch (e: CancellationException) {
+            resultCode = SettingsApiResult.CANCELLED
+            throw e
+        } catch (e: Exception) {
+            resultCode = SettingsApiResult.FAILED
+            throw e
+        } finally {
+            val latencyMs = SystemClock.elapsedRealtime() - startTime
+            metricsLogger?.logOperation(
+                callerSource = callerSource,
+                callingUid = callingUid,
+                operationType = SettingsApiOperationType.GET_PREFERENCES,
+                screenKeys = emptyList(),
+                preferenceKeys = preferenceKeys,
+                result = resultCode,
+                latencyMs = latencyMs,
+            )
+        }
     }
 
     private suspend fun getPreferencesInternal(
@@ -193,11 +260,6 @@ constructor(
         callingPid: Int,
         callingUid: Int,
     ): GetPreferencesResponse = usePreferenceHierarchyScope {
-        if (!Flags.settingsCatalystInfraUpdate26q4()) {
-            Log.d(TAG, "getPreferences: Catalyst V2 flag disabled")
-            return@usePreferenceHierarchyScope emptyPreferencesResponse()
-        }
-
         val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
         val state =
             RequestState(
@@ -404,7 +466,8 @@ constructor(
                                     val tempScreens = mutableSetOf<ScreenDefinitionResponse>()
                                     val tempPreferences = mutableSetOf<PreferenceState>()
                                     val tempTypeSpecs = mutableSetOf<TypeSpecState>()
-                                    val tempPreconditions = mutableMapOf<String, PreconditionState>()
+                                    val tempPreconditions =
+                                        mutableMapOf<String, PreconditionState>()
 
                                     val result =
                                         timeoutRunner.runWithTimeout(perScreenTimeout) {
@@ -702,17 +765,45 @@ constructor(
         callingPid: Int,
         callingUid: Int,
     ): GetTypeSpecsResponse {
-        if (!Flags.settingsCatalystInfraUpdate26q4()) {
-            Log.d(TAG, "getTypeSpecs: Catalyst V2 flag disabled")
-            return GetTypeSpecsResponse(emptySet())
-        }
-        checkPermission(readPermissionChecker, request, callingPid, callingUid)
+        val startTime = SystemClock.elapsedRealtime()
+        val screenKeys = request.filter.mapNotNull { it.screenKey }
+        val preferenceKeys = request.filter.mapNotNull { it.preferenceKey ?: it.key }
+        var resultCode = SettingsApiResult.SUCCESS
+        try {
+            checkPermission(readPermissionChecker, request, callingPid, callingUid)
 
-        return usePreferenceHierarchyScope {
-            val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
-            val resolver = TypeSpecsResolver(application, apiContext)
-            val resolvedSpecs = resolver.resolve(request, this)
-            GetTypeSpecsResponse(resolvedSpecs)
+            return usePreferenceHierarchyScope {
+                val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
+                val resolver = TypeSpecsResolver(application, apiContext)
+                val resolvedSpecs = resolver.resolve(request, this)
+                GetTypeSpecsResponse(resolvedSpecs)
+            }
+        } catch (e: SecurityException) {
+            resultCode = SettingsApiResult.PERMISSION_DENIED
+            throw e
+        } catch (e: IllegalArgumentException) {
+            resultCode = SettingsApiResult.INVALID_ARGUMENT
+            throw e
+        } catch (e: TimeoutCancellationException) {
+            resultCode = SettingsApiResult.TIMEOUT
+            throw e
+        } catch (e: CancellationException) {
+            resultCode = SettingsApiResult.CANCELLED
+            throw e
+        } catch (e: Exception) {
+            resultCode = SettingsApiResult.FAILED
+            throw e
+        } finally {
+            val latencyMs = SystemClock.elapsedRealtime() - startTime
+            metricsLogger?.logOperation(
+                callerSource = callerSource,
+                callingUid = callingUid,
+                operationType = SettingsApiOperationType.GET_TYPE_SPECS,
+                screenKeys = screenKeys,
+                preferenceKeys = preferenceKeys,
+                result = resultCode,
+                latencyMs = latencyMs,
+            )
         }
     }
 
@@ -731,66 +822,117 @@ constructor(
         }
     }
 
+    private fun mapSetResultStatusToApiResult(status: Int): Int =
+        when (status) {
+            SetResult.STATUS_SUCCESS -> SettingsApiResult.SUCCESS
+            SetResult.STATUS_FAILURE_PRECONDITION_NOT_MET -> SettingsApiResult.PRECONDITION_FAILED
+            SetResult.STATUS_FAILURE_PERMISSION_DENIED -> SettingsApiResult.PERMISSION_DENIED
+            SetResult.STATUS_FAILURE_TIMEOUT -> SettingsApiResult.TIMEOUT
+            else -> SettingsApiResult.FAILED
+        }
+
     override suspend fun setPreferences(
         request: SetPreferencesRequest,
         callingPid: Int,
         callingUid: Int
     ): SetPreferencesResult {
-        if (!Flags.settingsCatalystInfraUpdate26q4()) {
-            Log.d(TAG, "setPreferences: Catalyst V2 flag disabled")
-            return SetPreferencesResult(emptyList())
-        }
-
-        if (request.requests.isEmpty()) {
-            return SetPreferencesResult(emptyList())
-        }
+        val startTime = SystemClock.elapsedRealtime()
+        val requestedKeys = request.requests.map { it.preferenceKey }
+        val results = ArrayList<SetResult>(request.requests.size)
+        var topLevelExceptionResult: Int? = null
 
         try {
-            checkPermission(writePermissionChecker, request, callingPid, callingUid)
-        } catch (e: PermissionDeniedException) {
-            val deniedResults =
-                request.requests.map { req ->
-                    SetResult(
-                        req.preferenceKey,
-                        SetResult.STATUS_FAILURE_PERMISSION_DENIED,
-                        e.message
-                    )
-                }
+            if (request.requests.isEmpty()) {
+                return SetPreferencesResult(emptyList())
+            }
 
-            return SetPreferencesResult(deniedResults)
+            try {
+                checkPermission(writePermissionChecker, request, callingPid, callingUid)
+            } catch (e: PermissionDeniedException) {
+                val deniedResults =
+                    request.requests.map { req ->
+                        SetResult(
+                            req.preferenceKey,
+                            SetResult.STATUS_FAILURE_PERMISSION_DENIED,
+                            e.message
+                        )
+                    }
+                results.addAll(deniedResults)
+                return SetPreferencesResult(deniedResults)
+            } catch (e: Exception) {
+                val errorResults =
+                    request.requests.map { req ->
+                        SetResult(
+                            req.preferenceKey,
+                            SetResult.STATUS_FAILURE_INTERNAL_ERROR,
+                            e.message
+                        )
+                    }
+                results.addAll(errorResults)
+                return SetPreferencesResult(errorResults)
+            }
+
+            val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
+
+            for (req in request.requests) {
+                val result = processSetPreferenceRequest(
+                    request = req,
+                    apiContext = apiContext,
+                    callingPid = callingPid,
+                    callingUid = callingUid,
+                )
+                results.add(result)
+
+                if (request.strategy == SetStrategy.ABORT_ON_FAILURE
+                    && result.status != SetResult.STATUS_SUCCESS
+                ) {
+                    break
+                }
+            }
+
+            return SetPreferencesResult(results)
+        } catch (e: SecurityException) {
+            topLevelExceptionResult = SettingsApiResult.PERMISSION_DENIED
+            throw e
+        } catch (e: IllegalArgumentException) {
+            topLevelExceptionResult = SettingsApiResult.INVALID_ARGUMENT
+            throw e
+        } catch (e: TimeoutCancellationException) {
+            topLevelExceptionResult = SettingsApiResult.TIMEOUT
+            throw e
+        } catch (e: CancellationException) {
+            topLevelExceptionResult = SettingsApiResult.CANCELLED
+            throw e
         } catch (e: Exception) {
-            val deniedResults =
-                request.requests.map { req ->
-                    SetResult(
-                        req.preferenceKey,
-                        SetResult.STATUS_FAILURE_INTERNAL_ERROR,
-                        e.message
+            topLevelExceptionResult = SettingsApiResult.FAILED
+            throw e
+        } finally {
+            val latencyMs = SystemClock.elapsedRealtime() - startTime
+            if (topLevelExceptionResult != null) {
+                metricsLogger?.logOperation(
+                    callerSource = callerSource,
+                    callingUid = callingUid,
+                    operationType = SettingsApiOperationType.SET_PREFERENCES,
+                    screenKeys = emptyList(),
+                    preferenceKeys = requestedKeys,
+                    result = topLevelExceptionResult,
+                    latencyMs = latencyMs,
+                )
+            } else if (results.isNotEmpty()) {
+                val groupedResults = results.groupBy { mapSetResultStatusToApiResult(it.status) }
+                for ((apiResult, group) in groupedResults) {
+                    metricsLogger?.logOperation(
+                        callerSource = callerSource,
+                        callingUid = callingUid,
+                        operationType = SettingsApiOperationType.SET_PREFERENCES,
+                        screenKeys = emptyList(),
+                        preferenceKeys = group.map { it.preferenceKey },
+                        result = apiResult,
+                        latencyMs = latencyMs,
                     )
                 }
-
-            return SetPreferencesResult(deniedResults)
-        }
-
-        val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
-        val results = ArrayList<SetResult>(request.requests.size)
-
-        for (req in request.requests) {
-            val result = processSetPreferenceRequest(
-                request = req,
-                apiContext = apiContext,
-                callingPid = callingPid,
-                callingUid = callingUid,
-            )
-            results.add(result)
-
-            if (request.strategy == SetStrategy.ABORT_ON_FAILURE
-                && result.status != SetResult.STATUS_SUCCESS
-            ) {
-                break
             }
         }
-
-        return SetPreferencesResult(results)
     }
 
     private suspend fun processSetPreferenceRequest(
@@ -2394,3 +2536,4 @@ private fun ParametersMap.toStringMap(): Map<String, String> {
         }
     } ?: emptyMap()
 }
+

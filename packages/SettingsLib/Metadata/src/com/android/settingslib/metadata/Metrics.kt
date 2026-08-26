@@ -17,6 +17,69 @@
 package com.android.settingslib.metadata
 
 import android.content.Context
+import androidx.annotation.IntDef
+
+/** Caller source for Settings API operations. */
+@Target(AnnotationTarget.TYPE, AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER)
+@IntDef(
+    SettingsApiCallerSource.INTERNAL,
+    SettingsApiCallerSource.API,
+    SettingsApiCallerSource.APP_FUNCTION,
+)
+@Retention(AnnotationRetention.SOURCE)
+annotation class SettingsApiCallerSource {
+    companion object {
+        const val INTERNAL = 1
+        const val API = 2
+        const val APP_FUNCTION = 3
+    }
+}
+
+/** Operation types for Settings API provider. */
+@Target(AnnotationTarget.TYPE, AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER)
+@IntDef(
+    SettingsApiOperationType.GET_PREFERENCES,
+    SettingsApiOperationType.GET_TYPE_SPECS,
+    SettingsApiOperationType.GET_SCREENS,
+    SettingsApiOperationType.SET_PREFERENCES,
+)
+@Retention(AnnotationRetention.SOURCE)
+annotation class SettingsApiOperationType {
+    companion object {
+        const val GET_PREFERENCES = 1
+        const val GET_TYPE_SPECS = 2
+        const val GET_SCREENS = 3
+        const val SET_PREFERENCES = 4
+    }
+}
+
+/** Result status for Settings API provider operations. */
+@Target(AnnotationTarget.TYPE, AnnotationTarget.PROPERTY, AnnotationTarget.VALUE_PARAMETER)
+@IntDef(
+    SettingsApiResult.UNKNOWN,
+    SettingsApiResult.SUCCESS,
+    SettingsApiResult.FAILED,
+    SettingsApiResult.PRECONDITION_FAILED,
+    SettingsApiResult.PERMISSION_DENIED,
+    SettingsApiResult.NOT_FOUND,
+    SettingsApiResult.TIMEOUT,
+    SettingsApiResult.INVALID_ARGUMENT,
+    SettingsApiResult.CANCELLED,
+)
+@Retention(AnnotationRetention.SOURCE)
+annotation class SettingsApiResult {
+    companion object {
+        const val UNKNOWN = 0
+        const val SUCCESS = 1
+        const val FAILED = 2
+        const val PRECONDITION_FAILED = 3
+        const val PERMISSION_DENIED = 4
+        const val NOT_FOUND = 5
+        const val TIMEOUT = 6
+        const val INVALID_ARGUMENT = 7
+        const val CANCELLED = 8
+    }
+}
 
 /** Metrics logger for preference actions triggered by user interaction. */
 interface PreferenceUiActionMetricsLogger {
@@ -103,5 +166,22 @@ interface AppFunctionMetricsLoggerInterface {
         context: Context,
         functionType: Int?,
         keys: List<String>,
+    )
+}
+
+/**
+ * Metrics logger for Settings API provider operations.
+ */
+interface SettingsApiProviderMetricsLogger {
+
+    /** Logs a Settings API provider operation. */
+    fun logOperation(
+        @SettingsApiCallerSource callerSource: Int,
+        callingUid: Int,
+        @SettingsApiOperationType operationType: Int,
+        screenKeys: List<String>,
+        preferenceKeys: List<String>,
+        @SettingsApiResult result: Int,
+        latencyMs: Long,
     )
 }
