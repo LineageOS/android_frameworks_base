@@ -150,7 +150,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_multipleTasks_maintainsZOrderAboveHome() {
-        val transition = Binder()
         val leash1 = mock<SurfaceControl>()
         val leash2 = mock<SurfaceControl>()
         val freeformChange1 =
@@ -165,7 +164,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -186,7 +184,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_multipleTasks_withHomeAtBeginning() {
-        val transition = Binder()
         val leash1 = mock<SurfaceControl>()
         val leash2 = mock<SurfaceControl>()
         val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
@@ -201,7 +198,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
