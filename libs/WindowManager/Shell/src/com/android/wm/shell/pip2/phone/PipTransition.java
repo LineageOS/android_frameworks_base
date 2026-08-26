@@ -206,7 +206,7 @@ public class PipTransition extends PipTransitionController implements
                 pipScheduler, splitScreenControllerOptional, displayController,
                 desktopTasksTransitionHandler);
         mRemoveHandler = new PipRemoveHandler(mContext, mPipSurfaceTransactionHelper,
-                pipBoundsState, pipTransitionState, pipInteractionHandler);
+                pipBoundsState, pipTransitionState, pipScheduler, pipInteractionHandler);
         mContentPipHandler = new ContentPipHandler(mContext, mPipSurfaceTransactionHelper,
                 pipTransitionState);
         mPipDisplayChangeObserver = new PipDisplayChangeObserver(pipTransitionState,

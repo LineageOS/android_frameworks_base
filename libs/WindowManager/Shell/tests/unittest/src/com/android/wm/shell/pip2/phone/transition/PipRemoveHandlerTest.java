@@ -28,10 +28,11 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
-import static org.mockito.kotlin.VerificationKt.never;
 
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -54,6 +55,7 @@ import com.android.wm.shell.common.pip.PipBoundsState;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
 import com.android.wm.shell.pip2.animation.PipAlphaAnimator;
 import com.android.wm.shell.pip2.phone.PipInteractionHandler;
+import com.android.wm.shell.pip2.phone.PipScheduler;
 import com.android.wm.shell.pip2.phone.PipTransitionState;
 
 import org.junit.Before;
@@ -75,6 +77,7 @@ public class PipRemoveHandlerTest {
     @Mock private Context mMockContext;
     @Mock private PipBoundsState mMockPipBoundsState;
     @Mock private PipTransitionState mMockPipTransitionState;
+    @Mock private PipScheduler mMockPipScheduler;
     @Mock private PipInteractionHandler mMockPipInteractionHandler;
     @Mock private PipSurfaceTransactionHelper mMockPipSurfaceTransactionHelper;
 
@@ -90,7 +93,8 @@ public class PipRemoveHandlerTest {
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         mPipRemoveHandler = new PipRemoveHandler(mMockContext, mMockPipSurfaceTransactionHelper,
-                mMockPipBoundsState, mMockPipTransitionState, mMockPipInteractionHandler);
+                mMockPipBoundsState, mMockPipTransitionState, mMockPipScheduler,
+                mMockPipInteractionHandler);
         mPipRemoveHandler.setPipAlphaAnimatorSupplier((context, pipSurfaceTransactionHelper,
                 leash, startTransaction, finishTransaction, direction) -> mMockPipAlphaAnimator);
     }
@@ -110,6 +114,26 @@ public class PipRemoveHandlerTest {
     }
 
     @Test
+    public void handleRequest_closingTriggerPipTask_returnsNonEmptyWCT_whenSchedulerAugmentsWCT() {
+        final ActivityManager.RunningTaskInfo pipTask = createTaskInfo(1, WINDOWING_MODE_PINNED);
+        // Make sure the current PiP task token is the trigger task to CLOSE
+        when(mMockPipTransitionState.getPipTaskToken()).thenReturn(pipTask.getToken());
+        final TransitionRequestInfo requestInfo = new TransitionRequestInfo(
+                TRANSIT_CLOSE, pipTask, null);
+        doAnswer(invocation -> {
+            WindowContainerTransaction wctArg = invocation.getArgument(0);
+            wctArg.reorder(pipTask.getToken(), false);
+            return null;
+        }).when(mMockPipScheduler).augmentRemovePipWCT(any());
+
+        final WindowContainerTransaction wct =
+                mPipRemoveHandler.handleRequest(mMockTransitionToken, requestInfo);
+        assertFalse(wct.isEmpty());
+        assertTrue(mPipRemoveHandler.isRemoveTransition(mMockTransitionToken));
+        verify(mMockPipScheduler, times(1)).augmentRemovePipWCT(eq(wct));
+    }
+
+    @Test
     public void handleRequest_closeNonPipTask_returnsNull() {
         final ActivityManager.RunningTaskInfo pipTask = createTaskInfo(1, WINDOWING_MODE_PINNED);
         final ActivityManager.RunningTaskInfo closingTask =
@@ -123,6 +147,7 @@ public class PipRemoveHandlerTest {
                 mPipRemoveHandler.handleRequest(mMockTransitionToken, requestInfo);
         assertNull(wct);
         assertFalse(mPipRemoveHandler.isRemoveTransition(mMockTransitionToken));
+        verify(mMockPipScheduler, never()).augmentRemovePipWCT(any());
     }
 
     @Test
