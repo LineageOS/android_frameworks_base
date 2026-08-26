@@ -54,23 +54,30 @@ import android.os.RemoteException
 import android.os.UserHandle
 import android.permission.flags.Flags.appInteractionAccessControlEnabled
 import android.util.ArraySet
+import android.util.IndentingPrintWriter
 import android.util.Slog
 import android.util.SparseArray
 import android.view.Display
+import com.android.internal.util.DumpUtils
 import com.android.server.FgThread
 import com.android.server.LocalManagerRegistry
 import com.android.server.LocalServices
 import com.android.server.appfunctions.AppFunctionManagerInternal
 import com.android.server.companion.virtual.VirtualDeviceManagerInternal
 import com.android.server.permission.access.AccessCheckingService
+import com.android.server.permission.access.AccessState
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.util.PermissionEnforcer
+import com.android.server.permission.access.util.flagsToString
 import com.android.server.permission.access.util.hasBits
+import com.android.server.permission.access.util.withIndent
 import com.android.server.pm.PackageManagerLocal
 import com.android.server.pm.UserManagerInternal
 import com.android.server.pm.pkg.PackageState
+import java.io.FileDescriptor
+import java.io.PrintWriter
 import java.util.concurrent.Executor
 import java.util.function.Consumer
 
@@ -597,6 +604,99 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
         listeners.removeListener(listener, userId)
+    }
+
+    override fun dump(fd: FileDescriptor, pw: PrintWriter, args: Array<out String>?) {
+        if (!DumpUtils.checkDumpPermission(context, LOG_TAG, pw)) {
+            return
+        }
+
+        val writer = IndentingPrintWriter(pw, "  ")
+
+        if (args.isNullOrEmpty() || args[0] == "-a") {
+            service.getState {
+                state.externalState.appIdPackageNames.forEachIndexed { _, appId, packageNames ->
+                    if (
+                        state.appInteractionUserStates.anyIndexed { _, _, userState ->
+                            appId in userState.appIdAccessFlags
+                        }
+                    ) {
+                        writer.dumpAppIdState(appId, state, packageNames)
+                    }
+                }
+            }
+        } else if (args[0] == "--app-id" && args.size == 2) {
+            val appId = args[1].toIntOrNull()
+            if (appId == null) {
+                writer.println("Invalid app ID ${args[1]}.")
+                return
+            }
+            service.getState {
+                val packageNames = state.externalState.appIdPackageNames[appId]
+                if (packageNames != null) {
+                    writer.dumpAppIdState(appId, state, packageNames)
+                } else {
+                    writer.println("Unknown app ID $appId.")
+                }
+            }
+        } else if (args[0] == "--package" && args.size == 2) {
+            val packageName = args[1]
+            service.getState {
+                val packageState = state.externalState.packageStates[packageName]
+                if (packageState != null) {
+                    writer.dumpAppIdState(packageState.appId, state, indexedListSetOf(packageName))
+                } else {
+                    writer.println("Unknown package $packageName.")
+                }
+            }
+        } else {
+            writer.println(
+                "Usage: dumpsys app_interaction [--app-id <APP_ID>] [--package <PACKAGE_NAME>]"
+            )
+        }
+    }
+
+    private fun IndentingPrintWriter.dumpAppIdState(
+        appId: Int,
+        state: AccessState,
+        packageNames: IndexedListSet<String>,
+    ) {
+        println("App ID: $appId")
+        withIndent {
+            state.appInteractionUserStates.forEachIndexed { _, userId, userState ->
+                println("User: $userId")
+                withIndent {
+                    println("App interaction accesses:")
+                    withIndent {
+                        userState.appIdAccessFlags[appId]?.forEachIndexed { _, targetUid, flags ->
+                            val isGranted = AppInteractionAccessPolicy.isAccessGranted(flags)
+                            val flagsString = flags.flagsToString {
+                                AppInteractionManager.flagToString(it)
+                            }
+                            println("Target UID $targetUid: granted=$isGranted, flags=$flagsString")
+                        }
+                    }
+
+                    packageNames.forEachIndexed { _, packageName ->
+                        println("Package: $packageName")
+                        withIndent {
+                            println("version=${userState.packageVersions[packageName]}")
+                            val androidPackage =
+                                state.externalState.packageStates[packageName]?.androidPackage
+                            if (androidPackage != null) {
+                                val supportsUserControl =
+                                    androidPackage.targetSdkVersion >
+                                        Build.VERSION_CODES.CINNAMON_BUN ||
+                                        androidPackage.properties[
+                                                PROPERTY_SUPPORT_APP_FUNCTION_USER_CONTROL]
+                                            ?.getBoolean() == true
+                                println("supportsUserControl=$supportsUserControl")
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun enforceCallingOrSelfCrossUserPermission(

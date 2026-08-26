@@ -23,6 +23,8 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.IntentSender;
 
+import java.io.FileDescriptor;
+import java.io.PrintWriter;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
@@ -87,4 +89,11 @@ public interface AppInteractionAccessServiceInterface {
     /** Remove a change listener */
     void removeOnAccessChangedListener(@NonNull IOnAppInteractionAccessChangeListener listener,
             int userId);
+
+    /**
+     * Dumps the state of the service.
+     *
+     * @see android.os.Binder#dump(FileDescriptor, PrintWriter, String[])
+     */
+    void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter pw, @Nullable String[] args);
 }
