@@ -22,6 +22,9 @@ import android.app.StatusBarManager.DISABLE_SYSTEM_INFO
 import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.view.ViewGroup
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -36,6 +39,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
@@ -50,6 +54,7 @@ import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.plugins.fakeDarkIconDispatcher
 import com.android.systemui.scene.ui.view.mockShadeRootView
+import com.android.systemui.statusbar.core.StatusBarEventForwardingModernization
 import com.android.systemui.statusbar.disableflags.data.repository.fakeDisableFlagsRepository
 import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
 import com.android.systemui.statusbar.events.domain.interactor.systemStatusEventAnimationInteractor
@@ -72,7 +77,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -121,7 +129,7 @@ class StatusBarRootTest : SysuiTestCase() {
     @Test
     @EnableFlags(
         Flags.FLAG_SCROLL_TO_TOP_FEATURE,
-        Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION,
+        StatusBarEventForwardingModernization.FLAG_NAME,
         Flags.FLAG_SCENE_CONTAINER,
     )
     fun tap_triggersScrollToTop() {
@@ -133,7 +141,7 @@ class StatusBarRootTest : SysuiTestCase() {
     @Test
     @EnableFlags(
         Flags.FLAG_SCROLL_TO_TOP_FEATURE,
-        Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION,
+        StatusBarEventForwardingModernization.FLAG_NAME,
         Flags.FLAG_SCENE_CONTAINER,
     )
     fun swipeDown_doesNotTriggerScrollToTop() {
@@ -145,7 +153,7 @@ class StatusBarRootTest : SysuiTestCase() {
     @Test
     @EnableFlags(
         Flags.FLAG_SCROLL_TO_TOP_FEATURE,
-        Flags.FLAG_STATUS_BAR_EVENT_FORWARDING_MODERNIZATION,
+        StatusBarEventForwardingModernization.FLAG_NAME,
         Flags.FLAG_SCENE_CONTAINER,
     )
     fun longClick_doesNotTriggerScrollToTop() {
@@ -178,7 +186,87 @@ class StatusBarRootTest : SysuiTestCase() {
         assertThat(agentIconComposed).isTrue()
     }
 
-    private fun setContent() {
+    @Test
+    @EnableFlags(
+        StatusBarAgentIcon.FLAG_NAME,
+        StatusBarEventForwardingModernization.FLAG_NAME,
+        Flags.FLAG_SCENE_CONTAINER,
+    )
+    fun swipeDown_overAgentIcon_forwardsTouchToShadeRootView() = kosmos.runTest {
+        var agentIconClicked = false
+        val clickableAgentIconComposer =
+            object : AgentIcon by agentIconComposer {
+                @Composable
+                override fun Content(
+                    viewModel: AgentIconViewModel,
+                    iconColor: Color,
+                    insetStart: Dp,
+                    onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
+                    onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
+                    modifier: Modifier,
+                ) {
+                    Box(
+                        modifier =
+                            modifier.testTag(AGENT_ICON_TAG).size(40.dp).clickable {
+                                agentIconClicked = true
+                            }
+                    )
+                }
+            }
+
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        setContent(agentIconComposer = clickableAgentIconComposer)
+
+        composeTestRule.onNodeWithTag(AGENT_ICON_TAG).performTouchInput { swipeDown() }
+
+        verify(kosmos.mockShadeRootView, atLeastOnce()).dispatchTouchEvent(any())
+        assertThat(agentIconClicked).isFalse()
+    }
+
+    @Test
+    @EnableFlags(
+        StatusBarAgentIcon.FLAG_NAME,
+        StatusBarEventForwardingModernization.FLAG_NAME,
+        Flags.FLAG_SCENE_CONTAINER,
+    )
+    fun click_onAgentIcon_triggersClick_andDoesNotForwardToShade() = kosmos.runTest {
+        var agentIconClicked = false
+        val clickableAgentIconComposer =
+            object : AgentIcon by agentIconComposer {
+                @Composable
+                override fun Content(
+                    viewModel: AgentIconViewModel,
+                    iconColor: Color,
+                    insetStart: Dp,
+                    onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
+                    onAgentIconBoundsChangedForExternalApp: (Rect?) -> Unit,
+                    modifier: Modifier,
+                ) {
+                    Box(
+                        modifier =
+                            modifier.testTag(AGENT_ICON_TAG).size(40.dp).clickable {
+                                agentIconClicked = true
+                            }
+                    )
+                }
+            }
+
+        transitionKeyguardToGone()
+        fakeDisableFlagsRepository.disableFlags.value =
+            DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
+
+        setContent(agentIconComposer = clickableAgentIconComposer)
+
+        composeTestRule.onNodeWithTag(AGENT_ICON_TAG).performClick()
+
+        assertThat(agentIconClicked).isTrue()
+        verify(kosmos.mockShadeRootView, never()).dispatchTouchEvent(any())
+    }
+
+    private fun setContent(agentIconComposer: AgentIcon = this.agentIconComposer) {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalContext provides context) {
                 StatusBarRoot(
@@ -213,5 +301,6 @@ class StatusBarRootTest : SysuiTestCase() {
 
     companion object {
         private const val STATUS_BAR_ROOT_TAG = "StatusBarRoot"
+        private const val AGENT_ICON_TAG = "AgentIcon"
     }
 }
