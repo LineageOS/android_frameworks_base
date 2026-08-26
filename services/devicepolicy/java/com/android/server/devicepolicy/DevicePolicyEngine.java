@@ -227,8 +227,7 @@ final class DevicePolicyEngine {
                     }
 
                     // It's OK to call `enforcePolicy` and not wait here because in practice this is
-                    // only
-                    // called for synchronous policies.
+                    // only called for synchronous policies.
                     enforcePolicy(policyDefinition, globalValue, UserHandle.USER_ALL);
 
                     // Loop through each user and sync that user's state
@@ -243,8 +242,7 @@ final class DevicePolicyEngine {
                         }
 
                         // It's OK to wait here because in practice this is only called for
-                        // synchronous
-                        // policies.
+                        // synchronous policies.
                         enforcePolicy(policyDefinition, localValue, user.id)
                                 .get(20, TimeUnit.SECONDS);
                     }
@@ -380,8 +378,7 @@ final class DevicePolicyEngine {
                 skipEnforcePolicy
                         ?
                         // Setting to true if enforcement is skipped to take that into account in
-                        // the
-                        // resulting status.
+                        // the resulting status.
                         AndroidFuture.completedFuture(true)
                         : enforcePolicy(policyDefinition, value, userId);
 
@@ -751,8 +748,7 @@ final class DevicePolicyEngine {
                                             enforcingAdmin,
                                             policyDefinition,
                                             // TODO: we're always sending this for now, should
-                                            // properly handle
-                                            //  errors.
+                                            // properly handle errors.
                                             currentStatus,
                                             UserHandle.USER_ALL);
 
@@ -809,8 +805,8 @@ final class DevicePolicyEngine {
                             enforcementFuture,
                             (Integer previousStatus, Boolean policyEnforced) -> {
                                 // Setting policyApplied value to true since it's a removal
-                                // operation and
-                                // it's always possible for an admin to remove its own value.
+                                // operation and it's always possible for an admin to remove its own
+                                // value.
                                 int currentStatus =
                                         computePolicyUpdateResult(
                                                 policyChanged, true, policyEnforced);
@@ -836,8 +832,7 @@ final class DevicePolicyEngine {
                                         enforcingAdmin,
                                         policyDefinition,
                                         // TODO: we're always sending this for now, should properly
-                                        // handle
-                                        // errors.
+                                        // handle errors.
                                         currentStatus,
                                         UserHandle.USER_ALL);
 
