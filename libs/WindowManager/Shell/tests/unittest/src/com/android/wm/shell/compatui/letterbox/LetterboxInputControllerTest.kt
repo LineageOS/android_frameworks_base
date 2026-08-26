@@ -20,15 +20,15 @@ import android.content.Context
 import android.graphics.Rect
 import android.graphics.Region
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.UsesFlags
 import android.testing.AndroidTestingRunner
 import android.view.IWindowSession
 import android.view.InputChannel
 import android.view.SurfaceControl
 import android.view.WindowInputChannelParams
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
-import android.platform.test.annotations.UsesFlags
 import androidx.test.filters.SmallTest
 import com.android.window.flags.Flags
 import com.android.window.flags.Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING
@@ -117,6 +117,47 @@ class LetterboxInputControllerTest : ShellTestCase() {
             r.sendDestroySurfaceRequest()
 
             r.checkTransactionRemovedInvoked()
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Created spy surface is NOT removed when destroy has specific activityToken`() {
+        runTestScenario { r ->
+            val token = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token)
+            r.checkInputSurfaceBuilderInvoked()
+
+            // Destroy with activityToken (per-activity destroy) -> should NOT stop input detector
+            r.sendDestroySurfaceRequest(activityToken = token)
+            r.checkTransactionRemovedInvoked(times = 0)
+
+            // Destroy with activityToken = null (task-level vanish) -> should stop input detector
+            r.sendDestroySurfaceRequest(activityToken = null)
+            r.checkTransactionRemovedInvoked(times = 1)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Created spy surface visibility is NOT updated when visibility update has specific activityToken`() {
+        runTestScenario { r ->
+            val token = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token)
+            r.checkInputSurfaceBuilderInvoked()
+
+            // Visibility update with activityToken (per-activity) -> should NOT update input
+            // surface visibility
+            r.sendUpdateSurfaceVisibilityRequest(visible = false, activityToken = token)
+            r.checkVisibilityUpdated(times = 0, expectedVisibility = false)
+
+            // Visibility update with activityToken = null (task-level) -> should update input
+            // surface visibility
+            r.sendUpdateSurfaceVisibilityRequest(visible = false, activityToken = null)
+            r.checkVisibilityUpdated(times = 1, expectedVisibility = false)
+
+            // Clean up task-level detector
+            r.sendDestroySurfaceRequest(activityToken = null)
         }
     }
 

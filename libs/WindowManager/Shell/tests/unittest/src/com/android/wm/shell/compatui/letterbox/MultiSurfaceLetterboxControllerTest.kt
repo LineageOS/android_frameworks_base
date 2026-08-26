@@ -249,6 +249,44 @@ class MultiSurfaceLetterboxControllerTest : ShellTestCase() {
         }
     }
 
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `destroyLetterboxSurface with null activityToken cleans up all surfaces for taskId`() {
+        runTestScenario { r ->
+            val token1 = mock<IBinder>()
+            val token2 = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token1)
+            r.sendCreateSurfaceRequest(activityToken = token2)
+            r.checkSurfaceBuilderInvoked(times = 8)
+
+            // Destroy with activityToken = null (task-level vanish)
+            r.sendDestroySurfaceRequest(activityToken = null)
+
+            // 4 surfaces * 2 activities = 8 surfaces removed
+            r.checkTransactionRemovedInvoked(times = 8)
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `destroyLetterboxSurface with specific activityToken cleans up only that activity`() {
+        runTestScenario { r ->
+            val token1 = mock<IBinder>()
+            val token2 = mock<IBinder>()
+            r.sendCreateSurfaceRequest(activityToken = token1)
+            r.sendCreateSurfaceRequest(activityToken = token2)
+            r.checkSurfaceBuilderInvoked(times = 8)
+
+            // Destroy token1
+            r.sendDestroySurfaceRequest(activityToken = token1)
+            r.checkTransactionRemovedInvoked(times = 4)
+
+            // Destroy token2
+            r.sendDestroySurfaceRequest(activityToken = token2)
+            r.checkTransactionRemovedInvoked(times = 8)
+        }
+    }
+
     /** Runs a test scenario providing a Robot. */
     fun runTestScenario(consumer: Consumer<MultiLetterboxControllerRobotTest>) {
         consumer.accept(MultiLetterboxControllerRobotTest(mContext).apply { initController() })

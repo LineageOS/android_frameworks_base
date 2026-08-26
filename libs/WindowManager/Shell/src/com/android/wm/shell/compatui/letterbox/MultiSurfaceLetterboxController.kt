@@ -22,6 +22,7 @@ import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.window.WindowContainerToken
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.compatui.letterbox.LetterboxUtils.Maps.runOnItem
 import com.android.wm.shell.compatui.letterbox.LetterboxUtils.Transactions.moveAndCrop
 import com.android.wm.shell.dagger.WMSingleton
@@ -73,6 +74,20 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
     }
 
     override fun destroyLetterboxSurface(key: LetterboxKey, transaction: Transaction) {
+        // When a Task vanishes or is destroyed the destroy request arrives with
+        // activityToken = null. In this case, clean up all letterbox surfaces associated with the
+        // taskId.
+        if (
+            Flags.appCompatRefactoringUseActivityLeashForLetterboxing() && key.activityToken == null
+        ) {
+            val toRemove =
+                letterboxMap.filterKeys { k -> (k as? LetterboxKey)?.taskId == key.taskId }
+            toRemove.forEach { (k, item) ->
+                item.forEach { s -> s.remove(transaction) }
+                letterboxMap.remove(k)
+            }
+            return
+        }
         val mapKey = key.toMapKey()
         letterboxMap.runOnItem(
             mapKey,
