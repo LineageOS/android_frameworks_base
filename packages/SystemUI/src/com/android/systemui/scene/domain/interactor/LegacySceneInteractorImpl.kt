@@ -15,6 +15,7 @@
  */
 package com.android.systemui.scene.domain.interactor
 
+import android.os.Build
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.snapshotFlow
 import com.android.app.tracing.coroutines.flow.stateInTraced
@@ -98,13 +99,19 @@ constructor(
         "Prefer the more performant non-Flow version.",
         replaceWith = ReplaceWith("currentSceneAsState"),
     )
-    override val currentScene: StateFlow<SceneKey> = repository.currentScene
+    override val currentScene: StateFlow<SceneKey> =
+        repository.currentScene.withStaleValueAccessLogging("currentScene.value") {
+            currentSceneAsState
+        }
 
     @Deprecated(
         "Prefer the more performant non-Flow version.",
         ReplaceWith("currentOverlaysAsState"),
     )
-    override val currentOverlays: StateFlow<Set<OverlayKey>> = repository.currentOverlays
+    override val currentOverlays: StateFlow<Set<OverlayKey>> =
+        repository.currentOverlays.withStaleValueAccessLogging("currentOverlays.value") {
+            currentOverlaysAsState
+        }
 
     @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("transitionState"))
     override val transitionStateFlow: StateFlow<ObservableTransitionState> =
@@ -284,4 +291,35 @@ constructor(
 
     override fun resolveSceneFamilyOrNull(sceneKey: SceneKey): StateFlow<SceneKey>? =
         sceneFamilyResolvers.get()[sceneKey]?.resolvedScene
+
+    /**
+     * Intercepts calls to [StateFlow.value] to detect and log callers receiving a stale value
+     * compared to the snapshot-based state provider. The goal is to help debug race conditions in
+     * bugreports where [StateFlow.value] != [stateValueProvider]
+     */
+    private fun <T> StateFlow<T>.withStaleValueAccessLogging(
+        propertyDescription: String,
+        stateValueProvider: () -> T,
+    ): StateFlow<T> {
+        if (!Build.isDebuggable()) {
+            return this
+        }
+        val delegate = this
+        return object : StateFlow<T> by delegate {
+            override val value: T
+                get() {
+                    val flowValue = delegate.value
+                    val stateValue = stateValueProvider()
+                    if (flowValue != stateValue) {
+                        logger.logStaleValueAccess(
+                            propertyName = propertyDescription,
+                            flowValue = flowValue,
+                            stateValue = stateValue,
+                            callerStackTrace = Throwable(),
+                        )
+                    }
+                    return flowValue
+                }
+        }
+    }
 }
