@@ -7502,8 +7502,15 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             return false;
         }
 
-        return mInstallerService.getRegisteredAppStoreController()
+        Boolean isAllowlisted = mInstallerService.getRegisteredAppStoreController()
                 .isPackageAllowlisted(packageName, ps.getSigningDetails(), userId);
+        if (isAllowlisted == null) {
+            // If user state is not yet initialized or the initial query is pending, treat the
+            // package as qualified to prevent premature role revoking by RoleService
+            // during boot or user profile unlocking.
+            return true;
+        }
+        return isAllowlisted;
     }
 
     boolean isCompliantRegisteredAppStore(@NonNull String packageName, int userId) {
