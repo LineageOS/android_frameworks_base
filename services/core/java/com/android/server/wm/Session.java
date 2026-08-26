@@ -813,6 +813,18 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
                 Slog.i(TAG_WM, "addSharedAnimationProvider(): No window state for package:"
                         + mPackageName);
             } else {
+                if (windowState.mActivityRecord == null) {
+                    // Non-Task Window (Task -> Window) has to restricted to System Windows
+                    if (!mCanAddInternalSystemWindow) {
+                        throw new SecurityException("Registering a non-task "
+                                + "SharedAnimationProvider requires INTERNAL_SYSTEM_WINDOW "
+                                + "permission");
+                    }
+                    // TODO (b/475737659) Remove permission check for Activity when public API.
+                } else if (!mCanStartTasksFromRecents) {
+                    throw new SecurityException("Registering a task SharedAnimationProvider "
+                            + "requires START_TASKS_FROM_RECENTS permission");
+                }
                 mSharedAnimationProviders.put(provider.asBinder(), provider);
                 mService.mSharedSurfaceAnimationManager.addSharedAnimationProvider(provider,
                         windowState, animationParams, filters);
@@ -825,6 +837,12 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
         if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
             return;
         }
+        // TODO (b/475737659) Remove permission check when public API.
+        if (!mCanStartTasksFromRecents && !mCanAddInternalSystemWindow) {
+            throw new SecurityException("Removing a SharedAnimationProvider "
+                    + "requires START_TASKS_FROM_RECENTS or INTERNAL_SYSTEM_WINDOW permission");
+        }
+
         synchronized (mService.mGlobalLock) {
             final ISharedAnimationProvider iProvider = mSharedAnimationProviders.remove(
                     provider.asBinder());
@@ -845,6 +863,11 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
         if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
             return;
         }
+        // TODO (b/475737659) Remove permission check when public API.
+        if (!mCanStartTasksFromRecents && !mCanAddInternalSystemWindow) {
+            throw new SecurityException("Updating SharedAnimationFilter "
+                    + "requires START_TASKS_FROM_RECENTS or INTERNAL_SYSTEM_WINDOW permission");
+        }
         synchronized (mService.mGlobalLock) {
             if (!mSharedAnimationProviders.containsKey(provider.asBinder())) {
                 return;
@@ -858,6 +881,11 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
             SharedAnimationParams params) {
         if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
             return;
+        }
+        // TODO (b/475737659) Remove permission check when public API.
+        if (!mCanStartTasksFromRecents && !mCanAddInternalSystemWindow) {
+            throw new SecurityException("Updating SharedAnimationParams "
+                    + "requires START_TASKS_FROM_RECENTS or INTERNAL_SYSTEM_WINDOW permission");
         }
         synchronized (mService.mGlobalLock) {
             if (!mSharedAnimationProviders.containsKey(provider.asBinder())) {

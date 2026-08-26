@@ -286,6 +286,7 @@ import android.window.WindowOnBackInvokedDispatcher;
 import android.window.WindowTokenClient;
 import android.window.WindowTokenClientController;
 import android.window.sharedsurface.SharedAnimationController;
+import android.window.sharedsurface.SharedSurfaceDispatcher;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
@@ -14421,6 +14422,17 @@ public final class ViewRootImpl implements ViewParent,
         }
         mOnBackInvokedDispatcher.attachToWindow(mWindowSession, mWindow, this,
                 mImeBackAnimationController);
+    }
+
+    /**
+     * Gets the {@link SharedSurfaceDispatcher} for this window.
+     */
+    @Nullable
+    public SharedSurfaceDispatcher getSharedSurfaceDispatcher() {
+        if (!com.android.window.flags.Flags.sharedSurfaceTransitionAnimation()) {
+            return null;
+        }
+        return mSharedAnimationController;
     }
 
     private void registerSharedAnimationControllerOnWindow() {
