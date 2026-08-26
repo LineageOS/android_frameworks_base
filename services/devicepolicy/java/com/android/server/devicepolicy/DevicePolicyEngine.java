@@ -104,9 +104,9 @@ import java.util.function.Predicate;
  * Class responsible for setting, resolving, and enforcing policies set by multiple management
  * admins on the device.
  *
- * <p> IMPORTANT: DevicePolicyEngine can potentially send policy updates to admins before
- * effectively enforcing the policy for asynchronous policies. If the caller wants to ensure the
- * enforcement is complete, they need to wait for the returned CompletableFuture.
+ * <p>IMPORTANT: DevicePolicyEngine can potentially send policy updates to admins before effectively
+ * enforcing the policy for asynchronous policies. If the caller wants to ensure the enforcement is
+ * complete, they need to wait for the returned CompletableFuture.
  */
 final class DevicePolicyEngine {
     static final String TAG = "DevicePolicyEngine";
@@ -115,7 +115,7 @@ final class DevicePolicyEngine {
             DevicePolicyIdentifiers.getIdentifierForUserRestriction(
                     UserManager.DISALLOW_CELLULAR_2G);
 
-    //TODO(b/295504706) : Speak to security team to decide what to set Policy_Size_Limit
+    // TODO(b/295504706) : Speak to security team to decide what to set Policy_Size_Limit
     static final int DEFAULT_POLICY_SIZE_LIMIT = -1;
 
     private final Context mContext;
@@ -126,15 +126,11 @@ final class DevicePolicyEngine {
     // TODO(b/256849338): add more granular locks
     private final Object mLock;
 
-    /**
-     * Map of <userId, Map<policyKey, policyState>>
-     */
+    /** Map of <userId, Map<policyKey, policyState>> */
     @GuardedBy("mLock")
     private final Map<Integer, Map<PolicyKey, PolicyState<?>>> mLocalPolicies;
 
-    /**
-     * Map of <policyKey, policyState>
-     */
+    /** Map of <policyKey, policyState> */
     @GuardedBy("mLock")
     private final Map<PolicyKey, PolicyState<?>> mGlobalPolicies;
 
@@ -149,9 +145,7 @@ final class DevicePolicyEngine {
     @GuardedBy("mLock")
     private PolicyChangeListener mPolicyChangeListener = null;
 
-    /**
-     * Map containing the current set of admins in each user with active policies.
-     */
+    /** Map containing the current set of admins in each user with active policies. */
     private final SparseArray<Set<EnforcingAdmin>> mEnforcingAdmins;
 
     private final SparseArray<HashMap<EnforcingAdmin, Integer>> mAdminPolicySize;
@@ -220,36 +214,41 @@ final class DevicePolicyEngine {
 
     @GuardedBy("mLock")
     private void forceEnforcementRefreshLocked(PolicyDefinition<Boolean> policyDefinition) {
-        Binder.withCleanCallingIdentity(() -> {
-            // Sync global state
-            PolicyValue<Boolean> globalValue = new BooleanPolicyValue(false);
-            try {
-                PolicyState<Boolean> policyState = getGlobalPolicyStateLocked(policyDefinition);
-                globalValue = policyState.getCurrentResolvedPolicy();
-            } catch (IllegalArgumentException e) {
-                // Expected for local-only policies
-            }
+        Binder.withCleanCallingIdentity(
+                () -> {
+                    // Sync global state
+                    PolicyValue<Boolean> globalValue = new BooleanPolicyValue(false);
+                    try {
+                        PolicyState<Boolean> policyState =
+                                getGlobalPolicyStateLocked(policyDefinition);
+                        globalValue = policyState.getCurrentResolvedPolicy();
+                    } catch (IllegalArgumentException e) {
+                        // Expected for local-only policies
+                    }
 
-            // It's OK to call `enforcePolicy` and not wait here because in practice this is only
-            // called for synchronous policies.
-            enforcePolicy(policyDefinition, globalValue, UserHandle.USER_ALL);
+                    // It's OK to call `enforcePolicy` and not wait here because in practice this is
+                    // only
+                    // called for synchronous policies.
+                    enforcePolicy(policyDefinition, globalValue, UserHandle.USER_ALL);
 
-            // Loop through each user and sync that user's state
-            for (UserInfo user : mUserManager.getUsers()) {
-                PolicyValue<Boolean> localValue = new BooleanPolicyValue(false);
-                try {
-                    PolicyState<Boolean> localPolicyState = getLocalPolicyStateLocked(
-                            policyDefinition, user.id);
-                    localValue = localPolicyState.getCurrentResolvedPolicy();
-                } catch (IllegalArgumentException e) {
-                    // Expected for global-only policies
-                }
+                    // Loop through each user and sync that user's state
+                    for (UserInfo user : mUserManager.getUsers()) {
+                        PolicyValue<Boolean> localValue = new BooleanPolicyValue(false);
+                        try {
+                            PolicyState<Boolean> localPolicyState =
+                                    getLocalPolicyStateLocked(policyDefinition, user.id);
+                            localValue = localPolicyState.getCurrentResolvedPolicy();
+                        } catch (IllegalArgumentException e) {
+                            // Expected for global-only policies
+                        }
 
-                // It's OK to wait here because in practice this is only called for synchronous
-                // policies.
-                enforcePolicy(policyDefinition, localValue, user.id).get(20, TimeUnit.SECONDS);
-            }
-        });
+                        // It's OK to wait here because in practice this is only called for
+                        // synchronous
+                        // policies.
+                        enforcePolicy(policyDefinition, localValue, user.id)
+                                .get(20, TimeUnit.SECONDS);
+                    }
+                });
     }
 
     /**
@@ -263,7 +262,7 @@ final class DevicePolicyEngine {
      * end before policy is effectively enforced.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> setLocalPolicy(
             @NonNull PolicyDefinition<V> policyDefinition,
@@ -279,24 +278,28 @@ final class DevicePolicyEngine {
                     getResolvedPolicyValue(policyDefinition, userId);
 
             PolicyState<V> localPolicyState = getLocalPolicyStateLocked(policyDefinition, userId);
-            if (!handleAdminPolicySizeLimit(localPolicyState, enforcingAdmin, value,
-                    policyDefinition, userId)) {
+            if (!handleAdminPolicySizeLimit(
+                    localPolicyState, enforcingAdmin, value, policyDefinition, userId)) {
                 return AndroidFuture.completedFuture(RESULT_FAILURE_STORAGE_LIMIT_REACHED);
             }
 
             if (policyDefinition.isNonCoexistablePolicy()) {
-                return setNonCoexistableLocalPolicyLocked(policyDefinition, localPolicyState,
-                        enforcingAdmin, value, userId, skipEnforcePolicy);
+                return setNonCoexistableLocalPolicyLocked(
+                        policyDefinition,
+                        localPolicyState,
+                        enforcingAdmin,
+                        value,
+                        userId,
+                        skipEnforcePolicy);
             }
 
             boolean hasGlobalPolicies = hasGlobalPolicyLocked(policyDefinition);
             boolean policyChanged;
             if (hasGlobalPolicies) {
                 PolicyState<V> globalPolicyState = getGlobalPolicyStateLocked(policyDefinition);
-                policyChanged = localPolicyState.addPolicy(
-                        enforcingAdmin,
-                        value,
-                        globalPolicyState.getPoliciesSetByAdmins());
+                policyChanged =
+                        localPolicyState.addPolicy(
+                                enforcingAdmin, value, globalPolicyState.getPoliciesSetByAdmins());
             } else {
                 policyChanged = localPolicyState.addPolicy(enforcingAdmin, value);
             }
@@ -310,9 +313,11 @@ final class DevicePolicyEngine {
             if (!skipEnforcePolicy) {
                 forceEnforcementRefreshIfUserRestrictionLocked(policyDefinition);
 
-                policyEnforcementFuture = policyChanged
-                        ? onLocalPolicyChangedLocked(policyDefinition, enforcingAdmin, userId)
-                        : AndroidFuture.completedFuture(false);
+                policyEnforcementFuture =
+                        policyChanged
+                                ? onLocalPolicyChangedLocked(
+                                        policyDefinition, enforcingAdmin, userId)
+                                : AndroidFuture.completedFuture(false);
 
                 if (policyChanged) {
                     PolicyValue<V> resolvedPolicyValue =
@@ -326,8 +331,7 @@ final class DevicePolicyEngine {
                         enforcingAdmin,
                         policyDefinition,
                         // TODO: we're always sending this for now, should properly handle errors.
-                        policyApplied
-                                ? RESULT_POLICY_SET : RESULT_FAILURE_CONFLICTING_ADMIN_POLICY,
+                        policyApplied ? RESULT_POLICY_SET : RESULT_FAILURE_CONFLICTING_ADMIN_POLICY,
                         userId);
             }
 
@@ -336,12 +340,15 @@ final class DevicePolicyEngine {
 
             final boolean finalPolicyApplied = policyApplied;
             return applyToInheritableProfiles(policyDefinition, enforcingAdmin, value, userId)
-                    .thenCombine(policyEnforcementFuture,
+                    .thenCombine(
+                            policyEnforcementFuture,
                             (profileApplicationStatus, policyEnforced) -> {
-                        int currentStatus = computePolicyUpdateResult(
-                                policyChanged, finalPolicyApplied, policyEnforced);
-                        return combinePolicyUpdateResults(profileApplicationStatus, currentStatus);
-                    });
+                                int currentStatus =
+                                        computePolicyUpdateResult(
+                                                policyChanged, finalPolicyApplied, policyEnforced);
+                                return combinePolicyUpdateResults(
+                                        profileApplicationStatus, currentStatus);
+                            });
         }
     }
 
@@ -353,7 +360,7 @@ final class DevicePolicyEngine {
      * <p>Passing a {@code null} value means the policy set by this admin should be removed.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     @GuardedBy("mLock")
     private <V> CompletableFuture<Integer> setNonCoexistableLocalPolicyLocked(
@@ -369,11 +376,14 @@ final class DevicePolicyEngine {
             localPolicyState.addPolicy(enforcingAdmin, value);
         }
 
-        CompletableFuture<Boolean> enforcementFuture = skipEnforcePolicy ?
-                // Setting to true if enforcement is skipped to take that into account in the
-                // resulting status.
-                AndroidFuture.completedFuture(true)
-                : enforcePolicy(policyDefinition, value, userId);
+        CompletableFuture<Boolean> enforcementFuture =
+                skipEnforcePolicy
+                        ?
+                        // Setting to true if enforcement is skipped to take that into account in
+                        // the
+                        // resulting status.
+                        AndroidFuture.completedFuture(true)
+                        : enforcePolicy(policyDefinition, value, userId);
 
         if (localPolicyState.getPoliciesSetByAdmins().isEmpty()) {
             removeLocalPolicyStateLocked(policyDefinition, userId);
@@ -384,10 +394,12 @@ final class DevicePolicyEngine {
         CompletableFuture<Integer> profileApplicationFuture =
                 applyToInheritableProfiles(policyDefinition, enforcingAdmin, value, userId);
 
-        return profileApplicationFuture.thenCombine(enforcementFuture,
+        return profileApplicationFuture.thenCombine(
+                enforcementFuture,
                 (applicationStatus, enforcedPolicy) ->
-                        applicationStatus == RESULT_POLICY_SET && enforcedPolicy ?
-                                RESULT_POLICY_SET : RESULT_FAILURE_UNKNOWN);
+                        applicationStatus == RESULT_POLICY_SET && enforcedPolicy
+                                ? RESULT_POLICY_SET
+                                : RESULT_FAILURE_UNKNOWN);
     }
 
     /**
@@ -395,7 +407,7 @@ final class DevicePolicyEngine {
      * local scope (see {@link PolicyDefinition}) and {@code enforcingAdmin}.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> setOrRemoveLocalPolicy(
             @NonNull PolicyDefinition<V> policyDefinition,
@@ -409,23 +421,22 @@ final class DevicePolicyEngine {
         }
     }
 
-
     // TODO: add more documentation on broadcasts/callbacks to use to get current enforced values
 
     /**
-     * Set the policy for the provided {@code policyDefinition} in the local scope
-     * (see {@link PolicyDefinition}) and {@code enforcingAdmin} to the provided {@code value}.
+     * Set the policy for the provided {@code policyDefinition} in the local scope (see {@link
+     * PolicyDefinition}) and {@code enforcingAdmin} to the provided {@code value}.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> setLocalPolicy(
             @NonNull PolicyDefinition<V> policyDefinition,
             @NonNull EnforcingAdmin enforcingAdmin,
             @NonNull PolicyValue<V> value,
             int userId) {
-        return setLocalPolicy(policyDefinition,
-                        enforcingAdmin, value, userId, /* skipEnforcePolicy= */ false);
+        return setLocalPolicy(
+                policyDefinition, enforcingAdmin, value, userId, /* skipEnforcePolicy= */ false);
     }
 
     // TODO: add more documentation on broadcasts/callbacks to use to get current enforced values
@@ -435,7 +446,7 @@ final class DevicePolicyEngine {
      * scope (see {@link PolicyDefinition}) and {@code enforcingAdmin}.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> removeLocalPolicy(
             @NonNull PolicyDefinition<V> policyDefinition,
@@ -457,23 +468,29 @@ final class DevicePolicyEngine {
             decreasePolicySizeForAdmin(localPolicyState, enforcingAdmin);
 
             if (policyDefinition.isNonCoexistablePolicy()) {
-                return setNonCoexistableLocalPolicyLocked(policyDefinition, localPolicyState,
-                        enforcingAdmin, /* value= */ null, userId, /* skipEnforcePolicy= */ false);
+                return setNonCoexistableLocalPolicyLocked(
+                        policyDefinition,
+                        localPolicyState,
+                        enforcingAdmin,
+                        /* value= */ null,
+                        userId,
+                        /* skipEnforcePolicy= */ false);
             }
 
             boolean policyChanged;
             if (hasGlobalPolicyLocked(policyDefinition)) {
                 PolicyState<V> globalPolicyState = getGlobalPolicyStateLocked(policyDefinition);
-                policyChanged = localPolicyState.removePolicy(
-                        enforcingAdmin,
-                        globalPolicyState.getPoliciesSetByAdmins());
+                policyChanged =
+                        localPolicyState.removePolicy(
+                                enforcingAdmin, globalPolicyState.getPoliciesSetByAdmins());
             } else {
                 policyChanged = localPolicyState.removePolicy(enforcingAdmin);
             }
 
-            CompletableFuture<Boolean> enforcementFuture = policyChanged
-                    ? onLocalPolicyChangedLocked(policyDefinition, enforcingAdmin, userId)
-                    : AndroidFuture.completedFuture(false);
+            CompletableFuture<Boolean> enforcementFuture =
+                    policyChanged
+                            ? onLocalPolicyChangedLocked(policyDefinition, enforcingAdmin, userId)
+                            : AndroidFuture.completedFuture(false);
 
             if (policyChanged) {
                 PolicyValue<V> resolvedPolicyValue =
@@ -499,18 +516,25 @@ final class DevicePolicyEngine {
             write();
 
             return applyToInheritableProfiles(
-                    policyDefinition, enforcingAdmin, /*value */ null, userId)
-                    .thenCombine(enforcementFuture,
+                            policyDefinition, enforcingAdmin, /*value */ null, userId)
+                    .thenCombine(
+                            enforcementFuture,
                             (appliedToProfilesStatus, policyEnforced) -> {
                                 // Setting policyApplied value to true since it's a removal
                                 // operation and it's always possible for an admin to remove its own
                                 // value.
-                                int currentStatus = computePolicyUpdateResult(
-                                        policyChanged, /* policyApplied= */true, policyEnforced);
-                                currentStatus = combinePolicyUpdateResults(
-                                        appliedToProfilesStatus, currentStatus);
-                                currentStatus = currentStatus == RESULT_POLICY_SET ?
-                                        RESULT_POLICY_CLEARED : currentStatus;
+                                int currentStatus =
+                                        computePolicyUpdateResult(
+                                                policyChanged,
+                                                /* policyApplied= */ true,
+                                                policyEnforced);
+                                currentStatus =
+                                        combinePolicyUpdateResults(
+                                                appliedToProfilesStatus, currentStatus);
+                                currentStatus =
+                                        currentStatus == RESULT_POLICY_SET
+                                                ? RESULT_POLICY_CLEARED
+                                                : currentStatus;
 
                                 return currentStatus;
                             });
@@ -519,7 +543,7 @@ final class DevicePolicyEngine {
 
     /**
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     private <V> CompletableFuture<Integer> applyToInheritableProfiles(
             PolicyDefinition<V> policyDefinition,
@@ -529,50 +553,56 @@ final class DevicePolicyEngine {
         if (!policyDefinition.isInheritable()) {
             return AndroidFuture.completedFuture(RESULT_POLICY_SET);
         }
-        return Binder.withCleanCallingIdentity(() -> {
-                CompletableFuture<Integer> result =
-                        AndroidFuture.completedFuture(RESULT_POLICY_SET);
-                List<UserInfo> userInfos = mUserManager.getProfiles(userId);
-                for (UserInfo childUserInfo : userInfos) {
-                    final int childUserId = childUserInfo.getUserHandle().getIdentifier();
-                    if (isProfileOfUser(childUserId, userId)
-                            && isInheritDevicePolicyFromParent(childUserInfo)) {
+        return Binder.withCleanCallingIdentity(
+                () -> {
+                    CompletableFuture<Integer> result =
+                            AndroidFuture.completedFuture(RESULT_POLICY_SET);
+                    List<UserInfo> userInfos = mUserManager.getProfiles(userId);
+                    for (UserInfo childUserInfo : userInfos) {
+                        final int childUserId = childUserInfo.getUserHandle().getIdentifier();
+                        if (isProfileOfUser(childUserId, userId)
+                                && isInheritDevicePolicyFromParent(childUserInfo)) {
 
-                        CompletableFuture<Integer> currentResult = value != null
-                                ? setLocalPolicy(
-                                            policyDefinition, enforcingAdmin,
-                                            value, childUserId, /* skipEnforcePolicy= */ false)
-                                : removeLocalPolicy(
-                                    policyDefinition, enforcingAdmin, childUserId);
+                            CompletableFuture<Integer> currentResult =
+                                    value != null
+                                            ? setLocalPolicy(
+                                                    policyDefinition,
+                                                    enforcingAdmin,
+                                                    value,
+                                                    childUserId,
+                                                    /* skipEnforcePolicy= */ false)
+                                            : removeLocalPolicy(
+                                                    policyDefinition, enforcingAdmin, childUserId);
 
-                        result = result.thenCombine(
-                                currentResult, this::combinePolicyUpdateResults);
+                            result =
+                                    result.thenCombine(
+                                            currentResult, this::combinePolicyUpdateResults);
+                        }
                     }
-                }
-                return result;
-            });
+                    return result;
+                });
     }
 
-    /**
-     * Checks if given parentUserId is direct parent of childUserId.
-     */
+    /** Checks if given parentUserId is direct parent of childUserId. */
     private boolean isProfileOfUser(int childUserId, int parentUserId) {
         UserInfo parentInfo = mUserManager.getProfileParent(childUserId);
-        return childUserId != parentUserId && parentInfo != null
+        return childUserId != parentUserId
+                && parentInfo != null
                 && parentInfo.getUserHandle().getIdentifier() == parentUserId;
     }
 
     private boolean isInheritDevicePolicyFromParent(UserInfo userInfo) {
         UserProperties userProperties = mUserManager.getUserProperties(userInfo.getUserHandle());
-        return userProperties != null && mUserManager.getUserProperties(userInfo.getUserHandle())
-                .getInheritDevicePolicy() == INHERIT_DEVICE_POLICY_FROM_PARENT;
+        return userProperties != null
+                && mUserManager.getUserProperties(userInfo.getUserHandle()).getInheritDevicePolicy()
+                        == INHERIT_DEVICE_POLICY_FROM_PARENT;
     }
 
     /**
      * Enforces the new policy and notifies relevant admins.
      *
      * @return Policy enforcement future that can be waited in case the policy enforcement is
-     *         effectively asynchronous. `True` means the underlying policy was enforced.
+     *     effectively asynchronous. `True` means the underlying policy was enforced.
      */
     @GuardedBy("mLock")
     private <V> CompletableFuture<Boolean> onLocalPolicyChangedLocked(
@@ -581,8 +611,9 @@ final class DevicePolicyEngine {
             int userId) {
         PolicyState<V> localPolicyState = getLocalPolicyStateLocked(policyDefinition, userId);
 
-        CompletableFuture<Boolean> policyEnforcementFuture = enforcePolicy(
-                policyDefinition, localPolicyState.getCurrentResolvedPolicy(), userId);
+        CompletableFuture<Boolean> policyEnforcementFuture =
+                enforcePolicy(
+                        policyDefinition, localPolicyState.getCurrentResolvedPolicy(), userId);
 
         // Send policy updates to admins who've set it locally
         sendPolicyChangedToAdminsLocked(
@@ -597,10 +628,7 @@ final class DevicePolicyEngine {
         if (hasGlobalPolicyLocked(policyDefinition)) {
             PolicyState<V> globalPolicyState = getGlobalPolicyStateLocked(policyDefinition);
             sendPolicyChangedToAdminsLocked(
-                    globalPolicyState,
-                    enforcingAdmin,
-                    policyDefinition,
-                    userId);
+                    globalPolicyState, enforcingAdmin, policyDefinition, userId);
         }
         sendDevicePolicyChangedToSystem(userId);
 
@@ -612,7 +640,7 @@ final class DevicePolicyEngine {
      * scope (see {@link PolicyDefinition}) and {@code enforcingAdmin}.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> setOrRemoveGlobalPolicy(
             @NonNull PolicyDefinition<V> policyDefinition,
@@ -626,28 +654,28 @@ final class DevicePolicyEngine {
     }
 
     /**
-     * Set the policy for the provided {@code policyDefinition} in the global scope
-     * (see {@link PolicyDefinition}) and {@code enforcingAdmin} to the provided {@code value}.
+     * Set the policy for the provided {@code policyDefinition} in the global scope (see {@link
+     * PolicyDefinition}) and {@code enforcingAdmin} to the provided {@code value}.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> setGlobalPolicy(
             @NonNull PolicyDefinition<V> policyDefinition,
             @NonNull EnforcingAdmin enforcingAdmin,
             @NonNull PolicyValue<V> value) {
         return setGlobalPolicy(
-                        policyDefinition, enforcingAdmin, value, /* skipEnforcePolicy= */ false);
+                policyDefinition, enforcingAdmin, value, /* skipEnforcePolicy= */ false);
     }
 
     // TODO: add more documentation on broadcasts/callbacks to use to get current enforced values
 
     /**
-     * Set the policy for the provided {@code policyDefinition}
-     * (see {@link PolicyDefinition}) and {@code enforcingAdmin} to the provided {@code value}.
+     * Set the policy for the provided {@code policyDefinition} (see {@link PolicyDefinition}) and
+     * {@code enforcingAdmin} to the provided {@code value}.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> setGlobalPolicy(
             @NonNull PolicyDefinition<V> policyDefinition,
@@ -663,15 +691,21 @@ final class DevicePolicyEngine {
                     getResolvedPolicyValue(policyDefinition, UserHandle.USER_ALL);
 
             PolicyState<V> globalPolicyState = getGlobalPolicyStateLocked(policyDefinition);
-            if (!handleAdminPolicySizeLimit(globalPolicyState, enforcingAdmin, value,
-                    policyDefinition, UserHandle.USER_ALL)) {
+            if (!handleAdminPolicySizeLimit(
+                    globalPolicyState,
+                    enforcingAdmin,
+                    value,
+                    policyDefinition,
+                    UserHandle.USER_ALL)) {
                 return AndroidFuture.completedFuture(RESULT_FAILURE_STORAGE_LIMIT_REACHED);
             }
             // TODO(b/270999567): Move error handling for DISALLOW_CELLULAR_2G into the code
             //  that honors the restriction once there's an API available
             if (checkFor2gFailure(policyDefinition, enforcingAdmin)) {
-                Log.i(TAG, "Device does not support capabilities required to disable 2g. Not"
-                        + " setting global policy state.");
+                Log.i(
+                        TAG,
+                        "Device does not support capabilities required to disable 2g. Not"
+                                + " setting global policy state.");
                 return AndroidFuture.completedFuture(RESULT_FAILURE_HARDWARE_LIMITATION);
             }
 
@@ -685,9 +719,10 @@ final class DevicePolicyEngine {
             if (!skipEnforcePolicy) {
                 forceEnforcementRefreshIfUserRestrictionLocked(policyDefinition);
 
-                CompletableFuture<Boolean> enforcementFuture = policyChanged
-                        ? onGlobalPolicyChangedLocked(policyDefinition, enforcingAdmin)
-                        : AndroidFuture.completedFuture(false);
+                CompletableFuture<Boolean> enforcementFuture =
+                        policyChanged
+                                ? onGlobalPolicyChangedLocked(policyDefinition, enforcingAdmin)
+                                : AndroidFuture.completedFuture(false);
 
                 boolean policyApplied = isPolicyApplied(policyDefinition, globalPolicyState, value);
                 policyApplicationFuture =
@@ -739,11 +774,10 @@ final class DevicePolicyEngine {
      * scope (see {@link PolicyDefinition}) and {@code enforcingAdmin}.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> removeGlobalPolicy(
-            @NonNull PolicyDefinition<V> policyDefinition,
-            @NonNull EnforcingAdmin enforcingAdmin) {
+            @NonNull PolicyDefinition<V> policyDefinition, @NonNull EnforcingAdmin enforcingAdmin) {
 
         Objects.requireNonNull(policyDefinition);
         Objects.requireNonNull(enforcingAdmin);
@@ -758,9 +792,10 @@ final class DevicePolicyEngine {
 
             final boolean policyChanged = policyState.removePolicy(enforcingAdmin);
 
-            CompletableFuture<Boolean> enforcementFuture = policyChanged ?
-                    onGlobalPolicyChangedLocked(policyDefinition, enforcingAdmin)
-                    : AndroidFuture.completedFuture(false);
+            CompletableFuture<Boolean> enforcementFuture =
+                    policyChanged
+                            ? onGlobalPolicyChangedLocked(policyDefinition, enforcingAdmin)
+                            : AndroidFuture.completedFuture(false);
 
             CompletableFuture<Integer> applyGlobalPolicyFuture =
                     applyGlobalPolicyOnUsersWithLocalPoliciesLocked(
@@ -824,22 +859,21 @@ final class DevicePolicyEngine {
      * Enforces the new policy globally and notifies relevant admins.
      *
      * @return Policy enforcement future that can be waited in case the policy enforcement is
-     *         effectively asynchronous. `True` means the underlying policy was enforced.
+     *     effectively asynchronous. `True` means the underlying policy was enforced.
      */
     @GuardedBy("mLock")
     private <V> CompletableFuture<Boolean> onGlobalPolicyChangedLocked(
-            @NonNull PolicyDefinition<V> policyDefinition,
-            @NonNull EnforcingAdmin enforcingAdmin) {
+            @NonNull PolicyDefinition<V> policyDefinition, @NonNull EnforcingAdmin enforcingAdmin) {
         PolicyState<V> policyState = getGlobalPolicyStateLocked(policyDefinition);
 
-        CompletableFuture<Boolean> enforcementTask = enforcePolicy(
-                policyDefinition, policyState.getCurrentResolvedPolicy(), UserHandle.USER_ALL);
+        CompletableFuture<Boolean> enforcementTask =
+                enforcePolicy(
+                        policyDefinition,
+                        policyState.getCurrentResolvedPolicy(),
+                        UserHandle.USER_ALL);
 
         sendPolicyChangedToAdminsLocked(
-                    policyState,
-                    enforcingAdmin,
-                    policyDefinition,
-                    UserHandle.USER_ALL);
+                policyState, enforcingAdmin, policyDefinition, UserHandle.USER_ALL);
         sendDevicePolicyChangedToSystem(UserHandle.USER_ALL);
 
         return enforcementTask;
@@ -847,15 +881,14 @@ final class DevicePolicyEngine {
 
     /**
      * Tries to enforce the global policy locally on all users that have the same policy set
-     * locally, this is only applicable to policies that can be set locally or globally
-     * (e.g. setCameraDisabled, setScreenCaptureDisabled) rather than
-     * policies that are global by nature (e.g. setting Wifi enabled/disabled).
+     * locally, this is only applicable to policies that can be set locally or globally (e.g.
+     * setCameraDisabled, setScreenCaptureDisabled) rather than policies that are global by nature
+     * (e.g. setting Wifi enabled/disabled).
      *
-     * <p> A {@code null} policy value means the policy was removed
+     * <p>A {@code null} policy value means the policy was removed
      *
      * @return Policy enforcement future that can be waited in case the policy enforcement is
-     *         effectively asynchronous. `True` means the underlying policy was enforced to all
-     *         users.
+     *     effectively asynchronous. `True` means the underlying policy was enforced to all users.
      */
     @GuardedBy("mLock")
     private <V> CompletableFuture<Integer> applyGlobalPolicyOnUsersWithLocalPoliciesLocked(
@@ -868,8 +901,8 @@ final class DevicePolicyEngine {
             return AndroidFuture.completedFuture(RESULT_POLICY_SET);
         }
 
-        CompletableFuture<Integer> finalStatusFuture = AndroidFuture.completedFuture(
-                RESULT_POLICY_SET);
+        CompletableFuture<Integer> finalStatusFuture =
+                AndroidFuture.completedFuture(RESULT_POLICY_SET);
         Set<Integer> userIds = new HashSet<>(mLocalPolicies.keySet());
         for (int userId : userIds) {
             if (!hasLocalPolicyLocked(policyDefinition, userId)) {
@@ -881,8 +914,8 @@ final class DevicePolicyEngine {
 
             PolicyValue<V> oldResolvedPolicyValue = localPolicyState.getCurrentResolvedPolicy();
 
-            boolean policyChanged = localPolicyState.resolvePolicy(
-                    globalPolicyState.getPoliciesSetByAdmins());
+            boolean policyChanged =
+                    localPolicyState.resolvePolicy(globalPolicyState.getPoliciesSetByAdmins());
 
             if (policyChanged) {
                 PolicyValue<V> resolvedPolicyValue = localPolicyState.getCurrentResolvedPolicy();
@@ -892,8 +925,11 @@ final class DevicePolicyEngine {
 
             CompletableFuture<Boolean> enforcementFuture = AndroidFuture.completedFuture(false);
             if (policyChanged && !skipEnforcePolicy) {
-                enforcementFuture = enforcePolicy(
-                        policyDefinition, localPolicyState.getCurrentResolvedPolicy(), userId);
+                enforcementFuture =
+                        enforcePolicy(
+                                policyDefinition,
+                                localPolicyState.getCurrentResolvedPolicy(),
+                                userId);
 
                 sendPolicyChangedToAdminsLocked(
                         localPolicyState,
@@ -904,49 +940,57 @@ final class DevicePolicyEngine {
                         userId);
             }
 
-            final boolean isAdminPolicyApplied = isPolicyApplied(
-                    policyDefinition, localPolicyState, value);
+            final boolean isAdminPolicyApplied =
+                    isPolicyApplied(policyDefinition, localPolicyState, value);
 
-            finalStatusFuture = finalStatusFuture.thenCombine(enforcementFuture,
-                    (previousStatus, policyEnforced) -> {
-                        int currentStatus = computePolicyUpdateResult(
-                                policyChanged, isAdminPolicyApplied, policyEnforced);
-                        return combinePolicyUpdateResults(previousStatus, currentStatus);
-                    });
+            finalStatusFuture =
+                    finalStatusFuture.thenCombine(
+                            enforcementFuture,
+                            (previousStatus, policyEnforced) -> {
+                                int currentStatus =
+                                        computePolicyUpdateResult(
+                                                policyChanged,
+                                                isAdminPolicyApplied,
+                                                policyEnforced);
+                                return combinePolicyUpdateResults(previousStatus, currentStatus);
+                            });
         }
         return finalStatusFuture;
     }
 
     /**
-     * Checks if the given {@code policyValue} is considered applied based on the current
-     * {@code policyState}
+     * Checks if the given {@code policyValue} is considered applied based on the current {@code
+     * policyState}
      *
-     * <p>The method's behavior is currently influenced by the
-     * {@code Flags.removeHackInPolicyEngine()} flag:
+     * <p>The method's behavior is currently influenced by the {@code
+     * Flags.removeHackInPolicyEngine()} flag:
+     *
      * <ul>
-     *   <li>If the flag is true, the check is delegated directly to
-     *   {@link PolicyState#isPolicyApplied}.
-     *   <li>If the flag is false, legacy behavior is maintained. This includes special handling
-     *       for package set union policies (as determined by
-     *       {@code shouldApplyPackageSetUnionPolicyHack}).
-     *       In this case, {@code policyValue} is considered applied if its set of strings
-     *       is a subset of the current resolved policy's set of strings. For other policy types,
-     *       it checks for direct equality between the {@code policyState}'s current resolved policy
-     *       and the given {@code policyValue}.
+     *   <li>If the flag is true, the check is delegated directly to {@link
+     *       PolicyState#isPolicyApplied}.
+     *   <li>If the flag is false, legacy behavior is maintained. This includes special handling for
+     *       package set union policies (as determined by {@code
+     *       shouldApplyPackageSetUnionPolicyHack}). In this case, {@code policyValue} is considered
+     *       applied if its set of strings is a subset of the current resolved policy's set of
+     *       strings. For other policy types, it checks for direct equality between the {@code
+     *       policyState}'s current resolved policy and the given {@code policyValue}.
      * </ul>
+     *
      * The legacy pathway and its special handling are slated for removal as part of b/285532044.
      *
      * @param <V> The type of the policy value.
      * @param policyDefinition The definition of the policy. Used in the legacy path to determine if
-     *                         the package set hack should be applied.
+     *     the package set hack should be applied.
      * @param policyState The current state of the policy, which contains the current resolved
-     *                    policy value.
+     *     policy value.
      * @param policyValue The specific policy value to check if it is applied.
-     * @return {@code true} if the {@code policyValue} is considered applied according to the
-     *         active logic path, {@code false} otherwise.
+     * @return {@code true} if the {@code policyValue} is considered applied according to the active
+     *     logic path, {@code false} otherwise.
      */
-    private <V> boolean isPolicyApplied(PolicyDefinition<V> policyDefinition,
-            PolicyState<V> policyState, PolicyValue<V> policyValue) {
+    private <V> boolean isPolicyApplied(
+            PolicyDefinition<V> policyDefinition,
+            PolicyState<V> policyState,
+            PolicyValue<V> policyValue) {
         boolean policyApplied;
         if (Flags.removeHackInPolicyEngine()) {
             policyApplied = policyState.isPolicyApplied(policyValue);
@@ -955,10 +999,13 @@ final class DevicePolicyEngine {
             if (shouldApplyPackageSetUnionPolicyHack(policyDefinition)) {
                 PolicyValue<Set<String>> parsedValue = (PolicyValue<Set<String>>) policyValue;
                 PolicyValue<Set<String>> parsedResolvedValue =
-                        (PolicyValue<Set<String>>)
-                                policyState.getCurrentResolvedPolicy();
-                policyApplied = (parsedResolvedValue != null && parsedValue != null
-                        && parsedResolvedValue.getValue().containsAll(parsedValue.getValue()));
+                        (PolicyValue<Set<String>>) policyState.getCurrentResolvedPolicy();
+                policyApplied =
+                        (parsedResolvedValue != null
+                                && parsedValue != null
+                                && parsedResolvedValue
+                                        .getValue()
+                                        .containsAll(parsedValue.getValue()));
             } else {
                 policyApplied = Objects.equals(policyState.getCurrentResolvedPolicy(), policyValue);
             }
@@ -1005,30 +1052,28 @@ final class DevicePolicyEngine {
         return resolvedValue == null ? null : resolvedValue.getValue();
     }
 
-    private <V> PolicyValue<V> getResolvedPolicyValue(@NonNull PolicyDefinition<V> policyDefinition,
-            int userId) {
+    private <V> PolicyValue<V> getResolvedPolicyValue(
+            @NonNull PolicyDefinition<V> policyDefinition, int userId) {
         Objects.requireNonNull(policyDefinition);
 
         synchronized (mLock) {
             PolicyValue<V> resolvedValue = null;
             if (hasLocalPolicyLocked(policyDefinition, userId)) {
-                resolvedValue = getLocalPolicyStateLocked(
-                        policyDefinition, userId).getCurrentResolvedPolicy();
+                resolvedValue =
+                        getLocalPolicyStateLocked(policyDefinition, userId)
+                                .getCurrentResolvedPolicy();
             } else if (hasGlobalPolicyLocked(policyDefinition)) {
-                resolvedValue = getGlobalPolicyStateLocked(
-                        policyDefinition).getCurrentResolvedPolicy();
+                resolvedValue =
+                        getGlobalPolicyStateLocked(policyDefinition).getCurrentResolvedPolicy();
             }
             return resolvedValue;
         }
     }
 
-    /**
-     * Retrieves resolved policy for the provided {@code policyDefinition} and a list of
-     * users.
-     */
+    /** Retrieves resolved policy for the provided {@code policyDefinition} and a list of users. */
     @Nullable
-    <V> V getResolvedPolicyAcrossUsers(@NonNull PolicyDefinition<V> policyDefinition,
-            List<Integer> users) {
+    <V> V getResolvedPolicyAcrossUsers(
+            @NonNull PolicyDefinition<V> policyDefinition, List<Integer> users) {
         Objects.requireNonNull(policyDefinition);
 
         List<PolicyValue<V>> adminPolicies = new ArrayList<>();
@@ -1051,8 +1096,8 @@ final class DevicePolicyEngine {
     }
 
     /**
-     * Retrieves the policy set by the admin for the provided {@code policyDefinition} and
-     * {@code userId} if one was set, otherwise returns {@code null}.
+     * Retrieves the policy set by the admin for the provided {@code policyDefinition} and {@code
+     * userId} if one was set, otherwise returns {@code null}.
      */
     @Nullable
     <V> V getLocalPolicySetByAdmin(
@@ -1066,20 +1111,21 @@ final class DevicePolicyEngine {
             if (!hasLocalPolicyLocked(policyDefinition, userId)) {
                 return null;
             }
-            PolicyValue<V> value = getLocalPolicyStateLocked(policyDefinition, userId)
-                    .getPoliciesSetByAdmins().get(enforcingAdmin);
+            PolicyValue<V> value =
+                    getLocalPolicyStateLocked(policyDefinition, userId)
+                            .getPoliciesSetByAdmins()
+                            .get(enforcingAdmin);
             return value == null ? null : value.getValue();
         }
     }
 
     /**
-     * Retrieves the global policy set by the admin for the provided {@code policyDefinition}
-     * if one was set, otherwise returns {@code null}.
+     * Retrieves the global policy set by the admin for the provided {@code policyDefinition} if one
+     * was set, otherwise returns {@code null}.
      */
     @Nullable
     <V> V getGlobalPolicySetByAdmin(
-            @NonNull PolicyDefinition<V> policyDefinition,
-            @NonNull EnforcingAdmin enforcingAdmin) {
+            @NonNull PolicyDefinition<V> policyDefinition, @NonNull EnforcingAdmin enforcingAdmin) {
         Objects.requireNonNull(policyDefinition);
         Objects.requireNonNull(enforcingAdmin);
 
@@ -1087,19 +1133,18 @@ final class DevicePolicyEngine {
             if (!hasGlobalPolicyLocked(policyDefinition)) {
                 return null;
             }
-            PolicyValue<V> value = getGlobalPolicyStateLocked(policyDefinition)
-                    .getPoliciesSetByAdmins().get(enforcingAdmin);
+            PolicyValue<V> value =
+                    getGlobalPolicyStateLocked(policyDefinition)
+                            .getPoliciesSetByAdmins()
+                            .get(enforcingAdmin);
             return value == null ? null : value.getValue();
         }
     }
 
-    /**
-     * Retrieves the values set for the provided {@code policyDefinition} by each admin.
-     */
+    /** Retrieves the values set for the provided {@code policyDefinition} by each admin. */
     @NonNull
     <V> LinkedHashMap<EnforcingAdmin, PolicyValue<V>> getLocalPoliciesSetByAdmins(
-            @NonNull PolicyDefinition<V> policyDefinition,
-            int userId) {
+            @NonNull PolicyDefinition<V> policyDefinition, int userId) {
         Objects.requireNonNull(policyDefinition);
 
         synchronized (mLock) {
@@ -1110,9 +1155,7 @@ final class DevicePolicyEngine {
         }
     }
 
-    /**
-     * Retrieves the values set for the provided {@code policyDefinition} by each admin.
-     */
+    /** Retrieves the values set for the provided {@code policyDefinition} by each admin. */
     @NonNull
     <V> LinkedHashMap<EnforcingAdmin, PolicyValue<V>> getGlobalPoliciesSetByAdmins(
             @NonNull PolicyDefinition<V> policyDefinition) {
@@ -1127,15 +1170,15 @@ final class DevicePolicyEngine {
     }
 
     /**
-     * Returns the policies set by the given admin that share the same
-     * {@link PolicyKey#getIdentifier()} as the provided {@code policyDefinition}.
+     * Returns the policies set by the given admin that share the same {@link
+     * PolicyKey#getIdentifier()} as the provided {@code policyDefinition}.
      *
      * <p>For example, getLocalPolicyKeysSetByAdmin(PERMISSION_GRANT, admin) returns all permission
      * grants set by the given admin.
      *
      * <p>Note that this will always return at most one item for policies that do not require
-     * additional params (e.g. {@link PolicyDefinition#LOCK_TASK} vs
-     * {@link PolicyDefinition#PERMISSION_GRANT(String, String)}).
+     * additional params (e.g. {@link PolicyDefinition#LOCK_TASK} vs {@link
+     * PolicyDefinition#PERMISSION_GRANT(String, String)}).
      */
     @NonNull
     <V> Set<PolicyKey> getLocalPolicyKeysSetByAdmin(
@@ -1152,8 +1195,11 @@ final class DevicePolicyEngine {
             Set<PolicyKey> keys = new HashSet<>();
             for (PolicyKey key : mLocalPolicies.get(userId).keySet()) {
                 if (key.hasSameIdentifierAs(policyDefinition.getPolicyKey())
-                        && mLocalPolicies.get(userId).get(key).getPoliciesSetByAdmins()
-                        .containsKey(enforcingAdmin)) {
+                        && mLocalPolicies
+                                .get(userId)
+                                .get(key)
+                                .getPoliciesSetByAdmins()
+                                .containsKey(enforcingAdmin)) {
                     keys.add(key);
                 }
             }
@@ -1162,20 +1208,19 @@ final class DevicePolicyEngine {
     }
 
     /**
-     * Returns all the {@code policyKeys} set by any admin that share the same
-     * {@link PolicyKey#getIdentifier()} as the provided {@code policyDefinition}.
+     * Returns all the {@code policyKeys} set by any admin that share the same {@link
+     * PolicyKey#getIdentifier()} as the provided {@code policyDefinition}.
      *
      * <p>For example, getLocalPolicyKeysSetByAllAdmins(PERMISSION_GRANT) returns all permission
      * grants set by any admin.
      *
      * <p>Note that this will always return at most one item for policies that do not require
-     * additional params (e.g. {@link PolicyDefinition#LOCK_TASK} vs
-     * {@link PolicyDefinition#PERMISSION_GRANT(String, String)}).
+     * additional params (e.g. {@link PolicyDefinition#LOCK_TASK} vs {@link
+     * PolicyDefinition#PERMISSION_GRANT(String, String)}).
      */
     @NonNull
     <V> Set<PolicyKey> getLocalPolicyKeysSetByAllAdmins(
-            @NonNull PolicyDefinition<V> policyDefinition,
-            int userId) {
+            @NonNull PolicyDefinition<V> policyDefinition, int userId) {
         Objects.requireNonNull(policyDefinition);
 
         synchronized (mLock) {
@@ -1200,8 +1245,7 @@ final class DevicePolicyEngine {
      */
     @NonNull
     Set<UserRestrictionPolicyKey> getUserRestrictionPolicyKeysForAdmin(
-            @NonNull EnforcingAdmin admin,
-            int userId) {
+            @NonNull EnforcingAdmin admin, int userId) {
         Objects.requireNonNull(admin);
         synchronized (mLock) {
             if (userId == UserHandle.USER_ALL) {
@@ -1230,8 +1274,7 @@ final class DevicePolicyEngine {
 
             Set<Integer> userIds = new HashSet<>(mLocalPolicies.keySet());
             for (int userId : userIds) {
-                Set<PolicyKey> localPolicies = new HashSet<>(
-                        mLocalPolicies.get(userId).keySet());
+                Set<PolicyKey> localPolicies = new HashSet<>(mLocalPolicies.get(userId).keySet());
                 for (PolicyKey policy : localPolicies) {
                     PolicyState<?> policyState = mLocalPolicies.get(userId).get(policy);
                     if (policyState.getPoliciesSetByAdmins().containsKey(oldAdmin)) {
@@ -1249,16 +1292,15 @@ final class DevicePolicyEngine {
 
     @GuardedBy("mLock")
     private Set<UserRestrictionPolicyKey> getUserRestrictionPolicyKeysForAdminLocked(
-            Map<PolicyKey, PolicyState<?>> policies,
-            EnforcingAdmin admin) {
+            Map<PolicyKey, PolicyState<?>> policies, EnforcingAdmin admin) {
         Set<UserRestrictionPolicyKey> keys = new HashSet<>();
         for (PolicyKey key : policies.keySet()) {
             if (!policies.get(key).getPolicyDefinition().isUserRestrictionPolicy()) {
                 continue;
             }
             // User restriction policies are always boolean
-            PolicyValue<Boolean> value = (PolicyValue<Boolean>) policies.get(key)
-                    .getPoliciesSetByAdmins().get(admin);
+            PolicyValue<Boolean> value =
+                    (PolicyValue<Boolean>) policies.get(key).getPoliciesSetByAdmins().get(admin);
             if (value == null || !value.getValue()) {
                 continue;
             }
@@ -1278,8 +1320,11 @@ final class DevicePolicyEngine {
         if (!mLocalPolicies.get(userId).containsKey(policyDefinition.getPolicyKey())) {
             return false;
         }
-        return !mLocalPolicies.get(userId).get(policyDefinition.getPolicyKey())
-                .getPoliciesSetByAdmins().isEmpty();
+        return !mLocalPolicies
+                .get(userId)
+                .get(policyDefinition.getPolicyKey())
+                .getPoliciesSetByAdmins()
+                .isEmpty();
     }
 
     @GuardedBy("mLock")
@@ -1290,7 +1335,9 @@ final class DevicePolicyEngine {
         if (!mGlobalPolicies.containsKey(policyDefinition.getPolicyKey())) {
             return false;
         }
-        return !mGlobalPolicies.get(policyDefinition.getPolicyKey()).getPoliciesSetByAdmins()
+        return !mGlobalPolicies
+                .get(policyDefinition.getPolicyKey())
+                .getPoliciesSetByAdmins()
                 .isEmpty();
     }
 
@@ -1300,16 +1347,17 @@ final class DevicePolicyEngine {
             PolicyDefinition<V> policyDefinition, int userId) {
 
         if (policyDefinition.isGlobalOnlyPolicy()) {
-            throw new IllegalArgumentException(policyDefinition.getPolicyKey() + " is a global only"
-                    + " policy.");
+            throw new IllegalArgumentException(
+                    policyDefinition.getPolicyKey() + " is a global only" + " policy.");
         }
 
         if (!mLocalPolicies.containsKey(userId)) {
             mLocalPolicies.put(userId, new HashMap<>());
         }
         if (!mLocalPolicies.get(userId).containsKey(policyDefinition.getPolicyKey())) {
-            mLocalPolicies.get(userId).put(
-                    policyDefinition.getPolicyKey(), new PolicyState<>(policyDefinition));
+            mLocalPolicies
+                    .get(userId)
+                    .put(policyDefinition.getPolicyKey(), new PolicyState<>(policyDefinition));
         }
         return getPolicyStateLocked(mLocalPolicies.get(userId), policyDefinition);
     }
@@ -1327,8 +1375,8 @@ final class DevicePolicyEngine {
     @NonNull
     private <V> PolicyState<V> getGlobalPolicyStateLocked(PolicyDefinition<V> policyDefinition) {
         if (policyDefinition.isLocalOnlyPolicy()) {
-            throw new IllegalArgumentException(policyDefinition.getPolicyKey() + " is a local only"
-                    + " policy.");
+            throw new IllegalArgumentException(
+                    policyDefinition.getPolicyKey() + " is a local only" + " policy.");
         }
 
         if (!mGlobalPolicies.containsKey(policyDefinition.getPolicyKey())) {
@@ -1350,8 +1398,8 @@ final class DevicePolicyEngine {
             // This will not throw an exception because policyDefinition is of type V, so unless
             // we've created two policies with the same key but different types - we can only have
             // stored a PolicyState of the right type.
-            PolicyState<V> policyState = (PolicyState<V>) policies.get(
-                    policyDefinition.getPolicyKey());
+            PolicyState<V> policyState =
+                    (PolicyState<V>) policies.get(policyDefinition.getPolicyKey());
             return policyState;
         } catch (ClassCastException exception) {
             // TODO: handle exception properly
@@ -1359,13 +1407,12 @@ final class DevicePolicyEngine {
         }
     }
 
-
     /**
-     * Set the policy for the provided {@code policyDefinition} in the login scope
-     * (see {@link PolicyDefinition}) and {@code enforcingAdmin} to the provided {@code value}.
+     * Set the policy for the provided {@code policyDefinition} in the login scope (see {@link
+     * PolicyDefinition}) and {@code enforcingAdmin} to the provided {@code value}.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> setLoginPolicy(
             @NonNull PolicyDefinition<V> policyDefinition,
@@ -1383,11 +1430,10 @@ final class DevicePolicyEngine {
      * scope (see {@link PolicyDefinition}) and {@code enforcingAdmin}.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> removeLoginPolicy(
-            @NonNull PolicyDefinition<V> policyDefinition,
-            @NonNull EnforcingAdmin enforcingAdmin) {
+            @NonNull PolicyDefinition<V> policyDefinition, @NonNull EnforcingAdmin enforcingAdmin) {
         if (!Flags.policyStreamliningLoginScreen()) {
             throw new UnsupportedOperationException("Login policies are not supported yet.");
         }
@@ -1400,7 +1446,7 @@ final class DevicePolicyEngine {
      * scope (see {@link PolicyDefinition}) and {@code enforcingAdmin}.
      *
      * @return a completable future that resolves to the policy update result as defined in
-     *         `PolicyUpdateResult`.
+     *     `PolicyUpdateResult`.
      */
     <V> CompletableFuture<Integer> setOrRemoveLoginPolicy(
             @NonNull PolicyDefinition<V> policyDefinition,
@@ -1414,13 +1460,12 @@ final class DevicePolicyEngine {
     }
 
     /**
-     * Retrieves the login policy set by the admin for the provided {@code policyDefinition}
-     * if one was set, otherwise returns {@code null}.
+     * Retrieves the login policy set by the admin for the provided {@code policyDefinition} if one
+     * was set, otherwise returns {@code null}.
      */
     @Nullable
     <V> V getLoginPolicySetByAdmin(
-            @NonNull PolicyDefinition<V> policyDefinition,
-            @NonNull EnforcingAdmin enforcingAdmin) {
+            @NonNull PolicyDefinition<V> policyDefinition, @NonNull EnforcingAdmin enforcingAdmin) {
         if (!Flags.policyStreamliningLoginScreen()) {
             throw new UnsupportedOperationException("Login policies are not supported yet.");
         }
@@ -1430,10 +1475,12 @@ final class DevicePolicyEngine {
 
     /**
      * @return Policy enforcement future that can be waited in case the policy enforcement is
-     *         effectively asynchronous. `True` means the underlying policy was enforced.
+     *     effectively asynchronous. `True` means the underlying policy was enforced.
      */
-    private <V> CompletableFuture<Boolean> enforcePolicy(PolicyDefinition<V> policyDefinition,
-            @Nullable PolicyValue<V> policyValue, int userId) {
+    private <V> CompletableFuture<Boolean> enforcePolicy(
+            PolicyDefinition<V> policyDefinition,
+            @Nullable PolicyValue<V> policyValue,
+            int userId) {
         // null policyValue means remove any enforced policies, ensure callbacks handle this
         // properly
         return policyDefinition.enforcePolicy(
@@ -1443,23 +1490,25 @@ final class DevicePolicyEngine {
     private void sendDevicePolicyChangedToSystem(int userId) {
         Intent intent = new Intent(DevicePolicyManager.ACTION_DEVICE_POLICY_MANAGER_STATE_CHANGED);
         intent.setFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY);
-        Bundle options = new BroadcastOptions()
-                .setDeliveryGroupPolicy(BroadcastOptions.DELIVERY_GROUP_POLICY_MOST_RECENT)
-                .setDeferralPolicy(BroadcastOptions.DEFERRAL_POLICY_UNTIL_ACTIVE)
-                .toBundle();
-        Binder.withCleanCallingIdentity(() -> mContext.sendBroadcastAsUser(
-                intent,
-                new UserHandle(userId),
-                /* receiverPermissions= */ null,
-                options));
+        Bundle options =
+                new BroadcastOptions()
+                        .setDeliveryGroupPolicy(BroadcastOptions.DELIVERY_GROUP_POLICY_MOST_RECENT)
+                        .setDeferralPolicy(BroadcastOptions.DEFERRAL_POLICY_UNTIL_ACTIVE)
+                        .toBundle();
+        Binder.withCleanCallingIdentity(
+                () ->
+                        mContext.sendBroadcastAsUser(
+                                intent,
+                                new UserHandle(userId),
+                                /* receiverPermissions= */ null,
+                                options));
     }
 
     private <V> void sendPolicyChangedNotification(
             PolicyDefinition<V> policyDefinition,
             int userId,
             PolicyValue<V> newResolvedPolicyValue,
-            PolicyValue<V> oldResolvedPolicyValue
-            ) {
+            PolicyValue<V> oldResolvedPolicyValue) {
         PolicyChangeListener listener;
 
         synchronized (mLock) {
@@ -1468,11 +1517,7 @@ final class DevicePolicyEngine {
 
         if (listener != null) {
             listener.onPolicyChanged(
-                policyDefinition,
-                userId,
-                newResolvedPolicyValue,
-                oldResolvedPolicyValue
-            );
+                    policyDefinition, userId, newResolvedPolicyValue, oldResolvedPolicyValue);
         }
     }
 
@@ -1481,31 +1526,35 @@ final class DevicePolicyEngine {
         Intent intent = new Intent(PolicyUpdateReceiver.ACTION_DEVICE_POLICY_SET_RESULT);
         intent.setPackage(admin.getPackageName());
 
-        Binder.withCleanCallingIdentity(() -> {
-            List<ResolveInfo> receivers =
-                    mContext.getPackageManager().queryBroadcastReceiversAsUser(
-                            intent,
-                            PackageManager.ResolveInfoFlags.of(PackageManager.GET_RECEIVERS),
-                            admin.getUserId());
-            if (receivers.isEmpty()) {
-                Log.i(TAG, "Couldn't find any receivers that handle ACTION_DEVICE_POLICY_SET_RESULT"
-                        + " in package " + admin.getPackageName());
-                return;
-            }
+        Binder.withCleanCallingIdentity(
+                () -> {
+                    List<ResolveInfo> receivers =
+                            mContext.getPackageManager()
+                                    .queryBroadcastReceiversAsUser(
+                                            intent,
+                                            PackageManager.ResolveInfoFlags.of(
+                                                    PackageManager.GET_RECEIVERS),
+                                            admin.getUserId());
+                    if (receivers.isEmpty()) {
+                        Log.i(
+                                TAG,
+                                "Couldn't find any receivers that handle"
+                                        + " ACTION_DEVICE_POLICY_SET_RESULT in package "
+                                        + admin.getPackageName());
+                        return;
+                    }
 
-            Bundle extras = new Bundle();
-            policyDefinition.getPolicyKey().writeToBundle(extras);
-            extras.putInt(
-                    EXTRA_POLICY_TARGET_USER_ID,
-                    getTargetUser(admin.getUserId(), userId));
-            extras.putInt(
-                    EXTRA_POLICY_UPDATE_RESULT_KEY,
-                    result);
+                    Bundle extras = new Bundle();
+                    policyDefinition.getPolicyKey().writeToBundle(extras);
+                    extras.putInt(
+                            EXTRA_POLICY_TARGET_USER_ID, getTargetUser(admin.getUserId(), userId));
+                    extras.putInt(EXTRA_POLICY_UPDATE_RESULT_KEY, result);
 
-            intent.putExtras(extras);
+                    intent.putExtras(extras);
 
-            maybeSendIntentToAdminReceivers(intent, UserHandle.of(admin.getUserId()), receivers);
-        });
+                    maybeSendIntentToAdminReceivers(
+                            intent, UserHandle.of(admin.getUserId()), receivers);
+                });
     }
 
     // TODO(b/261430877): Finalise the decision on which admins to send the updates to.
@@ -1520,45 +1569,50 @@ final class DevicePolicyEngine {
             if (admin.equals(callingAdmin)) {
                 continue;
             }
-            int result = Objects.equals(
-                    policyState.getPoliciesSetByAdmins().get(admin),
-                    policyState.getCurrentResolvedPolicy())
-                    ? RESULT_POLICY_SET : RESULT_FAILURE_CONFLICTING_ADMIN_POLICY;
-            maybeSendOnPolicyChanged(
-                    admin, policyDefinition, result, userId);
+            int result =
+                    Objects.equals(
+                                    policyState.getPoliciesSetByAdmins().get(admin),
+                                    policyState.getCurrentResolvedPolicy())
+                            ? RESULT_POLICY_SET
+                            : RESULT_FAILURE_CONFLICTING_ADMIN_POLICY;
+            maybeSendOnPolicyChanged(admin, policyDefinition, result, userId);
         }
     }
 
     private <V> void maybeSendOnPolicyChanged(
-            EnforcingAdmin admin, PolicyDefinition<V> policyDefinition, int reason,
-            int userId) {
+            EnforcingAdmin admin, PolicyDefinition<V> policyDefinition, int reason, int userId) {
         Intent intent = new Intent(PolicyUpdateReceiver.ACTION_DEVICE_POLICY_CHANGED);
         intent.setPackage(admin.getPackageName());
 
-        Binder.withCleanCallingIdentity(() -> {
-            List<ResolveInfo> receivers =
-                    mContext.getPackageManager().queryBroadcastReceiversAsUser(
-                            intent,
-                            PackageManager.ResolveInfoFlags.of(PackageManager.GET_RECEIVERS),
-                            admin.getUserId());
-            if (receivers.isEmpty()) {
-                Log.i(TAG, "Couldn't find any receivers that handle ACTION_DEVICE_POLICY_CHANGED"
-                        + " in package " + admin.getPackageName());
-                return;
-            }
+        Binder.withCleanCallingIdentity(
+                () -> {
+                    List<ResolveInfo> receivers =
+                            mContext.getPackageManager()
+                                    .queryBroadcastReceiversAsUser(
+                                            intent,
+                                            PackageManager.ResolveInfoFlags.of(
+                                                    PackageManager.GET_RECEIVERS),
+                                            admin.getUserId());
+                    if (receivers.isEmpty()) {
+                        Log.i(
+                                TAG,
+                                "Couldn't find any receivers that handle"
+                                        + " ACTION_DEVICE_POLICY_CHANGED in package "
+                                        + admin.getPackageName());
+                        return;
+                    }
 
-            Bundle extras = new Bundle();
-            policyDefinition.getPolicyKey().writeToBundle(extras);
-            extras.putInt(
-                    EXTRA_POLICY_TARGET_USER_ID,
-                    getTargetUser(admin.getUserId(), userId));
-            extras.putInt(EXTRA_POLICY_UPDATE_RESULT_KEY, reason);
-            intent.putExtras(extras);
-            intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+                    Bundle extras = new Bundle();
+                    policyDefinition.getPolicyKey().writeToBundle(extras);
+                    extras.putInt(
+                            EXTRA_POLICY_TARGET_USER_ID, getTargetUser(admin.getUserId(), userId));
+                    extras.putInt(EXTRA_POLICY_UPDATE_RESULT_KEY, reason);
+                    intent.putExtras(extras);
+                    intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
 
-            maybeSendIntentToAdminReceivers(
-                    intent, UserHandle.of(admin.getUserId()), receivers);
-        });
+                    maybeSendIntentToAdminReceivers(
+                            intent, UserHandle.of(admin.getUserId()), receivers);
+                });
     }
 
     private void maybeSendIntentToAdminReceivers(
@@ -1566,8 +1620,12 @@ final class DevicePolicyEngine {
         for (ResolveInfo resolveInfo : receivers) {
             if (!Manifest.permission.BIND_DEVICE_ADMIN.equals(
                     resolveInfo.activityInfo.permission)) {
-                Log.w(TAG, "Receiver " + resolveInfo.activityInfo + " is not protected by "
-                        + "BIND_DEVICE_ADMIN permission!");
+                Log.w(
+                        TAG,
+                        "Receiver "
+                                + resolveInfo.activityInfo
+                                + " is not protected by "
+                                + "BIND_DEVICE_ADMIN permission!");
                 continue;
             }
             // TODO: If admins are always bound to, do I still need to set
@@ -1592,10 +1650,11 @@ final class DevicePolicyEngine {
     }
 
     private int getProfileParentId(int userId) {
-        return Binder.withCleanCallingIdentity(() -> {
-            UserInfo parentUser = mUserManager.getProfileParent(userId);
-            return parentUser != null ? parentUser.id : userId;
-        });
+        return Binder.withCleanCallingIdentity(
+                () -> {
+                    UserInfo parentUser = mUserManager.getProfileParent(userId);
+                    return parentUser != null ? parentUser.id : userId;
+                });
     }
 
     /**
@@ -1605,8 +1664,7 @@ final class DevicePolicyEngine {
     private void updateDeviceAdminsServicesForUser(
             int userId, boolean enable, @NonNull String actionForLog) {
         if (!enable) {
-            mDeviceAdminServiceController.stopServicesForUser(
-                    userId, actionForLog);
+            mDeviceAdminServiceController.stopServicesForUser(userId, actionForLog);
         } else {
             for (EnforcingAdmin admin : getEnforcingAdminsOnUser(userId)) {
                 // DPCs are handled separately in DPMS, no need to reestablish the connection here.
@@ -1619,85 +1677,81 @@ final class DevicePolicyEngine {
         }
     }
 
-    /**
-     * Handles internal state related to a user getting started.
-     */
+    /** Handles internal state related to a user getting started. */
     void handleStartUser(int userId) {
         updateDeviceAdminsServicesForUser(
                 userId, /* enable= */ true, /* actionForLog= */ "start-user");
     }
 
-    /**
-     * Handles internal state related to a user getting started.
-     */
+    /** Handles internal state related to a user getting started. */
     void handleUnlockUser(int userId) {
         updateDeviceAdminsServicesForUser(
                 userId, /* enable= */ true, /* actionForLog= */ "unlock-user");
     }
 
-    /**
-     * Handles internal state related to a user getting stopped.
-     */
+    /** Handles internal state related to a user getting stopped. */
     void handleStopUser(int userId) {
         updateDeviceAdminsServicesForUser(
                 userId, /* enable= */ false, /* actionForLog= */ "stop-user");
     }
 
-    /**
-     * Handles internal state related to packages getting updated.
-     */
+    /** Handles internal state related to packages getting updated. */
     void handlePackageChanged(
             @Nullable String updatedPackage, int userId, @Nullable String removedDpcPackage) {
-        Binder.withCleanCallingIdentity(() -> {
-            Set<EnforcingAdmin> admins = getEnforcingAdminsOnUser(userId);
-            if (removedDpcPackage != null) {
-                for (EnforcingAdmin admin : admins) {
-                    if (removedDpcPackage.equals(admin.getPackageName())) {
-                        removePoliciesForAdmin(admin);
-                        return;
+        Binder.withCleanCallingIdentity(
+                () -> {
+                    Set<EnforcingAdmin> admins = getEnforcingAdminsOnUser(userId);
+                    if (removedDpcPackage != null) {
+                        for (EnforcingAdmin admin : admins) {
+                            if (removedDpcPackage.equals(admin.getPackageName())) {
+                                removePoliciesForAdmin(admin);
+                                return;
+                            }
+                        }
                     }
-                }
-            }
-            for (EnforcingAdmin admin : admins) {
-                // No need to make changes to system enforcing admins.
-                if (admin.isSystemAuthority()) break;
-                if (updatedPackage == null || updatedPackage.equals(admin.getPackageName())) {
-                    if (!isPackageInstalled(admin.getPackageName(), userId)) {
-                        Slogf.i(TAG, String.format(
-                                "Admin package %s not found for user %d, removing admin policies",
-                                admin.getPackageName(), userId));
-                        // remove policies for the uninstalled package
-                        removePoliciesForAdmin(admin);
-                        return;
+                    for (EnforcingAdmin admin : admins) {
+                        // No need to make changes to system enforcing admins.
+                        if (admin.isSystemAuthority()) break;
+                        if (updatedPackage == null
+                                || updatedPackage.equals(admin.getPackageName())) {
+                            if (!isPackageInstalled(admin.getPackageName(), userId)) {
+                                Slogf.i(
+                                        TAG,
+                                        String.format(
+                                                "Admin package %s not found for user %d, removing"
+                                                        + " admin policies",
+                                                admin.getPackageName(), userId));
+                                // remove policies for the uninstalled package
+                                removePoliciesForAdmin(admin);
+                                return;
+                            }
+                        }
                     }
-                }
-            }
-            if (updatedPackage != null) {
-                updateDeviceAdminServiceOnPackageChanged(updatedPackage, userId);
-                removePersistentPreferredActivityPoliciesForPackage(updatedPackage, userId);
-            }
-        });
+                    if (updatedPackage != null) {
+                        updateDeviceAdminServiceOnPackageChanged(updatedPackage, userId);
+                        removePersistentPreferredActivityPoliciesForPackage(updatedPackage, userId);
+                    }
+                });
     }
 
     private void removePersistentPreferredActivityPoliciesForPackage(
             @NonNull String packageName, int userId) {
-        Set<PolicyKey> policyKeys = getLocalPolicyKeysSetByAllAdmins(
-                PolicyDefinition.GENERIC_PERSISTENT_PREFERRED_ACTIVITY, userId);
+        Set<PolicyKey> policyKeys =
+                getLocalPolicyKeysSetByAllAdmins(
+                        PolicyDefinition.GENERIC_PERSISTENT_PREFERRED_ACTIVITY, userId);
         for (PolicyKey key : policyKeys) {
             if (!(key instanceof IntentFilterPolicyKey)) {
-                throw new IllegalStateException("PolicyKey for "
-                        + "PERSISTENT_PREFERRED_ACTIVITY is not of type "
-                        + "IntentFilterPolicyKey");
+                throw new IllegalStateException(
+                        "PolicyKey for "
+                                + "PERSISTENT_PREFERRED_ACTIVITY is not of type "
+                                + "IntentFilterPolicyKey");
             }
-            IntentFilterPolicyKey parsedKey =
-                    (IntentFilterPolicyKey) key;
+            IntentFilterPolicyKey parsedKey = (IntentFilterPolicyKey) key;
             IntentFilter intentFilter = Objects.requireNonNull(parsedKey.getIntentFilter());
             PolicyDefinition<ComponentName> policyDefinition =
                     PolicyDefinition.PERSISTENT_PREFERRED_ACTIVITY(intentFilter);
             LinkedHashMap<EnforcingAdmin, PolicyValue<ComponentName>> policies =
-                    getLocalPoliciesSetByAdmins(
-                            policyDefinition,
-                            userId);
+                    getLocalPoliciesSetByAdmins(policyDefinition, userId);
             IPackageManager packageManager = AppGlobals.getPackageManager();
             for (EnforcingAdmin admin : policies.keySet()) {
                 if (policies.get(admin).getValue() != null
@@ -1705,11 +1759,14 @@ final class DevicePolicyEngine {
                     try {
                         if (packageManager.getPackageInfo(packageName, 0, userId) == null
                                 || packageManager.getActivityInfo(
-                                policies.get(admin).getValue(), 0, userId) == null) {
-                            Slogf.e(TAG, String.format(
-                                    "Persistent preferred activity in package %s not found for "
-                                            + "user %d, removing policy for admin",
-                                    packageName, userId));
+                                                policies.get(admin).getValue(), 0, userId)
+                                        == null) {
+                            Slogf.e(
+                                    TAG,
+                                    String.format(
+                                            "Persistent preferred activity in package %s not found"
+                                                    + " for user %d, removing policy for admin",
+                                            packageName, userId));
                             removeLocalPolicy(policyDefinition, admin, userId);
                         }
                     } catch (RemoteException re) {
@@ -1723,8 +1780,7 @@ final class DevicePolicyEngine {
 
     private boolean isPackageInstalled(String packageName, int userId) {
         try {
-            return AppGlobals.getPackageManager().getPackageInfo(
-                    packageName, 0, userId) != null;
+            return AppGlobals.getPackageManager().getPackageInfo(packageName, 0, userId) != null;
         } catch (RemoteException re) {
             // Shouldn't happen.
             Slogf.wtf(TAG, "Error handling package changes", re);
@@ -1732,24 +1788,18 @@ final class DevicePolicyEngine {
         }
     }
 
-    /**
-     * Handles internal state related to a user getting removed.
-     */
+    /** Handles internal state related to a user getting removed. */
     void handleUserRemoved(int userId) {
         removeLocalPoliciesForUser(userId);
         removePoliciesForAdminsOnUser(userId);
     }
 
-    /**
-     * Handles internal state related to a user getting created.
-     */
+    /** Handles internal state related to a user getting created. */
     void handleUserCreated(UserInfo user) {
         enforcePoliciesOnInheritableProfilesIfApplicable(user);
     }
 
-    /**
-     * Handles internal state related to roles getting updated.
-     */
+    /** Handles internal state related to roles getting updated. */
     void handleRoleChanged(@NonNull String roleName, int userId) {
         // TODO(b/256852787): handle all roles changing.
         if (!ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER.equals(roleName)) {
@@ -1785,9 +1835,12 @@ final class DevicePolicyEngine {
         }
 
         for (PolicyState<?> policyState : policiesToReapply) {
-            Slogf.i(TAG, "Re-applying policy %s for package %s on user %d",
+            Slogf.i(
+                    TAG,
+                    "Re-applying policy %s for package %s on user %d",
                     policyState.getPolicyDefinition().getPolicyKey().getIdentifier(),
-                    packageName, userId);
+                    packageName,
+                    userId);
             reapplyPolicy(policyState, userId);
         }
     }
@@ -1804,8 +1857,7 @@ final class DevicePolicyEngine {
                     && packageName.equals(((PackagePolicyKey) policyKey).getPackageName())) {
                 final PolicyState<?> policyState = policies.get(policyKey);
                 if (policyState != null) {
-                    final PolicyDefinition<?> policyDefinition =
-                            policyState.getPolicyDefinition();
+                    final PolicyDefinition<?> policyDefinition = policyState.getPolicyDefinition();
                     if (policyDefinition.shouldReapplyOnPackageInstall()) {
                         outList.add(policyState);
                     }
@@ -1824,29 +1876,36 @@ final class DevicePolicyEngine {
             return;
         }
 
-        Binder.withCleanCallingIdentity(() -> {
-            UserProperties userProperties = mUserManager.getUserProperties(user.getUserHandle());
-            if (userProperties == null || userProperties.getInheritDevicePolicy()
-                    != INHERIT_DEVICE_POLICY_FROM_PARENT) {
-                return;
-            }
+        Binder.withCleanCallingIdentity(
+                () -> {
+                    UserProperties userProperties =
+                            mUserManager.getUserProperties(user.getUserHandle());
+                    if (userProperties == null
+                            || userProperties.getInheritDevicePolicy()
+                                    != INHERIT_DEVICE_POLICY_FROM_PARENT) {
+                        return;
+                    }
 
-            int userId = user.id;
-            // Apply local policies present on parent to newly created child profile.
-            UserInfo parentInfo = mUserManager.getProfileParent(userId);
-            if (parentInfo == null || parentInfo.getUserHandle().getIdentifier() == userId) {
-                return;
-            }
-            synchronized (mLock) {
-                if (!mLocalPolicies.containsKey(parentInfo.getUserHandle().getIdentifier())) {
-                    return;
-                }
-                for (Map.Entry<PolicyKey, PolicyState<?>> entry : mLocalPolicies.get(
-                        parentInfo.getUserHandle().getIdentifier()).entrySet()) {
-                    enforcePolicyOnUserLocked(userId, entry.getValue());
-                }
-            }
-        });
+                    int userId = user.id;
+                    // Apply local policies present on parent to newly created child profile.
+                    UserInfo parentInfo = mUserManager.getProfileParent(userId);
+                    if (parentInfo == null
+                            || parentInfo.getUserHandle().getIdentifier() == userId) {
+                        return;
+                    }
+                    synchronized (mLock) {
+                        if (!mLocalPolicies.containsKey(
+                                parentInfo.getUserHandle().getIdentifier())) {
+                            return;
+                        }
+                        for (Map.Entry<PolicyKey, PolicyState<?>> entry :
+                                mLocalPolicies
+                                        .get(parentInfo.getUserHandle().getIdentifier())
+                                        .entrySet()) {
+                            enforcePolicyOnUserLocked(userId, entry.getValue());
+                        }
+                    }
+                });
     }
 
     @GuardedBy("mLock")
@@ -1856,7 +1915,8 @@ final class DevicePolicyEngine {
         }
         for (Map.Entry<EnforcingAdmin, PolicyValue<V>> enforcingAdminEntry :
                 policyState.getPoliciesSetByAdmins().entrySet()) {
-            setLocalPolicy(policyState.getPolicyDefinition(),
+            setLocalPolicy(
+                    policyState.getPolicyDefinition(),
                     enforcingAdminEntry.getKey(),
                     enforcingAdminEntry.getValue(),
                     userId);
@@ -1877,26 +1937,29 @@ final class DevicePolicyEngine {
                 UserHandle user = UserHandle.of(userId);
                 policies.put(user, new HashMap<>());
                 for (PolicyKey policyKey : mLocalPolicies.get(userId).keySet()) {
-                    policies.get(user).put(
-                            policyKey,
-                            mLocalPolicies.get(userId).get(policyKey).getParcelablePolicyState());
+                    policies.get(user)
+                            .put(
+                                    policyKey,
+                                    mLocalPolicies
+                                            .get(userId)
+                                            .get(policyKey)
+                                            .getParcelablePolicyState());
                 }
             }
             if (!mGlobalPolicies.isEmpty()) {
                 policies.put(UserHandle.ALL, new HashMap<>());
                 for (PolicyKey policyKey : mGlobalPolicies.keySet()) {
-                    policies.get(UserHandle.ALL).put(
-                            policyKey,
-                            mGlobalPolicies.get(policyKey).getParcelablePolicyState());
+                    policies.get(UserHandle.ALL)
+                            .put(
+                                    policyKey,
+                                    mGlobalPolicies.get(policyKey).getParcelablePolicyState());
                 }
             }
             return new DevicePolicyState(policies);
         }
     }
 
-    /**
-     * Removes all local and global policies set by that admin.
-     */
+    /** Removes all local and global policies set by that admin. */
     void removePoliciesForAdmin(EnforcingAdmin admin) {
         synchronized (mLock) {
             Set<PolicyKey> globalPolicies = new HashSet<>(mGlobalPolicies.keySet());
@@ -1913,8 +1976,7 @@ final class DevicePolicyEngine {
                 for (PolicyKey policy : localPolicies) {
                     PolicyState<?> policyState = mLocalPolicies.get(userId).get(policy);
                     if (policyState.getPoliciesSetByAdmins().containsKey(admin)) {
-                        removeLocalPolicy(
-                                policyState.getPolicyDefinition(), admin, userId);
+                        removeLocalPolicy(policyState.getPolicyDefinition(), admin, userId);
                     }
                 }
             }
@@ -1980,9 +2042,7 @@ final class DevicePolicyEngine {
         }
     }
 
-    /**
-     * Removes all local policies for the provided {@code userId}.
-     */
+    /** Removes all local policies for the provided {@code userId}. */
     private void removeLocalPoliciesForUser(int userId) {
         synchronized (mLock) {
             if (!mLocalPolicies.containsKey(userId)) {
@@ -1993,11 +2053,10 @@ final class DevicePolicyEngine {
             Set<PolicyKey> localPolicies = new HashSet<>(mLocalPolicies.get(userId).keySet());
             for (PolicyKey policy : localPolicies) {
                 PolicyState<?> policyState = mLocalPolicies.get(userId).get(policy);
-                Set<EnforcingAdmin> admins = new HashSet<>(
-                        policyState.getPoliciesSetByAdmins().keySet());
+                Set<EnforcingAdmin> admins =
+                        new HashSet<>(policyState.getPoliciesSetByAdmins().keySet());
                 for (EnforcingAdmin admin : admins) {
-                    removeLocalPolicy(
-                            policyState.getPolicyDefinition(), admin, userId);
+                    removeLocalPolicy(policyState.getPolicyDefinition(), admin, userId);
                 }
             }
 
@@ -2006,8 +2065,7 @@ final class DevicePolicyEngine {
     }
 
     /**
-     * Removes all local and global policies for admins installed in the provided
-     * {@code userId}.
+     * Removes all local and global policies for admins installed in the provided {@code userId}.
      */
     private void removePoliciesForAdminsOnUser(int userId) {
         Set<EnforcingAdmin> admins = getEnforcingAdminsOnUser(userId);
@@ -2018,9 +2076,9 @@ final class DevicePolicyEngine {
     }
 
     /**
-     * Reestablishes the service that handles
-     * {@link DevicePolicyManager#ACTION_DEVICE_ADMIN_SERVICE} in the enforcing admin if the package
-     * was updated, as a package update results in the persistent connection getting reset.
+     * Reestablishes the service that handles {@link
+     * DevicePolicyManager#ACTION_DEVICE_ADMIN_SERVICE} in the enforcing admin if the package was
+     * updated, as a package update results in the persistent connection getting reset.
      */
     private void updateDeviceAdminServiceOnPackageChanged(
             @NonNull String updatedPackage, int userId) {
@@ -2037,8 +2095,8 @@ final class DevicePolicyEngine {
     }
 
     /**
-     * Called after an admin policy has been added to start binding to the admin if a connection
-     * was not already established.
+     * Called after an admin policy has been added to start binding to the admin if a connection was
+     * not already established.
      */
     @GuardedBy("mLock")
     private void updateDeviceAdminServiceOnPolicyAddLocked(@NonNull EnforcingAdmin enforcingAdmin) {
@@ -2060,9 +2118,7 @@ final class DevicePolicyEngine {
             return;
         }
         mDeviceAdminServiceController.startServiceForAdmin(
-                enforcingAdmin.getPackageName(),
-                userId,
-                /* actionForLog= */ "policy-added");
+                enforcingAdmin.getPackageName(), userId, /* actionForLog= */ "policy-added");
     }
 
     /**
@@ -2090,9 +2146,7 @@ final class DevicePolicyEngine {
             return;
         }
         mDeviceAdminServiceController.stopServiceForAdmin(
-                enforcingAdmin.getPackageName(),
-                userId,
-                /* actionForLog= */ "policy-removed");
+                enforcingAdmin.getPackageName(), userId, /* actionForLog= */ "policy-removed");
     }
 
     @GuardedBy("mLock")
@@ -2119,13 +2173,12 @@ final class DevicePolicyEngine {
     private Set<EnforcingAdmin> getEnforcingAdminsOnUser(int userId) {
         synchronized (mLock) {
             return mEnforcingAdmins.contains(userId)
-                    ? new HashSet<>(mEnforcingAdmins.get(userId)) : Collections.emptySet();
+                    ? new HashSet<>(mEnforcingAdmins.get(userId))
+                    : Collections.emptySet();
         }
     }
 
-    /**
-     * Calculate the size of a policy in bytes
-     */
+    /** Calculate the size of a policy in bytes */
     private static <V> int sizeOf(final PolicyValue<V> value) {
         final Parcel parcel = Parcel.obtain();
         try {
@@ -2145,18 +2198,21 @@ final class DevicePolicyEngine {
      * Checks if the policy already exists and removes the current size to prevent recording the
      * same policy twice.
      *
-     * Checks if the new sum of the size of all policies is less than the maximum sum of policies
+     * <p>Checks if the new sum of the size of all policies is less than the maximum sum of policies
      * size per admin and returns true.
      *
-     * If the policy size limit is reached then send policy result to admin and return false.
+     * <p>If the policy size limit is reached then send policy result to admin and return false.
      */
-    private <V> boolean handleAdminPolicySizeLimit(PolicyState<V> policyState, EnforcingAdmin admin,
-            PolicyValue<V> value, PolicyDefinition<V> policyDefinition, int userId) {
+    private <V> boolean handleAdminPolicySizeLimit(
+            PolicyState<V> policyState,
+            EnforcingAdmin admin,
+            PolicyValue<V> value,
+            PolicyDefinition<V> policyDefinition,
+            int userId) {
         int currentAdminPoliciesSize = 0;
         int existingPolicySize = 0;
         if (mAdminPolicySize.contains(admin.getUserId())
-                && mAdminPolicySize.get(
-                admin.getUserId()).containsKey(admin)) {
+                && mAdminPolicySize.get(admin.getUserId()).containsKey(admin)) {
             currentAdminPoliciesSize = mAdminPolicySize.get(admin.getUserId()).get(admin);
         }
         if (policyState.getPoliciesSetByAdmins().containsKey(admin)) {
@@ -2168,22 +2224,19 @@ final class DevicePolicyEngine {
         if (mPolicySizeLimit == -1
                 || currentAdminPoliciesSize + policySize - existingPolicySize < mPolicySizeLimit) {
             increasePolicySizeForAdmin(
-                    admin, /* policySizeDiff = */ policySize - existingPolicySize);
+                    admin, /* policySizeDiff= */ policySize - existingPolicySize);
             return true;
         } else {
             Log.w(TAG, "Admin " + admin + "reached max allowed storage limit.");
             sendPolicyResultToAdmin(
-                    admin,
-                    policyDefinition,
-                    RESULT_FAILURE_STORAGE_LIMIT_REACHED,
-                    userId);
+                    admin, policyDefinition, RESULT_FAILURE_STORAGE_LIMIT_REACHED, userId);
             return false;
         }
     }
 
     /**
-     * Increase the int in mAdminPolicySize representing the size of the sum of all
-     * active policies for that admin.
+     * Increase the int in mAdminPolicySize representing the size of the sum of all active policies
+     * for that admin.
      */
     private <V> void increasePolicySizeForAdmin(EnforcingAdmin admin, int policySizeDiff) {
         if (!mAdminPolicySize.contains(admin.getUserId())) {
@@ -2192,13 +2245,14 @@ final class DevicePolicyEngine {
         if (!mAdminPolicySize.get(admin.getUserId()).containsKey(admin)) {
             mAdminPolicySize.get(admin.getUserId()).put(admin, /* size= */ 0);
         }
-        mAdminPolicySize.get(admin.getUserId()).put(admin,
-                mAdminPolicySize.get(admin.getUserId()).get(admin) + policySizeDiff);
+        mAdminPolicySize
+                .get(admin.getUserId())
+                .put(admin, mAdminPolicySize.get(admin.getUserId()).get(admin) + policySizeDiff);
     }
 
     /**
-     * Decrease the int in mAdminPolicySize representing the size of the sum of all
-     * active policies for that admin.
+     * Decrease the int in mAdminPolicySize representing the size of the sum of all active policies
+     * for that admin.
      */
     private <V> void decreasePolicySizeForAdmin(PolicyState<V> policyState, EnforcingAdmin admin) {
         if (!policyState.getPoliciesSetByAdmins().containsKey(admin)
@@ -2206,9 +2260,12 @@ final class DevicePolicyEngine {
                 || !mAdminPolicySize.get(admin.getUserId()).containsKey(admin)) {
             return;
         }
-        mAdminPolicySize.get(admin.getUserId()).put(admin,
-                mAdminPolicySize.get(admin.getUserId()).get(admin) - sizeOf(
-                        policyState.getPoliciesSetByAdmins().get(admin)));
+        mAdminPolicySize
+                .get(admin.getUserId())
+                .put(
+                        admin,
+                        mAdminPolicySize.get(admin.getUserId()).get(admin)
+                                - sizeOf(policyState.getPoliciesSetByAdmins().get(admin)));
         if (mAdminPolicySize.get(admin.getUserId()).get(admin) <= 0) {
             mAdminPolicySize.get(admin.getUserId()).remove(admin);
         }
@@ -2218,8 +2275,8 @@ final class DevicePolicyEngine {
     }
 
     /**
-     * Updates the max allowed size limit for policies per admin. Setting it to -1, disables
-     * the limitation.
+     * Updates the max allowed size limit for policies per admin. Setting it to -1, disables the
+     * limitation.
      */
     void setMaxPolicyStorageLimit(int storageLimit) {
         mPolicySizeLimit = storageLimit;
@@ -2235,8 +2292,7 @@ final class DevicePolicyEngine {
 
     int getPolicySizeForAdmin(EnforcingAdmin admin) {
         if (mAdminPolicySize.contains(admin.getUserId())
-                && mAdminPolicySize.get(
-                admin.getUserId()).containsKey(admin)) {
+                && mAdminPolicySize.get(admin.getUserId()).containsKey(admin)) {
             return mAdminPolicySize.get(admin.getUserId()).get(admin);
         }
         return 0;
@@ -2271,15 +2327,17 @@ final class DevicePolicyEngine {
             // value for global policy for the same admin. This ordering is important to provide
             // the correct logic.
             if (hasLocalPolicyLocked(definition, userId)) {
-                policiesSetByAdmins.putAll(getLocalPolicyStateLocked(definition,
-                        userId).getPoliciesSetByAdmins());
+                policiesSetByAdmins.putAll(
+                        getLocalPolicyStateLocked(definition, userId).getPoliciesSetByAdmins());
             }
             ResolvedPolicy<V> resolvedPolicyValue = definition.resolvePolicy(policiesSetByAdmins);
             if (resolvedPolicyValue == null) {
                 // Resolved policy value has been checked in the beginning of this block, and it
                 // shouldn't be null. If it is, it means there's an error. Log the details for
                 // investigation.
-                Slogf.wtf(TAG, "Resolved policy is null for policy %s and user %d. "
+                Slogf.wtf(
+                        TAG,
+                        "Resolved policy is null for policy %s and user %d. "
                                 + "policiesSetByAdmins size is %d",
                         definition.getPolicyKey(),
                         userId,
@@ -2326,8 +2384,7 @@ final class DevicePolicyEngine {
                 pw.printf("User %d:\n", userId);
                 pw.increaseIndent();
                 for (EnforcingAdmin admin : mAdminPolicySize.get(userId).keySet()) {
-                    pw.printf("Admin : " + admin + " : " + mAdminPolicySize.get(userId).get(
-                            admin));
+                    pw.printf("Admin : " + admin + " : " + mAdminPolicySize.get(userId).get(admin));
                     pw.println();
                 }
                 pw.decreaseIndent();
@@ -2340,7 +2397,7 @@ final class DevicePolicyEngine {
         synchronized (mLock) {
             Log.d(TAG, "Writing device policies to file.");
             new DevicePoliciesReaderWriter(mPolicyPathProvider.getDataSystemDirectory())
-                .writeToFileLocked();
+                    .writeToFileLocked();
         }
     }
 
@@ -2351,20 +2408,20 @@ final class DevicePolicyEngine {
         synchronized (mLock) {
             clear();
             new DevicePoliciesReaderWriter(mPolicyPathProvider.getDataSystemDirectory())
-                .readFromFileLocked();
+                    .readFromFileLocked();
         }
     }
 
     /**
-     * Create a backup of the policy engine XML file, so that we can recover previous state
-     * in case some data-loss bug is triggered e.g. during migration.
+     * Create a backup of the policy engine XML file, so that we can recover previous state in case
+     * some data-loss bug is triggered e.g. during migration.
      *
-     * Backup is only created if one with the same ID does not exist yet.
+     * <p>Backup is only created if one with the same ID does not exist yet.
      */
     void createBackup(String backupId) {
         synchronized (mLock) {
-            DevicePoliciesReaderWriter.createBackup(backupId,
-                mPolicyPathProvider.getDataSystemDirectory());
+            DevicePoliciesReaderWriter.createBackup(
+                    backupId, mPolicyPathProvider.getDataSystemDirectory());
         }
     }
 
@@ -2398,8 +2455,10 @@ final class DevicePolicyEngine {
                     try {
                         enforcePolicy(policyDefinition, policyValue, userId);
                     } catch (Exception e) {
-                        Slogf.wtf(TAG, "Failed to reapply policy " + policy
-                                + " for user " + userId, e);
+                        Slogf.wtf(
+                                TAG,
+                                "Failed to reapply policy " + policy + " for user " + userId,
+                                e);
                     }
                 }
             }
@@ -2425,18 +2484,21 @@ final class DevicePolicyEngine {
         }
     }
 
-    private <V> boolean checkFor2gFailure(@NonNull PolicyDefinition<V> policyDefinition,
-            @NonNull EnforcingAdmin enforcingAdmin) {
-        if (!policyDefinition.getPolicyKey().getIdentifier().equals(
-                CELLULAR_2G_USER_RESTRICTION_ID)) {
+    private <V> boolean checkFor2gFailure(
+            @NonNull PolicyDefinition<V> policyDefinition, @NonNull EnforcingAdmin enforcingAdmin) {
+        if (!policyDefinition
+                .getPolicyKey()
+                .getIdentifier()
+                .equals(CELLULAR_2G_USER_RESTRICTION_ID)) {
             return false;
         }
 
         boolean isCapabilitySupported;
         try {
-            isCapabilitySupported = mContext.getSystemService(
-                    TelephonyManager.class).isRadioInterfaceCapabilitySupported(
-                    TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
+            isCapabilitySupported =
+                    mContext.getSystemService(TelephonyManager.class)
+                            .isRadioInterfaceCapabilitySupported(
+                                    TelephonyManager.CAPABILITY_USES_ALLOWED_NETWORK_TYPES_BITMASK);
         } catch (IllegalStateException e) {
             // isRadioInterfaceCapabilitySupported can throw if there is no Telephony
             // service initialized.
@@ -2495,15 +2557,16 @@ final class DevicePolicyEngine {
 
         public static void createBackup(String backupId, File dataSystemDirectory) {
             try {
-                File backupDirectory = new File(dataSystemDirectory,
-                        BACKUP_DIRECTORY);
+                File backupDirectory = new File(dataSystemDirectory, BACKUP_DIRECTORY);
                 backupDirectory.mkdir();
-                Path backupPath = Path.of(backupDirectory.getPath(),
-                        BACKUP_FILENAME.formatted(backupId));
+                Path backupPath =
+                        Path.of(backupDirectory.getPath(), BACKUP_FILENAME.formatted(backupId));
                 if (backupPath.toFile().exists()) {
                     Log.w(TAG, "Backup already exist: " + backupPath);
                 } else {
-                    Files.copy(getFileName(dataSystemDirectory).toPath(), backupPath,
+                    Files.copy(
+                            getFileName(dataSystemDirectory).toPath(),
+                            backupPath,
                             StandardCopyOption.REPLACE_EXISTING);
                     Log.i(TAG, "Backup created at " + backupPath);
                 }
@@ -2558,8 +2621,8 @@ final class DevicePolicyEngine {
             if (mLocalPolicies != null) {
                 Set<Integer> userIds = new HashSet<>(mLocalPolicies.keySet());
                 for (int userId : userIds) {
-                    for (Map.Entry<PolicyKey, PolicyState<?>> policy : mLocalPolicies.get(
-                            userId).entrySet()) {
+                    for (Map.Entry<PolicyKey, PolicyState<?>> policy :
+                            mLocalPolicies.get(userId).entrySet()) {
                         serializer.startTag(/* namespace= */ null, TAG_LOCAL_POLICY_ENTRY);
 
                         serializer.attributeInt(/* namespace= */ null, ATTR_USER_ID, userId);
@@ -2619,15 +2682,15 @@ final class DevicePolicyEngine {
             if (mAdminPolicySize != null) {
                 for (int i = 0; i < mAdminPolicySize.size(); i++) {
                     int userId = mAdminPolicySize.keyAt(i);
-                    for (EnforcingAdmin admin : mAdminPolicySize.get(
-                            userId).keySet()) {
-                        serializer.startTag(/* namespace= */ null,
-                                TAG_ENFORCING_ADMIN_AND_SIZE);
+                    for (EnforcingAdmin admin : mAdminPolicySize.get(userId).keySet()) {
+                        serializer.startTag(/* namespace= */ null, TAG_ENFORCING_ADMIN_AND_SIZE);
                         serializer.startTag(/* namespace= */ null, TAG_ENFORCING_ADMIN);
                         admin.saveToXml(serializer);
                         serializer.endTag(/* namespace= */ null, TAG_ENFORCING_ADMIN);
                         serializer.startTag(/* namespace= */ null, TAG_POLICY_SUM_SIZE);
-                        serializer.attributeInt(/* namespace= */ null, ATTR_POLICY_SUM_SIZE,
+                        serializer.attributeInt(
+                                /* namespace= */ null,
+                                ATTR_POLICY_SUM_SIZE,
                                 mAdminPolicySize.get(userId).get(admin));
                         serializer.endTag(/* namespace= */ null, TAG_POLICY_SUM_SIZE);
                         serializer.endTag(/* namespace= */ null, TAG_ENFORCING_ADMIN_AND_SIZE);
@@ -2640,8 +2703,7 @@ final class DevicePolicyEngine {
         private void writeMaxPolicySizeInnerLocked(TypedXmlSerializer serializer)
                 throws IOException {
             serializer.startTag(/* namespace= */ null, TAG_MAX_POLICY_SIZE_LIMIT);
-            serializer.attributeInt(
-                    /* namespace= */ null, ATTR_POLICY_SUM_SIZE, mPolicySizeLimit);
+            serializer.attributeInt(/* namespace= */ null, ATTR_POLICY_SUM_SIZE, mPolicySizeLimit);
             serializer.endTag(/* namespace= */ null, TAG_MAX_POLICY_SIZE_LIMIT);
         }
 
@@ -2733,8 +2795,11 @@ final class DevicePolicyEngine {
             }
 
             if (policyKey == null || policyState == null) {
-                Slogf.wtf(TAG, "Error parsing policy, policyKey is %s, and policyState is %s.",
-                        policyKey, policyState);
+                Slogf.wtf(
+                        TAG,
+                        "Error parsing policy, policyKey is %s, and policyState is %s.",
+                        policyKey,
+                        policyState);
                 return;
             }
 

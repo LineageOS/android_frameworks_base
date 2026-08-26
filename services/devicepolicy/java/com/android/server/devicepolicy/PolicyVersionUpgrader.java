@@ -168,7 +168,7 @@ public class PolicyVersionUpgrader {
                             LOG_TAG,
                             TextUtils.formatSimple(
                                     "AdminRecord already exists for %s in user %d, skipping"
-                                        + " upgrade.",
+                                            + " upgrade.",
                                     packageName, userId));
                     continue;
                 }
