@@ -23,6 +23,7 @@ import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_LOCKSCREEN_GONE_VISIBILITY_RACE_FIX
+import com.android.systemui.Flags.FLAG_SUPERVISION_LOCKSCREEN_SCENE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
@@ -59,6 +60,8 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
+import com.android.systemui.supervision.data.repository.supervisionRepository
+import com.android.systemui.supervision.shared.model.RestrictionMode
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
@@ -1345,6 +1348,23 @@ class WindowManagerLockscreenVisibilityInteractorTest : SysuiTestCase() {
         assertThat(isDeviceEnteredDirectly).isFalse()
         assertThat(isDeviceUnlocked).isTrue()
         assertThat(lockscreenVisibility).isFalse()
+    }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_SUPERVISION_LOCKSCREEN_SCENE)
+    fun lockscreenVisibility_restrictedAndCanWakeToGone_isVisibleOnSupervision() = kosmos.runTest {
+        val lockscreenVisibility by collectLastValue(lockscreenVisibilityBoolean)
+        kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
+        runCurrent()
+
+        assertThat(lockscreenVisibility).isFalse()
+        kosmos.supervisionRepository.restrictionMode = RestrictionMode.SCHOOL_TIME
+        setSceneTransition(Idle(Scenes.Supervision))
+        runCurrent()
+
+        // Lockscreen visibility should be true because the device is restricted
+        assertThat(lockscreenVisibility).isTrue()
     }
 
     @Test

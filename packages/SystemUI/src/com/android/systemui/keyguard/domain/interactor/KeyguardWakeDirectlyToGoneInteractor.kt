@@ -17,12 +17,14 @@
 package com.android.systemui.keyguard.domain.interactor
 
 import android.util.Log
+import androidx.compose.runtime.snapshotFlow
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
+import com.android.systemui.deviceentry.domain.interactor.SupervisionRestrictedModeInteractor
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.keyguard.data.repository.KeyguardRepository
 import com.android.systemui.keyguard.shared.model.BiometricUnlockMode
@@ -79,6 +81,7 @@ constructor(
     private val deviceUnlockedInteractor: Lazy<DeviceUnlockedInteractor>,
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
     private val deviceEntryInteractor: DeviceEntryInteractor,
+    private val supervisionRestrictedModeInteractor: SupervisionRestrictedModeInteractor,
 ) {
 
     /**
@@ -119,6 +122,7 @@ constructor(
                 repository.canIgnoreAuthAndReturnToGone,
                 deviceUnlockedInteractor.get().deviceUnlockStatus,
                 deviceProvisioningInteractor.isDeviceProvisioned,
+                snapshotFlow { supervisionRestrictedModeInteractor.isRestricted },
             ) { values ->
                 val keyguardEnabled = values[0] as Boolean
                 val shouldSuppressKeyguard = values[1] as Boolean
@@ -126,13 +130,15 @@ constructor(
                 val canIgnoreAuthAndReturnToGone = values[3] as Boolean
                 val deviceUnlockStatus = values[4] as DeviceUnlockStatus
                 val isDeviceProvisioned = values[5] as Boolean
+                val isRestricted = values[6] as Boolean
 
                 val isWakeAndDismiss =
                     BiometricUnlockMode.isWakeAndDismiss(biometricUnlockState.mode)
 
                 // make sure device is always unlocked. Even when keyguard is not enabled, SIM can
                 // be locked and force keyguard/bouncer to be shown.
-                deviceUnlockStatus.isUnlocked &&
+                !isRestricted &&
+                    deviceUnlockStatus.isUnlocked &&
                     (!isDeviceProvisioned ||
                         !keyguardEnabled ||
                         shouldSuppressKeyguard ||
