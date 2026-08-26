@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.toAndroidRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.AccessibilityAction
@@ -50,6 +52,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -160,11 +163,22 @@ fun ContentScope.ShortWhisperScene(
                         WhisperIcons(leadingIcons, viewModel)
 
                         if (hasText) {
+                            val config = LocalConfiguration.current
+                            val isBoldTextEnabled by
+                                remember(config) {
+                                    derivedStateOf { config.fontWeightAdjustment > 0 }
+                                }
+                            val textStyle =
+                                MaterialTheme.typography.labelMedium.let {
+                                    if (isBoldTextEnabled)
+                                        it.copy(fontWeight = FontWeight.ExtraBold)
+                                    else it
+                                }
                             var isTextOverflowing by remember { mutableStateOf(false) }
                             Text(
                                 text = text,
                                 color = textColor,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = textStyle,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Clip,
