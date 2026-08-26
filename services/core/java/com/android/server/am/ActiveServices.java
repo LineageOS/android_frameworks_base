@@ -5380,14 +5380,37 @@ public final class ActiveServices {
         return "";
     }
 
+    /**
+     * Updates the SELinux info ({@code seInfo}) for the given {@link ServiceRecord} if the
+     * service requires additional SELinux context (e.g. isolated compute services).
+     *
+     * <p>Note: Defensively copies {@link ServiceRecord#appInfo} (and synchronizes
+     * {@link ServiceInfo#applicationInfo}) before mutating {@code seInfo}. Because
+     * {@link #updateServiceApplicationInfoLocked(ApplicationInfo)} assigns a single shared
+     * {@link ApplicationInfo} reference to all {@link ServiceRecord}s in a package, modifying
+     * {@code r.appInfo.seInfo} in place would leak isolated service contexts (such as
+     * {@code :isolatedComputeApp}) into non-isolated processes, causing Zygote specialization
+     * aborts during process start.
+     *
+     * @param service The intent used to bind or start the service.
+     * @param r The service record to update.
+     */
+    @VisibleForTesting
     void updateServiceAdditionalSeInfo(Intent service, @NonNull ServiceRecord r) {
         final String seInfo = generateAdditionalSeInfoFromService(service, r);
-        if (!TextUtils.isEmpty(seInfo)) {
-            if (TextUtils.isEmpty(r.appInfo.seInfo)) {
-                r.appInfo.seInfo = seInfo;
-            } else if (r.appInfo.seInfo.indexOf(seInfo) < 0) {
-                r.appInfo.seInfo += seInfo;
-            }
+        if (TextUtils.isEmpty(seInfo) || r.appInfo == null) {
+            return;
+        }
+        final String currentSeInfo = r.appInfo.seInfo;
+        final boolean isEmpty = TextUtils.isEmpty(currentSeInfo);
+        if (isEmpty || currentSeInfo.indexOf(seInfo) < 0) {
+            // Defensively clone ApplicationInfo before updating seInfo to avoid mutating
+            // the shared ApplicationInfo instance across all ServiceRecords in the package
+            // (e.g. after updateServiceApplicationInfoLocked). This prevents leaking isolated
+            // service seInfo (such as ":isolatedComputeApp") into non-isolated processes.
+            r.appInfo = new ApplicationInfo(r.appInfo);
+            r.serviceInfo.applicationInfo = r.appInfo;
+            r.appInfo.seInfo = isEmpty ? seInfo : (currentSeInfo + seInfo);
         }
     }
 
