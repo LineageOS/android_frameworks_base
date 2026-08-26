@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> հավելվածը տեղադրված չէ"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Սխալ առաջացավ"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Տեղադրե՞լ հավելվածների այս խանութը"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"Թարմացնե՞լ հավելվածների այս խանութը"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Հավելվածների այս խանութը գրանցված է Android-ում"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Եթե տեղադրեք այս խանութը, այն կկարողանա տեղադրել հավելվածներ և կառավարել դրանք ձեր սարքում"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Այս խանութը կարող է տեղադրել հավելվածներ և կառավարել դրանք ձեր սարքում"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Հավելվածի հետ կապված բոլոր կարծիքները, ներբեռնումները և թարմացումները կառավարվում են մշակողի (<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>) կողմից"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"Հավելվածի հետ կապված բոլոր կարծիքները, ներբեռնումները և թարմացումները կառավարվում են խանութի մշակողի կողմից։"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"Ծանոթացեք խանութի պայմաններին, կանոններին և աջակցման ծառայությանը"</string>

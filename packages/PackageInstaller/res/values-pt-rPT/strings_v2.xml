@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"O instalador <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> não está instalado"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Algo correu mal"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Instalar esta loja de apps?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"Atualizar esta loja de apps?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Esta loja de apps está registada no Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"A instalação desta loja permite-lhe instalar e gerir apps no seu dispositivo"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Esta loja pode instalar e gerir apps no seu dispositivo"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"As críticas, as transferências e as atualizações de apps são geridas pelo programador <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"As críticas, as transferências e as atualizações de apps são geridas pelo programador da loja"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"Veja termos, políticas e apoio técnico da loja"</string>

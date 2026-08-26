@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ఇన్‌స్టాల్ కాలేదు"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"ఏదో పొరపాటు జరిగింది"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"ఈ యాప్ స్టోర్‌ను ఇన్‌స్టాల్ చేయాలా?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"ఈ యాప్ స్టోర్‌ను అప్‌డేట్ చేయాలా?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"ఈ యాప్ స్టోర్ Androidతో రిజిస్టర్ అయింది"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ఈ స్టోర్‌ను ఇన్‌స్టాల్ చేయడం ద్వారా, మీ డివైజ్‌లో యాప్‌లను ఇన్‌స్టాల్ చేయడానికి, మేనేజ్ చేయడానికి దీనికి అనుమతి లభిస్తుంది"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"ఈ స్టోర్ మీ డివైజ్‌లో యాప్‌లను ఇన్‌స్టాల్ చేయగలదు, మేనేజ్ చేయగలదు"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ఏవైనా యాప్ రివ్యూలు, డౌన్‌లోడ్‌లు, అప్‌డేట్‌లను డెవలపర్, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> మేనేజ్ చేస్తారు"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ఏవైనా యాప్ రివ్యూలు, డౌన్‌లోడ్‌లు, అప్‌డేట్‌లను స్టోర్ డెవలపర్ మేనేజ్ చేస్తారు."</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"స్టోర్ నియమాలు, పాలసీలు &amp; సపోర్ట్‌ను చూడండి"</string>
