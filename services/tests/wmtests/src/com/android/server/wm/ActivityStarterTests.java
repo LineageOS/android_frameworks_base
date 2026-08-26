@@ -656,6 +656,8 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
         // window visibility
         doReturn(false).when(mAtm).hasActiveVisibleWindow(UNIMPORTANT_UID);
         doReturn(false).when(mAtm).hasActiveVisibleWindow(UNIMPORTANT_UID2);
+        doReturn(false).when(mAtm).hasActiveVisibleNotPinnedWindow(UNIMPORTANT_UID);
+        doReturn(false).when(mAtm).hasActiveVisibleNotPinnedWindow(UNIMPORTANT_UID2);
         // process importance
         mAtm.mActiveUids.onUidActive(UNIMPORTANT_UID, PROCESS_STATE_BOUND_TOP);
         mAtm.mActiveUids.onUidActive(UNIMPORTANT_UID2, PROCESS_STATE_BOUND_TOP);
@@ -689,6 +691,9 @@ public final class ActivityStarterTests extends ActivityStarterTestBase {
 
         final ActivityRecord baseActivity = new ActivityBuilder(mAtm).setCreateTask(true).build();
         baseActivity.getRootTask().setWindowingMode(WINDOWING_MODE_PINNED);
+        if (baseActivity.app != null) {
+            baseActivity.app.computeProcessActivityState();
+        }
         doReturn(baseActivity).when(mRootWindowContainer).findTask(any(), any(), anyBoolean());
 
         ActivityOptions rawOptions = ActivityOptions.makeBasic()
