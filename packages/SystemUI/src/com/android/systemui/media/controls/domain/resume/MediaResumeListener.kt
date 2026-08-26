@@ -28,6 +28,7 @@ import android.os.UserHandle
 import android.provider.Settings
 import android.service.media.MediaBrowserService
 import android.util.Log
+import androidx.core.content.edit
 import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.Dumpable
 import com.android.systemui.broadcast.BroadcastDispatcher
@@ -172,41 +173,46 @@ constructor(
         // Make sure list is empty (if we switched users)
         resumeComponents.clear()
         val prefs = context.getSharedPreferences(MEDIA_PREFERENCES, Context.MODE_PRIVATE)
-        val listString = prefs.getString(MEDIA_PREFERENCE_KEY + currentUserId, null)
-        val components =
-            listString?.split(ResumeMediaBrowser.DELIMITER.toRegex())?.dropLastWhile {
-                it.isEmpty()
-            }
-        var needsUpdate = false
-        components?.forEach {
-            val info = it.split("/")
-            val packageName = info[0]
-            val className = info[1]
-            val component = ComponentName(packageName, className)
+        try {
+            val listString = prefs.getString(MEDIA_PREFERENCE_KEY + currentUserId, null)
+            val components =
+                listString?.split(ResumeMediaBrowser.DELIMITER.toRegex())?.dropLastWhile {
+                    it.isEmpty()
+                }
+            var needsUpdate = false
+            components?.forEach {
+                val info = it.split("/")
+                val packageName = info[0]
+                val className = info[1]
+                val component = ComponentName(packageName, className)
 
-            val lastPlayed =
-                if (info.size == 3) {
-                    try {
-                        info[2].toLong()
-                    } catch (e: NumberFormatException) {
+                val lastPlayed =
+                    if (info.size == 3) {
+                        try {
+                            info[2].toLong()
+                        } catch (e: NumberFormatException) {
+                            needsUpdate = true
+                            systemClock.currentTimeMillis()
+                        }
+                    } else {
                         needsUpdate = true
                         systemClock.currentTimeMillis()
                     }
-                } else {
-                    needsUpdate = true
-                    systemClock.currentTimeMillis()
-                }
-            resumeComponents.add(component to lastPlayed)
-        }
+                resumeComponents.add(component to lastPlayed)
+            }
 
-        logD(TAG) {
-            "loaded resume components for $currentUserId: " +
-                resumeComponents.toArray().contentToString()
-        }
+            logD(TAG) {
+                "loaded resume components for $currentUserId: " +
+                    resumeComponents.toArray().contentToString()
+            }
 
-        if (needsUpdate) {
-            // Save any missing times that we had to fill in
-            writeSharedPrefs()
+            if (needsUpdate) {
+                // Save any missing times that we had to fill in
+                writeSharedPrefs()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to load resume components for $currentUserId", e)
+            prefs.edit { remove(MEDIA_PREFERENCE_KEY + currentUserId) }
         }
     }
 
@@ -275,6 +281,11 @@ constructor(
     @WorkerThread
     private fun tryUpdateResumptionList(key: String, componentName: ComponentName) {
         Log.d(TAG, "Testing if we can connect to $componentName")
+        if (!isValidComponentName(componentName)) {
+            Log.e(TAG, "Cannot add invalid component: $componentName")
+            return
+        }
+
         mediaBrowser =
             mediaBrowserFactory.create(
                 object : ResumeMediaBrowser.Callback() {
@@ -346,6 +357,15 @@ constructor(
             mediaBrowser = mediaBrowserFactory.create(null, componentName, currentUserId)
             mediaBrowser?.restart()
         }
+    }
+
+    /**
+     * Checks if a [ComponentName] is safe to be stored in SharedPreferences. Rejects component
+     * names containing a delimiter (':') or invalid format.
+     */
+    private fun isValidComponentName(componentName: ComponentName): Boolean {
+        return !componentName.packageName.contains(ResumeMediaBrowser.DELIMITER) &&
+            !componentName.className.contains(ResumeMediaBrowser.DELIMITER)
     }
 
     override fun dump(pw: PrintWriter, args: Array<out String>) {
