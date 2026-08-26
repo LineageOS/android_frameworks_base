@@ -735,6 +735,39 @@ final class VirtualDeviceImpl extends IVirtualDevice.Stub implements IBinder.Dea
         }
     }
 
+    void monitor() {
+        synchronized (mVirtualDeviceLock) { /* no-op */ }
+        synchronized (mPowerLock) { /* no-op */ }
+        synchronized (mIntentInterceptors) { /* no-op */ }
+        mInputController.monitor();
+        mSensorController.monitor();
+        if (mCameraAccessController != null) {
+            mCameraAccessController.monitor();
+        }
+        if (mViewConfigurationController != null) {
+            mViewConfigurationController.monitor();
+        }
+        if (mVirtualCameraController != null) {
+            mVirtualCameraController.monitor();
+        }
+        VirtualAudioController audioController;
+        synchronized (mVirtualDeviceLock) {
+            audioController = mVirtualAudioController;
+        }
+        if (audioController != null) {
+            audioController.monitor();
+        }
+        final List<VirtualDisplayWrapper> virtualDisplaysSnapshot = new ArrayList<>();
+        synchronized (mVirtualDeviceLock) {
+            for (int i = 0; i < mVirtualDisplays.size(); i++) {
+                virtualDisplaysSnapshot.add(mVirtualDisplays.valueAt(i));
+            }
+        }
+        for (int i = 0; i < virtualDisplaysSnapshot.size(); i++) {
+            virtualDisplaysSnapshot.get(i).getWindowPolicyController().monitor();
+        }
+    }
+
     @VisibleForTesting
     SensorController getSensorControllerForTest() {
         return mSensorController;

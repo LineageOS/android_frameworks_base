@@ -174,7 +174,11 @@ final class InputController {
         mWindowManager.setDisplayImePolicy(displayId, policy);
     }
 
-    public void dump(@NonNull PrintWriter fout, String indent) {
+    void monitor() {
+        synchronized (mLock) { /* no-op */ }
+    }
+
+    void dump(@NonNull PrintWriter fout, String indent) {
         synchronized (mLock) {
             fout.println(indent + "InputController: " + mInputDevices.size() + " input devices");
             for (int i = 0; i < mInputDevices.size(); ++i) {
