@@ -111,7 +111,6 @@ import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScr
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import dagger.Lazy
 import javax.inject.Inject
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
 
 /** The Quick Settings (AKA "QS") scene shows the quick setting tiles. */
@@ -328,8 +327,9 @@ private fun ContentScope.QuickSettingsScene(
         )
 
         if (isAlwaysComposedContentVisible()) {
-            val screenHeightDp = LocalWindowInfo.current.containerSize.height.dp
-            val screenHeightPx = with(density) { screenHeightDp.toPx() }
+            val windowInfo = LocalWindowInfo.current
+            val screenHeightDp = windowInfo.containerDpSize.height
+            val screenHeightPx = windowInfo.containerSize.height
 
             /**
              * The minimum possible value for the top of the notification stack. In other words: how
@@ -340,7 +340,7 @@ private fun ContentScope.QuickSettingsScene(
              * A 1 pixel is added to compensate for any kind of rounding errors to make sure 100%
              * that the notification stack is entirely "below" the entire screen.
              */
-            val minNotificationStackTop = screenHeightPx.roundToInt() + 1
+            val minNotificationStackTop = screenHeightPx + 1
             val shadeDimensions =
                 if (Flags.unifiedShadeDimensions()) {
                     ShadeDimens.QuickSettings
