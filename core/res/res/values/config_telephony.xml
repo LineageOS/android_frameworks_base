@@ -494,14 +494,6 @@
     <bool name="config_force_phone_globals_creation">false</bool>
     <java-symbol type="bool" name="config_force_phone_globals_creation" />
 
-    <!-- Boolean indicating whether PhoneSwitcher should defer applying new network requests
-         (e.g. requests evaluated by DataNetworkController) on the default data subscription
-         while a preferred data modem change (triggered via
-         RadioConfig#setPreferredDataModem) is in progress, to avoid a race where a new network
-         request is applied before the modem transition completes. -->
-    <bool name="config_defer_requests_during_dds_switch">false</bool>
-    <java-symbol type="bool" name="config_defer_requests_during_dds_switch" />
-
     <!-- Boolean indicating whether to enable persistent logging via DropBoxManager.
      Used in persisting SOS/emergency related log messages.
      -->
