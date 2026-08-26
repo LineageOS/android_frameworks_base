@@ -68,7 +68,7 @@ class AgentIconEventLoggerTest : SysuiTestCase() {
                 mainContent = EventMainContentModel(text = "Event Text"),
                 instanceId = fakeInstanceId,
             )
-        underTest.logWhisperShown(testPkgName, event)
+        underTest.logTaskWhisperShown(testPkgName, event)
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
         assertThat(uiEventLoggerFake.eventId(0))
             .isEqualTo(AgentIconUiEvent.AGENT_TASK_EVENT_APPEARED.id)
@@ -85,7 +85,7 @@ class AgentIconEventLoggerTest : SysuiTestCase() {
                 mainContent = EventMainContentModel(text = "Contextual Event Text"),
                 instanceId = fakeInstanceId,
             )
-        underTest.logWhisperShown(testPkgName, event)
+        underTest.logContextualWhisperShown(testPkgName, event)
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
         assertThat(uiEventLoggerFake.eventId(0))
             .isEqualTo(AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_APPEARED.id)

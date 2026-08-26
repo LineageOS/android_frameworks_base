@@ -148,12 +148,14 @@ constructor(
         when (event) {
             is SchedulableItem.TaskWhisper -> {
                 shortWhisperSceneRepository.setToEvent(event.event, event.timeout)
-                defaultState?.let { eventLogger.logWhisperShown(it.packageName, event.event) }
+                defaultState?.let { eventLogger.logTaskWhisperShown(it.packageName, event.event) }
                 transitionToScene(AgentIconStl.Scenes.ShortWhisper)
             }
             is SchedulableItem.ContextualWhisper -> {
                 shortWhisperSceneRepository.setToEvent(event.event, event.timeout)
-                defaultState?.let { eventLogger.logWhisperShown(it.packageName, event.event) }
+                defaultState?.let {
+                    eventLogger.logContextualWhisperShown(it.packageName, event.event)
+                }
                 transitionToScene(AgentIconStl.Scenes.ShortWhisper)
             }
             is SchedulableItem.StateIcon -> {
