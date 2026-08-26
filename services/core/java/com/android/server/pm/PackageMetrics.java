@@ -458,7 +458,12 @@ public final class PackageMetrics {
         }
     }
 
-    public static void onUninstallSucceeded(PackageRemovedInfo info, int deleteFlags, int userId) {
+
+    /**
+     * Report package uninstallation succeeded metrics to statsd and security log.
+     */
+    public static void onUninstallSucceeded(PackageRemovedInfo info, int deleteFlags, int userId,
+            boolean isUninstallingRegisteredAppStore, int callingUid) {
         if (info.mIsUpdate) {
             // Not logging uninstalls caused by app updates
             return;
@@ -476,7 +481,8 @@ public final class PackageMetrics {
         FrameworkStatsLog.write(FrameworkStatsLog.PACKAGE_UNINSTALLATION_REPORTED,
                 getUid(info.mUid, userId), removedUsers, removedUserTypes, originalUsers,
                 originalUserTypes, deleteFlags, PackageManager.DELETE_SUCCEEDED,
-                info.mIsRemovedPackageSystemUpdate, !info.mRemovedForAllUsers);
+                info.mIsRemovedPackageSystemUpdate, !info.mRemovedForAllUsers,
+                isUninstallingRegisteredAppStore, callingUid);
         final String packageName = info.mRemovedPackage;
         final long versionCode = info.mRemovedPackageVersionCode;
         reportUninstallationToSecurityLog(packageName, versionCode, userId);

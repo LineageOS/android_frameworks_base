@@ -2421,13 +2421,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         try {
             PackageInstallerSession session = mSessions.get(sessionId);
             if (session != null) {
-                if (!session.isRegisteredAppStoreCandidate()
-                        || session.getPackageName() == null
-                        || session.getSigningDetails() == null) {
-                    return false;
-                }
-                return Boolean.TRUE.equals(mRegisteredAppStoreController.isPackageAllowlisted(
-                        session.getPackageName(), session.getSigningDetails(), session.userId));
+                return session.isInstallingRegisteredAppStore();
             } else {
                 Slog.e(TAG, "Session " + sessionId + " not found when checking"
                         + " isInstallingRegisteredAppStore");

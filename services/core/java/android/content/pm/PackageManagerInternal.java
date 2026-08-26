@@ -1729,4 +1729,15 @@ public abstract class PackageManagerInternal {
      */
     public abstract boolean isCompliantRegisteredAppStore(
             @NonNull String packageName, int userId);
+
+    /**
+     * Returns the UID of the installer of record for the given package and user,
+     * or {@link Process#INVALID_UID} if not installed or unknown.
+     */
+    public abstract int getPackageInstallerUid(@NonNull String packageName, int userId);
+
+    /**
+     * Returns whether the given UID is a registered app store.
+     */
+    public abstract boolean isUidRegisteredAppStore(int uid);
 }

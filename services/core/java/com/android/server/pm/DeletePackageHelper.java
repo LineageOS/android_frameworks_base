@@ -135,6 +135,7 @@ final class DeletePackageHelper {
         final SparseArray<TempUserState> priorUserStates;
 
         final boolean isInstallerPackage;
+        final boolean isUninstallingRegisteredAppStore;
         /** enabled state of the uninstalled application */
         synchronized (mPm.mLock) {
             final Computer computer = mPm.snapshotComputer();
@@ -145,6 +146,12 @@ final class DeletePackageHelper {
                 PackageMetrics.onUninstallFailed(packageName, versionCode, userId);
                 return PackageManager.DELETE_FAILED_INTERNAL_ERROR;
             }
+            final int userForUid = removeUser == USER_ALL ? UserHandle.USER_SYSTEM : userId;
+            final int uninstalledUid = UserHandle.getUid(userForUid, uninstalledPs.getAppId());
+            isUninstallingRegisteredAppStore =
+                    computer.checkUidPermission(
+                            Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                            uninstalledUid) == PackageManager.PERMISSION_GRANTED;
 
             if (versionCode != PackageManager.VERSION_CODE_HIGHEST
                     && uninstalledPs.getVersionCode() != versionCode) {
@@ -293,7 +300,8 @@ final class DeletePackageHelper {
             mBroadcastHelper.sendPackageRemovedBroadcasts(info, mPm, killApp,
                     removedBySystem, isArchived);
             mBroadcastHelper.sendSystemPackageUpdatedBroadcasts(info);
-            PackageMetrics.onUninstallSucceeded(info, deleteFlags, removeUser);
+            PackageMetrics.onUninstallSucceeded(info, deleteFlags, removeUser,
+                    isUninstallingRegisteredAppStore, callingUid);
         } else {
             // Log failure: low-level package deletion (deletePackageLIF) failed.
             PackageMetrics.onUninstallFailed(
