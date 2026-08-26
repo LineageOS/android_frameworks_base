@@ -28,6 +28,10 @@ import android.content.IntentSender;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
 import android.text.TextUtils;
 import android.util.Dumpable;
 import android.util.Log;
@@ -46,6 +50,9 @@ import java.util.List;
  * A controller to manage the autofill requests for the {@link Activity}.
  */
 @Hide
+@RavenwoodKeepPartialClass(comment = "Kept/ignored trivial APIs w/ enough stuff to run"
+        + " View/Activity. Actual autofill feature not supported")
+@RavenwoodKeepStaticInitializer
 public final class AutofillClientController implements AutofillManager.AutofillClient, Dumpable {
 
     private static final String TAG = "AutofillClientController";
@@ -77,10 +84,12 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * AutofillClientController constructor.
      */
+    @RavenwoodKeep
     public AutofillClientController(Activity activity) {
         mActivity = activity;
     }
 
+    @RavenwoodKeep
     private AutofillManager getAutofillManager() {
         if (mAutofillManager == null) {
             mAutofillManager = mActivity.getSystemService(AutofillManager.class);
@@ -92,6 +101,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
      * Whether to apply relayout fixes.
      */
     @Hide
+    @RavenwoodIgnore
     public boolean isRelayoutFixEnabled() {
         AutofillManager autofillManager = getAutofillManager();
         if (autofillManager == null) {
@@ -111,6 +121,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the Activity is attached.
      */
+    @RavenwoodIgnore
     public void onActivityAttached(Application application) {
         mActivity.setAutofillOptions(application.getAutofillOptions());
     }
@@ -118,6 +129,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#onCreate(Bundle)} is called.
      */
+    @RavenwoodIgnore
     public void onActivityCreated(@NonNull Bundle savedInstanceState) {
         mAutoFillResetNeeded = savedInstanceState.getBoolean(AUTOFILL_RESET_NEEDED, false);
         mLastAutofillId = savedInstanceState.getInt(LAST_AUTOFILL_ID, View.LAST_APP_AUTOFILL_ID);
@@ -129,6 +141,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#onStart()} is called.
      */
+    @RavenwoodIgnore
     public void onActivityStarted() {
         if (mAutoFillResetNeeded) {
             getAutofillManager().onVisibleForAutofill();
@@ -138,6 +151,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#onResume()} is called.
      */
+    @RavenwoodIgnore
     public void onActivityResumed() {
         if (Helper.sVerbose) {
             Log.v(TAG, "onActivityResumed()");
@@ -155,6 +169,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#onPostResume()} is called.
      */
+    @RavenwoodIgnore
     public void onActivityPostResumed() {
         if (Helper.sVerbose) {
             Log.v(TAG, "onActivityPostResumed()");
@@ -216,6 +231,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the Activity is performing resume.
      */
+    @RavenwoodIgnore
     public void onActivityPerformResume(boolean followedByPause) {
         if (mAutoFillResetNeeded) {
             // When Activity is destroyed in paused state, and relaunch activity, there will be
@@ -231,6 +247,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#onPause()} is called.
      */
+    @RavenwoodIgnore
     public void onActivityPaused() {
         if (mAutoFillResetNeeded) {
             if (!mAutoFillIgnoreFirstResumePause) {
@@ -250,6 +267,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#onStop()} is called.
      */
+    @RavenwoodIgnore
     public void onActivityStopped(Intent intent, boolean changingConfigurations) {
         if (mAutoFillResetNeeded) {
             // If stopped without changing the configurations, the response should expire.
@@ -264,6 +282,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#onDestroy()} is called.
      */
+    @RavenwoodIgnore
     public void onActivityDestroyed() {
         if (mActivity.isFinishing() && mAutoFillResetNeeded) {
             getAutofillManager().onActivityFinishing();
@@ -273,6 +292,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#onSaveInstanceState(Bundle)} is called.
      */
+    @RavenwoodIgnore
     public void onSaveInstanceState(Bundle outState) {
         outState.putInt(LAST_AUTOFILL_ID, mLastAutofillId);
         if (mAutoFillResetNeeded) {
@@ -284,6 +304,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#finish()} is called.
      */
+    @RavenwoodIgnore
     public void onActivityFinish(Intent intent) {
         // Activity was launched when user tapped a link in the Autofill Save UI - Save UI must
         // be restored now.
@@ -295,6 +316,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#onBackPressed()} is called.
      */
+    @RavenwoodIgnore
     public void onActivityBackPressed(Intent intent) {
         // Activity was launched when user tapped a link in the Autofill Save UI - Save UI must
         // be restored now.
@@ -306,6 +328,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the Activity is dispatching the result.
      */
+    @RavenwoodIgnore
     public void onDispatchActivityResult(int requestCode, int resultCode, Intent data) {
         Intent resultData = (resultCode == Activity.RESULT_OK) ? data : null;
         getAutofillManager().onAuthenticationResult(requestCode, resultData,
@@ -315,6 +338,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     /**
      * Called when the {@link Activity#startActivity(Intent, Bundle)} is called.
      */
+    @RavenwoodIgnore
     public void onStartActivity(Intent startIntent, Intent cachedIntent) {
         if (cachedIntent != null
                 && cachedIntent.hasExtra(AutofillManager.EXTRA_RESTORE_SESSION_TOKEN)
@@ -384,6 +408,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
      * <p>All IDs will be bigger than {@link View#LAST_APP_AUTOFILL_ID}. All IDs returned
      * will be unique.
      */
+    @RavenwoodKeep
     public int getNextAutofillId() {
         if (mLastAutofillId == Integer.MAX_VALUE - 1) {
             mLastAutofillId = View.LAST_APP_AUTOFILL_ID;
@@ -397,6 +422,7 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     // ------------------ AutofillClient implementation ------------------
 
     @Override
+    @RavenwoodKeep
     public AutofillId autofillClientGetNextAutofillId() {
         return new AutofillId(getNextAutofillId());
     }
@@ -519,11 +545,13 @@ public final class AutofillClientController implements AutofillManager.AutofillC
     }
 
     @Override
+    @RavenwoodIgnore
     public boolean autofillClientIsFillUiShowing() {
         return mAutofillPopupWindow != null && mAutofillPopupWindow.isShowing();
     }
 
     @Override
+    @RavenwoodIgnore
     public boolean autofillClientRequestHideFillUi() {
         if (mAutofillPopupWindow == null) {
             return false;

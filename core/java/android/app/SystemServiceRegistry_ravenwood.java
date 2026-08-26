@@ -127,6 +127,17 @@ public class SystemServiceRegistry_ravenwood {
                     }
                 });
 
+        registerService(AutofillManager.class,
+                new CachedServiceFetcher<>() {
+                    @Override
+                    public AutofillManager createService(ContextImpl ctx) {
+                        // On Ravenwood, we set up AutofillManager as "no-op",
+                        // so we don't pass a binder service.
+                        return new AutofillManager(ctx.getOuterContext(), null);
+                    }
+                });
+
+
         registerExperimentalServices();
         registerRavenwoodSpecificServices();
     }
@@ -228,15 +239,6 @@ public class SystemServiceRegistry_ravenwood {
                     }
                 });
 
-
-        registerService(AutofillManager.class,
-                new CachedServiceFetcher<>() {
-                    @Override
-                    public AutofillManager createService(ContextImpl ctx) {
-                        // For Ravenwood, we want to disable AutofillManager to avoid hang-ups.
-                        return new AutofillManager(ctx.getOuterContext(), null);
-                    }
-                });
 
         registerService(DisplayManager.class,
                 new CachedServiceFetcher<>() {

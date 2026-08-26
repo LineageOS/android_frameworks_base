@@ -100,6 +100,7 @@ package android.tracing.inputmethod throw
 package android.view.inputmethod throw
 package com.android.internal.inputmethod throw
 package android.inputmethodservice throw
+package android.view.autofill throw
 
 # For testing experimental API
 class com.android.internal.ravenwood.RavenwoodHelperBridge
