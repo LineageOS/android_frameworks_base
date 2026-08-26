@@ -18,17 +18,17 @@ package com.android.server.power.hint;
 
 import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
 import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__STATUS__HAL_ERROR;
-import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__STATUS__SUCCESS;
-import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__STATUS__INVALID_TID;
-import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__STATUS__INSUFFICIENT_USER_MODE_TIME;
 import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__STATUS__INCONSISTENT_THREAD_CORE_AFFINITY;
-import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__TYPE__MIN;
+import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__STATUS__INSUFFICIENT_USER_MODE_TIME;
+import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__STATUS__INVALID_TID;
+import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__STATUS__SUCCESS;
 import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__TYPE__AVERAGE;
+import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__TYPE__MIN;
 import static com.android.internal.util.FrameworkStatsLog.CPU_HEADROOM_REPORTED__TYPE__UNKNOWN_CALCULATION_TYPE;
-import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED__STATUS__SUCCESS;
 import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED__STATUS__HAL_ERROR;
-import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED__TYPE__MIN;
+import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED__STATUS__SUCCESS;
 import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED__TYPE__AVERAGE;
+import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED__TYPE__MIN;
 import static com.android.internal.util.FrameworkStatsLog.GPU_HEADROOM_REPORTED__TYPE__UNKNOWN_CALCULATION_TYPE;
 
 import android.Manifest;
@@ -233,7 +233,7 @@ public final class HintManagerService extends SystemService {
     @VisibleForTesting
     private boolean mEnforceCpuHeadroomUserModeCpuTimeCheck = false;
 
-    private ISessionManager mSessionManager;
+    private volatile ISessionManager mSessionManager;
 
     private int mSysuiUid = Process.INVALID_UID;
 
@@ -579,6 +579,13 @@ public final class HintManagerService extends SystemService {
         return mHintSessionPreferredRate != -1;
     }
 
+    private boolean isTimelineApiSupported() {
+        return com.android.graphics.surfaceflinger.flags.Flags.adpfTimelineApi()
+                && mSupportInfo != null
+                && mSupportInfo.compositionData != null
+                && mSupportInfo.compositionData.isSupported;
+    }
+
     @Override
     public void onStart() {
         publishBinderService(Context.PERFORMANCE_HINT_SERVICE, mService);
@@ -866,6 +873,7 @@ public final class HintManagerService extends SystemService {
         @Override
         public void onUidGone(int uid, boolean disabled) {
             FgThread.getHandler().post(() -> {
+                final IntArray closedSessionsForSf = new IntArray();
                 synchronized (mLock) {
                     mProcStatesCache.delete(uid);
                     ArrayMap<IBinder, ArraySet<AppHintSession>> tokenMap = mActiveSessions.get(uid);
@@ -876,26 +884,28 @@ public final class HintManagerService extends SystemService {
                     for (int i = tokenMap.size() - 1; i >= 0; i--) {
                         // Will remove the session from tokenMap
                         ArraySet<AppHintSession> sessionSet = tokenMap.valueAt(i);
-                        IntArray closedSessionsForSf = new IntArray();
                         // Batch the closure call to SF for all the sessions that die
                         for (int j = sessionSet.size() - 1; j >= 0; j--) {
                             AppHintSession session = sessionSet.valueAt(j);
                             if (session.isTrackedBySf()) {
                                 // Mark it as untracked so we don't untrack again on close
                                 session.setTrackedBySf(false);
-                                closedSessionsForSf.add(session.getSessionId());
-                            }
-                        }
-                        if (mSessionManager != null) {
-                            try {
-                                mSessionManager.trackedSessionsDied(closedSessionsForSf.toArray());
-                            } catch (RemoteException e) {
-                                Slog.e(TAG, "Failed to communicate with SessionManager");
+                                if (session.getSessionId() != null) {
+                                    closedSessionsForSf.add(session.getSessionId());
+                                }
                             }
                         }
                         for (int j = sessionSet.size() - 1; j >= 0; j--) {
                             sessionSet.valueAt(j).close();
                         }
+                    }
+                }
+                final ISessionManager sessionManager = mSessionManager;
+                if (sessionManager != null && closedSessionsForSf.size() > 0) {
+                    try {
+                        sessionManager.trackedSessionsDied(closedSessionsForSf.toArray());
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to communicate with SessionManager", e);
                     }
                 }
                 synchronized (mChannelMapLock) {
@@ -1434,7 +1444,7 @@ public final class HintManagerService extends SystemService {
                 synchronized (mLock) {
                     Integer configId = null;
                     if (config.id != -1) {
-                        configId = new Integer((int) config.id);
+                        configId = (int) config.id;
                     }
                     hs = new AppHintSession(callingUid, callingTgid, tag, tids,
                             token, halSessionPtr, durationNanos, configId);
@@ -1905,11 +1915,65 @@ public final class HintManagerService extends SystemService {
 
         @Override
         public void passSessionManagerBinder(IBinder sessionManager) {
-            // Ensure caller is internal
-            if (Process.myUid() != Binder.getCallingUid()) {
+            final int callingUid = Binder.getCallingUid();
+            if (callingUid != Process.SYSTEM_UID && callingUid != Process.myUid()) {
+                Slog.e(TAG,
+                        "passSessionManagerBinder failed: calling UID " + callingUid
+                                + " is not SYSTEM");
                 return;
             }
-            mSessionManager = ISessionManager.Stub.asInterface(sessionManager);
+            if (!isTimelineApiSupported()) {
+                return;
+            }
+            if (sessionManager == null) {
+                mSessionManager = null;
+                return;
+            }
+
+            final ISessionManager manager = ISessionManager.Stub.asInterface(sessionManager);
+            final IBinder sessionManagerBinder = sessionManager;
+            try {
+                sessionManagerBinder.linkToDeath(() -> {
+                    if (mSessionManager != null
+                            && mSessionManager.asBinder() == sessionManagerBinder) {
+                        mSessionManager = null;
+                    }
+                }, 0);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to linkToDeath on SessionManager", e);
+                return;
+            }
+            mSessionManager = manager;
+
+            // Resolve boot race: restore layer bindings for all early-started dynamic sessions
+            drainPendingLayerTokens();
+        }
+
+        /**
+         * Replays and clears any pending layer tokens buffered during early boot before
+         * SurfaceFlinger's SessionManager registered. This is only called upon initial connection
+         * or reconnect of SessionManager.
+         */
+        private void drainPendingLayerTokens() {
+            List<AppHintSession> sessionsToBind = new ArrayList<>();
+            synchronized (mLock) {
+                // mActiveSessions map hierarchy: UID -> IBinder token -> Set of AppHintSessions
+                for (int i = 0; i < mActiveSessions.size(); i++) {
+                    ArrayMap<IBinder, ArraySet<AppHintSession>> tokenMap =
+                            mActiveSessions.valueAt(i);
+                    for (int j = 0; j < tokenMap.size(); j++) {
+                        ArraySet<AppHintSession> sessions = tokenMap.valueAt(j);
+                        for (AppHintSession session : sessions) {
+                            if (session.hasLayerTokens()) {
+                                sessionsToBind.add(session);
+                            }
+                        }
+                    }
+                }
+            }
+            for (AppHintSession session : sessionsToBind) {
+                session.drainPendingLayerTokens();
+            }
         }
 
         @Override
@@ -2094,6 +2158,24 @@ public final class HintManagerService extends SystemService {
         protected boolean mShouldForcePause;
         protected Integer mSessionId;
         protected boolean mTrackedBySF;
+        protected volatile IBinder[] mLayerTokens = null;
+
+        public boolean hasLayerTokens() {
+            synchronized (this) {
+                return mLayerTokens != null && mLayerTokens.length > 0;
+            }
+        }
+
+        public void drainPendingLayerTokens() {
+            final IBinder[] tokens;
+            synchronized (this) {
+                tokens = mLayerTokens;
+                mLayerTokens = null;
+            }
+            if (tokens != null) {
+                associateToLayers(tokens);
+            }
+        }
 
         protected AppHintSession(
                 int uid, int pid, int sessionTag, int[] threadIds, IBinder token,
@@ -2193,7 +2275,10 @@ public final class HintManagerService extends SystemService {
         /** TODO: consider monitor session threads and close session if any thread is dead. */
         @Override
         public void close() {
+            final ISessionManager manager;
+            final Integer sessionId;
             synchronized (this) {
+                mLayerTokens = null;
                 if (mHalSessionPtr == 0) return;
                 mNativeWrapper.halCloseHintSession(mHalSessionPtr);
                 mHalSessionPtr = 0;
@@ -2203,17 +2288,22 @@ public final class HintManagerService extends SystemService {
                     Slogf.d(TAG, "Death link does not exist for session with UID " + mUid);
                 }
                 if (mTrackedBySF) {
-                    if (mSessionManager != null) {
-                        try {
-                            mSessionManager.trackedSessionsDied(new int[]{mSessionId});
-                        } catch (RemoteException e) {
-                            throw new IllegalStateException(
-                                    "Could not communicate with SessionManager", e);
-                        }
-                        mTrackedBySF = false;
-                    } else {
-                        Slog.e(TAG, "SessionManager is null but there are tracked sessions");
-                    }
+                    mTrackedBySF = false;
+                    manager = mSessionManager;
+                    sessionId = mSessionId;
+                } else {
+                    manager = null;
+                    sessionId = null;
+                }
+            }
+            if (manager != null && sessionId != null) {
+                try {
+                    manager.trackedSessionsDied(new int[]{sessionId});
+                } catch (RemoteException e) {
+                    Slog.e(TAG,
+                            "Failed to communicate trackedSessionsDied to"
+                                    + " SessionManager",
+                            e);
                 }
             }
             synchronized (mLock) {
@@ -2273,19 +2363,34 @@ public final class HintManagerService extends SystemService {
 
         @Override
         public void associateToLayers(IBinder[] layerTokens) {
+            if (!isTimelineApiSupported() || layerTokens == null) {
+                return;
+            }
+
+            final ISessionManager manager;
+            final int sessionId;
+            final int uid;
+
             synchronized (this) {
-                if (mSessionManager != null && mSessionId != null && layerTokens != null) {
-                    // Sf only untracks a session when it dies
-                    if (layerTokens.length > 0) {
-                        mTrackedBySF = true;
-                    }
-                    try {
-                        mSessionManager.associateSessionToLayers(mSessionId, mUid, layerTokens);
-                    } catch (RemoteException e) {
-                        throw new IllegalStateException(
-                                "Could not communicate with SessionManager", e);
-                    }
+                if (mHalSessionPtr == 0 || mSessionId == null) {
+                    return;
                 }
+                mTrackedBySF = layerTokens.length > 0;
+                if (mSessionManager == null) {
+                    // Temporarily buffer layer tokens until SessionManager is passed during boot
+                    mLayerTokens = layerTokens.length > 0 ? layerTokens : null;
+                    return;
+                }
+                mLayerTokens = null;
+                manager = mSessionManager;
+                sessionId = mSessionId;
+                uid = mUid;
+            }
+
+            try {
+                manager.associateSessionToLayers(sessionId, uid, layerTokens);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to associate session to layers", e);
             }
         }
 
