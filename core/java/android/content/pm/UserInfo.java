@@ -388,8 +388,8 @@ public class UserInfo implements Parcelable {
     }
 
     @Hide
-    public boolean isKiosk() {
-        return UserManager.isUserTypeKiosk(userType);
+    public boolean isDedicatedTaskUser() {
+        return UserManager.isUserTypeDedicatedTask(userType);
     }
 
     public boolean isProfile() {

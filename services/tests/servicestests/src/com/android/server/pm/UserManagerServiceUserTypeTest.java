@@ -26,7 +26,7 @@ import static android.content.pm.UserInfo.FLAG_RESTRICTED;
 import static android.content.pm.UserInfo.FLAG_SYSTEM;
 import static android.os.UserManager.USER_TYPE_FULL_DEMO;
 import static android.os.UserManager.USER_TYPE_FULL_GUEST;
-import static android.os.UserManager.USER_TYPE_FULL_KIOSK;
+import static android.os.UserManager.USER_TYPE_FULL_DEDICATED_TASK;
 import static android.os.UserManager.USER_TYPE_FULL_RESTRICTED;
 import static android.os.UserManager.USER_TYPE_FULL_SECONDARY;
 import static android.os.UserManager.USER_TYPE_FULL_SYSTEM;
@@ -151,7 +151,7 @@ public class UserManagerServiceUserTypeTest {
     }
 
     /**
-     * Tests the basic configuration of the full kiosk user type.
+     * Tests the basic configuration of the DedicatedTask full user type.
      *
      * <p>Note that user types can be customized, so in general, the same defaults may not be
      * correct on all devices. But we test here values that are expected to be universal for this
@@ -160,10 +160,12 @@ public class UserManagerServiceUserTypeTest {
      */
     @Test
     @EnableFlags(android.multiuser.Flags.FLAG_KIOSK_USER)
-    public void testUserTypeBuilder_fullKiosk() {
-        UserTypeDetails type = UserTypeFactory.getUserTypes().get(USER_TYPE_FULL_KIOSK);
+    public void testUserTypeBuilder_fullDedicatedTask() {
+        UserTypeDetails type = UserTypeFactory.getUserTypes().get(USER_TYPE_FULL_DEDICATED_TASK);
 
-        expect.withMessage("getName()").that(type.getName()).isEqualTo(USER_TYPE_FULL_KIOSK);
+        expect.withMessage("getName()")
+                .that(type.getName())
+                .isEqualTo(USER_TYPE_FULL_DEDICATED_TASK);
         expect.withMessage("isFull()").that(type.isFull()).isTrue();
         expect.withMessage("isSubjectToSwitchableUserMax()")
                 .that(type.isSubjectToSwitchableUserMax()).isFalse();
@@ -519,8 +521,9 @@ public class UserManagerServiceUserTypeTest {
                 .that(userTypes.get(USER_TYPE_FULL_RESTRICTED).isSubjectToSwitchableUserMax())
                 .isTrue();
         if (android.multiuser.Flags.kioskUser()) {
-            expect.withMessage("KIOSK")
-                    .that(userTypes.get(USER_TYPE_FULL_KIOSK).isSubjectToSwitchableUserMax())
+            expect.withMessage("DEDICATED_TASK")
+                    .that(userTypes.get(USER_TYPE_FULL_DEDICATED_TASK)
+                            .isSubjectToSwitchableUserMax())
                     .isFalse();
         }
     }
