@@ -2499,9 +2499,15 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         wct.reparent(mMainStage.mRootTaskInfo.token, mSplitRootTaskInfo.token, true);
         wct.reparent(mSideStage.mRootTaskInfo.token, mSplitRootTaskInfo.token, true);
 
-        // Disallow child tasks to override bounds and always inherits from the stage root tasks
-        wct.setDisallowOverrideBoundsForChildren(mMainStage.mRootTaskInfo.token, true);
-        wct.setDisallowOverrideBoundsForChildren(mSideStage.mRootTaskInfo.token, true);
+        if (Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
+            // Allow stage root tasks to override bounds from the split root task.
+            wct.setAllowOverrideBoundsForOrganizedChildTasks(mSplitRootTaskInfo.token, true);
+        } else {
+            // Disallow child tasks to override bounds and always inherit from the stage
+            // root tasks.
+            wct.setDisallowOverrideBoundsForChildren(mMainStage.mRootTaskInfo.token, true);
+            wct.setDisallowOverrideBoundsForChildren(mSideStage.mRootTaskInfo.token, true);
+        }
         // Inherit Windowing Mode from the root stage tasks.
         wct.setDisallowOverrideWindowingModeForChildren(mMainStage.mRootTaskInfo.token, true);
         wct.setDisallowOverrideWindowingModeForChildren(mSideStage.mRootTaskInfo.token, true);

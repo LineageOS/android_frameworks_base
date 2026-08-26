@@ -3320,4 +3320,79 @@ public class TaskTests extends WindowTestsBase {
         assertNull(info.taskDescription.getLabel());
         assertEquals(0, info.taskDescription.getPrimaryColor());
     }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
+    public void testIsOverrideBoundsAllowed_flagDisabled() {
+        final Task parentTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .build();
+        final Task childTask = new TaskBuilder(mSupervisor)
+                .setParentTask(parentTask)
+                .build();
+
+        // Allowed by default
+        assertTrue(parentTask.isOverrideBoundsAllowed());
+        assertTrue(childTask.isOverrideBoundsAllowed());
+
+        // Disallowed when ancestor disallows
+        parentTask.setDisallowOverrideBoundsForChildren(true);
+        assertTrue(parentTask.isOverrideBoundsAllowed());
+        assertFalse(childTask.isOverrideBoundsAllowed());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
+    public void testIsOverrideBoundsAllowed_flagEnabled() {
+        final Task parentTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .build();
+        final Task childTask = new TaskBuilder(mSupervisor)
+                .setParentTask(parentTask)
+                .build();
+
+        // Root task allowed by default, organized child task disallowed by default
+        assertTrue(parentTask.isOverrideBoundsAllowed());
+        assertFalse(childTask.isOverrideBoundsAllowed());
+
+        // Allowed when organizer ancestor allows
+        parentTask.setAllowOverrideBoundsForOrganizedChildTasks(true);
+        assertTrue(parentTask.isOverrideBoundsAllowed());
+        assertTrue(childTask.isOverrideBoundsAllowed());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
+    public void testIsOverrideBoundsAllowed_nonOrganizedParent_flagEnabled() {
+        final Task parentTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(false)
+                .build();
+        final Task childTask = new TaskBuilder(mSupervisor)
+                .setParentTask(parentTask)
+                .build();
+
+        // Non-organized parent tasks allow child tasks to override bounds
+        assertTrue(parentTask.isOverrideBoundsAllowed());
+        assertTrue(childTask.isOverrideBoundsAllowed());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
+    public void testSetAllowOverrideBoundsForOrganizedChildTasks_flagDisabled_throwsException() {
+        final Task parentTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .build();
+        assertThrows(UnsupportedOperationException.class, () ->
+                parentTask.setAllowOverrideBoundsForOrganizedChildTasks(true));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_LEAF_TASKS_BY_DEFAULT)
+    public void testSetDisallowOverrideBoundsForChildren_flagEnabled_throwsException() {
+        final Task parentTask = new TaskBuilder(mSupervisor)
+                .setCreatedByOrganizer(true)
+                .build();
+        assertThrows(UnsupportedOperationException.class, () ->
+                parentTask.setDisallowOverrideBoundsForChildren(true));
+    }
 }

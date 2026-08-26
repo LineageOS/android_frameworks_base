@@ -338,15 +338,50 @@ public final class WindowContainerTransaction implements Parcelable {
      * @param rootTaskContainer The window container of the task that created by organizer.
      * @param disallowOverrideBoundsForChildren {@code true} to avoid the child tasks to have
      *                                                   override bounds, {@code false} otherwise.
+     * @deprecated Use {@link #setAllowOverrideBoundsForOrganizedChildTasks} instead.
      */
+    @Deprecated
     @Hide
     @NonNull
     public WindowContainerTransaction setDisallowOverrideBoundsForChildren(
             @NonNull WindowContainerToken rootTaskContainer,
             boolean disallowOverrideBoundsForChildren) {
+        if (Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
+            throw new UnsupportedOperationException(
+                    "disallowOverrideBoundsForOrganizedLeafTasksByDefault is enabled");
+        }
         final Change chg = getOrCreateChange(rootTaskContainer.asBinder());
         chg.mDisallowOverrideBoundsForChildren = disallowOverrideBoundsForChildren;
         chg.mChangeMask |= Change.CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN;
+        return this;
+    }
+
+    /**
+     * Sets whether to allow organized child tasks of the given root task to have override bounds.
+     *
+     * <p>When {@code false}, the system will ensure the organized child tasks of the
+     * given root task will have no override bounds. That is, the override bounds of the
+     * existing child tasks will be cleared, and the override bounds of any newly added child
+     * tasks afterward will also be cleared. This mechanism is specifically designed to be
+     * applied to a root task created by an organizer only.
+     *
+     * @param rootTaskContainer The window container of the task created by organizer.
+     * @param allowOverrideBoundsForOrganizedChildTasks {@code true} to allow organized
+     *                                                  child tasks to have override
+     *                                                  bounds, {@code false} otherwise.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction setAllowOverrideBoundsForOrganizedChildTasks(
+            @NonNull WindowContainerToken rootTaskContainer,
+            boolean allowOverrideBoundsForOrganizedChildTasks) {
+        if (!Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
+            throw new UnsupportedOperationException(
+                    "disallowOverrideBoundsForOrganizedLeafTasksByDefault is disabled");
+        }
+        final Change chg = getOrCreateChange(rootTaskContainer.asBinder());
+        chg.mAllowOverrideBoundsForOrganizedChildTasks = allowOverrideBoundsForOrganizedChildTasks;
+        chg.mChangeMask |= Change.CHANGE_ALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_CHILD_TASKS;
         return this;
     }
 
@@ -1833,6 +1868,7 @@ public final class WindowContainerTransaction implements Parcelable {
         public static final int CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN = 1 << 17;
         public static final int CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN = 1 << 18;
         public static final int CHANGE_WINDOW_DECORATION_TRANSACTION = 1 << 19;
+        public static final int CHANGE_ALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_CHILD_TASKS = 1 << 20;
 
 
         @IntDef(flag = true, prefix = { "CHANGE_" }, value = {
@@ -1854,7 +1890,8 @@ public final class WindowContainerTransaction implements Parcelable {
                 CHANGE_FULLSCREEN_REQUEST_ALLOW_MODE,
                 CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN,
                 CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN,
-                CHANGE_WINDOW_DECORATION_TRANSACTION
+                CHANGE_WINDOW_DECORATION_TRANSACTION,
+                CHANGE_ALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_CHILD_TASKS
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface ChangeMask {}
@@ -1873,6 +1910,7 @@ public final class WindowContainerTransaction implements Parcelable {
         private boolean mHandlePackageUpdate = false;
         private boolean mDisallowOverrideBoundsForChildren = false;
         private boolean mDisallowOverrideWindowingModeForChildren = false;
+        private boolean mAllowOverrideBoundsForOrganizedChildTasks = false;
 
         private @ChangeMask int mChangeMask = 0;
         private @ActivityInfo.Config int mConfigSetMask = 0;
@@ -1909,6 +1947,7 @@ public final class WindowContainerTransaction implements Parcelable {
             mHandlePackageUpdate = in.readBoolean();
             mDisallowOverrideBoundsForChildren = in.readBoolean();
             mDisallowOverrideWindowingModeForChildren = in.readBoolean();
+            mAllowOverrideBoundsForOrganizedChildTasks = in.readBoolean();
             mChangeMask = in.readInt();
             mConfigSetMask = in.readInt();
             mWindowSetMask = in.readInt();
@@ -1986,6 +2025,10 @@ public final class WindowContainerTransaction implements Parcelable {
             if ((other.mChangeMask & CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN) != 0) {
                 mDisallowOverrideWindowingModeForChildren =
                         other.mDisallowOverrideWindowingModeForChildren;
+            }
+            if ((other.mChangeMask & CHANGE_ALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_CHILD_TASKS) != 0) {
+                mAllowOverrideBoundsForOrganizedChildTasks =
+                        other.mAllowOverrideBoundsForOrganizedChildTasks;
             }
             mChangeMask |= other.mChangeMask;
             if (other.mActivityWindowingMode >= WINDOWING_MODE_UNDEFINED) {
@@ -2113,6 +2156,15 @@ public final class WindowContainerTransaction implements Parcelable {
                         + "Check CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN first");
             }
             return mDisallowOverrideBoundsForChildren;
+        }
+
+        /** Gets whether to allow organized child tasks to have override bounds. */
+        public boolean getAllowOverrideBoundsForOrganizedChildTasks() {
+            if ((mChangeMask & CHANGE_ALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_CHILD_TASKS) == 0) {
+                throw new RuntimeException("AllowOverrideBoundsForOrganizedChildTasks not set. "
+                        + "Check CHANGE_ALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_CHILD_TASKS first");
+            }
+            return mAllowOverrideBoundsForOrganizedChildTasks;
         }
 
         /** Gets whether to disallow child tasks to have override windowing mode. */
@@ -2268,6 +2320,10 @@ public final class WindowContainerTransaction implements Parcelable {
                 sb.append("disallowOverrideBoundsForChildren:")
                         .append(mDisallowOverrideBoundsForChildren).append(",");
             }
+            if ((mChangeMask & CHANGE_ALLOW_OVERRIDE_BOUNDS_FOR_ORGANIZED_CHILD_TASKS) != 0) {
+                sb.append("allowOverrideBoundsForOrganizedChildTasks:")
+                        .append(mAllowOverrideBoundsForOrganizedChildTasks).append(",");
+            }
             if ((mChangeMask & CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN) != 0) {
                 sb.append("disallowOverrideWindowingModeForChildren:")
                         .append(mDisallowOverrideWindowingModeForChildren).append(",");
@@ -2316,6 +2372,7 @@ public final class WindowContainerTransaction implements Parcelable {
             dest.writeBoolean(mHandlePackageUpdate);
             dest.writeBoolean(mDisallowOverrideBoundsForChildren);
             dest.writeBoolean(mDisallowOverrideWindowingModeForChildren);
+            dest.writeBoolean(mAllowOverrideBoundsForOrganizedChildTasks);
             dest.writeInt(mChangeMask);
             dest.writeInt(mConfigSetMask);
             dest.writeInt(mWindowSetMask);
