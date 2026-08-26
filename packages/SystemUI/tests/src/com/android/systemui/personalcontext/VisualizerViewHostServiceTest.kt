@@ -40,6 +40,7 @@ import android.testing.TestableLooper.RunWithLooper
 import android.view.Display
 import android.view.SurfaceControlViewHost
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.RemoteViews
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -121,6 +122,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
                 personalContextManager = personalContextManager,
                 displayManager = displayManager,
                 mainExecutor = executor,
+                layoutEngine = VisualizerLayoutEngine(),
             )
         service.scvhFactory = { _, _ -> mockScvh }
         whenever(mockScvh.view).thenReturn(FrameLayout(mContext))
@@ -135,6 +137,7 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
                 personalContextManager = null,
                 displayManager = displayManager,
                 mainExecutor = executor,
+                layoutEngine = VisualizerLayoutEngine(),
             )
         disabledService.scvhFactory = { _, _ -> mockScvh }
         val binder = disabledService.onBind(Intent())
@@ -493,6 +496,84 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         val binder = service.onBind(Intent()) as IVisualizerViewHost
         binder.updateClientInfo(ParcelUuid(UUID.randomUUID()), clientInfo)
         executor.runAllReady()
+    }
+
+    @Test
+    fun wrapContentView_whenNeedsHorizontalScroll_wrapsInEmbeddedHorizontalScrollView() {
+        val view =
+            createCustomView(
+                naturalWidth = 1000,
+                naturalHeight = 500,
+                widthParam = 1000,
+                heightParam = ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+
+        val result =
+            VisualizerLayoutEngine.LayoutResult(
+                surfaceWidth = 400,
+                surfaceHeight = 500,
+                needsHorizontalScroll = true,
+                childLayoutParams =
+                    FrameLayout.LayoutParams(1000, ViewGroup.LayoutParams.MATCH_PARENT),
+            )
+
+        val contentView = service.wrapContentView(mContext, clientInfo, view, result)
+
+        assertThat(contentView).isInstanceOf(EmbeddedHorizontalScrollView::class.java)
+        val scrollView = contentView as EmbeddedHorizontalScrollView
+        assertThat(scrollView.childCount).isEqualTo(1)
+        assertThat(scrollView.getChildAt(0)).isSameInstanceAs(view)
+        assertThat(view.layoutParams.width).isEqualTo(1000)
+        assertThat(view.layoutParams.height).isEqualTo(ViewGroup.LayoutParams.MATCH_PARENT)
+    }
+
+    @Test
+    fun wrapContentView_whenNoHorizontalScroll_wrapsInEmbeddedScrollLayoutWithMatchParent() {
+        val view =
+            createCustomView(
+                naturalWidth = 400,
+                naturalHeight = 160,
+                widthParam = ViewGroup.LayoutParams.MATCH_PARENT,
+                heightParam = ViewGroup.LayoutParams.WRAP_CONTENT,
+            )
+
+        val result =
+            VisualizerLayoutEngine.LayoutResult(
+                surfaceWidth = 400,
+                surfaceHeight = 160,
+                needsHorizontalScroll = false,
+                childLayoutParams =
+                    FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    ),
+            )
+
+        val contentView = service.wrapContentView(mContext, clientInfo, view, result)
+
+        assertThat(contentView).isInstanceOf(EmbeddedScrollLayout::class.java)
+        val scrollLayout = contentView as EmbeddedScrollLayout
+        assertThat(scrollLayout.childCount).isEqualTo(1)
+        assertThat(scrollLayout.getChildAt(0)).isSameInstanceAs(view)
+        assertThat(view.layoutParams.width).isEqualTo(ViewGroup.LayoutParams.MATCH_PARENT)
+        assertThat(view.layoutParams.height).isEqualTo(ViewGroup.LayoutParams.MATCH_PARENT)
+    }
+
+    private fun createCustomView(
+        naturalWidth: Int,
+        naturalHeight: Int,
+        widthParam: Int,
+        heightParam: Int,
+    ): View {
+        return object : View(mContext) {
+            init {
+                layoutParams = FrameLayout.LayoutParams(widthParam, heightParam)
+            }
+
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                setMeasuredDimension(naturalWidth, naturalHeight)
+            }
+        }
     }
 
     private fun createSession(): IVisualizerViewHost {

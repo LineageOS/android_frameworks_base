@@ -18,6 +18,7 @@ package com.android.systemui.personalcontext
 
 import android.app.PendingIntent
 import android.app.Service
+import android.appwidget.AppWidgetHostView
 import android.content.Context
 import android.content.Intent
 import android.hardware.display.DisplayManager
@@ -45,6 +46,7 @@ import com.android.systemui.dagger.qualifiers.Main
 import java.util.UUID
 import java.util.concurrent.Executor
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /**
  * This service is used by the personal context framework to host SurfaceControlViewHosts for
@@ -63,6 +65,7 @@ constructor(
     private val personalContextManager: PersonalContextManager?,
     private val displayManager: DisplayManager,
     @Main private val mainExecutor: Executor,
+    private val layoutEngine: VisualizerLayoutEngine,
 ) : Service() {
 
     internal data class ActiveSession(
@@ -71,8 +74,6 @@ constructor(
         val visualizerBinder: IInsightVisualizer?,
         val eventCallback: IVisualizationEventCallback?,
         val windowContext: Context,
-        val width: Int,
-        val height: Int,
         var currentRemoteViews: RemoteViews? = null,
         var currentInteractionHandler: RemoteViews.InteractionHandler? = null,
         val understanderComponentId: UUID? = null,
@@ -132,8 +133,9 @@ constructor(
             val width = View.MeasureSpec.getSize(clientInfo.measureSpecWidth)
             val height = View.MeasureSpec.getSize(clientInfo.measureSpecHeight)
 
+            // Using AppWidgetHostView allows lists to work in RemoteViews.
             val rootFrame =
-                FrameLayout(windowContext).apply {
+                AppWidgetHostView(windowContext).apply {
                     layoutParams = FrameLayout.LayoutParams(width, height)
                     setBackgroundColor(clientInfo.backgroundColor.toArgb())
                 }
@@ -176,13 +178,11 @@ constructor(
 
             activeSessions[clientId] =
                 ActiveSession(
-                    scvh,
-                    clientInfo,
-                    visualizerBinder,
-                    systemServerCallback,
-                    windowContext,
-                    width,
-                    height,
+                    scvh = scvh,
+                    clientInfo = clientInfo,
+                    visualizerBinder = visualizerBinder,
+                    eventCallback = systemServerCallback,
+                    windowContext = windowContext,
                     understanderComponentId = understanderComponentId,
                     understanderDeathRecipient = understanderDeathRecipient,
                     clientDeathRecipient = clientDeathRecipient,
@@ -203,7 +203,7 @@ constructor(
         remoteViews: RemoteViews,
         interactionHandler: RemoteViews.InteractionHandler,
     ) {
-        val rootView = session.scvh.view as? FrameLayout ?: return
+        val rootView = session.scvh.view as? ViewGroup ?: return
         session.currentRemoteViews = remoteViews
         session.currentInteractionHandler = interactionHandler
         val inflatedView =
@@ -218,35 +218,72 @@ constructor(
                 )
                 return
             }
+        val layoutResult =
+            layoutEngine.computeLayout(
+                view = inflatedView,
+                clientWidthSpec = session.clientInfo.measureSpecWidth,
+                clientHeightSpec = session.clientInfo.measureSpecHeight,
+            )
+
+        val contentView =
+            wrapContentView(
+                context = session.windowContext,
+                clientInfo = session.clientInfo,
+                inflatedView = inflatedView,
+                result = layoutResult,
+            )
         rootView.removeAllViews()
-        val scrollView =
-            EmbeddedHorizontalScrollView(session.windowContext, session.clientInfo).apply {
-                layoutParams =
-                    FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    )
-            }
-        scrollView.addView(
-            inflatedView,
-            ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            ),
-        )
-        rootView.addView(scrollView)
-        rootView.measure(session.clientInfo.measureSpecWidth, session.clientInfo.measureSpecHeight)
-        val measuredWidth =
-            if (rootView.measuredWidth > 0) rootView.measuredWidth else session.width
-        val measuredHeight =
-            if (rootView.measuredHeight > 0) rootView.measuredHeight else session.height
+        rootView.addView(contentView)
+
+        // Measure and layout surface to calculated size.
+        val finalWidthSpec =
+            View.MeasureSpec.makeMeasureSpec(layoutResult.surfaceWidth, View.MeasureSpec.EXACTLY)
+        val finalHeightSpec =
+            View.MeasureSpec.makeMeasureSpec(layoutResult.surfaceHeight, View.MeasureSpec.EXACTLY)
+        contentView.measure(finalWidthSpec, finalHeightSpec)
+
+        val density = session.windowContext.resources.displayMetrics.density
         Log.d(
             TAG,
-            "applyRemoteViewsToSession: resizing SCVH from (${session.width}, ${session.height}) to ($measuredWidth, $measuredHeight)",
+            "applyRemoteViewsToSession [clientId=$clientId]: resizing SCVH to (${pxToDp(density, layoutResult.surfaceWidth)}, ${pxToDp(density, layoutResult.surfaceHeight)})",
         )
-        session.scvh.relayout(measuredWidth, measuredHeight)
-        session.clientInfo.onSizeChanged(measuredWidth, measuredHeight)
+        session.scvh.relayout(layoutResult.surfaceWidth, layoutResult.surfaceHeight)
+        session.clientInfo.onSizeChanged(layoutResult.surfaceWidth, layoutResult.surfaceHeight)
         session.clientInfo.client.onSurfaceUpdated(session.scvh.surfacePackage)
+    }
+
+    /**
+     * Wraps the inflated view in a container to support nested scrolling and horizontal scrolling
+     * (if needed) based on the computed [result].
+     */
+    @VisibleForTesting
+    internal fun wrapContentView(
+        context: Context,
+        clientInfo: InsightSurfaceClientInfo,
+        inflatedView: View,
+        result: VisualizerLayoutEngine.LayoutResult,
+    ): View {
+        val container: ViewGroup =
+            if (result.needsHorizontalScroll) {
+                EmbeddedHorizontalScrollView(context, clientInfo)
+            } else {
+                EmbeddedScrollLayout(context, clientInfo)
+            }
+
+        return container.apply {
+            layoutParams =
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+            addView(inflatedView, result.childLayoutParams)
+        }
+    }
+
+    private fun pxToDp(density: Float, px: Int): String {
+        if (px == Int.MAX_VALUE) return "UNBOUNDED"
+        if (density <= 0f) return "${px}px"
+        return "${(px / density).roundToInt()}dp"
     }
 
     private fun createInteractionHandler(
@@ -483,7 +520,6 @@ constructor(
                 if (clientId == null || clientInfo == null) {
                     return
                 }
-                Log.d(TAG, "createVisualizerSession: clientId=$clientId.uuid")
                 mainExecutor.execute {
                     createVisualizerSessionInternal(
                         clientId.uuid,
@@ -499,7 +535,7 @@ constructor(
                 if (clientId == null || hints == null) {
                     return
                 }
-                Log.d(TAG, "sendHints: clientId=$clientId.uuid, count=${hints.size}")
+                Log.d(TAG, "sendHints: clientId=${clientId.uuid}, count=${hints.size}")
                 mainExecutor.execute { sendHintsInternal(clientId.uuid, hints) }
             }
 
@@ -507,7 +543,6 @@ constructor(
                 if (clientId == null) {
                     return
                 }
-                Log.d(TAG, "closeSession: clientId=$clientId.uuid")
                 mainExecutor.execute { closeSessionInternal(clientId.uuid) }
             }
 
@@ -518,7 +553,7 @@ constructor(
                 if (clientId == null || clientInfo == null) {
                     return
                 }
-                Log.d(TAG, "updateClientInfo: clientId=$clientId.uuid")
+                Log.d(TAG, "updateClientInfo: clientId=${clientId.uuid}")
                 mainExecutor.execute { updateClientInfoInternal(clientId.uuid, clientInfo) }
             }
         }
