@@ -27,6 +27,7 @@ import static org.mockito.Mockito.when;
 import android.app.ActivityManagerInternal;
 import android.app.KeyguardManager;
 import android.app.WallpaperColors;
+import android.app.WallpaperManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -155,9 +156,17 @@ public class ThemeEventObserverTest {
     public void testWallpaperColorsChanged_callsImpl() {
         // Logic moved to Impl, Observer just forwards
         WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
-        mWallpaperListener.onColorsChanged(colors, 0, 0, USER_ID, true);
+        mWallpaperListener.onColorsChanged(colors, WallpaperManager.FLAG_SYSTEM, 0, USER_ID, true);
 
         verify(mThemeManagerImpl).onWallpaperColorsChanged(eq(USER_ID), eq(colors), anyBoolean());
+    }
+
+    @Test
+    public void testWallpaperColorsChanged_lockScreenOnly_ignored() {
+        WallpaperColors colors = new WallpaperColors(Color.valueOf(Color.RED), null, null);
+        mWallpaperListener.onColorsChanged(colors, WallpaperManager.FLAG_LOCK, 0, USER_ID, true);
+
+        verify(mThemeManagerImpl, never()).onWallpaperColorsChanged(anyInt(), any(), anyBoolean());
     }
 
     @Test

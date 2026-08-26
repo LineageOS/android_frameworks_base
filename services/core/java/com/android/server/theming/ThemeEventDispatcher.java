@@ -90,4 +90,12 @@ public interface ThemeEventDispatcher {
      * @param userId The ID of the user whose settings changed.
      */
     void onThemeSettingsChanged(int userId);
+
+    /**
+     * Checks if the theme state for the given user is currently loaded in memory.
+     *
+     * @param userId The ID of the user to check.
+     * @return {@code true} if the user state is loaded; {@code false} otherwise.
+     */
+    boolean isUserLoaded(int userId);
 }

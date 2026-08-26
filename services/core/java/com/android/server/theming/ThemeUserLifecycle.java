@@ -132,7 +132,7 @@ public class ThemeUserLifecycle {
     }
 
     /**
-     * Loads a user's theme state and notifies the state manager.
+     * Loads a user's theme state and notifies the state manager if not already loaded.
      *
      * @return true if the state manager has the state for the user.
      */
@@ -140,8 +140,10 @@ public class ThemeUserLifecycle {
     public boolean loadUserStateAndNotifyStateManager(@UserIdInt int userId) {
         Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: loadUserState");
         try {
-            mDispatcher.onUserStart(userId);
-            return true; // Simplified return, actual check in Impl/StateManager
+            if (!mDispatcher.isUserLoaded(userId)) {
+                mDispatcher.onUserStart(userId);
+            }
+            return mDispatcher.isUserLoaded(userId);
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
         }
