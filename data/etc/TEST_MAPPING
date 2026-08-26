@@ -8,6 +8,10 @@
                     "include-filter": "android.permissionpolicy.cts.RuntimePermissionProperties"
                 }
             ]
+        },
+        {
+            "file_patterns": ["memory-limiter-config.xml"],
+            "name": "CtsMemoryLimiterTestCases"
         }
     ]
 }
