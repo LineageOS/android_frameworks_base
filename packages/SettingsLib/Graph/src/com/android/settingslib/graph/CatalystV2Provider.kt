@@ -52,6 +52,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import com.android.settingslib.metadata.SensitivityLevel
+import com.android.settingslib.metadata.preferencesapi.extractSafety
+import com.android.settingslib.metadata.preferencesapi.types.FiniteOptionsType
 import com.android.settingslib.utils.applications.AppUtils
 
 /** A reference to a screen instance, consisting of the screen key and its validated parameters. */
@@ -1658,8 +1660,7 @@ constructor(
             return screenParamsCache.getOrPut(screenKey) {
                 val set = mutableSetOf<ValidatedKeyParameters>()
                 if (PreferenceScreenRegistry.isParameterized(application, screenKey)) {
-                    PreferenceScreenRegistry.getKeyParameters(application, apiContext, screenKey)
-                        .collect { set.add(it) }
+                    set.addAll(getParametersFromSchema(context, apiContext, screenKey))
                 } else {
                     set.add(ValidatedKeyParameters.EMPTY)
                 }
@@ -1749,8 +1750,6 @@ constructor(
             targetTypeSpecs: MutableSet<TypeSpecState>,
             targetPreconditions: MutableMap<String, PreconditionState>,
         ): Boolean {
-            val factory =
-                PreferenceScreenRegistry.apiPreferenceScreenFactories[screenKey] ?: return false
 
             Log.d(TAG, "processing screen $screenKey")
 
@@ -1897,25 +1896,13 @@ constructor(
                 .toSet()
         }
 
-        private fun ParametersMap.toValidatedKeyParameters(
-            screenKey: String,
-            schema: KeyParametersSchema,
-        ): ValidatedKeyParameters? {
-            return try {
-                schema.prepare(toStringMap())
-            } catch (e: IllegalArgumentException) {
-                Log.w(TAG, "Failed to prepare evaluation parameters for screen $screenKey", e)
-                null
-            }
-        }
 
         private suspend fun resolveAllParamsForScreen(
             screenKey: String
         ): List<ValidatedKeyParameters> {
             val list = mutableListOf<ValidatedKeyParameters>()
             if (PreferenceScreenRegistry.isParameterized(application, screenKey)) {
-                PreferenceScreenRegistry.getKeyParameters(application, apiContext, screenKey)
-                    .collect { list.add(it) }
+                list.addAll(getParametersFromSchema(context, apiContext, screenKey))
                 if (FALLBACK_TO_EMPTY_PARAMETERS && list.isEmpty()) {
                     val schema = PreferenceScreenRegistry.getScreenParametersSchema(screenKey)
                     if (schema != null) {
@@ -2237,6 +2224,65 @@ constructor(
         }
     }
 
+    fun ParametersMap.toValidatedKeyParameters(
+        screenKey: String,
+        schema: KeyParametersSchema,
+    ): ValidatedKeyParameters? {
+        return try {
+            schema.prepare(toStringMap())
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "Failed to prepare evaluation parameters for screen $screenKey", e)
+            null
+        }
+    }
+
+    suspend fun getParametersFromSchema(
+        context: Context,
+        apiContext: ApiContext,
+        screenKey: String,
+    ): List<ValidatedKeyParameters> {
+        val schema =
+            PreferenceScreenRegistry.getScreenParametersSchema(screenKey) ?: return emptyList()
+        val schemaMap = schema.schema
+        if (schemaMap.size > 1) {
+            Log.e(TAG, "Screen $screenKey has more than one parameter, parse accordingly")
+            return emptyList()
+        }
+
+        val (schemaKey, definition) = schemaMap.entries.firstOrNull() ?: return emptyList()
+        val finiteType =
+            definition.type as? FiniteOptionsType
+                ?: run {
+                    Log.w(
+                        TAG,
+                        "Parameter schema of $screenKey is not finite, cannot iterate through all parameters",
+                    )
+                    return emptyList()
+                }
+
+        val validatedParamsList = mutableListOf<ValidatedKeyParameters>()
+        for (pair in finiteType.getCachedOptions(context, apiContext)) {
+            val extractedVal = extractSafety(pair.first, markup = false)
+            val basicVal =
+                when (extractedVal) {
+                    is Int, is Boolean, is String -> BasicValue.ofString(extractedVal.toString())
+                    else -> {
+                        Log.e(TAG, "Unknown parameter value for $extractedVal")
+                        null
+                    }
+                } ?: continue
+
+            val validatedParams =
+                ParametersMap(mapOf(schemaKey to Parameter.ofValue(basicVal)))
+                    .toValidatedKeyParameters(screenKey, schema)
+            if (validatedParams != null) {
+                validatedParamsList.add(validatedParams)
+            } else {
+                Log.e(TAG, "Parameter $basicVal could not be validated by schema")
+            }
+        }
+        return validatedParamsList
+    }
     companion object {
         private const val SCREEN_BATCH_SIZE = 5
         private const val TAG = "LocalCatalystV2Provider"
