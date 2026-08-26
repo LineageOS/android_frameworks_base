@@ -28,6 +28,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.PendingIntent;
+import android.app.appfunctions.AppFunctionManager;
+import android.app.appfunctions.ExecuteAppFunctionRequest;
 import android.app.assist.ActivityId;
 import android.app.personalcontext.builtin.IScreenWhisperBridge;
 import android.app.personalcontext.builtin.IScreenWhisperBridgeCallback;
@@ -48,10 +50,12 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.Flags;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.InsightActionDetails;
 import android.service.personalcontext.insight.InsightDisplayDetails;
 import android.service.personalcontext.insight.PromptInsight;
+import android.service.personalcontext.insight.RemoteAppFunctionAction;
 import android.service.personalcontext.insight.ScreenWhisperAutofillInsight;
 import android.service.personalcontext.insight.ScreenWhisperInsight;
 import android.service.personalcontext.insight.interaction.InsightEvent;
@@ -298,6 +302,35 @@ public class ScreenWhisperRendererTest {
 
         verify(pendingIntent).send(
                 eq(mContext), eq(0), isNull(), isNull(), isNull(), isNull(), any());
+    }
+
+    @Test
+    public void testOnWhisperClicked_actionableInsight_appFunction_executesFunction()
+            throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_APP_FUNCTIONS_SUPPORT);
+        final RemoteAppFunctionAction appFunctionAction = mock(RemoteAppFunctionAction.class);
+        final ExecuteAppFunctionRequest request = mock(ExecuteAppFunctionRequest.class);
+        when(appFunctionAction.getRequest()).thenReturn(request);
+
+        final InsightActionDetails actionDetails =
+                new InsightActionDetails.Builder()
+                        .setRemoteAppFunctionAction(appFunctionAction)
+                        .build();
+        final InsightDisplayDetails displayDetails =
+                new InsightDisplayDetails.Builder("Title").build();
+        final ActionableInsight actionableInsight =
+                new ActionableInsight.Builder(actionDetails, displayDetails).build();
+        final ScreenWhisperInsight insight =
+                createScreenWhisperInsight(actionableInsight);
+
+        final AppFunctionManager appFunctionManager = mock(AppFunctionManager.class);
+        when(mContext.getSystemService(AppFunctionManager.class)).thenReturn(appFunctionManager);
+
+        mScreenWhisperRenderer.onWhisperClicked(
+                insight, mScreenWhisperRenderer.mintWhisperSurface());
+
+        verify(appFunctionManager).executeAppFunction(
+                eq(request), any(), any(), any());
     }
 
     @Test
