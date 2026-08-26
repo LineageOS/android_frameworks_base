@@ -8,6 +8,12 @@
     {
       "name": "FrameworksServicesTests_pm_postsubmit"
     }
+  ],
+  "ravenwood-postsubmit": [
+    {
+      "name": "FrameworksServicesTestsRavenwood_PackageParsing",
+      "host": true
+    }
   ]
 }
 

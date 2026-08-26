@@ -263,6 +263,57 @@ android_ravenwood_test {
     ],
 }
 
+package_parsing_test_apks = [
+    ":framework-res{.export-package.apk}",
+    ":BackupRestoreConfirmation",
+    ":CarrierDefaultApp",
+    ":CompanionDeviceManager",
+    ":CredentialManager",
+    ":CustomizationBackup",
+    ":DataLeakPreventionApp",
+    ":DynamicSystemInstallationService",
+    ":EasterEgg",
+    ":EncryptedLocalTransport",
+    ":ExtShared",
+    ":ExternalStorageProvider",
+    ":FakeOemFeatures",
+    ":FusedLocation",
+    ":InputDevices",
+    ":LocalTransport",
+    ":PackageInstaller",
+    ":PrintRecommendationService",
+    ":PrintSpooler",
+    ":SettingsProvider",
+    ":SharedStorageBackup",
+    ":Shell",
+    ":SimAppDialog",
+    ":SoundPicker",
+    ":StatementService",
+    ":SystemUI",
+    ":AccessibilityMenu",
+    ":VirtualDeviceManager",
+    ":VpnDialogs",
+    ":WAPPushManager",
+    ":WallpaperBackup",
+    ":WallpaperCropper",
+    ":CameraExtensionsProxy",
+    ":PacProcessor",
+    ":ProxyHandler",
+]
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_PackageParsing",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    static_libs: [
+        "platform-test-annotations",
+    ],
+    srcs: [
+        "src/com/android/server/pm/parsing/AndroidPackageParsingValidationTest.kt",
+        "src/com/android/server/pm/parsing/TestPackageParser2.kt",
+    ],
+    java_resources: package_parsing_test_apks,
+}
+
 java_library {
     name: "servicestests-core-utils",
     platform_apis: true,
