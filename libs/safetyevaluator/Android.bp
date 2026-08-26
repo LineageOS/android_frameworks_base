@@ -35,6 +35,10 @@ java_library {
         // Add targets which need to reference this extension here to avoid
         // making this globally visible to the entire platform.
         "//frameworks/base/libs/safetyevaluator:__subpackages__",
+        "//frameworks/base/services/appinteraction",
+        "//frameworks/base/services/appfunctions",
+        "//cts/tests/appfunctions:__subpackages__",
+        "//cts/tests/appinteraction:__subpackages__",
     ],
 }
 
