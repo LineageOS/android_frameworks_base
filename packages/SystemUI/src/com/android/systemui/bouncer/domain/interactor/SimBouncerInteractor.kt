@@ -77,11 +77,31 @@ constructor(
             started = SharingStarted.Eagerly,
             initialValue = mobileConnectionsRepository.getIsAnySimSecure(),
         )
+
     val isLockedEsim: StateFlow<Boolean?> = repository.isLockedEsim
     val errorDialogMessage: StateFlow<String?> = repository.errorDialogMessage
 
     private val _bouncerMessageChanged = MutableSharedFlow<String?>()
     val bouncerMessageChanged: SharedFlow<String?> = _bouncerMessageChanged
+
+    /**
+     * The platform can manage a SIM PIN on the user's behalf. They should never see a separate SIM
+     * PIN bouncer. The SIM will unlock after the device is unlocked.
+     */
+    suspend fun isSimPinPlatformManaged(subscriptionId: Int = subId.value): Boolean {
+        if (subscriptionId == INVALID_SUBSCRIPTION_ID) {
+            return false
+        }
+
+        return withContext(backgroundDispatcher) {
+            val status =
+                telephonyManager
+                    .createForSubscriptionId(subscriptionId)
+                    .getSimAutoPinManagementEnrollmentStatus()
+            Log.d(TAG, "Enrollment Status for Subscription $subscriptionId is: $status")
+            status == TelephonyManager.SIM_PIN_ENROLLMENT_STATUS_PLATFORM_MANAGED
+        }
+    }
 
     /** Returns the default message for the sim pin screen. */
     fun getDefaultMessage(): String {
