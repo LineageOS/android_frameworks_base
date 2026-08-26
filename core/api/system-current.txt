@@ -17808,6 +17808,16 @@ package android.telephony {
     field public static final String KEY_SUGGESTION_SSID_LIST_WITH_MAC_RANDOMIZATION_DISABLED = "wifi.suggestion_ssid_list_with_mac_randomization_disabled";
   }
 
+  @FlaggedApi("com.android.internal.telephony.flags.carrier_privilege_segmentation") public final class CarrierPrivilegeAccessRule implements android.os.Parcelable {
+    ctor @FlaggedApi("com.android.internal.telephony.flags.carrier_privilege_segmentation") public CarrierPrivilegeAccessRule(@NonNull android.telephony.UiccAccessRule, @NonNull int[]);
+    method @FlaggedApi("com.android.internal.telephony.flags.carrier_privilege_segmentation") public int describeContents();
+    method @FlaggedApi("com.android.internal.telephony.flags.carrier_privilege_segmentation") @NonNull public int[] getSegments();
+    method @FlaggedApi("com.android.internal.telephony.flags.carrier_privilege_segmentation") @NonNull public android.telephony.UiccAccessRule getUiccAccessRule();
+    method @FlaggedApi("com.android.internal.telephony.flags.carrier_privilege_segmentation") public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @FlaggedApi("com.android.internal.telephony.flags.carrier_privilege_segmentation") @NonNull public static final android.os.Parcelable.Creator<android.telephony.CarrierPrivilegeAccessRule> CREATOR;
+    field @FlaggedApi("com.android.internal.telephony.flags.carrier_privilege_segmentation") public static final int SEGMENT_UNKNOWN = 0; // 0x0
+  }
+
   public final class CarrierRestrictionRules implements android.os.Parcelable {
     method @NonNull public java.util.List<Boolean> areCarrierIdentifiersAllowed(@NonNull java.util.List<android.service.carrier.CarrierIdentifier>);
     method public int describeContents();
@@ -18930,6 +18940,7 @@ package android.telephony {
     method @Deprecated @RequiresPermission(android.Manifest.permission.CALL_PHONE) public void call(String, String);
     method @NonNull @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public android.telephony.PinResult changeIccLockPin(@NonNull String, @NonNull String);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public int checkCarrierPrivilegesForPackage(String);
+    method @FlaggedApi("com.android.internal.telephony.flags.carrier_privilege_segmentation") @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public int checkCarrierPrivilegesForPackage(@NonNull String, int);
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public int checkCarrierPrivilegesForPackageAnyPhone(String);
     method @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public void clearRadioPowerOffForReason(int);
     method public void dial(String);
@@ -19007,6 +19018,7 @@ package android.telephony {
     method @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE) public int getVoiceActivationState();
     method @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public boolean handlePinMmi(String);
     method @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public boolean handlePinMmiForSubscriber(int, String);
+    method @FlaggedApi("com.android.internal.telephony.flags.carrier_privilege_segmentation") public boolean hasCarrierPrivilegesForSegment(int);
     method @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public void iccCloseLogicalChannelByPort(int, int, int);
     method @Deprecated @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public boolean iccCloseLogicalChannelBySlot(int, int);
     method @NonNull @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE) public android.telephony.IccOpenLogicalChannelResponse iccOpenLogicalChannelByPort(int, int, @Nullable String, int);
