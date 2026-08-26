@@ -79,7 +79,6 @@ class ActivitySnapshotController extends AbsAppSnapshotController<ActivityRecord
     @VisibleForTesting
     final ArraySet<ActivityRecord> mPendingLoadActivity = new ArraySet<>();
 
-    private final ArraySet<ActivityRecord> mOnBackPressedActivities = new ArraySet<>();
 
     private final ArrayList<ActivityRecord> mTmpBelowActivities = new ArrayList<>();
     private final ArrayList<WindowContainer> mTmpTransitionParticipants = new ArrayList<>();
@@ -182,20 +181,6 @@ class ActivitySnapshotController extends AbsAppSnapshotController<ActivityRecord
         }
     }
 
-    void addOnBackPressedActivity(ActivityRecord ar) {
-        if (shouldDisableSnapshots()) {
-            return;
-        }
-        mOnBackPressedActivities.add(ar);
-    }
-
-    void clearOnBackPressedActivities() {
-        if (shouldDisableSnapshots()) {
-            return;
-        }
-        mOnBackPressedActivities.clear();
-    }
-
     /**
      * Prepare to collect any change for snapshots processing. Clear all temporary fields.
      */
@@ -213,10 +198,6 @@ class ActivitySnapshotController extends AbsAppSnapshotController<ActivityRecord
         if (shouldDisableSnapshots()) {
             return;
         }
-        for (int i = mOnBackPressedActivities.size() - 1; i >= 0; --i) {
-            handleActivityTransition(mOnBackPressedActivities.valueAt(i));
-        }
-        mOnBackPressedActivities.clear();
         mTmpTransitionParticipants.clear();
         postProcess();
     }
