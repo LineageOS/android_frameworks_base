@@ -41,10 +41,11 @@ public class RavenwoodExperimentalApiChecker {
 
     private static final String TAG_EXP_CALL = "RavenwoodExpCall";
 
-    private static final String FILE_TEMPLATE = "/tmp/ravenwood-experimental-api-%s-stats.txt";
-
     @SuppressWarnings("UNUSED")
     private static final String HEADER = "Method CallCount ClassCount TestCount";
+
+    private static final String STATS_FILENAME_TEMPLATE =
+            "/ravenwood-experimental-api-%s-stats.txt";
 
     private static final Singleton<RavenwoodStatsFileOpener> sOpener = new Singleton() {
         @Override
@@ -52,7 +53,9 @@ public class RavenwoodExperimentalApiChecker {
             // For compatibility with existing scripts, etc, don't print the header line
             // for now.
             // TODO: Add header back
-            return new RavenwoodStatsFileOpener(FILE_TEMPLATE, null);
+            var fileTemplate = RavenwoodEnvironment.getInstance().getTempDir().getAbsolutePath()
+                    + STATS_FILENAME_TEMPLATE;
+            return new RavenwoodStatsFileOpener(fileTemplate, null);
         }
     };
 

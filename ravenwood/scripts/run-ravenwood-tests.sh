@@ -490,8 +490,8 @@ run export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
 run export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
 
 # Set bugreport dir
-run export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/$start_time
-mkdir -p $RAVENWOOD_BUGREPORT_DIR
+run export RAVENWOOD_BUGREPORT_DIR="${ANDROID_HOST_OUT:?}/ravenwood-temp/ravenwood-bugreports/$start_time"
+mkdir -p "$RAVENWOOD_BUGREPORT_DIR"
 
 # Cat all the files in the argument with all the "#" comments removed.
 remove_comments() {

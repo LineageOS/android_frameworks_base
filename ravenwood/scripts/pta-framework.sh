@@ -35,8 +35,9 @@ cd "$TARGET_DIR"
 # Add -v or -d as needed.
 extra_args="$@"
 
-OUT_SCRIPT="${OUT_SCRIPT:-/tmp/pta.sh}"
+OUT_SCRIPT="${OUT_SCRIPT:-${ANDROID_HOST_OUT:?}/ravenwood-temp/pta.sh}"
 
+mkdir -p "$(dirname "$OUT_SCRIPT")"
 rm -f "$OUT_SCRIPT"
 
 # If you want to run on other files, run this script with the following

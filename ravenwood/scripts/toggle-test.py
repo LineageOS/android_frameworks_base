@@ -19,12 +19,12 @@
 To enable all tests that passed:
 $ RAVENWOOD_RUN_DISABLED_TESTS=1 atest SystemUiRavenTests
 $ ./toggle-test.py enable /path/to/src \
-    /tmp/Ravenwood-stats_SystemUiRavenTestsRavenwood_latest.csv
+    $ANDROID_HOST_OUT/ravenwood-temp/Ravenwood-stats_SystemUiRavenTestsRavenwood_latest.csv
 
 To disable all tests that failed:
 $ atest SystemUiRavenTests
 $ ./toggle-test.py disable /path/to/src \
-    /tmp/Ravenwood-stats_SystemUiRavenTestsRavenwood_latest.csv
+    $ANDROID_HOST_OUT/ravenwood-temp/Ravenwood-stats_SystemUiRavenTestsRavenwood_latest.csv
 
 Remove all Ravenwood annotations from sources:
 $ ./toggle-test.py strip /path/to/src

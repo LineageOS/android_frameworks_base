@@ -28,16 +28,24 @@ CtsAccountManagerTestCasesRavenwood                                 4        0  
 CtsAppTestCasesRavenwood                                           21        0        0
 
 Description:
-This script finds all the test execution result from /tmp/Ravenwood-stats*,
+This script finds all the test execution result from $ANDROID_HOST_OUT/ravenwood-temp/Ravenwood-stats*,
 and shows per-module summary.
 '''
 
 import csv
 import glob
+import os
 import sys
 
+host_out = os.environ.get("ANDROID_HOST_OUT")
+if not host_out:
+    print("ANDROID_HOST_OUT environment variable is not set.", file=sys.stderr)
+    exit(1)
+
+temp_dir = os.path.join(host_out, "ravenwood-temp")
+
 # Find the latest stats files.
-stats_files = glob.glob('/tmp/Ravenwood-stats_*_latest.csv')
+stats_files = glob.glob(os.path.join(temp_dir, 'Ravenwood-stats_*_latest.csv'))
 
 if len(stats_files) == 0:
     print("No log files found.", file=sys.stderr)
@@ -45,22 +53,36 @@ if len(stats_files) == 0:
 
 
 def parse_stats(file, result):
-    module = '(unknwon)'
+    module = '(unknown)'
     passed = 0
     failed = 0
     skipped = 0
-    with open(file) as csvfile:
+    with open(file, mode='r', encoding='utf-8') as csvfile:
         reader = csv.reader(csvfile, delimiter=',')
+        header = next(reader, None)
+        if not header:
+            return
+        try:
+            type_idx = header.index('Type')
+            module_idx = header.index('Module')
+            passed_idx = header.index('Passed')
+            failed_idx = header.index('Failed')
+            skipped_idx = header.index('Skipped')
+        except ValueError:
+            return
 
+        for row in reader:
+            if not row or len(row) <= max(type_idx, module_idx, passed_idx, failed_idx, skipped_idx):
+                continue
+            if row[type_idx] != 'm':
+                continue
+            module = row[module_idx]
+            passed += int(row[passed_idx])
+            failed += int(row[failed_idx])
+            skipped += int(row[skipped_idx])
 
-        for i, row in enumerate(reader):
-            if i == 0: continue # Skip header line
-            module = row[0]
-            passed += int(row[3])
-            failed += int(row[4])
-            skipped += int(row[5])
-
-    result[module] = (passed, failed, skipped)
+    if module != '(unknown)':
+        result[module] = (passed, failed, skipped)
 
 
 result = {}

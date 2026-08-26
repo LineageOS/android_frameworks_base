@@ -61,6 +61,13 @@ def parse_signature(sig: str) -> Tuple[str, str, str, str, str]:
 
     return package, outer_class, class_name, method, method_desc
 
+def get_temp_dir() -> str:
+    host_out = os.environ.get("ANDROID_HOST_OUT")
+    if not host_out:
+        print("ANDROID_HOST_OUT environment variable is not set", file=sys.stderr)
+        sys.exit(1)
+    return os.path.join(host_out, "ravenwood-temp")
+
 def main() -> None:
     if len(sys.argv) < 2:
         print(f"Usage: {sys.argv[0]} <module_name1> [module_name2 ...]", file=sys.stderr)
@@ -71,8 +78,10 @@ def main() -> None:
         lambda: {'count': 0, 'unique_classes': 0, 'unique_methods': 0}
     )
 
+    temp_dir = get_temp_dir()
+
     for module in modules:
-        filepath = f"/tmp/ravenwood-experimental-api-{module}-stats.txt"
+        filepath = os.path.join(temp_dir, f"ravenwood-experimental-api-{module}-stats.txt")
         if not os.path.exists(filepath):
             print(f"Warning: File not found: {filepath}", file=sys.stderr)
             continue
