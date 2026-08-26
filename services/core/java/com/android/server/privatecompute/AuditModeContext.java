@@ -30,7 +30,6 @@ import android.util.Log;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -260,11 +259,6 @@ class AuditModeContext {
         }
 
         if (mUseSqlite) {
-            byte[] bundleBytes;
-            try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {
-                entry.getBundle().writeToStream(stream);
-                bundleBytes = stream.toByteArray();
-            }
             mDatabaseManager.writeAsync(
                     mUserId,
                     entry.mRealTimeNanos,
@@ -272,7 +266,6 @@ class AuditModeContext {
                     entry.mCallingUid,
                     entry.mCallingPackage,
                     entry.getBundle(),
-                    bundleBytes,
                     gatewayPackageName);
             return;
         }

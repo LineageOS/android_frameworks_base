@@ -16,6 +16,8 @@
 
 package com.android.server.privatecompute;
 
+import com.android.internal.annotations.VisibleForTesting;
+
 /** Defines the database tables and columns schema for SQLite Audit Logging. */
 final class SqliteAuditLogSchema {
     private SqliteAuditLogSchema() {}
@@ -23,24 +25,24 @@ final class SqliteAuditLogSchema {
     static final String DATABASE_NAME = "audit_logs.db";
     static final int DATABASE_VERSION = 3;
 
-    static final String TABLE_NAME = "audit_logs";
-    static final String COLUMN_ID = "id";
-    static final String COLUMN_IS_LIMITED_DATA = "is_limited_data";
-    static final String COLUMN_AUDIT_REALTIME_NANOS = "audit_realtime_nanos";
-    static final String COLUMN_AUDIT_TIMESTAMP_MILLIS = "audit_timestamp_millis";
-    static final String COLUMN_AUDITED_UID = "audited_uid";
-    static final String COLUMN_AUDITED_PACKAGE_NAME = "audited_package_name";
-    static final String COLUMN_GATEWAY_PACKAGE_NAME = "gateway_package_name";
+    @VisibleForTesting static final String TABLE_NAME = "audit_logs";
+    @VisibleForTesting static final String COLUMN_ID = "id";
+    @VisibleForTesting static final String COLUMN_IS_LIMITED_DATA = "is_limited_data";
+    @VisibleForTesting static final String COLUMN_AUDIT_REALTIME_NANOS = "audit_realtime_nanos";
+    @VisibleForTesting static final String COLUMN_AUDIT_TIMESTAMP_MILLIS = "audit_timestamp_millis";
+    @VisibleForTesting static final String COLUMN_AUDITED_UID = "audited_uid";
+    @VisibleForTesting static final String COLUMN_AUDITED_PACKAGE_NAME = "audited_package_name";
+    @VisibleForTesting static final String COLUMN_GATEWAY_PACKAGE_NAME = "gateway_package_name";
 
-    static final String COLUMN_FEATURE = "feature";
-    static final String COLUMN_ENTRY_TYPE = "entry_type";
-    static final String COLUMN_TRIGGER = "trigger";
-    static final String COLUMN_EGRESS_PACKAGE_NAME = "egress_package_name";
-    static final String COLUMN_DESTINATION_UID = "destination_uid";
-    static final String COLUMN_QUERY = "query";
-    static final String COLUMN_RESPONSE = "response";
+    @VisibleForTesting static final String COLUMN_FEATURE = "feature";
+    @VisibleForTesting static final String COLUMN_ENTRY_TYPE = "entry_type";
+    @VisibleForTesting static final String COLUMN_TRIGGER = "trigger";
+    @VisibleForTesting static final String COLUMN_EGRESS_PACKAGE_NAME = "egress_package_name";
+    @VisibleForTesting static final String COLUMN_DESTINATION_UID = "destination_uid";
+    @VisibleForTesting static final String COLUMN_QUERY = "query";
+    @VisibleForTesting static final String COLUMN_RESPONSE = "response";
 
-    static final String COLUMN_DATA_BUNDLE = "data_bundle";
+    @VisibleForTesting static final String COLUMN_DATA_BUNDLE = "data_bundle";
 
     static final String CREATE_TABLE_SQL =
             "CREATE TABLE "

@@ -26,6 +26,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.PersistableBundle;
+import android.os.Process;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.runner.AndroidJUnit4;
@@ -73,12 +74,8 @@ public class SqliteAuditLogDatabaseTest {
         long now = System.currentTimeMillis();
         PersistableBundle bundle = new PersistableBundle();
         bundle.putString("testKey", "testVal");
-        byte[] payload;
-        try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {
-            bundle.writeToStream(stream);
-            payload = stream.toByteArray();
-        }
-        mDatabase.write(1000L, now, 123, "com.test.pkg", bundle, payload);
+
+        mDatabase.write(1000L, now, 123, "com.test.pkg", bundle);
 
         List<AuditLogEntry> entries = mDatabase.read();
         assertThat(entries).hasSize(1);
@@ -104,12 +101,7 @@ public class SqliteAuditLogDatabaseTest {
         bundle.putString(AuditLogBundleKeys.QUERY, "test_query");
         bundle.putString(AuditLogBundleKeys.RESPONSE, "test_response");
 
-        byte[] payload;
-        try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {
-            bundle.writeToStream(stream);
-            payload = stream.toByteArray();
-        }
-        mDatabase.write(1000L, System.currentTimeMillis(), 123, "com.test.pkg", bundle, payload);
+        mDatabase.write(1000L, System.currentTimeMillis(), 123, "com.test.pkg", bundle);
 
         try (SQLiteDatabase db =
                         SQLiteDatabase.openDatabase(
@@ -173,11 +165,6 @@ public class SqliteAuditLogDatabaseTest {
     public void testWriteAndRead_withGatewayPackageName() throws Exception {
         PersistableBundle bundle = new PersistableBundle();
         bundle.putString("testKey", "testVal");
-        byte[] payload;
-        try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {
-            bundle.writeToStream(stream);
-            payload = stream.toByteArray();
-        }
         String gatewayPackage = "com.test.gateway";
         mDatabase.write(
                 1000L,
@@ -185,7 +172,6 @@ public class SqliteAuditLogDatabaseTest {
                 123,
                 "com.test.pkg",
                 bundle,
-                payload,
                 gatewayPackage);
 
         List<AuditLogEntry> entries = mDatabase.read();
@@ -223,29 +209,25 @@ public class SqliteAuditLogDatabaseTest {
         b1.putInt(AuditLogBundleKeys.FEATURE, 1);
         b1.putInt(AuditLogBundleKeys.ENTRY_TYPE, 1);
         b1.putString(AuditLogBundleKeys.QUERY, "query1");
-        byte[] p1 = serializeBundle(b1);
-        mDatabase.write(1000L, now, 111, "com.pkg1", b1, p1);
+        mDatabase.write(1000L, now, 111, "com.pkg1", b1);
 
         PersistableBundle b2 = new PersistableBundle();
         b2.putInt(AuditLogBundleKeys.FEATURE, 1);
         b2.putInt(AuditLogBundleKeys.ENTRY_TYPE, 1);
         b2.putString(AuditLogBundleKeys.QUERY, "query2");
-        byte[] p2 = serializeBundle(b2);
-        mDatabase.write(1001L, now + 1, 222, "com.pkg2", b2, p2);
+        mDatabase.write(1001L, now + 1, 222, "com.pkg2", b2);
 
         PersistableBundle b3 = new PersistableBundle();
         b3.putInt(AuditLogBundleKeys.FEATURE, 2);
         b3.putInt(AuditLogBundleKeys.ENTRY_TYPE, 1);
         b3.putString(AuditLogBundleKeys.QUERY, "query3");
-        byte[] p3 = serializeBundle(b3);
-        mDatabase.write(1002L, now + 2, 111, "com.pkg1", b3, p3);
+        mDatabase.write(1002L, now + 2, 111, "com.pkg1", b3);
 
         PersistableBundle b4 = new PersistableBundle();
         b4.putInt(AuditLogBundleKeys.FEATURE, 1);
         b4.putInt(AuditLogBundleKeys.ENTRY_TYPE, 1);
         b4.putString(AuditLogBundleKeys.QUERY, "query4");
-        byte[] p4 = serializeBundle(b4);
-        mDatabase.write(1003L, now + 3, 111, "com.pkg1", b4, p4);
+        mDatabase.write(1003L, now + 3, 111, "com.pkg1", b4);
 
         AuditLogDataQuery q1 =
                 new AuditLogDataQuery.Builder().setAuditedPackageName("com.pkg1").build();
@@ -308,7 +290,7 @@ public class SqliteAuditLogDatabaseTest {
     public void testReadDataEntries_invalidPaginationToken_withDatabase_throwsException()
             throws Exception {
         PersistableBundle bundle = new PersistableBundle();
-        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle);
 
         AuditLogDataQuery query =
                 new AuditLogDataQuery.Builder().setPaginationToken("invalid_token").build();
@@ -329,10 +311,9 @@ public class SqliteAuditLogDatabaseTest {
         PersistableBundle bundle = new PersistableBundle();
         bundle.putInt(AuditLogBundleKeys.FEATURE, 1);
         bundle.putInt(AuditLogBundleKeys.ENTRY_TYPE, 1);
-        byte[] payload = serializeBundle(bundle);
         String gatewayPackage = "com.test.gateway";
 
-        mDatabase.write(1000L, now, 123, "com.test.pkg", bundle, payload, gatewayPackage);
+        mDatabase.write(1000L, now, 123, "com.test.pkg", bundle, gatewayPackage);
 
         AuditLogDataQuery query =
                 new AuditLogDataQuery.Builder().setAuditedPackageName("com.test.pkg").build();
@@ -353,11 +334,11 @@ public class SqliteAuditLogDatabaseTest {
         assertThat(mDatabase.getLastEntryTimestamp()).isEqualTo(0L);
 
         PersistableBundle bundle1 = new PersistableBundle();
-        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle1, new byte[0]);
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle1);
         assertThat(mDatabase.getLastEntryTimestamp()).isEqualTo(2000L);
 
         PersistableBundle bundle2 = new PersistableBundle();
-        mDatabase.write(3000L, 4000L, 123, "com.test.pkg", bundle2, new byte[0]);
+        mDatabase.write(3000L, 4000L, 123, "com.test.pkg", bundle2);
         assertThat(mDatabase.getLastEntryTimestamp()).isEqualTo(4000L);
     }
 
@@ -367,8 +348,7 @@ public class SqliteAuditLogDatabaseTest {
         assertThat(mDatabase.getDatabaseFileSize()).isEqualTo(0L);
 
         PersistableBundle bundle = new PersistableBundle();
-        mDatabase.write(
-                1000L, System.currentTimeMillis(), 123, "com.test.pkg", bundle, new byte[0]);
+        mDatabase.write(1000L, System.currentTimeMillis(), 123, "com.test.pkg", bundle);
 
         long size = mDatabase.getDatabaseFileSize();
         assertThat(size).isGreaterThan(0L);
@@ -386,7 +366,7 @@ public class SqliteAuditLogDatabaseTest {
 
         // Write an entry to initialize the database and insert data.
         PersistableBundle bundle = new PersistableBundle();
-        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle, new byte[0]);
+        mDatabase.write(1000L, 2000L, 123, "com.test.pkg", bundle);
 
         // Scenario 2: Database exists and contains data; logical size should be greater than 0.
         long logicalSize = mDatabase.getLogicalSizeBytes();
@@ -403,26 +383,23 @@ public class SqliteAuditLogDatabaseTest {
             // Write 1: Expired LIMITED entry (73h retention expired) with 35 KB payload.
             PersistableBundle b1 = new PersistableBundle();
             b1.putBoolean("is_limited_data", true); // 72h retention
-            byte[] payload1 = new byte[35 * 1024];
+            b1.putString("large", "x".repeat(35 * 1024));
             smallDatabase.write(
                     1000L,
                     now - TimeUnit.HOURS.toMillis(73),
                     123,
                     "com.test",
-                    b1,
-                    payload1);
+                    b1);
 
             // Write 2: Active entry with 5 KB payload.
             PersistableBundle b2 = new PersistableBundle();
             b2.putBoolean("is_limited_data", false); // 12h retention (active)
-            byte[] payload2 = new byte[5 * 1024];
             smallDatabase.write(
                     2000L,
                     now - TimeUnit.HOURS.toMillis(1),
                     123,
                     "com.test",
-                    b2,
-                    payload2);
+                    b2);
 
             // Verify: Write 1 is deleted, Write 2 is present.
             try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
@@ -450,26 +427,23 @@ public class SqliteAuditLogDatabaseTest {
             // Write 1: Active entry with 35 KB payload.
             PersistableBundle b1 = new PersistableBundle();
             b1.putBoolean("is_limited_data", false); // 12h retention (active)
-            byte[] payload1 = new byte[35 * 1024];
+            b1.putString("large", "x".repeat(35 * 1024));
             smallDatabase.write(
                     1000L,
                     now - TimeUnit.HOURS.toMillis(1),
                     123,
                     "com.test",
-                    b1,
-                    payload1);
+                    b1);
 
             // Write 2: Active entry with 5 KB payload.
             PersistableBundle b2 = new PersistableBundle();
             b2.putBoolean("is_limited_data", false);
-            byte[] payload2 = new byte[5 * 1024];
             smallDatabase.write(
                     2000L,
                     now - TimeUnit.HOURS.toMillis(1),
                     123,
                     "com.test",
-                    b2,
-                    payload2);
+                    b2);
 
             // Verify: Write 1 is evicted, Write 2 is present.
             try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
@@ -500,8 +474,7 @@ public class SqliteAuditLogDatabaseTest {
                 now - TimeUnit.HOURS.toMillis(13),
                 123,
                 "com.test",
-                b1,
-                new byte[0]);
+                b1);
 
         // Active FULL mode entry (11h old < 12h retention)
         PersistableBundle b2 = new PersistableBundle();
@@ -511,8 +484,7 @@ public class SqliteAuditLogDatabaseTest {
                 now - TimeUnit.HOURS.toMillis(11),
                 123,
                 "com.test",
-                b2,
-                new byte[0]);
+                b2);
 
         // Expired LIMITED mode entry (73h old > 72h retention)
         PersistableBundle b3 = new PersistableBundle();
@@ -522,8 +494,7 @@ public class SqliteAuditLogDatabaseTest {
                 now - TimeUnit.HOURS.toMillis(73),
                 123,
                 "com.test",
-                b3,
-                new byte[0]);
+                b3);
 
         // Active LIMITED mode entry (71h old < 72h retention)
         PersistableBundle b4 = new PersistableBundle();
@@ -533,8 +504,7 @@ public class SqliteAuditLogDatabaseTest {
                 now - TimeUnit.HOURS.toMillis(71),
                 123,
                 "com.test",
-                b4,
-                new byte[0]);
+                b4);
 
         // Invoke deletion directly via open writable DB connection
         try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
@@ -572,8 +542,7 @@ public class SqliteAuditLogDatabaseTest {
                 now - TimeUnit.HOURS.toMillis(1),
                 123,
                 "com.test",
-                b1,
-                new byte[0]);
+                b1);
 
         // Active LIMITED mode entry (10h old)
         PersistableBundle b2 = new PersistableBundle();
@@ -583,8 +552,7 @@ public class SqliteAuditLogDatabaseTest {
                 now - TimeUnit.HOURS.toMillis(10),
                 123,
                 "com.test",
-                b2,
-                new byte[0]);
+                b2);
 
         // Invoke deletion directly via open writable DB connection
         try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
@@ -616,53 +584,52 @@ public class SqliteAuditLogDatabaseTest {
                 new SqliteAuditLogDatabase(mContext, mFolder, 80 * 1024);
         try {
             long now = System.currentTimeMillis();
-            byte[] largePayload = new byte[10 * 1024]; // 10 KB payload
+            String largeData = "x".repeat(10 * 1024); // 10 KB payload string
 
             // Expired FULL mode entry (13h old > 12h retention) with large payload
             PersistableBundle bExpired = new PersistableBundle();
             bExpired.putBoolean("is_limited_data", false);
+            bExpired.putString("large", largeData);
             smallDatabase.write(
                     1000L,
                     now - TimeUnit.HOURS.toMillis(13),
                     123,
                     "com.test",
-                    bExpired,
-                    largePayload);
+                    bExpired);
 
             // Active FULL mode entries with large payloads
             PersistableBundle bActive1 = new PersistableBundle();
             bActive1.putBoolean("is_limited_data", false);
+            bActive1.putString("large", largeData);
             smallDatabase.write(
                     2000L,
                     now - TimeUnit.HOURS.toMillis(1),
                     123,
                     "com.test",
-                    bActive1,
-                    largePayload);
+                    bActive1);
 
             PersistableBundle bActive2 = new PersistableBundle();
             bActive2.putBoolean("is_limited_data", false);
+            bActive2.putString("large", largeData);
             smallDatabase.write(
                     2500L,
                     now - TimeUnit.HOURS.toMillis(1),
                     123,
                     "com.test",
-                    bActive2,
-                    largePayload);
+                    bActive2);
 
             smallDatabase.write(
                     3000L,
                     now - TimeUnit.HOURS.toMillis(1),
                     123,
                     "com.test",
-                    bActive2,
-                    largePayload);
+                    bActive2);
 
-            smallDatabase.write(4000L, now, 123, "com.test", bActive2, largePayload);
-            smallDatabase.write(5000L, now, 123, "com.test", bActive2, largePayload);
+            smallDatabase.write(4000L, now, 123, "com.test", bActive2);
+            smallDatabase.write(5000L, now, 123, "com.test", bActive2);
 
             // Exceed capacity and trigger check
-            smallDatabase.write(6000L, now, 123, "com.test", bActive2, largePayload);
+            smallDatabase.write(6000L, now, 123, "com.test", bActive2);
 
             // Verify obsolete entry (1000L) was purged AND oldest active entry (2000L) was
             // FIFO evicted
@@ -705,7 +672,7 @@ public class SqliteAuditLogDatabaseTest {
         PersistableBundle bundle = new PersistableBundle();
         bundle.putInt("destination_uid", 1000);
 
-        mDatabase.write(1000L, now, 123, "com.test.pkg", bundle, new byte[0]);
+        mDatabase.write(1000L, now, 123, "com.test.pkg", bundle);
 
         AuditLogDataQuery query =
                 new AuditLogDataQuery.Builder().setAuditedPackageName("com.test.pkg").build();
@@ -724,9 +691,9 @@ public class SqliteAuditLogDatabaseTest {
             // Entries with 40 KB payloads
             PersistableBundle bExpired = new PersistableBundle();
             bExpired.putBoolean("is_limited_data", false);
-            byte[] payload = new byte[40 * 1024];
-            database.write(1000L, now, 123, "com.test", bExpired, payload);
-            database.write(2000L, now, 123, "com.test", bExpired, payload);
+            bExpired.putString("large", "x".repeat(40 * 1024));
+            database.write(1000L, now, 123, "com.test", bExpired);
+            database.write(2000L, now, 123, "com.test", bExpired);
 
             File walFile = new File(mFolder, SqliteAuditLogSchema.DATABASE_NAME + "-wal");
             long sizeBeforeClear =
@@ -757,8 +724,7 @@ public class SqliteAuditLogDatabaseTest {
                 now - SqliteAuditLogDatabase.RETENTION_MODE_ALL_MILLIS - TimeUnit.HOURS.toMillis(1),
                 123,
                 "com.test",
-                bAllExpired,
-                new byte[0]);
+                bAllExpired);
 
         PersistableBundle bAllActive = new PersistableBundle();
         bAllActive.putBoolean("is_limited_data", false);
@@ -767,8 +733,7 @@ public class SqliteAuditLogDatabaseTest {
                 now - SqliteAuditLogDatabase.RETENTION_MODE_ALL_MILLIS + TimeUnit.HOURS.toMillis(1),
                 123,
                 "com.test",
-                bAllActive,
-                new byte[0]);
+                bAllActive);
 
         // 2. Limited (LIMITED mode) - 72h retention
         PersistableBundle bLimitedExpired = new PersistableBundle();
@@ -780,8 +745,7 @@ public class SqliteAuditLogDatabaseTest {
                         - TimeUnit.HOURS.toMillis(1),
                 123,
                 "com.test",
-                bLimitedExpired,
-                new byte[0]);
+                bLimitedExpired);
 
         PersistableBundle bLimitedActive = new PersistableBundle();
         bLimitedActive.putBoolean("is_limited_data", true);
@@ -792,8 +756,7 @@ public class SqliteAuditLogDatabaseTest {
                         + TimeUnit.HOURS.toMillis(1),
                 123,
                 "com.test",
-                bLimitedActive,
-                new byte[0]);
+                bLimitedActive);
 
         // Read all
         List<AuditLogEntry> entries = mDatabase.read();
@@ -836,8 +799,7 @@ public class SqliteAuditLogDatabaseTest {
                 now - SqliteAuditLogDatabase.RETENTION_MODE_ALL_MILLIS - TimeUnit.HOURS.toMillis(1),
                 123,
                 "com.test",
-                bAllExpired,
-                new byte[0]);
+                bAllExpired);
 
         PersistableBundle bAllActive = new PersistableBundle();
         bAllActive.putBoolean("is_limited_data", false);
@@ -846,8 +808,7 @@ public class SqliteAuditLogDatabaseTest {
                 now - SqliteAuditLogDatabase.RETENTION_MODE_ALL_MILLIS + TimeUnit.HOURS.toMillis(1),
                 123,
                 "com.test",
-                bAllActive,
-                new byte[0]);
+                bAllActive);
 
         // LIMITED mode (72h retention)
         PersistableBundle bLimitedExpired = new PersistableBundle();
@@ -859,8 +820,7 @@ public class SqliteAuditLogDatabaseTest {
                         - TimeUnit.HOURS.toMillis(1),
                 123,
                 "com.test",
-                bLimitedExpired,
-                new byte[0]);
+                bLimitedExpired);
 
         PersistableBundle bLimitedActive = new PersistableBundle();
         bLimitedActive.putBoolean("is_limited_data", true);
@@ -871,8 +831,7 @@ public class SqliteAuditLogDatabaseTest {
                         + TimeUnit.HOURS.toMillis(1),
                 123,
                 "com.test",
-                bLimitedActive,
-                new byte[0]);
+                bLimitedActive);
 
         // Run deletion & verify in DB directly
         try (SQLiteDatabase db =
@@ -907,11 +866,11 @@ public class SqliteAuditLogDatabaseTest {
 
         PersistableBundle bAll = new PersistableBundle();
         bAll.putBoolean("is_limited_data", false);
-        mDatabase.write(1000L, now - 3600 * 1000L, 123, "com.test", bAll, new byte[0]);
+        mDatabase.write(1000L, now - 3600 * 1000L, 123, "com.test", bAll);
 
         PersistableBundle bLimited = new PersistableBundle();
         bLimited.putBoolean("is_limited_data", true);
-        mDatabase.write(2000L, now - 3600 * 1000L, 123, "com.test", bLimited, new byte[0]);
+        mDatabase.write(2000L, now - 3600 * 1000L, 123, "com.test", bLimited);
 
         mDatabase.deleteNonLimitedDataAndVacuum();
 
@@ -941,7 +900,7 @@ public class SqliteAuditLogDatabaseTest {
         long now = System.currentTimeMillis();
         PersistableBundle bLimited = new PersistableBundle();
         bLimited.putBoolean("is_limited_data", true);
-        mDatabase.write(1000L, now - 3600 * 1000L, 123, "com.test", bLimited, new byte[0]);
+        mDatabase.write(1000L, now - 3600 * 1000L, 123, "com.test", bLimited);
 
         mDatabase.deleteNonLimitedDataAndVacuum();
 
@@ -954,7 +913,7 @@ public class SqliteAuditLogDatabaseTest {
         long now = System.currentTimeMillis();
         PersistableBundle bundle = new PersistableBundle();
         bundle.putBoolean("is_limited_data", false);
-        mDatabase.write(1000L, now - 1000L, 123, "com.test", bundle, new byte[0]);
+        mDatabase.write(1000L, now - 1000L, 123, "com.test", bundle);
 
         try (SQLiteDatabase db =
                         SQLiteDatabase.openDatabase(
@@ -976,13 +935,14 @@ public class SqliteAuditLogDatabaseTest {
 
     @Test
     public void testExportToJson_withEntriesAndBundle() throws Exception {
-        PersistableBundle bundle = new PersistableBundle();
-        bundle.putString("testKey", "testVal");
-        bundle.putInt("intKey", 42);
-        byte[] payload = serializeBundle(bundle);
+        PersistableBundle clientBundle = new PersistableBundle();
+        clientBundle.putString("testKey", "testVal");
+        clientBundle.putInt("intKey", 42);
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, clientBundle);
 
         long now = System.currentTimeMillis();
-        mDatabase.write(1000L, now, 123, "com.test.pkg", bundle, payload, "com.test.gateway");
+        mDatabase.write(1000L, now, 123, "com.test.pkg", envelope, "com.test.gateway");
 
         StringWriter writer = new StringWriter();
         mDatabase.exportToJson(writer);
@@ -1018,8 +978,10 @@ public class SqliteAuditLogDatabaseTest {
         level1.putPersistableBundle("level2Bundle", level2);
         level1.putString("level1String", "level1Val");
 
-        byte[] payload = serializeBundle(level1);
-        mDatabase.write(5000L, System.currentTimeMillis(), 999, "com.nested.pkg", level1, payload);
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, level1);
+
+        mDatabase.write(5000L, System.currentTimeMillis(), 999, "com.nested.pkg", envelope);
 
         StringWriter writer = new StringWriter();
         mDatabase.exportToJson(writer);
@@ -1054,9 +1016,10 @@ public class SqliteAuditLogDatabaseTest {
         String largePayload = largePayloadBuilder.toString();
         bundle.putString("payload", largePayload);
 
-        byte[] payload = serializeBundle(bundle);
-        mDatabase.write(
-                7000L, System.currentTimeMillis(), 777, "com.large.payload.pkg", bundle, payload);
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, bundle);
+
+        mDatabase.write(7000L, System.currentTimeMillis(), 777, "com.large.payload.pkg", envelope);
 
         StringWriter writer = new StringWriter();
         mDatabase.exportToJson(writer);
@@ -1091,15 +1054,15 @@ public class SqliteAuditLogDatabaseTest {
         bundle.putDoubleArray("doubleArr", new double[] {1.1, 2.2});
         bundle.putStringArray("strArr", new String[] {"a", "b"});
 
-        byte[] payload = serializeBundle(bundle);
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, bundle);
+
         mDatabase.write(
                 1000L,
                 System.currentTimeMillis(),
                 123,
                 "com.test.pkg",
-                bundle,
-                payload,
-                /* gatewayPackageName= */ null);
+                envelope);
 
         StringWriter writer = new StringWriter();
         mDatabase.exportToJson(writer);
@@ -1140,10 +1103,8 @@ public class SqliteAuditLogDatabaseTest {
     public void testExportToJson_corruptedBlob() throws Exception {
         PersistableBundle bundle = new PersistableBundle();
         bundle.putString("validKey", "validVal");
-        byte[] corruptedBlob = new byte[] {0x1, 0x2, 0x3, 0x4, 0x5};
 
-        mDatabase.write(
-                9000L, System.currentTimeMillis(), 456, "com.corrupt.pkg", bundle, corruptedBlob);
+        mDatabase.write(9000L, System.currentTimeMillis(), 456, "com.corrupt.pkg", bundle);
 
         StringWriter writer = new StringWriter();
         mDatabase.exportToJson(writer);
@@ -1156,7 +1117,6 @@ public class SqliteAuditLogDatabaseTest {
 
         JSONObject entryJson = jsonArray.getJSONObject(0);
         assertThat(entryJson.getString("audited_package_name")).isEqualTo("com.corrupt.pkg");
-        assertThat(entryJson.has("data_bundle")).isFalse();
     }
 
     @Test
@@ -1171,8 +1131,10 @@ public class SqliteAuditLogDatabaseTest {
                     Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 42.0
                 });
 
-        byte[] payload = serializeBundle(bundle);
-        mDatabase.write(1000L, System.currentTimeMillis(), 123, "com.test.pkg", bundle, payload);
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, bundle);
+
+        mDatabase.write(1000L, System.currentTimeMillis(), 123, "com.test.pkg", envelope);
 
         StringWriter writer = new StringWriter();
         mDatabase.exportToJson(writer);
@@ -1182,5 +1144,205 @@ public class SqliteAuditLogDatabaseTest {
         assertThat(jsonOutput).contains("\"posInfKey\":null");
         assertThat(jsonOutput).contains("\"negInfKey\":null");
         assertThat(jsonOutput).contains("\"doubleArrKey\":[null,null,null,42.0]");
+    }
+
+    private void assertDataBundleKeysExact(JSONObject entry, String... expectedKeys)
+            throws Exception {
+        JSONObject dataBundle = entry.optJSONObject(SqliteAuditLogSchema.COLUMN_DATA_BUNDLE);
+        if (expectedKeys.length == 0) {
+            assertThat(dataBundle).isNull();
+        } else {
+            assertThat(dataBundle).isNotNull();
+            assertThat(dataBundle.length()).isEqualTo(expectedKeys.length);
+            for (String key : expectedKeys) {
+                assertThat(dataBundle.has(key)).isTrue();
+            }
+            assertThat(dataBundle.has(SqliteAuditLogSchema.COLUMN_ENTRY_TYPE)).isFalse();
+            assertThat(dataBundle.has(SqliteAuditLogSchema.COLUMN_FEATURE)).isFalse();
+            assertThat(dataBundle.has(SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA)).isFalse();
+        }
+    }
+
+    @Test
+    public void testExportToJson_nativeBinderTransaction_allColumnsAndExactBundle()
+            throws Exception {
+        PersistableBundle nativeBundle = new PersistableBundle();
+        nativeBundle.putString("interface_name", "android.content.IContentProvider");
+        nativeBundle.putString("method_name", "#1");
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE, AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+        envelope.putInt(AuditLogBundleKeys.FEATURE, AuditLogDataEntry.FEATURE_UNSET);
+        envelope.putBoolean(SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA, false);
+        envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, nativeBundle);
+        StringWriter writer = new StringWriter();
+
+        mDatabase.write(
+                1000L,
+                System.currentTimeMillis(),
+                10175,
+                "com.android.as.oss",
+                envelope);
+        mDatabase.exportToJson(writer);
+
+        JSONObject entry =
+                new JSONObject(writer.toString()).getJSONArray("entries").getJSONObject(0);
+        assertThat(entry.has(SqliteAuditLogSchema.COLUMN_ID)).isTrue();
+        assertThat(entry.getBoolean(SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA)).isFalse();
+        assertThat(entry.getLong(SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS))
+                .isEqualTo(1000L);
+        assertThat(entry.getLong(SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS))
+                .isGreaterThan(0L);
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_AUDITED_UID)).isEqualTo(10175);
+        assertThat(entry.getString(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME))
+                .isEqualTo("com.android.as.oss");
+        assertThat(entry.optString(SqliteAuditLogSchema.COLUMN_GATEWAY_PACKAGE_NAME, null))
+                .isNull();
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_ENTRY_TYPE))
+                .isEqualTo(AuditLogDataEntry.ENTRY_TYPE_BINDER_TRANSACTION);
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_FEATURE))
+                .isEqualTo(AuditLogDataEntry.FEATURE_UNSET);
+        assertThat(entry.optString(SqliteAuditLogSchema.COLUMN_TRIGGER, null)).isNull();
+        assertThat(entry.optString(SqliteAuditLogSchema.COLUMN_EGRESS_PACKAGE_NAME, null))
+                .isNull();
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_DESTINATION_UID)).isEqualTo(-1);
+        assertThat(entry.optString(SqliteAuditLogSchema.COLUMN_QUERY, null)).isNull();
+        assertThat(entry.optString(SqliteAuditLogSchema.COLUMN_RESPONSE, null)).isNull();
+        assertDataBundleKeysExact(entry, "interface_name", "method_name");
+    }
+
+    @Test
+    public void testExportToJson_proactiveAssistance_allColumnsAndExactBundle() throws Exception {
+        PersistableBundle egressBundle = new PersistableBundle();
+        egressBundle.putString(
+                AuditLogBundleKeys.TRIGGER, "com.android.apps.nexuslauncher");
+        egressBundle.putString(AuditLogBundleKeys.EGRESS_PACKAGE_NAME, "com.android.as");
+        egressBundle.putInt(AuditLogBundleKeys.DESTINATION_UID, 10100);
+        egressBundle.putString(AuditLogBundleKeys.QUERY, "what is on my schedule?");
+        egressBundle.putString(AuditLogBundleKeys.RESPONSE, "meeting at 2 PM");
+        egressBundle.putString(AuditLogBundleKeys.SESSION_ID, "session_12345");
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE, AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE);
+        envelope.putInt(
+                AuditLogBundleKeys.FEATURE, AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
+        envelope.putBoolean(SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA, true);
+        envelope.putString(
+                AuditLogBundleKeys.TRIGGER, "com.android.apps.nexuslauncher");
+        envelope.putString(AuditLogBundleKeys.EGRESS_PACKAGE_NAME, "com.android.as");
+        envelope.putInt(AuditLogBundleKeys.DESTINATION_UID, 10100);
+        envelope.putString(AuditLogBundleKeys.QUERY, "what is on my schedule?");
+        envelope.putString(AuditLogBundleKeys.RESPONSE, "meeting at 2 PM");
+        envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, egressBundle);
+        StringWriter writer = new StringWriter();
+
+        mDatabase.write(
+                1000L, System.currentTimeMillis(), Process.SYSTEM_UID, "android", envelope);
+        mDatabase.exportToJson(writer);
+
+        JSONObject entry =
+                new JSONObject(writer.toString()).getJSONArray("entries").getJSONObject(0);
+        assertThat(entry.has(SqliteAuditLogSchema.COLUMN_ID)).isTrue();
+        assertThat(entry.getBoolean(SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA)).isTrue();
+        assertThat(entry.getLong(SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS))
+                .isEqualTo(1000L);
+        assertThat(entry.getLong(SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS))
+                .isGreaterThan(0L);
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_AUDITED_UID))
+                .isEqualTo(Process.SYSTEM_UID);
+        assertThat(entry.getString(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME))
+                .isEqualTo("android");
+        assertThat(entry.optString(SqliteAuditLogSchema.COLUMN_GATEWAY_PACKAGE_NAME, null))
+                .isNull();
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_ENTRY_TYPE))
+                .isEqualTo(AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE);
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_FEATURE))
+                .isEqualTo(AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
+        assertThat(entry.getString(SqliteAuditLogSchema.COLUMN_TRIGGER))
+                .isEqualTo("com.android.apps.nexuslauncher");
+        assertThat(entry.getString(SqliteAuditLogSchema.COLUMN_EGRESS_PACKAGE_NAME))
+                .isEqualTo("com.android.as");
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_DESTINATION_UID)).isEqualTo(10100);
+        assertThat(entry.getString(SqliteAuditLogSchema.COLUMN_QUERY))
+                .isEqualTo("what is on my schedule?");
+        assertThat(entry.getString(SqliteAuditLogSchema.COLUMN_RESPONSE))
+                .isEqualTo("meeting at 2 PM");
+        assertDataBundleKeysExact(
+                entry,
+                AuditLogBundleKeys.TRIGGER,
+                AuditLogBundleKeys.EGRESS_PACKAGE_NAME,
+                AuditLogBundleKeys.DESTINATION_UID,
+                AuditLogBundleKeys.QUERY,
+                AuditLogBundleKeys.RESPONSE,
+                AuditLogBundleKeys.SESSION_ID);
+    }
+
+    @Test
+    public void testExportToJson_pcsGatewayNetwork_allColumnsAndExactBundle() throws Exception {
+        PersistableBundle pcsBundle = new PersistableBundle();
+        pcsBundle.putString(
+                AuditLogBundleKeys.URL, "https://astrea-gateway.example.com/v1/egress");
+        pcsBundle.putString(AuditLogBundleKeys.QUERY, "{\"request_id\":500}");
+        pcsBundle.putString(AuditLogBundleKeys.RESPONSE, "{\"status\":200}");
+        pcsBundle.putString("custom_pcs_flag", "enabled");
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putInt(
+                AuditLogBundleKeys.ENTRY_TYPE, AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK);
+        envelope.putInt(AuditLogBundleKeys.FEATURE, AuditLogDataEntry.FEATURE_UNSET);
+        envelope.putBoolean(SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA, true);
+        envelope.putString(
+                AuditLogBundleKeys.QUERY, "{\"request_id\":500}");
+        envelope.putString(AuditLogBundleKeys.RESPONSE, "{\"status\":200}");
+        envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, pcsBundle);
+        StringWriter writer = new StringWriter();
+
+        mDatabase.write(
+                1000L,
+                System.currentTimeMillis(),
+                10175,
+                "com.android.as.oss",
+                envelope,
+                "com.android.as.oss");
+        mDatabase.exportToJson(writer);
+
+        JSONObject entry =
+                new JSONObject(writer.toString()).getJSONArray("entries").getJSONObject(0);
+        assertThat(entry.getBoolean(SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA)).isTrue();
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_AUDITED_UID)).isEqualTo(10175);
+        assertThat(entry.getString(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME))
+                .isEqualTo("com.android.as.oss");
+        assertThat(entry.getString(SqliteAuditLogSchema.COLUMN_GATEWAY_PACKAGE_NAME))
+                .isEqualTo("com.android.as.oss");
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_ENTRY_TYPE))
+                .isEqualTo(AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK);
+        assertThat(entry.getInt(SqliteAuditLogSchema.COLUMN_FEATURE))
+                .isEqualTo(AuditLogDataEntry.FEATURE_UNSET);
+        assertThat(entry.getString(SqliteAuditLogSchema.COLUMN_QUERY))
+                .isEqualTo("{\"request_id\":500}");
+        assertThat(entry.getString(SqliteAuditLogSchema.COLUMN_RESPONSE))
+                .isEqualTo("{\"status\":200}");
+        assertDataBundleKeysExact(
+                entry,
+                AuditLogBundleKeys.URL,
+                AuditLogBundleKeys.QUERY,
+                AuditLogBundleKeys.RESPONSE,
+                "custom_pcs_flag");
+    }
+
+    @Test
+    public void testWriteAndRead_emptyClientBundle() {
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putPersistableBundle(
+                SqliteAuditLogDatabase.KEY_DATA_BUNDLE, new PersistableBundle());
+
+        mDatabase.write(
+                1000L, System.currentTimeMillis(), 10175, "com.example.app", envelope);
+
+        List<AuditLogEntry> entries = mDatabase.read();
+        assertThat(entries).hasSize(1);
+        PersistableBundle readBundle = entries.get(0).getBundle();
+        assertThat(readBundle.getBoolean(SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA)).isFalse();
+        readBundle.remove(SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA);
+        assertThat(readBundle.isEmpty()).isTrue();
     }
 }

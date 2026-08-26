@@ -16,6 +16,7 @@
 
 package com.android.server.privatecompute;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.privatecompute.AuditLogDataEntry;
 import android.app.privatecompute.AuditLogDataQuery;
@@ -38,6 +39,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
@@ -78,13 +80,14 @@ class SqliteAuditLogDatabase implements AutoCloseable {
     static final long RETENTION_MODE_LIMITED_MILLIS = TimeUnit.HOURS.toMillis(72);
 
     static final String KEY_IS_LIMITED_DATA = "is_limited_data";
-    private static final String KEY_FEATURE = "feature";
-    private static final String KEY_ENTRY_TYPE = "entry_type";
-    private static final String KEY_TRIGGER = "trigger";
-    private static final String KEY_EGRESS_PACKAGE_NAME = "egress_package_name";
-    private static final String KEY_DESTINATION_UID = "destination_uid";
-    private static final String KEY_QUERY = "query";
-    private static final String KEY_RESPONSE = "response";
+    static final String KEY_DATA_BUNDLE = "data_bundle";
+    private static final String KEY_FEATURE = AuditLogBundleKeys.FEATURE;
+    private static final String KEY_ENTRY_TYPE = AuditLogBundleKeys.ENTRY_TYPE;
+    private static final String KEY_TRIGGER = AuditLogBundleKeys.TRIGGER;
+    private static final String KEY_EGRESS_PACKAGE_NAME = AuditLogBundleKeys.EGRESS_PACKAGE_NAME;
+    private static final String KEY_DESTINATION_UID = AuditLogBundleKeys.DESTINATION_UID;
+    private static final String KEY_QUERY = AuditLogBundleKeys.QUERY;
+    private static final String KEY_RESPONSE = AuditLogBundleKeys.RESPONSE;
 
     SqliteAuditLogDatabase(Context context, File folder, long maxSize) {
         mContext = context;
@@ -100,16 +103,14 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             long realTimeNanos,
             long currentTimeMillis,
             int callingUid,
-            String callingPackage,
-            PersistableBundle bundle,
-            byte[] dataBundle) {
+            @NonNull String callingPackage,
+            @NonNull PersistableBundle bundle) {
         write(
                 realTimeNanos,
                 currentTimeMillis,
                 callingUid,
                 callingPackage,
                 bundle,
-                dataBundle,
                 null);
     }
 
@@ -117,9 +118,8 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             long realTimeNanos,
             long currentTimeMillis,
             int callingUid,
-            String callingPackage,
-            PersistableBundle bundle,
-            byte[] dataBundle,
+            @NonNull String callingPackage,
+            @NonNull PersistableBundle bundle,
             @Nullable String gatewayPackageName) {
         synchronized (mLock) {
             try {
@@ -136,7 +136,6 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                         callingUid,
                         callingPackage,
                         bundle,
-                        dataBundle,
                         gatewayPackageName);
             } catch (SQLiteException e) {
                 Log.e(TAG, "SQLite error writing audit log to database", e);
@@ -207,9 +206,8 @@ class SqliteAuditLogDatabase implements AutoCloseable {
             long realTimeNanos,
             long currentTimeMillis,
             int callingUid,
-            String callingPackage,
-            PersistableBundle bundle,
-            byte[] dataBundle,
+            @NonNull String callingPackage,
+            @NonNull PersistableBundle bundle,
             @Nullable String gatewayPackageName) {
         ContentValues values = new ContentValues();
         values.put(SqliteAuditLogSchema.COLUMN_AUDIT_REALTIME_NANOS, realTimeNanos);
@@ -218,30 +216,24 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         values.put(SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME, callingPackage);
         values.put(SqliteAuditLogSchema.COLUMN_GATEWAY_PACKAGE_NAME, gatewayPackageName);
 
-        int isLimitedData = 0;
-        @AuditLogDataEntry.AuditFeature int feature = 0;
-        @AuditLogDataEntry.EntryType int entryType = 0;
-        String trigger = null;
-        String egressPackageName = null;
-        int destinationUid = Process.INVALID_UID;
-        String query = null;
-        String response = null;
-
-        if (bundle != null) {
-            isLimitedData = bundle.getBoolean(KEY_IS_LIMITED_DATA, false) ? 1 : 0;
-            feature = bundle.getInt(KEY_FEATURE, 0);
-            entryType = bundle.getInt(KEY_ENTRY_TYPE, 0);
-            trigger = bundle.getString(KEY_TRIGGER);
-            egressPackageName = bundle.getString(KEY_EGRESS_PACKAGE_NAME);
-            destinationUid = bundle.getInt(KEY_DESTINATION_UID, Process.INVALID_UID);
-            if (egressPackageName == null
-                    && destinationUid != Process.INVALID_UID
-                    && mContext != null) {
-                egressPackageName = mContext.getPackageManager().getNameForUid(destinationUid);
-            }
-            query = bundle.getString(KEY_QUERY);
-            response = bundle.getString(KEY_RESPONSE);
+        int isLimitedData = bundle.getBoolean(KEY_IS_LIMITED_DATA, false) ? 1 : 0;
+        @AuditLogDataEntry.AuditFeature int feature = bundle.getInt(KEY_FEATURE, 0);
+        @AuditLogDataEntry.EntryType int entryType = bundle.getInt(KEY_ENTRY_TYPE, 0);
+        String trigger = bundle.getString(KEY_TRIGGER);
+        String egressPackageName = bundle.getString(KEY_EGRESS_PACKAGE_NAME);
+        int destinationUid = bundle.getInt(KEY_DESTINATION_UID, Process.INVALID_UID);
+        if (egressPackageName == null
+                && destinationUid != Process.INVALID_UID
+                && mContext != null) {
+            egressPackageName = mContext.getPackageManager().getNameForUid(destinationUid);
         }
+        String query = bundle.getString(KEY_QUERY);
+        String response = bundle.getString(KEY_RESPONSE);
+
+        PersistableBundle clientBundle =
+                bundle.getPersistableBundle(KEY_DATA_BUNDLE);
+        byte[] dataBundle =
+                serializeBundle(clientBundle != null ? clientBundle : bundle);
 
         values.put(SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA, isLimitedData);
         values.put(SqliteAuditLogSchema.COLUMN_FEATURE, feature);
@@ -257,7 +249,7 @@ class SqliteAuditLogDatabase implements AutoCloseable {
         long rowId = db.insert(SqliteAuditLogSchema.TABLE_NAME, null, values);
         if (rowId != -1) {
             if (mCachedDbSize != -1) {
-                mCachedDbSize += dataBundle != null ? dataBundle.length : 0;
+                mCachedDbSize += dataBundle.length;
             }
             mInsertCountSinceLastCheck++;
             PrivateComputeStatsLogUtil.logPccAuditLogRecordInserted(
@@ -288,6 +280,14 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                                 SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS,
                                 SqliteAuditLogSchema.COLUMN_AUDITED_UID,
                                 SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME,
+                                SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA,
+                                SqliteAuditLogSchema.COLUMN_ENTRY_TYPE,
+                                SqliteAuditLogSchema.COLUMN_FEATURE,
+                                SqliteAuditLogSchema.COLUMN_TRIGGER,
+                                SqliteAuditLogSchema.COLUMN_EGRESS_PACKAGE_NAME,
+                                SqliteAuditLogSchema.COLUMN_DESTINATION_UID,
+                                SqliteAuditLogSchema.COLUMN_QUERY,
+                                SqliteAuditLogSchema.COLUMN_RESPONSE,
                                 SqliteAuditLogSchema.COLUMN_DATA_BUNDLE
                             },
                             selection,
@@ -306,6 +306,24 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                 int callingPackageIdx =
                         cursor.getColumnIndexOrThrow(
                                 SqliteAuditLogSchema.COLUMN_AUDITED_PACKAGE_NAME);
+                int isLimitedDataIdx =
+                        cursor.getColumnIndexOrThrow(
+                                SqliteAuditLogSchema.COLUMN_IS_LIMITED_DATA);
+                int entryTypeIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_ENTRY_TYPE);
+                int featureIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_FEATURE);
+                int triggerIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_TRIGGER);
+                int egressPkgIdx =
+                        cursor.getColumnIndexOrThrow(
+                                SqliteAuditLogSchema.COLUMN_EGRESS_PACKAGE_NAME);
+                int destUidIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_DESTINATION_UID);
+                int queryIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_QUERY);
+                int responseIdx =
+                        cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_RESPONSE);
                 int dataBundleIdx =
                         cursor.getColumnIndexOrThrow(SqliteAuditLogSchema.COLUMN_DATA_BUNDLE);
 
@@ -314,12 +332,42 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                     long currentTimeMillis = cursor.getLong(currentTimeMillisIdx);
                     int callingUid = cursor.getInt(callingUidIdx);
                     String callingPackage = cursor.getString(callingPackageIdx);
+                    boolean isLimitedData = cursor.getInt(isLimitedDataIdx) != 0;
+                    int entryType = cursor.getInt(entryTypeIdx);
+                    int feature = cursor.getInt(featureIdx);
+                    String trigger = cursor.getString(triggerIdx);
+                    String egressPackageName = cursor.getString(egressPkgIdx);
+                    int destinationUid = cursor.getInt(destUidIdx);
+                    String query = cursor.getString(queryIdx);
+                    String response = cursor.getString(responseIdx);
                     byte[] bundleBytes = cursor.getBlob(dataBundleIdx);
 
                     try {
                         PersistableBundle bundle =
                                 PersistableBundle.readFromStream(
                                         new ByteArrayInputStream(bundleBytes));
+                        bundle.putBoolean(KEY_IS_LIMITED_DATA, isLimitedData);
+                        if (entryType != 0) {
+                            bundle.putInt(KEY_ENTRY_TYPE, entryType);
+                        }
+                        if (feature != 0) {
+                            bundle.putInt(KEY_FEATURE, feature);
+                        }
+                        if (trigger != null) {
+                            bundle.putString(KEY_TRIGGER, trigger);
+                        }
+                        if (egressPackageName != null) {
+                            bundle.putString(KEY_EGRESS_PACKAGE_NAME, egressPackageName);
+                        }
+                        if (destinationUid != -1) {
+                            bundle.putInt(KEY_DESTINATION_UID, destinationUid);
+                        }
+                        if (query != null) {
+                            bundle.putString(KEY_QUERY, query);
+                        }
+                        if (response != null) {
+                            bundle.putString(KEY_RESPONSE, response);
+                        }
                         entries.add(
                                 new AuditLogEntry(
                                         bundle,
@@ -838,6 +886,16 @@ class SqliteAuditLogDatabase implements AutoCloseable {
                 + SqliteAuditLogSchema.COLUMN_AUDIT_TIMESTAMP_MILLIS
                 + op
                 + "))";
+    }
+
+    private static byte[] serializeBundle(PersistableBundle bundle) {
+        try (ByteArrayOutputStream stream = new ByteArrayOutputStream()) {
+            bundle.writeToStream(stream);
+            return stream.toByteArray();
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to serialize client data bundle", e);
+            return new byte[0];
+        }
     }
 
     /** Closes the database helper connection pool. */

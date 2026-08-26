@@ -2438,7 +2438,7 @@ public class PccSandboxManagerServiceImplTest {
         PersistableBundle bundle = new PersistableBundle();
         mService.getDatabaseManager().writeAsync(
                 UserHandle.getUserId(TEST_UID), 1000L, 2000L, 123, "com.test.pkg", bundle,
-                new byte[0], null);
+                null);
 
         IAuditLogMetadataCallback callback = mock(IAuditLogMetadataCallback.class);
         mService.getAuditLogMetadata(callback);
@@ -2809,7 +2809,7 @@ public class PccSandboxManagerServiceImplTest {
                 new SqliteAuditLogDatabase(mContext, mAuditLogDirUser1, 0)) {
             PersistableBundle bundle = new PersistableBundle();
             bundle.putBoolean("is_limited_data", false);
-            db.write(1000L, System.currentTimeMillis(), 123, "com.test", bundle, new byte[100]);
+            db.write(1000L, System.currentTimeMillis(), 123, "com.test", bundle);
         }
         assertTrue(dbFile.exists());
 
