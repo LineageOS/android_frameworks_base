@@ -145,6 +145,11 @@ public class PipUmoMenuView extends PipMenuView {
         mAllowMenuTimeout = allowMenuTimeout;
         mBounds = bounds;
         updateBottomRowLayout();
+        mMenuContainer.setVisibility(View.VISIBLE);
+        mDismissButton.setVisibility(View.VISIBLE);
+        mSettingsButton.setVisibility(View.VISIBLE);
+        mBottomActionsContainer.setVisibility(View.VISIBLE);
+        mExpandButton.setVisibility(View.VISIBLE);
         if (mMenuState != menuState) {
             cancelDelayedHide();
             if (mMenuAnimator != null) {
@@ -253,6 +258,11 @@ public class PipUmoMenuView extends PipMenuView {
                         mSettingsButton.setAlpha(0f);
                         mBottomActionsContainer.setAlpha(0f);
                         mExpandButton.setAlpha(0f);
+                        mMenuContainer.setVisibility(View.GONE);
+                        mDismissButton.setVisibility(View.GONE);
+                        mSettingsButton.setVisibility(View.GONE);
+                        mBottomActionsContainer.setVisibility(View.GONE);
+                        mExpandButton.setVisibility(View.GONE);
                     } else {
                         setVisibility(GONE);
                     }
@@ -288,6 +298,11 @@ public class PipUmoMenuView extends PipMenuView {
         mSettingsButton.setAlpha(0f);
         mBottomActionsContainer.setAlpha(0f);
         mExpandButton.setAlpha(0f);
+        mMenuContainer.setVisibility(View.GONE);
+        mDismissButton.setVisibility(View.GONE);
+        mSettingsButton.setVisibility(View.GONE);
+        mBottomActionsContainer.setVisibility(View.GONE);
+        mExpandButton.setVisibility(View.GONE);
     }
 
     @Override

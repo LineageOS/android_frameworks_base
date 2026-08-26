@@ -570,6 +570,33 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
 
         boolean shouldDeliverToMenu = mMenuState != MENU_STATE_NONE
                 || mMenuController.hasOverlayActions();
+        if (ev.getAction() == MotionEvent.ACTION_MOVE) {
+            shouldDeliverToMenu &= !mTouchState.isDragging();
+        } else if (ev.getAction() == MotionEvent.ACTION_CANCEL) {
+            shouldDeliverToMenu &= !mTouchState.startedDragging() && !mTouchState.isDragging();
+        }
+        shouldDeliverToMenu &= !mPipBoundsState.isStashed();
+
+        boolean menuConsumed = false;
+        if (shouldDeliverToMenu) {
+            final MotionEvent cloneEvent = MotionEvent.obtain(ev);
+            // Send the cancel event and cancel menu timeout if it starts to drag.
+            if (mTouchState.startedDragging()) {
+                cloneEvent.setAction(MotionEvent.ACTION_CANCEL);
+                mMenuController.pokeMenu();
+            }
+
+            menuConsumed = mMenuController.handlePointerEvent(cloneEvent);
+            cloneEvent.recycle();
+        }
+
+        if (menuConsumed) {
+            if (ev.getAction() == MotionEvent.ACTION_UP
+                    || ev.getAction() == MotionEvent.ACTION_CANCEL) {
+                mTouchState.reset();
+            }
+            return true;
+        }
 
         switch (ev.getAction()) {
             case MotionEvent.ACTION_DOWN: {
@@ -586,8 +613,6 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
                 if (mGesture.onMove(mTouchState)) {
                     break;
                 }
-
-                shouldDeliverToMenu = !mTouchState.isDragging();
                 break;
             }
             case MotionEvent.ACTION_UP: {
@@ -607,7 +632,6 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
                 if (mPipDesktopState.isDraggingPipAcrossDisplaysEnabled()) {
                     mPipDisplayTransferHandler.removeMirrors();
                 }
-                shouldDeliverToMenu = !mTouchState.startedDragging() && !mTouchState.isDragging();
                 mTouchState.reset();
                 mPipDismissTargetHandler.cleanUpDismissTarget();
                 break;
@@ -645,21 +669,6 @@ public class PipTouchHandler implements PipTransitionState.PipTransitionStateCha
                 }
                 break;
             }
-        }
-
-        shouldDeliverToMenu &= !mPipBoundsState.isStashed();
-
-        // Deliver the event to PipMenuActivity to handle button click if the menu has shown.
-        if (shouldDeliverToMenu) {
-            final MotionEvent cloneEvent = MotionEvent.obtain(ev);
-            // Send the cancel event and cancel menu timeout if it starts to drag.
-            if (mTouchState.startedDragging()) {
-                cloneEvent.setAction(MotionEvent.ACTION_CANCEL);
-                mMenuController.pokeMenu();
-            }
-
-            mMenuController.handlePointerEvent(cloneEvent);
-            cloneEvent.recycle();
         }
 
         return true;
