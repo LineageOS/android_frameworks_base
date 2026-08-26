@@ -234,8 +234,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Память планшетного ПК заполнена. Удалите какие-нибудь файлы, чтобы освободить место."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Память устройства заполнена. Удалите файлы, чтобы освободить место."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Хранилище устройства Android TV заполнено. Удалите файлы, чтобы освободить место."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Хранилище устройства заполнено. Чтобы освободить место, удалите ненужные файлы."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Память телефона заполнена. Удалите какие-нибудь файлы, чтобы освободить место."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Установлен сертификат ЦС.}one{Установлен сертификат ЦС.}few{Установлены сертификаты ЦС.}many{Установлены сертификаты ЦС.}other{Установлены сертификаты ЦС.}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"администратором"</string>
@@ -295,8 +294,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Планшетный ПК будет отключен."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Устройство Android TV отключится."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Устройство будет отключено."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Устройство будет выключено."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Телефон будет выключен."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Завершить работу?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Переход в безопасный режим"</string>
@@ -690,6 +688,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Приложение сможет определять относительное местоположение устройств поблизости."</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Сведения о предпочтительном платежном сервисе NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Приложение сможет получать сведения о предпочтительном платежном сервисе NFC (например, зарегистрированные идентификаторы AID и конечный пункт маршрута)."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"управление NFC"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Приложение сможет обмениваться данными с NFC-метками, картами и устройствами считывания, используя NFC."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"событие транзакции в защитном элементе"</string>
@@ -827,8 +833,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Переместите устройство вправо."</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Смотрите прямо в камеру"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Вашего лица не видно. Держите телефон на уровне глаз"</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Лицо не обнаружено. Проверьте переключатель конфиденциальности камеры."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Не перемещайте устройство. Держите его неподвижно."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Не перемещайте устройство. Держите его неподвижно."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Повторите попытку."</string>
@@ -1836,8 +1841,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Подключение к устройству"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Трансляция экрана"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Поиск устройств…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Во время трансляции предоставляется доступ к экрану и аудио с устройства, но конфиденциальные уведомления не показываются. Соблюдайте меры по защите личной информации."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Настройки"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Отключить"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Сканирование..."</string>
@@ -2748,8 +2752,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Сменить пользователя"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Отключить звук"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Нажмите, чтобы отключить звук."</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Звуки от других пользователей"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Браузер"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Контакты"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Электронная почта"</string>
@@ -2805,14 +2808,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Отключено от устройства \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\""</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Автоматические действия для нескольких устройств"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Скопировано на синхронизированные устройства."</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Вставлено из буфера обмена на устройстве \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\"."</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Приложение \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" вставило данные из буфера обмена на устройстве \"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>\"."</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Статус магазина приложений изменен"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Этот магазин приложений больше не зарегистрирован в Android. &lt;a href=%1$s&gt;Подробнее…&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Этот магазин приложений больше не зарегистрирован в Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Важно!"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Этому приложению разрешено устанавливать приложения на ваше устройство и управлять ими. Изменить параметр можно в "<annotation id="settings_link">"настройках"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Закрыть"</string>
@@ -2825,8 +2825,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ОК"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Защита и конфиденциальность"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Проактивная помощь включена"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Вы будете получать персональные подсказки на основе контента на экране, уведомлений и местоположения."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Больше не показывать"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Доверие между устройствами"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Агент доверия для нескольких устройств"</string>

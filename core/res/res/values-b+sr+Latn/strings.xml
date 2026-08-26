@@ -233,8 +233,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Memorija tableta je puna! Izbrišite neke datoteke da biste oslobodili prostor."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Memorija sata je puna. Izbrišite neke datoteke da biste oslobodili prostor."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Memorijski prostor na Android TV uređaju je pun. Izbrišite neke datoteke da biste oslobodili prostor."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Memorijski prostor uređaja je pun. Izbrišite neke fajlove da biste oslobodili prostor."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Memorija telefona je puna! Izbrišite neke datoteke da biste oslobodili prostor."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Instaliran je autoritet za izdavanje sertifikata}one{Instalirani su autoriteti za izdavanje sertifikata}few{Instalirani su autoriteti za izdavanje sertifikata}other{Instalirani su autoriteti za izdavanje sertifikata}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Od strane nepoznate treće strane"</string>
@@ -294,8 +293,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Tablet će se isključiti."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Android TV uređaj će se ugasiti."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Sat će se ugasiti."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Uređaj će se isključiti."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Telefon će se isključiti."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Da li želite da isključite telefon?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Restartuj sistem u bezbednom režimu"</string>
@@ -689,6 +687,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Dozvolite aplikaciji da određuje relativnu razdaljinu između uređaja u blizini"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informacije o željenoj NFC usluzi za plaćanje"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Dozvoljava aplikaciji da preuzima informacije o željenoj NFC usluzi za plaćanje, poput registrovanih identifikatora aplikacija i odredišta preusmeravanja."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"kontrola komunikacije u užem polju (Near Field Communication)"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Dozvoljava aplikaciji da komunicira sa oznakama, karticama i čitačima komunikacije kratkog dometa (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Transakcija u okviru bezbednosnog elementa"</string>
@@ -826,8 +832,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Pomerite uređaj nadesno"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Gledajte pravo u kameru"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Ne vidi se lice. Držite telefon u visini očiju."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Lice nije otkriveno. Proverite prekidač za privatnost kamere."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Mnogo se pomerate. Držite telefon mirno."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Mnogo se pomerate. Ne pomerajte uređaj."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Ponovo registrujte lice."</string>
@@ -1835,8 +1840,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Povežite sa uređajem"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Prebacite ekran na uređaj"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Traženje uređaja…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Tokom prebacivanja, ekran i zvuk uređaja se dele, osim osetljivih obaveštenja. Pazite na prikazivanje ličnih podataka."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Podešavanja"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Prekini vezu"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Skeniranje..."</string>
@@ -2747,8 +2751,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Promeni korisnika"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Isključi zvuk"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Dodirnite da biste isključili zvuk"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Zvuci drugih korisnika"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Pregledač"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Kontakti"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Imejl"</string>
@@ -2804,14 +2807,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Prekinuta je veza sa uređajem <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Automatizacija ekrana na više uređaja"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopirano je na sinhronizovane uređaje"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Nalepljeno iz privremene memorije na uređaju <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je nalepila podatke iz privremene memorije na uređaju <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Status prodavnice je promenjen"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Ova prodavnica aplikacija više nije registrovana na Android-u. &lt;a href=%1$s&gt;Saznajte više&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Ova prodavnica aplikacija više nije registrovana na Android-u."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Imajte na umu"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Ova aplikacija ima dozvolu da instalira aplikacije na uređaju i upravlja njima. Ovu opciju možete da ažurirate u "<annotation id="settings_link">"podešavanjima"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Zatvori"</string>
@@ -2824,8 +2824,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Važi"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Bezbednost i privatnost"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktivna pomoć je uključena"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Dobijate personalizovane predloge na osnovu sadržaja ekrana, obaveštenja i lokacije"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne prikazuj ponovo"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Poverenje između uređaja"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Pouzdani agent na više uređaja"</string>

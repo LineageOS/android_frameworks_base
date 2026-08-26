@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Hifadhi ya kompyuta kibao imejaa. Futa baadhi ya faili ili kupata nafasi."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Hifadhi ya saa imejaa. Futa baadhi ya faili ili uweze kupata nafasi."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Nafasi ya hifadhi ya kifaa chako cha Android TV imejaa. Futa baadhi ya faili ili upate nafasi."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Hifadhi ya kifaa imejaa. Futa baadhi ya faili ili upate nafasi."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Hifadhi ya simu imejaa. Futa baadhi ya faili ili uweze kupata nafasi."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Imesakinisha mamlaka ya cheti}other{Imesakinisha mamlaka ya cheti}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Na mtu mwingine asiyejulikana"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Kompyuta kibao yako itazima."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Kifaa chako cha Android TV kitazima."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Saa yako itajizima."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Kifaa chako kitazima."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Simu yako itazima."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Unataka kuzima?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Washa upya kwa hali salama"</string>
@@ -688,6 +686,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Ruhusu programu ibainishe nafasi kati ya vifaa vilivyo karibu"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Maelezo ya Huduma Inayopendelewa ya Malipo ya NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Huruhusu programu kupata maelezo ya huduma inayopendelewa ya malipo ya nfc kama vile huduma zilizosajiliwa na njia."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"kudhibiti Mawasiliano ya Vifaa Vilivyokaribu (NFC)"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Inaruhusu programu kuwasiliana na lebo, kadi na wasomaji wa Near Field Communication (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Muamala kupitia Kipengele Salama"</string>
@@ -825,8 +831,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Sogeza kifaa upande wako wa kulia"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Angalia kamera yako moja kwa moja"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Imeshindwa kuona uso wako. Shikilia simu mbele ya macho yako."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Haijatambua uso. Angalia swichi ya faragha ya kamera."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Inatikisika sana. Ishike simu iwe thabiti."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Kinatikisika sana. Shikilia kifaa bila kutikisa."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Tafadhali sajili uso wako tena."</string>
@@ -1232,7 +1237,7 @@
     <string name="permdesc_setAlarm" msgid="2185033720060109640">"Inaruhusu programu kuweka kengele katika programu iliyosakinishwa ya kengele. Programu zingine za kengele zinawezakosa kutekeleza kipengee hiki."</string>
     <string name="permlab_addVoicemail" msgid="4770245808840814471">"ongeza barua ya sauti"</string>
     <string name="permdesc_addVoicemail" msgid="5470312139820074324">"Huruhusu programu kuongeza mawasiliano kwenye kikasha cha ujumbe wa sauti."</string>
-    <string name="pasted_from_clipboard" msgid="7355790625710831847">"<xliff:g id="PASTING_APP_NAME">%1$s</xliff:g> imebandika kutoka ubao wako wa kunakili"</string>
+    <string name="pasted_from_clipboard" msgid="7355790625710831847">"<xliff:g id="PASTING_APP_NAME">%1$s</xliff:g> imebandika kutoka kwenye ubao wako wa kunakili"</string>
     <string name="more_item_label" msgid="7419249600215749115">"Zaidi"</string>
     <string name="prepend_shortcut_label" msgid="1743716737502867951">"Menyu+"</string>
     <string name="menu_meta_shortcut_label" msgid="1623390163674762478">"Meta+"</string>
@@ -1524,27 +1529,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Gusa ili uiweke"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Saa za eneo lako zimebadilika"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Sasa unatumia <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Sasa unatumia saa za eneo la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), ambazo ziko <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> mbele ya saa za eneo la nyumbani kwako."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Sasa unatumia saa za eneo la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), ambazo ziko <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> nyuma ya saa za eneo la nyumbani kwako."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Sasa unatumia saa za eneo la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), ambazo zinalingana na saa za eneo la nyumbani kwako."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Mabadiliko kwenye saa"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Saa zimesogezwa mbele kwa <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sasa unatumia <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Saa zimesogezwa mbele kwa <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sasa unatumia saa za eneo la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), ambazo ziko <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> mbele ya saa za eneo la nyumbani kwako."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Saa zimesogezwa mbele kwa <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sasa unatumia saa za eneo la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), ambazo ziko <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> nyuma ya saa za eneo la nyumbani kwako."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Saa zimesogezwa mbele kwa <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sasa unatumia saa za eneo la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), ambazo zinalingana na saa za eneo la nyumbani kwako."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Saa zimerudishwa nyuma kwa <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sasa unatumia saa za eneo za <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Saa zimerudishwa nyuma kwa <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sasa unatumia saa za eneo la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), ambazo ziko <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> mbele ya saa za eneo la nyumbani kwako."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Saa zimesogezwa nyuma kwa <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sasa unatumia saa za eneo la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), ambazo ziko <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> nyuma ya saa za eneo la nyumbani kwako."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Saa zimerudishwa nyuma kwa <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Sasa unatumia saa za eneo la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), ambazo zinalingana na saa za eneo la nyumbani kwako."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Weka saa"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Weka tarehe"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Weka"</string>
@@ -1843,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Unganisha kwenye kifaa"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Tuma skrini kwenye kifaa"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Inatafuta vifaa..."</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Unapotuma maudhui, skrini na sauti ya kifaa chako zitafikiwa, isipokuwa arifa nyeti. Kuwa mwangalifu usionyeshe taarifa binafsi."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Mipangilio"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Tenganisha"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Inatambaza..."</string>
@@ -2755,8 +2750,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Badilisha mtumiaji"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Zima sauti"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Gusa ili uzime sauti"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Sauti kutoka kwa watumiaji wengine"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Kivinjari"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Anwani"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Barua pepe"</string>
@@ -2812,14 +2806,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Imetenganishwa na <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Mfumo otomatiki wa skrini kwenye kifaa kilichounganishwa kwingine"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Imenakiliwa kwenye vifaa vyako vilivyosawazishwa"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Imebandika kutoka kwenye ubao wako wa kunakili katika <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> imebandika data kutoka kwenye ubao wako wa kunakili katika <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Hali ya duka imebadilika"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"Duka hili la programu limeacha kusajiliwa kwenye Android. &lt;a href=%1$s&gt;Pata maelezo zaidi&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"Duka hili la programu limeacha kusajiliwa kwenye Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Kumbuka"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Programu hii ina ruhusa ya kuweka na kudhibiti programu kwenye kifaa chako. Unaweza kusasisha mapendeleo yako katika "<annotation id="settings_link">"mipangilio"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Funga"</string>
@@ -2831,10 +2822,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Angalia sheria na masharti, sera na usaidizi wa duka"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Nimeelewa"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Usalama na faragha"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Umewasha Usaidizi Unaojituma"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Unapata mapendekezo yaliyowekewa mapendeleo kulingana na maudhui yaliyo katika skrini yako, arifa na data ya mahali ulipo"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Usionyeshe tena"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Kuaminika kwa Kifaa Kilichounganishwa Kwingine"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Kipengele cha kutathmini hali ya kuaminika kwa kifaa kilichounganishwa kwingine"</string>

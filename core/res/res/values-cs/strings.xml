@@ -690,6 +690,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Aplikace bude moci zjišťovat vzájemnou pozici mezi zařízeními v okolí"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informace o preferované platební službě NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Umožňuje aplikaci získat informace o preferované platební službě NFC, například o registrovaných pomůckách a cíli směrování."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"ovládání technologie NFC"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Umožňuje aplikaci komunikovat se štítky, kartami a čtečkami s podporou technologie NFC."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Událost transakce Secure Element"</string>
@@ -1526,27 +1534,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Klepnutím zahájíte nastavení"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Vaše časové pásmo se změnilo"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Jste v časovém pásmu <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Teď pro vás platí <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), což je o <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> víc než ve vašem domovském časovém pásmu."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Teď pro vás platí <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), což je o <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> míň než ve vaší domovské časové zóně."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Teď jste v časovém pásmu <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), které je stejné jako vaše domácí časové pásmo."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Změna hodin"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Hodiny se posunuly a aktuální čas je +<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Teď pro vás platí <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Hodiny se posunuly a aktuální čas je <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Teď pro vás platí <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), což je o <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> víc než ve vašem domovském časovém pásmu."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Hodiny se posunuly a aktuální čas je <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Teď pro vás platí <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), což je o <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> míň než ve vaší domovské časové zóně."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Hodiny se posunuly a aktuální čas je <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Teď jste v časovém pásmu <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), které je stejné jako vaše domácí časové pásmo."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Hodiny se posunuly a aktuální čas je −<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Teď pro vás platí <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Hodiny se posunuly a aktuální čas je <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Teď pro vás platí <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), což je o <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> víc než ve vašem domovském časovém pásmu."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Hodiny se posunuly a aktuální čas je <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Teď pro vás platí <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), což je o <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> míň než ve vaší domovské časové zóně."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Hodiny se posunuly a aktuální čas je <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Teď jste v časovém pásmu <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), které je stejné jako vaše domácí časové pásmo."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Nastavit čas"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Nastavení data"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Nastavit"</string>
@@ -2833,10 +2832,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Zobrazit smluvní podmínky, zásady a podporu obchodu"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Rozumím"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Zabezpečení a ochrana soukromí"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proaktivní pomoc je zapnutá"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Zobrazují se vám personalizované návrhy na základě obsahu na obrazovce, oznámení a polohy"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Už nezobrazovat"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Důvěra mezi zařízeními"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent důvěry pro více zařízení"</string>

@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"‏فضای ذخیره‌سازی رایانهٔ لوحی پر است! برخی از فایل‎ها را حذف کنید تا فضا آزاد شود."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"حافظه ساعت پر است. برای آزادسازی فضا، چند فایل را حذف کنید."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"‏فضای ذخیره‌سازی دستگاه Android TV پر است. برخی از فایل‌ها را حذف کنید تا فضا آزاد شود."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"فضای ذخیره‌سازی دستگاه پر است. برخی فایل‌ها را حذف کنید تا فضا آزاد شود."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"فضای ذخیره‌سازی تلفن پر است. بعضی از فایل‌ها را حذف کنید تا فضا آزاد شود."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{مرجع صدور گواهی نصب شد}one{مرجع صدور گواهی نصب شد}other{مراجع صدور گواهی نصب شد}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"توسط یک شخص ثالث ناشناس"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"رایانهٔ لوحی شما خاموش می‌شود."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"‏دستگاه Android TV شما خاموش خواهد شد."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"ساعت شما خاموش می‌شود."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"دستگاه شما خاموش خواهد شد."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"گوشی شما خاموش می‌شود."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"‏آیا می‎خواهید تلفن خاموش شود؟"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"بازراه‌اندازی به حالت امن"</string>
@@ -688,6 +686,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"به برنامه اجازه داده می‌شود موقعیت نسبی بین دستگاه‌های اطراف را تعیین کند"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"‏اطلاعات ترجیحی سرویس پرداخت NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"‏به برنامه اجازه می‌دهد اطلاعات ترجیحی سرویس پرداخت NFC، مانند کمک‌های ثبت‌شده و مقصد مسیر را دریافت کند."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"کنترل ارتباط راه نزدیک"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"‏به برنامه اجازه می‎دهد تا با تگ‌های NFC، کارت‌ها و فایل‌خوان ارتباط برقرار کند."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"‏رویداد تراکنش Secure Element"</string>
@@ -825,8 +831,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"دستگاه را به‌سمت راست ببرید"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"مستقیم‌تر به دوربین نگاه کنید"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"چهره دیده نمی‌شود. تلفن را هم‌سطح چشمانتان نگه دارید."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"چهره تشخیص داده نشد. کلید حریم خصوصی دوربین را بررسی کنید."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"حرکت خیلی زیاد است. تلفن را ثابت نگه‌دارید."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"حرکت خیلی زیاد است. دستگاه را ثابت نگه دارید."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"لطفاً چهره‌تان را مجدداً ثبت کنید."</string>
@@ -1834,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"برقراری ارتباط با دستگاه"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"فرستادن محتوای صفحه به دستگاه"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"درحال جستجوی دستگاه‌ها…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"هنگام پخش محتوا، صفحه شما و صوت‌های دستگاهتان هم‌رسانی خواهند شد، به‌استثنای اعلان‌های حساس. مراقب نمایش اطلاعات شخصی باشید."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"تنظیمات"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"قطع ارتباط"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"در حال اسکن کردن…"</string>
@@ -2746,8 +2750,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"تعویض کاربر"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"صامت کردن"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"تک‌ضرب برای صامت کردن"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"صداهای سایر کاربران"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"مرورگر"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"مخاطبین"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ایمیل"</string>
@@ -2803,14 +2806,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"اتصال از <xliff:g id="DEVICE_NAME">%1$s</xliff:g> قطع شد"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"خودکارسازی صفحه بین‌دستگاهی"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"در دستگاه‌های همگام‌سازی‌شده شما کپی شد"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"از بریده‌دان شما در <xliff:g id="DEVICE_NAME">%1$s</xliff:g> جای‌گذاری شد"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> از بریده‌دان شما در <xliff:g id="DEVICE_NAME">%2$s</xliff:g> جای‌گذاری کرد"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"وضعیت فروشگاه تغییر کرده است"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"‏این فروشگاه برنامه‌ها ثبت با Android را ازدست داده است. &lt;a href=%1$s&gt;بیشتر بدانید&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"‏این فروشگاه برنامه‌ها ثبت با Android را ازدست داده است."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"به‌خاطر داشته باشید"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"این برنامه اجازه دارد برنامه‌ها را در دستگاهتان نصب و مدیریت کند. می‌توانید اولویتتان را در "<annotation id="settings_link">"تنظیمات"</annotation>" به‌روز کنید"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"بستن"</string>
@@ -2823,8 +2823,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"متوجهم"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"امنیت و حریم خصوصی"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"«دستیاری پیش‌کنشی» روشن است"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"پیشنهادهای شخصی‌سازی‌شده‌ای را براساس محتوای صفحه‌نمایش، اعلان‌ها، و مکانتان دریافت می‌کنید"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"دیگر نشان داده نشود"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"معتبر بین‌دستگاهی"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"عامل معتبر بین‌دستگاهی"</string>

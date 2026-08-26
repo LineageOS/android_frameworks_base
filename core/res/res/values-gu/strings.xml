@@ -688,6 +688,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"ઍપને નજીકના ડિવાઇસની વચ્ચેનું સાપેક્ષ અંતર નક્કી કરવાની મંજૂરી આપો"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"પસંદગીની NFC ચુકવણીની સેવા વિશે માહિતી"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"આ મંજૂરીને આપવાથી, ઍપ તમારી પસંદગીની NFC ચુકવણીની સેવા વિશે માહિતી મેળવી શકે છે, જેમ કે રજિસ્ટર થયેલી સહાય અને નિર્ધારિત સ્થાન."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"નિઅર ફીલ્ડ કમ્યુનિકેશન નિયંત્રિત કરો"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"ઍપ્લિકેશનને નિઅર ફીલ્ડ કમ્યુનિકેશન (NFC) ટૅગ, કાર્ડ અને રીડર સાથે સંચાર કરવાની મંજૂરી આપે છે."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"સુરક્ષિત તત્વ પરના વ્યવહારની ઇવેન્ટ"</string>
@@ -825,8 +833,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"ડિવાઇસને તમારી જમણી બાજુએ ખસેડો"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"વધારે પ્રમાણમાં સીધું તમારા કૅમેરા તરફ જુઓ"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"તમારો ચહેરો દેખાતો નથી. તમારા ફોનને આંખના લેવલ પર પકડી રાખો."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"ચહેરાની ભાળ મળી નથી. કૅમેરાની પ્રાઇવસી સ્વિચ ચેક કરો."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"ડિવાઇસ અસ્થિર છે. ફોનને સ્થિર રાખો."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"ઘણું બધું મોશન છે. ડિવાઇસને સ્થિર પકડી રાખો."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"કૃપા કરીને તમારા ચહેરાની ફરી નોંધણી કરાવો."</string>
@@ -1524,27 +1531,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"તેને સેટ કરવા માટે ટૅપ કરો"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"તમારો ટાઇમ ઝોન બદલાયો છે"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"તમે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)માં છો"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"તમે હવે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)માં છો, જે તમારા ઘરના ટાઇમ ઝોન કરતાં <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> આગળ છે."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"તમે હવે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)માં છો, જે તમારા ઘરના ટાઇમ ઝોન કરતાં <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> પાછળ છે."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"હાલમાં તમે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)માં છો, જે તમારા ઘરના ટાઇમ ઝોન મુજબનો જ સમય છે."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"ઘડિયાળના સમયમાં ફેરફાર"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"ઘડિયાળોનો સમય <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> આગળ ખસેડવામાં આવ્યો. હવે તમે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)માં છો."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"ઘડિયાળોનો સમય <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> આગળ ખસેડવામાં આવ્યો. તમે હવે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)માં છો, જે તમારા ઘરના ટાઇમ ઝોન કરતાં <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> આગળ છે."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"ઘડિયાળોનો સમય <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> આગળ ખસેડવામાં આવ્યો. તમે હવે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)માં છો, જે તમારા ઘરના ટાઇમ ઝોન કરતાં <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> પાછળ છે."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"ઘડિયાળોનો સમય <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> આગળ ખસેડવામાં આવ્યો. હાલમાં તમે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)માં છો, જે તમારા ઘરના ટાઇમ ઝોન મુજબનો જ સમય છે."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"ઘડિયાળોનો સમય <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> પાછળ ખસેડવામાં આવ્યો. હવે તમે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)માં છો."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"ઘડિયાળોનો સમય <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> પાછળ ખસેડવામાં આવ્યો. તમે હવે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)માં છો, જે તમારા ઘરના ટાઇમ ઝોન કરતાં <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> આગળ છે."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"ઘડિયાળોનો સમય <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> પાછળ ખસેડવામાં આવ્યો. તમે હવે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)માં છો, જે તમારા ઘરના ટાઇમ ઝોન કરતાં <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> પાછળ છે."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"ઘડિયાળોનો સમય <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> પાછળ ખસેડવામાં આવ્યો. હાલમાં તમે <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)માં છો, જે તમારા ઘરના ટાઇમ ઝોન મુજબનો જ સમય છે."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"સમય સેટ કરો"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"તારીખ સેટ કરો"</string>
     <string name="date_time_set" msgid="4603445265164486816">"સેટ કરો"</string>
@@ -2755,8 +2753,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"વપરાશકર્તા સ્વિચ કરો"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"મ્યૂટ કરો"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"સાઉન્ડ મ્યૂટ કરવા માટે ટૅપ કરો"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"અન્ય વપરાશકર્તાઓના સાઉન્ડ"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"બ્રાઉઝર"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Contacts"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ઇમેઇલ"</string>
@@ -2831,8 +2828,7 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"સ્ટોરની શરતો, પૉલિસીઓ અને સપોર્ટ જુઓ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"સમજાઈ ગયું"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"સુરક્ષા અને પ્રાઇવસી"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"પ્રોઍક્ટિવ આસિસ્ટન્સ ચાલુ છે"</string>
     <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
     <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ફરી બતાવશો નહીં"</string>

@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"ที่จัดเก็บข้อมูลของแท็บเล็ตเต็ม ลบไฟล์บางไฟล์เพื่อเพิ่มพื้นที่ว่าง"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"ที่เก็บข้อมูลนาฬิกาเต็ม โปรดลบไฟล์บางไฟล์เพื่อเพิ่มพื้นที่ว่าง"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"พื้นที่เก็บข้อมูลของอุปกรณ์ Android TV เต็มแล้ว โปรดลบบางไฟล์เพื่อเพิ่มพื้นที่ว่าง"</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"พื้นที่เก็บข้อมูลของอุปกรณ์เต็ม โปรดลบบางไฟล์เพื่อเพิ่มพื้นที่ว่าง"</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"ที่เก็บข้อมูลโทรศัพท์เต็ม ลบบางไฟล์เพื่อเพิ่มที่ว่าง"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{ติดตั้งผู้ออกใบรับรองแล้ว}other{ติดตั้งผู้ออกใบรับรองแล้ว}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"โดยบุคคลที่สามที่ไม่รู้จัก"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"แท็บเล็ตของคุณจะปิดการทำงาน"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"อุปกรณ์ Android TV จะปิดเครื่อง"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"นาฬิกาจะปิดการทำงาน"</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"อุปกรณ์ของคุณจะปิดการทำงาน"</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"โทรศัพท์ของคุณจะปิดเครื่อง"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"คุณต้องการปิดการทำงานหรือไม่"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"รีบูตเข้าสู่โหมดปลอดภัย"</string>
@@ -688,6 +686,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"อนุญาตให้แอประบุตำแหน่งสัมพันธ์ระหว่างอุปกรณ์ที่อยู่ใกล้เคียง"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"ข้อมูลบริการชำระเงิน NFC ที่ต้องการ"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"อนุญาตให้แอปรับข้อมูลบริการชำระเงิน NFC ที่ต้องการ เช่น รหัสแอป (AID) ที่ลงทะเบียนและปลายทางของเส้นทาง"</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"ควบคุม Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"อนุญาตให้แอปพลิเคชันสื่อสารกับแท็ก Near Field Communication (NFC) การ์ด และโปรแกรมอ่าน"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"เหตุการณ์เกี่ยวกับธุรกรรมในองค์ประกอบความปลอดภัย"</string>
@@ -825,8 +831,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"เลื่อนอุปกรณ์ไปทางขวา"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"มองตรงมาที่กล้องมากกว่านี้"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"ไม่เห็นใบหน้า ถือโทรศัพท์ไว้ที่ระดับสายตา"</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"ไม่พบใบหน้า ตรวจสอบสวิตช์ความเป็นส่วนตัวของกล้อง"</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"มีการเคลื่อนไหวมากเกินไป ถือโทรศัพท์นิ่งๆ"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"มีการเคลื่อนไหวมากเกินไป ถืออุปกรณ์ให้นิ่ง"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"โปรดลงทะเบียนใบหน้าอีกครั้ง"</string>
@@ -1834,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"เชื่อมต่อกับอุปกรณ์"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"แคสต์หน้าจอไปยังอุปกรณ์"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"กำลังค้นหาอุปกรณ์…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"ขณะแคสต์ ระบบจะแชร์หน้าจอและเสียงของอุปกรณ์ ยกเว้นการแจ้งเตือนที่ละเอียดอ่อน โปรดระมัดระวังในการแสดงข้อมูลส่วนบุคคล"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"การตั้งค่า"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"ยกเลิกการเชื่อมต่อ"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"กำลังสแกน..."</string>
@@ -2746,8 +2750,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"สลับผู้ใช้"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"ปิดเสียง"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"แตะเพื่อปิดเสียง"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"เสียงจากผู้ใช้รายอื่น"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"เบราว์เซอร์"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"รายชื่อติดต่อ"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"อีเมล"</string>
@@ -2803,14 +2806,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"ยกเลิกการเชื่อมต่อกับ <xliff:g id="DEVICE_NAME">%1$s</xliff:g> แล้ว"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"การโต้ตอบกับเนื้อหาบนหน้าจอโดยอัตโนมัติข้ามอุปกรณ์"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"คัดลอกไปยังอุปกรณ์ที่ซิงค์แล้ว"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"วางจากคลิปบอร์ดลงใน <xliff:g id="DEVICE_NAME">%1$s</xliff:g> แล้ว"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"วาง <xliff:g id="APP_NAME">%1$s</xliff:g> จากคลิปบอร์ดใน <xliff:g id="DEVICE_NAME">%2$s</xliff:g> แล้ว"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"สถานะ Store มีการเปลี่ยนแปลง"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"App Store นี้ไม่ได้ลงทะเบียนกับ Android อีกต่อไป &lt;a href=%1$s&gt;เรียนรู้เพิ่มเติม&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"App Store นี้ไม่ได้ลงทะเบียนกับ Android อีกต่อไป"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"โปรดทราบ"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"แอปนี้มีสิทธิ์ติดตั้งและจัดการแอปในอุปกรณ์ของคุณ คุณอัปเดตค่ากำหนดได้ใน"<annotation id="settings_link">"การตั้งค่า"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"ปิด"</string>
@@ -2822,10 +2822,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ข้อกำหนด นโยบาย และการสนับสนุนของ Store"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"รับทราบ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ความปลอดภัยและความเป็นส่วนตัว"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"การให้ความช่วยเหลือเชิงรุกเปิดอยู่"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"คุณจะได้รับคำแนะนำที่ปรับเปลี่ยนในแบบของคุณโดยอิงตามข้อมูลบนหน้าจอ การแจ้งเตือน ตำแหน่ง"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ไม่ต้องแสดงอีก"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"ความน่าเชื่อถือข้ามอุปกรณ์"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"เอเจนต์ความน่าเชื่อถือข้ามอุปกรณ์"</string>

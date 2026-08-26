@@ -688,6 +688,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"အနီးတစ်ဝိုက်ရှိ စက်များကြား ဆက်စပ်နေရာသတ်မှတ်ရန် အက်ပ်ကိုခွင့်ပြုသည်"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"ဦးစားပေး NFC ငွေပေးချေမှုဆိုင်ရာ ဝန်ဆောင်မှု အချက်အလက်များ"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"အက်ပ်အား ဦစားပေး NFC ငွေပေးချေမှုဆိုင်ရာ ဝန်ဆောင်မှု အချက်အလက်များဖြစ်သည့် မှတ်ပုံတင်ထားသော အကူအညီများနှင့် သွားလာရာ လမ်းကြောင်းတို့ကို ရယူရန် ခွင့်ပြုသည်။"</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"Near Field Communicationအား ထိန်းချုပ်ရန်"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"အက်ပ်အား တာတို စက်ကွင်း ဆက်သွယ်ရေး (NFC) တဲဂ်များ၊ ကဒ်များ နှင့် ဖတ်ကြသူတို့နှင့် ဆက်သွယ်ပြောဆိုခွင့် ပြုသည်။"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"‘လုံခြုံရေး အစိတ်အပိုင်း’ ငွေလွှဲပြောင်းမှု အစီအစဉ်"</string>
@@ -825,8 +833,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"စက်ကို သင့်ညာဘက်သို့ ရွှေ့ပါ"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"သင့်ကင်မရာကို တည့်တည့်ကြည့်ပါ"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"သင့်မျက်နှာ မမြင်ရပါ။ ဖုန်းနှင့် မျက်စိ တစ်တန်းတည်းထားပါ။"</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"မျက်နှာကို မတွေ့ရှိပါ။ ကင်မရာကိုယ်ရေးအချက်အလက် လုံခြုံမှုခလုတ်ကို စစ်ဆေးပါ။"</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"လှုပ်လွန်းသည်။ ဖုန်းကို ငြိမ်ငြိမ်ကိုင်ပါ။"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"လှုပ်လွန်းသည်။ စက်ကို ငြိမ်ငြိမ်ကိုင်ထားပါ။"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"သင့်မျက်နှာကို ပြန်စာရင်းသွင်းပါ။"</string>
@@ -1524,27 +1531,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"၎င်းကိုတပ်ဆင်ရန် တို့ပါ"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"သင်၏ဒေသစံတော်ချိန် ပြောင်းသွားပါပြီ"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"သင်သည် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) တွင် ရှိနေသည်"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"သင် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ရောက်နေပြီး ၎င်းမှာ သင့်အိမ်စံတော်ချိန်ထက် <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> စောသည်။"</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"သင် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ရောက်နေပြီး ၎င်းမှာ သင့်အိမ်စံတော်ချိန်ထက် <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> နောက်ကျသည်။"</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"သင် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ရောက်နေပြီး ၎င်းမှာ သင့်အိမ်စံတော်ချိန်နှင့် တူသည်။"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"နာရီအချိန် ပြင်ဆင်ခြင်း"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"နာရီများကို <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ရှေ့သို့ရွှေ့ထားသည်။ သင်သည် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) တွင် ရှိနေသည်။"</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"နာရီများကို <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ရှေ့တိုးလိုက်သည်။ သင် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ရောက်နေပြီး ၎င်းမှာ သင့်အိမ်စံတော်ချိန်ထက် <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> စောသည်။"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"နာရီများကို <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ရှေ့တိုးလိုက်သည်။ သင် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ရောက်နေပြီး ၎င်းမှာ သင့်အိမ်စံတော်ချိန်ထက် <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> နောက်ကျသည်။"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"နာရီများကို <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ရှေ့တိုးလိုက်သည်။ သင် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ရောက်နေပြီး ၎င်းမှာ သင့်အိမ်စံတော်ချိန်နှင့် တူသည်။"</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"နာရီများကို <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> နောက်သို့ရွှေ့ထားသည်။ သင်သည် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) တွင် ရှိနေသည်။"</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"နာရီများကို <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> နောက်ဆုတ်လိုက်သည်။ သင် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ရောက်နေပြီး ၎င်းမှာ သင့်အိမ်စံတော်ချိန်ထက် <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> စောသည်။"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"နာရီများကို <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> နောက်ဆုတ်လိုက်သည်။ သင် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ရောက်နေပြီး ၎င်းမှာ သင့်အိမ်စံတော်ချိန်ထက် <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> နောက်ကျသည်။"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"နာရီများကို <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> နောက်ဆုတ်လိုက်သည်။ သင် ယခု <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ရောက်နေပြီး ၎င်းမှာ သင့်အိမ်စံတော်ချိန်နှင့် တူသည်။"</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"အချိန်သတ်မှတ်ရန်"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"ရက်စွဲ အတည်ပြုရန်"</string>
     <string name="date_time_set" msgid="4603445265164486816">"သတ်မှတ်ရန်"</string>
@@ -2755,8 +2753,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"အသုံးပြုသူပြောင်းရန်"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"အသံပိတ်ရန်"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"အသံပိတ်ရန် တို့ပါ"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"အခြားအသုံးပြုသူများထံမှ အသံများ"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"ဘရောင်ဇာ"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"အဆက်အသွယ်များ"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"အီးမေးလ်"</string>
@@ -2831,10 +2828,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"စတိုး စည်းမျဉ်းများ၊ မူဝါဒများနှင့် အကူအညီကို ကြည့်ပါ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ရပါပြီ"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"စက်နှင့်အချက်အလက်လုံခြုံရေး"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"‘ကြိုတင်ပြင်ဆင် ကူညီမှုစနစ်’ ဖွင့်ထားသည်"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"သင့်စခရင်ပေါ်ရှိ အရာ၊ အကြောင်းကြားချက်၊ တည်နေရာတို့ပေါ် အခြေခံ၍ ပုဂ္ဂိုလ်ရေးသီးသန့် အကြံပြုချက်များ ရယူနေသည်"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ထပ်မပြပါနှင့်"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"စက်များကြားသုံးနိုင်သော ယုံကြည်မှု"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"စက်များကြားသုံးနိုင်သော ယုံကြည်မှု အေးဂျင့်"</string>

@@ -686,6 +686,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Allow the app to determine relative position between nearby devices"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Preferred NFC Payment Service Information"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Allows the app to get preferred nfc payment service information like registered aids and route destination."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"control Near Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Allows the app to communicate with Near Field Communication (NFC) tags, cards, and readers."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Secure Element transaction event"</string>
@@ -2815,8 +2823,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Got it"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Security &amp; privacy"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proactive Assistance is on"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"You\'re getting personalized suggestions based on what\'s on your screen, notifications, location"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Don\'t show again"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Cross-Device Trust"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Cross-device trust agent"</string>
