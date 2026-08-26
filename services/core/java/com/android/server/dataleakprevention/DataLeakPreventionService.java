@@ -16,16 +16,22 @@
 
 package com.android.server.dataleakprevention;
 
+import static android.Manifest.permission.CHECK_DATA_LEAK_PREVENTION;
+
 import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
 import static com.android.server.dataleakprevention.DataLeakPreventionManagerInternal.EXTRA_CONTENT_URI_MODE_FLAGS;
 import static com.android.server.dataleakprevention.DataLeakPreventionUtils.isContentUri;
 import static com.android.server.dataleakprevention.IntentSharingUtils.calculateIntentTextSize;
 import static com.android.server.dataleakprevention.IntentSharingUtils.collectContentUris;
 
+import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.StatsManager;
+import android.app.admin.dataleakprevention.CheckContentUriAccessParams;
+import android.app.admin.dataleakprevention.CheckContentUriOperationParams;
+import android.app.admin.dataleakprevention.DataLeakPreventionManager;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
@@ -35,6 +41,7 @@ import android.app.admin.dataleakprevention.DataLeakPreventionVerdictRedact;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictTransport;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.IDataLeakPreventionManager;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.dataleakprevention.flags.Flags;
 import android.content.ClipData;
@@ -47,6 +54,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
+import android.os.PermissionEnforcer;
 import android.os.Process;
 import android.os.UserHandle;
 import android.print.PrintJobInfo;
@@ -91,7 +99,7 @@ import java.util.concurrent.Executor;
  * Central service for handling policy changes, evaluation, reporting for Data Leak Prevention
  * (DLP).
  */
-public final class DataLeakPreventionService {
+public final class DataLeakPreventionService extends IDataLeakPreventionManager.Stub {
 
     private static final String TAG = "DataLeakPreventionService";
     private static final boolean DEBUG = Build.IS_USERDEBUG || Log.isLoggable(TAG, Log.DEBUG);
@@ -164,37 +172,55 @@ public final class DataLeakPreventionService {
 
     @VisibleForTesting
     DataLeakPreventionService(@NonNull Context context, @NonNull Executor backgroundExecutor) {
+        super(PermissionEnforcer.fromContext(context));
         mContext = context;
         mPackageManager = context.getPackageManager();
         mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
         mEventReporter = new DataLeakPreventionEventReporter(backgroundExecutor);
     }
 
+    @EnforcePermission(CHECK_DATA_LEAK_PREVENTION)
+    @Override
     public boolean isDataLeakPreventionEnabledForUser(@UserIdInt int userId) {
-        // TODO: b/539344384 - Enforce caller permission.
+        super.isDataLeakPreventionEnabledForUser_enforcePermission();
         synchronized (getLockObject()) {
             return userId == mCurrentUserId && !mCachedPolicy.isEmpty();
         }
     }
 
-    // TODO: b/539344384 - Replace Bundle options with Parcelable options.
+    @EnforcePermission(CHECK_DATA_LEAK_PREVENTION)
+    @Override
+    public DataLeakPreventionVerdictTransport checkContentUriOperation(
+            CheckContentUriOperationParams params, int uiHandlingMode) {
+        super.checkContentUriOperation_enforcePermission();
+        Objects.requireNonNull(params);
+        DataLeakPreventionManager.validateUiHandlingMode(uiHandlingMode);
+        // TODO: b/519368323 - Implement.
+        throw new UnsupportedOperationException("Not implemented");
+    }
+
+    @EnforcePermission(CHECK_DATA_LEAK_PREVENTION)
+    @Override
     public DataLeakPreventionVerdictTransport checkContentUriAccess(
-            Uri uri, int uid, Bundle options) {
-        // TODO: b/539344384 - enforce caller is holding the correct permission.
-        Objects.requireNonNull(uri);
+            CheckContentUriAccessParams params, int uiHandlingMode) {
+        super.checkContentUriAccess_enforcePermission();
+        Objects.requireNonNull(params);
+        int uid = params.getUid();
         if (uid < 0) {
             throw new IllegalArgumentException("uid must be non-negative");
         }
-        Objects.requireNonNull(options);
+        DataLeakPreventionManager.validateUiHandlingMode(uiHandlingMode);
+        CheckContentUriAccessParams.validateModeFlags(params.getModeFlags());
         // TODO: b/539344384 - run validateClientCapabilities and validateModeFlags
 
+        Uri uri = params.getUri();
         if (!isContentUri(uri)) {
             // Instead of throwing an exception to the client app, return an allow verdict if the
             // URI is not a content URI.
             return new DataLeakPreventionVerdictTransport(new DataLeakPreventionVerdictAllow());
         }
 
-        DataLeakPreventionVerdict verdict = checkContentUriAccessInternal(uri, uid, options);
+        DataLeakPreventionVerdict verdict = checkContentUriAccessInternal(params, uiHandlingMode);
         return new DataLeakPreventionVerdictTransport(verdict);
     }
 
@@ -526,18 +552,33 @@ public final class DataLeakPreventionService {
 
         @Override
         public DataLeakPreventionVerdict checkContentUriPermissionGrant(
-                @NonNull Uri uri, int targetUid, @Nullable Bundle extras) {
+                @NonNull Uri uri, int targetUid, Bundle extras) {
             validateUriAndUidForUgms(uri, targetUid);
             return checkContentUriAccessInternal(
-                    uri, targetUid, extras != null ? extras : Bundle.EMPTY);
+                    // TODO: b/539327882 - Change UGMS API signature to match and skip the extras
+                    // conversion.
+                    CheckContentUriAccessParams.builder(
+                                    uri, targetUid, extras.getInt(EXTRA_CONTENT_URI_MODE_FLAGS))
+                            .build(),
+                    DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
         }
 
         @Override
         public DataLeakPreventionVerdict checkContentUriPermissionCheck(
-                @NonNull Uri uri, int targetUid, @Nullable Bundle extras) {
+                @NonNull Uri uri, int targetUid, Bundle extras) {
             validateUriAndUidForUgms(uri, targetUid);
+            Objects.requireNonNull(extras);
+            int modeFlags = extras.getInt(EXTRA_CONTENT_URI_MODE_FLAGS);
+            if (modeFlags == 0) {
+                throw new IllegalArgumentException("mode flags must be non-zero");
+            }
+            // TODO: b/539327882 - Change UGMS API signature to match and skip the extras
+            // conversion.
             return checkContentUriAccessInternal(
-                    uri, targetUid, extras != null ? extras : Bundle.EMPTY);
+                    // TODO: b/539327882 - Change UGMS API signature to match and skip
+                    // the extras conversion.
+                    CheckContentUriAccessParams.builder(uri, targetUid, modeFlags).build(),
+                    DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
         }
 
         @Override
@@ -593,14 +634,15 @@ public final class DataLeakPreventionService {
                 return new DataLeakPreventionVerdictAllow();
             }
 
-            Bundle options = new Bundle();
-            options.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, modeFlags);
-
             Set<Uri> uris = collectContentUris(intent);
             for (Uri uri : uris) {
                 Uri userAwareUri = ContentProvider.maybeAddUserId(uri, sourceUserId);
+                CheckContentUriAccessParams params =
+                        CheckContentUriAccessParams.builder(userAwareUri, targetUid, modeFlags)
+                                .build();
                 DataLeakPreventionVerdict verdict =
-                        checkContentUriAccessInternal(userAwareUri, targetUid, options);
+                        checkContentUriAccessInternal(
+                                params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
                 if (verdict instanceof DataLeakPreventionVerdictBlock) {
                     return verdict;
                 }
@@ -630,9 +672,10 @@ public final class DataLeakPreventionService {
     }
 
     private DataLeakPreventionVerdict checkContentUriAccessInternal(
-            Uri uri, int uid, Bundle options) {
-        uid = resolveOwnerUidForIsolatedOrSandboxUid(uid);
-        int modeFlags = options.getInt(EXTRA_CONTENT_URI_MODE_FLAGS);
+            CheckContentUriAccessParams params, int uiHandlingMode) {
+        int uid = resolveOwnerUidForIsolatedOrSandboxUid(params.getUid());
+        Uri uri = params.getUri();
+        int modeFlags = params.getModeFlags();
         // The user id of the app that is accessing the URI.
         int requestingUserId = UserHandle.getUserId(uid);
         Context requestingUserContext =
@@ -730,9 +773,7 @@ public final class DataLeakPreventionService {
         return switch (rule.getEnforcementAction().getVerdict()) {
             case EnforcementAction.VERDICT_ALLOWED -> new DataLeakPreventionVerdictAllow();
             case EnforcementAction.VERDICT_BLOCKED -> {
-                if (!options.getBoolean("should_disable_ui")) {
-                    // If client cannot show UI and showing UI is not disabled, schedule to show
-                    // the block UI on behalf of the client.
+                if (uiHandlingMode == DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED) {
                     // TODO: b/539344384 - schedule to show the block UI on behalf of the client.
                 }
                 yield new DataLeakPreventionVerdictBlock();
@@ -1238,6 +1279,9 @@ public final class DataLeakPreventionService {
         @Override
         public void onStart() {
             publishLocalService(DataLeakPreventionManagerInternal.class, mService.mLocalService);
+            if (Flags.enableDataLeakPrevention()) {
+                publishBinderService(Context.DATA_LEAK_PREVENTION_SERVICE, mService);
+            }
         }
 
         @Override

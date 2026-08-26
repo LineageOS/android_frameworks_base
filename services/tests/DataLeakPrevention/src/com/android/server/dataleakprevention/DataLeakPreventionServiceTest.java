@@ -32,11 +32,15 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.Manifest;
 import android.app.StatsManager;
 import android.app.admin.SecurityLog;
 import android.app.admin.dataleakprevention.AppDestinationMatcher;
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.AppSourceMatcher;
+import android.app.admin.dataleakprevention.CheckContentUriAccessParams;
+import android.app.admin.dataleakprevention.CheckContentUriOperationParams;
+import android.app.admin.dataleakprevention.DataLeakPreventionManager;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
 import android.app.admin.dataleakprevention.DataLeakPreventionRules;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
@@ -65,8 +69,10 @@ import android.content.pm.ProviderInfo;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.PermissionEnforcer;
 import android.os.Process;
 import android.os.UserHandle;
+import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.Presubmit;
 import android.print.PrintJobInfo;
 import android.provider.DocumentsContract;
@@ -125,6 +131,7 @@ public class DataLeakPreventionServiceTest {
     private static final String RULE_ID = "data transfer rule";
     private static final int DEVICE_ID_1 = Context.DEVICE_ID_DEFAULT;
 
+    private FakePermissionEnforcer mPermissionEnforcer;
     private DataLeakPreventionService mService;
     private DataLeakPreventionManagerInternal mInternalService;
     private TrackingDirectExecutor mExecutor;
@@ -150,6 +157,15 @@ public class DataLeakPreventionServiceTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
+
+        mPermissionEnforcer = new FakePermissionEnforcer();
+        mPermissionEnforcer.grant(Manifest.permission.CHECK_DATA_LEAK_PREVENTION);
+        when(mContext.getSystemServiceName(eq(PermissionEnforcer.class)))
+                .thenReturn(Context.PERMISSION_ENFORCER_SERVICE);
+        when(mContext.getSystemService(eq(Context.PERMISSION_ENFORCER_SERVICE)))
+                .thenReturn(mPermissionEnforcer);
+        when(mContext.getSystemService(eq(PermissionEnforcer.class)))
+                .thenReturn(mPermissionEnforcer);
 
         mMockitoSession =
                 ExtendedMockito.mockitoSession()
@@ -1888,89 +1904,6 @@ public class DataLeakPreventionServiceTest {
         }
     }
 
-    private static ClipData createClipData(int length) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < length; i++) {
-            sb.append("a");
-        }
-        return ClipData.newPlainText("label", sb.toString());
-    }
-
-    private void setupDataTransferPolicy(boolean shouldBlock) {
-        setupDataTransferPolicy(shouldBlock, false);
-    }
-
-    private void setupDataTransferPolicy(boolean shouldBlock, boolean shouldReport) {
-        EnforcementAction enforcementAction =
-                new EnforcementAction(
-                        shouldBlock
-                                ? EnforcementAction.VERDICT_BLOCKED
-                                : EnforcementAction.VERDICT_ALLOWED,
-                        /* reportingEnabled= */ shouldReport);
-        DataLeakPreventionRules policy =
-                createPolicyWithOneRule(
-                        RULE_ID,
-                        createSourceMatcher(SOURCE_PACKAGE),
-                        createDestinationMatcher(
-                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
-                                TARGET_PACKAGE),
-                        null,
-                        enforcementAction);
-        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
-    }
-
-    private static DataLeakPreventionRules createPolicyWithOneRule(
-            String id,
-            SourceMatcher sm,
-            DestinationMatcher dm,
-            TransferActionMatcher tam,
-            EnforcementAction ea) {
-        return new DataLeakPreventionRules(
-                Collections.singletonList(
-                        new DataLeakPreventionRule.Builder(id, ea)
-                                .setSourceMatcher(sm)
-                                .setDestinationMatcher(dm)
-                                .setTransferActionMatcher(tam)
-                                .build()));
-    }
-
-    private static SourceMatcher createSourceMatcher(String... pkgs) {
-        return new AppSourceMatcher(new AppMatcher(Arrays.asList(pkgs)));
-    }
-
-    private static DestinationMatcher createDestinationMatcher(
-            int[] userAffiliatedStates, String... pkgs) {
-        return new AppDestinationMatcher(userAffiliatedStates, new AppMatcher(Arrays.asList(pkgs)));
-    }
-
-    private static TransferActionMatcher createTransferActionMatcher(int... actionTypes) {
-        TransferAction[] actions = new TransferAction[actionTypes.length];
-        for (int i = 0; i < actionTypes.length; i++) {
-            actions[i] = new TransferAction(actionTypes[i]);
-        }
-        return new TransferActionMatcher(Arrays.asList(actions));
-    }
-
-    private static Bundle createReadOptions() {
-        Bundle options = new Bundle();
-        options.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        return options;
-    }
-
-    private static Bundle createWriteOptions() {
-        Bundle options = new Bundle();
-        options.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        return options;
-    }
-
-    private static Bundle createReadWriteOptions() {
-        Bundle options = new Bundle();
-        options.putInt(
-                EXTRA_CONTENT_URI_MODE_FLAGS,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        return options;
-    }
-
     @Test
     public void testDataLeakPreventionEvaluationLatencyReportedLogged() throws Exception {
         setupDataTransferPolicy(true);
@@ -2060,16 +1993,9 @@ public class DataLeakPreventionServiceTest {
     public void testCheckContentUriAccess_nullUri_throwsNullPointerException() {
         assertThrows(
                 NullPointerException.class,
-                () -> mService.checkContentUriAccess(null, TARGET_UID, createReadOptions()));
-    }
-
-    @Test
-    public void testCheckContentUriAccess_invalidUid_throwsIllegalArgumentException() {
-        assertThrows(
-                IllegalArgumentException.class,
                 () ->
-                        mService.checkContentUriAccess(
-                                Uri.parse("content://authority/path"), -1, createReadOptions()));
+                        CheckContentUriAccessParams.builder(
+                                null, TARGET_UID, Intent.FLAG_GRANT_READ_URI_PERMISSION));
     }
 
     @Test
@@ -2078,16 +2004,61 @@ public class DataLeakPreventionServiceTest {
                 NullPointerException.class,
                 () ->
                         mService.checkContentUriAccess(
-                                Uri.parse("content://authority/path"), TARGET_UID, null));
+                                null, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED));
+    }
+
+    @Test
+    public void testCheckContentUriAccess_invalidUiHandlingMode_throwsIllegalArgumentException() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> mService.checkContentUriAccess(createReadParams(), -1));
+    }
+
+    @Test
+    public void testCheckContentUriOperation_nullParams_throwsNullPointerException() {
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        mService.checkContentUriOperation(
+                                null, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED));
+    }
+
+    @Test
+    public void
+            testCheckContentUriOperation_invalidUiHandlingMode_throwsIllegalArgumentException() {
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(
+                                Uri.parse("content://authority/src"),
+                                Uri.parse("content://authority/dest"))
+                        .build();
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> mService.checkContentUriOperation(params, -1));
+    }
+
+    @Test
+    public void testCheckContentUriOperation_validParams_throwsUnsupportedOperationException() {
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(
+                                Uri.parse("content://authority/src"),
+                                Uri.parse("content://authority/dest"))
+                        .build();
+        assertThrows(
+                UnsupportedOperationException.class,
+                () ->
+                        mService.checkContentUriOperation(
+                                params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED));
     }
 
     @Test
     public void testCheckContentUriAccess_unresolvedAccessorUid_returnsAllow() {
         when(mPackageManager.getPackagesForUid(TARGET_UID)).thenReturn(null);
 
+        Uri uri = Uri.parse("content://authority/path");
         DataLeakPreventionVerdictTransport result =
                 mService.checkContentUriAccess(
-                        Uri.parse("content://authority/path"), TARGET_UID, createReadOptions());
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -2101,7 +2072,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -2127,7 +2100,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://" + USER_ID_UNTRUSTED + "@authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2154,7 +2129,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2181,7 +2158,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createWriteOptions());
+                mService.checkContentUriAccess(
+                        createWriteParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2224,7 +2203,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadWriteOptions());
+                mService.checkContentUriAccess(
+                        createReadWriteParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2267,7 +2248,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadWriteOptions());
+                mService.checkContentUriAccess(
+                        createReadWriteParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2294,7 +2277,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -2308,7 +2293,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -2337,7 +2324,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2365,7 +2354,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, Process.SYSTEM_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri, Process.SYSTEM_UID),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -2394,7 +2385,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, Process.SYSTEM_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri, Process.SYSTEM_UID),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2422,7 +2415,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, Process.SYSTEM_UID, createWriteOptions());
+                mService.checkContentUriAccess(
+                        createWriteParams(uri, Process.SYSTEM_UID),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2451,7 +2446,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2495,7 +2492,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2539,7 +2538,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createWriteOptions());
+                mService.checkContentUriAccess(
+                        createWriteParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2582,7 +2583,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadWriteOptions());
+                mService.checkContentUriAccess(
+                        createReadWriteParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2625,7 +2628,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadWriteOptions());
+                mService.checkContentUriAccess(
+                        createReadWriteParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -2655,7 +2660,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -2687,7 +2694,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2718,7 +2727,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, isolatedUid, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri, isolatedUid),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2746,7 +2757,9 @@ public class DataLeakPreventionServiceTest {
 
         int sdkSandboxUid = Process.toSdkSandboxUid(TARGET_UID);
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, sdkSandboxUid, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri, sdkSandboxUid),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -2758,7 +2771,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -2785,7 +2800,9 @@ public class DataLeakPreventionServiceTest {
         Uri uri = Uri.parse("content://authority/path");
 
         DataLeakPreventionVerdictTransport result =
-                mService.checkContentUriAccess(uri, TARGET_UID, createReadOptions());
+                mService.checkContentUriAccess(
+                        createReadParams(uri),
+                        DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
 
         assertThat(result.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -3279,11 +3296,10 @@ public class DataLeakPreventionServiceTest {
         when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
 
         Uri uri = Uri.parse("content://authority/path");
-        Bundle extras = new Bundle();
-        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
         DataLeakPreventionVerdict verdict =
-                mInternalService.checkContentUriPermissionGrant(uri, TARGET_UID, extras);
+                mInternalService.checkContentUriPermissionGrant(
+                        uri, TARGET_UID, createReadOptions());
 
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -3308,11 +3324,10 @@ public class DataLeakPreventionServiceTest {
                 UserHandle.getUserId(TARGET_UID), policy);
 
         Uri uri = Uri.parse("content://authority/path");
-        Bundle extras = new Bundle();
-        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
         DataLeakPreventionVerdict verdict =
-                mInternalService.checkContentUriPermissionGrant(uri, TARGET_UID, extras);
+                mInternalService.checkContentUriPermissionGrant(
+                        uri, TARGET_UID, createReadOptions());
 
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -3338,40 +3353,12 @@ public class DataLeakPreventionServiceTest {
                 UserHandle.getUserId(TARGET_UID), policy);
 
         Uri uri = Uri.parse("content://authority/path");
-        Bundle extras = new Bundle();
-        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
 
         DataLeakPreventionVerdict verdict =
-                mInternalService.checkContentUriPermissionGrant(uri, TARGET_UID, extras);
+                mInternalService.checkContentUriPermissionGrant(
+                        uri, TARGET_UID, createWriteOptions());
 
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
-    }
-
-    @Test
-    public void testCheckContentUriPermissionGrant_nullExtras_returnsAllow() {
-        ProviderInfo pi = new ProviderInfo();
-        pi.packageName = SOURCE_PACKAGE;
-        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
-
-        DataLeakPreventionRules policy =
-                createPolicyWithOneRule(
-                        "rule_block_read",
-                        createSourceMatcher(SOURCE_PACKAGE),
-                        createDestinationMatcher(
-                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
-                                TARGET_PACKAGE),
-                        null,
-                        new EnforcementAction(
-                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
-        mInternalService.onDataLeakPreventionRulesPolicyChanged(
-                UserHandle.getUserId(TARGET_UID), policy);
-
-        Uri uri = Uri.parse("content://authority/path");
-
-        DataLeakPreventionVerdict verdict =
-                mInternalService.checkContentUriPermissionGrant(uri, TARGET_UID, null);
-
-        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
 
     @Test
@@ -3399,11 +3386,10 @@ public class DataLeakPreventionServiceTest {
         when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
 
         Uri uri = Uri.parse("content://authority/path");
-        Bundle extras = new Bundle();
-        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
         DataLeakPreventionVerdict verdict =
-                mInternalService.checkContentUriPermissionCheck(uri, TARGET_UID, extras);
+                mInternalService.checkContentUriPermissionCheck(
+                        uri, TARGET_UID, createReadOptions());
 
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
@@ -3428,11 +3414,10 @@ public class DataLeakPreventionServiceTest {
                 UserHandle.getUserId(TARGET_UID), policy);
 
         Uri uri = Uri.parse("content://authority/path");
-        Bundle extras = new Bundle();
-        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
         DataLeakPreventionVerdict verdict =
-                mInternalService.checkContentUriPermissionCheck(uri, TARGET_UID, extras);
+                mInternalService.checkContentUriPermissionCheck(
+                        uri, TARGET_UID, createReadOptions());
 
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
     }
@@ -3458,40 +3443,12 @@ public class DataLeakPreventionServiceTest {
                 UserHandle.getUserId(TARGET_UID), policy);
 
         Uri uri = Uri.parse("content://authority/path");
-        Bundle extras = new Bundle();
-        extras.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
 
         DataLeakPreventionVerdict verdict =
-                mInternalService.checkContentUriPermissionCheck(uri, TARGET_UID, extras);
+                mInternalService.checkContentUriPermissionCheck(
+                        uri, TARGET_UID, createWriteOptions());
 
         assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictBlock.class);
-    }
-
-    @Test
-    public void testCheckContentUriPermissionCheck_nullExtras_returnsAllow() {
-        ProviderInfo pi = new ProviderInfo();
-        pi.packageName = SOURCE_PACKAGE;
-        when(mPackageManager.resolveContentProvider(eq("authority"), anyInt())).thenReturn(pi);
-
-        DataLeakPreventionRules policy =
-                createPolicyWithOneRule(
-                        "rule_block_read",
-                        createSourceMatcher(SOURCE_PACKAGE),
-                        createDestinationMatcher(
-                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
-                                TARGET_PACKAGE),
-                        null,
-                        new EnforcementAction(
-                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
-        mInternalService.onDataLeakPreventionRulesPolicyChanged(
-                UserHandle.getUserId(TARGET_UID), policy);
-
-        Uri uri = Uri.parse("content://authority/path");
-
-        DataLeakPreventionVerdict verdict =
-                mInternalService.checkContentUriPermissionCheck(uri, TARGET_UID, null);
-
-        assertThat(verdict).isInstanceOf(DataLeakPreventionVerdictAllow.class);
     }
 
     @Test
@@ -3514,5 +3471,132 @@ public class DataLeakPreventionServiceTest {
                                 Uri.parse("https://example.com/path"),
                                 TARGET_UID,
                                 createReadOptions()));
+    }
+
+    private void setupDataTransferPolicy(boolean shouldBlock) {
+        setupDataTransferPolicy(shouldBlock, false);
+    }
+
+    private void setupDataTransferPolicy(boolean shouldBlock, boolean shouldReport) {
+        EnforcementAction enforcementAction =
+                new EnforcementAction(
+                        shouldBlock
+                                ? EnforcementAction.VERDICT_BLOCKED
+                                : EnforcementAction.VERDICT_ALLOWED,
+                        /* reportingEnabled= */ shouldReport);
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        RULE_ID,
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_SELF},
+                                TARGET_PACKAGE),
+                        null,
+                        enforcementAction);
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+    }
+
+    private static ClipData createClipData(int length) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            sb.append("a");
+        }
+        return ClipData.newPlainText("label", sb.toString());
+    }
+
+    private static DataLeakPreventionRules createPolicyWithOneRule(
+            String id,
+            SourceMatcher sm,
+            DestinationMatcher dm,
+            TransferActionMatcher tam,
+            EnforcementAction ea) {
+        return new DataLeakPreventionRules(
+                Collections.singletonList(
+                        new DataLeakPreventionRule.Builder(id, ea)
+                                .setSourceMatcher(sm)
+                                .setDestinationMatcher(dm)
+                                .setTransferActionMatcher(tam)
+                                .build()));
+    }
+
+    private static SourceMatcher createSourceMatcher(String... pkgs) {
+        return new AppSourceMatcher(new AppMatcher(Arrays.asList(pkgs)));
+    }
+
+    private static DestinationMatcher createDestinationMatcher(
+            int[] userAffiliatedStates, String... pkgs) {
+        return new AppDestinationMatcher(userAffiliatedStates, new AppMatcher(Arrays.asList(pkgs)));
+    }
+
+    private static TransferActionMatcher createTransferActionMatcher(int... actionTypes) {
+        TransferAction[] actions = new TransferAction[actionTypes.length];
+        for (int i = 0; i < actionTypes.length; i++) {
+            actions[i] = new TransferAction(actionTypes[i]);
+        }
+        return new TransferActionMatcher(Arrays.asList(actions));
+    }
+
+    // TODO: b/539327882 - Remove create*Options() methods once UGMS API signature is updated.
+    private static Bundle createReadOptions() {
+        Bundle options = new Bundle();
+        options.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return options;
+    }
+
+    private static Bundle createWriteOptions() {
+        Bundle options = new Bundle();
+        options.putInt(EXTRA_CONTENT_URI_MODE_FLAGS, Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        return options;
+    }
+
+    private static Bundle createReadWriteOptions() {
+        Bundle options = new Bundle();
+        options.putInt(
+                EXTRA_CONTENT_URI_MODE_FLAGS,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        return options;
+    }
+
+    private static CheckContentUriAccessParams createReadParams() {
+        return createReadParams(Uri.parse("content://authority/path"));
+    }
+
+    private static CheckContentUriAccessParams createReadParams(Uri uri) {
+        return createReadParams(uri, TARGET_UID);
+    }
+
+    private static CheckContentUriAccessParams createReadParams(Uri uri, int uid) {
+        return CheckContentUriAccessParams.builder(uri, uid, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                .build();
+    }
+
+    private static CheckContentUriAccessParams createWriteParams() {
+        return createWriteParams(Uri.parse("content://authority/path"));
+    }
+
+    private static CheckContentUriAccessParams createWriteParams(Uri uri) {
+        return createWriteParams(uri, TARGET_UID);
+    }
+
+    private static CheckContentUriAccessParams createWriteParams(Uri uri, int uid) {
+        return CheckContentUriAccessParams.builder(uri, uid, Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                .build();
+    }
+
+    private static CheckContentUriAccessParams createReadWriteParams() {
+        return createReadWriteParams(Uri.parse("content://authority/path"));
+    }
+
+    private static CheckContentUriAccessParams createReadWriteParams(Uri uri) {
+        return createReadWriteParams(uri, TARGET_UID);
+    }
+
+    private static CheckContentUriAccessParams createReadWriteParams(Uri uri, int uid) {
+        return CheckContentUriAccessParams.builder(
+                        uri,
+                        uid,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                .build();
     }
 }
