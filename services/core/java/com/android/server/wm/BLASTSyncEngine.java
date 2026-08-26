@@ -417,6 +417,11 @@ class BLASTSyncEngine {
                 }
                 allFinished = false;
                 Slog.i(TAG, "Unfinished container: " + wc);
+                final WindowToken token = wc.asWindowToken();
+                if (token != null && wc.asActivityRecord() == null) {
+                    logWindowStates(token);
+                    continue;
+                }
                 wc.forAllActivities(a -> {
                     if (loggedActivities.contains(a)) {
                         return;
@@ -426,11 +431,7 @@ class BLASTSyncEngine {
                         if (a.isRelaunching()) {
                             Slog.i(TAG, "  " + a + " is relaunching");
                         }
-                        a.forAllWindows(w -> {
-                            Slog.i(TAG, "  " + w + " " + w.mWinAnimator.drawStateToString()
-                                    + " syncState=" + w.mSyncState
-                                    + " syncFinished=" + w.isSyncFinished(this));
-                        }, true /* traverseTopToBottom */);
+                        logWindowStates(a);
                     }
                     if (a.mDisplayContent != null && !a.mDisplayContent
                             .mUnknownAppVisibilityController.allResolved()
@@ -455,6 +456,15 @@ class BLASTSyncEngine {
             mListener.onSyncGroupTimeout(isReadinessTimeout);
             finishNow();
             removeFromDependencies(this);
+        }
+
+        private void logWindowStates(WindowContainer<?> wc) {
+            wc.forAllWindows(w -> {
+                Slog.i(TAG, "  " + w + " " + w.mWinAnimator.drawStateToString()
+                        + " viewVisibility=" + w.mViewVisibility
+                        + " syncState=" + w.mSyncState + " syncSeqId=" + w.mSyncSeqId
+                        + " syncFinished=" + w.isSyncFinished(this));
+            }, true /* traverseTopToBottom */);
         }
     }
 
