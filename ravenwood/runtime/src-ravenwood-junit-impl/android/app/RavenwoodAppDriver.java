@@ -22,10 +22,11 @@ import android.content.Context;
 import android.content.IContentProvider;
 import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Rect;
 import android.os.Bundle;
-import android.os.SystemProperties;
 import android.platform.test.ravenwood.RavenwoodBugreportManager;
+import android.platform.test.ravenwood.RavenwoodDeviceState;
 import android.platform.test.ravenwood.RavenwoodDriver;
 import android.platform.test.ravenwood.RavenwoodEnvironment;
 import android.platform.test.ravenwood.RavenwoodErrorHandler;
@@ -36,7 +37,6 @@ import android.platform.test.ravenwood.RavenwoodTimingLogger;
 import android.platform.test.ravenwood.RavenwoodUtils;
 import android.platform.test.ravenwood.RavenwoodVmState;
 import android.provider.Settings;
-import android.util.DisplayMetrics;
 import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -145,7 +145,7 @@ public final class RavenwoodAppDriver {
         timings.mark("SystemServer.init");
         logInitStep("Done: RavenwoodSystemServer");
 
-        initializeConfiguration();
+        initializeConfiguration(mSystemContextImpl.getResources());
         logInitStep("Done: initializeConfiguration");
 
         // Create the target's context. Note, it's called "appContext" in handleBindApplication,
@@ -364,32 +364,20 @@ public final class RavenwoodAppDriver {
         mSettingsProvider.reset();
     }
 
-    public int getDisplayLogicalWidth() {
-        return SystemProperties.getInt("ro.ravenwood.display.logical_width", 100);
-    }
+    private void initializeConfiguration(Resources resources) {
+        var device = RavenwoodDeviceState.getInstance();
 
-    public int getDisplayLogicalHeight() {
-        return SystemProperties.getInt("ro.ravenwood.display.logical_height", 100);
-    }
+        device.setInTouchMode(Instrumentation.getDefaultInTouchMode(resources));
 
-    public int getDisplayAppWidth() {
-        return SystemProperties.getInt("ro.ravenwood.display.app_width", 100);
-    }
-
-    public int getDisplayAppHeight() {
-        return SystemProperties.getInt("ro.ravenwood.display.app_height", 100);
-    }
-
-    private void initializeConfiguration() {
-        int w = getDisplayLogicalWidth();
-        int h = getDisplayLogicalHeight();
+        int w = device.getDisplayLogicalWidth();
+        int h = device.getDisplayLogicalHeight();
 
         var config = new Configuration();
         config.windowConfiguration.setBounds(new Rect(0, 0, w, h));
         config.windowConfiguration.setAppBounds(new Rect(0, 0, w, h));
         config.windowConfiguration.setMaxBounds(new Rect(0, 0, w, h));
-        config.densityDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
-        config.orientation = Configuration.ORIENTATION_PORTRAIT;
+        config.densityDpi = device.getDisplayDensityDpi();
+        config.orientation = device.getDisplayOrientation();
 
         ResourcesManager.getInstance().applyConfigurationToResources(config, null);
     }

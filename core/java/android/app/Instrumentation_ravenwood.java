@@ -23,6 +23,7 @@ import android.annotation.UiThread;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
+import android.platform.test.ravenwood.RavenwoodDeviceState;
 import android.platform.test.ravenwood.RavenwoodUtils;
 import android.util.Log;
 
@@ -30,6 +31,10 @@ public class Instrumentation_ravenwood {
     private static final String TAG = "Instrumentation_ravenwood";
 
     private Instrumentation_ravenwood() {
+    }
+
+    static void setInTouchMode(Instrumentation inst, boolean inTouch) {
+        RavenwoodDeviceState.getInstance().setInTouchMode(inTouch);
     }
 
     static void checkPendingExceptionOnRavenwood() {

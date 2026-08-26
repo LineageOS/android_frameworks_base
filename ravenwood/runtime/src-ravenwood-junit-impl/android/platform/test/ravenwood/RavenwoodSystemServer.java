@@ -42,7 +42,6 @@ import android.ravenwood.example.BlueManager;
 import android.ravenwood.example.RedManager;
 import android.util.ArrayMap;
 import android.util.ArraySet;
-import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.AddWindowResult;
 import android.view.Display;
@@ -52,7 +51,6 @@ import android.view.IWindowManager;
 import android.view.IWindowSession;
 import android.view.InputChannel;
 import android.view.Surface;
-import android.view.Surface.Rotation;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl_ravenwood;
 import android.view.WindowManager;
@@ -121,22 +119,6 @@ public class RavenwoodSystemServer {
     private static TimingsTraceAndSlog sTimings;
     private static final String TAG = RavenwoodDriver.TAG;
 
-    private static volatile int sRotation = Surface.ROTATION_0;
-
-    @Rotation
-    public static int getRotation() {
-        return sRotation;
-    }
-
-    /**
-     * Set screen rotation. Currently, setting it only changes the screen dimensions but it won't
-     * trigger activity recreation, etc.
-     * @param rotation
-     */
-    public static void setRotation(@Rotation int rotation) {
-        Log.w(TAG, "setRotation() called but it's not fully supported!");
-        sRotation = rotation;
-    }
     private static SystemServiceManager sServiceManager;
 
     public static void init(Context systemServerContext) {
@@ -299,27 +281,28 @@ public class RavenwoodSystemServer {
                 newExperimentalProxy(IDisplayManager.class, (proxy, method, args) -> {
                     return switch (method.getName()) {
                         case "getDisplayInfo" -> {
-                            DisplayInfo di = new DisplayInfo();
-                            di.logicalDensityDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
-                            di.physicalXDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
-                            di.physicalYDpi = DisplayMetrics.DENSITY_DEVICE_STABLE;
+                            var device = RavenwoodDeviceState.getInstance();
 
-                            int rotation = RavenwoodSystemServer.getRotation();
+                            DisplayInfo di = new DisplayInfo();
+                            di.logicalDensityDpi = device.getDisplayDensityDpi();
+                            di.physicalXDpi = device.getDisplayDensityDpi();
+                            di.physicalYDpi = device.getDisplayDensityDpi();
+
+                            int rotation = device.getRotation();
                             di.rotation = rotation;
 
-                            var driver = android.app.RavenwoodAppDriver.getInstance();
-                            int w = driver.getDisplayLogicalWidth();
-                            int h = driver.getDisplayLogicalHeight();
+                            int w = device.getDisplayLogicalWidth();
+                            int h = device.getDisplayLogicalHeight();
 
                             boolean isLandscape = (rotation == Surface.ROTATION_90
                                     || rotation == Surface.ROTATION_270);
                             di.logicalWidth = isLandscape ? h : w;
                             di.logicalHeight = isLandscape ? w : h;
 
-                            int aw = driver.getDisplayAppWidth();
-                            int ah = driver.getDisplayAppHeight();
-                            di.appWidth = isLandscape ? ah : aw;
-                            di.appHeight = isLandscape ? aw : ah;
+                            // For now, app-width/height ar the same as the device logical width/
+                            // height.
+                            di.appWidth = di.logicalWidth;
+                            di.appHeight = di.logicalHeight;
 
                             yield di;
                         }
@@ -363,9 +346,9 @@ public class RavenwoodSystemServer {
 
         private static void fillWindowRelayoutResult(WindowRelayoutResult res, int w, int h) {
             if (res == null) return;
-            var driver = android.app.RavenwoodAppDriver.getInstance();
-            int width = w > 0 ? w : driver.getDisplayLogicalWidth();
-            int height = h > 0 ? h : driver.getDisplayLogicalHeight();
+            var device = RavenwoodDeviceState.getInstance();
+            int width = w > 0 ? w : device.getDisplayLogicalWidth();
+            int height = h > 0 ? h : device.getDisplayLogicalHeight();
             Log.i(TAG, "fillWindowRelayoutResult: w=" + w + " h=" + h + " -> "
                     + width + "x" + height);
             res.frames.frame.set(0, 0, width, height);
@@ -385,10 +368,10 @@ public class RavenwoodSystemServer {
             addWindowResult.returnCode = WindowManagerGlobal.ADD_OKAY;
             addWindowResult.appVisible = true;
             addWindowResult.relayoutResult = new WindowRelayoutResult();
-            var driver = android.app.RavenwoodAppDriver.getInstance();
+            var device = RavenwoodDeviceState.getInstance();
             fillWindowRelayoutResult(addWindowResult.relayoutResult,
-                    driver.getDisplayLogicalWidth(),
-                    driver.getDisplayLogicalHeight());
+                    device.getDisplayLogicalWidth(),
+                    device.getDisplayLogicalHeight());
             if (attrs != null && (attrs.inputFeatures
                     & WindowManager.LayoutParams.INPUT_FEATURE_NO_INPUT_CHANNEL) != 0) {
                 addWindowResult.inputChannel = null;
@@ -438,10 +421,10 @@ public class RavenwoodSystemServer {
                             if (w <= 0 || h <= 0) {
                                 int lastSyncSeqId = (int) args[7];
                                 WindowRelayoutResult res = new WindowRelayoutResult();
-                                var driver = android.app.RavenwoodAppDriver.getInstance();
+                                var device = RavenwoodDeviceState.getInstance();
                                 fillWindowRelayoutResult(res,
-                                        driver.getDisplayLogicalWidth(),
-                                        driver.getDisplayLogicalHeight());
+                                        device.getDisplayLogicalWidth(),
+                                        device.getDisplayLogicalHeight());
                                 window.resized(res, false, false,
                                         Display.DEFAULT_DISPLAY, false, false);
                             }
