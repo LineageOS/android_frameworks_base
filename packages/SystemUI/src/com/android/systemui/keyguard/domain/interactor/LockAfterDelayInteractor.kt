@@ -166,7 +166,7 @@ constructor(
                         // started from a power button press because SysUI can't currently determine
                         // the action that caused dream to begin (b/524687167).
                         if (
-                            !trustInteractor.isTrusted.value ||
+                            !trustInteractor.isTrusted.value &&
                                 determineLockActionOnSleep(
                                         lastSleepReason = WakeSleepReason.POWER_BUTTON,
                                         powerButtonLaunchGestureTriggered = false,

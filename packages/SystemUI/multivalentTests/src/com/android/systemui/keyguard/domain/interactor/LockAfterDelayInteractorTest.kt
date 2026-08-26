@@ -114,70 +114,67 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun test_lockTimerIrrelevant_onSleepButton() =
-        testScope.runTest {
-            val state by collectValues(underTest.lockAfterDelayState)
+    fun test_lockTimerIrrelevant_onSleepButton() = testScope.runTest {
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE // Default.
                 )
-
-            unlockDeviceAndEnter()
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
             )
-            runCurrent()
 
-            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
-        }
+        unlockDeviceAndEnter()
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON
+        )
+        runCurrent()
+
+        assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+    }
 
     @Test
-    fun test_lockTimerIrrelevant_onLidSwitch() =
-        testScope.runTest {
-            val state by collectValues(underTest.lockAfterDelayState)
+    fun test_lockTimerIrrelevant_onLidSwitch() = testScope.runTest {
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE // Default.
                 )
-
-            unlockDeviceAndEnter()
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH
             )
-            runCurrent()
 
-            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
-        }
+        unlockDeviceAndEnter()
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH
+        )
+        runCurrent()
+
+        assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+    }
 
     @Test
-    fun test_lockTimerIrrelevant_onPowerButton_ifPowerButtonLocksImmediately() =
-        testScope.runTest {
-            val state by collectValues(underTest.lockAfterDelayState)
+    fun test_lockTimerIrrelevant_onPowerButton_ifPowerButtonLocksImmediately() = testScope.runTest {
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE // Default.
                 )
-
-            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = true
-            runCurrent()
-
-            unlockDeviceAndEnter()
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
             )
-            runCurrent()
 
-            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
-        }
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = true
+        runCurrent()
+
+        unlockDeviceAndEnter()
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
+        )
+        runCurrent()
+
+        assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+    }
 
     @Test
     fun test_lockTimerIrrelevant_onPowerButtonFromDeviceNotEntered_ifPowerButtonDoesNotLockImmediately() =
@@ -200,6 +197,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
                 TEST_SCREEN_OFF_TIMEOUT_MS,
                 user.id,
             )
+            kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
 
             runCurrent()
 
@@ -235,6 +233,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
                 TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
                 user.id,
             )
+            kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
 
             runCurrent()
 
@@ -248,28 +247,27 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun test_lockTimerIrrelevant_onDoubleTap_ifPowerButtonLocksImmediately() =
-        testScope.runTest {
-            val state by collectValues(underTest.lockAfterDelayState)
+    fun test_lockTimerIrrelevant_onDoubleTap_ifPowerButtonLocksImmediately() = testScope.runTest {
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE // Default.
                 )
-
-            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = true
-            runCurrent()
-
-            unlockDeviceAndEnter()
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP
             )
-            runCurrent()
 
-            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
-        }
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = true
+        runCurrent()
+
+        unlockDeviceAndEnter()
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_DOUBLE_TAP
+        )
+        runCurrent()
+
+        assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+    }
 
     @Test
     fun test_lockTimerIrrelevant_onDoubleTapFromDeviceNotEntered_ifPowerButtonDoesNotLockImmediately() =
@@ -292,6 +290,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
                 TEST_SCREEN_OFF_TIMEOUT_MS,
                 user.id,
             )
+            kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
 
             runCurrent()
 
@@ -327,7 +326,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
                 TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
                 user.id,
             )
-
+            kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
             runCurrent()
 
             unlockDeviceAndEnter(user.id)
@@ -340,499 +339,452 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun test_lockTimerActiveAndElapses_onScreenTimeout() =
-        testScope.runTest {
-            val user = kosmos.fakeUserRepository.asMainUser()
-            val state by collectValues(underTest.lockAfterDelayState)
+    fun lockTimerSchedulesWhenNotTrusted_startDreaming() = testScope.runTest {
+        unlockDeviceAndEnter()
 
-            captureBroadcastReceiver()
+        val user = kosmos.fakeUserRepository.asMainUser()
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
+        captureBroadcastReceiver()
+
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE // Default.
                 )
-
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
-                user.id,
             )
-            runCurrent()
 
-            unlockDeviceAndEnter(user.id)
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_TIMEOUT
-            )
-            runCurrent()
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
+            user.id,
+        )
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
+        runCurrent()
 
-            verifyActiveLockTimerEntered()
-        }
+        startDreaming()
+
+        verifyActiveLockTimerEntered()
+    }
 
     @Test
-    fun test_lockTimerActiveAndElapses_onDreaming() =
-        testScope.runTest {
-            unlockDeviceAndEnter()
+    fun lockTimerDoesNotScheduleWhenTrusted_startDreaming() = testScope.runTest {
+        unlockDeviceAndEnter()
 
-            val user = kosmos.fakeUserRepository.asMainUser()
-            val state by collectValues(underTest.lockAfterDelayState)
+        val user = kosmos.fakeUserRepository.asMainUser()
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            captureBroadcastReceiver()
+        captureBroadcastReceiver()
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE // Default.
                 )
-
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
-                user.id,
             )
-            runCurrent()
 
-            startDreaming()
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
+            user.id,
+        )
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
+        runCurrent()
 
-            verifyActiveLockTimerEntered()
-        }
+        startDreaming()
+
+        assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+    }
 
     @Test
-    fun lockTimerDoesNotScheduleWhenTrusted_startDreaming() =
-        testScope.runTest {
-            unlockDeviceAndEnter()
+    fun lockTimerDoesNotScheduleWhenPowerButtonInstantlyLocks_startDreaming() = testScope.runTest {
+        unlockDeviceAndEnter()
 
-            val user = kosmos.fakeUserRepository.asMainUser()
-            val state by collectValues(underTest.lockAfterDelayState)
+        val user = kosmos.fakeUserRepository.asMainUser()
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            captureBroadcastReceiver()
+        captureBroadcastReceiver()
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE // Default.
                 )
-
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
-                user.id,
             )
 
-            kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
-            runCurrent()
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
+            user.id,
+        )
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = true
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
+        runCurrent()
 
-            startDreaming()
+        startDreaming()
 
-            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
-        }
+        assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+    }
 
     @Test
-    fun lockTimerSchedulesWhenTrustedAndPowerButtonDoesNotLockInstantly_startDreaming() =
-        testScope.runTest {
-            unlockDeviceAndEnter()
+    fun test_dreamingIgnored_whenNotInteractive() = testScope.runTest {
+        val user = kosmos.fakeUserRepository.asMainUser()
+        unlockDeviceAndEnter(user.id)
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH
+        )
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            val user = kosmos.fakeUserRepository.asMainUser()
-            val state by collectValues(underTest.lockAfterDelayState)
+        captureBroadcastReceiver()
 
-            captureBroadcastReceiver()
-
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE // Default.
                 )
-
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
-                user.id,
             )
 
-            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
-            kosmos.fakeTrustRepository.setCurrentUserTrusted(true)
-            runCurrent()
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
+            user.id,
+        )
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
+        runCurrent()
 
-            startDreaming()
+        startDreaming()
 
-            verifyActiveLockTimerEntered()
-        }
+        // The device was not awake when dreaming started -> no change.
+        assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+
+        stopDreaming()
+
+        assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+    }
 
     @Test
-    fun test_dreamingIgnored_whenNotInteractive() =
-        testScope.runTest {
-            val user = kosmos.fakeUserRepository.asMainUser()
-            unlockDeviceAndEnter(user.id)
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH
-            )
-            val state by collectValues(underTest.lockAfterDelayState)
+    fun test_lockTimerCanceled_onDreamingThenStopDreaming() = testScope.runTest {
+        val user = kosmos.fakeUserRepository.asMainUser()
+        kosmos.powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_POWER_BUTTON)
+        unlockDeviceAndEnter(user.id)
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            captureBroadcastReceiver()
+        captureBroadcastReceiver()
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
+        assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
+
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
+            user.id,
+        )
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
+        runCurrent()
+
+        startDreaming()
+
+        assertThat(state)
+            .isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE, LockAfterDelayTimerState.RUNNING))
+
+        verifyAlarmManagerCallCount(1)
+        val alarmIntent = lastAlarmManagerIntent()
+
+        stopDreaming()
+
+        // If the dream stops and goes to Lockscreen, the timer is still active
+        assertThat(state)
+            .isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE, LockAfterDelayTimerState.RUNNING))
+
+        // Becomes inactive if the device is entered
+        kosmos.sceneInteractor.changeScene(Scenes.Gone, "reason")
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
+                    LockAfterDelayTimerState.INACTIVE,
                 )
-
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
-                user.id,
             )
-            runCurrent()
 
-            startDreaming()
+        // Simulate alarm coming in.
+        val broadcastReceiver = registeredBroadcastReceiver!!
+        broadcastReceiver.onReceive(kosmos.mockedContext, alarmIntent)
+        runCurrent()
 
-            // The device was not awake when dreaming started -> no change.
-            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
-
-            stopDreaming()
-
-            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
-        }
+        // As the alarm was canceled (by incrementing the internal sequence number), it doesn't
+        // change anything
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
+                    LockAfterDelayTimerState.INACTIVE,
+                )
+            )
+    }
 
     @Test
-    fun test_lockTimerCanceled_onDreamingThenStopDreaming() =
-        testScope.runTest {
-            val user = kosmos.fakeUserRepository.asMainUser()
-            kosmos.powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_POWER_BUTTON)
-            unlockDeviceAndEnter(user.id)
-            val state by collectValues(underTest.lockAfterDelayState)
+    fun test_lockTimerCanceled_onScreenTimeoutThenAwake() = testScope.runTest {
+        val user = kosmos.fakeUserRepository.asMainUser()
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            captureBroadcastReceiver()
+        captureBroadcastReceiver()
 
-            assertThat(state).isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE))
-
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
-                user.id,
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE // Default.
+                )
             )
-            runCurrent()
 
-            startDreaming()
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
+            user.id,
+        )
+        runCurrent()
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(LockAfterDelayTimerState.INACTIVE, LockAfterDelayTimerState.RUNNING)
+        unlockDeviceAndEnter(user.id)
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_TIMEOUT
+        )
+        runCurrent()
+
+        assertThat(state)
+            .isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE, LockAfterDelayTimerState.RUNNING))
+
+        verify(kosmos.alarmManager)
+            .setExactAndAllowWhileIdle(eq(AlarmManager.ELAPSED_REALTIME_WAKEUP), any(), any())
+
+        val alarmIntent = lastAlarmManagerIntent()
+
+        // Waking up cancels the timer
+        kosmos.powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_POWER_BUTTON)
+        runCurrent()
+
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
+                    LockAfterDelayTimerState.INACTIVE,
                 )
+            )
 
-            verifyAlarmManagerCallCount(1)
-            val alarmIntent = lastAlarmManagerIntent()
+        // Simulate alarm coming in.
+        val broadcastReceiver = registeredBroadcastReceiver!!
+        broadcastReceiver.onReceive(kosmos.mockedContext, alarmIntent)
+        runCurrent()
 
-            stopDreaming()
-
-            // If the dream stops and goes to Lockscreen, the timer is still active
-            assertThat(state)
-                .isEqualTo(
-                    listOf(LockAfterDelayTimerState.INACTIVE, LockAfterDelayTimerState.RUNNING)
+        // As the alarm was canceled (by incrementing the internal sequence number), it doesn't
+        // change anything
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
+                    LockAfterDelayTimerState.INACTIVE,
                 )
-
-            // Becomes inactive if the device is entered
-            kosmos.sceneInteractor.changeScene(Scenes.Gone, "reason")
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                        LockAfterDelayTimerState.INACTIVE,
-                    )
-                )
-
-            // Simulate alarm coming in.
-            val broadcastReceiver = registeredBroadcastReceiver!!
-            broadcastReceiver.onReceive(kosmos.mockedContext, alarmIntent)
-            runCurrent()
-
-            // As the alarm was canceled (by incrementing the internal sequence number), it doesn't
-            // change anything
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                        LockAfterDelayTimerState.INACTIVE,
-                    )
-                )
-        }
+            )
+    }
 
     @Test
-    fun test_lockTimerCanceled_onScreenTimeoutThenAwake() =
-        testScope.runTest {
-            val user = kosmos.fakeUserRepository.asMainUser()
-            val state by collectValues(underTest.lockAfterDelayState)
+    fun test_lockTimerCanceledAndRestarted() = testScope.runTest {
+        val user = kosmos.fakeUserRepository.asMainUser()
+        val state by collectValues(underTest.lockAfterDelayState)
 
-            captureBroadcastReceiver()
+        captureBroadcastReceiver()
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE // Default.
                 )
-
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
-                user.id,
             )
-            runCurrent()
 
-            unlockDeviceAndEnter(user.id)
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_TIMEOUT
+        kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
+            user.id,
+        )
+        kosmos.fakeTrustRepository.setCurrentUserTrusted(false)
+        runCurrent()
+
+        unlockDeviceAndEnter(user.id)
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
+        )
+        runCurrent()
+
+        assertThat(state)
+            .isEqualTo(listOf(LockAfterDelayTimerState.INACTIVE, LockAfterDelayTimerState.RUNNING))
+
+        verifyAlarmManagerCallCount(1)
+        val alarmIntent1 = lastAlarmManagerIntent()
+
+        // Waking up cancels the timer
+        kosmos.powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_POWER_BUTTON)
+        runCurrent()
+
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
+                    LockAfterDelayTimerState.INACTIVE,
+                )
             )
-            runCurrent()
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(LockAfterDelayTimerState.INACTIVE, LockAfterDelayTimerState.RUNNING)
+        // Going to sleep again schedules a second timer
+        kosmos.powerInteractor.setAsleepForTest(
+            sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
+        )
+        runCurrent()
+
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
                 )
+            )
 
-            verify(kosmos.alarmManager)
-                .setExactAndAllowWhileIdle(eq(AlarmManager.ELAPSED_REALTIME_WAKEUP), any(), any())
+        verifyAlarmManagerCallCount(2)
+        val alarmIntent2 = lastAlarmManagerIntent()
 
-            val alarmIntent = lastAlarmManagerIntent()
+        // Simulate alarm 1 alarm coming in - it should have no effect
+        val broadcastReceiver = registeredBroadcastReceiver!!
+        broadcastReceiver.onReceive(kosmos.mockedContext, alarmIntent1)
+        runCurrent()
 
-            // Waking up cancels the timer
-            kosmos.powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_POWER_BUTTON)
-            runCurrent()
-
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                        LockAfterDelayTimerState.INACTIVE,
-                    )
+        // As the alarm was canceled (by incrementing the internal sequence number), it doesn't
+        // change anything
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
                 )
+            )
 
-            // Simulate alarm coming in.
-            val broadcastReceiver = registeredBroadcastReceiver!!
-            broadcastReceiver.onReceive(kosmos.mockedContext, alarmIntent)
-            runCurrent()
+        // Simulate alarm 2 alarm coming in - it should have an effect as it's not canceled
+        broadcastReceiver.onReceive(kosmos.mockedContext, alarmIntent2)
+        runCurrent()
 
-            // As the alarm was canceled (by incrementing the internal sequence number), it doesn't
-            // change anything
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                        LockAfterDelayTimerState.INACTIVE,
-                    )
+        // As the alarm was canceled (by incrementing the internal sequence number), it doesn't
+        // change anything
+        assertThat(state)
+            .isEqualTo(
+                listOf(
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
+                    LockAfterDelayTimerState.INACTIVE,
+                    LockAfterDelayTimerState.RUNNING,
+                    LockAfterDelayTimerState.ELAPSED,
                 )
-        }
+            )
+    }
 
     @Test
-    fun test_lockTimerCanceledAndRestarted() =
-        testScope.runTest {
-            val user = kosmos.fakeUserRepository.asMainUser()
-            val state by collectValues(underTest.lockAfterDelayState)
+    fun test_lockDelay_noDevicePolicy() = testScope.runTest {
+        val user = kosmos.fakeUserRepository.asMainUser()
+        fakeSettings.putIntForUser(Settings.System.SCREEN_OFF_TIMEOUT, 3000.toInt(), user.id)
 
-            captureBroadcastReceiver()
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            2000.toInt(),
+            user.id,
+        )
 
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE // Default.
-                    )
-                )
+        runCurrent()
 
-            kosmos.fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                TEST_SCREEN_OFF_TIMEOUT_MS.toInt(),
-                user.id,
-            )
-            runCurrent()
-
-            unlockDeviceAndEnter(user.id)
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
-            )
-            runCurrent()
-
-            assertThat(state)
-                .isEqualTo(
-                    listOf(LockAfterDelayTimerState.INACTIVE, LockAfterDelayTimerState.RUNNING)
-                )
-
-            verifyAlarmManagerCallCount(1)
-            val alarmIntent1 = lastAlarmManagerIntent()
-
-            // Waking up cancels the timer
-            kosmos.powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_POWER_BUTTON)
-            runCurrent()
-
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                        LockAfterDelayTimerState.INACTIVE,
-                    )
-                )
-
-            // Going to sleep again schedules a second timer
-            kosmos.powerInteractor.setAsleepForTest(
-                sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
-            )
-            runCurrent()
-
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                    )
-                )
-
-            verifyAlarmManagerCallCount(2)
-            val alarmIntent2 = lastAlarmManagerIntent()
-
-            // Simulate alarm 1 alarm coming in - it should have no effect
-            val broadcastReceiver = registeredBroadcastReceiver!!
-            broadcastReceiver.onReceive(kosmos.mockedContext, alarmIntent1)
-            runCurrent()
-
-            // As the alarm was canceled (by incrementing the internal sequence number), it doesn't
-            // change anything
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                    )
-                )
-
-            // Simulate alarm 2 alarm coming in - it should have an effect as it's not canceled
-            broadcastReceiver.onReceive(kosmos.mockedContext, alarmIntent2)
-            runCurrent()
-
-            // As the alarm was canceled (by incrementing the internal sequence number), it doesn't
-            // change anything
-            assertThat(state)
-                .isEqualTo(
-                    listOf(
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                        LockAfterDelayTimerState.INACTIVE,
-                        LockAfterDelayTimerState.RUNNING,
-                        LockAfterDelayTimerState.ELAPSED,
-                    )
-                )
-        }
+        assertThat(underTest.lockDelay()).isEqualTo(2000)
+    }
 
     @Test
-    fun test_lockDelay_noDevicePolicy() =
-        testScope.runTest {
-            val user = kosmos.fakeUserRepository.asMainUser()
-            fakeSettings.putIntForUser(Settings.System.SCREEN_OFF_TIMEOUT, 3000.toInt(), user.id)
+    fun test_lockDelay_devicePolicyEnforced_noEffectiveChange() = testScope.runTest {
+        val user = kosmos.fakeUserRepository.asMainUser()
+        kosmos.fakeAuthenticationRepository.maximumTimeToLock = 6000
 
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                2000.toInt(),
-                user.id,
-            )
+        fakeSettings.putIntForUser(Settings.System.SCREEN_OFF_TIMEOUT, 3000.toInt(), user.id)
 
-            runCurrent()
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            2000.toInt(),
+            user.id,
+        )
 
-            assertThat(underTest.lockDelay()).isEqualTo(2000)
-        }
+        runCurrent()
 
-    @Test
-    fun test_lockDelay_devicePolicyEnforced_noEffectiveChange() =
-        testScope.runTest {
-            val user = kosmos.fakeUserRepository.asMainUser()
-            kosmos.fakeAuthenticationRepository.maximumTimeToLock = 6000
-
-            fakeSettings.putIntForUser(Settings.System.SCREEN_OFF_TIMEOUT, 3000.toInt(), user.id)
-
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                2000.toInt(),
-                user.id,
-            )
-
-            runCurrent()
-
-            // Device policy would cap to 6000 - 3000 = 3000 which is > 2000
-            assertThat(underTest.lockDelay()).isEqualTo(2000)
-        }
+        // Device policy would cap to 6000 - 3000 = 3000 which is > 2000
+        assertThat(underTest.lockDelay()).isEqualTo(2000)
+    }
 
     @Test
-    fun test_lockDelay_devicePolicyEnforced_longerThanScreenOff() =
-        testScope.runTest {
-            val user = kosmos.fakeUserRepository.asMainUser()
-            kosmos.fakeAuthenticationRepository.maximumTimeToLock = 5000
+    fun test_lockDelay_devicePolicyEnforced_longerThanScreenOff() = testScope.runTest {
+        val user = kosmos.fakeUserRepository.asMainUser()
+        kosmos.fakeAuthenticationRepository.maximumTimeToLock = 5000
 
-            fakeSettings.putIntForUser(Settings.System.SCREEN_OFF_TIMEOUT, 4000.toInt(), user.id)
+        fakeSettings.putIntForUser(Settings.System.SCREEN_OFF_TIMEOUT, 4000.toInt(), user.id)
 
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                2000.toInt(),
-                user.id,
-            )
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            2000.toInt(),
+            user.id,
+        )
 
-            runCurrent()
+        runCurrent()
 
-            // Device policy caps to 5000 - 4000 = 1000
-            assertThat(underTest.lockDelay()).isEqualTo(1000)
-        }
-
-    @Test
-    fun test_lockDelay_devicePolicyEnforced_shorterThanScreenOff() =
-        testScope.runTest {
-            val user = kosmos.fakeUserRepository.asMainUser()
-            kosmos.fakeAuthenticationRepository.maximumTimeToLock = 3000
-
-            fakeSettings.putIntForUser(Settings.System.SCREEN_OFF_TIMEOUT, 4000.toInt(), user.id)
-
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                2000.toInt(),
-                user.id,
-            )
-
-            runCurrent()
-
-            assertThat(underTest.lockDelay()).isEqualTo(0)
-        }
+        // Device policy caps to 5000 - 4000 = 1000
+        assertThat(underTest.lockDelay()).isEqualTo(1000)
+    }
 
     @Test
-    fun test_lockDelay_default_withSwipeSecurity() =
-        testScope.runTest {
-            val user = kosmos.fakeUserRepository.asMainUser()
-            // Not secure
-            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
-                AuthenticationMethodModel.None
-            )
+    fun test_lockDelay_devicePolicyEnforced_shorterThanScreenOff() = testScope.runTest {
+        val user = kosmos.fakeUserRepository.asMainUser()
+        kosmos.fakeAuthenticationRepository.maximumTimeToLock = 3000
 
-            fakeSettings.putIntForUser(Settings.System.SCREEN_OFF_TIMEOUT, 4000.toInt(), user.id)
+        fakeSettings.putIntForUser(Settings.System.SCREEN_OFF_TIMEOUT, 4000.toInt(), user.id)
 
-            fakeSettings.putIntForUser(
-                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
-                2000.toInt(),
-                user.id,
-            )
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            2000.toInt(),
+            user.id,
+        )
 
-            runCurrent()
+        runCurrent()
 
-            // Uses the default
-            assertThat(underTest.lockDelay()).isEqualTo(5000)
-        }
+        assertThat(underTest.lockDelay()).isEqualTo(0)
+    }
+
+    @Test
+    fun test_lockDelay_default_withSwipeSecurity() = testScope.runTest {
+        val user = kosmos.fakeUserRepository.asMainUser()
+        // Not secure
+        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
+
+        fakeSettings.putIntForUser(Settings.System.SCREEN_OFF_TIMEOUT, 4000.toInt(), user.id)
+
+        fakeSettings.putIntForUser(
+            Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+            2000.toInt(),
+            user.id,
+        )
+
+        runCurrent()
+
+        // Uses the default
+        assertThat(underTest.lockDelay()).isEqualTo(5000)
+    }
 
     /**
      * Verifies that the number of [AlarmManager#setExactAndAllowWhileIdle] calls is [expectedCount]
