@@ -2139,12 +2139,12 @@ public final class WindowInsets {
         /**
          * Returns an insets type representing the tappable element insets.
          *
-         * <p>The tappable element would consume tap events so underlying areas won't be able to
-         * receive them.
+         * <p>Apps should inset its tappable elements by at least this amount to ensure they can be
+         * tapped.
          *
-         * <p>A system bar might provide {@link #systemBars()} insets but not {@link
-         * #tappableElement()} insets if it doesn't have any tappable element on it and lets taps
-         * pass through it.
+         * <p>This inset is always at most the size of {@link #systemBars}. It may be smaller than
+         * the {@link #systemBars} inset if the system bars let through clean taps but not other
+         * kinds of gestures.
          */
         @InsetsType
         public static int tappableElement() {
