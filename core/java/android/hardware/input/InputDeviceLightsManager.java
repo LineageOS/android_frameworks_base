@@ -38,7 +38,6 @@ import java.util.List;
  */
 class InputDeviceLightsManager extends LightsManager {
     private static final String TAG = "InputDeviceLightsManager";
-    private static final boolean DEBUG = false;
 
     private final InputManagerGlobal mGlobal;
 

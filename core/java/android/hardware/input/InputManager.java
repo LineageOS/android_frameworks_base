@@ -88,8 +88,6 @@ import java.util.concurrent.Executor;
         """)
 public final class InputManager {
     private static final String TAG = "InputManager";
-    // To enable these logs, run: 'adb shell setprop log.tag.InputManager DEBUG' (requires restart)
-    private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
     // The following are layer numbers used for z-ordering the input overlay layers on the display.
     // This is used for ordering layers inside {@code DisplayContent#getInputOverlayLayer()}.
