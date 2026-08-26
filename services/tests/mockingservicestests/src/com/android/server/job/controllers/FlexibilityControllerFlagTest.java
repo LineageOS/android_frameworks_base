@@ -71,6 +71,7 @@ import org.mockito.stubbing.Answer;
 
 import java.util.concurrent.Executor;
 
+@SuppressWarnings("GuardedBy")
 public class FlexibilityControllerFlagTest {
     private static final String SOURCE_PACKAGE = "com.android.frameworks.mockingservicestests";
     private static final int SOURCE_USER_ID = 0;
@@ -144,6 +145,7 @@ public class FlexibilityControllerFlagTest {
         // Initialize real objects.
         mFlexibilityController = new FlexibilityController(mJobSchedulerService,
                 mPrefetchController);
+        mFlexibilityController.startTrackingLocked();
     }
 
     @After

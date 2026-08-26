@@ -367,7 +367,11 @@ public final class FlexibilityController extends StateController {
                 FcConfig.DEFAULT_PERCENTS_TO_DROP_FLEXIBLE_CONSTRAINTS;
         mPrefetchController = prefetchController;
         mSpecialAppTracker = new SpecialAppTracker();
+    }
 
+    @Override
+    @GuardedBy("mLock")
+    public void startTrackingLocked() {
         if (mFlexibilityEnabled) {
             mSpecialAppTracker.startTracking();
             mPrefetchController.registerPrefetchChangedListener(mPrefetchChangedListener);
