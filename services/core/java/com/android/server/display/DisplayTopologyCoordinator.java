@@ -94,9 +94,8 @@ class DisplayTopologyCoordinator {
      * A copy of the topology should be sent that will not be modified by the system.
      */
     private final Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> mOnTopologyChangedCallback;
-    private final Executor mTopologyChangeExecutor;
+    private final Executor mExecutor;
     private final DisplayManagerService.SyncRoot mSyncRoot;
-    private final Runnable mTopologySavedCallback;
     private final DisplayManagerService.DisplayInfoProvider mDisplayInfoProvider;
     private final DisplayManagerService.DisplayDeviceInfoProvider mDisplayDeviceInfoProvider;
 
@@ -104,13 +103,13 @@ class DisplayTopologyCoordinator {
             IntSupplier defaultPositionProvider,
             BooleanSupplier shouldIncludeDefaultDisplayInTopology,
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-            Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
+            Executor executor, DisplayManagerService.SyncRoot syncRoot,
             Runnable topologySavedCallback,
             DisplayManagerService.DisplayInfoProvider displayInfoProvider,
             DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
         this(new Injector(), isExtendedDisplayAllowed, defaultPositionProvider,
                 shouldIncludeDefaultDisplayInTopology,
-                onTopologyChangedCallback, topologyChangeExecutor, syncRoot, topologySavedCallback,
+                onTopologyChangedCallback, executor, syncRoot, topologySavedCallback,
                 displayInfoProvider, displayDeviceInfoProvider);
     }
 
@@ -119,7 +118,7 @@ class DisplayTopologyCoordinator {
             IntSupplier defaultPositionProvider,
             BooleanSupplier shouldIncludeDefaultDisplayInTopology,
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-            Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
+            Executor executor, DisplayManagerService.SyncRoot syncRoot,
             Runnable topologySavedCallback,
             DisplayManagerService.DisplayInfoProvider displayInfoProvider,
             DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
@@ -129,11 +128,10 @@ class DisplayTopologyCoordinator {
         mIsExtendedDisplayAllowed = isExtendedDisplayAllowed;
         mShouldIncludeDefaultDisplayInTopology = shouldIncludeDefaultDisplayInTopology;
         mOnTopologyChangedCallback = onTopologyChangedCallback;
-        mTopologyChangeExecutor = topologyChangeExecutor;
+        mExecutor = executor;
         mSyncRoot = syncRoot;
-        mTopologyStoreManager = injector.createTopologyStoreManager(
-                mDisplayIdToUniqueIdMapping, mUniqueIdToDisplayIdMapping);
-        mTopologySavedCallback = topologySavedCallback;
+        mTopologyStoreManager = injector.createTopologyStoreManager(mDisplayIdToUniqueIdMapping,
+                mUniqueIdToDisplayIdMapping, topologySavedCallback, executor);
         mDisplayInfoProvider = displayInfoProvider;
         mDisplayDeviceInfoProvider = displayDeviceInfoProvider;
     }
@@ -146,7 +144,6 @@ class DisplayTopologyCoordinator {
         if (!isDisplayAllowedInTopology(info, /* shouldLog= */ true)) {
             return;
         }
-        boolean isTopologySaved = false;
         synchronized (mSyncRoot) {
             addDisplayIdMappingLocked(info);
             int currentDefaultPosition = mDefaultPositionProvider.getAsInt();
@@ -166,13 +163,10 @@ class DisplayTopologyCoordinator {
             } else {
                 if (!restoreAndApplyTopologyLocked()) {
                     // Save this topology for consistent use in the future.
-                    isTopologySaved = mTopologyStoreManager.saveTopology(mTopology);
+                    mTopologyStoreManager.saveTopology(mTopology);
                 }
                 sendTopologyUpdateLocked();
             }
-        }
-        if (isTopologySaved) {
-            mTopologySavedCallback.run();
         }
     }
 
@@ -184,7 +178,6 @@ class DisplayTopologyCoordinator {
         if (!isDisplayAllowedInTopology(info)) {
             return;
         }
-        boolean topologySaved = false;
         synchronized (mSyncRoot) {
             boolean topologyUpdated = mTopology.updateDisplay(info.displayId, info.logicalWidth,
                     info.logicalHeight, info.logicalDensityDpi);
@@ -203,15 +196,12 @@ class DisplayTopologyCoordinator {
 
             if ((topologyUpdated || mappingUpdated) && !topologyRestored) {
                 // Save this topology for consistent use in the future.
-                topologySaved = mTopologyStoreManager.saveTopology(mTopology);
+                mTopologyStoreManager.saveTopology(mTopology);
             }
 
             if (topologyUpdated || topologyRestored) {
                 sendTopologyUpdateLocked();
             }
-        }
-        if (topologySaved) {
-            mTopologySavedCallback.run();
         }
     }
 
@@ -220,7 +210,6 @@ class DisplayTopologyCoordinator {
      * @param displayId The logical display ID
      */
     void onDisplayRemoved(int displayId) {
-        boolean isTopologySaved = false;
         synchronized (mSyncRoot) {
             if (mTopology.removeDisplay(displayId)) {
                 Slog.i(TAG, "Display " + displayId + " removed, new topology: " + mTopology);
@@ -236,14 +225,11 @@ class DisplayTopologyCoordinator {
                 } else {
                     if (!restoreAndApplyTopologyLocked()) {
                         // Save this topology for consistent use in the future.
-                        isTopologySaved = mTopologyStoreManager.saveTopology(mTopology);
+                        mTopologyStoreManager.saveTopology(mTopology);
                     }
                     sendTopologyUpdateLocked();
                 }
             }
-        }
-        if (isTopologySaved) {
-            mTopologySavedCallback.run();
         }
     }
 
@@ -264,7 +250,6 @@ class DisplayTopologyCoordinator {
      * @param isUserSwitching whether the id of the user is currently switching.
      */
     void reloadUserTopologies(int userId, boolean isUserSwitching) {
-        boolean isTopologySaved = false;
         synchronized (mSyncRoot) {
             if (!mTopologyStoreManager.reloadUserTopologies(userId)) {
                 return;
@@ -272,16 +257,14 @@ class DisplayTopologyCoordinator {
             boolean isTopologyRestored = restoreAndApplyTopologyLocked();
             if (isTopologyRestored) {
                 sendTopologyUpdateLocked();
-            }
-            if (isUserSwitching && !isTopologyRestored) {
+            } else if (!Flags.lastUsedTopologiesStore() && isUserSwitching) {
                 // During user switch, if topology is not restored - last user topology is the
                 // good initial guess. Save this topology for consistent use in the future.
-                isTopologySaved = mTopologyStoreManager.saveTopology(mTopology);
+                // If the flag is enabled, DisplayTopologyStoreManager already takes care of this
+                // - it restores the topology from the system store and saves it into the user
+                // store.
+                mTopologyStoreManager.saveTopology(mTopology);
             }
-        }
-
-        if (isTopologySaved) {
-            mTopologySavedCallback.run();
         }
     }
 
@@ -295,7 +278,6 @@ class DisplayTopologyCoordinator {
     }
 
     void setTopology(DisplayTopology topology) {
-        final boolean isTopologySaved;
         synchronized (mSyncRoot) {
             Trace.traceBegin(Trace.TRACE_TAG_POWER, "setTopology");
             try {
@@ -304,14 +286,10 @@ class DisplayTopologyCoordinator {
                 topology.normalize();
                 mTopology = topology;
                 sendTopologyUpdateLocked();
-                isTopologySaved = mTopologyStoreManager.saveTopology(mTopology);
+                mTopologyStoreManager.saveTopology(mTopology);
             } finally {
                 Trace.traceEnd(Trace.TRACE_TAG_POWER);
             }
-        }
-
-        if (isTopologySaved) {
-            mTopologySavedCallback.run();
         }
     }
 
@@ -429,9 +407,7 @@ class DisplayTopologyCoordinator {
                     String uniqueId = mDisplayIdToUniqueIdMapping.get(
                             topology.getRoot().getDisplayId());
                     Slog.i(TAG, "Default secondary display from computed topology: " + uniqueId);
-                    // Save this topology for use after the given display events. Skip
-                    // mTopologySavedCallback for now, because this method is called with the
-                    // lock held.
+                    // Save this topology for use after the given display events.
                     mTopologyStoreManager.saveTopology(topology);
                     return uniqueId;
                 }
@@ -461,7 +437,7 @@ class DisplayTopologyCoordinator {
     @GuardedBy("mSyncRoot")
     private void sendTopologyUpdateLocked() {
         DisplayTopology copy = mTopology.copy();
-        mTopologyChangeExecutor.execute(() -> {
+        mExecutor.execute(() -> {
             Trace.traceBegin(Trace.TRACE_TAG_POWER, "sendTopologyUpdateLocked");
             try {
                 mOnTopologyChangedCallback.accept(new Pair<>(copy, copy.getGraph()));
@@ -500,7 +476,8 @@ class DisplayTopologyCoordinator {
 
         DisplayTopologyStoreManager createTopologyStoreManager(
                 SparseArray<String> displayIdToUniqueIdMapping,
-                Map<String, Integer> uniqueIdToDisplayIdMapping) {
+                Map<String, Integer> uniqueIdToDisplayIdMapping, Runnable topologySavedCallback,
+                Executor executor) {
             DisplayTopologyXmlStore.Injector injector = new DisplayTopologyXmlStore.Injector() {
                 @Override
                 public SparseArray<String> getDisplayIdToUniqueIdMapping() {
@@ -521,7 +498,7 @@ class DisplayTopologyCoordinator {
                                 boolean immutable) {
                             return new DisplayTopologyXmlStore(injector, name, immutable);
                         }
-                    });
+                    }, topologySavedCallback, executor);
         }
     }
 }

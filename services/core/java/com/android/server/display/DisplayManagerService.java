@@ -4898,13 +4898,13 @@ public final class DisplayManagerService extends SystemService {
                 IntSupplier defaultPositionProvider,
                 BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                 Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
+                Executor executor, DisplayManagerService.SyncRoot syncRoot,
                 Runnable topologySavedCallback,
                 DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                 DisplayDeviceInfoProvider displayDeviceInfoProvider) {
             return new DisplayTopologyCoordinator(isExtendedDisplayAllowed, defaultPositionProvider,
                     shouldIncludeDefaultDisplayInTopology, onTopologyChangedCallback,
-                    topologyChangeExecutor, syncRoot, topologySavedCallback,
+                    executor, syncRoot, topologySavedCallback,
                     displayInfoProvider, displayDeviceInfoProvider);
         }
     }
@@ -7855,7 +7855,7 @@ public final class DisplayManagerService extends SystemService {
         public void reloadTopologies(final int userId) {
             // Reload topologies only if the userId matches the current user id.
             if (userId == mCurrentUserId) {
-                scheduleUserTopologiesReload(mCurrentUserId, /*isUserSwitching=*/ false);
+                scheduleUserTopologiesReload(mCurrentUserId, /* isUserSwitching= */ false);
             }
         }
     }
