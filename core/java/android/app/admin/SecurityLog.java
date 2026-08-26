@@ -45,7 +45,6 @@ import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -1173,9 +1172,7 @@ public class SecurityLog {
      */
     @Hide
     public static void redactEvents(
-            List<SecurityEvent> logList,
-            boolean canAccessNonUserSpecificEvent,
-            int accessingUser) {
+            List<SecurityEvent> logList, boolean canAccessNonUserSpecificEvent, int accessingUser) {
         if (accessingUser == UserHandle.USER_ALL) return;
         int end = 0;
         for (int i = 0; i < logList.size(); i++) {
@@ -1225,6 +1222,8 @@ public class SecurityLog {
      * @param event The data leak prevention event to log.
      * @return A value greater than or equal to 0 if the event was successfully logged, or a
      *     negative number if it failed.
+     * @throws IllegalArgumentException if the event fails to serialize or exceeds maximum payload
+     *     size limit.
      */
     @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
     @SystemApi

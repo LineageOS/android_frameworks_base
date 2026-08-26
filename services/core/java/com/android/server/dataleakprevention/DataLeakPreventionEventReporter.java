@@ -41,6 +41,7 @@ import android.app.admin.dataleakprevention.reporting.TransferAction;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.os.Binder;
+import android.os.Build;
 import android.os.PersistableBundle;
 import android.util.ArraySet;
 import android.util.Log;
@@ -57,7 +58,8 @@ import java.util.concurrent.Executor;
 
 /** Handles offline background Data Leak Prevention event reporting. */
 final class DataLeakPreventionEventReporter {
-    private static final String TAG = "DataLeakPreventionEventReporter";
+    private static final String TAG = "DlpEventReporter";
+    private static final boolean DEBUG = Build.IS_USERDEBUG || Log.isLoggable(TAG, Log.DEBUG);
 
     /** Interface that builds a DataLeakPreventionEvent. */
     @FunctionalInterface
@@ -88,16 +90,37 @@ final class DataLeakPreventionEventReporter {
         }
         mExecutor.execute(
                 () -> {
+                    final long identity = Binder.clearCallingIdentity();
                     try {
                         DataLeakPreventionEvent event = eventBuilder.build();
-                        final long identity = Binder.clearCallingIdentity();
-                        try {
-                            SecurityLog.writeDataLeakPreventionEvent(event);
-                        } finally {
-                            Binder.restoreCallingIdentity(identity);
+                        int result = SecurityLog.writeDataLeakPreventionEvent(event);
+                        if (result >= 0) {
+                            if (DEBUG) {
+                                Log.d(
+                                        TAG,
+                                        "Successfully logged DLP event: ruleId="
+                                                + event.getRuleId()
+                                                + ", actionType="
+                                                + event.getTransferAction().getActionType()
+                                                + ", enforcementVerdict="
+                                                + event.getEnforcement().getVerdict());
+                            }
+                        } else {
+                            Log.w(
+                                    TAG,
+                                    "Failed to log DLP event, result="
+                                            + result
+                                            + ": ruleId="
+                                            + event.getRuleId()
+                                            + ", actionType="
+                                            + event.getTransferAction().getActionType()
+                                            + ", enforcementVerdict="
+                                            + event.getEnforcement().getVerdict());
                         }
                     } catch (Exception e) {
                         Log.e(TAG, "Error reporting Data Leak Prevention event", e);
+                    } finally {
+                        Binder.restoreCallingIdentity(identity);
                     }
                 });
     }

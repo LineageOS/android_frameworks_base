@@ -18,7 +18,6 @@ package android.app.admin.dataleakprevention.reporting;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import org.json.JSONArray;
@@ -76,8 +75,14 @@ public final class DataLeakPreventionEventCodec {
     private static final int ITEM_TYPE_PLAIN_TEXT = 1;
     private static final int ITEM_TYPE_FILE = 2;
 
-    /** Encodes the DLP event into a JSON string. */
-    public static @Nullable String encode(@NonNull DataLeakPreventionEvent event) {
+    /**
+     * Encodes the DLP event into a compact JSON string for storage.
+     *
+     * @param event The data leak prevention event to encode.
+     * @return The serialized string representation.
+     * @throws IllegalArgumentException if the event fails to encode.
+     */
+    public static @NonNull String encode(@NonNull DataLeakPreventionEvent event) {
         try {
             JSONObject json = new JSONObject();
             json.put(KEY_TIMESTAMP_MILLIS, event.getTimestamp().toEpochMilli());
@@ -102,14 +107,20 @@ public final class DataLeakPreventionEventCodec {
             }
             return json.toString();
         } catch (JSONException e) {
-            return null;
+            throw new IllegalArgumentException("Failed to encode DataLeakPreventionEvent", e);
         }
     }
 
-    /** Decodes a JSON string back into a DLP event. */
-    public static @Nullable DataLeakPreventionEvent decode(@NonNull String jsonStr) {
+    /**
+     * Decodes a stored JSON string back into a DLP event.
+     *
+     * @param serialized The serialized string representation.
+     * @return The decoded DataLeakPreventionEvent.
+     * @throws IllegalArgumentException if the event fails to decode.
+     */
+    public static @NonNull DataLeakPreventionEvent decode(@NonNull String serialized) {
         try {
-            JSONObject json = new JSONObject(jsonStr);
+            JSONObject json = new JSONObject(serialized);
             long timestamp = json.getLong(KEY_TIMESTAMP_MILLIS);
             int userId = json.getInt(KEY_USER_ID);
             String ruleId = json.has(KEY_RULE_ID) ? json.getString(KEY_RULE_ID) : null;
@@ -138,8 +149,8 @@ public final class DataLeakPreventionEventCodec {
                     .setPayload(payload)
                     .setEnforcement(enforcement)
                     .build();
-        } catch (Exception e) {
-            return null;
+        } catch (JSONException e) {
+            throw new IllegalArgumentException("Failed to decode DataLeakPreventionEvent", e);
         }
     }
 

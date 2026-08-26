@@ -178,6 +178,42 @@ public class DataLeakPreventionEventReporterTest {
     }
 
     @Test
+    public void testBuildAndReportEvent_securityLogThrows_handledGracefully() throws Exception {
+        ExtendedMockito.doReturn(true)
+                .when(() -> DataLeakPreventionEventReporter.isReportingEnabled());
+        ExtendedMockito.doThrow(new IllegalArgumentException("Failed to serialize"))
+                .when(() -> SecurityLog.writeDataLeakPreventionEvent(Mockito.any()));
+
+        CountDownLatch latch = new CountDownLatch(1);
+        DataLeakPreventionRule rule =
+                new DataLeakPreventionRule.Builder(
+                                "r",
+                                new EnforcementAction(EnforcementAction.VERDICT_BLOCKED, false))
+                        .build();
+        DataLeakPreventionEvent dummyEvent =
+                DataLeakPreventionEventReporter.buildClipboardEvent(
+                        0,
+                        0,
+                        Instant.now(),
+                        rule,
+                        "source",
+                        "dest",
+                        ClipData.newPlainText("l", "t"),
+                        null);
+
+        DataLeakPreventionEventReporter.EventBuilder builder =
+                () -> {
+                    latch.countDown();
+                    return dummyEvent;
+                };
+
+        mReporter.buildAndReportEvent(builder);
+
+        boolean completed = latch.await(2, TimeUnit.SECONDS);
+        assertThat(completed).isTrue();
+    }
+
+    @Test
     public void testBuildClipboardEvent_correctlyPopulatesDlpEvent() {
         EnforcementAction action = new EnforcementAction(EnforcementAction.VERDICT_BLOCKED, true);
         DestinationMatcher destMatcher =
