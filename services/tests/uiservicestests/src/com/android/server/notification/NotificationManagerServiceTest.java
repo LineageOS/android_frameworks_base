@@ -217,6 +217,7 @@ import android.app.Notification.BridgedNotificationMetadata;
 import android.app.Notification.MessagingStyle.Message;
 import android.app.NotificationChannel;
 import android.app.NotificationChannelGroup;
+import android.app.NotificationHistory;
 import android.app.NotificationManager;
 import android.app.NotificationRule;
 import android.app.PendingIntent;
@@ -316,7 +317,6 @@ import android.util.AtomicFile;
 import android.util.IntArray;
 import android.util.Log;
 import android.util.Pair;
-import android.util.Slog;
 import android.util.SparseArray;
 import android.util.Xml;
 import android.view.accessibility.AccessibilityManager;
@@ -10641,6 +10641,59 @@ public class NotificationManagerServiceTest extends UiServiceTestCase {
         verify(mAppUsageStats, times(1)).reportInterruptiveNotification(
                 anyString(), anyString(), anyInt());
         verify(mHistoryManager, never()).addNotification(any());
+    }
+
+    @Test
+    public void testNotifHistoryAddItem_doesNotNeedAppLockRedacted() throws Exception {
+        NotificationRecord r = generateNotificationRecord(mTestNotificationChannel, 1, 0,
+                "Original Title");
+        r.getSbn().getNotification().extras.putCharSequence(Notification.EXTRA_TEXT,
+                "Original Secret Text");
+        r.setInterruptive(true);
+        StatusBarNotification sbn = r.getSbn();
+
+        when(mListeners.shouldCreateAppLockRedactedSbn(sbn)).thenReturn(false);
+
+        mService.addNotification(r);
+        mService.maybeRecordInterruptionLocked(r);
+
+        ArgumentCaptor<NotificationHistory.HistoricalNotification> captor =
+                ArgumentCaptor.forClass(NotificationHistory.HistoricalNotification.class);
+        verify(mHistoryManager).addNotification(captor.capture());
+        NotificationHistory.HistoricalNotification historical = captor.getValue();
+
+        assertEquals("Original Title", historical.getTitle());
+        assertEquals("Original Secret Text", historical.getText());
+        assertEquals(mPkg, historical.getPackage());
+
+        verify(mListeners, never()).redactSbnForAppLock(any());
+    }
+
+    @Test
+    public void testNotifHistoryAddItem_appLockRedacted() throws Exception {
+        NotificationRecord r = generateNotificationRecord(mTestNotificationChannel, 1, 0,
+                "Original Title");
+        r.getSbn().getNotification().extras.putCharSequence(Notification.EXTRA_TEXT,
+                "Original Secret Text");
+        r.setInterruptive(true);
+        StatusBarNotification sbn = r.getSbn();
+        StatusBarNotification redactedSbn = generateRedactedSbn(mTestNotificationChannel, 1, 0);
+
+        when(mListeners.shouldCreateAppLockRedactedSbn(sbn)).thenReturn(true);
+        when(mListeners.redactSbnForAppLock(sbn)).thenReturn(redactedSbn);
+
+        mService.addNotification(r);
+        mService.maybeRecordInterruptionLocked(r);
+
+        ArgumentCaptor<NotificationHistory.HistoricalNotification> captor =
+                ArgumentCaptor.forClass(NotificationHistory.HistoricalNotification.class);
+        verify(mHistoryManager).addNotification(captor.capture());
+        NotificationHistory.HistoricalNotification historical = captor.getValue();
+
+        assertEquals("foo", historical.getTitle());
+        assertEquals(REDACTED_TEXT, historical.getText());
+        assertEquals(mPkg, historical.getPackage());
+        assertEquals(redactedSbn.getNotification().getSmallIcon(), historical.getIcon());
     }
 
     @Test
