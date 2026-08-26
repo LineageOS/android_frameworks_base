@@ -29,6 +29,7 @@ import com.android.internal.policy.SystemBarUtils;
 import com.android.keyguard.BouncerPanelExpansionCalculator;
 import com.android.systemui.Flags;
 import com.android.systemui.animation.ShadeInterpolation;
+import com.android.systemui.notifications.ui.YSpace;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.shade.transition.LargeScreenShadeInterpolator;
@@ -642,6 +643,36 @@ public class StackScrollAlgorithm {
         }
     }
 
+    /**
+     * Evaluates if a HUN should safely unpin and scroll naturally with the rest of the stack.
+     *
+     * <p>At the point this method is called in the layout loop, {@code viewState.getYTranslation()}
+     * has NOT yet been offset by {@code stackScrollTop}. It represents the view's purely relative
+     * layout position within the scrolling stack.
+     *
+     * <p>By adding {@code stackScrollTop} and comparing the absolute footprint to the
+     * {@code visibleStackBounds}, this method calculates:
+     * "If this notification wasn't magically pinned to the top of the screen as a HUN, but instead
+     * was scrolling normally inside the list, would it be visible within the stack boundaries?"
+     *
+     * <p>If true, mark it as visible. SSA will then unpin it (by dropping {@code mustStayOnScreen})
+     * and allow it to seamlessly blend back into the natural scroll loop.
+     */
+    @VisibleForTesting
+    void markHeadsUpVisibleIfFullyFitsInStackBounds(
+            ExpandableViewState viewState,
+            boolean isShadeExpanded,
+            boolean mustStayOnScreen,
+            float stackScrollTop,
+            YSpace visibleStackBounds
+    ) {
+        if (Flags.notificationMarkHunSeen() && isShadeExpanded && mustStayOnScreen) {
+            float viewTop = stackScrollTop + viewState.getYTranslation();
+            viewState.headsUpIsVisible = visibleStackBounds.top <= viewTop
+                    && viewTop < visibleStackBounds.bottom;
+        }
+    }
+
     // TODO(b/172289889) polish shade open from HUN
 
     /**
@@ -680,13 +711,25 @@ public class StackScrollAlgorithm {
         float stackTop = SceneContainerFlag.isEnabled()
                 ? ambientState.getStackScrollTop()
                 : ambientState.getStackY();
-        float viewEnd = stackTop + viewState.getYTranslation() + viewState.height;
-        maybeUpdateHeadsUpIsVisible(viewState, ambientState.isShadeExpanded(),
-                view.mustStayOnScreen(),
-                // TODO(b/332574413) use the position from the HeadsUpPlaceholder
-                /* topVisible= */ viewState.getYTranslation() >= mNotificationScrimPadding,
-                viewEnd, /* hunMax */ ambientState.getMaxHeadsUpTranslation()
-        );
+        if (SceneContainerFlag.isEnabled() && Flags.notificationMarkHunSeen()) {
+            markHeadsUpVisibleIfFullyFitsInStackBounds(
+                    /* viewState = */ viewState,
+                    /* isShadeExpanded = */ ambientState.isShadeExpanded(),
+                    /* mustStayOnScreen = */ view.mustStayOnScreen(),
+                    /* stackScrollTop = */ ambientState.getStackScrollTop(),
+                    /* visibleStackBounds =  */ ambientState.getStackBounds()
+            );
+        } else {
+            maybeUpdateHeadsUpIsVisible(
+                    /* viewState = */ viewState,
+                    /* isShadeExpanded = */ ambientState.isShadeExpanded(),
+                    /* mustStayOnScreen = */ view.mustStayOnScreen(),
+                    /* topVisible = */ viewState.getYTranslation() >= mNotificationScrimPadding,
+                    /* viewEnd = */ stackTop + viewState.getYTranslation() + viewState.height,
+                    /* hunMax = */ ambientState.getMaxHeadsUpTranslation()
+            );
+        }
+
         if (view instanceof FooterView) {
             if (SceneContainerFlag.isEnabled()) {
                 if (!ambientState.isExpansionChanging()) {
