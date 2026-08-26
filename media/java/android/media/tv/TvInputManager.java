@@ -140,7 +140,8 @@ public final class TvInputManager {
             VIDEO_UNAVAILABLE_REASON_CAS_CARD_INVALID, VIDEO_UNAVAILABLE_REASON_CAS_BLACKOUT,
             VIDEO_UNAVAILABLE_REASON_CAS_REBOOTING, VIDEO_UNAVAILABLE_REASON_CAS_UNKNOWN,
             VIDEO_UNAVAILABLE_REASON_STOPPED, VIDEO_UNAVAILABLE_REASON_NO_VIDEO_NO_AUDIO,
-            VIDEO_UNAVAILABLE_REASON_SCRAMBLED, VIDEO_UNAVAILABLE_REASON_NO_VIDEO})
+            VIDEO_UNAVAILABLE_REASON_SCRAMBLED, VIDEO_UNAVAILABLE_REASON_NO_VIDEO,
+            VIDEO_UNAVAILABLE_REASON_INVALID_CHANNEL, VIDEO_UNAVAILABLE_REASON_DIRECT_TUNE_FAILED})
     public @interface VideoUnavailableReason {}
 
     /** Indicates that this TV message contains watermarking data */
@@ -231,7 +232,7 @@ public final class TvInputManager {
             "android.media.tv.TvInputManager.raw_data";
 
     static final int VIDEO_UNAVAILABLE_REASON_START = 0;
-    static final int VIDEO_UNAVAILABLE_REASON_END = 22;
+    static final int VIDEO_UNAVAILABLE_REASON_END = 24;
 
     /**
      * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
@@ -383,7 +384,25 @@ public final class TvInputManager {
      *
      */
     @Hide
-    public static final int VIDEO_UNAVAILABLE_REASON_NO_VIDEO = VIDEO_UNAVAILABLE_REASON_END;
+    public static final int VIDEO_UNAVAILABLE_REASON_NO_VIDEO = 22;
+
+    /**
+     * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
+     * {@link TvView.TvInputCallback#onVideoUnavailable(String, int)}: Video is unavailable because
+     * the TV application tunes to a non-existent channel. TvInputService needs to notify the TV
+     * application to trigger a retune to prevent persistent black screen issues.
+     */
+    @Hide
+    public static final int VIDEO_UNAVAILABLE_REASON_INVALID_CHANNEL = 23;
+
+    /**
+     * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
+     * {@link TvView.TvInputCallback#onVideoUnavailable(String, int)}: Video is unavailable because
+     * the direct tune operation failed.
+     */
+    @Hide
+    public static final int VIDEO_UNAVAILABLE_REASON_DIRECT_TUNE_FAILED =
+            VIDEO_UNAVAILABLE_REASON_END;
 
     @Hide
     @Retention(RetentionPolicy.SOURCE)
