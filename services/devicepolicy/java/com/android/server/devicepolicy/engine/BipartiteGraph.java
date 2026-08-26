@@ -203,6 +203,18 @@ class BipartiteGraph<L, R, V> {
         return Collections.unmodifiableSet(mRightNodes.get(right).keySet());
     }
 
+    /** Returns an unmodifiable set of all left nodes currently in the graph. */
+    @NonNull
+    public Set<L> getLeftNodes() {
+        return Collections.unmodifiableSet(mLeftNodes.keySet());
+    }
+
+    /** Returns an unmodifiable set of all right nodes currently in the graph. */
+    @NonNull
+    public Set<R> getRightNodes() {
+        return Collections.unmodifiableSet(mRightNodes.keySet());
+    }
+
     /**
      * Returns true if the specified node exists on the left side of the graph, and false otherwise.
      */

@@ -20,9 +20,14 @@ import android.annotation.NonNull;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /** A read-only interface providing access to query the topology. */
 public interface ReadOnlyTopology {
+
+    /** Returns all scopes present in the topology. */
+    @NonNull
+    Set<Scope> getScopes();
 
     /** Checks if the topology contains the specified scope. */
     boolean containsScope(@NonNull Scope scope);

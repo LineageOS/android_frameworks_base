@@ -274,4 +274,31 @@ class BipartiteGraphTest {
             graph.getRightEdgeValues(1)
         }
     }
+
+    @Test
+    fun getLeftNodes_returnsAllLeftNodes() {
+        assertThat(graph.leftNodes).isEmpty()
+
+        graph.addLeftNode("A")
+        graph.addLeftNode("B")
+
+        assertThat(graph.leftNodes).containsExactly("A", "B")
+
+        graph.removeLeftNode("A")
+        assertThat(graph.leftNodes).containsExactly("B")
+    }
+
+    @Test
+    fun getRightNodes_returnsAllRightNodes() {
+        assertThat(graph.rightNodes).isEmpty()
+
+        graph.addRightNode(1)
+        graph.addRightNode(2)
+
+        assertThat(graph.rightNodes).containsExactly(1, 2)
+
+        graph.removeRightNode(1)
+        assertThat(graph.rightNodes).containsExactly(2)
+    }
+
 }

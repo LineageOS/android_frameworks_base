@@ -21,7 +21,7 @@ import android.app.admin.PolicyValue;
 import java.util.Map;
 import java.util.Set;
 
-class ResolvedPolicy<V> {
+public class ResolvedPolicy<V> {
     private final PolicyValue<V> mResolvedPolicyValue;
     private final Set<EnforcingAdmin> mContributingAdmins;
 
@@ -34,7 +34,7 @@ class ResolvedPolicy<V> {
         this(entry.getValue(), Set.of(entry.getKey()));
     }
 
-    PolicyValue<V> getResolvedPolicyValue() {
+    public PolicyValue<V> getResolvedPolicyValue() {
         return mResolvedPolicyValue;
     }
 
