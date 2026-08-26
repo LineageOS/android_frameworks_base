@@ -167,12 +167,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
         val state = AgentTaskStateModel(addIcon, fakeClickAction)
         val update = AgentTaskUpdateModel(state = state, event = null)
 
-        val result = underTest.setAgentTask(update)
-
-        assertThat(result).isInstanceOf(SetAgentTaskResultModel.Error::class.java)
-        with(result as SetAgentTaskResultModel.Error) {
-            assertThat(result.error).contains("SecureSettings.STATUS_BAR_AGENT_ICON_ENABLED")
-        }
+        underTest
+            .setAgentTask(update)
+            .assertError(errorContains = "SecureSettings.STATUS_BAR_AGENT_ICON_ENABLED")
     }
 
     /** Regression test for b/542190284. */
@@ -310,8 +307,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         val state = AgentTaskStateModel(addIcon, fakeClickAction)
         val update = AgentTaskUpdateModel(state = state, event = null)
 
-        val result = underTest.setAgentTask(update)
-        assertThat(result).isInstanceOf(SetAgentTaskResultModel.Error::class.java)
+        underTest.setAgentTask(update).assertError()
 
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
         assertThat(iconSceneRepository.icon).isNull()
@@ -340,10 +336,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         iconSceneRepository.onStateIconAnimationFinished(addIcon)
 
         // THEN outcome is returned and the icon rests on the last frame of the task icon
-        deferredResult.assertCompleted()
-        val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
-        assertThat(outcome.wasStateChanged).isTrue()
-        assertThat(outcome.wasEventShown).isFalse()
+        deferredResult.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = false)
         assertThat(iconSceneRepository.icon).isEqualTo(addIcon)
         assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
         assertThat(iconSceneRepository.iconAnimatedAtLeastOnce).isTrue()
@@ -370,10 +363,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
         assertThat(iconSceneRepository.clickIntent).isEqualTo(package1DefaultState.clickAction)
         assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
-        assertThat(outcome).isInstanceOf(SetAgentTaskResultModel.Outcome::class.java)
-        outcome as SetAgentTaskResultModel.Outcome
-        assertThat(outcome.wasStateChanged).isTrue()
-        assertThat(outcome.wasEventShown).isFalse()
+        outcome.assertOutcome(wasStateChanged = true, wasEventShown = false)
     }
 
     @Test
@@ -401,10 +391,10 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // THEN the event update is completed because it was superseded, and the cancellation
         // indicates that it was shown
-        eventUpdateDeferred.assertCompleted()
-        val firstResult = eventUpdateDeferred.await() as SetAgentTaskResultModel.Outcome
-        assertThat(firstResult.wasStateChanged).isFalse()
-        assertThat(firstResult.wasEventShown).isTrue()
+        eventUpdateDeferred.assertCompletedWithOutcome(
+            wasStateChanged = false,
+            wasEventShown = true,
+        )
 
         // THEN the default icon state is shown
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
@@ -412,10 +402,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
 
         // THEN the clear update gets its outcome
-        assertThat(clearUpdateOutcome).isInstanceOf(SetAgentTaskResultModel.Outcome::class.java)
-        clearUpdateOutcome as SetAgentTaskResultModel.Outcome
-        assertThat(clearUpdateOutcome.wasStateChanged).isFalse()
-        assertThat(clearUpdateOutcome.wasEventShown).isFalse()
+        clearUpdateOutcome.assertOutcome(wasStateChanged = false, wasEventShown = false)
     }
 
     @Test
@@ -444,10 +431,10 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // THEN the state & event update is completed because it was superseded, but the
         // state was not applied because it was cleared before reaching the screen
-        stateAndEventUpdateDeferred.assertCompleted()
-        val firstResult = stateAndEventUpdateDeferred.await() as SetAgentTaskResultModel.Outcome
-        assertThat(firstResult.wasStateChanged).isFalse()
-        assertThat(firstResult.wasEventShown).isTrue()
+        stateAndEventUpdateDeferred.assertCompletedWithOutcome(
+            wasStateChanged = false,
+            wasEventShown = true,
+        )
 
         // THEN the DEFAULT icon state is shown (not custom task state)
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
@@ -455,10 +442,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
 
         // THEN the clear update gets its outcome
-        assertThat(clearUpdateOutcome).isInstanceOf(SetAgentTaskResultModel.Outcome::class.java)
-        clearUpdateOutcome as SetAgentTaskResultModel.Outcome
-        assertThat(clearUpdateOutcome.wasStateChanged).isFalse()
-        assertThat(clearUpdateOutcome.wasEventShown).isFalse()
+        clearUpdateOutcome.assertOutcome(wasStateChanged = false, wasEventShown = false)
     }
 
     @Test
@@ -553,12 +537,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration + 1.milliseconds)
 
-        deferredResult.assertCompleted()
-        val result = deferredResult.await()
-        assertThat(result).isInstanceOf(SetAgentTaskResultModel.Outcome::class.java)
-        val outcome = result as SetAgentTaskResultModel.Outcome
-        assertThat(outcome.wasStateChanged).isFalse()
-        assertThat(outcome.wasEventShown).isTrue()
+        deferredResult.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = true)
     }
 
     @Test
@@ -619,10 +598,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // THEN the result is returned only after the new state icon is shown, with both event
         // shown & state changed set to true.
-        deferredResult.assertCompleted()
-        val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
-        assertThat(outcome.wasStateChanged).isTrue()
-        assertThat(outcome.wasEventShown).isTrue()
+        deferredResult.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = true)
     }
 
     @Test
@@ -648,10 +624,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIcon)
             assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
 
-            deferredResult.assertCompleted()
-            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcome.wasStateChanged).isTrue()
-            assertThat(outcome.wasEventShown).isFalse()
+            deferredResult.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = false)
         }
 
     @Test
@@ -683,10 +656,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
 
             // THEN the last task outcome is received
-            deferredResult.assertCompleted()
-            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcome.wasStateChanged).isFalse()
-            assertThat(outcome.wasEventShown).isTrue()
+            deferredResult.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = true)
         }
 
     @Test
@@ -719,12 +689,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
 
             // THEN the last task outcome is received
-            deferredResult.assertCompleted()
-            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
             // The state never showed because the default state was requested before the whisper
             // expired
-            assertThat(outcome.wasStateChanged).isFalse()
-            assertThat(outcome.wasEventShown).isTrue()
+            deferredResult.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = true)
         }
 
     @Test
@@ -757,10 +724,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         // Advance past state icon animation
         advanceTimeBy(AgentIconConfig.Icon.animationTimeout + 1.milliseconds)
 
-        deferredResult.assertCompleted()
-        val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
-        assertThat(outcome.wasEventShown).isTrue()
-        assertThat(outcome.wasStateChanged).isTrue()
+        deferredResult.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = true)
     }
 
     @Test
@@ -800,10 +764,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.icon).isEqualTo(package1DefaultIconModified)
 
             // And the setAgentTask call is completed
-            deferredResult.assertCompleted()
-            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcome.wasStateChanged).isFalse()
-            assertThat(outcome.wasEventShown).isTrue()
+            deferredResult.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = true)
         }
 
     @Test
@@ -843,10 +804,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             // WHEN the whisper finishes
             advanceTimeBy(AgentIconConfig.Whisper.Task.defaultDuration + 1.milliseconds)
 
-            eventDeferred.assertCompleted()
-            val eventOutcome = eventDeferred.await() as SetAgentTaskResultModel.Outcome
-            assertThat(eventOutcome.wasEventShown).isTrue()
-            assertThat(eventOutcome.wasStateChanged).isFalse()
+            eventDeferred.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = true)
 
             // THEN the UI transitions back to the Icon scene resting on the custom task state
             // (editIcon), NOT default icon
@@ -896,10 +854,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             advanceTimeBy(AgentIconConfig.Icon.animationTimeout + 1.milliseconds)
 
             // And the setAgentTask call is completed
-            deferredResult.assertCompleted()
-            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcome.wasStateChanged).isTrue()
-            assertThat(outcome.wasEventShown).isTrue()
+            deferredResult.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = true)
         }
 
     @Test
@@ -1419,10 +1374,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             // WHEN task state finishes animating
             iconSceneRepository.onStateIconAnimationFinished(taskState.icon)
 
-            taskDeferred.assertCompleted()
-            val outcome = taskDeferred.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcome.wasStateChanged).isTrue()
-            assertThat(outcome.wasEventShown).isTrue()
+            taskDeferred.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = true)
         }
 
     @Test
@@ -1525,8 +1477,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         val update = AgentTaskUpdateModel(state = state, event = null)
         val deferredResult = testScope.async { underTest.setAgentTask(update, otherUser) }
 
-        deferredResult.assertCompleted()
-        assertThat(deferredResult.await()).isInstanceOf(SetAgentTaskResultModel.Error::class.java)
+        deferredResult.assertCompletedWithError()
     }
 
     @Test
@@ -1538,8 +1489,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         val deferredResult = testScope.async { underTest.setAgentTask(null, otherUser) }
 
-        deferredResult.assertCompleted()
-        assertThat(deferredResult.await()).isInstanceOf(SetAgentTaskResultModel.Error::class.java)
+        deferredResult.assertCompletedWithError()
     }
 
     @Test
@@ -1593,18 +1543,11 @@ class AgentIconInteractorTest : SysuiTestCase() {
         iconSceneRepository.onStateIconAnimationFinished(stateB.icon)
 
         // Verify both updates are now resolved
-        deferredA.assertCompleted()
-        deferredB.assertCompleted()
-
         // Update A (which requested event) returns wasEventShown = true
-        val outcomeA = deferredA.await() as SetAgentTaskResultModel.Outcome
-        assertThat(outcomeA.wasStateChanged).isTrue()
-        assertThat(outcomeA.wasEventShown).isTrue()
+        deferredA.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = true)
 
         // Update B (which requested no event) returns wasEventShown = false
-        val outcomeB = deferredB.await() as SetAgentTaskResultModel.Outcome
-        assertThat(outcomeB.wasStateChanged).isTrue()
-        assertThat(outcomeB.wasEventShown).isFalse()
+        deferredB.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = false)
     }
 
     @Test
@@ -1819,27 +1762,16 @@ class AgentIconInteractorTest : SysuiTestCase() {
             // 4. Clear the agent task (simulating clearing or early dismissal of active Whisper C)
             underTest.resetAndTransitionToDefaultState()
 
-            // Verify all deferreds are completed now
-            deferredA.assertCompleted()
-            deferredB.assertCompleted()
-            deferredC.assertCompleted()
-
-            // Outcomes:
+            // Verify all deferreds are completed now with correct outcomes:
             // C (active whisper's state) returns wasEventShown = true
-            val outcomeC = deferredC.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcomeC.wasStateChanged).isFalse()
-            assertThat(outcomeC.wasEventShown).isTrue()
+            deferredC.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = true)
 
             // B (no event) returns wasEventShown = false
-            val outcomeB = deferredB.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcomeB.wasStateChanged).isFalse()
-            assertThat(outcomeB.wasEventShown).isFalse()
+            deferredB.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = false)
 
             // A (overridden whisper's state) returns wasEventShown = true since it showed before
             // override
-            val outcomeA = deferredA.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcomeA.wasStateChanged).isFalse()
-            assertThat(outcomeA.wasEventShown).isTrue()
+            deferredA.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = true)
         }
 
     @Test
@@ -1874,9 +1806,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
 
         // Icon 2 was evicted with wasStateChanged = false
-        deferreds[1].assertCompleted()
-        val result2 = deferreds[1].await() as SetAgentTaskResultModel.Outcome
-        assertThat(result2.wasStateChanged).isFalse()
+        deferreds[1].assertCompletedWithOutcome(wasStateChanged = false)
     }
 
     @Test
@@ -1952,16 +1882,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
 
         // THEN both callbacks are completed with no state changes and no event shown
-        deferredA.assertCompleted()
-        deferredB.assertCompleted()
-
-        val outcomeA = deferredA.await() as SetAgentTaskResultModel.Outcome
-        assertThat(outcomeA.wasStateChanged).isFalse()
-        assertThat(outcomeA.wasEventShown).isTrue()
-
-        val outcomeB = deferredB.await() as SetAgentTaskResultModel.Outcome
-        assertThat(outcomeB.wasStateChanged).isFalse()
-        assertThat(outcomeB.wasEventShown).isFalse()
+        deferredA.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = true)
+        deferredB.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = false)
     }
 
     @Test
@@ -1997,16 +1919,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.isShowingDefaultState).isTrue()
 
             // THEN both callbacks are completed
-            deferredA.assertCompleted()
-            deferredB.assertCompleted()
-
-            val outcomeA = deferredA.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcomeA.wasStateChanged).isFalse()
-            assertThat(outcomeA.wasEventShown).isFalse()
-
-            val outcomeB = deferredB.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcomeB.wasStateChanged).isFalse()
-            assertThat(outcomeB.wasEventShown).isFalse()
+            deferredA.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = false)
+            deferredB.assertCompletedWithOutcome(wasStateChanged = false, wasEventShown = false)
         }
 
     @Test
@@ -2041,10 +1955,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         assertThat(iconSceneRepository.icon).isEqualTo(editIcon)
         assertThat(iconSceneRepository.isShowingDefaultState).isFalse()
 
-        deferredResult.assertCompleted()
-        val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
-        assertThat(outcome.wasEventShown).isFalse()
-        assertThat(outcome.wasStateChanged).isTrue()
+        deferredResult.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = false)
     }
 
     @Test
@@ -2118,10 +2029,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             advanceTimeBy(AgentIconConfig.Icon.animationTimeout + 1.milliseconds)
 
-            deferredResult.assertCompleted()
-            val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
-            assertThat(outcome.wasEventShown).isTrue()
-            assertThat(outcome.wasStateChanged).isTrue()
+            deferredResult.assertCompletedWithOutcome(wasStateChanged = true, wasEventShown = true)
         }
 
     @Test
@@ -2249,9 +2157,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         // THEN state icon animation finishes and callbacks are invoked
         iconSceneRepository.onStateIconAnimationFinished(addIcon)
 
-        assertThat(deferredResult.isCompleted).isTrue()
-        val outcome = deferredResult.await() as SetAgentTaskResultModel.Outcome
-        assertThat(outcome.wasStateChanged).isTrue()
+        deferredResult.assertCompletedWithOutcome(wasStateChanged = true)
     }
 
     @Test
@@ -2323,9 +2229,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         agentIconRepository.onTransitionEnd(transition)
 
         // THEN whisper is dismissed
-        taskDeferred.assertCompleted()
-        val result = taskDeferred.await() as SetAgentTaskResultModel.Outcome
-        assertThat(result.wasEventShown).isFalse()
+        taskDeferred.assertCompletedWithOutcome(wasEventShown = false)
     }
 
     @Test
@@ -2358,9 +2262,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         agentIconRepository.onTransitionEnd(transition)
 
         // THEN whisper is dismissed
-        taskDeferred.assertCompleted()
-        val result = taskDeferred.await() as SetAgentTaskResultModel.Outcome
-        assertThat(result.wasEventShown).isFalse()
+        taskDeferred.assertCompletedWithOutcome(wasEventShown = false)
     }
 
     @Test
