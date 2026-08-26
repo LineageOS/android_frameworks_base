@@ -40,6 +40,7 @@ import static org.mockito.Mockito.when;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
+import android.app.UiAutomation;
 import android.app.ondeviceintelligence.Feature;
 import android.app.ondeviceintelligence.GatewaySessionCallback;
 import android.app.ondeviceintelligence.IGatewaySession;
@@ -64,6 +65,7 @@ import android.os.Parcel;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
 import android.provider.DeviceConfig;
+import android.provider.Settings;
 import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayService;
 import android.service.ondeviceintelligence.IOnDeviceIntelligenceGatewayServiceCallback;
 import android.service.ondeviceintelligence.IOnDeviceSandboxedInferenceService;
@@ -828,7 +830,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
 
         mService.mPackageMonitor.unregister();
-        mService.onBootPhase(OnDeviceIntelligenceManagerService.PHASE_BOOT_COMPLETED);
+        mService.onUserUnlocked(mock(TargetUser.class));
 
         verify(mMockPackageManager).queryIntentServices(any(Intent.class), eq(0));
         assertTrue(
@@ -917,7 +919,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
         // After gateway package is modified, recomputeShouldUseIsolatedProcess is called
         // which calls computeShouldUseIsolatedProcessLocked, invoking getServiceInfo.
         verify(mMockPackageManager, atLeastOnce())
-                .getServiceInfo(any(ComponentName.class), eq(0));
+                .getServiceInfo(any(ComponentName.class), anyInt());
     }
 
     @Test
@@ -925,7 +927,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     public void testComputeShouldUseIsolatedProcess_servicePresent_returnsFalse() throws Exception {
         // service present
         when(mMockPackageManager.getServiceInfo(
-                        any(ComponentName.class), eq(0)))
+                        any(ComponentName.class), anyInt()))
                 .thenReturn(createGatewayServiceInfo(true));
 
         // Reset mShouldUseIsolatedProcess to null directly
@@ -942,7 +944,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
             throws Exception {
         // service not present
         when(mMockPackageManager.getServiceInfo(
-                        any(ComponentName.class), eq(0)))
+                        any(ComponentName.class), anyInt()))
                 .thenThrow(new PackageManager.NameNotFoundException());
 
         // Reset mShouldUseIsolatedProcess to null directly
@@ -1068,7 +1070,7 @@ public class OnDeviceIntelligenceManagerServiceTest {
     @Test
     @SuppressWarnings("GuardedBy")
     public void testRecomputeShouldUseIsolatedProcess_isolated_keepsListener() throws Exception {
-        when(mMockPackageManager.getServiceInfo(any(ComponentName.class), eq(0)))
+        when(mMockPackageManager.getServiceInfo(any(ComponentName.class), anyInt()))
                 .thenThrow(new PackageManager.NameNotFoundException());
 
         DeviceConfig.OnPropertiesChangedListener mockListener =
@@ -1524,6 +1526,113 @@ public class OnDeviceIntelligenceManagerServiceTest {
 
         // shouldUseIsolatedProcess should recompute to false
         assertFalse(testService.shouldUseIsolatedProcess());
+    }
+
+    @Test
+    public void testScheduleNotifyInferenceServiceDisconnected_permanentlyBound_postsDelayedCallback() {
+        long originalTimeout = Settings.Secure.getLongForUser(
+                mMockContext.getContentResolver(),
+                Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
+                TimeUnit.SECONDS.toMillis(30),
+                0);
+        UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        uiAutomation.adoptShellPermissionIdentity(Manifest.permission.WRITE_SECURE_SETTINGS);
+        try {
+            Settings.Secure.putLongForUser(
+                    mMockContext.getContentResolver(),
+                    Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
+                    -1L,
+                    0);
+            Handler serviceHandler = mService.mServiceThread.getThreadHandler();
+            assertFalse(serviceHandler.hasCallbacks(mService.mNotifyInferenceDisconnectRunnable));
+
+            mService.scheduleNotifyInferenceServiceDisconnected();
+
+            assertTrue(serviceHandler.hasCallbacks(mService.mNotifyInferenceDisconnectRunnable));
+        } finally {
+            Settings.Secure.putLongForUser(
+                    mMockContext.getContentResolver(),
+                    Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
+                    originalTimeout,
+                    0);
+            uiAutomation.dropShellPermissionIdentity();
+        }
+    }
+
+    @Test
+    public void testScheduleNotifyInferenceServiceDisconnected_ephemeral_skipsDelayedCallback() {
+        long originalTimeout = Settings.Secure.getLongForUser(
+                mMockContext.getContentResolver(),
+                Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
+                TimeUnit.SECONDS.toMillis(30),
+                0);
+        UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        uiAutomation.adoptShellPermissionIdentity(Manifest.permission.WRITE_SECURE_SETTINGS);
+        try {
+            Settings.Secure.putLongForUser(
+                    mMockContext.getContentResolver(),
+                    Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
+                    30000L,
+                    0);
+            Handler serviceHandler = mService.mServiceThread.getThreadHandler();
+            assertFalse(serviceHandler.hasCallbacks(mService.mNotifyInferenceDisconnectRunnable));
+
+            mService.scheduleNotifyInferenceServiceDisconnected();
+
+            assertFalse(serviceHandler.hasCallbacks(mService.mNotifyInferenceDisconnectRunnable));
+        } finally {
+            Settings.Secure.putLongForUser(
+                    mMockContext.getContentResolver(),
+                    Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
+                    originalTimeout,
+                    0);
+            uiAutomation.dropShellPermissionIdentity();
+        }
+    }
+
+    @Test
+    public void testScheduleNotifyInferenceServiceDisconnected_debouncesConsecutiveCalls() {
+        long originalTimeout = Settings.Secure.getLongForUser(
+                mMockContext.getContentResolver(),
+                Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
+                TimeUnit.SECONDS.toMillis(30),
+                0);
+        UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        uiAutomation.adoptShellPermissionIdentity(Manifest.permission.WRITE_SECURE_SETTINGS);
+        try {
+            Settings.Secure.putLongForUser(
+                    mMockContext.getContentResolver(),
+                    Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
+                    -1L,
+                    0);
+            Handler serviceHandler = mService.mServiceThread.getThreadHandler();
+
+            mService.scheduleNotifyInferenceServiceDisconnected();
+            assertTrue(serviceHandler.hasCallbacks(mService.mNotifyInferenceDisconnectRunnable));
+
+            // Schedule again immediately (simulating rapid onDisconnected and onBinderDied callbacks)
+            mService.scheduleNotifyInferenceServiceDisconnected();
+
+            assertTrue(serviceHandler.hasCallbacks(mService.mNotifyInferenceDisconnectRunnable));
+        } finally {
+            Settings.Secure.putLongForUser(
+                    mMockContext.getContentResolver(),
+                    Settings.Secure.ON_DEVICE_INFERENCE_UNBIND_TIMEOUT_MS,
+                    originalTimeout,
+                    0);
+            uiAutomation.dropShellPermissionIdentity();
+        }
+    }
+
+    @Test
+    public void testScheduleNotifyInferenceServiceDisconnected_nullService_skipsDelayedCallback() {
+        mService.resetTemporaryServices();
+        Handler serviceHandler = mService.mServiceThread.getThreadHandler();
+        assertFalse(serviceHandler.hasCallbacks(mService.mNotifyInferenceDisconnectRunnable));
+
+        mService.scheduleNotifyInferenceServiceDisconnected();
+
+        assertFalse(serviceHandler.hasCallbacks(mService.mNotifyInferenceDisconnectRunnable));
     }
 
     private OnDeviceIntelligenceManagerService createTestManagerService() {
