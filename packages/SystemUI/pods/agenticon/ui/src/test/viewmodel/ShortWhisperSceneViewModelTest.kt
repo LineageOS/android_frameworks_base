@@ -27,8 +27,11 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
+import com.android.systemui.agenticon.domain.interactor.fakeAgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
+import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -93,6 +96,45 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
 
         verify(activityStarter)
             .postStartActivityDismissingKeyguard(eq(clickIntent), eq<Intent?>(null))
+    }
+
+    @Test
+    fun launchAgentClickAction_pendingIntent_dismissesWhisper() = kosmos.runTest {
+        kosmos.agentIconInteractor = kosmos.fakeAgentIconInteractor
+        fakeAgentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        fakeShortWhisperSceneInteractor.clickAction = EventClickAction.PendingIntent(clickIntent)
+
+        underTest.launchAgentClickAction()
+
+        assertThat(fakeAgentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.Icon)
+    }
+
+    // Currently, whispers should only show when the device is unlocked and falsing isn't relevant.
+    // But, add a test in case that spec changes in the future.
+    @Test
+    fun launchAgentClickAction_pendingIntent_falsingOn_doesNotDismissWhisper() = kosmos.runTest {
+        kosmos.agentIconInteractor = kosmos.fakeAgentIconInteractor
+        fakeAgentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        fakeShortWhisperSceneInteractor.clickAction = EventClickAction.PendingIntent(clickIntent)
+        fakeFalsingManager.setFalseTap(true)
+
+        underTest.launchAgentClickAction()
+
+        assertThat(fakeAgentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+    }
+
+    @Test
+    fun launchAgentClickAction_callback_dismissesWhisper() = kosmos.runTest {
+        kosmos.agentIconInteractor = kosmos.fakeAgentIconInteractor
+        fakeAgentIconInteractor.stlState.snapTo(AgentIconStl.Scenes.ShortWhisper)
+        fakeShortWhisperSceneInteractor.clickAction = EventClickAction.Callback {}
+
+        underTest.launchAgentClickAction()
+
+        assertThat(fakeAgentIconInteractor.stlState.currentScene)
+            .isEqualTo(AgentIconStl.Scenes.Icon)
     }
 
     @Test
@@ -329,6 +371,8 @@ class ShortWhisperSceneViewModelTest : SysuiTestCase() {
         assertThat(underTest.hasClickAction).isFalse()
     }
 
+    // Currently, whispers should only show when the device is unlocked and falsing isn't relevant.
+    // But, add a test in case that spec changes in the future.
     @Test
     fun onClick_falsingOn_clickNotProcessed() = kosmos.runTest {
         fakeShortWhisperSceneInteractor.clickAction = EventClickAction.PendingIntent(clickIntent)
