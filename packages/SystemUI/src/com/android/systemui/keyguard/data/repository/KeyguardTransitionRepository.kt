@@ -220,7 +220,8 @@ constructor(
                 updateTransitionInternal(uuid, lastStep.value, TransitionState.CANCELED)
             }
 
-            info.animator?.let { animator ->
+            val animator = info.animator
+            if (animator != null) {
                 // An animator was provided, so use it to run the transition
                 animator.setFloatValues(startingValue, 1f)
                 animator.duration = ((1f - startingValue) * animator.duration).toLong()
@@ -266,18 +267,17 @@ constructor(
                 animator.start()
                 withContextMutex.unlock()
                 return@withContext null
-            }
-                ?: run {
-                    emitTransition(
-                        nextStep = TransitionStep(info, startingValue, TransitionState.STARTED),
-                        isManual = true,
-                    )
+            } else {
+                emitTransition(
+                    nextStep = TransitionStep(info, startingValue, TransitionState.STARTED),
+                    isManual = true,
+                )
 
-                    // No animator, so it's manual. Provide a mechanism to callback
-                    updateTransitionId = UUID.randomUUID()
-                    withContextMutex.unlock()
-                    return@withContext updateTransitionId
-                }
+                // No animator, so it's manual. Provide a mechanism to callback
+                updateTransitionId = UUID.randomUUID()
+                withContextMutex.unlock()
+                return@withContext updateTransitionId
+            }
         }
     }
 
