@@ -1449,8 +1449,5 @@ public abstract class Conference extends Conferenceable {
     @FlaggedApi(android.telecom.flags.Flags.FLAG_CALL_METRICS_API)
     public void setTelemetryId(int telemetryId) {
         mTelemetryId = telemetryId;
-        Bundle b = new Bundle();
-        b.putInt(Connection.EXTRA_TELEMETRY_ID, telemetryId);
-        putExtras(b);
     }
 }
