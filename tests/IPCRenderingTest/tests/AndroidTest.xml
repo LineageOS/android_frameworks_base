@@ -16,7 +16,23 @@
 -->
 <configuration description="Config for OOPR Comparison Tests">
     <option name="test-suite-tag" value="IPCRenderingComparisonTests" />
-    
+
+    <target_preparer class="com.android.tradefed.targetprep.DeviceSetup">
+        <!-- Set the properties -->
+        <option name="set-property" key="debug.renderengine.graphite" value="true" />
+        <option name="set-property" key="debug.renderengine.backend" value="" />
+        
+        <!-- Force a reboot during setup so non-persistent properties take effect. -->
+        <option name="optimized-non-persistent-setup" value="false" /> 
+        
+        <!-- Clean up: Restores the original properties and reboots the device again during teardown -->
+        <option name="restore-properties" value="true" />
+    </target_preparer>
+
+    <target_preparer class="com.android.tradefed.targetprep.AFlagsTargetPreparer" >
+        <option name="flag-value" value="window_surfaces/com.android.graphics.libgui.flags.out_of_process_rendering=true" />
+    </target_preparer>
+
     <target_preparer class="com.android.tradefed.targetprep.suite.SuiteApkInstaller">
         <option name="cleanup-apks" value="true" />
         <option name="test-file-name" value="IPCRenderingComparisonTests.apk" />
