@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
@@ -342,28 +343,28 @@ fun StatusBarRoot(
         return
     }
 
-    val paddingTop =
-        with(LocalDensity.current) {
-            if (StatusBarHeadline.isEnabled) {
-                statusBarViewModel.contentInsets.top.toDp()
-            } else {
-                0.dp
-            }
-        }
     Box(
         modifier =
-            modifier.padding(top = paddingTop).thenIf(
-                StatusBarEventForwardingModernization.isEnabled
-            ) {
-                Modifier.forwardVerticalDragAndSwipeToShadeRootView(
-                    shadeWindowRootView,
-                    touchSlop,
-                ) { position, size ->
-                    // This call is needed to make sure the shade is preemptively moved to the
-                    // display that the user is currently interacting with.
-                    statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
+            modifier
+                .padding(
+                    top = {
+                        if (StatusBarHeadline.isEnabled) {
+                            statusBarViewModel.contentInsets.top
+                        } else {
+                            0
+                        }
+                    }
+                )
+                .thenIf(StatusBarEventForwardingModernization.isEnabled) {
+                    Modifier.forwardVerticalDragAndSwipeToShadeRootView(
+                        shadeWindowRootView,
+                        touchSlop,
+                    ) { position, size ->
+                        // This call is needed to make sure the shade is preemptively moved to the
+                        // display that the user is currently interacting with.
+                        statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
+                    }
                 }
-            }
     ) {
         if (shouldShowAgentIconUi || StatusBarHeadline.isEnabled) {
             val lifecycle = LocalLifecycleOwner.current.lifecycle
