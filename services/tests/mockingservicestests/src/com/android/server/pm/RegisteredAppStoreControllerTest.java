@@ -206,6 +206,8 @@ public class RegisteredAppStoreControllerTest {
         responseBundle.putParcelableArrayList(
                 AllowlistManager.RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA,
                 new ArrayList<>(Arrays.asList(pMeta)));
+        responseBundle.putBoolean(
+                AllowlistManager.RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED, true);
 
         doAnswer(invocation -> {
             Consumer<AllowlistResponse> callback = invocation.getArgument(2);
@@ -2215,6 +2217,66 @@ public class RegisteredAppStoreControllerTest {
         // 4. Status must remain cleared (NO_CHANGE) after reboot
         assertThat(rebootedController.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
                 .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+    }
+
+    @Test
+    public void testGetTransitionState_regionNotSupported_returnsNoChangeForGain() {
+        RegisteredAppStoreController controller = createAndInitController(0);
+
+        mPackageUserTransitionStates.put(
+                Pair.create(ALLOWED_PACKAGE_NAME, 0),
+                PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
+
+        // When region is not supported, getRegisteredAppStoreTransitionState must return NO_CHANGE
+        doReturn(false).when(mConnector).isRegionSupported(0);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+
+        // When region is supported, it returns the recorded GAIN status
+        doReturn(true).when(mConnector).isRegionSupported(0);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
+    }
+
+    @Test
+    public void testGetTransitionState_regionNotSupported_returnsNoChangeForLoss() {
+        RegisteredAppStoreController controller = createAndInitController(0);
+
+        mPackageUserTransitionStates.put(
+                Pair.create(ALLOWED_PACKAGE_NAME, 0),
+                PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+
+        // When region is not supported, getRegisteredAppStoreTransitionState must return NO_CHANGE
+        doReturn(false).when(mConnector).isRegionSupported(0);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+
+        // When region is supported, it returns the recorded LOSS status
+        doReturn(true).when(mConnector).isRegionSupported(0);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+    }
+
+    @Test
+    public void testGetTransitionState_multiUser_independentRegionSupport() {
+        RegisteredAppStoreController controller = createAndInitController(0, 10);
+
+        mPackageUserTransitionStates.put(
+                Pair.create(ALLOWED_PACKAGE_NAME, 0),
+                PackageManager.REGISTERED_APP_STORE_STATUS_GAIN);
+        mPackageUserTransitionStates.put(
+                Pair.create(ALLOWED_PACKAGE_NAME, 10),
+                PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
+
+        // User 0: region unsupported -> NO_CHANGE
+        doReturn(false).when(mConnector).isRegionSupported(0);
+        // User 10: region supported -> LOSS
+        doReturn(true).when(mConnector).isRegionSupported(10);
+
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 0))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+        assertThat(controller.getRegisteredAppStoreTransitionState(ALLOWED_PACKAGE_NAME, 10))
+                .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_LOSS);
     }
 
     private RegisteredAppStoreController createAndInitController(int... userIds) {
