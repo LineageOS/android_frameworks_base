@@ -304,8 +304,23 @@ constructor(
                                 )
                             }
                             action.feedbackRequest?.let { feedbackRequest ->
-                                // TODO(b/497761490): Implement feedback activity launch path.
-                                Log.d(TAG, "Feedback action clicked (TODO: b/497761490)")
+                                Log.d(
+                                    TAG,
+                                    "Feedback action clicked, notifying systemServerCallback",
+                                )
+                                val session = activeSessions[clientId]
+                                try {
+                                    session
+                                        ?.eventCallback
+                                        ?.onFeedbackRequested(ParcelUuid(clientId))
+                                } catch (e: Exception) {
+                                    Log.e(
+                                        TAG,
+                                        "Error notifying systemServerCallback " +
+                                            "onFeedbackRequested for $clientId",
+                                        e,
+                                    )
+                                }
                             }
                             if (action.shouldCloseSessionOnTriggered()) {
                                 Log.d(TAG, "Dismiss action clicked, closing session $clientId")

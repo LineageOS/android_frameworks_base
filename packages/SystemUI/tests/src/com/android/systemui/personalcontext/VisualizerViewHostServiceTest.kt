@@ -17,6 +17,7 @@
 package com.android.systemui.personalcontext
 
 import android.app.PendingIntent
+import android.app.personalcontext.understander.FeedbackRequest
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -357,6 +358,37 @@ class VisualizerViewHostServiceTest : SysuiTestCase() {
         assertThat(handled).isTrue()
         verify(personalContextManager)
             ?.reportInsightEvent(any(), eq(InsightEvent.EVENT_USER_ATTRIBUTION_REQUESTED))
+    }
+
+    @Test
+    fun sendHints_onClickFeedbackAction_notifiesFeedbackRequested() {
+        val binder = createSession()
+        binder.sendHints(clientId, emptyList())
+        executor.runAllReady()
+
+        val captor = ArgumentCaptor.forClass(IRemoteViewsReceiver::class.java)
+        verify(mockVisualizer).createRemoteViewsForHints(any(), eq(clientInfo), captor.capture())
+        captor.value.onReceiveRemoteViews(mockRemoteViews)
+        executor.runAllReady()
+
+        val insight = android.app.personalcontext.insight.BundleInsight.Builder().build()
+        val feedbackRequest = FeedbackRequest(insight, FeedbackRequest.FEEDBACK_PROPERTY_POSITIVE)
+        val action = VisualizerViewAction.Builder().setFeedbackRequest(feedbackRequest).build()
+        val intent = VisualizerViewAction.createIntent(action, null)
+        val mockPendingIntent = mock(PendingIntent::class.java)
+        whenever(mockPendingIntent.intent).thenReturn(intent)
+
+        val handler = service.activeSessions[clientId.uuid]?.currentInteractionHandler
+        assertThat(handler).isNotNull()
+        val handled =
+            handler!!.onInteraction(
+                mock(View::class.java),
+                mockPendingIntent,
+                mock(RemoteViews.RemoteResponse::class.java),
+            )
+
+        assertThat(handled).isTrue()
+        verify(mockEventCallback).onFeedbackRequested(clientId)
     }
 
     @Test

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+  -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/dialog_side_padding"
+        android:paddingTop="@dimen/dialog_top_padding"
+        android:paddingBottom="@dimen/dialog_bottom_padding">
+
+        <ImageView
+            android:id="@+id/feedback_dialog_icon"
+            android:layout_width="@dimen/personal_context_consent_dialog_logo_size"
+            android:layout_height="@dimen/personal_context_consent_dialog_logo_size"
+            android:background="@drawable/circular_background"
+            android:backgroundTint="@color/materialColorSecondary"
+            android:importantForAccessibility="no"
+            android:padding="6dp" />
+
+        <TextView
+            android:id="@+id/feedback_dialog_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.Dialog.Title" />
+
+        <TextView
+            android:id="@+id/feedback_dialog_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:gravity="start"
+            android:textAppearance="@style/TextAppearance.Dialog.Body" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <Button
+                android:id="@+id/button_send_feedback"
+                style="@style/Widget.PersonalContextConsent.Button"
+                android:text="@string/personal_context_feedback_send" />
+
+            <Button
+                android:id="@+id/button_dont_send"
+                style="@style/Widget.PersonalContextConsent.Button"
+                android:layout_marginBottom="0dp"
+                android:text="@string/personal_context_feedback_dont_send" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

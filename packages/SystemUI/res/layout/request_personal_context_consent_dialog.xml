@@ -54,21 +54,16 @@
             android:gravity="start"
             android:textAppearance="@style/TextAppearance.Dialog.Body" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+        <Button
+            android:id="@+id/button_allow_all"
+            style="@style/Widget.PersonalContextConsent.Button"
+            android:text="@string/personal_context_consent_allow_all" />
 
-            <Button
-                android:id="@+id/button_allow_all"
-                style="@style/Widget.PersonalContextConsent.Button"
-                android:text="@string/personal_context_consent_allow_all" />
+        <Button
+            android:id="@+id/button_dont_allow"
+            style="@style/Widget.PersonalContextConsent.Button"
+            android:layout_marginBottom="0dp"
+            android:text="@string/personal_context_consent_dont_allow" />
 
-            <Button
-                android:id="@+id/button_dont_allow"
-                style="@style/Widget.PersonalContextConsent.Button"
-                android:layout_marginBottom="0dp"
-                android:text="@string/personal_context_consent_dont_allow" />
-        </LinearLayout>
     </LinearLayout>
 </ScrollView>
