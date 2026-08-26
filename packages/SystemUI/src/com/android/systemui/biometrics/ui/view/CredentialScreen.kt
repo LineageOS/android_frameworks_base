@@ -129,14 +129,12 @@ fun CredentialScreen(
         viewModel.fallbackOptions.collectAsStateWithLifecycle(initialValue = emptyList())
     val showFallback by
         viewModel.showFallbackButton.collectAsStateWithLifecycle(initialValue = false)
+    val fallbackButtonText = stringResource(R.string.biometric_dialog_fallback_button)
     val (fallbackText, fallbackAction) =
-        remember(fallbackOptions) {
+        remember(fallbackOptions, fallbackButtonText) {
             if (fallbackOptions.size > 1) {
                 // Show fallback page button if several options
-                Pair(
-                    context.getString(R.string.biometric_dialog_fallback_button),
-                    { viewModel.onSwitchToFallbackScreen() },
-                )
+                Pair(fallbackButtonText, { viewModel.onSwitchToFallbackScreen() })
             } else if (fallbackOptions.size == 1) {
                 // Show first option directly if only one
                 Pair(fallbackOptions[0].text.toString(), { onFallbackSelected(0) })
