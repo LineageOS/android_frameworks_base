@@ -44,6 +44,7 @@ android_library {
         "PlatformComposeSceneTransitionLayout",
         "SystemUI-res",
         "SystemUI-shared-utils",
+        "SystemUI-statsd",
         "SystemUILogCoreLib",
         "SystemUILogLib",
         "SystemUIPluginLib",
@@ -95,7 +96,10 @@ android_library {
     static_libs: [
         // go/keep-sorted start
         "PlatformComposeSceneTransitionLayout",
+        "StatsdTestUtils",
         "SystemUI-res",
+        "SystemUI-statsd",
+        "SystemUILogCoreLib",
         "SystemUILogLib",
         "androidx.compose.runtime_runtime",
         "com.android.systemui.agenticon_api",
@@ -114,6 +118,8 @@ android_library {
         "com.android.systemui_api",
         "com_android_systemui_flags_lib",
         "kotlinx_coroutines",
+        "libprotobuf-java-lite",
+        "statsdprotolite",
         // go/keep-sorted end
     ],
 }

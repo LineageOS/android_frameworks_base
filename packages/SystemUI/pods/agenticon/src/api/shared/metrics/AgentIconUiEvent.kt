@@ -34,7 +34,8 @@ enum class AgentIconUiEvent(private val _id: Int) : UiEventLogger.UiEventEnum {
     @UiEvent(doc = "User dismissed the contextual event chip from the status bar")
     AGENT_CONTEXTUAL_EVENT_DISMISSED(2939),
     @UiEvent(doc = "User long pressed on the contextual event chip in the status bar")
-    AGENT_CONTEXTUAL_EVENT_LONG_PRESSED(2940);
+    AGENT_CONTEXTUAL_EVENT_LONG_PRESSED(2940),
+    @UiEvent(doc = "Agent icon device configuration pulled") AGENT_ICON_DEVICE_CONFIG_PULLED(2978);
 
     override fun getId() = _id
 }
