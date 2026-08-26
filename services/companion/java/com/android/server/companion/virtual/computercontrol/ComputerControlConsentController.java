@@ -16,11 +16,21 @@
 
 package com.android.server.companion.virtual.computercontrol;
 
+import static android.companion.virtualdevice.flags.Flags.computerControlConsentMigration;
+import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
+
 import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.getApplicationInfo;
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.getPackageManagerForUser;
 import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isPackageTestOnly;
 import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
+import android.app.AppInteractionAccessServiceInterface;
+import android.app.AppInteractionManager;
+import android.app.AppInteractionManagerInternal;
+import android.app.IOnAppInteractionAccessChangeListener;
 import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -40,6 +50,7 @@ import com.android.server.LocalServices;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
@@ -49,51 +60,129 @@ import java.util.concurrent.Executor;
 final class ComputerControlConsentController {
     private static final String TAG = "ComputerControlConsentController";
 
-    /** Callback for when consent is revoked. */
-    interface ConsentRevocationListener {
-        /** Called when consent for an agent is revoked (e.g. manually or via package removal). */
-        void onConsentRevoked(int agentUid, @NonNull String agentPackageName);
+    private static final int ACCESS_FLAGS_MASK =
+            AppInteractionManager.ACCESS_FLAG_MASK_USER
+                    | AppInteractionManager.ACCESS_FLAG_ONE_TIME
+                    | AppInteractionManager.ACCESS_FLAG_UNREQUESTABLE;
+
+    /** Callback for when consent changes for an agent. */
+    interface ConsentChangeListener {
+        /** Called when consent for an agent changes (e.g. granted, revoked, or package removed). */
+        void onConsentChanged(int agentUid);
     }
 
     private final Context mContext;
     private final Executor mBackgroundExecutor;
     private final ComputerControlDataStore mDataStore;
     private final PermissionManagerServiceInterface mPermissionManager;
+    @Nullable
+    private final AppInteractionAccessServiceInterface mAppInteractionAccessService;
+    private final ComputerControlPackageManager mComputerControlPackageManager;
 
     @NonNull
-    private ConsentRevocationListener mConsentRevocationListener = (uid, pkg) -> {};
+    private ConsentChangeListener mConsentChangeListener = uid -> {};
 
-    // List of automatable apps per agent package uid, package name.
     // Maps: Agent UID -> (Agent Package Name -> (Target Package Name -> Consent State))
     @GuardedBy("mPerAgentUserConsents")
     private final SparseArray<Map<String, Map<String, Integer>>> mPerAgentUserConsents =
             new SparseArray<>();
 
     ComputerControlConsentController(@NonNull Context context, @NonNull Executor executor) {
+        this(context, executor, new ComputerControlPackageManager(context));
+    }
+
+    ComputerControlConsentController(@NonNull Context context, @NonNull Executor executor,
+            @NonNull ComputerControlPackageManager computerControlPackageManager) {
         this(context, executor, ComputerControlDataStore.getInstance(),
-                LocalServices.getService(PermissionManagerServiceInterface.class));
+                LocalServices.getService(PermissionManagerServiceInterface.class),
+                LocalServices.getService(AppInteractionAccessServiceInterface.class),
+                computerControlPackageManager);
     }
 
     @VisibleForTesting
     ComputerControlConsentController(@NonNull Context context, @NonNull Executor executor,
             @NonNull ComputerControlDataStore dataStore,
-            @NonNull PermissionManagerServiceInterface permissionManager) {
+            @NonNull PermissionManagerServiceInterface permissionManager,
+            @Nullable AppInteractionAccessServiceInterface appInteractionAccessService,
+            @NonNull ComputerControlPackageManager computerControlPackageManager) {
         mContext = context;
         mBackgroundExecutor = executor;
         mDataStore = dataStore;
         mPermissionManager = permissionManager;
+        mAppInteractionAccessService = appInteractionAccessService;
+        mComputerControlPackageManager = computerControlPackageManager;
     }
 
-    /** Sets the listener for consent revocation events. */
-    void setConsentRevocationListener(@NonNull ConsentRevocationListener listener) {
-        mConsentRevocationListener = listener;
+    /** Sets the listener for consent change events. */
+    void setConsentChangeListener(@NonNull ConsentChangeListener listener) {
+        mConsentChangeListener = listener;
     }
 
     /**
-     * Initializes the controller, reading the stored consent data and registering for package
-     * removal events.
+     * Initializes the controller.
      */
     void initialize() {
+        final AppInteractionAccessServiceInterface service = mAppInteractionAccessService;
+        if (service != null && appInteractionAccessControlEnabled()
+                && computerControlConsentMigration()) {
+            initialize(service);
+        } else {
+            initializeLegacy();
+        }
+    }
+
+    /** Returns the current consent state for the agent to automate the target application. */
+    @ComputerControlConsentManager.ConsentState
+    int getUserConsent(int agentUid, @NonNull String agentPackageName,
+            @NonNull String targetPackageName) {
+        final AppInteractionAccessServiceInterface service = mAppInteractionAccessService;
+        if (service != null && appInteractionAccessControlEnabled()
+                && computerControlConsentMigration()) {
+            return getUserConsent(service, agentUid, agentPackageName, targetPackageName);
+        }
+        return getUserConsentLegacy(agentUid, agentPackageName, targetPackageName);
+    }
+
+    /** Returns a map of target packages to their current consent states for the given agent. */
+    @NonNull
+    Map<String, Integer> getUserConsents(int agentUid, @NonNull String agentPackageName) {
+        final AppInteractionAccessServiceInterface service = mAppInteractionAccessService;
+        if (service != null && appInteractionAccessControlEnabled()
+                && computerControlConsentMigration()) {
+            return getUserConsents(service, agentUid, agentPackageName);
+        }
+        return getUserConsentsLegacy(agentUid, agentPackageName);
+    }
+
+    /** Sets the consent state for the agent to automate the target app. */
+    void setUserConsent(int agentUid, @NonNull String agentPackageName,
+            @NonNull String targetPackageName,
+            @ComputerControlConsentManager.ConsentState int consentState) {
+        final AppInteractionAccessServiceInterface service = mAppInteractionAccessService;
+        if (service != null && appInteractionAccessControlEnabled()
+                && computerControlConsentMigration()) {
+            setUserConsent(service, agentUid, agentPackageName, targetPackageName, consentState);
+        } else {
+            setUserConsentLegacy(agentUid, agentPackageName, targetPackageName, consentState);
+        }
+    }
+
+    /** Resets all user consents for the given agent to the default state. */
+    void clearAllUserConsents(int agentUid, @NonNull String agentPackageName) {
+        final AppInteractionAccessServiceInterface service = mAppInteractionAccessService;
+        if (service != null && appInteractionAccessControlEnabled()
+                && computerControlConsentMigration()) {
+            clearAllUserConsents(service, agentUid, agentPackageName);
+        } else {
+            clearAllUserConsentsLegacy(agentUid, agentPackageName);
+        }
+    }
+
+    // =============================================================================================
+    // Legacy Implementation (uses ComputerControlDataStore)
+    // =============================================================================================
+
+    private void initializeLegacy() {
         mBackgroundExecutor.execute(() -> {
             SparseArray<Map<String, Map<String, Integer>>> automatableApps =
                     mDataStore.readAutomatableAppList();
@@ -129,8 +218,8 @@ final class ComputerControlConsentController {
         }, intentFilter);
     }
 
-    /** Returns a map of target packages to their current consent states for the given agent. */
-    Map<String, Integer> getUserConsents(int agentUid, @NonNull String agentPackageName) {
+    private Map<String, Integer> getUserConsentsLegacy(int agentUid,
+            @NonNull String agentPackageName) {
         synchronized (mPerAgentUserConsents) {
             final Map<String, Map<String, Integer>> agentMap =
                     mPerAgentUserConsents.get(agentUid);
@@ -147,8 +236,7 @@ final class ComputerControlConsentController {
         }
     }
 
-    /** Sets the consent state for the agent to automate the target app. */
-    void setUserConsent(int agentUid, @NonNull String agentPackageName,
+    void setUserConsentLegacy(int agentUid, @NonNull String agentPackageName,
             @NonNull String targetPackageName, int consentState) {
         synchronized (mPerAgentUserConsents) {
             Map<String, Map<String, Integer>> agentMap = mPerAgentUserConsents.get(agentUid);
@@ -161,22 +249,20 @@ final class ComputerControlConsentController {
                 targetMap = new ArrayMap<>();
                 agentMap.put(agentPackageName, targetMap);
             }
-            boolean wasAllowed = targetMap.getOrDefault(targetPackageName,
-                    ComputerControlConsentManager.DEFAULT)
-                    != ComputerControlConsentManager.NOT_ALLOWED;
-            targetMap.put(targetPackageName, consentState);
-            scheduleWritePerAgentConsentData();
-            if (wasAllowed && consentState == ComputerControlConsentManager.NOT_ALLOWED) {
-                mConsentRevocationListener.onConsentRevoked(agentUid, agentPackageName);
+            Integer oldState = targetMap.put(targetPackageName, consentState);
+            if (oldState != null && oldState == consentState) {
+                return;
             }
+            scheduleWritePerAgentConsentData();
+            mConsentChangeListener.onConsentChanged(agentUid);
         }
     }
 
-    /** Returns the current consent state for the agent to automate the target application. */
-    int getUserConsent(int agentUid, @NonNull String agentPackageName,
+    private int getUserConsentLegacy(int agentUid, @NonNull String agentPackageName,
             @NonNull String targetPackageName) {
         // Allow test agents to automate test targets regardless of formal consent records.
-        final PackageManager pm = getPackageManagerForUser(UserHandle.getUserId(agentUid));
+        final PackageManager pm = getPackageManagerForUser(mContext,
+                UserHandle.getUserId(agentUid));
         if (isTestAgent(agentUid, agentPackageName, pm, mPermissionManager)) {
             final ApplicationInfo targetAppInfo = getApplicationInfo(targetPackageName, pm);
             if (targetAppInfo != null && isPackageTestOnly(targetAppInfo)) {
@@ -187,8 +273,7 @@ final class ComputerControlConsentController {
         }
 
         synchronized (mPerAgentUserConsents) {
-            final Map<String, Map<String, Integer>> agentMap =
-                    mPerAgentUserConsents.get(agentUid);
+            final Map<String, Map<String, Integer>> agentMap = mPerAgentUserConsents.get(agentUid);
             if (agentMap == null) {
                 return ComputerControlConsentManager.DEFAULT;
             }
@@ -196,13 +281,11 @@ final class ComputerControlConsentController {
             if (targetMap == null) {
                 return ComputerControlConsentManager.DEFAULT;
             }
-            return targetMap.getOrDefault(targetPackageName,
-                    ComputerControlConsentManager.DEFAULT);
+            return targetMap.getOrDefault(targetPackageName, ComputerControlConsentManager.DEFAULT);
         }
     }
 
-    /** Resets all user consents for the given agent to the default state. */
-    void clearAllUserConsents(int agentUid, @NonNull String agentPackageName) {
+    private void clearAllUserConsentsLegacy(int agentUid, @NonNull String agentPackageName) {
         synchronized (mPerAgentUserConsents) {
             final Map<String, Map<String, Integer>> agentMap =
                     mPerAgentUserConsents.get(agentUid);
@@ -217,7 +300,7 @@ final class ComputerControlConsentController {
                 mPerAgentUserConsents.remove(agentUid);
             }
             scheduleWritePerAgentConsentData();
-            mConsentRevocationListener.onConsentRevoked(agentUid, agentPackageName);
+            mConsentChangeListener.onConsentChanged(agentUid);
         }
     }
 
@@ -230,7 +313,7 @@ final class ComputerControlConsentController {
             if (agentMap != null) {
                 if (agentMap.remove(packageName) != null) {
                     changed = true;
-                    mConsentRevocationListener.onConsentRevoked(uid, packageName);
+                    mConsentChangeListener.onConsentChanged(uid);
                 }
                 if (agentMap.isEmpty()) {
                     mPerAgentUserConsents.remove(uid);
@@ -243,12 +326,10 @@ final class ComputerControlConsentController {
                 final int agentUid = mPerAgentUserConsents.keyAt(i);
                 if (UserHandle.getUserId(agentUid) == userId) {
                     Map<String, Map<String, Integer>> map = mPerAgentUserConsents.valueAt(i);
-                    for (Map.Entry<String, Map<String, Integer>> entry : map.entrySet()) {
-                        String agentPackageName = entry.getKey();
-                        Map<String, Integer> targetMap = entry.getValue();
+                    for (Map<String, Integer> targetMap : map.values()) {
                         if (targetMap.remove(packageName) != null) {
                             changed = true;
-                            mConsentRevocationListener.onConsentRevoked(agentUid, agentPackageName);
+                            mConsentChangeListener.onConsentChanged(agentUid);
                         }
                     }
                 }
@@ -281,13 +362,123 @@ final class ComputerControlConsentController {
         });
     }
 
-    private PackageManager getPackageManagerForUser(int userId) {
-        final UserHandle user = UserHandle.of(userId);
+    // =============================================================================================
+    // Consent migration (uses AppInteractionService backend)
+    // =============================================================================================
+
+    private void initialize(@NonNull AppInteractionAccessServiceInterface service) {
+        try {
+            service.addOnAccessChangedListener(
+                    new IOnAppInteractionAccessChangeListener.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public void onAppInteractionAccessChanged(int interactorUid) {
+                            mConsentChangeListener.onConsentChanged(interactorUid);
+                        }
+                    },
+                    UserHandle.USER_ALL);
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to register AppInteractionAccessService listener", e);
+        }
+    }
+
+    private int getUserConsent(@NonNull AppInteractionAccessServiceInterface service,
+            int agentUid, @NonNull String agentPackageName, @NonNull String targetPackageName) {
+        final int userId = UserHandle.getUserId(agentUid);
         final long token = Binder.clearCallingIdentity();
         try {
-            return mContext.createContextAsUser(user, /* flags = */ 0).getPackageManager();
+            final int accessState = service.checkAccess(agentPackageName, targetPackageName,
+                    userId, /* allowCompatGrant = */false);
+            return checkAccessStateToConsentState(accessState);
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to check access in AppInteractionAccessService", e);
+            return ComputerControlConsentManager.DEFAULT;
         } finally {
             Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    private Map<String, Integer> getUserConsents(
+            @NonNull AppInteractionAccessServiceInterface service, int agentUid,
+            @NonNull String agentPackageName) {
+        final int userId = UserHandle.getUserId(agentUid);
+        final List<String> targetPackages = mComputerControlPackageManager
+                .getTargetPackageNamesForInteractor(agentPackageName, userId);
+        if (targetPackages == null || targetPackages.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        final Map<String, Integer> result = new ArrayMap<>();
+        final long token = Binder.clearCallingIdentity();
+        try {
+            for (int i = 0; i < targetPackages.size(); i++) {
+                final String targetPackageName = targetPackages.get(i);
+                final int accessState = service.checkAccess(agentPackageName, targetPackageName,
+                        userId, /* allowCompatGrant = */false);
+                result.put(targetPackageName, checkAccessStateToConsentState(accessState));
+            }
+            return result;
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to check access in AppInteractionAccessService", e);
+            return Collections.emptyMap();
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    private void setUserConsent(@NonNull AppInteractionAccessServiceInterface service,
+            int agentUid, @NonNull String agentPackageName, @NonNull String targetPackageName,
+            int consentState) {
+        final int userId = UserHandle.getUserId(agentUid);
+        int flags = 0;
+        if (consentState == ComputerControlConsentManager.ALLOWED) {
+            flags = AppInteractionManager.ACCESS_FLAG_USER_GRANTED;
+        } else if (consentState == ComputerControlConsentManager.NOT_ALLOWED) {
+            flags = AppInteractionManager.ACCESS_FLAG_USER_REVOKED
+                    | AppInteractionManager.ACCESS_FLAG_UNREQUESTABLE;
+        } else if (consentState == ComputerControlConsentManager.DEFAULT) {
+            flags = AppInteractionManager.ACCESS_FLAG_ONE_TIME;
+        }
+        final long token = Binder.clearCallingIdentity();
+        try {
+            service.updateAccessFlags(agentPackageName, userId, targetPackageName, userId,
+                    ACCESS_FLAGS_MASK, flags);
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to update access flags in AppInteractionAccessService", e);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    private void clearAllUserConsents(@NonNull AppInteractionAccessServiceInterface service,
+            int agentUid, @NonNull String agentPackageName) {
+        final int userId = UserHandle.getUserId(agentUid);
+        final long token = Binder.clearCallingIdentity();
+        try {
+            final Map<String, Integer> targetFlagsMap = service.getInteractorAccessFlags(
+                    agentPackageName, userId);
+            if (targetFlagsMap != null) {
+                for (String targetPackageName : targetFlagsMap.keySet()) {
+                    service.updateAccessFlags(agentPackageName, userId, targetPackageName,
+                            userId, ACCESS_FLAGS_MASK, /* flags = */ 0);
+                }
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to clear access flags in AppInteractionAccessService", e);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @ComputerControlConsentManager.ConsentState
+    private static int checkAccessStateToConsentState(int accessState) {
+        switch (accessState) {
+            case AppInteractionManagerInternal.ACCESS_ALLOWED:
+                return ComputerControlConsentManager.ALLOWED;
+            case AppInteractionManagerInternal.ACCESS_DENIED:
+                return ComputerControlConsentManager.NOT_ALLOWED;
+            case AppInteractionManagerInternal.ACCESS_REQUESTABLE:
+            default:
+                return ComputerControlConsentManager.DEFAULT;
         }
     }
 }
