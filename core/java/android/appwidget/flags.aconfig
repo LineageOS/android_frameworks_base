@@ -147,6 +147,14 @@ flag {
 }
 
 flag {
+  name: "skip_deserialization_of_previews"
+  namespace: "app_widgets"
+  description: "Optimize setWidgetPreview by skipping deserialization of persisted RemoteViews"
+  bug: "512465179"
+}
+
+
+flag {
   name: "delete_widget_skip_null_update"
   namespace: "app_widgets"
   description: "Skip redundant null RemoteViews update when deleting widgets for a disabled/uninstalled provider"
