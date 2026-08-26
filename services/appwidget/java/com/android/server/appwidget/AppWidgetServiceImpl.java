@@ -20,6 +20,7 @@ import static android.appwidget.AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATI
 import static android.appwidget.flags.Flags.appLockWidgetRemoval;
 import static android.appwidget.flags.Flags.deleteWidgetSkipNullUpdate;
 import static android.appwidget.flags.Flags.enforceRemoteComposeLimits;
+import static android.appwidget.flags.Flags.skipDeserializationOfPreviews;
 import static android.appwidget.flags.Flags.remoteViewsProto;
 import static android.appwidget.flags.Flags.serializeAllWidgetOptions;
 import static android.appwidget.flags.Flags.supportResumeRestoreAfterReboot;
@@ -53,7 +54,6 @@ import android.app.PendingIntent;
 import android.app.StatsManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.app.admin.DevicePolicyManagerInternal.OnCrossProfileWidgetProvidersChangeListener;
-import android.app.compat.CompatChanges;
 import android.app.job.JobScheduler;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
@@ -64,8 +64,6 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetManagerInternal;
 import android.appwidget.AppWidgetProviderInfo;
 import android.appwidget.PendingHostUpdate;
-import android.compat.annotation.ChangeId;
-import android.compat.annotation.EnabledSince;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -186,6 +184,10 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.LongSupplier;
+import android.os.Build;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.EnabledSince;
+import android.app.compat.CompatChanges;
 
 public class AppWidgetServiceImpl extends IAppWidgetService.Stub
         implements WidgetBackupProvider, OnCrossProfileWidgetProvidersChangeListener {
@@ -371,6 +373,8 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
     // and package events, as well as various internal events within
     // AppWidgetService.
     private CallbackHandler mCallbackHandler;
+
+    private AppWidgetPreviewUtil mPreviewUtil;
     // Manages next app widget id sequences per user.
     // See {@link AppWidgetHost#allocateAppWidgetId}.
     private final AppWidgetIdGenerator mIdGenerator = new AppWidgetIdGenerator();
@@ -428,14 +432,60 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 }
             };
 
+    @VisibleForTesting
+    static class PreviewFileProvider {
+        @NonNull
+        public AtomicFile getWidgetPreviewsFile(@NonNull Provider provider) throws IOException {
+            int userId = provider.getUserId();
+            File previewsDirectory = getWidgetPreviewsDirectory(userId);
+            File providerPreviews =
+                    Environment.buildPath(
+                            previewsDirectory,
+                            TextUtils.formatSimple(
+                                    "%s-%s-%d.binpb",
+                                    provider.id.componentName.getPackageName(),
+                                    provider.id.componentName.getClassName(),
+                                    provider.id.uid));
+            return new AtomicFile(providerPreviews);
+        }
+
+        @NonNull
+        protected File getWidgetPreviewsDirectory(int userId) throws IOException {
+            File dataSystemCeDirectory = Environment.getDataSystemCeDirectory(userId);
+            File previewsDirectory = Environment.buildPath(dataSystemCeDirectory,
+                    APPWIDGET_CE_DATA_DIRNAME, WIDGET_PREVIEWS_DIRNAME);
+            if (!previewsDirectory.exists()) {
+                if (!previewsDirectory.mkdirs()) {
+                    throw new IOException("Unable to create widget preview directory "
+                            + previewsDirectory.getPath());
+                }
+            }
+            return previewsDirectory;
+        }
+    }
+
+    private final PreviewFileProvider mPreviewFileProvider;
+
     AppWidgetServiceImpl(Context context) {
-        this(context, new AppWidgetPackageResolver(context));
+        this(context, new AppWidgetPackageResolver(context), new PreviewFileProvider());
     }
 
     @VisibleForTesting
-    AppWidgetServiceImpl(Context context, AppWidgetPackageResolver packageResolver) {
+    AppWidgetServiceImpl(Context context, AppWidgetPackageResolver packageResolver,
+            PreviewFileProvider previewFileProvider) {
         mContext = context;
         mPackageResolver = packageResolver;
+        mPreviewFileProvider = previewFileProvider;
+    }
+
+    void onSaveFinished(@NonNull Provider provider,
+            @Nullable SparseArray<AppWidgetPreviewUtil.PreviewHolder> previews, boolean notify) {
+        synchronized (mLock) {
+            provider.updateGeneratedPreviewCategoriesLocked(previews);
+            if (notify) {
+                scheduleNotifyGroupHostsForProvidersChangedLocked(provider.getUserId());
+            }
+        }
     }
 
     @RequiresPermission(android.Manifest.permission.READ_DEVICE_CONFIG)
@@ -451,6 +501,8 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 new Handler(BackgroundThread.get().getLooper(), this::handleSaveMessage);
         mAlarmHandler = new Handler(BackgroundThread.get().getLooper());
         mSavePreviewsHandler = new Handler(BackgroundThread.get().getLooper());
+        mPreviewUtil = new AppWidgetPreviewUtil(mContext, mSavePreviewsHandler,
+                mPreviewFileProvider, this::onSaveFinished);
         mServiceThread =
                 new ServiceThread(
                         TAG, android.os.Process.THREAD_PRIORITY_FOREGROUND, false /* allowIo */);
@@ -5198,6 +5250,9 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
     @NonNull
     private AndroidFuture<RemoteViews> getGeneratedPreviewsAsync(
             @NonNull Provider provider, @AppWidgetProviderInfo.CategoryFlags int widgetCategory) {
+        if (skipDeserializationOfPreviews()) {
+            return mPreviewUtil.getGeneratedPreviewsAsync(provider, widgetCategory);
+        }
         AndroidFuture<RemoteViews> result = new AndroidFuture<>();
         mSavePreviewsHandler.post(
                 () -> {
@@ -5221,6 +5276,10 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
     @FlaggedApi(android.appwidget.flags.Flags.FLAG_REMOTE_VIEWS_PROTO)
     private void setGeneratedPreviewsAsync(
             @NonNull Provider provider, int widgetCategories, @NonNull RemoteViews preview) {
+        if (skipDeserializationOfPreviews()) {
+            mPreviewUtil.setGeneratedPreviewsAsync(provider, widgetCategories, preview);
+            return;
+        }
         mSavePreviewsHandler.post(
                 () -> {
                     SparseArray<RemoteViews> previews = loadGeneratedPreviews(provider);
@@ -5236,6 +5295,10 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
     /** Remove previews for the specified provider on a background thread. */
     @FlaggedApi(android.appwidget.flags.Flags.FLAG_REMOTE_VIEWS_PROTO)
     private void removeGeneratedPreviewsAsync(@NonNull Provider provider, int widgetCategories) {
+        if (skipDeserializationOfPreviews()) {
+            mPreviewUtil.removeGeneratedPreviewsAsync(provider, widgetCategories);
+            return;
+        }
         mSavePreviewsHandler.post(
                 () -> {
                     SparseArray<RemoteViews> previews = loadGeneratedPreviews(provider);
@@ -5260,7 +5323,12 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
     private boolean clearGeneratedPreviewsAsync(@NonNull Provider provider) {
         mSavePreviewsHandler.post(
                 () -> {
-                    saveGeneratedPreviews(provider, /* previews= */ null, /* notify= */ false);
+                    if (skipDeserializationOfPreviews()) {
+                        mPreviewUtil.saveGeneratedPreviews(
+                                provider, /* previews= */ null, /* notify= */ false);
+                    } else {
+                        saveGeneratedPreviews(provider, /* previews= */ null, /* notify= */ false);
+                    }
                 });
         return provider.info.generatedPreviewCategories != 0;
     }
@@ -5329,8 +5397,9 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
                 }
                 ProtoInputStream input = new ProtoInputStream(previewsFile.readFully());
                 try {
-                    provider.info.generatedPreviewCategories =
-                            readGeneratedPreviewCategoriesFromProto(input);
+                    provider.info.generatedPreviewCategories = skipDeserializationOfPreviews()
+                            ? mPreviewUtil.readGeneratedPreviewCategoriesFromProto(input)
+                            : readGeneratedPreviewCategoriesFromProto(input);
                 } catch (Exception e) {
                     Slog.e(TAG, "Failed to read generated previews from file for " + provider, e);
                     previewsFile.delete();
@@ -5530,37 +5599,8 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
      * <p>This function will not create the file if it does not already exist.
      */
     @NonNull
-    private static AtomicFile getWidgetPreviewsFile(@NonNull Provider provider) throws IOException {
-        int userId = provider.getUserId();
-        File previewsDirectory = getWidgetPreviewsDirectory(userId);
-        File providerPreviews =
-                Environment.buildPath(
-                        previewsDirectory,
-                        TextUtils.formatSimple(
-                                "%s-%s-%d.binpb",
-                                provider.id.componentName.getPackageName(),
-                                provider.id.componentName.getClassName(),
-                                provider.id.uid));
-        return new AtomicFile(providerPreviews);
-    }
-
-    /**
-     * Returns the widget previews directory for the given user, creating it if it does not exist.
-     * This will be a path of the form: {@literal /data/system_ce/<userId>/appwidget/previews}
-     */
-    @NonNull
-    private static File getWidgetPreviewsDirectory(int userId) throws IOException {
-        File dataSystemCeDirectory = Environment.getDataSystemCeDirectory(userId);
-        File previewsDirectory =
-                Environment.buildPath(
-                        dataSystemCeDirectory, APPWIDGET_CE_DATA_DIRNAME, WIDGET_PREVIEWS_DIRNAME);
-        if (!previewsDirectory.exists()) {
-            if (!previewsDirectory.mkdirs()) {
-                throw new IOException(
-                        "Unable to create widget preview directory " + previewsDirectory.getPath());
-            }
-        }
-        return previewsDirectory;
+    private AtomicFile getWidgetPreviewsFile(@NonNull Provider provider) throws IOException {
+        return mPreviewFileProvider.getWidgetPreviewsFile(provider);
     }
 
     private static void ensureWidgetCategoryCombinationIsValid(int widgetCategories) {
@@ -5955,12 +5995,11 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
         PendingIntent broadcast;
         String infoTag;
         SparseArray<RemoteViews> generatedPreviews = new SparseArray<>(3);
-        private static final int[] WIDGET_CATEGORY_FLAGS =
-                new int[] {
-                    AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
-                    AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD,
-                    AppWidgetProviderInfo.WIDGET_CATEGORY_SEARCHBOX,
-                };
+        static final int[] WIDGET_CATEGORY_FLAGS = new int[]{
+                AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+                AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD,
+                AppWidgetProviderInfo.WIDGET_CATEGORY_SEARCHBOX,
+        };
 
         boolean zombie; // if we're in safe mode, don't prune this just because nobody references it
 
@@ -6099,7 +6138,7 @@ public class AppWidgetServiceImpl extends IAppWidgetService.Stub
         }
 
         private void updateGeneratedPreviewCategoriesLocked(
-                @Nullable SparseArray<RemoteViews> previews) {
+                @Nullable SparseArray<?> previews) {
             info.generatedPreviewCategories = 0;
             if (previews != null) {
                 for (int i = 0; i < previews.size(); i++) {
