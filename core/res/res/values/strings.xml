@@ -1965,6 +1965,16 @@
       registered aids and route destination.</string>
 
     <!-- Title of an application permission, listed so the user can choose whether they want to allow the application to do this. -->
+    <string name="permlab_nfcPaymentAidCE">NFC Payment Card Emulation</string>
+    <!-- Description of an application permission, listed so the user can choose whether they want to allow the application to do this. -->
+    <string name="permdesc_nfcPaymentAidCE">Allows applications to register Card Emulation services. If any registered AID is a protected payment AID, the entire registration will be rejected unless the application holds this permission.</string>
+
+    <!-- Title of an application permission, listed so the user can choose whether they want to allow the application to do this. -->
+    <string name="permlab_nfcPaymentAidReader">NFC Payment Card Reading</string>
+    <!-- Description of an application permission, listed so the user can choose whether they want to allow the application to do this. -->
+    <string name="permdesc_nfcPaymentAidReader">Allows applications to read external NFC cards. SELECT commands matching protected payment AIDs will be blocked, throwing a SecurityException.</string>
+
+    <!-- Title of an application permission, listed so the user can choose whether they want to allow the application to do this. -->
     <string name="permlab_nfc">control Near Field Communication</string>
     <!-- Description of an application permission, listed so the user can choose whether they want to allow the application to do this. -->
     <string name="permdesc_nfc">Allows the app to communicate

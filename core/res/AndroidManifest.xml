@@ -2857,6 +2857,26 @@
         android:label="@string/permlab_preferredPaymentInfo"
         android:protectionLevel="normal" />
 
+    <!-- Allows applications to register Card Emulation services. If any registered AID is a protected payment AID, the entire registration will be rejected unless the application holds this permission.
+         <p>Protection level: normal
+         @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFC_PAYMENT_AID_PERMISSIONS)
+    -->
+    <permission android:name="android.permission.NFC_PAYMENT_AID_CE"
+        android:description="@string/permdesc_nfcPaymentAidCE"
+        android:label="@string/permlab_nfcPaymentAidCE"
+        android:protectionLevel="normal"
+        android:featureFlag="com.android.nfc.module.flags.nfc_payment_aid_permissions" />
+
+    <!-- Allows applications to read external NFC cards. SELECT commands matching protected payment AIDs will be blocked, throwing a SecurityException.
+         <p>Protection level: normal
+         @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFC_PAYMENT_AID_PERMISSIONS)
+    -->
+    <permission android:name="android.permission.NFC_PAYMENT_AID_READER"
+        android:description="@string/permdesc_nfcPaymentAidReader"
+        android:label="@string/permlab_nfcPaymentAidReader"
+        android:protectionLevel="normal"
+        android:featureFlag="com.android.nfc.module.flags.nfc_payment_aid_permissions" />
+
     <!-- @SystemApi Allows access to set NFC controller always on states.
          <p>Protection level: signature|privileged
          @hide -->
