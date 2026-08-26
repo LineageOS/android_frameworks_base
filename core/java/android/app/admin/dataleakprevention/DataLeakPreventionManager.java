@@ -27,6 +27,7 @@ import android.annotation.UserHandleAware;
 import android.content.Context;
 import android.os.IpcDataCache;
 import android.os.RemoteException;
+import android.print.PrintJobInfo;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.Preconditions;
@@ -180,6 +181,25 @@ public final class DataLeakPreventionManager {
         Objects.requireNonNull(params, "params must not be null");
         try {
             return mService.checkContentUriOperation(params, uiHandlingMode).getVerdict();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Checks whether a printing action is allowed by Data Leak Prevention policy for the current
+     * context user.
+     *
+     * @param info The {@link PrintJobInfo} containing details about the print job.
+     * @return The {@link DataLeakPreventionVerdict}.
+     */
+    @RequiresPermission(android.Manifest.permission.CHECK_DATA_LEAK_PREVENTION)
+    @UserHandleAware
+    @NonNull
+    public DataLeakPreventionVerdict checkPrintingAction(@NonNull PrintJobInfo info) {
+        Objects.requireNonNull(info, "info must not be null");
+        try {
+            return mService.checkPrintingAction(mContext.getUserId(), info).getVerdict();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

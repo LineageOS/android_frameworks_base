@@ -237,6 +237,15 @@ public final class DataLeakPreventionService extends IDataLeakPreventionManager.
         return new DataLeakPreventionVerdictTransport(verdict);
     }
 
+    @EnforcePermission(CHECK_DATA_LEAK_PREVENTION)
+    @Override
+    public DataLeakPreventionVerdictTransport checkPrintingAction(
+            @UserIdInt int userId, @NonNull PrintJobInfo info) {
+        super.checkPrintingAction_enforcePermission();
+        DataLeakPreventionVerdict verdict = mLocalService.checkPrintingAction(userId, info);
+        return new DataLeakPreventionVerdictTransport(verdict);
+    }
+
     private final class DataLeakPreventionManagerInternalImpl
             extends DataLeakPreventionManagerInternal {
         @Override
