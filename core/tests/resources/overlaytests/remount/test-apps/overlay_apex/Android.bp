@@ -24,17 +24,18 @@ package {
 }
 
 genrule {
-  name: "com.android.overlaytest.overlay.pem",
-  out: ["com.android.overlaytest.overlay.pem"],
-  cmd: "openssl genrsa -out $(out) 4096",
+    name: "com.android.overlaytest.overlay.pem",
+    out: ["com.android.overlaytest.overlay.pem"],
+    tools: ["openssl"],
+    cmd: "$(location openssl) genrsa -out $(out) 4096",
 }
 
 genrule {
-  name: "com.android.overlaytest.overlay.pubkey",
-  srcs: [":com.android.overlaytest.overlay.pem"],
-  out: ["com.android.overlaytest.overlay.pubkey"],
-  tools: ["avbtool"],
-  cmd: "$(location avbtool) extract_public_key --key $(in) --output $(out)",
+    name: "com.android.overlaytest.overlay.pubkey",
+    srcs: [":com.android.overlaytest.overlay.pem"],
+    out: ["com.android.overlaytest.overlay.pubkey"],
+    tools: ["avbtool"],
+    cmd: "$(location avbtool) extract_public_key --key $(in) --output $(out)",
 }
 
 apex_key {
