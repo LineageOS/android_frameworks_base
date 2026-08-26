@@ -240,6 +240,7 @@ int ReliableSurface::hook_perform(ANativeWindow* window, ANativeWindow_performFn
     va_list argsCopy;
     va_copy(argsCopy, args);
     int result = perform(window, operation, argsCopy);
+    va_end(argsCopy);
 
     {
         std::lock_guard _lock{rs->mMutex};
