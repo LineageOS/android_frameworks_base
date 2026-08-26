@@ -178,10 +178,6 @@ class android.os.GraphicsEnvironment exp
 class android.os.StrictMode exp
     method decrementExpectedActivityCount (Ljava/lang/Class;)V ignore
 
-class android.content.UndoManager exp
-class android.content.UndoOwner exp
-class android.content.UndoOperation exp
-
 class android.content.res.AssetManager
     method getLoaders exp # let it return an empty loader
 
@@ -358,4 +354,38 @@ class com.android.internal.dev.perfetto.sdk.PerfettoNativeMemoryCleaner keepclas
 class com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder keepclass # no-pta
 class com.android.internal.dev.perfetto.sdk.PerfettoTrackEventExtra keepclass # no-pta
 
+# The following classes are in the "experimental" packages, but we don't
+# actually need them, so we want to set "throw".
+# However, if we actually set "throw", this policy would always win
+# even if the class owner adds a @RavenwoodKeepWholeClass on them, so
+# so we use "exp" with a special reason "tag", and handle them differently at runtime,
+# in RavenwoodExperimentalApiChecker.
+
+class android.app.DownloadManager exp #exp-but-throw
+class android.app.GrammaticalInflectionManager exp #exp-but-throw
+class android.app.NotificationManager exp #exp-but-throw
+class android.app.StatusBarManager exp #exp-but-throw
+class android.app.UiModeManager exp #exp-but-throw
+class android.app.UriGrantsManager exp #exp-but-throw
+class android.app.WallpaperManager exp #exp-but-throw
+class android.app.contentsuggestions.ContentSuggestionsManager exp #exp-but-throw
+class android.app.contextualsearch.ContextualSearchManager exp #exp-but-throw
+class android.app.people.PeopleManager exp #exp-but-throw
+class android.app.supervision.SupervisionManager exp #exp-but-throw
+class android.app.usage.UsageStatsManager exp #exp-but-throw
+class android.app.wearable.WearableSensingManager exp #exp-but-throw
+class android.hardware.SensorPrivacyManager exp #exp-but-throw
+class android.hardware.devicestate.DeviceStateManager exp #exp-but-throw
+class android.hardware.usb.UsbManager exp #exp-but-throw
+class android.media.ImageReader exp #exp-but-throw
+class android.media.MediaRouter exp #exp-but-throw
+class android.media.tv.tunerresourcemanager.TunerResourceManager exp #exp-but-throw
+class android.view.DragEvent exp #exp-but-throw
+class android.view.InsetsAnimationControlRunner$SurfaceParamsApplier exp #exp-but-throw
+class android.view.VelocityTracker exp #exp-but-throw
+class android.view.ViewRootImpl$NoPreloadHolder exp #exp-but-throw
+class android.view.contentcapture.ContentCaptureManager exp #exp-but-throw
+class android.view.selectiontoolbar.SelectionToolbarRequest exp #exp-but-throw
+class android.view.textservice.TextServicesManager exp #exp-but-throw
+class com.android.internal.os.BinderInternal exp #exp-but-throw
 

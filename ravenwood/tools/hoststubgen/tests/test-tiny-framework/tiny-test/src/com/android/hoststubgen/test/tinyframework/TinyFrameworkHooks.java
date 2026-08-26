@@ -56,12 +56,15 @@ public class TinyFrameworkHooks {
     }
 
     public static final List<MethodInfo> sExperimentalMethodCalls = new ArrayList<>();
+    public static final List<String> sExperimentalMethodCallReasons = new ArrayList<>();
 
     /**
      * The method call hook when experimental APIs are called
      */
-    public static boolean onExperimentalMethodCalled(Class<?> clazz, String method, String desc) {
+    public static boolean onExperimentalMethodCalled(Class<?> clazz, String method, String desc,
+            String reason) {
         sExperimentalMethodCalls.add(new MethodInfo(clazz, method, desc));
+        sExperimentalMethodCallReasons.add(reason);
         return true;
     }
 }

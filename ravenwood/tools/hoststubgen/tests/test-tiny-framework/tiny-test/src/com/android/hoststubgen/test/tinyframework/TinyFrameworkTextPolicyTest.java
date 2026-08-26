@@ -89,6 +89,7 @@ public class TinyFrameworkTextPolicyTest {
     @Test
     public void testPackageExperimentalPolicy() {
         TinyFrameworkHooks.sExperimentalMethodCalls.clear();
+        TinyFrameworkHooks.sExperimentalMethodCallReasons.clear();
 
         // These classes are kept as experimental by text policy
         new com.android.hoststubgen.test.tinyframework.exp.A().foo();
@@ -112,6 +113,9 @@ public class TinyFrameworkTextPolicyTest {
                 new MethodInfo(com.android.hoststubgen.test.tinyframework.exp.sub.A.class,
                         "foo", "()V")
         ).inOrder();
+        for (String reason : TinyFrameworkHooks.sExperimentalMethodCallReasons) {
+            assertThat(reason).contains("test-experimental-package-policy");
+        }
     }
 
     @Test
