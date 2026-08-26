@@ -119,6 +119,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         interactorPackageName: String,
         targetPackageName: String,
         userId: Int,
+        allowCompatGranted: Boolean,
     ): Int {
         if (!appInteractionAccessControlEnabled()) {
             return ACCESS_DENIED
@@ -152,7 +153,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                 isAppFunctionSupported,
             )
         }
-        return if (AppInteractionAccessPolicy.isAccessGranted(flags)) {
+        return if (AppInteractionAccessPolicy.isAccessGranted(flags, allowCompatGranted)) {
             ACCESS_ALLOWED
         } else if (flags.hasBits(ACCESS_FLAG_UNREQUESTABLE)) {
             ACCESS_DENIED
@@ -669,7 +670,11 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
                     println("App interaction accesses:")
                     withIndent {
                         userState.appIdAccessFlags[appId]?.forEachIndexed { _, targetUid, flags ->
-                            val isGranted = AppInteractionAccessPolicy.isAccessGranted(flags)
+                            val isGranted =
+                                AppInteractionAccessPolicy.isAccessGranted(
+                                    flags,
+                                    allowCompatGranted = true,
+                                )
                             val flagsString = flags.flagsToString {
                                 AppInteractionManager.flagToString(it)
                             }

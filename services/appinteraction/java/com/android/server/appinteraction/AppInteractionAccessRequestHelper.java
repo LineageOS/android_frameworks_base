@@ -57,7 +57,8 @@ final class AppInteractionAccessRequestHelper {
             }
             int accessState =
                     internalService.checkAccess(
-                            callingPackageName, targetPackageName, targetUserId);
+                            callingPackageName, targetPackageName, targetUserId,
+                            /* allowCompatGranted= */ true);
             if (accessState == AppInteractionManagerInternal.ACCESS_ALLOWED) {
                 // Do nothing, always allowed.
             } else if (accessState == AppInteractionManagerInternal.ACCESS_REQUESTABLE) {

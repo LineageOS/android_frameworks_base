@@ -951,41 +951,45 @@ class AppInteractionAccessPolicyTest {
     @Test
     fun testIsAccessGranted_evaluatesOtherMask() {
         assertWithMessage("OTHER_GRANTED should evaluate to true")
-            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_OTHER_GRANTED))
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_OTHER_GRANTED, true))
             .isTrue()
 
         assertWithMessage("OTHER_REVOKED should evaluate to false")
-            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_OTHER_REVOKED))
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_OTHER_REVOKED, true))
             .isFalse()
     }
 
     @Test
     fun testIsAccessGranted_evaluatesUserMask() {
         assertWithMessage("USER_GRANTED should evaluate to true")
-            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_USER_GRANTED))
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_USER_GRANTED, true))
             .isTrue()
 
         assertWithMessage("USER_REVOKED should evaluate to false")
-            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_USER_REVOKED))
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_USER_REVOKED, true))
             .isFalse()
     }
 
     @Test
     fun testIsAccessGranted_evaluatesFallbacks() {
-        assertWithMessage("COMPAT_GRANTED should evaluate to true")
-            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_COMPAT_GRANTED))
+        assertWithMessage("COMPAT_GRANTED should evaluate to true when allowCompatGranted is true")
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_COMPAT_GRANTED, true))
             .isTrue()
 
+        assertWithMessage("COMPAT_GRANTED should evaluate to false when allowCompatGranted is false")
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_COMPAT_GRANTED, false))
+            .isFalse()
+
         assertWithMessage("PREGRANTED should evaluate to true")
-            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_PREGRANTED))
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_PREGRANTED, true))
             .isTrue()
 
         assertWithMessage("UPGRADE_GRANTED should evaluate to true")
-            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_UPGRADE_GRANTED))
+            .that(AppInteractionAccessPolicy.isAccessGranted(ACCESS_FLAG_UPGRADE_GRANTED, true))
             .isTrue()
 
         assertWithMessage("No flags should evaluate to false")
-            .that(AppInteractionAccessPolicy.isAccessGranted(0))
+            .that(AppInteractionAccessPolicy.isAccessGranted(0, true))
             .isFalse()
     }
 
@@ -994,7 +998,8 @@ class AppInteractionAccessPolicyTest {
         assertWithMessage("USER_REVOKED must override COMPAT_GRANTED")
             .that(
                 AppInteractionAccessPolicy.isAccessGranted(
-                    ACCESS_FLAG_COMPAT_GRANTED or ACCESS_FLAG_USER_REVOKED
+                    ACCESS_FLAG_COMPAT_GRANTED or ACCESS_FLAG_USER_REVOKED,
+                    true,
                 )
             )
             .isFalse()
@@ -1004,7 +1009,8 @@ class AppInteractionAccessPolicyTest {
                 AppInteractionAccessPolicy.isAccessGranted(
                     ACCESS_FLAG_COMPAT_GRANTED or
                         ACCESS_FLAG_USER_GRANTED or
-                        ACCESS_FLAG_OTHER_REVOKED
+                        ACCESS_FLAG_OTHER_REVOKED,
+                    true,
                 )
             )
             .isFalse()

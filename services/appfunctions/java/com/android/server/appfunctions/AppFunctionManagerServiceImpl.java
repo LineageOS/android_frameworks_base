@@ -624,7 +624,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                 return true;
             }
             final int accessState = mAppInteractionManagerInternal.checkAccess(
-                    callingPackage, targetPackageName, userId);
+                    callingPackage, targetPackageName, userId, /* allowCompatGranted= */ true);
             if (DEBUG) {
                 Slog.d(TAG, "checkAccess without session for " + callingPackage + " to "
                         + targetPackageName + " in user " + userId + ": " + accessState);
