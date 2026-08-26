@@ -182,7 +182,7 @@ public abstract class UserManagerInternal {
      *                          user id.
      */
     public abstract void setDevicePolicyUserRestrictions(int originatingUserId,
-            @Nullable Bundle global, @Nullable RestrictionsSet local, boolean isDeviceOwner);
+            @NonNull Bundle global, @NonNull RestrictionsSet local, boolean isDeviceOwner);
 
     /**
      * Called by {@link com.android.server.devicepolicy.DevicePolicyManagerService} to set a
