@@ -25,7 +25,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -47,7 +46,6 @@ import android.content.rollback.RollbackManager;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.MessageQueue;
-import android.os.SystemProperties;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 
@@ -55,6 +53,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.TestableSystemProperties;
 import com.android.server.PackageWatchdog;
 import com.android.server.SystemConfig;
 import com.android.server.crashrecovery.CrashRecoveryUtils;
@@ -76,7 +75,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -106,12 +104,11 @@ public class RollbackPackageHealthObserverTest {
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-    private HashMap<String, String> mSystemSettingsMap;
     @Rule
     public final ExtendedMockitoRule mockitoRule = new ExtendedMockitoRule.Builder(this)
             .spyStatic(Environment.class)
             .spyStatic(PackageWatchdog.class)
-            .spyStatic(SystemProperties.class)
+            .addStaticMockFixtures(TestableSystemProperties::new)
             .build();
     private static final String APP_A = "com.package.a";
     private static final String APP_B = "com.package.b";
@@ -130,30 +127,9 @@ public class RollbackPackageHealthObserverTest {
 
     @Before
     public void setup() {
-        mSystemSettingsMap = new HashMap<>();
-
         // Mock PackageWatchdog
         doAnswer((Answer<PackageWatchdog>) invocationOnMock -> mMockPackageWatchdog)
                 .when(() -> PackageWatchdog.getInstance(mMockContext));
-
-        // Mock SystemProperties setter and various getters
-        doAnswer((Answer<Void>) invocationOnMock -> {
-                    String key = invocationOnMock.getArgument(0);
-                    String value = invocationOnMock.getArgument(1);
-
-                    mSystemSettingsMap.put(key, value);
-                    return null;
-                }
-        ).when(() -> SystemProperties.set(anyString(), anyString()));
-
-        doAnswer((Answer<Boolean>) invocationOnMock -> {
-                    String key = invocationOnMock.getArgument(0);
-                    boolean defaultValue = invocationOnMock.getArgument(1);
-
-                    String storedValue = mSystemSettingsMap.get(key);
-                    return storedValue == null ? defaultValue : Boolean.parseBoolean(storedValue);
-                }
-        ).when(() -> SystemProperties.getBoolean(anyString(), anyBoolean()));
 
         try {
             when(mMockPackageManager.getPackageInfo(anyString(), anyInt())).then(inv -> {
@@ -177,7 +153,8 @@ public class RollbackPackageHealthObserverTest {
                 }
         ).when(() -> Environment.getDataDirectory());
 
-        SystemProperties.set(PROP_DISABLE_HIGH_IMPACT_ROLLBACK_FLAG, Boolean.toString(false));
+        TestableSystemProperties.set(PROP_DISABLE_HIGH_IMPACT_ROLLBACK_FLAG,
+                Boolean.toString(false));
     }
 
     @After
@@ -750,7 +727,8 @@ public class RollbackPackageHealthObserverTest {
     @Test
     public void onBootLoop_impactLevelHighDisableHighImpactRollback_onePackage()
             throws PackageManager.NameNotFoundException {
-        SystemProperties.set(PROP_DISABLE_HIGH_IMPACT_ROLLBACK_FLAG, Boolean.toString(true));
+        TestableSystemProperties.set(PROP_DISABLE_HIGH_IMPACT_ROLLBACK_FLAG,
+                Boolean.toString(true));
         VersionedPackage appAFrom = new VersionedPackage(APP_A, VERSION_CODE_2);
         VersionedPackage appATo = new VersionedPackage(APP_A, VERSION_CODE);
         PackageRollbackInfo packageRollbackInfo = new PackageRollbackInfo(appAFrom, appATo,
@@ -1090,7 +1068,8 @@ public class RollbackPackageHealthObserverTest {
     @Test
     public void executeBootLoopMitigation_impactLevelHighKillSwitchTrue_rollbackHigh()
             throws PackageManager.NameNotFoundException {
-        SystemProperties.set(PROP_DISABLE_HIGH_IMPACT_ROLLBACK_FLAG, Boolean.toString(true));
+        TestableSystemProperties.set(PROP_DISABLE_HIGH_IMPACT_ROLLBACK_FLAG,
+                Boolean.toString(true));
         int rollbackId1 = 1;
         VersionedPackage appBFrom = new VersionedPackage(APP_B, VERSION_CODE_2);
         VersionedPackage appBTo = new VersionedPackage(APP_B, VERSION_CODE);
