@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.domain.interactor
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.android.internal.logging.InstanceId
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -32,4 +33,5 @@ class FakeShortWhisperSceneInteractor : ShortWhisperSceneInteractor {
     override var attributionCallback by mutableStateOf<(() -> Unit)?>(null)
     override var contentDescription by mutableStateOf<String?>(null)
     override var currentTimeout by mutableStateOf<Duration?>(null)
+    override var instanceId by mutableStateOf<InstanceId?>(null)
 }

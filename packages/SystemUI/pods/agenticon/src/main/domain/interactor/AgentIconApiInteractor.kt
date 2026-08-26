@@ -186,6 +186,7 @@ constructor(
                 },
             clickAction = clickAction?.let { EventClickAction.PendingIntent(it) },
             contentDescription = contentDescription,
+            instanceId = agentIconInteractor.generateInstanceId(),
         )
     }
 

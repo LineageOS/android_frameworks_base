@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.domain.interactor
 
 import android.graphics.Rect
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
+import com.android.internal.logging.InstanceId
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
@@ -50,5 +51,9 @@ class FakeAgentIconInteractor : AgentIconInteractor {
 
     override fun dismissWhisper() {
         stlState.snapTo(AgentIconStl.Scenes.Icon)
+    }
+
+    override fun generateInstanceId(): InstanceId {
+        return InstanceId.fakeInstanceId(0)
     }
 }

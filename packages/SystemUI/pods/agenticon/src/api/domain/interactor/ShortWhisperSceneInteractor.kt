@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import com.android.internal.logging.InstanceId
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -28,4 +29,5 @@ interface ShortWhisperSceneInteractor {
     val contentDescription: CharSequence?
     val attributionCallback: (() -> Unit)?
     val currentTimeout: Duration?
+    val instanceId: InstanceId?
 }

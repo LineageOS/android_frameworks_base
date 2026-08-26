@@ -151,6 +151,7 @@ constructor(
                         clickAction = clickAction,
                         contentDescription = details.contentDescription,
                         attributionCallback = attributionCallback,
+                        instanceId = interactor.generateInstanceId(),
                     )
 
                 serviceScope.launch { interactor.publishContextualEvent(event) }
