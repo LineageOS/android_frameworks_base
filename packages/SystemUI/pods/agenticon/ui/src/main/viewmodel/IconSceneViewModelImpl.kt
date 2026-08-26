@@ -28,6 +28,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import javax.inject.Inject
+import kotlin.time.TimeMark
 
 // TODO(b/514312074): this should be a @PerDisplaySingleton but is currently injected in
 //  `StatusBarElementProvider` which is a @SysUISingleton
@@ -63,6 +64,10 @@ constructor(
                 }
             }
         }
+    }
+
+    override fun getOrSetAnimationStartTime(): TimeMark {
+        return interactor.getOrSetAnimationStartTime()
     }
 
     override val shouldLoopAnimation: Boolean

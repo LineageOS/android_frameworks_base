@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.domain.interactor
 
 import android.app.PendingIntent
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import kotlin.time.TimeMark
 
 interface IconSceneInteractor {
     val icon: UntrustedIconModel?
@@ -32,6 +33,12 @@ interface IconSceneInteractor {
      * STL goes from the Gone scene to the Lockscreen scene.
      */
     val iconAnimatedAtLeastOnce: Boolean
+
+    /**
+     * Returns the existing start [TimeMark] for the current icon animation, or records the current
+     * time if the animation is just beginning.
+     */
+    fun getOrSetAnimationStartTime(): TimeMark
 
     /** Called after the icon has finished animating. */
     fun onIconAnimated(forIcon: UntrustedIconModel?)

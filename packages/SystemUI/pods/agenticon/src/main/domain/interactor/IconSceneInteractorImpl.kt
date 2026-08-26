@@ -21,6 +21,7 @@ import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
+import kotlin.time.TimeMark
 
 @SysUISingleton
 class IconSceneInteractorImpl @Inject constructor(private val repository: IconSceneRepository) :
@@ -39,6 +40,10 @@ class IconSceneInteractorImpl @Inject constructor(private val repository: IconSc
 
     override val iconAnimatedAtLeastOnce: Boolean
         get() = repository.iconAnimatedAtLeastOnce
+
+    override fun getOrSetAnimationStartTime(): TimeMark {
+        return repository.getOrSetAnimationStartTime()
+    }
 
     override fun onIconAnimated(forIcon: UntrustedIconModel?) {
         repository.onStateIconAnimationFinished(forIcon)

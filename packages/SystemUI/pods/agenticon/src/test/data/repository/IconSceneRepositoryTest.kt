@@ -28,12 +28,14 @@ import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.testKosmosNew
 import com.android.systemui.user.data.repository.userRepository
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -190,6 +192,52 @@ class IconSceneRepositoryTest : SysuiTestCase() {
             )
         underTest.setToDefaultIcon(defaultState)
         assertThat(underTest.iconAnimatedAtLeastOnce).isFalse()
+    }
+
+    @Test
+    fun getOrSetAnimationStartTime_returnsSameTimestampOnSubsequentCalls() = kosmos.runTest {
+        val firstTime = underTest.getOrSetAnimationStartTime()
+        val secondTime = underTest.getOrSetAnimationStartTime()
+
+        assertThat(firstTime).isEqualTo(secondTime)
+    }
+
+    @Test
+    fun getOrSetAnimationStartTime_recordsTimeFromTimeSource() = kosmos.runTest {
+        val startTime = underTest.getOrSetAnimationStartTime()
+        assertThat(startTime.elapsedNow()).isEqualTo(0.seconds)
+
+        advanceTimeBy(10_000)
+        assertThat(startTime.elapsedNow()).isEqualTo(10.seconds)
+        assertThat(underTest.getOrSetAnimationStartTime()).isEqualTo(startTime)
+    }
+
+    @Test
+    fun setToTaskIcon_resetsAnimationStartTime() = kosmos.runTest {
+        underTest.getOrSetAnimationStartTime()
+        assertThat(underTest.animationStartedAt).isNotNull()
+
+        val state = AgentTaskStateModel(icon = icon, clickAction = fakeClickAction)
+        underTest.setToTaskIcon(state)
+
+        assertThat(underTest.animationStartedAt).isNull()
+    }
+
+    @Test
+    fun setToDefaultIcon_resetsAnimationStartTime() = kosmos.runTest {
+        underTest.getOrSetAnimationStartTime()
+        assertThat(underTest.animationStartedAt).isNotNull()
+
+        val defaultState =
+            AgentDefaultStateModel(
+                packageName = FAKE_PACKAGE,
+                userId = userRepository.getSelectedUserInfo().id,
+                icon = icon,
+                clickAction = fakeClickAction,
+            )
+        underTest.setToDefaultIcon(defaultState)
+
+        assertThat(underTest.animationStartedAt).isNull()
     }
 
     // This test is meant to fail with high probability if accessing the map (with the current
