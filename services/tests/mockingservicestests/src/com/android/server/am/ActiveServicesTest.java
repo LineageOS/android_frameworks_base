@@ -62,6 +62,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ServiceInfo;
+import android.content.res.Resources;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
@@ -71,12 +72,13 @@ import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
 import android.os.UserHandle;
-import android.provider.Settings;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
 import android.service.ondeviceintelligence.OnDeviceSandboxedInferenceService;
 import android.service.voice.HotwordDetectionService;
 import android.service.voice.VisualQueryDetectionService;
@@ -110,6 +112,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
+@Presubmit
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public final class ActiveServicesTest {
@@ -170,6 +173,8 @@ public final class ActiveServicesTest {
         mService = mock(ActivityManagerService.class);
         setFieldValue(ActivityManagerService.class, mService, "mInjector",
                 new ActivityManagerService.Injector(mock(Context.class)));
+        setFieldValue(ActivityManagerService.class, mService, "mServices",
+                mock(ActiveServices.class));
     }
 
     @After
@@ -1068,11 +1073,13 @@ public final class ActiveServicesTest {
         when(mContext.createPackageContextAsUser(anyString(), anyInt(), any(UserHandle.class)))
                 .thenReturn(mContext);
         when(mContext.getPackageManager()).thenReturn(mock(PackageManager.class));
+        when(mContext.getResources()).thenReturn(mock(Resources.class));
         ApplicationInfo testAppInfo = new ApplicationInfo();
         testAppInfo.targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
         testAppInfo.icon = 12345;
         testAppInfo.packageName = PACKAGE_NAME_PCC;
         testAppInfo.uid = TEST_UID_PCC;
+        testAppInfo.pccUid = TEST_UID_PCC;
         when(mContext.getApplicationInfo()).thenReturn(testAppInfo);
         when(mContext.getColor(anyInt())).thenReturn(0);
         when(mContext.getString(anyInt(), any())).thenReturn("Test App");
@@ -1102,6 +1109,7 @@ public final class ActiveServicesTest {
         try {
             final ServiceRecord r = createPccServiceRecord();
             r.appInfo = testAppInfo;
+            r.serviceInfo.applicationInfo = testAppInfo;
             when(r.isForeground()).thenReturn(true);
             Notification notification = mock(Notification.class);
             when(notification.getSmallIcon()).thenReturn(null);
@@ -1353,7 +1361,7 @@ public final class ActiveServicesTest {
     private ServiceRecord createPccServiceRecord() {
         final ServiceRecord r = mock(ServiceRecord.class);
         r.appInfo = new ApplicationInfo();
-        r.appInfo.uid = 20001;
+        r.appInfo.uid = TEST_UID_PCC;
         r.appInfo.pccUid = TEST_UID_PCC;
         r.appInfo.packageName = PACKAGE_NAME_PCC;
         final ServiceInfo si = new ServiceInfo();
@@ -1566,6 +1574,110 @@ public final class ActiveServicesTest {
         activeServices.updateServiceAdditionalSeInfo(intent, r);
 
         assertThat(r.appInfo.seInfo).isEqualTo("defaultSeInfo:isolatedComputeApp");
+    }
+
+    /**
+     * Verifies that updateServiceAdditionalSeInfo defensively creates a copy of the
+     * ServiceRecord's ApplicationInfo before decorating its seInfo.
+     */
+    @Test
+    public void testUpdateServiceAdditionalSeInfo_doesNotMutateSharedApplicationInfo() {
+        ActiveServices activeServices = new ActiveServices(mService);
+        final ServiceRecord r = mock(ServiceRecord.class);
+        final ServiceInfo si = new ServiceInfo();
+        si.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
+
+        // Simulate a shared ApplicationInfo instance across the package
+        final ApplicationInfo originalAppInfo = new ApplicationInfo();
+        originalAppInfo.seInfo = "defaultSeInfo";
+        r.appInfo = originalAppInfo;
+        si.applicationInfo = originalAppInfo;
+
+        Intent intent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
+        activeServices.updateServiceAdditionalSeInfo(intent, r);
+
+        // 1. r.appInfo should be cloned and decorated with the additional seInfo
+        assertThat(r.appInfo.seInfo).isEqualTo("defaultSeInfo:isolatedComputeApp");
+        // 2. ServiceInfo.applicationInfo must point to the cloned ApplicationInfo
+        assertThat(r.serviceInfo.applicationInfo).isSameInstanceAs(r.appInfo);
+        // 3. The original shared ApplicationInfo instance must remain unchanged
+        assertThat(originalAppInfo.seInfo).isEqualTo("defaultSeInfo");
+        // 4. Ensure r.appInfo is a distinct cloned instance, not the original shared object
+        assertThat(r.appInfo).isNotSameInstanceAs(originalAppInfo);
+    }
+
+    /**
+     * Verifies that when package replacement updates ApplicationInfo for all services in a
+     * package via {@link ActiveServices#updateServiceApplicationInfoLocked}, a subsequent call
+     * to {@link ActiveServices#updateServiceAdditionalSeInfo} for an isolated service does not
+     * pollute the shared ApplicationInfo instance of non-isolated services in the same package.
+     */
+    @Test
+    public void testUpdateServiceApplicationInfoLocked_isolatedServiceDoesNotPolluteMainService() {
+        ActiveServices activeServices = new ActiveServices(mService);
+
+        // 1. Create a main (non-isolated) service record
+        final ServiceRecord mainService = mock(ServiceRecord.class);
+        final ServiceInfo mainSi = new ServiceInfo();
+        mainSi.flags = 0;
+        final ComponentName mainCn = new ComponentName(PACKAGE_NAME_1, "MainService");
+        setFieldValue(ServiceRecord.class, mainService, "serviceInfo", mainSi);
+        setFieldValue(ServiceRecord.class, mainService, "packageName", PACKAGE_NAME_1);
+        setFieldValue(ServiceRecordInternal.class, mainService, "instanceName", mainCn);
+        mainService.appInfo = new ApplicationInfo();
+        mainService.appInfo.packageName = PACKAGE_NAME_1;
+
+        // 2. Create an isolated compute service record
+        final ServiceRecord isolatedService = mock(ServiceRecord.class);
+        final ServiceInfo isolatedSi = new ServiceInfo();
+        isolatedSi.flags = ServiceInfo.FLAG_ISOLATED_PROCESS;
+        final ComponentName isolatedCn =
+                new ComponentName(PACKAGE_NAME_1, "IsolatedComputeService");
+        setFieldValue(ServiceRecord.class, isolatedService, "serviceInfo", isolatedSi);
+        setFieldValue(ServiceRecord.class, isolatedService, "packageName", PACKAGE_NAME_1);
+        setFieldValue(ServiceRecordInternal.class, isolatedService, "instanceName", isolatedCn);
+        isolatedService.appInfo = new ApplicationInfo();
+        isolatedService.appInfo.packageName = PACKAGE_NAME_1;
+
+        // 3. Register both services in ActiveServices.ServiceMap
+        SparseArray<ActiveServices.ServiceMap> serviceMapArray = new SparseArray<>();
+        ActiveServices.ServiceMap smap =
+                activeServices.new ServiceMap(Looper.getMainLooper(), TEST_USERID);
+        smap.mServicesByInstanceName.put(mainCn, mainService);
+        smap.mServicesByInstanceName.put(isolatedCn, isolatedService);
+        serviceMapArray.put(TEST_USERID, smap);
+        setFieldValue(ActiveServices.class, activeServices, "mServiceMap", serviceMapArray);
+
+        // 4. Simulate package update assigning the shared ApplicationInfo to all services
+        final ApplicationInfo sharedAppInfo = new ApplicationInfo();
+        sharedAppInfo.packageName = PACKAGE_NAME_1;
+        sharedAppInfo.uid = UserHandle.getUid(TEST_USERID, 10001);
+        sharedAppInfo.seInfo = "defaultSeInfo";
+
+        synchronized (activeServices.mAm) {
+            activeServices.updateServiceApplicationInfoLocked(sharedAppInfo);
+        }
+
+        // Confirm both service records now share the identical ApplicationInfo instance
+        assertThat(mainService.appInfo).isSameInstanceAs(sharedAppInfo);
+        assertThat(isolatedService.appInfo).isSameInstanceAs(sharedAppInfo);
+
+        // 5. Update additional seInfo for the isolated compute service
+        Intent isolatedIntent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
+        activeServices.updateServiceAdditionalSeInfo(isolatedIntent, isolatedService);
+
+        // 6. Assert isolated service received the tag and cloned its ApplicationInfo
+        assertThat(isolatedService.appInfo.seInfo).isEqualTo("defaultSeInfo:isolatedComputeApp");
+        assertThat(isolatedService.serviceInfo.applicationInfo)
+                .isSameInstanceAs(isolatedService.appInfo);
+        assertThat(isolatedService.appInfo).isNotSameInstanceAs(sharedAppInfo);
+
+        // 7. Assert main service's ApplicationInfo was NOT polluted and remains clean
+        assertThat(mainService.appInfo.seInfo).isEqualTo("defaultSeInfo");
+        assertThat(mainService.serviceInfo.applicationInfo.seInfo).isEqualTo("defaultSeInfo");
+        assertThat(mainService.appInfo).isSameInstanceAs(sharedAppInfo);
     }
 
     @Test
