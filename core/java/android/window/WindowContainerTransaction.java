@@ -1892,8 +1892,6 @@ public final class WindowContainerTransaction implements Parcelable {
         @Nullable
         private SurfaceControl.Transaction mWindowDecorationTransaction = null;
 
-        private boolean mLaunchNextToBubble = false;
-
         private Change() {}
 
         private Change(@NonNull Parcel in) {
