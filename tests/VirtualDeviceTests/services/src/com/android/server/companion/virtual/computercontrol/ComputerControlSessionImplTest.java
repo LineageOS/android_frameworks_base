@@ -1857,6 +1857,26 @@ public class ComputerControlSessionImplTest {
     }
 
     @Test
+    @DisableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
+            android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
+    public void addPackagesForAutomation_testAgent_consentMigrationDisabled_successDirectly()
+            throws Exception {
+        createComputerControlSession(mDefaultParams);
+        final String newPackage = "com.android.new";
+        when(mComputerControlPackageManager.isPackageTargetableForInteractor(
+                eq(newPackage), anyString(), anyInt()))
+                .thenReturn(true);
+        when(mComputerControlPackageManager.isTestAgent(
+                eq(mSession.getOwnerPackageName()), anyInt()))
+                .thenReturn(true);
+
+        mSession.addPackagesForAutomation(List.of(newPackage), mTargetPackagesAdditionCallback);
+
+        verify(mTargetPackagesAdditionCallback).onTargetPackagesAdditionSuccess();
+        assertThat(mSession.isAutomatingPackage(newPackage)).isTrue();
+    }
+
+    @Test
     @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_CONSENT_MIGRATION,
             android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED})
     public void addPackagesForAutomation_appInteractionConsentEnabled_success() throws Exception {

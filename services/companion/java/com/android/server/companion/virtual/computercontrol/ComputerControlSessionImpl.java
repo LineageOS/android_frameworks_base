@@ -27,6 +27,8 @@ import static android.companion.virtual.computercontrol.ComputerControlSession.C
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
 import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION;
 import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE;
+import static android.companion.virtualdevice.flags.Flags.computerControlConsentMigration;
+import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
 
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -38,6 +40,7 @@ import android.app.ActivityManager.RunningTaskInfo;
 import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
 import android.app.AppInteractionAccessServiceInterface;
+import android.app.AppInteractionManagerInternal;
 import android.app.AppOpsManager;
 import android.app.KeyguardManager;
 import android.app.Notification;
@@ -693,7 +696,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 ? LocalServices.getService(AppInteractionService.class)
                 : null;
         mAppInteractionAccessService =
-                android.permission.flags.Flags.appInteractionAccessControlEnabled()
+                appInteractionAccessControlEnabled()
                         ? LocalServices.getService(AppInteractionAccessServiceInterface.class)
                         : null;
 
@@ -1813,10 +1816,32 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             }
         }
 
-        if (mComputerControlPackageManager.isTestAgent(
-                getOwnerPackageName(), getOwnerUserId())) {
+        final boolean useAppInteractionService = appInteractionAccessControlEnabled()
+                && computerControlConsentMigration();
+        if (!useAppInteractionService
+                && mComputerControlPackageManager.isTestAgent(
+                        getOwnerPackageName(), getOwnerUserId())) {
             addTargetPackages(packagesToRequest, callback);
             return;
+        }
+
+        if (useAppInteractionService && mAppInteractionAccessService != null) {
+            final int userId = getOwnerUserId();
+            for (int i = 0; i < packagesToRequest.size(); i++) {
+                final String packageName = packagesToRequest.valueAt(i);
+                int accessState = Binder.withCleanCallingIdentity(() ->
+                        mAppInteractionAccessService.checkAccess(
+                                getOwnerPackageName(), packageName, userId));
+                if (accessState == AppInteractionManagerInternal.ACCESS_DENIED) {
+                    try {
+                        callback.onTargetPackagesAdditionFailure(
+                                ComputerControlSession.ERROR_PERMISSION_DENIED);
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to notify target packages change failure", e);
+                    }
+                    return;
+                }
+            }
         }
 
         final IntentSender intentSender = mPendingIntentFactory.createConsentIntentSender(
@@ -1835,6 +1860,17 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                         }
                     }
                 });
+
+        if (intentSender == null) {
+            Slog.e(TAG, "Failed to create IntentSender for session consent request");
+            try {
+                callback.onTargetPackagesAdditionFailure(
+                        ComputerControlSession.ERROR_PERMISSION_DENIED);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to notify target packages change failure", e);
+            }
+            return;
+        }
 
         try {
             callback.onTargetPackagesAdditionPending(intentSender);

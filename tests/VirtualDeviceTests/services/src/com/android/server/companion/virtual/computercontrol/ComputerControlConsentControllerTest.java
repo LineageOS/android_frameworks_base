@@ -25,24 +25,17 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.app.AppInteractionAccessServiceInterface;
-import android.app.AppInteractionManager;
-import android.app.IOnAppInteractionAccessChangeListener;
 import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.UserInfo;
 import android.os.Process;
 import android.os.SystemClock;
-import android.os.UserHandle;
-import android.os.UserManager;
 import android.platform.test.annotations.Presubmit;
 import android.util.ArrayMap;
 import android.util.SparseArray;
@@ -50,8 +43,6 @@ import android.util.SparseArray;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.android.server.LocalServices;
-import com.android.server.pm.UserManagerInternal;
 import com.android.server.pm.permission.PermissionManagerServiceInterface;
 
 import com.google.common.util.concurrent.MoreExecutors;
@@ -64,7 +55,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.List;
 import java.util.Map;
 
 @Presubmit
@@ -80,12 +70,6 @@ public class ComputerControlConsentControllerTest {
     @Mock
     private PermissionManagerServiceInterface mPermissionManager;
     @Mock
-    private AppInteractionAccessServiceInterface mAppInteractionAccessService;
-    @Mock
-    private UserManager mUserManager;
-    @Mock
-    private UserManagerInternal mUserManagerInternal;
-    @Mock
     private ComputerControlConsentController.ConsentRevocationListener mConsentRevocationListener;
 
     private AutoCloseable mMockitoSession;
@@ -100,23 +84,17 @@ public class ComputerControlConsentControllerTest {
         mSpyContext = spy(new ContextWrapper(mContext));
         doReturn(mSpyContext).when(mSpyContext).createContextAsUser(any(), anyInt());
         doReturn(mPackageManager).when(mSpyContext).getPackageManager();
-        doReturn(mUserManager).when(mSpyContext).getSystemService(UserManager.class);
-        when(mUserManager.getAliveUsers()).thenReturn(List.of(new UserInfo(0, "User 0", 0)));
-        LocalServices.removeServiceForTest(UserManagerInternal.class);
-        LocalServices.addService(UserManagerInternal.class, mUserManagerInternal);
 
         when(mDataStore.readAutomatableAppList()).thenReturn(new SparseArray<>());
 
         mConsentController = new ComputerControlConsentController(mSpyContext,
-                MoreExecutors.directExecutor(), mDataStore, mPermissionManager,
-                mAppInteractionAccessService);
+                MoreExecutors.directExecutor(), mDataStore, mPermissionManager);
         mConsentController.setConsentRevocationListener(mConsentRevocationListener);
         mConsentController.initialize();
     }
 
     @After
     public void tearDown() throws Exception {
-        LocalServices.removeServiceForTest(UserManagerInternal.class);
         mMockitoSession.close();
     }
 
@@ -281,240 +259,5 @@ public class ComputerControlConsentControllerTest {
         assertTrue(agentMap.containsKey(agentPkg));
         assertEquals(ComputerControlConsentManager.ALLOWED,
                 (int) agentMap.get(agentPkg).get(targetPkg));
-    }
-
-    private static final int TEST_ACCESS_FLAGS_MASK =
-            AppInteractionManager.ACCESS_FLAG_MASK_USER
-                    | AppInteractionManager.ACCESS_FLAG_ONE_TIME
-                    | AppInteractionManager.ACCESS_FLAG_UNREQUESTABLE;
-
-    @Test
-    public void setUserConsent_updatesAppInteractionAccessService() throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        int userId = UserHandle.getUserId(agentUid);
-
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.ALLOWED);
-
-        verify(mAppInteractionAccessService).updateAccessFlags(
-                eq(agentPkg), eq(userId), eq(targetPkg), eq(userId),
-                eq(TEST_ACCESS_FLAGS_MASK),
-                eq(AppInteractionManager.ACCESS_FLAG_USER_GRANTED));
-    }
-
-    @Test
-    public void setUserConsent_notAllowed_updatesAppInteractionAccessService() throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        int userId = UserHandle.getUserId(agentUid);
-
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.NOT_ALLOWED);
-
-        verify(mAppInteractionAccessService).updateAccessFlags(
-                eq(agentPkg), eq(userId), eq(targetPkg), eq(userId),
-                eq(TEST_ACCESS_FLAGS_MASK),
-                eq(AppInteractionManager.ACCESS_FLAG_USER_REVOKED
-                        | AppInteractionManager.ACCESS_FLAG_UNREQUESTABLE));
-    }
-
-    @Test
-    public void setUserConsent_default_updatesAppInteractionAccessServiceWithOneTimeFlag()
-            throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        int userId = UserHandle.getUserId(agentUid);
-
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.DEFAULT);
-
-        verify(mAppInteractionAccessService).updateAccessFlags(
-                eq(agentPkg), eq(userId), eq(targetPkg), eq(userId),
-                eq(TEST_ACCESS_FLAGS_MASK),
-                eq(AppInteractionManager.ACCESS_FLAG_ONE_TIME));
-    }
-
-    @Test
-    public void clearAllUserConsents_clearsAppInteractionAccessFlags() throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        int userId = UserHandle.getUserId(agentUid);
-
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.ALLOWED);
-        mConsentController.clearAllUserConsents(agentUid, agentPkg);
-
-        verify(mAppInteractionAccessService).updateAccessFlags(
-                eq(agentPkg), eq(userId), eq(targetPkg), eq(userId),
-                eq(TEST_ACCESS_FLAGS_MASK),
-                eq(0));
-    }
-
-    @Test
-    public void setUserConsent_sameStateTwice_triggersCallbackOnlyOnce() {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.ALLOWED);
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.NOT_ALLOWED);
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.NOT_ALLOWED);
-
-        assertEquals(ComputerControlConsentManager.NOT_ALLOWED,
-                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
-        verify(mConsentRevocationListener, times(1)).onConsentRevoked(agentUid, agentPkg);
-    }
-
-    @Test
-    public void onAppInteractionAccessChanged_updatesConsent() throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        int userId = UserHandle.getUserId(agentUid);
-
-        doReturn(new String[] { agentPkg }).when(mPackageManager).getPackagesForUid(agentUid);
-        when(mAppInteractionAccessService.getInteractorAccessFlags(agentPkg, userId))
-                .thenReturn(Map.of(targetPkg, AppInteractionManager.ACCESS_FLAG_USER_GRANTED));
-
-        ArgumentCaptor<IOnAppInteractionAccessChangeListener> listenerCaptor =
-                ArgumentCaptor.forClass(IOnAppInteractionAccessChangeListener.class);
-        verify(mAppInteractionAccessService).addOnAccessChangedListener(
-                listenerCaptor.capture(), eq(0));
-
-        listenerCaptor.getValue().onAppInteractionAccessChanged(agentUid);
-
-        assertEquals(ComputerControlConsentManager.ALLOWED,
-                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
-    }
-
-    @Test
-    public void onAppInteractionAccessChanged_oneTimeFlag_updatesConsentToDefault()
-            throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        int userId = UserHandle.getUserId(agentUid);
-
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.ALLOWED);
-
-        doReturn(new String[] { agentPkg }).when(mPackageManager).getPackagesForUid(agentUid);
-        when(mAppInteractionAccessService.getInteractorAccessFlags(agentPkg, userId))
-                .thenReturn(Map.of(targetPkg, AppInteractionManager.ACCESS_FLAG_ONE_TIME));
-
-        ArgumentCaptor<IOnAppInteractionAccessChangeListener> listenerCaptor =
-                ArgumentCaptor.forClass(IOnAppInteractionAccessChangeListener.class);
-        verify(mAppInteractionAccessService).addOnAccessChangedListener(
-                listenerCaptor.capture(), eq(0));
-
-        listenerCaptor.getValue().onAppInteractionAccessChanged(agentUid);
-
-        assertEquals(ComputerControlConsentManager.DEFAULT,
-                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
-    }
-
-    @Test
-    public void onAppInteractionAccessChanged_revokedFlag_updatesConsentAndTriggersCallback()
-            throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        int userId = UserHandle.getUserId(agentUid);
-
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.ALLOWED);
-
-        doReturn(new String[] { agentPkg }).when(mPackageManager).getPackagesForUid(agentUid);
-        when(mAppInteractionAccessService.getInteractorAccessFlags(agentPkg, userId))
-                .thenReturn(Map.of(targetPkg, AppInteractionManager.ACCESS_FLAG_USER_REVOKED));
-
-        ArgumentCaptor<IOnAppInteractionAccessChangeListener> listenerCaptor =
-                ArgumentCaptor.forClass(IOnAppInteractionAccessChangeListener.class);
-        verify(mAppInteractionAccessService).addOnAccessChangedListener(
-                listenerCaptor.capture(), eq(0));
-
-        listenerCaptor.getValue().onAppInteractionAccessChanged(agentUid);
-
-        assertEquals(ComputerControlConsentManager.NOT_ALLOWED,
-                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
-        verify(mConsentRevocationListener, times(1)).onConsentRevoked(agentUid, agentPkg);
-    }
-
-    @Test
-    public void onAppInteractionAccessChanged_unrequestableFlag_updatesConsentAndTriggersCallback()
-            throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        int userId = UserHandle.getUserId(agentUid);
-
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.ALLOWED);
-
-        doReturn(new String[] { agentPkg }).when(mPackageManager).getPackagesForUid(agentUid);
-        when(mAppInteractionAccessService.getInteractorAccessFlags(agentPkg, userId))
-                .thenReturn(Map.of(targetPkg, AppInteractionManager.ACCESS_FLAG_UNREQUESTABLE));
-
-        ArgumentCaptor<IOnAppInteractionAccessChangeListener> listenerCaptor =
-                ArgumentCaptor.forClass(IOnAppInteractionAccessChangeListener.class);
-        verify(mAppInteractionAccessService).addOnAccessChangedListener(
-                listenerCaptor.capture(), eq(0));
-
-        listenerCaptor.getValue().onAppInteractionAccessChanged(agentUid);
-
-        assertEquals(ComputerControlConsentManager.NOT_ALLOWED,
-                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
-        verify(mConsentRevocationListener, times(1)).onConsentRevoked(agentUid, agentPkg);
-    }
-
-    @Test
-    public void onAppInteractionAccessChanged_zeroFlags_removesConsentFromMap()
-            throws Exception {
-        int agentUid = Process.myUid();
-        String agentPkg = "com.agent";
-        String targetPkg = "com.target";
-        int userId = UserHandle.getUserId(agentUid);
-
-        mConsentController.setUserConsent(agentUid, agentPkg, targetPkg,
-                ComputerControlConsentManager.ALLOWED);
-        assertEquals(1, mConsentController.getUserConsents(agentUid, agentPkg).size());
-
-        doReturn(new String[] { agentPkg }).when(mPackageManager).getPackagesForUid(agentUid);
-        when(mAppInteractionAccessService.getInteractorAccessFlags(agentPkg, userId))
-                .thenReturn(Map.of(targetPkg, 0));
-
-        ArgumentCaptor<IOnAppInteractionAccessChangeListener> listenerCaptor =
-                ArgumentCaptor.forClass(IOnAppInteractionAccessChangeListener.class);
-        verify(mAppInteractionAccessService).addOnAccessChangedListener(
-                listenerCaptor.capture(), eq(0));
-
-        listenerCaptor.getValue().onAppInteractionAccessChanged(agentUid);
-
-        assertEquals(ComputerControlConsentManager.DEFAULT,
-                mConsentController.getUserConsent(agentUid, agentPkg, targetPkg));
-        assertTrue(mConsentController.getUserConsents(agentUid, agentPkg).isEmpty());
-    }
-
-    @Test
-    public void userLifecycleListener_onUserCreatedAndRemoved_registersAndUnregistersListener() {
-        ArgumentCaptor<UserManagerInternal.UserLifecycleListener> lifecycleCaptor =
-                ArgumentCaptor.forClass(UserManagerInternal.UserLifecycleListener.class);
-        verify(mUserManagerInternal).addUserLifecycleListener(lifecycleCaptor.capture());
-
-        UserInfo newUser = new UserInfo(10, "User 10", 0);
-        lifecycleCaptor.getValue().onUserCreated(newUser, null);
-
-        verify(mAppInteractionAccessService).addOnAccessChangedListener(any(), eq(10));
-
-        lifecycleCaptor.getValue().onUserRemoved(newUser);
-        verify(mAppInteractionAccessService).removeOnAccessChangedListener(any(), eq(10));
     }
 }
