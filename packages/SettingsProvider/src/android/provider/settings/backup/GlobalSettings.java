@@ -151,5 +151,6 @@ public class GlobalSettings {
         Settings.Global.WATCH_RANGING_AVAILABLE,
         Settings.Global.Wearable.WEAR_SATELLITE_MODE_ENABLED,
         Settings.Global.AIRPLANE_MODE_SYNC,
+        Settings.Global.DISABLE_WINDOW_BLURS,
     };
 }
