@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> no està instal·lat"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Hi ha hagut un error"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Vols instal·lar aquesta botiga d\'aplicacions?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"Vols actualitzar aquesta botiga d\'aplicacions?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Aquesta botiga d\'aplicacions està registrada a Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Si instal·les aquesta botiga, podrà instal·lar i gestionar aplicacions al dispositiu"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Aquesta botiga pot instal·lar i gestionar aplicacions al dispositiu"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"El desenvolupador, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>, gestiona totes les ressenyes, baixades i actualitzacions de l\'aplicació"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"El desenvolupador de la botiga gestiona totes les ressenyes, baixades i actualitzacions de l\'aplicació"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"Consulta les condicions, les polítiques i el servei d\'assistència de la botiga"</string>

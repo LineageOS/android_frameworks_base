@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ইনস্টল করা নেই"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"কোনও সমস্যা হয়েছে"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"এই অ্যাপ স্টোর ইনস্টল করবেন?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"এই অ্যাপ স্টোর আপডেট করবেন?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"এই অ্যাপ স্টোরটি Android-এ রেজিস্টার করা আছে"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"এই স্টোর ইনস্টল করলে, এটি আপনার ডিভাইসে অ্যাপ ইনস্টল ও ম্যানেজ করতে পারবে"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"এই স্টোর আপনার ডিভাইসে অ্যাপ ইনস্টল ও ম্যানেজ করতে পারবে"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ডেভেলপার <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> অ্যাপের সমস্ত রিভিউ, ডাউনলোড ও আপডেট ম্যানেজ করেন"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"অ্যাপের সমস্ত রিভিউ, ডাউনলোড ও আপডেট, স্টোর ডেভেলপার ম্যানেজ করেন"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"স্টোরের শর্তাবলী, নীতি ও সহায়তা সম্পর্কে দেখুন"</string>

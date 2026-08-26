@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ਨੂੰ ਸਥਾਪਤ ਨਹੀਂ ਕੀਤਾ ਹੋਇਆ ਹੈ"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"ਕੋਈ ਗੜਬੜ ਹੋ ਗਈ"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"ਕੀ ਇਸ ਐਪ ਸਟੋਰ ਨੂੰ ਸਥਾਪਤ ਕਰਨਾ ਹੈ?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"ਕੀ ਇਸ ਐਪ ਸਟੋਰ ਨੂੰ ਅੱਪਡੇਟ ਕਰਨਾ ਹੈ?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"ਇਹ ਐਪ ਸਟੋਰ Android ਨਾਲ ਰਜਿਸਟਰ ਕੀਤਾ ਗਿਆ ਹੈ"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ਇਸ ਸਟੋਰ ਨੂੰ ਸਥਾਪਤ ਕਰਨ ਨਾਲ ਇਸਨੂੰ ਤੁਹਾਡੇ ਡੀਵਾਈਸ \'ਤੇ ਐਪਾਂ ਨੂੰ ਸਥਾਪਤ ਕਰਨ ਅਤੇ ਉਨ੍ਹਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰਨ ਦੀ ਆਗਿਆ ਮਿਲੇਗੀ"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"ਇਹ ਸਟੋਰ ਤੁਹਾਡੇ ਡੀਵਾਈਸ \'ਤੇ ਐਪਾਂ ਨੂੰ ਸਥਾਪਤ ਕਰ ਸਕਦਾ ਹੈ ਅਤੇ ਉਨ੍ਹਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰ ਸਕਦਾ ਹੈ"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ਐਪ ਦੀਆਂ ਸਾਰੀਆਂ ਸਮੀਖਿਆਵਾਂ, ਡਾਊਨਲੋਡਾਂ ਅਤੇ ਅੱਪਡੇਟਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਵਿਕਾਸਕਾਰ, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g> ਵੱਲੋਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ਐਪ ਦੀਆਂ ਸਾਰੀਆਂ ਸਮੀਖਿਆਵਾਂ, ਡਾਊਨਲੋਡਾਂ ਅਤੇ ਅੱਪਡੇਟਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਸਟੋਰ ਵਿਕਾਸਕਾਰ ਵੱਲੋਂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"ਸਟੋਰ ਦੇ ਨਿਯਮ, ਨੀਤੀਆਂ ਅਤੇ ਸਹਾਇਤਾ"</string>

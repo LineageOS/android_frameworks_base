@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"O app <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> não está instalado"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Algo deu errado"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Instalar esta app store?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"Atualizar esta app store?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Esta app store está registrada no Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Esta app store poderá instalar e gerenciar apps no seu dispositivo"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Esta app store pode instalar e gerenciar apps no seu dispositivo"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Avaliações, downloads e atualizações de apps são gerenciados pelo desenvolvedor, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"Análises, downloads e atualizações de apps são gerenciados pelo desenvolvedor da loja"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"Termos, políticas e suporte da app store"</string>

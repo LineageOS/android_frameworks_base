@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> មិនត្រូវ​បាន​ដំឡើងទេ"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"មានអ្វីមួយខុសប្រក្រតី"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"ដំឡើងហាងកម្មវិធីនេះឬ?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"ដំឡើងកំណែហាងកម្មវិធីនេះឬ?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"ហាងកម្មវិធីនេះត្រូវបានចុះឈ្មោះជាមួយ Android"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"ការដំឡើងហាងនេះនឹងអនុញ្ញាតឱ្យហាងនេះដំឡើង និងគ្រប់គ្រងកម្មវិធីនៅលើឧបករណ៍របស់អ្នក"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"ហាងនេះអាចដំឡើង និងគ្រប់គ្រងកម្មវិធីនៅលើឧបករណ៍របស់អ្នក"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ការវាយតម្លៃ ការទាញយក និងការដំឡើងកំណែកម្មវិធីត្រូវបានគ្រប់គ្រងដោយអ្នក​អភិវឌ្ឍន៍ <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ការវាយតម្លៃ ការទាញយក និងការដំឡើងកំណែកម្មវិធីត្រូវបានគ្រប់គ្រងដោយអ្នក​អភិវឌ្ឍន៍"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"មើលលក្ខខណ្ឌ គោលការណ៍ និងជំនួយរបស់ហាង"</string>

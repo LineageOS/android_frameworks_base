@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ස්ථාපනය කර නැත"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"යමක් වැරදී ඇත"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"මෙම යෙදුම් වෙළඳසැල ස්ථාපනය කරන්න ද?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"මෙම App Store යාවත්කාලීන කරන්න ද?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"මෙම යෙදුම් වෙළෙඳසැල Android සමග ලියාපදිංචි වී ඇත"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"මෙම වෙළෙඳසැල ස්ථාපන කිරීම එයට ඔබේ උපාංගය මත යෙදුම් ස්ථාපන කිරීමට සහ කළමනාකරණය කිරීමට ඉඩ දෙයි"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"මෙම වෙළඳසැලට ඔබේ උපාංගයේ යෙදුම් ස්ථාපනය කර කළමනාකරණය කළ හැක"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"ඕනෑම යෙදුම් සමාලෝචනයක්, බාගැනීමක් සහ යාවත්කාලීන කිරීමක් සංවර්ධකයා විසින් කළමනාකරණය කරනු ලැබේ, <xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"ඕනෑම යෙදුම් සමාලෝචන, බාගැනීම් සහ යාවත්කාලීන කිරීම් ගබඩා සංවර්ධකයා විසින් කළමනාකරණය කරනු ලැබේ"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"ගබඩා නියමයන්, ප්‍රතිපත්ති සහ සහය බලන්න"</string>

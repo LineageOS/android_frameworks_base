@@ -57,12 +57,10 @@
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"Programa „<xliff:g id="INSTALLER_NAME">%1$s</xliff:g>“ neįdiegta"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Kažkas nepavyko"</string>
     <string name="title_registered_app_store_confirmation" msgid="504903973530142795">"Įdiegti šią programų parduotuvę?"</string>
-    <!-- no translation found for title_registered_app_store_update_confirmation (7271222209682821565) -->
-    <skip />
+    <string name="title_registered_app_store_update_confirmation" msgid="7271222209682821565">"Atnaujinti šią programų parduotuvę?"</string>
     <string name="registered_app_store_registered" msgid="8421438933011653044">"Ši programų parduotuvė užregistruota sistemoje „Android“"</string>
     <string name="registered_app_store_perm_install_manage" msgid="1873319984220304793">"Įdiegus šią parduotuvę, ji galės įdiegti ir tvarkyti programas jūsų įrenginyje"</string>
-    <!-- no translation found for registered_app_store_perm_install_manage_update (8336580917488544568) -->
-    <skip />
+    <string name="registered_app_store_perm_install_manage_update" msgid="8336580917488544568">"Ši parduotuvė gali įdiegti ir tvarkyti programas jūsų įrenginyje"</string>
     <string name="registered_app_store_reviews_managed" msgid="3857180408850168093">"Visas programos peržiūras, atsisiuntimus ir naujinius tvarko kūrėjas „<xliff:g id="DEVELOPER_NAME">%1$s</xliff:g>“"</string>
     <string name="registered_app_store_reviews_managed_no_dev_name" msgid="4001549741780811645">"Visas programų peržiūras, atsisiuntimus ir naujinius tvarko parduotuvės kūrėjas"</string>
     <string name="see_store_terms_policies_support" msgid="887353135466976802">"Žr. parduotuvės sąlygas, politiką ir palaikymą"</string>
