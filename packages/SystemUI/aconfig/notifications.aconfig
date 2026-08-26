@@ -107,6 +107,16 @@ flag {
 }
 
 flag {
+    name: "notification_mark_hun_seen"
+    namespace: "notifications"
+    description: "Wire in NSSL's markHeadsUpSeen logic which affects the background selection of HUNs in the scrollable shade."
+    bug: "543186732"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "notification_panel_animate_size"
     namespace: "notifications"
     description: "Enables smooth size transitions for the notification panel."
