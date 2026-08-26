@@ -5156,6 +5156,9 @@ public class NotificationManagerService extends SystemService {
                         mNotificationRuleManager.getAllowedClassificationTypes(userId), true);
 
                 if (nmContextualDisplayLaunch()) {
+                    for (final ManagedServiceInfo info : mAssistants.getServices()) {
+                        mHandler.post(() -> mAssistants.notifyCapabilitiesChanged(info));
+                    }
                     onClassificationRuleUpdated();
                     handleSaveRulesFile();
                 } else {
