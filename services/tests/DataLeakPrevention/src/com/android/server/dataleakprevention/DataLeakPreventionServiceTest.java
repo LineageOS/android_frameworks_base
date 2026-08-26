@@ -50,7 +50,10 @@ import android.app.admin.dataleakprevention.DataLeakPreventionVerdictRedact;
 import android.app.admin.dataleakprevention.DataLeakPreventionVerdictTransport;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.PortableStorageMatcher;
+import android.app.admin.dataleakprevention.SharedStorageMatcher;
 import android.app.admin.dataleakprevention.SourceMatcher;
+import android.app.admin.dataleakprevention.StorageDestinationMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
 import android.app.admin.dataleakprevention.TransferActionMatcher;
 import android.app.admin.dataleakprevention.reporting.DataLeakPreventionEvent;
@@ -59,6 +62,7 @@ import android.app.admin.dataleakprevention.reporting.ScreenCaptureImagePayload;
 import android.app.admin.dataleakprevention.reporting.ScreenCaptureItem;
 import android.app.admin.dataleakprevention.reporting.ScreenCaptureVideoPayload;
 import android.content.ClipData;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
@@ -66,16 +70,21 @@ import android.content.pm.ModuleInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ProviderInfo;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.IpcDataCache;
 import android.os.PermissionEnforcer;
 import android.os.Process;
 import android.os.UserHandle;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
 import android.os.test.FakePermissionEnforcer;
 import android.platform.test.annotations.Presubmit;
 import android.print.PrintJobInfo;
 import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import android.stats.dataleakprevention.ActionType;
 import android.stats.dataleakprevention.CacheStatus;
 import android.util.StatsEvent;
@@ -107,6 +116,7 @@ import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
+import java.io.File;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -130,6 +140,8 @@ public class DataLeakPreventionServiceTest {
     private static final String TARGET_PACKAGE = "com.example.target";
     private static final String RULE_ID = "data transfer rule";
     private static final int DEVICE_ID_1 = Context.DEVICE_ID_DEFAULT;
+    private static final Uri TEST_URI = Uri.parse("content://authority/path");
+    private static final StorageVolume TEST_PRIMARY_STORAGE_VOLUME = mock(StorageVolume.class);
 
     private FakePermissionEnforcer mPermissionEnforcer;
     private DataLeakPreventionService mService;
@@ -141,6 +153,8 @@ public class DataLeakPreventionServiceTest {
     @Mock private PackageManagerInternal mPackageManagerInternal;
     @Mock private ActivityTaskManagerInternal mActivityTaskManagerInternal;
     @Mock private UserManagerInternal mUserManagerInternal;
+    @Mock private ContentResolver mContentResolver;
+    @Mock private StorageManager mStorageManager;
 
     private MockitoSession mMockitoSession;
 
@@ -156,6 +170,7 @@ public class DataLeakPreventionServiceTest {
 
     @Before
     public void setUp() throws Exception {
+        IpcDataCache.disableForTestMode();
         MockitoAnnotations.initMocks(this);
 
         mPermissionEnforcer = new FakePermissionEnforcer();
@@ -166,12 +181,23 @@ public class DataLeakPreventionServiceTest {
                 .thenReturn(mPermissionEnforcer);
         when(mContext.getSystemService(eq(PermissionEnforcer.class)))
                 .thenReturn(mPermissionEnforcer);
+        when(mContext.getSystemServiceName(eq(StorageManager.class)))
+                .thenReturn(Context.STORAGE_SERVICE);
+        when(mContext.getSystemService(eq(Context.STORAGE_SERVICE))).thenReturn(mStorageManager);
+        when(mContext.getSystemService(eq(StorageManager.class))).thenReturn(mStorageManager);
+        when(mStorageManager.getPrimaryStorageVolume()).thenReturn(TEST_PRIMARY_STORAGE_VOLUME);
+        when(mStorageManager.getStorageVolume(any(Uri.class)))
+                .thenReturn(TEST_PRIMARY_STORAGE_VOLUME);
+        when(mStorageManager.getStorageVolume(any(File.class)))
+                .thenReturn(TEST_PRIMARY_STORAGE_VOLUME);
+        when(TEST_PRIMARY_STORAGE_VOLUME.isPrimary()).thenReturn(true);
 
         mMockitoSession =
                 ExtendedMockito.mockitoSession()
                         .mockStatic(SecurityLog.class)
                         .spyStatic(DataLeakPreventionEventReporter.class)
                         .mockStatic(StatsLog.class)
+                        .mockStatic(MediaStore.class)
                         .strictness(Strictness.LENIENT)
                         .startMocking();
         ExtendedMockito.doReturn(true)
@@ -183,7 +209,7 @@ public class DataLeakPreventionServiceTest {
 
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.createContextAsUser(any(), anyInt())).thenReturn(mContext);
-        when(mContext.getContentResolver()).thenReturn(null);
+        when(mContext.getContentResolver()).thenReturn(mContentResolver);
 
         // Setup the default testing caller as trusted for Binder APIs
         when(mPackageManager.getPackagesForUid(Binder.getCallingUid()))
@@ -216,7 +242,7 @@ public class DataLeakPreventionServiceTest {
 
     @Test
     public void testEvaluate_noPolicy_returnsNull() {
-        DataLeakPreventionRule match =
+        FastRule match =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.source",
@@ -242,7 +268,7 @@ public class DataLeakPreventionServiceTest {
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         // Evaluate for user 11 (should not match user 10's policy)
-        DataLeakPreventionRule match =
+        FastRule match =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_UNTRUSTED,
                         "pkg.source",
@@ -266,7 +292,7 @@ public class DataLeakPreventionServiceTest {
 
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
-        DataLeakPreventionRule matchBefore =
+        FastRule matchBefore =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.source",
@@ -278,7 +304,7 @@ public class DataLeakPreventionServiceTest {
         // Clear policy by passing null
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, null);
 
-        DataLeakPreventionRule matchAfter =
+        FastRule matchAfter =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.source",
@@ -304,7 +330,7 @@ public class DataLeakPreventionServiceTest {
 
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
-        DataLeakPreventionRule match =
+        FastRule match =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.source",
@@ -313,8 +339,8 @@ public class DataLeakPreventionServiceTest {
                         TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         assertThat(match).isNotNull();
-        assertThat(match.getRuleId()).isEqualTo("rule1");
-        assertThat(match.getEnforcementAction()).isEqualTo(blockAction);
+        assertThat(match.getOriginalRule().getRuleId()).isEqualTo("rule1");
+        assertThat(match.getOriginalRule().getEnforcementAction()).isEqualTo(blockAction);
     }
 
     @Test
@@ -330,7 +356,7 @@ public class DataLeakPreventionServiceTest {
 
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
-        DataLeakPreventionRule match =
+        FastRule match =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.different_source", // Mismatch
@@ -360,7 +386,7 @@ public class DataLeakPreventionServiceTest {
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         // Action crossing inside same user (SELF profile check)
-        DataLeakPreventionRule match =
+        FastRule match =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.source",
@@ -369,8 +395,8 @@ public class DataLeakPreventionServiceTest {
                         TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
         assertThat(match).isNotNull();
-        assertThat(match.getRuleId()).isEqualTo("rule1");
-        assertThat(match.getEnforcementAction()).isEqualTo(blockAction);
+        assertThat(match.getOriginalRule().getRuleId()).isEqualTo("rule1");
+        assertThat(match.getOriginalRule().getEnforcementAction()).isEqualTo(blockAction);
     }
 
     @Test
@@ -385,7 +411,7 @@ public class DataLeakPreventionServiceTest {
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         // Same user, same package - should return null.
-        DataLeakPreventionRule match =
+        FastRule match =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.dest",
@@ -415,7 +441,7 @@ public class DataLeakPreventionServiceTest {
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
         // Action crossing into different user
-        DataLeakPreventionRule match =
+        FastRule match =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.source",
@@ -458,7 +484,7 @@ public class DataLeakPreventionServiceTest {
         DataLeakPreventionRules policy = new DataLeakPreventionRules(Arrays.asList(rule1, rule2));
         mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
-        DataLeakPreventionRule match =
+        FastRule match =
                 mService.evaluateDataLeakPrevention(
                         USER_ID_1,
                         "pkg.source",
@@ -469,8 +495,8 @@ public class DataLeakPreventionServiceTest {
         // Both rules technically match the event (pkg.source -> pkg.dest on UNTRUSTED).
         // Since rule1 is listed first, First-Match-Wins should return redactAction.
         assertThat(match).isNotNull();
-        assertThat(match.getRuleId()).isEqualTo("rule1");
-        assertThat(match.getEnforcementAction()).isEqualTo(redactAction);
+        assertThat(match.getOriginalRule().getRuleId()).isEqualTo("rule1");
+        assertThat(match.getOriginalRule().getEnforcementAction()).isEqualTo(redactAction);
     }
 
     @Test
@@ -1441,6 +1467,15 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
+    public void testIsDataLeakPreventionEnabledForUser_withoutPermission_throwsSecurityException() {
+        mPermissionEnforcer.revoke(Manifest.permission.CHECK_DATA_LEAK_PREVENTION);
+
+        assertThrows(
+                SecurityException.class,
+                () -> mService.isDataLeakPreventionEnabledForUser(USER_ID_1));
+    }
+
+    @Test
     public void testIsDataTransferDataLeakPreventionEnabled_noPolicy_returnsFalse() {
         assertThat(mInternalService.isDataTransferDataLeakPreventionEnabled(USER_ID_1)).isFalse();
     }
@@ -1889,7 +1924,7 @@ public class DataLeakPreventionServiceTest {
             mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
 
             // Verify rules policy indeed got set / cached policy is updated by checking matching
-            DataLeakPreventionRule match =
+            FastRule match =
                     mService.evaluateDataLeakPrevention(
                             USER_ID_1,
                             "pkg.source",
@@ -1898,7 +1933,7 @@ public class DataLeakPreventionServiceTest {
                             TransferAction.ACTION_TYPE_DATA_TRANSFER);
 
             assertThat(match).isNotNull();
-            assertThat(match.getRuleId()).isEqualTo("rule1");
+            assertThat(match.getOriginalRule().getRuleId()).isEqualTo("rule1");
         } finally {
             LocalServices.removeServiceForTest(UserManagerInternal.class);
         }
@@ -1990,12 +2025,34 @@ public class DataLeakPreventionServiceTest {
     }
 
     @Test
+    public void testCheckContentUriAccess_withoutPermission_throwsSecurityException() {
+        mPermissionEnforcer.revoke(Manifest.permission.CHECK_DATA_LEAK_PREVENTION);
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.checkContentUriAccess(
+                                createReadParams(),
+                                DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED));
+    }
+
+    @Test
     public void testCheckContentUriAccess_nullUri_throwsNullPointerException() {
         assertThrows(
                 NullPointerException.class,
                 () ->
                         CheckContentUriAccessParams.builder(
                                 null, TARGET_UID, Intent.FLAG_GRANT_READ_URI_PERMISSION));
+    }
+
+    @Test
+    public void testCheckContentUriAccess_invalidUid_throwsIllegalArgumentException() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () ->
+                        mService.checkContentUriAccess(
+                                createReadParams(-1),
+                                DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED));
     }
 
     @Test
@@ -2012,42 +2069,6 @@ public class DataLeakPreventionServiceTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> mService.checkContentUriAccess(createReadParams(), -1));
-    }
-
-    @Test
-    public void testCheckContentUriOperation_nullParams_throwsNullPointerException() {
-        assertThrows(
-                NullPointerException.class,
-                () ->
-                        mService.checkContentUriOperation(
-                                null, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED));
-    }
-
-    @Test
-    public void
-            testCheckContentUriOperation_invalidUiHandlingMode_throwsIllegalArgumentException() {
-        CheckContentUriOperationParams params =
-                CheckContentUriOperationParams.builder(
-                                Uri.parse("content://authority/src"),
-                                Uri.parse("content://authority/dest"))
-                        .build();
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> mService.checkContentUriOperation(params, -1));
-    }
-
-    @Test
-    public void testCheckContentUriOperation_validParams_throwsUnsupportedOperationException() {
-        CheckContentUriOperationParams params =
-                CheckContentUriOperationParams.builder(
-                                Uri.parse("content://authority/src"),
-                                Uri.parse("content://authority/dest"))
-                        .build();
-        assertThrows(
-                UnsupportedOperationException.class,
-                () ->
-                        mService.checkContentUriOperation(
-                                params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED));
     }
 
     @Test
@@ -3473,6 +3494,1201 @@ public class DataLeakPreventionServiceTest {
                                 createReadOptions()));
     }
 
+    @Test
+    public void testCheckContentUriOperation_withoutPermission_throwsSecurityException() {
+        mPermissionEnforcer.revoke(Manifest.permission.CHECK_DATA_LEAK_PREVENTION);
+
+        Uri sourceUri = Uri.parse("content://" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri = Uri.parse("content://" + TARGET_PACKAGE + "/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.checkContentUriOperation(
+                                params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED));
+    }
+
+    @Test
+    public void testCheckContentUriOperation_nullSource_throwsNullPointerException() {
+        Uri destUri = Uri.parse("content://" + TARGET_PACKAGE + "/dest.txt");
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        CheckContentUriOperationParams.builder(null, destUri)
+                                .setFileOperationType(
+                                        CheckContentUriOperationParams
+                                                .FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                                .build());
+    }
+
+    @Test
+    public void testCheckContentUriOperation_nullDestination_throwsNullPointerException() {
+        Uri sourceUri = Uri.parse("content://" + SOURCE_PACKAGE + "/test.txt");
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        CheckContentUriOperationParams.builder(sourceUri, null)
+                                .setFileOperationType(
+                                        CheckContentUriOperationParams
+                                                .FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                                .build());
+    }
+
+    @Test
+    public void testCheckContentUriOperation_nullParams_throwsNullPointerException() {
+        assertThrows(
+                NullPointerException.class,
+                () ->
+                        mService.checkContentUriOperation(
+                                null, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED));
+    }
+
+    @Test
+    public void
+            testCheckContentUriOperation_invalidUiHandlingMode_throwsIllegalArgumentException() {
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(
+                                Uri.parse("content://authority/src"),
+                                Uri.parse("content://authority/dest"))
+                        .build();
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> mService.checkContentUriOperation(params, -1));
+    }
+
+    @Test
+    public void testCheckContentUriOperation_noPolicy_returnsAllow() {
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, null);
+
+        Uri sourceUri = Uri.parse("content://" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri = Uri.parse("content://" + TARGET_PACKAGE + "/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_allow_nullProvider() {
+        Uri sourceUri = Uri.parse("content://" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri = Uri.parse("content://" + TARGET_PACKAGE + "/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_allow_crossApp() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo targetProvider = new ProviderInfo();
+        targetProvider.packageName = TARGET_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(TARGET_PACKAGE), anyInt()))
+                .thenReturn(targetProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {
+                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                    DestinationMatcher.USER_AFFILIATED_STATE_SELF
+                                },
+                                TARGET_PACKAGE),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri = Uri.parse("content://" + USER_ID_1 + "@" + TARGET_PACKAGE + "/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_sameAppSameUser_returnsAllow() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {
+                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                    DestinationMatcher.USER_AFFILIATED_STATE_SELF
+                                },
+                                SOURCE_PACKAGE),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_block_crossApp() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo targetProvider = new ProviderInfo();
+        targetProvider.packageName = TARGET_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(TARGET_PACKAGE), anyInt()))
+                .thenReturn(targetProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {
+                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                    DestinationMatcher.USER_AFFILIATED_STATE_SELF
+                                },
+                                TARGET_PACKAGE),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri = Uri.parse("content://" + USER_ID_1 + "@" + TARGET_PACKAGE + "/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_screenCaptureRedactRule_returnsAllowForDataTransfer() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo targetProvider = new ProviderInfo();
+        targetProvider.packageName = TARGET_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(TARGET_PACKAGE), anyInt()))
+                .thenReturn(targetProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {
+                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                    DestinationMatcher.USER_AFFILIATED_STATE_SELF
+                                },
+                                TARGET_PACKAGE),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_SCREEN_CAPTURE),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_REDACTED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri = Uri.parse("content://" + USER_ID_1 + "@" + TARGET_PACKAGE + "/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_sharedStorage_ruleBlocks_returnsBlock() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createSharedStorageDestinationMatcher(
+                                DestinationMatcher.USER_AFFILIATED_STATE_SELF,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.externalstorage.documents/document/primary:test.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_sharedStorage_ruleAllows_returnsAllow() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createSharedStorageDestinationMatcher(
+                                DestinationMatcher.USER_AFFILIATED_STATE_SELF,
+                                DestinationMatcher.USER_AFFILIATED_STATE_OTHER),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.externalstorage.documents/document/primary:test.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_portableStorage_ruleBlocks_returnsBlock() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createPortableStorageDestinationMatcher(),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.externalstorage.documents/tree/ABCD-1234:files");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_portableStorage_ruleAllows_returnsAllow() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createPortableStorageDestinationMatcher(),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.externalstorage.documents/tree/ABCD-1234:files");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_nonContentUri_returnsAllow() {
+        Uri sourceUri = Uri.parse("file:///sdcard/source.txt");
+        Uri destUri = Uri.parse("file:///sdcard/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void
+            testCheckContentUriOperation_priorityOrdering_firstAppAllow_secondSharedStorageBlock_returnsAllow() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo mediaDocProvider = new ProviderInfo();
+        mediaDocProvider.packageName = "com.android.providers.media";
+        when(mPackageManager.resolveContentProvider(
+                        eq("com.android.providers.media.documents"), anyInt()))
+                .thenReturn(mediaDocProvider);
+
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(
+                        List.of(
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleAppAllow",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_ALLOWED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createDestinationMatcher(
+                                                        new int[] {
+                                                            DestinationMatcher
+                                                                    .USER_AFFILIATED_STATE_SELF
+                                                        },
+                                                        "com.android.providers.media"))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build(),
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleStorageBlock",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_BLOCKED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createSharedStorageDestinationMatcher(
+                                                        DestinationMatcher
+                                                                .USER_AFFILIATED_STATE_SELF))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build()));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.providers.media.documents/document/image:123");
+        Uri mediaUri = Uri.parse("content://media/external/images/media/123");
+        ExtendedMockito.doReturn(mediaUri).when(() -> MediaStore.getMediaUri(any(), eq(destUri)));
+        Cursor cursor = mock(Cursor.class);
+        when(cursor.moveToFirst()).thenReturn(true);
+        when(cursor.getString(0)).thenReturn("com.android.providers.media");
+        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(cursor);
+
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void
+            testCheckContentUriOperation_priorityOrdering_firstSharedStorageBlock_secondAppAllow_returnsBlock() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo mediaDocProvider = new ProviderInfo();
+        mediaDocProvider.packageName = "com.android.providers.media";
+        when(mPackageManager.resolveContentProvider(
+                        eq("com.android.providers.media.documents"), anyInt()))
+                .thenReturn(mediaDocProvider);
+
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(
+                        List.of(
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleStorageBlock",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_BLOCKED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createSharedStorageDestinationMatcher(
+                                                        DestinationMatcher
+                                                                .USER_AFFILIATED_STATE_SELF))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build(),
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleAppAllow",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_ALLOWED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createDestinationMatcher(
+                                                        new int[] {
+                                                            DestinationMatcher
+                                                                    .USER_AFFILIATED_STATE_SELF
+                                                        },
+                                                        "com.android.providers.media"))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build()));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.providers.media.documents/document/image:123");
+        Uri mediaUri = Uri.parse("content://media/external/images/media/123");
+        ExtendedMockito.doReturn(mediaUri).when(() -> MediaStore.getMediaUri(any(), eq(destUri)));
+        Cursor cursor = mock(Cursor.class);
+        when(cursor.moveToFirst()).thenReturn(true);
+        when(cursor.getString(0)).thenReturn("com.android.providers.media");
+        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(cursor);
+
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void
+            testCheckContentUriOperation_priorityOrdering_firstAppBlock_secondSharedStorageAllow_returnsBlock() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo mediaDocProvider = new ProviderInfo();
+        mediaDocProvider.packageName = "com.android.providers.media";
+        when(mPackageManager.resolveContentProvider(
+                        eq("com.android.providers.media.documents"), anyInt()))
+                .thenReturn(mediaDocProvider);
+
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(
+                        List.of(
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleAppBlock",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_BLOCKED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createDestinationMatcher(
+                                                        new int[] {
+                                                            DestinationMatcher
+                                                                    .USER_AFFILIATED_STATE_SELF
+                                                        },
+                                                        "com.android.providers.media"))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build(),
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleStorageAllow",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_ALLOWED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createSharedStorageDestinationMatcher(
+                                                        DestinationMatcher
+                                                                .USER_AFFILIATED_STATE_SELF))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build()));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.providers.media.documents/document/image:123");
+        Uri mediaUri = Uri.parse("content://media/external/images/media/123");
+        ExtendedMockito.doReturn(mediaUri).when(() -> MediaStore.getMediaUri(any(), eq(destUri)));
+        Cursor cursor = mock(Cursor.class);
+        when(cursor.moveToFirst()).thenReturn(true);
+        when(cursor.getString(0)).thenReturn("com.android.providers.media");
+        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(cursor);
+
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void
+            testCheckContentUriOperation_priorityOrdering_firstSharedStorageAllow_secondAppBlock_returnsAllow() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo mediaDocProvider = new ProviderInfo();
+        mediaDocProvider.packageName = "com.android.providers.media";
+        when(mPackageManager.resolveContentProvider(
+                        eq("com.android.providers.media.documents"), anyInt()))
+                .thenReturn(mediaDocProvider);
+
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(
+                        List.of(
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleStorageAllow",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_ALLOWED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createSharedStorageDestinationMatcher(
+                                                        DestinationMatcher
+                                                                .USER_AFFILIATED_STATE_SELF))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build(),
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleAppBlock",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_BLOCKED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createDestinationMatcher(
+                                                        new int[] {
+                                                            DestinationMatcher
+                                                                    .USER_AFFILIATED_STATE_SELF
+                                                        },
+                                                        "com.android.providers.media"))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build()));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.providers.media.documents/document/image:123");
+        Uri mediaUri = Uri.parse("content://media/external/images/media/123");
+        ExtendedMockito.doReturn(mediaUri).when(() -> MediaStore.getMediaUri(any(), eq(destUri)));
+        Cursor cursor = mock(Cursor.class);
+        when(cursor.moveToFirst()).thenReturn(true);
+        when(cursor.getString(0)).thenReturn("com.android.providers.media");
+        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(cursor);
+
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void
+            testCheckContentUriOperation_priorityOrdering_firstAppAllow_secondPortableStorageBlock_returnsAllow() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo extStorageProvider = new ProviderInfo();
+        extStorageProvider.packageName = "com.android.externalstorage";
+        when(mPackageManager.resolveContentProvider(
+                        eq("com.android.externalstorage.documents"), anyInt()))
+                .thenReturn(extStorageProvider);
+
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(
+                        List.of(
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleAppAllow",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_ALLOWED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createDestinationMatcher(
+                                                        new int[] {
+                                                            DestinationMatcher
+                                                                    .USER_AFFILIATED_STATE_SELF
+                                                        },
+                                                        "com.android.externalstorage"))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build(),
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleStorageBlock",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_BLOCKED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createPortableStorageDestinationMatcher())
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build()));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.externalstorage.documents/tree/ABCD-1234:files");
+        Uri mediaUri = Uri.parse("content://media/external/files/456");
+        ExtendedMockito.doReturn(mediaUri).when(() -> MediaStore.getMediaUri(any(), eq(destUri)));
+        Cursor cursor = mock(Cursor.class);
+        when(cursor.moveToFirst()).thenReturn(true);
+        when(cursor.getString(0)).thenReturn("com.android.externalstorage");
+        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(cursor);
+
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void
+            testCheckContentUriOperation_priorityOrdering_firstPortableStorageBlock_secondAppAllow_returnsBlock() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo extStorageProvider = new ProviderInfo();
+        extStorageProvider.packageName = "com.android.externalstorage";
+        when(mPackageManager.resolveContentProvider(
+                        eq("com.android.externalstorage.documents"), anyInt()))
+                .thenReturn(extStorageProvider);
+
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(
+                        List.of(
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleStorageBlock",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_BLOCKED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createPortableStorageDestinationMatcher())
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build(),
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleAppAllow",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_ALLOWED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createDestinationMatcher(
+                                                        new int[] {
+                                                            DestinationMatcher
+                                                                    .USER_AFFILIATED_STATE_SELF
+                                                        },
+                                                        "com.android.externalstorage"))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build()));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.externalstorage.documents/tree/ABCD-1234:files");
+        Uri mediaUri = Uri.parse("content://media/external/files/456");
+        ExtendedMockito.doReturn(mediaUri).when(() -> MediaStore.getMediaUri(any(), eq(destUri)));
+        Cursor cursor = mock(Cursor.class);
+        when(cursor.moveToFirst()).thenReturn(true);
+        when(cursor.getString(0)).thenReturn("com.android.externalstorage");
+        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(cursor);
+
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void
+            testCheckContentUriOperation_priorityOrdering_firstAppBlock_secondPortableStorageAllow_returnsBlock() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo extStorageProvider = new ProviderInfo();
+        extStorageProvider.packageName = "com.android.externalstorage";
+        when(mPackageManager.resolveContentProvider(
+                        eq("com.android.externalstorage.documents"), anyInt()))
+                .thenReturn(extStorageProvider);
+
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(
+                        List.of(
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleAppBlock",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_BLOCKED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createDestinationMatcher(
+                                                        new int[] {
+                                                            DestinationMatcher
+                                                                    .USER_AFFILIATED_STATE_SELF
+                                                        },
+                                                        "com.android.externalstorage"))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build(),
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleStorageAllow",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_ALLOWED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createPortableStorageDestinationMatcher())
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build()));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.externalstorage.documents/tree/ABCD-1234:files");
+        Uri mediaUri = Uri.parse("content://media/external/files/456");
+        ExtendedMockito.doReturn(mediaUri).when(() -> MediaStore.getMediaUri(any(), eq(destUri)));
+        Cursor cursor = mock(Cursor.class);
+        when(cursor.moveToFirst()).thenReturn(true);
+        when(cursor.getString(0)).thenReturn("com.android.externalstorage");
+        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(cursor);
+
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void
+            testCheckContentUriOperation_priorityOrdering_firstPortableStorageAllow_secondAppBlock_returnsAllow() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo extStorageProvider = new ProviderInfo();
+        extStorageProvider.packageName = "com.android.externalstorage";
+        when(mPackageManager.resolveContentProvider(
+                        eq("com.android.externalstorage.documents"), anyInt()))
+                .thenReturn(extStorageProvider);
+
+        DataLeakPreventionRules policy =
+                new DataLeakPreventionRules(
+                        List.of(
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleStorageAllow",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_ALLOWED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createPortableStorageDestinationMatcher())
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build(),
+                                new DataLeakPreventionRule.Builder(
+                                                "ruleAppBlock",
+                                                new EnforcementAction(
+                                                        EnforcementAction.VERDICT_BLOCKED,
+                                                        /* reportingEnabled= */ false))
+                                        .setSourceMatcher(createSourceMatcher(SOURCE_PACKAGE))
+                                        .setDestinationMatcher(
+                                                createDestinationMatcher(
+                                                        new int[] {
+                                                            DestinationMatcher
+                                                                    .USER_AFFILIATED_STATE_SELF
+                                                        },
+                                                        "com.android.externalstorage"))
+                                        .setTransferActionMatcher(
+                                                createTransferActionMatcher(
+                                                        TransferAction.ACTION_TYPE_DATA_TRANSFER))
+                                        .build()));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse(
+                        "content://"
+                                + USER_ID_1
+                                + "@com.android.externalstorage.documents/tree/ABCD-1234:files");
+        Uri mediaUri = Uri.parse("content://media/external/files/456");
+        ExtendedMockito.doReturn(mediaUri).when(() -> MediaStore.getMediaUri(any(), eq(destUri)));
+        Cursor cursor = mock(Cursor.class);
+        when(cursor.moveToFirst()).thenReturn(true);
+        when(cursor.getString(0)).thenReturn("com.android.externalstorage");
+        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(cursor);
+
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictAllow.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_crossUser_evaluatesAffiliation() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo targetProvider = new ProviderInfo();
+        targetProvider.packageName = TARGET_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(TARGET_PACKAGE), anyInt()))
+                .thenReturn(targetProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.USER_AFFILIATED_STATE_OTHER},
+                                TARGET_PACKAGE),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri =
+                Uri.parse("content://" + USER_ID_UNTRUSTED + "@" + TARGET_PACKAGE + "/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_uiHandlingMode_systemOwned() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo targetProvider = new ProviderInfo();
+        targetProvider.packageName = TARGET_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(TARGET_PACKAGE), anyInt()))
+                .thenReturn(targetProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {
+                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                    DestinationMatcher.USER_AFFILIATED_STATE_SELF
+                                },
+                                TARGET_PACKAGE),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri = Uri.parse("content://" + USER_ID_1 + "@" + TARGET_PACKAGE + "/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_SYSTEM_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
+    @Test
+    public void testCheckContentUriOperation_uiHandlingMode_callerOwned() {
+        ProviderInfo sourceProvider = new ProviderInfo();
+        sourceProvider.packageName = SOURCE_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(SOURCE_PACKAGE), anyInt()))
+                .thenReturn(sourceProvider);
+
+        ProviderInfo targetProvider = new ProviderInfo();
+        targetProvider.packageName = TARGET_PACKAGE;
+        when(mPackageManager.resolveContentProvider(eq(TARGET_PACKAGE), anyInt()))
+                .thenReturn(targetProvider);
+
+        DataLeakPreventionRules policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher(SOURCE_PACKAGE),
+                        createDestinationMatcher(
+                                new int[] {
+                                    DestinationMatcher.USER_AFFILIATED_STATE_OTHER,
+                                    DestinationMatcher.USER_AFFILIATED_STATE_SELF
+                                },
+                                TARGET_PACKAGE),
+                        createTransferActionMatcher(TransferAction.ACTION_TYPE_DATA_TRANSFER),
+                        new EnforcementAction(
+                                EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false));
+
+        mInternalService.onDataLeakPreventionRulesPolicyChanged(USER_ID_1, policy);
+
+        Uri sourceUri = Uri.parse("content://" + USER_ID_1 + "@" + SOURCE_PACKAGE + "/test.txt");
+        Uri destUri = Uri.parse("content://" + USER_ID_1 + "@" + TARGET_PACKAGE + "/dest.txt");
+        CheckContentUriOperationParams params =
+                CheckContentUriOperationParams.builder(sourceUri, destUri)
+                        .setFileOperationType(
+                                CheckContentUriOperationParams.FILE_OPERATION_TYPE_COPY_AND_PASTE)
+                        .build();
+
+        DataLeakPreventionVerdictTransport verdict =
+                mService.checkContentUriOperation(
+                        params, DataLeakPreventionManager.UI_HANDLING_MODE_CALLER_OWNED);
+
+        assertThat(verdict).isNotNull();
+        assertThat(verdict.getVerdict()).isInstanceOf(DataLeakPreventionVerdictBlock.class);
+    }
+
     private void setupDataTransferPolicy(boolean shouldBlock) {
         setupDataTransferPolicy(shouldBlock, false);
     }
@@ -3528,6 +4744,15 @@ public class DataLeakPreventionServiceTest {
         return new AppDestinationMatcher(userAffiliatedStates, new AppMatcher(Arrays.asList(pkgs)));
     }
 
+    private static DestinationMatcher createSharedStorageDestinationMatcher(
+            int... userAffiliatedStates) {
+        return new StorageDestinationMatcher(new SharedStorageMatcher(userAffiliatedStates));
+    }
+
+    private static DestinationMatcher createPortableStorageDestinationMatcher() {
+        return new StorageDestinationMatcher(new PortableStorageMatcher());
+    }
+
     private static TransferActionMatcher createTransferActionMatcher(int... actionTypes) {
         TransferAction[] actions = new TransferAction[actionTypes.length];
         for (int i = 0; i < actionTypes.length; i++) {
@@ -3558,11 +4783,15 @@ public class DataLeakPreventionServiceTest {
     }
 
     private static CheckContentUriAccessParams createReadParams() {
-        return createReadParams(Uri.parse("content://authority/path"));
+        return createReadParams(TEST_URI, TARGET_UID);
     }
 
     private static CheckContentUriAccessParams createReadParams(Uri uri) {
         return createReadParams(uri, TARGET_UID);
+    }
+
+    private static CheckContentUriAccessParams createReadParams(int uid) {
+        return createReadParams(TEST_URI, uid);
     }
 
     private static CheckContentUriAccessParams createReadParams(Uri uri, int uid) {
@@ -3571,7 +4800,7 @@ public class DataLeakPreventionServiceTest {
     }
 
     private static CheckContentUriAccessParams createWriteParams() {
-        return createWriteParams(Uri.parse("content://authority/path"));
+        return createWriteParams(TEST_URI);
     }
 
     private static CheckContentUriAccessParams createWriteParams(Uri uri) {
@@ -3584,7 +4813,7 @@ public class DataLeakPreventionServiceTest {
     }
 
     private static CheckContentUriAccessParams createReadWriteParams() {
-        return createReadWriteParams(Uri.parse("content://authority/path"));
+        return createReadWriteParams(TEST_URI);
     }
 
     private static CheckContentUriAccessParams createReadWriteParams(Uri uri) {
