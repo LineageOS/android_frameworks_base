@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.media;
+package com.android.server.media.router;
 
 import static android.media.MediaRoute2Info.FEATURE_LIVE_AUDIO;
 import static android.media.MediaRoute2Info.FEATURE_LIVE_VIDEO;
@@ -57,7 +57,7 @@ import android.util.Log;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.Preconditions;
 import com.android.media.flags.Flags;
-import com.android.server.media.MediaRoute2ProviderServiceProxy.PrivilegedRoutingSessionCallback;
+import com.android.server.media.router.MediaRoute2ProviderServiceProxy.PrivilegedRoutingSessionCallback;
 
 import java.util.Collections;
 import java.util.Map;

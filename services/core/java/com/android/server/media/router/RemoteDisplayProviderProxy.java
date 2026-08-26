@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.media;
+package com.android.server.media.router;
 
 import android.content.ComponentName;
 import android.content.Context;

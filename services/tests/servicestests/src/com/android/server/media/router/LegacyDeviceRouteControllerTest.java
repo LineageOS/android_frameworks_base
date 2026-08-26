@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.media;
+package com.android.server.media.router;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;

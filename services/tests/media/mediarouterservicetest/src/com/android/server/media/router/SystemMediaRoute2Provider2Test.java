@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.media;
+package com.android.server.media.router;
 
 import static android.media.MediaRoute2Info.ROUTING_TYPE_APP_PROJECTION;
 import static android.media.MediaRoute2Info.ROUTING_TYPE_AUDIO_PROJECTION;
@@ -70,7 +70,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.media.flags.Flags;
-import com.android.server.media.MediaRoute2ProviderServiceProxy.PrivilegedRoutingSessionCallback;
+import com.android.server.media.router.MediaRoute2ProviderServiceProxy.PrivilegedRoutingSessionCallback;
 
 import org.junit.After;
 import org.junit.Before;

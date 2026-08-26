@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.server.media;
+package com.android.server.media.router;
 
 import static android.media.RouteListingPreference.Item.FLAG_SUGGESTED;
 import static android.media.RoutingChangeInfo.ENTRY_POINT_LOCAL_ROUTER_UNSPECIFIED;
@@ -74,6 +74,7 @@ import android.util.LruCache;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.media.MediaRouterStatsLog;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;

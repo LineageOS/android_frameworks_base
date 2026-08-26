@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.server.media;
+package com.android.server.media.router;
 
 import static android.Manifest.permission.BLUETOOTH_PRIVILEGED;
 import static android.Manifest.permission.MODIFY_AUDIO_ROUTING;
 
-import static com.android.server.media.AudioRoutingUtils.ATTRIBUTES_MEDIA;
-import static com.android.server.media.AudioRoutingUtils.getMediaAudioProductStrategy;
+import static com.android.server.media.router.AudioRoutingUtils.ATTRIBUTES_MEDIA;
+import static com.android.server.media.router.AudioRoutingUtils.getMediaAudioProductStrategy;
 
 import static com.google.common.truth.Truth.assertThat;
 

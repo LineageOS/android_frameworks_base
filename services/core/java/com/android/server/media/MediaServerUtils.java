@@ -37,7 +37,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /** Util class for media server. */
-/* package */ class MediaServerUtils {
+public class MediaServerUtils {
 
     private static final String TAG = "MediaServerUtils";
 
