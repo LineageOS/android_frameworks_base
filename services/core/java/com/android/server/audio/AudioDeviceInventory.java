@@ -22,6 +22,7 @@ import static android.media.AudioSystem.DEVICE_OUT_ALL_BLE_SET;
 import static android.media.AudioSystem.DEVICE_OUT_ALL_SCO_SET;
 import static android.media.AudioSystem.DEVICE_OUT_BLE_HEADSET;
 import static android.media.AudioSystem.DEVICE_OUT_BLUETOOTH_A2DP;
+import static android.media.AudioSystem.DEVICE_OUT_BLUETOOTH_SCO;
 import static android.media.AudioSystem.DEVICE_OUT_HEARING_AID;
 import static android.media.AudioSystem.isBluetoothA2dpOutDevice;
 import static android.media.AudioSystem.isBluetoothDevice;
@@ -262,7 +263,8 @@ public class AudioDeviceInventory {
                 address, "", btAudioDeviceCategory, /*userDefined=*/true, isFixed);
         addAudioDeviceInInventoryIfNeeded(DEVICE_OUT_BLUETOOTH_A2DP,
                 address, "", btAudioDeviceCategory, /*userDefined=*/true, isFixed);
-
+        addAudioDeviceInInventoryIfNeeded(DEVICE_OUT_BLUETOOTH_SCO,
+                address, "", btAudioDeviceCategory, /*userDefined=*/true, isFixed);
     }
     @AudioDeviceCategory
     int getAndUpdateBtAdiDeviceStateCategoryForAddress(@NonNull String address) {
@@ -286,6 +288,17 @@ public class AudioDeviceInventory {
             btCategory = a2dpCategory;
         }
 
+        deviceState = findBtDeviceStateForAddress(address, DEVICE_OUT_BLUETOOTH_SCO);
+        if (deviceState != null) {
+            addOrUpdateAudioDeviceCategoryInInventory(deviceState, true /*syncInventory*/);
+            int scoCategory = deviceState.getAudioDeviceCategory();
+            if (btCategory != AUDIO_DEVICE_CATEGORY_UNKNOWN && scoCategory != btCategory) {
+                Slog.w(TAG, "Found different audio device category for SCO and other profiles with "
+                        + "address " + address);
+            }
+            btCategory = scoCategory;
+        }
+
         return btCategory;
     }
 
@@ -296,6 +309,11 @@ public class AudioDeviceInventory {
         }
 
         deviceState = findBtDeviceStateForAddress(address, DEVICE_OUT_BLUETOOTH_A2DP);
+        if (deviceState != null) {
+            return deviceState.isBtDeviceCategoryFixed();
+        }
+
+        deviceState = findBtDeviceStateForAddress(address, DEVICE_OUT_BLUETOOTH_SCO);
         if (deviceState != null) {
             return deviceState.isBtDeviceCategoryFixed();
         }
@@ -430,29 +448,50 @@ public class AudioDeviceInventory {
         if (updatedDevice.getInternalDeviceType() == AudioSystem.DEVICE_OUT_BLE_BROADCAST) {
             return false;
         }
+        boolean updated = false;
+        if (updatedDevice.getAudioDeviceCategory() == AUDIO_DEVICE_CATEGORY_UNKNOWN) {
+            for (AdiDeviceState ads : mDeviceInventory.values()) {
+                if (updatedDevice.getInternalDeviceType() == ads.getInternalDeviceType()
+                        || !updatedDevice.getDeviceAddress().equals(ads.getDeviceAddress())) {
+                    continue;
+                }
+                if (ads.getAudioDeviceCategory() != AUDIO_DEVICE_CATEGORY_UNKNOWN) {
+                    updatedDevice.setAudioDeviceCategory(ads.getAudioDeviceCategory());
+                    mDeviceBroker.postUpdatedAdiDeviceState(updatedDevice, false /*initSA*/);
+                    AudioService.sDeviceLogger.enqueue(
+                            new EventLogger.StringEvent(
+                                            "synchronizeDeviceProfilesInInventory updated unknown"
+                                                    + " device ads="
+                                                    + updatedDevice
+                                                    + " from known profile ads="
+                                                    + ads)
+                                    .printSlog(ALOGI, TAG));
+                    updated = true;
+                    break;
+                }
+            }
+        }
+
         for (AdiDeviceState ads : mDeviceInventory.values()) {
             if (updatedDevice.getInternalDeviceType() == ads.getInternalDeviceType()
                     || !updatedDevice.getDeviceAddress().equals(ads.getDeviceAddress())) {
                 continue;
             }
-            boolean categoryChanged =
-                    ads.getAudioDeviceCategory() != updatedDevice.getAudioDeviceCategory();
-            ads.setAudioDeviceCategory(updatedDevice.getAudioDeviceCategory());
-
-            mDeviceBroker.postUpdatedAdiDeviceState(ads, false /*initSA*/);
-            if (categoryChanged) {
+            if (ads.getAudioDeviceCategory() != updatedDevice.getAudioDeviceCategory()) {
+                ads.setAudioDeviceCategory(updatedDevice.getAudioDeviceCategory());
+                mDeviceBroker.postUpdatedAdiDeviceState(ads, false /*initSA*/);
                 AudioService.sDeviceLogger.enqueue(
                         new EventLogger.StringEvent(
                                         "synchronizeDeviceProfilesInInventory synced device pair"
-                                            + " ads1="
+                                                + " ads1="
                                                 + updatedDevice
                                                 + " ads2="
                                                 + ads)
                                 .printSlog(ALOGI, TAG));
+                updated = true;
             }
-            return true;
         }
-        return false;
+        return updated;
     }
 
     /**
