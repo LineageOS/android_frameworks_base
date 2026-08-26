@@ -324,12 +324,21 @@ private:
     const char* mLastStr = nullptr;
 };
 
+static inline bool isProtoLogActive() {
+    if (__builtin_expect(datasource::tl_use_test_datasource, 0)) {
+        return PERFETTO_ATOMIC_LOAD_EXPLICIT(datasource::gTestDataSource.enabled,
+                                             PERFETTO_MEMORY_ORDER_RELAXED);
+    }
+    return PERFETTO_ATOMIC_LOAD_EXPLICIT(datasource::gDataSource.enabled,
+                                         PERFETTO_MEMORY_ORDER_RELAXED);
+}
+
 static void com_android_internal_protolog_log_string(JNIEnv* env, jclass clazz,
                                                       jint level, jstring group, jstring message,
                                                       jlong paramsMask, jint argCount,
                                                       jlongArray primitiveArgs,
                                                       jobjectArray stringArgs) {
-    if (group == nullptr || message == nullptr) {
+    if (!isProtoLogActive() || group == nullptr || message == nullptr) {
         return;
     }
 
@@ -353,7 +362,7 @@ static void com_android_internal_protolog_log_hash(JNIEnv* env, jclass clazz,
                                                    jlong paramsMask, jint argCount,
                                                    jlongArray primitiveArgs,
                                                    jobjectArray stringArgs) {
-    if (group == nullptr) {
+    if (!isProtoLogActive() || group == nullptr) {
         return;
     }
 
@@ -378,7 +387,7 @@ static void com_android_internal_protolog_log_string_with_throwable(JNIEnv* env,
                                                                      jint argCount,
                                                                      jlongArray primitiveArgs,
                                                                      jobjectArray stringArgs) {
-    if (group == nullptr || message == nullptr) {
+    if (!isProtoLogActive() || group == nullptr || message == nullptr) {
         return;
     }
 
@@ -415,7 +424,7 @@ static void com_android_internal_protolog_log_hash_with_throwable(JNIEnv* env, j
                                                                    jlong paramsMask, jint argCount,
                                                                    jlongArray primitiveArgs,
                                                                    jobjectArray stringArgs) {
-    if (group == nullptr) {
+    if (!isProtoLogActive() || group == nullptr) {
         return;
     }
 
@@ -443,6 +452,10 @@ static void com_android_internal_protolog_log_hash_with_throwable(JNIEnv* env, j
         (uint64_t)messageHash, paramsMask, argCount, argumentProvider);
 }
 
+static jboolean com_android_internal_protolog_isProtoLogActive() {
+    return isProtoLogActive();
+}
+
 static const JNINativeMethod gMethods[] = {
         {"nativeInit", "(I)V", (void*)com_android_internal_protolog_init},
         {"log", "(ILjava/lang/String;Ljava/lang/String;JI[J[Ljava/lang/Object;)V",
@@ -457,6 +470,8 @@ static const JNINativeMethod gMethods[] = {
          (void*)com_android_internal_protolog_log_hash_with_throwable},
         {"setThreadLocalTestDataSourceActive", "(Z)V",
          (void*)com_android_internal_protolog_setThreadLocalTestDataSourceActive},
+        {"isProtoLogActive", "()Z",
+         (void*)com_android_internal_protolog_isProtoLogActive},
 };
 
 } // namespace android::protolog

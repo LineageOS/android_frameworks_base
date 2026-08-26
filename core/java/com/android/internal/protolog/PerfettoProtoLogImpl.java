@@ -470,9 +470,11 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             @NonNull IProtoLogGroup group, long messageHash, long paramsMask,
             @Nullable Object[] args) {
         if (android.tracing.Flags.javaNativeProtolog()) {
-            final int level = logLevel.nativeLevel;
-            final Object[] argsSafety = args == null ? EMPTY_OBJECT_ARRAY : args;
-            ProtoLogNative.log(tr, level, group.getTag(), messageHash, paramsMask, argsSafety);
+            if (ProtoLogNative.isProtoLogActive() || mAsyncInitInProgress) {
+                final int level = logLevel.nativeLevel;
+                final Object[] argsSafety = args == null ? EMPTY_OBJECT_ARRAY : args;
+                ProtoLogNative.log(tr, level, group.getTag(), messageHash, paramsMask, argsSafety);
+            }
 
             if (group.isLogToLogcat()) {
                 logToLogcat(tr, group.getTag(), logLevel, new Message(messageHash, paramsMask),
@@ -495,9 +497,11 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             @NonNull IProtoLogGroup group, @NonNull String messageString,
             @NonNull Object... args) {
         if (android.tracing.Flags.javaNativeProtolog()) {
-            final int level = logLevel.nativeLevel;
-            final Object[] argsSafety = args == null ? EMPTY_OBJECT_ARRAY : args;
-            ProtoLogNative.log(tr, level, group.getTag(), messageString, argsSafety);
+            if (ProtoLogNative.isProtoLogActive() || mAsyncInitInProgress) {
+                final int level = logLevel.nativeLevel;
+                final Object[] argsSafety = args == null ? EMPTY_OBJECT_ARRAY : args;
+                ProtoLogNative.log(tr, level, group.getTag(), messageString, argsSafety);
+            }
 
             if (group.isLogToLogcat()) {
                 logToLogcat(tr, group.getTag(), logLevel, messageString, args);
