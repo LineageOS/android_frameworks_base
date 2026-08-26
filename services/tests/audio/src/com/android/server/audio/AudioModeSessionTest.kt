@@ -181,6 +181,11 @@ class AudioModeSessionTest {
             AudioModeSession(mAudioService, mDeviceBroker, request, mCallback, { it.run() })
         session.initializeState(emptyList())
 
+        verify(mAudioService, never()).requestAudioFocusForModeSession(any(), any(), any(), any(), any())
+        verify(mAudioService, never()).setModeForSession(any(), any(), any())
+
+        session.serverResume()
+
         val inOrderService = inOrder(mAudioService)
         inOrderService
             .verify(mAudioService)
@@ -194,6 +199,51 @@ class AudioModeSessionTest {
         inOrderService
             .verify(mAudioService)
             .setModeForSession(eq(MODE_IN_COMMUNICATION), eq(mCallbackBinder), any())
+    }
+
+    @Test
+    fun setModeBeforeServerResume_appliesModeAndFocusOnResume() {
+        val request =
+            createDefaultRequest().apply {
+                mode = MODE_IN_COMMUNICATION
+                noFocusModes = intArrayOf(MODE_NORMAL)
+            }
+        val session =
+            AudioModeSession(mAudioService, mDeviceBroker, request, mCallback, { it.run() })
+        session.initializeState(emptyList())
+
+        session.setMode(MODE_NORMAL)
+
+        verify(mAudioService, never()).requestAudioFocusForModeSession(any(), any(), any(), any(), any())
+        verify(mAudioService, never()).setModeForSession(any(), any(), any())
+
+        session.serverResume()
+
+        verify(mAudioService).setModeForSession(eq(MODE_NORMAL), eq(mCallbackBinder), any())
+        verify(mAudioService, never()).requestAudioFocusForModeSession(any(), any(), any(), any(), any())
+    }
+
+    @Test
+    fun setModeBeforeInitializeState_appliesModeAndFocusOnResume() {
+        val request =
+            createDefaultRequest().apply {
+                mode = MODE_IN_COMMUNICATION
+                noFocusModes = intArrayOf(MODE_NORMAL)
+            }
+        val session =
+            AudioModeSession(mAudioService, mDeviceBroker, request, mCallback, { it.run() })
+
+        session.setMode(MODE_NORMAL)
+
+        session.initializeState(emptyList())
+
+        verify(mAudioService, never()).requestAudioFocusForModeSession(any(), any(), any(), any(), any())
+        verify(mAudioService, never()).setModeForSession(any(), any(), any())
+
+        session.serverResume()
+
+        verify(mAudioService).setModeForSession(eq(MODE_NORMAL), eq(mCallbackBinder), any())
+        verify(mAudioService, never()).requestAudioFocusForModeSession(any(), any(), any(), any(), any())
     }
 
     @Test
@@ -472,6 +522,23 @@ class AudioModeSessionTest {
         verify(mDeviceBroker).pauseAudioModeSession(eq(session), eq(false))
         verify(mAudioService).setModeForSession(eq(MODE_IN_COMMUNICATION), eq(mCallbackBinder), any())
         verify(mCallback, never()).onResumed(any())
+    }
+
+    @Test
+    fun setClientPaused_unpauseWhileServerPaused_doesNotApplyModeUntilServerResume() {
+        val session = createSession()
+        session.serverPause()
+        clearInvocations(mAudioService)
+
+        session.setClientPaused(true)
+        verify(mAudioService).setModeForSession(eq(MODE_NORMAL), eq(mCallbackBinder), any())
+        clearInvocations(mAudioService)
+
+        session.setClientPaused(false)
+        verify(mAudioService, never()).setModeForSession(any(), any(), any())
+
+        session.serverResume()
+        verify(mAudioService).setModeForSession(eq(MODE_IN_COMMUNICATION), eq(mCallbackBinder), any())
     }
 
     @Test
