@@ -50,9 +50,54 @@
             android:id="@+id/consent_dialog_message"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
+            android:layout_marginBottom="20dp"
             android:gravity="start"
             android:textAppearance="@style/TextAppearance.Dialog.Body" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/consent_dialog_screen_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:drawableStart="@drawable/ic_screen_content"
+                android:drawablePadding="16dp"
+                android:drawableTint="@color/materialColorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Dialog.Body"
+                android:textColor="@color/materialColorOnSurface"
+                android:text="@string/personal_context_consent_screen_content" />
+
+            <TextView
+                android:id="@+id/consent_dialog_notifications"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:drawableStart="@drawable/ic_notifications_outline"
+                android:drawablePadding="16dp"
+                android:drawableTint="@color/materialColorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Dialog.Body"
+                android:textColor="@color/materialColorOnSurface"
+                android:text="@string/personal_context_consent_notifications" />
+
+            <TextView
+                android:id="@+id/consent_dialog_location"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:drawableStart="@drawable/ic_location_on_outline"
+                android:drawablePadding="16dp"
+                android:drawableTint="@color/materialColorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.Dialog.Body"
+                android:textColor="@color/materialColorOnSurface"
+                android:text="@string/personal_context_consent_location" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/button_allow_all"

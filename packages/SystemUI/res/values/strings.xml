@@ -5439,12 +5439,17 @@
 
     <!-- START PERSONAL CONTEXT CONSENT DIALOG -->
     <!-- Label for the title of personal context consent request dialog. [CHAR LIMIT=155] -->
-    <string name="personal_context_consent_title">Allow &lt;b><xliff:g id="app_name" example="Assistant">%1$s</xliff:g>&lt;/b> to access data from your screen and notifications?</string>
-    <!-- TODO(b/536895278): Get finalized string from UX to replace "egress PCC" placeholder -->
+    <string name="personal_context_consent_title">Allow &lt;b><xliff:g id="app_name" example="Google">%1$s</xliff:g>&lt;/b> to use &lt;b>Proactive Assistance&lt;/b>?</string>
     <!-- Label for the description of personal context consent request dialog. [CHAR LIMIT=NONE] -->
-    <string name="personal_context_consent_message"><xliff:g id="app_name" example="Assistant">%1$s</xliff:g> will be able to access the content from your on screen apps, notifications, and location in order to make suggestions.\n\nYour data will be shared with <xliff:g id="app_name" example="Assistant">%1$s</xliff:g>.</string>
-    <!-- Button label for allowing personal context access for all apps. [CHAR LIMIT=45] -->
-    <string name="personal_context_consent_allow_all">Allow for all apps</string>
+    <string name="personal_context_consent_message">To show you personalized suggestions at the right time, <xliff:g id="app_name" example="Google">%1$s</xliff:g> needs to use Proactive Assistance, which can access info like:</string>
+    <!-- Label for screen content item in the personal context consent dialog [CHAR LIMIT=40] -->
+    <string name="personal_context_consent_screen_content">What\’s on your screen</string>
+    <!-- Label for notifications item in the personal context consent dialog [CHAR LIMIT=40] -->
+    <string name="personal_context_consent_notifications">Notifications</string>
+    <!-- Label for location item in the personal context consent dialog [CHAR LIMIT=40] -->
+    <string name="personal_context_consent_location">Location</string>
+    <!-- Button label for allowing personal context access. [CHAR LIMIT=45] -->
+    <string name="personal_context_consent_allow_all">Allow</string>
     <!-- Button label for denying personal context access. [CHAR LIMIT=30] -->
     <string name="personal_context_consent_dont_allow">Don\'t allow</string>
     <!-- END PERSONAL CONTEXT CONSENT DIALOG -->
