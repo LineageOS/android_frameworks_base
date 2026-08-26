@@ -1452,6 +1452,14 @@ public class PersonalContextManagerService extends SystemService {
                 0, userId) == 1;
     }
 
+    private void setEnabledForUser(int userId, boolean enabled) {
+        Settings.Secure.putIntForUser(
+                getContext().getContentResolver(),
+                Settings.Secure.PERSONAL_CONTEXT_ENABLED,
+                enabled ? 1 : 0,
+                userId);
+    }
+
     List<ComponentName> getEnabledUnderstanders(int userId) {
         if (!Flags.allowUnderstanderRegistration()) {
             return Collections.emptyList();
@@ -1490,11 +1498,22 @@ public class PersonalContextManagerService extends SystemService {
                     return;
                 }
             }
-            UnderstanderSettings settings = getSettingsForUser(userId);
-            if (settings.setUnderstanderEnabled(componentName, type, enabled)) {
-                reloadComponentsFromPackage(componentName.getPackageName(), userId);
-            }
+            setUnderstanderEnabledForUser(componentName, type, enabled, userId);
         });
+    }
+
+    private void setUnderstanderEnabledForUser(
+            ComponentName componentName,
+            @PersonalContextManager.UnderstanderType int type,
+            boolean enabled,
+            int userId) {
+        UnderstanderSettings settings = getSettingsForUser(userId);
+        if (settings.setUnderstanderEnabled(componentName, type, enabled)) {
+            if (enabled && !isEnabledForUser(userId)) {
+                setEnabledForUser(userId, true);
+            }
+            reloadComponentsFromPackage(componentName.getPackageName(), userId);
+        }
     }
 
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS)
@@ -1509,9 +1528,7 @@ public class PersonalContextManagerService extends SystemService {
                 () -> {
                     UnderstanderSettings settings = getSettingsForUser(userId);
                     if (settings.isUnderstanderPreviouslyEnabled(componentName)) {
-                        if (settings.setUnderstanderEnabled(componentName, type, true)) {
-                            reloadComponentsFromPackage(componentName.getPackageName(), userId);
-                        }
+                        setUnderstanderEnabledForUser(componentName, type, true, userId);
                     } else {
                         final String action = PersonalContextManager
                                 .ACTION_LAUNCH_PERSONAL_CONTEXT_UNDERSTANDER_CONSENT_INTRO;
@@ -1876,14 +1893,8 @@ public class PersonalContextManagerService extends SystemService {
                 executeServiceImplementation(
                         invocation,
                         enforcePermissionCheck,
-                        (callingUid, service) -> {
-                            final Context context = getService().getContext();
-                            Settings.Secure.putIntForUser(
-                                    context.getContentResolver(),
-                                    Settings.Secure.PERSONAL_CONTEXT_ENABLED,
-                                    enabled ? 1 : 0,
-                                    invocation.getUserId());
-                        });
+                        (callingUid, service) -> service.setEnabledForUser(
+                                invocation.getUserId(), enabled));
             } else {
                 if (enforcePermissions(invocation.getUserId())) {
                     enforcePermissionCheck.run();
@@ -1891,14 +1902,7 @@ public class PersonalContextManagerService extends SystemService {
 
                 verifyMetadata(invocation);
                 Binder.withCleanCallingIdentity(
-                        () -> {
-                            final Context context = getService().getContext();
-                            Settings.Secure.putIntForUser(
-                                    context.getContentResolver(),
-                                    Settings.Secure.PERSONAL_CONTEXT_ENABLED,
-                                    enabled ? 1 : 0,
-                                    invocation.getUserId());
-                        });
+                        () -> getService().setEnabledForUser(invocation.getUserId(), enabled));
             }
         }
 
