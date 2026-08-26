@@ -5890,8 +5890,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                    Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback,
+                    Executor executor, SyncRoot syncRoot, Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -5918,8 +5917,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                    Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback,
+                    Executor executor, SyncRoot syncRoot, Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -5947,8 +5945,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                    Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback,
+                    Executor executor, SyncRoot syncRoot, Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -5975,8 +5972,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                    Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback,
+                    Executor executor, SyncRoot syncRoot, Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6006,8 +6002,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                    Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback,
+                    Executor executor, SyncRoot syncRoot, Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6034,8 +6029,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                    Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback,
+                    Executor executor, SyncRoot syncRoot, Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6097,8 +6091,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                    Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback,
+                    Executor executor, SyncRoot syncRoot, Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6131,8 +6124,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                    Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback,
+                    Executor executor, SyncRoot syncRoot, Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6162,8 +6154,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                    Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback,
+                    Executor executor, SyncRoot syncRoot, Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;
@@ -6196,8 +6187,7 @@ public class DisplayManagerServiceTest {
                     BooleanSupplier isExtendedDisplayAllowed, IntSupplier defaultPositionProvider,
                     BooleanSupplier shouldIncludeDefaultDisplayInTopology,
                     Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
-                    Executor topologyChangeExecutor, SyncRoot syncRoot,
-                    Runnable topologySavedCallback,
+                    Executor executor, SyncRoot syncRoot, Runnable topologySavedCallback,
                     DisplayManagerService.DisplayInfoProvider displayInfoProvider,
                     DisplayManagerService.DisplayDeviceInfoProvider displayDeviceInfoProvider) {
                 return coordinator;

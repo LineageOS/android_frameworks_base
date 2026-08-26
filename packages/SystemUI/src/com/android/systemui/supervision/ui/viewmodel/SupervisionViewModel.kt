@@ -42,10 +42,10 @@ constructor(
     val lottieResId: Int?
         get() =
             when (restrictedMode) {
-                RestrictionMode.DAILY_LIMIT -> R.raw.supervision_downtime
+                RestrictionMode.DAILY_LIMIT -> R.raw.supervision_wake
                 RestrictionMode.SCHOOL_TIME -> R.raw.supervision_school_time
                 RestrictionMode.BREAK -> R.raw.supervision_break
-                RestrictionMode.WAKE -> R.raw.supervision_wake
+                RestrictionMode.DOWNTIME -> R.raw.supervision_downtime
                 else -> null
             }
 

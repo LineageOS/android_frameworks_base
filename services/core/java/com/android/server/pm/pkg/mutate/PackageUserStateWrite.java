@@ -93,4 +93,9 @@ public interface PackageUserStateWrite {
     @NonNull
     PackageUserStateWrite setPersonalContextMode(
             @PackageManager.PersonalContextMode int userOption);
+
+    /** @see PackageUserStateImpl#setRegisteredAppStoreTransitionState(int) */
+    @NonNull
+    PackageUserStateWrite setRegisteredAppStoreTransitionState(
+            @PackageManager.RegisteredAppStoreTransitionStatus int transitionState);
 }

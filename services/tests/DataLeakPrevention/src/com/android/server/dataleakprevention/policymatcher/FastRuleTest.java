@@ -50,7 +50,7 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matches(
@@ -70,7 +70,7 @@ public class FastRuleTest {
                                         new AppMatcher(Arrays.asList("com.org.source"))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matches(
@@ -99,7 +99,7 @@ public class FastRuleTest {
                                         new AppMatcher(Arrays.asList("com.org.dest"))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matches(
@@ -127,7 +127,7 @@ public class FastRuleTest {
                                         new AppMatcher(Collections.emptyList())))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matches(
@@ -165,7 +165,7 @@ public class FastRuleTest {
                                         new AppMatcher(Collections.emptyList())))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matches(
@@ -202,7 +202,7 @@ public class FastRuleTest {
                                                                 .ACTION_TYPE_SCREEN_CAPTURE))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matches(
@@ -238,7 +238,7 @@ public class FastRuleTest {
                                                         TransferAction.ACTION_TYPE_DATA_TRANSFER))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matches(
@@ -290,7 +290,7 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithExplicitDestination(
@@ -306,7 +306,7 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matches(
@@ -327,7 +327,7 @@ public class FastRuleTest {
                                         new AppMatcher(Arrays.asList("com.org.dest"))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithExplicitDestination(
@@ -348,7 +348,7 @@ public class FastRuleTest {
                                         new AppMatcher(Arrays.asList("com.org.dest"))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithExplicitDestination(
@@ -364,7 +364,7 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesSourceAndActionType(
@@ -381,7 +381,7 @@ public class FastRuleTest {
                                         new AppMatcher(Arrays.asList("com.org.source"))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesSourceAndActionType(
@@ -405,7 +405,7 @@ public class FastRuleTest {
                                                                 .ACTION_TYPE_SCREEN_CAPTURE))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesSourceAndActionType(
@@ -427,7 +427,7 @@ public class FastRuleTest {
                                         new AppMatcher(Arrays.asList("com.org.dest"))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         // MatchesSourceAndActionType should return true regardless of destination constraints
         assertThat(
@@ -441,7 +441,7 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesAppDestination(
@@ -459,7 +459,7 @@ public class FastRuleTest {
                                         new AppMatcher(Arrays.asList("com.org.dest"))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesAppDestination(
@@ -481,7 +481,7 @@ public class FastRuleTest {
                                         new AppMatcher(Collections.emptyList())))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesAppDestination(
@@ -502,7 +502,7 @@ public class FastRuleTest {
                                         new AppMatcher(Arrays.asList("com.org.source"))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         // MatchesDestination should return true regardless of source and action constraints
         assertThat(
@@ -523,7 +523,7 @@ public class FastRuleTest {
                                                 })))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithSharedStorageDestination(
@@ -549,7 +549,7 @@ public class FastRuleTest {
                                 new StorageDestinationMatcher(new PortableStorageMatcher()))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithSharedStorageDestination(
@@ -567,7 +567,7 @@ public class FastRuleTest {
                                 new StorageDestinationMatcher(new PortableStorageMatcher()))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithPortableStorageDestination(
@@ -587,7 +587,7 @@ public class FastRuleTest {
                                                 })))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithPortableStorageDestination(
@@ -605,7 +605,7 @@ public class FastRuleTest {
                                         new AppMatcher(Arrays.asList("com.org.dest"))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithSharedStorageDestination(
@@ -625,7 +625,7 @@ public class FastRuleTest {
                                         new AppMatcher(Arrays.asList("com.org.dest"))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithPortableStorageDestination(
@@ -653,7 +653,7 @@ public class FastRuleTest {
                                                         TransferAction.ACTION_TYPE_DATA_TRANSFER))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         // Matching all criteria
         assertThat(
@@ -696,7 +696,7 @@ public class FastRuleTest {
                                                         TransferAction.ACTION_TYPE_DATA_TRANSFER))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         // Matching all criteria
         assertThat(
@@ -722,7 +722,7 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithSharedStorageDestination(
@@ -749,7 +749,7 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(
                         rule.matchesWithPortableStorageDestination(
@@ -771,7 +771,7 @@ public class FastRuleTest {
                                                         TransferAction.ACTION_TYPE_DATA_TRANSFER))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         // Matching source and action
         assertThat(
@@ -812,7 +812,7 @@ public class FastRuleTest {
                                                         TransferAction.ACTION_TYPE_DATA_TRANSFER))))
                         .build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         // Matching source and action
         assertThat(
@@ -845,7 +845,7 @@ public class FastRuleTest {
                                                 })))
                         .build();
 
-        FastRule rule = new FastRule(sharedStorageRule);
+        FastRule rule = new FastRule(/* order= */ 0, sharedStorageRule);
 
         assertThat(
                         rule.matches(
@@ -861,7 +861,7 @@ public class FastRuleTest {
                                 new StorageDestinationMatcher(new PortableStorageMatcher()))
                         .build();
 
-        FastRule portableRule = new FastRule(portableStorageRule);
+        FastRule portableRule = new FastRule(/* order= */ 0, portableStorageRule);
 
         assertThat(
                         portableRule.matches(
@@ -884,7 +884,7 @@ public class FastRuleTest {
                                                 })))
                         .build();
 
-        FastRule rule = new FastRule(sharedStorageRule);
+        FastRule rule = new FastRule(/* order= */ 0, sharedStorageRule);
 
         assertThat(
                         rule.matchesAppDestination(
@@ -897,7 +897,7 @@ public class FastRuleTest {
                                 new StorageDestinationMatcher(new PortableStorageMatcher()))
                         .build();
 
-        FastRule portableRule = new FastRule(portableStorageRule);
+        FastRule portableRule = new FastRule(/* order= */ 0, portableStorageRule);
 
         assertThat(
                         portableRule.matchesAppDestination(
@@ -910,7 +910,7 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(rule.getOriginalRule()).isEqualTo(dlpr);
     }
@@ -923,7 +923,7 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, action).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(rule.isIneffective).isTrue();
     }
@@ -936,7 +936,7 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, action).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(rule.isIneffective).isFalse();
     }
@@ -949,8 +949,99 @@ public class FastRuleTest {
         DataLeakPreventionRule dlpr =
                 new DataLeakPreventionRule.Builder(TEST_RULE_ID, action).build();
 
-        FastRule rule = new FastRule(dlpr);
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
 
         assertThat(rule.isIneffective).isFalse();
+    }
+
+    @Test
+    public void testResolveHigherPriority_bothNull_returnsNull() {
+        assertThat(FastRule.resolveHigherPriority(null, null)).isNull();
+    }
+
+    @Test
+    public void testResolveHigherPriority_firstNull_returnsSecond() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
+
+        assertThat(FastRule.resolveHigherPriority(null, rule)).isSameInstanceAs(rule);
+    }
+
+    @Test
+    public void testResolveHigherPriority_secondNull_returnsFirst() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
+
+        assertThat(FastRule.resolveHigherPriority(rule, null)).isSameInstanceAs(rule);
+    }
+
+    @Test
+    public void testResolveHigherPriority_firstHigherPriority_returnsFirst() {
+        DataLeakPreventionRule dlpr1 =
+                new DataLeakPreventionRule.Builder("rule1", DUMMY_ACTION).build();
+        DataLeakPreventionRule dlpr2 =
+                new DataLeakPreventionRule.Builder("rule2", DUMMY_ACTION).build();
+        FastRule rule1 = new FastRule(/* order= */ 0, dlpr1);
+        FastRule rule2 = new FastRule(/* order= */ 1, dlpr2);
+
+        assertThat(FastRule.resolveHigherPriority(rule1, rule2)).isSameInstanceAs(rule1);
+    }
+
+    @Test
+    public void testResolveHigherPriority_secondHigherPriority_returnsSecond() {
+        DataLeakPreventionRule dlpr1 =
+                new DataLeakPreventionRule.Builder("rule1", DUMMY_ACTION).build();
+        DataLeakPreventionRule dlpr2 =
+                new DataLeakPreventionRule.Builder("rule2", DUMMY_ACTION).build();
+        FastRule rule1 = new FastRule(/* order= */ 1, dlpr1);
+        FastRule rule2 = new FastRule(/* order= */ 0, dlpr2);
+
+        assertThat(FastRule.resolveHigherPriority(rule1, rule2)).isSameInstanceAs(rule2);
+    }
+
+    @Test
+    public void testResolveMostRestrictive_bothNull_returnsNull() {
+        assertThat(FastRule.resolveMostRestrictive(null, null)).isNull();
+    }
+
+    @Test
+    public void testResolveMostRestrictive_firstNull_returnsSecond() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
+
+        assertThat(FastRule.resolveMostRestrictive(null, rule)).isSameInstanceAs(rule);
+    }
+
+    @Test
+    public void testResolveMostRestrictive_secondNull_returnsFirst() {
+        DataLeakPreventionRule dlpr =
+                new DataLeakPreventionRule.Builder(TEST_RULE_ID, DUMMY_ACTION).build();
+        FastRule rule = new FastRule(/* order= */ 0, dlpr);
+
+        assertThat(FastRule.resolveMostRestrictive(rule, null)).isSameInstanceAs(rule);
+    }
+
+    @Test
+    public void testResolveMostRestrictive_differentVerdicts_returnsMostRestrictive() {
+        EnforcementAction blockedAction =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_BLOCKED, /* reportingEnabled= */ false);
+        EnforcementAction allowedAction =
+                new EnforcementAction(
+                        EnforcementAction.VERDICT_ALLOWED, /* reportingEnabled= */ false);
+        DataLeakPreventionRule blockedDlpr =
+                new DataLeakPreventionRule.Builder("blocked", blockedAction).build();
+        DataLeakPreventionRule allowedDlpr =
+                new DataLeakPreventionRule.Builder("allowed", allowedAction).build();
+        FastRule blockedRule = new FastRule(/* order= */ 1, blockedDlpr);
+        FastRule allowedRule = new FastRule(/* order= */ 0, allowedDlpr);
+
+        assertThat(FastRule.resolveMostRestrictive(blockedRule, allowedRule))
+                .isSameInstanceAs(blockedRule);
+        assertThat(FastRule.resolveMostRestrictive(allowedRule, blockedRule))
+                .isSameInstanceAs(blockedRule);
     }
 }

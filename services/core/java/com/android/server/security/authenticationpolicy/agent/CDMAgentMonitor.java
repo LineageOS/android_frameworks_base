@@ -58,7 +58,7 @@ import java.util.function.Consumer;
 public class CDMAgentMonitor {
 
     private static final String TAG = "CDMAgentMonitor";
-    private static final String SERVICE_NAME = TAG;
+    private final String mServiceName;
 
     private final Handler mHandler;
     private final CompanionDeviceManager mDeviceManager;
@@ -102,6 +102,7 @@ public class CDMAgentMonitor {
             @NonNull Listener listener) {
         mHandler = Objects.requireNonNull(handler, "Handler cannot be null");
         mUserId = userId;
+        mServiceName = TAG + "_" + mUserId;
         mDeviceManager = Objects.requireNonNull(companionDeviceManager,
                 "CompanionDeviceManager cannot be null");
         mListener = Objects.requireNonNull(listener, "Listener cannot be null");
@@ -261,14 +262,14 @@ public class CDMAgentMonitor {
         Slog.i(TAG, "Requesting transport activation for associationId: " + associationId);
         final ActionRequest request = new ActionRequest.Builder(
                 ActionRequest.REQUEST_TRANSPORT, ActionRequest.OP_ACTIVATE).build();
-        mDeviceManager.requestAction(request, SERVICE_NAME, new int[] { associationId });
+        mDeviceManager.requestAction(request, mServiceName, new int[] { associationId });
     }
 
     private void requestTransportDeactivation(int associationId) {
         Slog.i(TAG, "Requesting transport deactivation for associationId: " + associationId);
         final ActionRequest request = new ActionRequest.Builder(
                 ActionRequest.REQUEST_TRANSPORT, ActionRequest.OP_DEACTIVATE).build();
-        mDeviceManager.requestAction(request, SERVICE_NAME, new int[] { associationId });
+        mDeviceManager.requestAction(request, mServiceName, new int[] { associationId });
     }
 
     private void updateTransports(List<AssociationInfo> associations) {
@@ -293,9 +294,9 @@ public class CDMAgentMonitor {
                 Slog.i(TAG, "Flushing " + pending.size()
                         + " pending messages for newly connected associationId: " + associationId);
                 for (byte[] payload : pending) {
-                    mDeviceManager.sendMessage(
-                            CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION,
-                            payload, new int[] { associationId });
+                    final int msgType = CompanionDeviceManager
+                            .MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION;
+                    mDeviceManager.sendMessage(msgType, payload, new int[] { associationId });
                 }
             }
         }
@@ -335,9 +336,9 @@ public class CDMAgentMonitor {
             }
             mDeviceManager.setOnDevicePresenceEventListener(
                     toSubscribe.stream().mapToInt(AssociationInfo::getId).toArray(),
-                    SERVICE_NAME, mHandler::post, this::handlePresenceEvent);
+                    mServiceName, mHandler::post, this::handlePresenceEvent);
         } else {
-            mDeviceManager.removeOnDevicePresenceEventListener(SERVICE_NAME);
+            mDeviceManager.removeOnDevicePresenceEventListener(mServiceName);
         }
     }
 

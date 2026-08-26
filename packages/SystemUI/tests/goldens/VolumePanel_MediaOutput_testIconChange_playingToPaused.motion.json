@@ -333,8 +333,7 @@
           "y": 851.4286
         },
         {
-          "x": 371.42856,
-          "y": 851.4286
+          "type": "not_found"
         },
         {
           "type": "not_found"
@@ -658,8 +657,7 @@
           "height": 84
         },
         {
-          "width": 84,
-          "height": 84
+          "type": "not_found"
         },
         {
           "type": "not_found"
@@ -983,8 +981,7 @@
           "y": 838.22845
         },
         {
-          "x": 358.22858,
-          "y": 838.2286
+          "type": "not_found"
         },
         {
           "type": "not_found"
@@ -1308,8 +1305,7 @@
           "height": 196
         },
         {
-          "width": 196,
-          "height": 196
+          "type": "not_found"
         },
         {
           "type": "not_found"

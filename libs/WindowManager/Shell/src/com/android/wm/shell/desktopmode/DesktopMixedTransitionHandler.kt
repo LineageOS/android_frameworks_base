@@ -363,7 +363,6 @@ class DesktopMixedTransitionHandler(
     ): Boolean {
         if (
             desktopToHomeAnimation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,

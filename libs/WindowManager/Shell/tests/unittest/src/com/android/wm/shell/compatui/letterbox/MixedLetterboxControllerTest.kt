@@ -140,21 +140,22 @@ class MixedLetterboxControllerTest : ShellTestCase() {
 
         fun checkCreateInvokedOnSingleController(times: Int = 1) {
             verify(singleLetterboxController, times(times))
-                .createLetterboxSurface(any(), any(), any(), any())
+                .createLetterboxSurface(any(), any(), any(), any(), any())
         }
 
         fun checkCreateInvokedOnMultiController(times: Int = 1) {
             verify(multipleLetterboxController, times(times))
-                .createLetterboxSurface(any(), any(), any(), any())
+                .createLetterboxSurface(any(), any(), any(), any(), any())
         }
 
         fun checkCreateInvokedOnInputController(times: Int = 1) {
-            verify(inputController, times(times)).createLetterboxSurface(any(), any(), any(), any())
+            verify(inputController, times(times))
+                .createLetterboxSurface(any(), any(), any(), any(), any())
         }
 
         fun checkCreateInvokedOnRoundedCornersController(times: Int = 1) {
             verify(roundedCornersController, times(times))
-                .createLetterboxSurface(any(), any(), any(), any())
+                .createLetterboxSurface(any(), any(), any(), any(), any())
         }
 
         fun checkDestroyInvokedOnSingleController(times: Int = 1) {

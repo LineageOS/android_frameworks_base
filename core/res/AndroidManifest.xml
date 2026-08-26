@@ -2857,6 +2857,26 @@
         android:label="@string/permlab_preferredPaymentInfo"
         android:protectionLevel="normal" />
 
+    <!-- Allows applications to register Card Emulation services. If any registered AID is a protected payment AID, the entire registration will be rejected unless the application holds this permission.
+         <p>Protection level: normal
+         @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFC_PAYMENT_AID_PERMISSIONS)
+    -->
+    <permission android:name="android.permission.NFC_PAYMENT_AID_CE"
+        android:description="@string/permdesc_nfcPaymentAidCE"
+        android:label="@string/permlab_nfcPaymentAidCE"
+        android:protectionLevel="normal"
+        android:featureFlag="com.android.nfc.module.flags.nfc_payment_aid_permissions" />
+
+    <!-- Allows applications to read external NFC cards. SELECT commands matching protected payment AIDs will be blocked, throwing a SecurityException.
+         <p>Protection level: normal
+         @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFC_PAYMENT_AID_PERMISSIONS)
+    -->
+    <permission android:name="android.permission.NFC_PAYMENT_AID_READER"
+        android:description="@string/permdesc_nfcPaymentAidReader"
+        android:label="@string/permlab_nfcPaymentAidReader"
+        android:protectionLevel="normal"
+        android:featureFlag="com.android.nfc.module.flags.nfc_payment_aid_permissions" />
+
     <!-- @SystemApi Allows access to set NFC controller always on states.
          <p>Protection level: signature|privileged
          @hide -->
@@ -10654,13 +10674,11 @@
          {@link android.os.AnomalyDetectorManager}.
          Only one app per device is permitted to hold this permission and set or update the config.
          <p>Protection level: signature|privileged
-         @FlaggedApi(android.os.profiling.anomaly.flags.Flags.FLAG_ANOMALY_DETECTOR_CORE_C)
          @SystemApi
          @hide
     -->
     <permission android:name="android.permission.CONFIGURE_ANOMALY_DETECTOR"
-        android:protectionLevel="signature|privileged"
-        android:featureFlag="android.os.profiling.anomaly.flags.anomaly_detector_core_c" />
+        android:protectionLevel="signature|privileged" />
 
     <!-- Permission required to bind content restriction service
          <p>Protection level: signature

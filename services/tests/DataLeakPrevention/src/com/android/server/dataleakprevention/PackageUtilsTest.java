@@ -18,7 +18,6 @@ package com.android.server.dataleakprevention;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -26,31 +25,19 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.content.ContentResolver;
-import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
-import android.content.pm.ProviderInfo;
-import android.database.Cursor;
-import android.net.Uri;
 import android.os.Process;
 import android.os.UserHandle;
-import android.provider.DocumentsContract;
-import android.provider.MediaStore;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.dx.mockito.inline.extended.ExtendedMockito;
-
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.mockito.MockitoSession;
-import org.mockito.quality.Strictness;
 
 import java.util.List;
 
@@ -61,31 +48,10 @@ public class PackageUtilsTest {
     private static final int APP_UID = Process.FIRST_APPLICATION_UID + 100;
 
     @Mock private PackageManager mPackageManager;
-    @Mock private Context mContext;
-    @Mock private ContentResolver mContentResolver;
-    @Mock private Cursor mCursor;
-
-    private MockitoSession mMockitoSession;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        mMockitoSession =
-                ExtendedMockito.mockitoSession()
-                        .mockStatic(MediaStore.class)
-                        .mockStatic(MediaStore.Downloads.class)
-                        .mockStatic(DocumentsContract.class)
-                        .strictness(Strictness.LENIENT)
-                        .startMocking();
-        when(mContext.getPackageManager()).thenReturn(mPackageManager);
-        when(mContext.getContentResolver()).thenReturn(mContentResolver);
-    }
-
-    @After
-    public void tearDown() {
-        if (mMockitoSession != null) {
-            mMockitoSession.finishMocking();
-        }
     }
 
     @Test
@@ -244,176 +210,6 @@ public class PackageUtilsTest {
                         PackageUtils.isSystemUidOrSystemApp(
                                 mPackageManager, APP_UID, new String[] {"com.example.nullapp"}))
                 .isFalse();
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_nullUri_returnsNull() {
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, null)).isNull();
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_nullAuthority_returnsNull() {
-        Uri uri = Uri.parse("file:///sdcard/test.txt");
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri)).isNull();
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_authorityWithUserId_stripsUserIdAndResolves() {
-        Uri uri = Uri.parse("content://10@com.example.provider/path");
-        ProviderInfo providerInfo = new ProviderInfo();
-        providerInfo.packageName = "com.example.owner";
-        when(mPackageManager.resolveContentProvider(eq("com.example.provider"), eq(0)))
-                .thenReturn(providerInfo);
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri))
-                .isEqualTo("com.example.owner");
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_normalContentProvider_resolved_returnsPackageName() {
-        Uri uri = Uri.parse("content://com.example.provider/path");
-        ProviderInfo providerInfo = new ProviderInfo();
-        providerInfo.packageName = "com.example.owner";
-        when(mPackageManager.resolveContentProvider(eq("com.example.provider"), eq(0)))
-                .thenReturn(providerInfo);
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri))
-                .isEqualTo("com.example.owner");
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_normalContentProvider_unresolved_returnsNull() {
-        Uri uri = Uri.parse("content://com.example.provider/path");
-        when(mPackageManager.resolveContentProvider(eq("com.example.provider"), eq(0)))
-                .thenReturn(null);
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri)).isNull();
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_mediaAuthority_querySuccess_returnsOwnerPackage() {
-        Uri uri = Uri.parse("content://" + MediaStore.AUTHORITY + "/external/images/media/123");
-        when(mContentResolver.query(eq(uri), any(), any(), any(), any())).thenReturn(mCursor);
-        when(mCursor.moveToFirst()).thenReturn(true);
-        when(mCursor.getString(0)).thenReturn("com.example.mediaowner");
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri))
-                .isEqualTo("com.example.mediaowner");
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_mediaAuthority_queryEmptyCursor_returnsNull() {
-        Uri uri = Uri.parse("content://" + MediaStore.AUTHORITY + "/external/images/media/123");
-        when(mContentResolver.query(eq(uri), any(), any(), any(), any())).thenReturn(mCursor);
-        when(mCursor.moveToFirst()).thenReturn(false);
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri)).isNull();
-        verify(mPackageManager, never()).resolveContentProvider(anyString(), anyInt());
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_mediaAuthority_queryThrowsException_returnsNull() {
-        Uri uri = Uri.parse("content://" + MediaStore.AUTHORITY + "/external/images/media/123");
-        when(mContentResolver.query(eq(uri), any(), any(), any(), any()))
-                .thenThrow(new RuntimeException("Query failed"));
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri)).isNull();
-        verify(mPackageManager, never()).resolveContentProvider(anyString(), anyInt());
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_mediaDocProvider_getMediaUriSuccess() {
-        Uri uri = Uri.parse("content://com.android.providers.media.documents/document/image:123");
-        Uri mediaUri =
-                Uri.parse("content://" + MediaStore.AUTHORITY + "/external/images/media/123");
-        ExtendedMockito.doReturn(mediaUri).when(() -> MediaStore.getMediaUri(any(), eq(uri)));
-        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(mCursor);
-        when(mCursor.moveToFirst()).thenReturn(true);
-        when(mCursor.getString(0)).thenReturn("com.example.mediaowner");
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri))
-                .isEqualTo("com.example.mediaowner");
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_mediaDocProvider_getMediaUriThrows_fallsBack() {
-        Uri uri = Uri.parse("content://com.android.providers.media.documents/document/image:123");
-        ExtendedMockito.doThrow(new RuntimeException("getMediaUri failed"))
-                .when(() -> MediaStore.getMediaUri(any(), eq(uri)));
-        ProviderInfo providerInfo = new ProviderInfo();
-        providerInfo.packageName = "com.android.providers.media";
-        when(mPackageManager.resolveContentProvider(
-                        eq("com.android.providers.media.documents"), eq(0)))
-                .thenReturn(providerInfo);
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri))
-                .isEqualTo("com.android.providers.media");
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_downloadsDocProvider_msfDocId_returnsOwner() {
-        Uri uri = Uri.parse("content://com.android.providers.downloads.documents/document/msf:100");
-        Uri mediaUri = Uri.parse("content://" + MediaStore.AUTHORITY + "/external/downloads/100");
-        ExtendedMockito.doReturn("msf:100").when(() -> DocumentsContract.getDocumentId(eq(uri)));
-        ExtendedMockito.doReturn(mediaUri)
-                .when(
-                        () ->
-                                MediaStore.Downloads.getContentUri(
-                                        eq(MediaStore.VOLUME_EXTERNAL), eq(100L)));
-        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(mCursor);
-        when(mCursor.moveToFirst()).thenReturn(true);
-        when(mCursor.getString(0)).thenReturn("com.example.downloader");
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri))
-                .isEqualTo("com.example.downloader");
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_downloadsDocProvider_msdDocId_returnsOwner() {
-        Uri uri = Uri.parse("content://com.android.providers.downloads.documents/document/msd:200");
-        Uri mediaUri = Uri.parse("content://" + MediaStore.AUTHORITY + "/external/downloads/200");
-        ExtendedMockito.doReturn("msd:200").when(() -> DocumentsContract.getDocumentId(eq(uri)));
-        ExtendedMockito.doReturn(mediaUri)
-                .when(
-                        () ->
-                                MediaStore.Downloads.getContentUri(
-                                        eq(MediaStore.VOLUME_EXTERNAL), eq(200L)));
-        when(mContentResolver.query(eq(mediaUri), any(), any(), any(), any())).thenReturn(mCursor);
-        when(mCursor.moveToFirst()).thenReturn(true);
-        when(mCursor.getString(0)).thenReturn("com.example.downloader");
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri))
-                .isEqualTo("com.example.downloader");
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_downloadsDocProvider_otherDocId_fallsBack() {
-        Uri uri =
-                Uri.parse("content://com.android.providers.downloads.documents/document/other:300");
-        ExtendedMockito.doReturn("other:300").when(() -> DocumentsContract.getDocumentId(eq(uri)));
-        ProviderInfo providerInfo = new ProviderInfo();
-        providerInfo.packageName = "com.android.providers.downloads";
-        when(mPackageManager.resolveContentProvider(
-                        eq("com.android.providers.downloads.documents"), eq(0)))
-                .thenReturn(providerInfo);
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri))
-                .isEqualTo("com.android.providers.downloads");
-    }
-
-    @Test
-    public void testResolveOwnerPackageName_downloadsDocProvider_getDocIdThrows_fallsBack() {
-        Uri uri = Uri.parse("content://com.android.providers.downloads.documents/document/msf:100");
-        ExtendedMockito.doThrow(new RuntimeException("getDocumentId failed"))
-                .when(() -> DocumentsContract.getDocumentId(eq(uri)));
-        ProviderInfo providerInfo = new ProviderInfo();
-        providerInfo.packageName = "com.android.providers.downloads";
-        when(mPackageManager.resolveContentProvider(
-                        eq("com.android.providers.downloads.documents"), eq(0)))
-                .thenReturn(providerInfo);
-
-        assertThat(PackageUtils.resolveOwnerPackageName(mContext, uri))
-                .isEqualTo("com.android.providers.downloads");
     }
 
     @Test

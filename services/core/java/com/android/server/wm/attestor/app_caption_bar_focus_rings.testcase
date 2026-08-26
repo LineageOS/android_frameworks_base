@@ -1,0 +1,23 @@
+---
+testcase_id: app_caption_bar_focus_rings
+testcase_namespace: android_platform_wm_shell
+title: "App Caption Bar - Visible Focus Rings on Buttons"
+priority: 2
+---
+
+## Objective: App Caption Bar - Visible Focus Rings on Buttons
+
+# Preconditions
+- Device is unlocked and in Desktop Mode.
+- Feature flag is enabled: android.view.flags.enable_global_keyboard_window_navigation.
+- An app is open in windowed mode showing the header/caption bar (with minimize, maximize, close, or app-handle buttons).
+- A physical keyboard is connected.
+
+# Steps
+1. Press Meta + Back to cycle focus to the App Caption Bar.
+2. Press Tab or Arrow keys to move focus between the caption bar buttons (e.g., App Handle, Minimize, Maximize, Close).
+3. Verify that each button displays a clear, custom GradientDrawable focus ring highlight when it is focused.
+4. Verify that the focus ring is ONLY rendered when both the button view and its parent window have focus.
+
+# Postconditions
+- All caption bar elements display a distinct focus ring, fulfilling accessibility guidelines for reachability.

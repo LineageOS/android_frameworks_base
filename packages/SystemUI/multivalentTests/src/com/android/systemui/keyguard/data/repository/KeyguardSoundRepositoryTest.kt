@@ -59,12 +59,10 @@ class KeyguardSoundRepositoryTest : SysuiTestCase() {
         )
 
         kosmos.fakeGlobalSettings.putString(Settings.Global.LOCK_SOUND, LOCK_SOUND_PATH)
-        kosmos.fakeGlobalSettings.putString(Settings.Global.UNLOCK_SOUND, UNLOCK_SOUND_PATH)
         kosmos.fakeGlobalSettings.putString(Settings.Global.TRUSTED_SOUND, TRUSTED_SOUND_PATH)
 
         whenever(soundPoolFactory.create(any(), any())).thenReturn(mockSoundPool)
         whenever(mockSoundPool.load(eq(LOCK_SOUND_PATH), any())).thenReturn(LOCK_SOUND_ID)
-        whenever(mockSoundPool.load(eq(UNLOCK_SOUND_PATH), any())).thenReturn(UNLOCK_SOUND_ID)
         whenever(mockSoundPool.load(eq(TRUSTED_SOUND_PATH), any())).thenReturn(TRUSTED_SOUND_ID)
     }
 
@@ -75,18 +73,15 @@ class KeyguardSoundRepositoryTest : SysuiTestCase() {
         val config = underTest.getSoundConfig()
         assertThat(config.lockSounds).isEqualTo(mockSoundPool)
         assertThat(config.lockSoundId).isEqualTo(LOCK_SOUND_ID)
-        assertThat(config.unlockSoundId).isEqualTo(UNLOCK_SOUND_ID)
         assertThat(config.trustedSoundId).isEqualTo(TRUSTED_SOUND_ID)
         assertThat(config.soundVolume).isWithin(0.001f).of(EXPECTED_VOLUME)
     }
 
     companion object {
         private const val LOCK_SOUND_PATH = "test_lock"
-        private const val UNLOCK_SOUND_PATH = "test_unlock"
         private const val TRUSTED_SOUND_PATH = "test_trusted"
 
         private const val LOCK_SOUND_ID = 1
-        private const val UNLOCK_SOUND_ID = 2
         private const val TRUSTED_SOUND_ID = 3
 
         private const val VOLUME_DB = -20

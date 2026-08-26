@@ -177,6 +177,17 @@ public class SystemConfigService extends SystemService {
                     .filter(pkg -> pmi.canQueryPackage(Binder.getCallingUid(), pkg))
                     .collect(toList());
         }
+
+        @Override
+        public List<String> getWearPrewarmPackages() {
+            if (!Flags.enableWearActivityPrewarmingService()) {
+                return Collections.emptyList();
+            }
+            PackageManagerInternal pmi = LocalServices.getService(PackageManagerInternal.class);
+            return SystemConfig.getInstance().getWearPrewarmPackages().stream()
+                    .filter(pkg -> pmi.canQueryPackage(Binder.getCallingUid(), pkg))
+                    .collect(toList());
+        }
     };
 
     public SystemConfigService(Context context) {

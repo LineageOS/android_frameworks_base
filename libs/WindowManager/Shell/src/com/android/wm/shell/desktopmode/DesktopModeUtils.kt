@@ -779,11 +779,7 @@ fun resolvePackageNameForRememberedBounds(
  * Returns whether veil-less resize animation is enabled for the given task.
  * It requires the veil-less animation flag to be enabled and the app to support fluid resizing.
  */
-fun isVeilLessResizeAnimationEnabled(
-    context: Context,
-    taskInfo: TaskInfo,
-    desktopConfig: DesktopConfig
-): Boolean {
+fun isVeilLessResizeAnimationEnabled(taskInfo: TaskInfo, desktopConfig: DesktopConfig): Boolean {
     if (!Flags.enableVeilLessWindowMaximizationForListedApps()) {
         return false
     }

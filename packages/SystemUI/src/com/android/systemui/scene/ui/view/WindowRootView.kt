@@ -187,7 +187,7 @@ open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(
     }
 
     override fun dispatchKeyEventPreIme(event: KeyEvent): Boolean {
-        return windowRootViewKeyEventHandler.dispatchKeyEventPreIme(event) ?: false
+        return windowRootViewKeyEventHandler.dispatchKeyEventPreIme(event)
     }
 
     override fun restoreDefaultFocus(): Boolean {

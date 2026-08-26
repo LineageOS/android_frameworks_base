@@ -104,6 +104,7 @@ class MaximizeButtonView(context: Context, attrs: AttributeSet) : FrameLayout(co
      * @param baseForegroundColor the base foreground color tint used by the App Header, used to
      *   style views within this button using the same base color but with different opacities.
      */
+    @Suppress("UnusedParameter")
     fun setAnimationTints(
         darkMode: Boolean,
         iconForegroundColor: ColorStateList? = null,

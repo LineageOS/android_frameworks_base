@@ -163,4 +163,38 @@ class LetterboxLifecycleEventTest : ShellTestCase() {
         val key = event.letterboxKey()
         assertEquals(LetterboxKey(displayId = 1, taskId = 2, activityToken = null), key)
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `shouldSkipForLetterbox returns false for closing activity change when flag enabled`() {
+        testLetterboxLifecycleEvent {
+            inputChange {
+                mode = WindowManager.TRANSIT_CLOSE
+                activityTransitionInfo {}
+            }
+            useChange { change -> assertFalse(change.shouldSkipForLetterbox()) }
+
+            inputChange {
+                mode = WindowManager.TRANSIT_CLOSE
+            }
+            useChange { change -> assertTrue(change.shouldSkipForLetterbox()) }
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `shouldSkipForLetterbox returns true for all closing changes when flag disabled`() {
+        testLetterboxLifecycleEvent {
+            inputChange {
+                mode = WindowManager.TRANSIT_CLOSE
+                activityTransitionInfo {}
+            }
+            useChange { change -> assertTrue(change.shouldSkipForLetterbox()) }
+
+            inputChange {
+                mode = WindowManager.TRANSIT_CLOSE
+            }
+            useChange { change -> assertTrue(change.shouldSkipForLetterbox()) }
+        }
+    }
 }

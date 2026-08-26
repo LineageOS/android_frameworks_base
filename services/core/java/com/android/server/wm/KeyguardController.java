@@ -250,7 +250,7 @@ class KeyguardController {
                     state.mDismissalRequested = false;
                     if (Flags.keyguardDefaultDisplayOnTop() && displayId == DEFAULT_DISPLAY) {
                         // Ensure primary display is on top so keyboard input reaches keyguard.
-                        mWindowManager.moveDisplayToTopInternal(DEFAULT_DISPLAY);
+                        mWindowManager.moveDisplayToTopInternal(DEFAULT_DISPLAY, chain);
                     }
                 }
             }

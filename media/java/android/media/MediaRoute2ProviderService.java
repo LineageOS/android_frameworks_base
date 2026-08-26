@@ -208,9 +208,16 @@ public abstract class MediaRoute2ProviderService extends Service {
             return mRequestId;
         }
 
-        /** Returns the package name of the application that the session is intended for. */
-        // TODO: b/494592636 - Document the target package name value for system-wide sessions. For
-        // example, in the case of screen mirroring, as opposed to app mirroring.
+        /**
+         * Returns the package name of the application that the session is intended for, or {@code
+         * "android"} if the session should target the entire system.
+         *
+         * <p>For example, when the target package name is "android" and the {@link
+         * #getInitiallySelectedRouteId() target route} is of type {@link
+         * MediaRoute2Info#ROUTING_TYPE_AUDIO_PROJECTION}, the audio of the entire system should be
+         * projected. As opposed to projecting the audio of a specific app, when the provided
+         * package name is an app's package name.
+         */
         @NonNull
         public String getTargetPackageName() {
             return mTargetPackageName;

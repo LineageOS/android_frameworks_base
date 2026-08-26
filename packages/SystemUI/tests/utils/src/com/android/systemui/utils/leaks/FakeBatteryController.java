@@ -28,6 +28,7 @@ import java.util.List;
 public class FakeBatteryController extends BaseLeakChecker<BatteryStateChangeCallback>
         implements BatteryController {
     private boolean mIsAodPowerSave = false;
+    private boolean mIsForceNightModePowerSave = false;
     private boolean mWirelessCharging;
     private boolean mPowerSaveMode = false;
     private boolean mIsPluggedIn = false;
@@ -108,12 +109,21 @@ public class FakeBatteryController extends BaseLeakChecker<BatteryStateChangeCal
     }
 
     @Override
+    public boolean isForceNightModePowerSave() {
+        return mIsForceNightModePowerSave;
+    }
+
+    @Override
     public boolean isWirelessCharging() {
         return mWirelessCharging;
     }
 
     public void setIsAodPowerSave(boolean isAodPowerSave) {
         mIsAodPowerSave = isAodPowerSave;
+    }
+
+    public void setIsForceNightModePowerSave(boolean isForceNightModePowerSave) {
+        mIsForceNightModePowerSave = isForceNightModePowerSave;
     }
 
     public void setWirelessCharging(boolean wirelessCharging) {

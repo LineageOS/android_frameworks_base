@@ -816,6 +816,9 @@ public class BubbleBarLayerView extends FrameLayout
         mExpandedView.setX(mTempRect.left);
         mExpandedView.setY(mTempRect.top);
         mExpandedView.updateBottomClip();
+        if (Flags.fixTaskViewRotationRedirect()) {
+            mExpandedView.onLocationChanged();
+        }
     }
 
     private void maybeShowScrim(boolean show) {

@@ -546,7 +546,7 @@ constructor(
      * otherwise.
      */
     private fun isInteractionAllowedByFalsing(content: ContentKey): Boolean {
-        val interactionTypeOrNull =
+        val interactionType =
             when (content) {
                 Overlays.Bouncer -> Classifier.BOUNCER_SWIPE
                 Scenes.Communal -> Classifier.GLANCEABLE_HUB_SWIPE
@@ -556,19 +556,17 @@ constructor(
                 Scenes.QuickSettings,
                 Overlays.QuickSettingsShade,
                 Overlays.QuickAction -> Classifier.QUICK_SETTINGS
-                else -> null
+                else -> return true
             }
 
-        return interactionTypeOrNull?.let { interactionType ->
-            // It's important that the falsing system is always queried, even if no enforcement
-            // will occur. This helps build up the right signal in the system.
-            val isFalseTouch = falsingInteractor.isFalseTouch(interactionType)
+        // It's important that the falsing system is always queried, even if no enforcement
+        // will occur. This helps build up the right signal in the system.
+        val isFalseTouch = falsingInteractor.isFalseTouch(interactionType)
 
-            // Only enforce falsing if moving from the lockscreen scene to new content.
-            val fromLockscreenScene = currentScene == Scenes.Lockscreen
+        // Only enforce falsing if moving from the lockscreen scene to new content.
+        val fromLockscreenScene = currentScene == Scenes.Lockscreen
 
-            !fromLockscreenScene || !isFalseTouch
-        } ?: true
+        return !fromLockscreenScene || !isFalseTouch
     }
 
     /** Defines interface for classes that can handle externally-reported [MotionEvent]s. */

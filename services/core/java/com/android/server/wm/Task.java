@@ -550,8 +550,15 @@ class Task extends TaskFragment {
 
     /**
      * Whether the child tasks can have override bounds.
+     * @deprecated Use {@link #mAllowOverrideBoundsForOrganizedChildTasks} instead.
      */
+    @Deprecated
     private boolean mDisallowOverrideBoundsForChildren;
+
+    /**
+     * Whether the organized child tasks can have override bounds.
+     */
+    private boolean mAllowOverrideBoundsForOrganizedChildTasks;
 
     /**
      * Whether the child tasks can have override windowing modes.
@@ -1342,13 +1349,22 @@ class Task extends TaskFragment {
         });
     }
 
+    /**
+     * Returns whether this task is allowed to override its bounds.
+     */
     boolean isOverrideBoundsAllowed() {
+        final boolean disallowByDefault =
+                Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault();
         Task parentTask = getParent() != null ? getParent().asTask() : null;
         while (parentTask != null) {
-            if (parentTask.mDisallowOverrideBoundsForChildren) {
+            final boolean disallow = disallowByDefault
+                    ? parentTask.mCreatedByOrganizer
+                            && !parentTask.mAllowOverrideBoundsForOrganizedChildTasks
+                    : parentTask.mDisallowOverrideBoundsForChildren;
+            if (disallow) {
                 return false;
             }
-            parentTask = parentTask.getParent().asTask();
+            parentTask = parentTask.getParent() != null ? parentTask.getParent().asTask() : null;
         }
         return true;
     }
@@ -2025,12 +2041,6 @@ class Task extends TaskFragment {
         return configuration.getWindowingMode() == WINDOWING_MODE_FREEFORM;
     }
 
-    /** Returns true if the nested task is allowed to have independent bounds from its parent. */
-    private static boolean allowIndependentBoundsFromParent(
-            @NonNull WindowConfiguration configuration) {
-        return configuration.getWindowingMode() == WINDOWING_MODE_FREEFORM;
-    }
-
     /**
      * Check whether this task can be launched on the specified display.
      *
@@ -2432,8 +2442,8 @@ class Task extends TaskFragment {
         }
 
         adjustForMinimalTaskDimensions(outOverrideBounds, previousBounds, newParentConfig);
-        if (windowingMode == WINDOWING_MODE_FREEFORM) {
-            computeFreeformBounds(outOverrideBounds, newParentConfig);
+        if (canOrganizedChildTaskOverrideBounds()) {
+            computeOverrideBounds(outOverrideBounds, newParentConfig);
             return;
         }
     }
@@ -2498,8 +2508,8 @@ class Task extends TaskFragment {
         }
     }
 
-    /** Computes bounds for {@link WindowConfiguration#WINDOWING_MODE_FREEFORM}. */
-    private void computeFreeformBounds(@NonNull Rect outBounds,
+    /** Computes override bounds for tasks allowed to have override bounds. */
+    private void computeOverrideBounds(@NonNull Rect outBounds,
             @NonNull Configuration newParentConfig) {
         // by policy, make sure the window remains within parent somewhere
         final float density =
@@ -2508,7 +2518,7 @@ class Task extends TaskFragment {
                 new Rect(newParentConfig.windowConfiguration.getBounds());
         final DisplayContent display = getDisplayContent();
         if (display != null) {
-            // If a freeform window moves below system bar, there is no way to move it again
+            // If a window moves below system bar, there is no way to move it again
             // by touch. Because its caption is covered by system bar. So we exclude them
             // from root task bounds. and then caption will be shown inside stable area.
             final Rect stableBounds = new Rect();
@@ -2691,7 +2701,7 @@ class Task extends TaskFragment {
         // Nested tasks should inherit when they're not allowed to have independent bounds, such as
         // in multi-window split-screen.
         shouldInheritBounds |= hasParentTask
-                && !(allowIndependentBoundsFromParent(getWindowConfiguration())
+                && !(canOrganizedChildTaskOverrideBounds()
                 && persistTaskBounds(getWindowConfiguration()));
         if (shouldInheritBounds) {
             setBounds(null);
@@ -3242,6 +3252,19 @@ class Task extends TaskFragment {
         final Task parentTask = getParent() != null ? getParent().asTask() : null;
         final Task rootTask = parentTask != null ? parentTask.getRootTask() : null;
         return rootTask != null && rootTask.getIsTaskMoveAllowed();
+    }
+
+    // TODO: Consolidate with #isOverrideBoundsAllowed.
+    /**
+     * Returns whether this organized child task is allowed to override its bounds.
+     */
+    boolean canOrganizedChildTaskOverrideBounds() {
+        if (!Flags.freeformDeprecationEnabled()) {
+            return inFreeformWindowingMode();
+        }
+        final Task parent = getParent() != null ? getParent().asTask() : null;
+        final Task organizerTask = parent != null ? parent.getCreatedByOrganizerTask() : null;
+        return organizerTask != null && isOverrideBoundsAllowed();
     }
 
     /**
@@ -6443,8 +6466,12 @@ class Task extends TaskFragment {
         if (mDisablePip) {
             pw.println(prefix + "  mDisablePip=true");
         }
-        if (mDisallowOverrideBoundsForChildren) {
-            pw.println(prefix + "  mDisallowOverrideBoundsForChildren=true");
+        if (!Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
+            if (mDisallowOverrideBoundsForChildren) {
+                pw.println(prefix + "  mDisallowOverrideBoundsForChildren=true");
+            }
+        } else if (mAllowOverrideBoundsForOrganizedChildTasks) {
+            pw.println(prefix + "  mAllowOverrideBoundsForOrganizedChildTasks=true");
         }
         if (mLastNonFullscreenBounds != null) {
             pw.print(prefix); pw.print("  mLastNonFullscreenBounds=");
@@ -6896,8 +6923,14 @@ class Task extends TaskFragment {
      *
      * @param disallowOverrideBoundsForChildren whether to disallow the override bounds
      * @return a bitmask representing the types of bounds changes made to the child tasks.
+     * @deprecated Use {@link #setAllowOverrideBoundsForOrganizedChildTasks(boolean)} instead.
      */
+    @Deprecated
     int setDisallowOverrideBoundsForChildren(boolean disallowOverrideBoundsForChildren) {
+        if (Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
+            throw new UnsupportedOperationException(
+                    "disallowOverrideBoundsForOrganizedLeafTasksByDefault is enabled");
+        }
         if (!mCreatedByOrganizer) {
             Slog.w(TAG, "Can only disable child bounds override on tasks created by organizer");
             return BOUNDS_CHANGE_NONE;
@@ -6906,6 +6939,31 @@ class Task extends TaskFragment {
             return BOUNDS_CHANGE_NONE;
         }
         mDisallowOverrideBoundsForChildren = disallowOverrideBoundsForChildren;
+        return BOUNDS_CHANGE_SIZE;
+    }
+
+    /**
+     * Sets whether the organized child tasks can have override bounds.
+     *
+     * @param allowOverrideBoundsForOrganizedChildTasks whether to allow organized child tasks to
+     *                                                  override bounds
+     * @return a bitmask representing the types of bounds changes made to the child tasks.
+     */
+    int setAllowOverrideBoundsForOrganizedChildTasks(
+            boolean allowOverrideBoundsForOrganizedChildTasks) {
+        if (!Flags.disallowOverrideBoundsForOrganizedLeafTasksByDefault()) {
+            throw new UnsupportedOperationException(
+                    "disallowOverrideBoundsForOrganizedLeafTasksByDefault is disabled");
+        }
+        if (!mCreatedByOrganizer) {
+            Slog.w(TAG, "Can only set child bounds override on tasks created by organizer");
+            return BOUNDS_CHANGE_NONE;
+        }
+        if (mAllowOverrideBoundsForOrganizedChildTasks
+                == allowOverrideBoundsForOrganizedChildTasks) {
+            return BOUNDS_CHANGE_NONE;
+        }
+        mAllowOverrideBoundsForOrganizedChildTasks = allowOverrideBoundsForOrganizedChildTasks;
         return BOUNDS_CHANGE_SIZE;
     }
 

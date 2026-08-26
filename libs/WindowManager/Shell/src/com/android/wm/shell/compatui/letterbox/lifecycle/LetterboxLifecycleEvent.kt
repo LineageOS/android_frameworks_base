@@ -81,9 +81,15 @@ fun Change.asLetterboxLifecycleEventType() =
     }
 
 /**
- * Logic to skip a [Change] if not related to Letterboxing. We always skip changes about closing.
+ * Logic to skip a [Change] if not related to Letterboxing. We always skip changes about closing,
+ * unless per-activity letterboxing is enabled and the change is for an Activity.
  */
-fun Change.shouldSkipForLetterbox(): Boolean = isClosingType(mode)
+fun Change.shouldSkipForLetterbox(): Boolean =
+    if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+        !isActivityChange() && isClosingType(mode)
+    } else {
+        isClosingType(mode)
+    }
 
 /**
  * Returns [true] if the [Change] is about an [Activity] and so it contains a

@@ -138,6 +138,7 @@ abstract class ContainerHierarchyModule {
         // NOTE: To be removed once b/463244413 is fixed
         @WMSingleton
         @Provides
+        @Suppress("UnusedParameter")
         fun provideInitialHierarchyPopulator(
             // Requested first so HandheldCapabilities registers its ShellInit callback before
             // InitialHierarchyPopulator. This ensures modes receive onDisplayAdded correctly
@@ -186,6 +187,7 @@ abstract class ContainerHierarchyModule {
 
         @WMSingleton
         @Provides
+        @Suppress("UnusedParameter")
         fun provideContainerHierarchyDependency(
             initialHierarchyPopulator: InitialHierarchyPopulator
         ): Optional<ContainerHierarchyDependency> {
@@ -227,6 +229,7 @@ abstract class ContainerHierarchyModule {
         @WMSingleton
         @ContainerHierarchyCreateTriggerOverride
         @Provides
+        @Suppress("UnusedParameter")
         fun provideIndependentContainerHierarchyComponentsToCreate(
             initialContainerHierarchyPopulator: InitialHierarchyPopulator,
             containerHierarchyUpdater: HierarchyUpdater,

@@ -867,7 +867,13 @@ public class PackageArchiver {
                     + "an unarchival.");
         }
 
-        if (!hasInstallPackages || showUnarchivalConfirmation) {
+        boolean bypassConfirmation = hasInstallPackages || (
+                android.permission.flags.Flags.registeredAppStore()
+                        && TextUtils.equals(callerPackageName, installerPackage)
+                        && mContext.checkCallingOrSelfPermission(
+                                Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE)
+                                == PackageManager.PERMISSION_GRANTED);
+        if (!bypassConfirmation || showUnarchivalConfirmation) {
             requestUnarchiveConfirmation(packageName, statusReceiver, userHandle);
             return;
         }

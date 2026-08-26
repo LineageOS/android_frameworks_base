@@ -70,7 +70,7 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
 
     /** Print an error and make compilation fail. */
     protected fun printError(element: Element, message: String) {
-        processingEnv.messager.printMessage(Diagnostic.Kind.ERROR, message, element)
+        printError(processingEnv, element, message)
     }
 
     /**
@@ -254,19 +254,6 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
             .setPackageName(className.packageName)
             .build()
     }
-
-    private fun classTypeMirrorToName(type: TypeMirror): FullyQualifiedClassName {
-        val element = processingEnv.typeUtils.asElement(type)
-
-        val packageName = processingEnv.elementUtils.getPackageOf(element).qualifiedName.toString()
-        val className = type.toString().removePrefix("$packageName.")
-
-        return FullyQualifiedClassName.newBuilder()
-            .setClassName(className)
-            .setPackageName(packageName)
-            .build()
-    }
-
     private fun loadPolicyDefinition(
         element: Element,
         definition: PolicyDefinition,
@@ -274,7 +261,7 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
     ): PolicyMetadata? {
         val identifier = getFullyQualifiedFieldName(element)
 
-        val type = classTypeMirrorToName(policyType(element))
+        val type = classTypeMirrorToName(processingEnv, policyType(element))
         val documentation =
             processingEnv.elementUtils.getDocComment(element)?.trimIndent()?.trim() ?: ""
         val allowedScopes = convertScopes(element, definition.allowedScopes.toList())
@@ -557,4 +544,26 @@ abstract class PolicyProcessor<T : Annotation>(protected val processingEnv: Proc
 
         return flaggedApiAnnotation.value
     }
+}
+
+/** Print an error and make compilation fail. */
+fun printError(processingEnv: ProcessingEnvironment, element: Element?, message: String) {
+    if (element != null) {
+        processingEnv.messager.printMessage(Diagnostic.Kind.ERROR, message, element)
+    } else {
+        processingEnv.messager.printMessage(Diagnostic.Kind.ERROR, message)
+    }
+}
+
+fun classTypeMirrorToName(
+    processingEnv: ProcessingEnvironment,
+    type: TypeMirror,
+): FullyQualifiedClassName {
+    val element = processingEnv.typeUtils.asElement(type)
+    val packageName = processingEnv.elementUtils.getPackageOf(element).qualifiedName.toString()
+    val className = type.toString().removePrefix("$packageName.")
+    return FullyQualifiedClassName.newBuilder()
+        .setClassName(className)
+        .setPackageName(packageName)
+        .build()
 }

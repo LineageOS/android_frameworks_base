@@ -45,7 +45,6 @@ import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -1173,9 +1172,7 @@ public class SecurityLog {
      */
     @Hide
     public static void redactEvents(
-            List<SecurityEvent> logList,
-            boolean canAccessNonUserSpecificEvent,
-            int accessingUser) {
+            List<SecurityEvent> logList, boolean canAccessNonUserSpecificEvent, int accessingUser) {
         if (accessingUser == UserHandle.USER_ALL) return;
         int end = 0;
         for (int i = 0; i < logList.size(); i++) {

@@ -95,10 +95,10 @@ class DesktopTasksTransitionObserver(
         removeWallpaperOnLastTaskClosingIfNeeded(transition, info)
         updateRememberedBoundsIfNeeded(info, transition)
         // TODO: b/496146599 - Remove this debug log once we find a clear clue of b/496146599.
-        checkDeskBounds(transition, info)
+        checkDeskBounds(info)
     }
 
-    private fun checkDeskBounds(transition: IBinder, info: TransitionInfo) {
+    private fun checkDeskBounds(info: TransitionInfo) {
         info.changes.forEach { change ->
             val taskInfo = change.taskInfo ?: return@forEach
             if (change.mode == TRANSIT_CHANGE) {

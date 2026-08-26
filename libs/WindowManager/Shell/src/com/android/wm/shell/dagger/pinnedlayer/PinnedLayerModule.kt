@@ -54,6 +54,7 @@ object PinnedLayerModule {
 
     @WMSingleton
     @Provides
+    @Suppress("UnusedParameter")
     fun providePinnedLayerHandler(
         shellInit: ShellInit,
         transitions: Transitions,

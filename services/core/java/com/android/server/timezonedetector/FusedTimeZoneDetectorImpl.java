@@ -117,8 +117,7 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
     private TimeZoneSetter mTimeZoneSetter;
 
     @GuardedBy("this")
-    @VisibleForTesting
-    final Map<String, Set<UntrustedSignalInfo>> mUntrustedTelephonyTz = new ArrayMap<>();
+    private final Map<String, Set<UntrustedSignalInfo>> mUntrustedTelephonyTz = new ArrayMap<>();
 
     /**
      * The key for the {@link android.provider.Settings.Global} setting that stores whether the
@@ -188,8 +187,7 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
     final Runnable mAirplaneModeTimeoutRunnable =
             () -> {
                 synchronized (FusedTimeZoneDetectorImpl.this) {
-                    clearLocationDisagreementCandidates();
-                    clearTelephonyDisagreementCandidates();
+                    clearAllCandidates();
                     updateCurrentFusedSignals(
                             FusedSignals.copyWithoutOrigins(mCurrentFusedSignals));
                 }
@@ -383,6 +381,7 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
                 mCurrentFusedSignals.setQualityForOrigin(ORIGIN_TELEPHONY, QUALITY_LOW);
             }
         }
+        clearTelephonyDisagreementCandidates();
     }
 
     /** Handles a telephony suggestion that agrees with the current time zone. */
@@ -391,6 +390,7 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
         mCurrentFusedSignals.update(ORIGIN_TELEPHONY, List.of(newZoneId));
         mCurrentFusedSignals.setQualityForOrigin(ORIGIN_TELEPHONY, QUALITY_HIGH);
         setLocationOnlyTzDetection(false);
+        clearTelephonyDisagreementCandidates();
     }
 
     /** Handles a telephony suggestion that overrides a weak or non-existent time zone. */
@@ -412,6 +412,7 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
         updateCurrentFusedSignals(timeZone);
         setDeviceTimeZoneIfRequired(timeZone, SOURCE_TELEPHONY);
         setLocationOnlyTzDetection(false);
+        clearTelephonyDisagreementCandidates();
     }
 
     /**
@@ -423,6 +424,13 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
             @NonNull QualifiedTelephonyTimeZoneSuggestion suggestion) {
         mTotalDisagreements++;
         String newZoneId = suggestion.suggestion().getZoneId();
+
+        boolean hasLocationOrigin =
+                mCurrentFusedSignals != null
+                        && mCurrentFusedSignals.hasOrigin(
+                                ORIGIN_LOCATION, /* qualityThreshold= */ QUALITY_HIGH);
+        boolean isLocationDetectionActive =
+                isLocationTimeZoneDetectionEnabled() && hasLocationOrigin;
 
         if (mIsLocationOnlyTzDetection
                 && !mCurrentFusedSignals.hasNoOrigins(/* qualityThreshold= */ QUALITY_LOW)
@@ -448,15 +456,15 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
                                     mLocationDisagreementCandidate.getZoneIds(),
                                     mLocationDisagreementCandidate.getTimestamp());
 
-            clearLocationDisagreementCandidates();
+            clearAllCandidates();
             updateCurrentFusedSignals(timeZone);
             setDeviceTimeZoneIfRequired(timeZone, SOURCE_TELEPHONY);
-        } else if (!mIsLocationOnlyTzDetection) {
-            // Not in location-only mode, so telephony suggestion takes precedence.
+        } else if (!mIsLocationOnlyTzDetection && !isLocationDetectionActive) {
+            // Location detection is off or location origin is absent: telephony takes precedence.
             handleTelephonyOverride(newZoneId);
         } else {
-            // In location-only mode, telephony suggestions are untrusted. We cache the candidate to
-            // validate it against the next incoming location suggestion.
+            // Location detection is active and backed by location origin: cache telephony candidate
+            // to await confirmation or rejection from incoming location suggestions.
             if (mTelephonyDisagreementCandidate != null
                     && mTelephonyDisagreementCandidate.getZoneIds().contains(newZoneId)) {
                 mTelephonyDisagreementCandidate.markOccurrence();
@@ -492,6 +500,12 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
     }
 
     @GuardedBy("this")
+    private void clearAllCandidates() {
+        clearLocationDisagreementCandidates();
+        clearTelephonyDisagreementCandidates();
+    }
+
+    @GuardedBy("this")
     private void clearLocationDisagreementCandidates() {
         mLocationDisagreementCandidate = null;
     }
@@ -506,7 +520,27 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
     private void handleAgreeingLocationSuggestion(@NonNull List<String> newZoneIds) {
         mCurrentFusedSignals.update(ORIGIN_LOCATION, newZoneIds);
         mCurrentFusedSignals.setQualityForOrigin(ORIGIN_LOCATION, QUALITY_HIGH);
-        clearLocationDisagreementCandidates();
+
+        // Location re-confirmed the current zone, rejecting any pending disagreeing telephony
+        // candidate.
+        if (mTelephonyDisagreementCandidate != null && mLastTelephonySuggestion != null) {
+            TelephonySignal telephonySignal =
+                    mLastTelephonySuggestion.suggestion().getTelephonySignal();
+            if (telephonySignal != null && telephonySignal.getMcc() != null) {
+                String mcc = telephonySignal.getMcc();
+                String zoneId = mLastTelephonySuggestion.suggestion().getZoneId();
+                if (zoneId != null
+                        && !mTelephonyDisagreementCandidate
+                                .getZoneIds()
+                                .contains(mCurrentFusedSignals.getTimeZoneId())) {
+                    mUntrustedTelephonyTz
+                            .computeIfAbsent(mcc, k -> new ArraySet<>())
+                            .add(new UntrustedSignalInfo(SystemClock.elapsedRealtime(), zoneId));
+                }
+            }
+        }
+
+        clearAllCandidates();
     }
 
     /** Handles a location suggestion that overrides a weak or non-existent time zone. */
@@ -525,8 +559,7 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
                     mTelephonyDisagreementCandidate.getTimestamp());
         }
 
-        clearTelephonyDisagreementCandidates();
-        clearLocationDisagreementCandidates();
+        clearAllCandidates();
         updateCurrentFusedSignals(timeZone);
         setDeviceTimeZoneIfRequired(timeZone, SOURCE_LOCATION);
     }
@@ -571,8 +604,7 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
                                     mTelephonyDisagreementCandidate.getZoneIds(),
                                     mTelephonyDisagreementCandidate.getTimestamp());
 
-            clearTelephonyDisagreementCandidates();
-            clearLocationDisagreementCandidates();
+            clearAllCandidates();
 
             updateCurrentFusedSignals(fusedSignals);
             setDeviceTimeZoneIfRequired(fusedSignals, SOURCE_LOCATION);
@@ -604,6 +636,18 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
     TimeZoneDisagreementCandidate getTelephonyDisagreementCandidate() {
         synchronized (this) {
             return mTelephonyDisagreementCandidate;
+        }
+    }
+
+    @VisibleForTesting
+    boolean isTelephonyTimeZoneUntrusted(@NonNull String mcc, @NonNull String timeZoneId) {
+        synchronized (this) {
+            Set<UntrustedSignalInfo> untrustedSignals = mUntrustedTelephonyTz.get(mcc);
+            if (untrustedSignals == null) {
+                return false;
+            }
+            return untrustedSignals.stream()
+                    .anyMatch(info -> Objects.equals(info.timeZoneId(), timeZoneId));
         }
     }
 

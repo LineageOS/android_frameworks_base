@@ -194,11 +194,10 @@ constructor(
         val entry = EntryState.Data(isVisible = isVisible, title = title)
 
         _uiState.update { current ->
-            val state = current ?: TroubleshootingState()
             when (subject) {
-                ISSUE_SUBJECT_IS_WIFI -> state.copy(wifiState = entry)
-                ISSUE_SUBJECT_IS_CELLULAR -> state.copy(mobileState = entry)
-                else -> state
+                ISSUE_SUBJECT_IS_WIFI -> current.copy(wifiState = entry)
+                ISSUE_SUBJECT_IS_CELLULAR -> current.copy(mobileState = entry)
+                else -> current
             }
         }
     }

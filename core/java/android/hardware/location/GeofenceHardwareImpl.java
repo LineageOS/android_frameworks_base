@@ -80,12 +80,7 @@ public final class GeofenceHardwareImpl {
     private static final int REAPER_REMOVED = 3;
 
     // The following constants need to match GpsLocationFlags enum in gps.h
-    private static final int LOCATION_INVALID = 0;
-    private static final int LOCATION_HAS_LAT_LONG = 1;
-    private static final int LOCATION_HAS_ALTITUDE = 2;
-    private static final int LOCATION_HAS_SPEED = 4;
-    private static final int LOCATION_HAS_BEARING = 8;
-    private static final int LOCATION_HAS_ACCURACY = 16;
+
 
     // Resolution level constants used for permission checks.
     // These constants must be in increasing order of finer resolution.
@@ -474,7 +469,7 @@ public final class GeofenceHardwareImpl {
             int transition,
             long transitionTimestamp,
             int monitoringType,
-            int sourcesUsed) {
+            @SuppressWarnings("unused") int sourcesUsed) {
         if(location == null) {
             Log.e(TAG, String.format("Invalid Geofence Transition: location=null"));
             return;
@@ -492,8 +487,7 @@ public final class GeofenceHardwareImpl {
                 transition,
                 transitionTimestamp,
                 location,
-                monitoringType,
-                sourcesUsed);
+                monitoringType);
         acquireWakeLock();
 
         Message message = mGeofenceHandler.obtainMessage(
@@ -574,7 +568,6 @@ public final class GeofenceHardwareImpl {
         @Override
         public void handleMessage(Message msg) {
             int geofenceId;
-            int status;
             IGeofenceHardwareCallback callback;
             switch (msg.what) {
                 case ADD_GEOFENCE_CALLBACK:
@@ -802,21 +795,18 @@ public final class GeofenceHardwareImpl {
         private long mTimestamp;
         private Location mLocation;
         private int mMonitoringType;
-        private int mSourcesUsed;
 
         GeofenceTransition(
                 int geofenceId,
                 int transition,
                 long timestamp,
                 Location location,
-                int monitoringType,
-                int sourcesUsed) {
+                int monitoringType) {
             mGeofenceId = geofenceId;
             mTransition = transition;
             mTimestamp = timestamp;
             mLocation = location;
             mMonitoringType = monitoringType;
-            mSourcesUsed = sourcesUsed;
         }
     }
 

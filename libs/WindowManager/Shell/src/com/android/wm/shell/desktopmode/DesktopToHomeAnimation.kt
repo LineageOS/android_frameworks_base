@@ -23,7 +23,6 @@ import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.content.Context
 import android.graphics.PointF
 import android.os.Handler
-import android.os.IBinder
 import android.util.TypedValue
 import android.view.Display
 import android.view.SurfaceControl
@@ -103,7 +102,6 @@ constructor(
      * transaction mutations, and leftover dispatch validation internally.
      */
     fun handleTransition(
-        transition: IBinder,
         info: TransitionInfo,
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
@@ -114,6 +112,7 @@ constructor(
         if (fadingChanges.isNullOrEmpty()) {
             return false
         }
+        val totalChanges = info.changes.size
         // Note: Launcher's Home screen bring-to-front layer remains in the transition bundle and
         // must be dispatched concurrently to the leftover handler so Launcher can animate the Home
         // wallpaper reveal in parallel.
@@ -138,6 +137,7 @@ constructor(
 
         startAnimation(
             fadingChanges,
+            totalChanges,
             startTransaction,
             finishTransaction,
             onAnimationFinished = { finishCb.onTransitionFinished(null) },
@@ -154,6 +154,7 @@ constructor(
 
     private fun startAnimation(
         fadingChanges: List<TransitionInfo.Change>,
+        totalChanges: Int,
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
         onAnimationFinished: () -> Unit,
@@ -167,9 +168,17 @@ constructor(
         val offsetDp =
             desktopModeAnimationConfig.getMinimizeWindowTaskbarOffsetDp(displayId).toFloat()
 
-        for (change in fadingChanges) {
+        // In Transitions.setupAnimHierarchy / TransitionUtil.calculateAnimLayer, the maximum layer
+        // assigned to an opening change (e.g. Home) is zSplitLine + totalChanges. By setting
+        // baseLayer = zSplitLine + totalChanges and adding (fadingChanges.size - index), we ensure
+        // minimizing desktop tasks render strictly above Home while preserving their relative
+        // top-to-bottom stacking order.
+        val zSplitLine = totalChanges + 1
+        val baseLayer = zSplitLine + totalChanges
+        fadingChanges.forEachIndexed { index, change ->
             val leash = change.leash
-            startTransaction.show(leash).setAlpha(leash, 1.0f)
+            val layer = baseLayer + (fadingChanges.size - index)
+            startTransaction.show(leash).setAlpha(leash, 1.0f).setLayer(leash, layer)
             finishTransaction.setAlpha(leash, 0.0f)
 
             val displayContext = displayController.getDisplayContext(change.endDisplayId) ?: context

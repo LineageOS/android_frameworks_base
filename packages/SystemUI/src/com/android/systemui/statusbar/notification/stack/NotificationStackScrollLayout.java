@@ -3537,6 +3537,24 @@ public class NotificationStackScrollLayout
         }
     }
 
+    @Override
+    public void setVisibility(int visibility) {
+        super.setVisibility(visibility);
+
+        boolean isVisible = visibility == View.VISIBLE;
+        if (mShelf.isStackLayoutVisible() == isVisible) {
+            return;
+        }
+
+        for (int i = 0; i < getChildCount(); i++) {
+            View child = getChildAt(i);
+            if (child instanceof ExpandableNotificationRow childRow) {
+                childRow.setIsStackLayoutVisible(isVisible);
+            }
+        }
+        mShelf.setIsStackLayoutVisible(isVisible);
+    }
+
     private void updateFirstAndLastBackgroundViews() {
         ExpandableView lastChild = getLastChildWithBackground();
         mSectionsManager.updateFirstAndLastViewsForAllSections(getChildrenWithBackground());
@@ -3554,7 +3572,7 @@ public class NotificationStackScrollLayout
             if (SceneContainerFlag.isEnabled()) {
                 row.setOnKeyguard(mIsOnLockscreen);
             }
-            row.setDozing(mAmbientState.isDozing());
+            row.setIsStackLayoutVisible(getVisibility() == View.VISIBLE);
         }
         generateAddAnimation(child, false /* fromMoreCard */);
         updateAnimationState(child);
@@ -5669,13 +5687,6 @@ public class NotificationStackScrollLayout
         if (mAmbientState.isDozing() == dozing) {
             return;
         }
-        for (int i = 0; i < getChildCount(); i++) {
-            View child = getChildAt(i);
-            if (child instanceof ExpandableNotificationRow childRow) {
-                childRow.setDozing(dozing);
-            }
-        }
-        mShelf.setDozing(dozing);
         mAmbientState.setDozing(dozing);
         requestChildrenUpdate();
         notifyHeightChangeListener(mShelf);

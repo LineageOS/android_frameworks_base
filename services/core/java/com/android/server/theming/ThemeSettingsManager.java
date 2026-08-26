@@ -293,7 +293,7 @@ public class ThemeSettingsManager {
         // If the device default is "home_wallpaper", we MUST resolve the seed for this specific
         // user.
         int requiredSeeds = mDeviceDefaultSettings.themeStyle() == ThemeStyle.CMF ? 2 : 1;
-        List<Color> wallpaperSeeds = mWallpaperManager.getSeedColors(userId, true, requiredSeeds);
+        List<Color> wallpaperSeeds = mWallpaperManager.getSeedColors(userId, requiredSeeds);
 
         if (wallpaperSeeds.isEmpty()) {
             // If wallpaper isn't ready, use the "stored" version (which uses hardcoded fallback)
@@ -365,7 +365,7 @@ public class ThemeSettingsManager {
 
             if (colorSourceString.equals(VALUE_HOME_WALLPAPER)) {
                 int requiredSeeds = ThemeStyle.getRequiredSeedCount(style);
-                List<Color> wallpaperSeeds = mWallpaperManager.getSeedColors(userId, true,
+                List<Color> wallpaperSeeds = mWallpaperManager.getSeedColors(userId,
                         requiredSeeds);
                 if (wallpaperSeeds.isEmpty()) {
                     Slog.i(TAG, "User's " + userId + " Wallpaper colors not yet available. "
@@ -470,7 +470,7 @@ public class ThemeSettingsManager {
 
             if (legacyPrimary == null && VALUE_HOME_WALLPAPER.equals(colorSource)) {
                 int requiredSeeds = themeStyle == ThemeStyle.CMF ? 2 : 1;
-                List<Color> seeds = mWallpaperManager.getSeedColors(userId, true, requiredSeeds);
+                List<Color> seeds = mWallpaperManager.getSeedColors(userId, requiredSeeds);
                 if (!seeds.isEmpty()) {
                     seedColors.addAll(seeds);
                 } else {

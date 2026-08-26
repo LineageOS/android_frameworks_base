@@ -17,6 +17,7 @@
 package com.android.wm.shell.compatui.letterbox.lifecycle
 
 import android.view.SurfaceControl
+import com.android.window.flags.Flags
 import com.android.wm.shell.compatui.letterbox.LetterboxController
 import com.android.wm.shell.compatui.letterbox.LetterboxControllerStrategy
 
@@ -38,19 +39,30 @@ class LetterboxLifecycleControllerImpl(
         val isLetterboxed = event.letterboxBounds?.isEmpty == false
         with(letterboxController) {
             if (isLetterboxed) {
+                val parentLeash =
+                    if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing())
+                        event.activityLeash
+                    else event.taskLeash
+                val taskLeash = event.taskLeash
                 // In this case the top Activity is letterboxed.
-                event.taskLeash?.let { taskLeash ->
+                parentLeash?.let { parentLeash ->
                     letterboxModeStrategy.configureLetterboxMode(event)
-                    createLetterboxSurface(key, startTransaction, taskLeash, event.containerToken)
+                    taskLeash?.let { taskLeash ->
+                        createLetterboxSurface(
+                            key,
+                            startTransaction,
+                            parentLeash,
+                            event.containerToken,
+                            taskLeash,
+                        )
+                    }
                 }
-            }
-            updateLetterboxSurfaceVisibility(key, startTransaction, visible = isLetterboxed)
-            // This happens after the visibility update because it needs to
-            // check if the surfaces to show have empty bounds. When that happens
-            // the clipAndCrop() doesn't actually work because cropping an empty
-            // Rect means "do not crop" with the result of a surface filling the
-            // task completely.
-            if (isLetterboxed) {
+                updateLetterboxSurfaceVisibility(key, startTransaction, visible = true)
+                // This happens after the visibility update because it needs to
+                // check if the surfaces to show have empty bounds. When that happens
+                // the clipAndCrop() doesn't actually work because cropping an empty
+                // Rect means "do not crop" with the result of a surface filling the
+                // task completely.
                 event.letterboxBounds?.let { activityBounds ->
                     updateLetterboxSurfaceBounds(
                         key,
@@ -59,6 +71,17 @@ class LetterboxLifecycleControllerImpl(
                         activityBounds,
                         event.activityOffset,
                     )
+                }
+            } else {
+                if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+                    // When the activity leash is used for letterboxing, child letterbox surfaces
+                    // animate along with the activity. Hiding and destroying them on
+                    // finishTransaction ensures the letterbox remains visible during the transition
+                    // animation rather than abruptly disappearing at the start of the transition.
+                    updateLetterboxSurfaceVisibility(key, finishTransaction, visible = false)
+                    destroyLetterboxSurface(key, finishTransaction)
+                } else {
+                    updateLetterboxSurfaceVisibility(key, startTransaction, visible = false)
                 }
             }
         }

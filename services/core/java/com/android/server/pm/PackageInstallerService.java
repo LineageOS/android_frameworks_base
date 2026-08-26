@@ -327,6 +327,11 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                 mPackageInstallerService.onBroadcastReady();
             }
         }
+
+        @Override
+        public void onUserUnlocked(@NonNull TargetUser user) {
+            mPackageInstallerService.onUserUnlocked(user.getUserIdentifier());
+        }
     }
 
     @NonNull
@@ -2345,7 +2350,10 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         synchronized (mDeveloperVerificationPolicyPerUser) {
             mDeveloperVerificationPolicyPerUser.put(userId, DEFAULT_VERIFICATION_POLICY);
         }
-        mRegisteredAppStoreController.onUserAdded(userId);
+    }
+
+    void onUserUnlocked(int userId) {
+        mRegisteredAppStoreController.onUserUnlocked(userId);
     }
 
     void onUserRemoved(int userId) {
@@ -2418,8 +2426,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                         || session.getSigningDetails() == null) {
                     return false;
                 }
-                return mRegisteredAppStoreController.isPackageAllowlisted(
-                        session.getPackageName(), session.getSigningDetails(), session.userId);
+                return Boolean.TRUE.equals(mRegisteredAppStoreController.isPackageAllowlisted(
+                        session.getPackageName(), session.getSigningDetails(), session.userId));
             } else {
                 Slog.e(TAG, "Session " + sessionId + " not found when checking"
                         + " isInstallingRegisteredAppStore");
@@ -2443,8 +2451,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
 
         final int userId = UserHandle.getCallingUserId();
-        return mRegisteredAppStoreController.isPackageAllowlisted(
-                packageName, signingDetails, userId);
+        return Boolean.TRUE.equals(mRegisteredAppStoreController.isPackageAllowlisted(
+                packageName, signingDetails, userId));
     }
 
     @Override

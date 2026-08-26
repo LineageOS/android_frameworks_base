@@ -187,6 +187,7 @@ class StageCoordinator2 : StageCoordinator {
         packageUpdateController,
     )
 
+    @Suppress("UnusedParameter")
     fun startSplitIntents(
         splitLaunchRequest: SplitLaunchRequest,
         instanceId: InstanceId,

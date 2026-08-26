@@ -54,6 +54,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
+import static android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION;
 import static android.content.pm.ConfigurationInfo.GL_ES_VERSION_UNDEFINED;
 import static android.content.pm.PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS;
 import static android.content.pm.PackageManager.FEATURE_CANT_SAVE_STATE;
@@ -1927,6 +1928,159 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                     .execute();
         } finally {
             Binder.restoreCallingIdentity(origId);
+        }
+    }
+
+    /**
+     * Launches the main activity of the package in the background and notifies completion when the
+     * target activity is stopped.
+     *
+     * <p>Note: Target packages are intentionally not validated against
+     * {@code SystemConfig.getWearPrewarmPackages()}. The {@code wear-prewarm-packages} system
+     * configuration declares default apps to prewarm rather than an allowlist; privileged callers
+     * with {@link android.Manifest.permission#MANAGE_ACTIVITY_TASKS} may trigger prewarming for
+     * other components (e.g. active complication providers).
+     *
+     * @param packageName The name of the package to prewarm.
+     * @param completeCallback Optional {@link RemoteCallback} to be notified when the background
+     *     start process completes or fails.
+     * @param userId The user ID under which to start the activity.
+     * @return {@code true} if the package was successfully scheduled to be prewarmed, {@code
+     *     false} otherwise.
+     */
+    @Override
+    public boolean prewarmPackage(@Nullable String packageName,
+            @Nullable RemoteCallback completeCallback, @UserIdInt int userId) {
+        enforceTaskPermission("prewarmPackage()");
+        if (!android.server.Flags.enableWearActivityPrewarmingService()) {
+            notifyCallbackFailed(completeCallback);
+            return false;
+        }
+        if (packageName == null) {
+            Slog.w(TAG, "prewarmPackage: packageName is null");
+            notifyCallbackFailed(completeCallback);
+            return false;
+        }
+        final int callingPid = Binder.getCallingPid();
+        final int callingUid = Binder.getCallingUid();
+        userId = handleIncomingUser(callingPid, callingUid, userId, "prewarmPackage");
+        final long origId = Binder.clearCallingIdentity();
+        try {
+            final Context context = (mContext.getUserId() == userId)
+                    ? mContext
+                    : mContext.createContextAsUser(UserHandle.of(userId), 0);
+            final PackageManager pm = context.getPackageManager();
+            Intent intent = pm.getLaunchIntentForPackage(packageName);
+            if (intent == null) {
+                intent = new Intent(Intent.ACTION_MAIN);
+                intent.setPackage(packageName);
+                final List<ResolveInfo> list = pm.queryIntentActivities(intent, 0);
+                ResolveInfo targetInfo = null;
+                if (list != null) {
+                    for (ResolveInfo info : list) {
+                        if (info.activityInfo != null && info.activityInfo.exported
+                                && info.activityInfo.isEnabled()) {
+                            targetInfo = info;
+                            break;
+                        }
+                    }
+                }
+                if (targetInfo != null) {
+                    intent.setComponent(
+                        new ComponentName(packageName, targetInfo.activityInfo.name));
+                } else {
+                    Slog.w(TAG, "prewarmPackage: no exported main activity found for "
+                            + packageName);
+                    notifyCallbackFailed(completeCallback);
+                    return false;
+                }
+            }
+            intent.addFlags(FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_NO_ANIMATION);
+            return startActivityInBackground(intent, completeCallback, userId, callingPid,
+                    callingUid);
+        } catch (Exception e) {
+            Slog.e(TAG, "prewarmPackage failed for " + packageName, e);
+            notifyCallbackFailed(completeCallback);
+            return false;
+        } finally {
+            Binder.restoreCallingIdentity(origId);
+        }
+    }
+
+    /**
+     * Starts an activity in the background without bringing it to the foreground.
+     *
+     * @param intent The {@link Intent} describing the activity to start.
+     * @param completeCallback Optional {@link RemoteCallback} to be notified when the background
+     *                         start process completes or fails.
+     * @param userId The user ID under which to start the activity.
+     * @param callingPid The process ID of the caller starting the activity.
+     * @param callingUid The user ID of the caller starting the activity.
+     * @return {@code true} if the activity was successfully scheduled to start in the background,
+     *         {@code false} otherwise.
+     */
+    private boolean startActivityInBackground(@NonNull Intent intent,
+            @Nullable RemoteCallback completeCallback, @UserIdInt int userId,
+            int callingPid, int callingUid) {
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setAvoidMoveToFront();
+        final ActivityRecord[] outActivity = new ActivityRecord[1];
+        final int res = mActivityStartController.obtainStarter(intent, "start-in-bg")
+                .setActivityOptions(new SafeActivityOptions(
+                        options, callingPid, callingUid))
+                .setUserId(userId)
+                .setOutActivity(outActivity)
+                .execute();
+
+        if (!ActivityManager.isStartResultSuccessful(res)) {
+            Slog.w(TAG, "startActivityInBackground: Start result failed (" + res + ") for "
+                    + intent);
+            notifyCallbackFailed(completeCallback);
+            return false;
+        }
+
+        final ActivityRecord targetActivity = outActivity[0];
+        if (targetActivity == null) {
+            Slog.w(TAG, "startActivityInBackground: Nothing to launch (outActivity is null) for "
+                    + intent);
+            notifyCallbackFailed(completeCallback);
+            return false;
+        }
+
+        synchronized (mGlobalLock) {
+            if (targetActivity.attachedToProcess()) {
+                Slog.i(TAG, "startActivityInBackground: Activity already attached to process for "
+                        + intent);
+                if (completeCallback != null) {
+                    completeCallback.sendResult(Bundle.EMPTY);
+                }
+                return true;
+            }
+
+            if (targetActivity.mPrewarming) {
+                final RemoteCallback oldCallback = targetActivity.mStartInBgCompleteCallback;
+                if (oldCallback == null) {
+                    targetActivity.mStartInBgCompleteCallback = completeCallback;
+                } else if (completeCallback != null) {
+                    targetActivity.mStartInBgCompleteCallback = new RemoteCallback(result -> {
+                        oldCallback.sendResult(result);
+                        completeCallback.sendResult(result);
+                    });
+                }
+                return true;
+            }
+
+            targetActivity.mPrewarming = true;
+            targetActivity.mStartInBgCompleteCallback = completeCallback;
+            mTaskSupervisor.startSpecificActivity(targetActivity, false /* andResume */,
+                    false /* checkConfig */);
+            return true;
+        }
+    }
+
+    private static void notifyCallbackFailed(@Nullable RemoteCallback callback) {
+        if (callback != null) {
+            callback.sendResult(null);
         }
     }
 

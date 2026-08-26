@@ -87,6 +87,9 @@ public abstract class ProcessRecordInternal {
         /**
          * Called when mCurSchedGroup changes.
          *
+         * TODO(b/549435765): Remove this method after {@link Flags#encapsulateCurSchedGroup()}
+         *                    is enabled.
+         *
          * @param curSchedGroup The new mCurSchedGroup value.
          */
         void onCurrentSchedulingGroupChanged(@SchedGroup int curSchedGroup);
@@ -172,6 +175,9 @@ public abstract class ProcessRecordInternal {
     /** Returns the package name of the application this process belongs to. */
     @NonNull
     public abstract String getPackageName();
+
+    /** Returns whether this process hosts the given package. */
+    public abstract boolean hasPackage(String packageName);
 
     /** Returns whether this process is for an instant app. */
     public abstract boolean isInstantApp();
@@ -1079,15 +1085,35 @@ public abstract class ProcessRecordInternal {
         mCurImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_NONE;
     }
 
-    /** Sets the current scheduling group for this process, and notifies the observer. */
+    /**
+     * Sets the current scheduling group for this process, and notifies the observer if
+     * {@link Flags#encapsulateCurSchedGroup()} is not enabled.
+     */
     @GuardedBy({"mServiceLock", "mProcLock"})
     void setCurrentSchedulingGroup(@SchedGroup int curSchedGroup) {
         mCurSchedGroup = curSchedGroup;
-        mObserver.onCurrentSchedulingGroupChanged(mCurSchedGroup);
+        if (!Flags.encapsulateCurSchedGroup()) {
+            mObserver.onCurrentSchedulingGroupChanged(mCurSchedGroup);
+        }
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
-    public @SchedGroup int getCurrentSchedulingGroup() {
+    @SchedGroup int getCurrentSchedulingGroup() {
+        return mCurSchedGroup;
+    }
+
+    /**
+     * Returns the scheduling group for usage outside the psc package.
+     *
+     * <p>If {@link Flags#encapsulateCurSchedGroup()} is enabled, it returns the stable
+     * {@link #getSetSchedGroup()}; otherwise, it returns the transient
+     * {@link #getCurrentSchedulingGroup()}.
+     */
+    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
+    public @SchedGroup int getSchedGroup() {
+        if (Flags.encapsulateCurSchedGroup()) {
+            return mSetSchedGroup;
+        }
         return mCurSchedGroup;
     }
 
@@ -1096,6 +1122,8 @@ public abstract class ProcessRecordInternal {
         mSetSchedGroup = setSchedGroup;
     }
 
+    // TODO(b/549435765): Switch to the {@link #getSchedGroup()} method after the
+    //                    {@link Flags#encapsulateCurSchedGroup()} is enabled.
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
     public @SchedGroup int getSetSchedGroup() {
         return mSetSchedGroup;

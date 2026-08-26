@@ -25,6 +25,7 @@ import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.window.WindowContainerToken
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.common.suppliers.WindowSessionSupplier
 import com.android.wm.shell.compatui.letterbox.LetterboxUtils.Maps.runOnItem
 import com.android.wm.shell.compatui.letterbox.events.ReachabilityGestureListenerFactory
@@ -59,6 +60,7 @@ constructor(
         transaction: Transaction,
         parentLeash: SurfaceControl,
         token: WindowContainerToken?,
+        taskLeash: SurfaceControl,
     ) {
         inputDetectorMap.runOnItem(
             key.taskId,
@@ -73,13 +75,21 @@ constructor(
                             inputSurfaceBuilder,
                             windowSessionSupplier,
                         )
-                        .apply { start(transaction, parentLeash, key) }
+                        .apply { start(transaction, taskLeash, key) }
                 m[k] = LetterboxInputItems(detector, gestureListener)
             },
         )
     }
 
     override fun destroyLetterboxSurface(key: LetterboxKey, transaction: Transaction) {
+        // The spy input surface is attached to taskLeash and managed per-Task. When an individual
+        // activity closes (activityToken != null), preserve the detector; only stop it when the
+        // whole task vanishes or letterboxing stops.
+        if (
+            Flags.appCompatRefactoringUseActivityLeashForLetterboxing() && key.activityToken != null
+        ) {
+            return
+        }
         with(inputDetectorMap) {
             runOnItem(key.taskId, onFound = { item -> item.inputDetector.stop(transaction) })
             remove(key.taskId)
@@ -91,6 +101,14 @@ constructor(
         transaction: Transaction,
         visible: Boolean,
     ) {
+        // The spy input surface is attached to taskLeash and managed per-Task. When an individual
+        // activity closes or changes visibility (activityToken != null), preserve the detector
+        // visibility; only update it when the whole task letterboxing visibility changes.
+        if (
+            Flags.appCompatRefactoringUseActivityLeashForLetterboxing() && key.activityToken != null
+        ) {
+            return
+        }
         with(inputDetectorMap) {
             runOnItem(
                 key.taskId,

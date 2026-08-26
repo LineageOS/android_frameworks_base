@@ -1361,6 +1361,16 @@ public abstract class Conference extends Conferenceable {
     final void handleExtrasChanged(Bundle extras) {
         Bundle b = null;
         synchronized (mExtrasLock) {
+            try {
+                if (extras != null && extras.containsKey(Connection.EXTRA_TELEMETRY_ID)) {
+                    if (mTelemetryId == -1) {
+                        mTelemetryId = extras.getInt(Connection.EXTRA_TELEMETRY_ID, -1);
+                    }
+                    extras.remove(Connection.EXTRA_TELEMETRY_ID);
+                }
+            } catch (android.os.BadParcelableException e) {
+                Log.w(this, "handleExtrasChanged: BadParcelableException %s", e);
+            }
             mExtras = extras;
             if (mExtras != null) {
                 b = new Bundle(mExtras);

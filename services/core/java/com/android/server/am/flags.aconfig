@@ -287,6 +287,16 @@ flag {
 }
 
 flag {
+    name: "encapsulate_cur_sched_group"
+    namespace: "backstage_power"
+    description: "Use setSchedGroup instead of curSchedGroup outside of psc package."
+    bug: "549435765"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "explicit_cpu_capability_for_top_processes"
     namespace: "backstage_power"
     description: "Enables explicit handling of CPU capabilities for top processes, rather than granting by default."
@@ -445,6 +455,16 @@ flag {
     namespace: "backstage_power"
     description: "Separate BOOT_COMPLETED temporary allowlist from other specific allowlists to prevent masking."
     bug: "529372330"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "offload_association_state_tracking"
+    namespace: "backstage_power"
+    description: "Offload AssociationState tracking in OomAdjuster to a background thread."
+    bug: "451745285"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

@@ -5278,6 +5278,7 @@ public final class ProcessList extends ProcessListInternal
     }
 
     @GuardedBy("mService")
+    @SuppressWarnings("GuardedBy")
     boolean dumpOomLocked(@NonNull IndentingPrintWriter pw, boolean needSep, String dumpPackage) {
         if (getLruSizeLOSP() > 0) {
             if (needSep) pw.println();
@@ -5327,6 +5328,10 @@ public final class ProcessList extends ProcessListInternal
 
         pw.println();
         mService.mAtmInternal.dumpForOom(pw);
+
+        synchronized (mProcLock) {
+            mService.mOomAdjuster.dumpPrewarmedPackagesLocked(pw, dumpPackage);
+        }
 
         return true;
     }

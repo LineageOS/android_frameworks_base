@@ -573,6 +573,22 @@ public final class CompanionDeviceManager {
     public @interface AttestationLevel {}
 
     /**
+     * Return the minimum attestation level required for the given message type.
+     *
+     * @param messageType the message type
+     * @return the minimum {@link AttestationLevel} required
+     * @hide
+     */
+    @Hide
+    @AttestationLevel
+    public static int getMinAttestationLevel(@MessageType int messageType) {
+        return switch (messageType) {
+            case MESSAGE_ONEWAY_TASK_CONTINUITY -> ATTESTATION_LEVEL_WEAK;
+            default -> ATTESTATION_LEVEL_STRONG;
+        };
+    }
+
+    /**
      * Callback for applications to receive updates about and the outcome of
      * {@link AssociationRequest} issued via {@code associate()} call.
      *

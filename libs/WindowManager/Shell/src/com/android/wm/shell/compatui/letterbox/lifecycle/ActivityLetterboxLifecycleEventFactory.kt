@@ -26,6 +26,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.compatui.letterbox.config.LetterboxDependenciesHelper
 import com.android.wm.shell.compatui.letterbox.state.LetterboxTaskInfoRepository
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_APP_COMPAT
+import com.android.wm.shell.shared.TransitionUtil.isClosingType
 
 /**
  * [LetterboxLifecycleEventFactory] implementation which creates a [LetterboxLifecycleEvent] from a
@@ -47,10 +48,17 @@ class ActivityLetterboxLifecycleEventFactory(
         val activityTransitionInfo = change.activityTransitionInfo
         val taskBoundsAbs = change.endAbsBounds
 
-        val letterboxBoundsTmp = activityTransitionInfo?.appCompatTransitionInfo?.letterboxBounds
+        val useActivityLeash = Flags.appCompatRefactoringUseActivityLeashForLetterboxing()
+        val isClosingWithActivityLeash = useActivityLeash && isClosingType(change.mode)
+        val letterboxBoundsTmp =
+            if (isClosingWithActivityLeash) null
+            else activityTransitionInfo?.appCompatTransitionInfo?.letterboxBounds
         val taskId = activityTransitionInfo?.taskId ?: -1
         taskRepository.find(taskId)?.let { taskItem ->
-            val isLetterboxed = letterboxBoundsTmp != taskBoundsAbs
+            val isLetterboxed =
+                !isClosingWithActivityLeash &&
+                    letterboxBoundsTmp != null &&
+                    letterboxBoundsTmp != taskBoundsAbs
             // Letterbox bounds are null when the activity is not letterboxed.
             val letterboxBoundsAbs = if (isLetterboxed) letterboxBoundsTmp else null
 

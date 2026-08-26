@@ -75,11 +75,8 @@ static inline bool clearPendingException(JNIEnv* env, const char* operation = nu
     return false;
 }
 
-extern "C" JNIEXPORT jlong JNICALL
-Java_com_android_server_audio_AudioRoutingCache_nativeGetSequenceNumber(JNIEnv* env,
-                                                                        jclass /*clazz*/,
-                                                                        jobject byteBuffer,
-                                                                        jboolean forVolume) {
+static jlong JNICALL com_android_server_audio_AudioRoutingCache_nativeGetSequenceNumber(
+        JNIEnv* env, jclass /*clazz*/, jobject byteBuffer, jboolean forVolume) {
     if (byteBuffer == nullptr ||
         env->GetDirectBufferCapacity(byteBuffer) <
                 static_cast<jlong>(sizeof(AudioRoutingStateQueueLayout))) {
@@ -97,8 +94,7 @@ Java_com_android_server_audio_AudioRoutingCache_nativeGetSequenceNumber(JNIEnv* 
     return static_cast<jlong>(lock.read_begin());
 }
 
-extern "C" JNIEXPORT jlong JNICALL
-Java_com_android_server_audio_AudioRoutingCache_nativeGetAttributeDeviceMapping(
+static jlong JNICALL com_android_server_audio_AudioRoutingCache_nativeGetAttributeDeviceMapping(
         JNIEnv* env, jobject thiz, jobject byteBuffer, jboolean forVolume, jobject destMap) {
     if (byteBuffer == nullptr || destMap == nullptr ||
         env->GetDirectBufferCapacity(byteBuffer) <
@@ -173,6 +169,18 @@ Java_com_android_server_audio_AudioRoutingCache_nativeGetAttributeDeviceMapping(
     }
 
     return static_cast<jlong>(finalSeq);
+}
+
+static const JNINativeMethod gMethods[] = {
+        {"nativeGetSequenceNumber", "(Ljava/nio/ByteBuffer;Z)J",
+         (void*)com_android_server_audio_AudioRoutingCache_nativeGetSequenceNumber},
+        {"nativeGetAttributeDeviceMapping", "(Ljava/nio/ByteBuffer;ZLjava/util/Map;)J",
+         (void*)com_android_server_audio_AudioRoutingCache_nativeGetAttributeDeviceMapping},
+};
+
+int register_com_android_server_audio_AudioRoutingCache(JNIEnv* env) {
+    return RegisterMethodsOrDie(env, "com/android/server/audio/AudioRoutingCache", gMethods,
+                                NELEM(gMethods));
 }
 
 } // namespace android

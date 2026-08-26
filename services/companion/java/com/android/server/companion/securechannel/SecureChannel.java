@@ -209,6 +209,15 @@ public class SecureChannel {
     }
 
     /**
+     * Return whether the pre-shared key was verified.
+     *
+     * @return true if pre-shared key is verified.
+     */
+    public boolean isPskVerified() {
+        return mPskVerified;
+    }
+
+    /**
      * Start listening for incoming messages.
      */
     public void start() {

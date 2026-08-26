@@ -20,6 +20,7 @@ import android.content.Intent
 import android.os.BatteryManager
 import android.os.Handler
 import android.os.PowerManager
+import android.os.PowerSaveState
 import android.os.testableLooper
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -45,6 +46,7 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.reset
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidTestingRunner::class)
@@ -65,6 +67,10 @@ class BatteryControllerImplTest : SysuiTestCase() {
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
+
+        setPowerSave(false)
+        setAodPowerSave(false)
+        setNightModePowerSave(false)
 
         batteryController =
             BatteryControllerImpl(
@@ -133,5 +139,20 @@ class BatteryControllerImplTest : SysuiTestCase() {
         // Second call with same data should trigger callback again
         batteryController.onReceive(context, intent)
         verify(cb).onBatteryLevelChanged(50, true, true)
+    }
+
+    private fun setPowerSave(enabled: Boolean) {
+        whenever(powerManager.isPowerSaveMode).thenReturn(enabled)
+    }
+
+    private fun setAodPowerSave(enabled: Boolean) {
+        val state = PowerSaveState.Builder().setBatterySaverEnabled(enabled).build()
+        whenever(powerManager.getPowerSaveState(PowerManager.ServiceType.AOD)).thenReturn(state)
+    }
+
+    private fun setNightModePowerSave(enabled: Boolean) {
+        val state = PowerSaveState.Builder().setBatterySaverEnabled(enabled).build()
+        whenever(powerManager.getPowerSaveState(PowerManager.ServiceType.NIGHT_MODE))
+            .thenReturn(state)
     }
 }

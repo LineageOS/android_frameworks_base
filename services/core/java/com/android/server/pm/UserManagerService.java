@@ -1388,7 +1388,7 @@ public class UserManagerService extends IUserManager.Stub {
         }
 
         @Override
-        public void onUserSwitching(@NonNull TargetUser from, @NonNull TargetUser to) {
+        public void onUserSwitching(@Nullable TargetUser from, @NonNull TargetUser to) {
             synchronized (mUms.mUsersLock) {
                 final UserData user = mUms.getUserDataLU(to.getUserIdentifier());
                 if (user != null) {
@@ -1438,7 +1438,7 @@ public class UserManagerService extends IUserManager.Stub {
     @VisibleForTesting
     UserManagerService(Context context, PackageManagerService pm, UserDataPreparer userDataPreparer,
             UserJourneyLogger userJourneyLogger,  Object packagesLock, File dataDir,
-            SparseArray<UserData> users) {
+            @Nullable SparseArray<UserData> users) {
         mContext = context;
         mPm = pm;
         mUserJourneyLogger = userJourneyLogger;
@@ -2606,7 +2606,7 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     private void setQuietModeEnabled(@UserIdInt int userId, boolean enableQuietMode,
-            IntentSender target, @Nullable String callingPackage) {
+            @Nullable IntentSender target, @Nullable String callingPackage) {
         final UserInfo profile, parent;
         final UserData profileUserData;
         synchronized (mUsersLock) {
@@ -3914,7 +3914,7 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     @Override
-    public void setUserName(@UserIdInt int userId, String name) {
+    public void setUserName(@UserIdInt int userId, @Nullable String name) {
         checkManageUsersPermission("rename users");
         synchronized (mPackagesLock) {
             UserData userData = getUserDataNoChecks(userId);
@@ -6150,7 +6150,7 @@ public class UserManagerService extends IUserManager.Stub {
         serializer.endDocument();
     }
 
-    private String truncateString(String original, int limit) {
+    private String truncateString(@Nullable String original, int limit) {
         if (original == null || original.length() <= limit) {
             return original;
         }
@@ -6994,7 +6994,7 @@ public class UserManagerService extends IUserManager.Stub {
      * {@code profileUserId}, does nothing if {@code userType} is not a profile.
      */
     private void setDefaultCrossProfileIntentFilters(
-            @UserIdInt int profileUserId, UserTypeDetails profileDetails,
+            @UserIdInt int profileUserId, @Nullable UserTypeDetails profileDetails,
             Bundle profileRestrictions, @UserIdInt int parentUserId) {
         if (profileDetails == null || !profileDetails.isProfile()) {
             return;
@@ -7209,7 +7209,8 @@ public class UserManagerService extends IUserManager.Stub {
      * {@link UserInfo#preCreated}.
      */
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
-    private static boolean isUserTypeEligibleForPreCreation(UserTypeDetails userTypeDetails) {
+    private static boolean isUserTypeEligibleForPreCreation(
+            @Nullable UserTypeDetails userTypeDetails) {
         if (Flags.disablePrecreatedUsers()) {
             // TODO(b/282987119) Remove this entire method when the flag is fully enabled.
             throw new UnsupportedOperationException("Precreated users are no longer supported");
@@ -7916,7 +7917,7 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     @Override
-    public void setApplicationRestrictions(String packageName, Bundle restrictions,
+    public void setApplicationRestrictions(String packageName, @Nullable Bundle restrictions,
             @UserIdInt int userId) {
         checkSystemOrRoot("set application restrictions");
         String validationResult =
@@ -8520,7 +8521,7 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     private boolean someUserHasAccountNoChecks(
-            String accountName, String accountType) {
+            @Nullable String accountName, @Nullable String accountType) {
         if (TextUtils.isEmpty(accountName) || TextUtils.isEmpty(accountType)) {
             return false;
         }
@@ -8550,8 +8551,8 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     @Override
-    public void onShellCommand(FileDescriptor in, FileDescriptor out,
-            FileDescriptor err, String[] args, ShellCallback callback,
+    public void onShellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
+            @Nullable FileDescriptor err, String[] args, @Nullable ShellCallback callback,
             ResultReceiver resultReceiver) {
         (new UserManagerServiceShellCommand(this, mSystemPackageInstaller,
                 mLockPatternUtils, mContext))
@@ -8560,7 +8561,7 @@ public class UserManagerService extends IUserManager.Stub {
 
     @SuppressWarnings("StatementSwitchToExpressionSwitch")
     @Override
-    protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+    protected void dump(FileDescriptor fd, PrintWriter pw, @Nullable String[] args) {
         if (!DumpUtils.checkDumpPermission(mContext, LOG_TAG, pw)) return;
 
         final long now = System.currentTimeMillis();
@@ -9434,7 +9435,7 @@ public class UserManagerService extends IUserManager.Stub {
         }
 
         @Override
-        public int[] getUserTypesForStatsd(@UserIdInt int[] userIds) {
+        public int[] getUserTypesForStatsd(@Nullable @UserIdInt int[] userIds) {
             if (userIds == null) {
                 return null;
             }

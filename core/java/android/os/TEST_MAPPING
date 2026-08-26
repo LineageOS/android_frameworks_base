@@ -105,6 +105,13 @@
         "WaitState\\.java"
       ],
       "name": "FrameworksCoreTests_messagequeue"
+    },
+    {
+      "file_patterns": [
+        "BatteryManager[^/]*\\.java",
+        "BatteryState[^/]*\\.java"
+      ],
+      "name": "FrameworksCoreTests_battery_state"
     }
   ],
   "postsubmit": [
@@ -155,6 +162,13 @@
     {
       "name": "FrameworksVibratorCoreTestsRavenwood",
       "host": true
+    },
+    {
+      "name": "FrameworksCoreTestsRavenwood",
+      "host": true,
+      "options": [
+        {"include-filter": "android.os.BatteryStateTest"}
+      ]
     }
   ]
 }

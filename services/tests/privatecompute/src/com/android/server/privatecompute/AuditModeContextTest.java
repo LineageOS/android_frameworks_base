@@ -687,7 +687,9 @@ public class AuditModeContextTest {
                         mInjector,
                         mTestDatabaseManager);
 
-        sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, getTestBundle());
+        sqliteContext.writeToAuditLog(envelope, TEST_PACKAGE_NAME, TEST_UID);
         sqliteContext.stopAuditing();
 
         List<AuditLogEntry> entries =
@@ -695,7 +697,10 @@ public class AuditModeContextTest {
         assertThat(entries).hasSize(1);
         assertEquals(entries.get(0).mCallingPackage, TEST_PACKAGE_NAME);
         assertEquals(entries.get(0).mCallingUid, TEST_UID);
-        assertEqualsToTestBundle(entries.get(0).mData);
+        PersistableBundle readBundle = entries.get(0).mData;
+        assertEquals(false, readBundle.getBoolean("is_limited_data"));
+        readBundle.remove("is_limited_data");
+        assertEqualsToTestBundle(readBundle);
 
         File dbFile = new File(mTemporaryFolder.getRoot(), "audit_logs.db");
         assertThat(dbFile.exists()).isTrue();
@@ -715,7 +720,9 @@ public class AuditModeContextTest {
                         mInjector,
                         mTestDatabaseManager);
 
-        sqliteContext.writeToAuditLog(getTestBundle(), TEST_PACKAGE_NAME, TEST_UID);
+        PersistableBundle envelope = new PersistableBundle();
+        envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, getTestBundle());
+        sqliteContext.writeToAuditLog(envelope, TEST_PACKAGE_NAME, TEST_UID);
 
         // Read logs back WITHOUT calling stopAuditing() first.
         List<AuditLogEntry> entries =
@@ -723,7 +730,10 @@ public class AuditModeContextTest {
         assertThat(entries).hasSize(1);
         assertEquals(entries.get(0).mCallingPackage, TEST_PACKAGE_NAME);
         assertEquals(entries.get(0).mCallingUid, TEST_UID);
-        assertEqualsToTestBundle(entries.get(0).mData);
+        PersistableBundle readBundle = entries.get(0).mData;
+        assertEquals(false, readBundle.getBoolean("is_limited_data"));
+        readBundle.remove("is_limited_data");
+        assertEqualsToTestBundle(readBundle);
 
         sqliteContext.stopAuditing();
     }

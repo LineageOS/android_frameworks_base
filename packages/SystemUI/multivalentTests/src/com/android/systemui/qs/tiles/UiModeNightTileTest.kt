@@ -19,6 +19,8 @@ package com.android.systemui.qs.tiles
 import android.app.UiModeManager
 import android.content.res.Configuration
 import android.os.Handler
+import android.service.quicksettings.Tile
+import android.testing.LeakCheck
 import android.testing.TestableLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -33,9 +35,9 @@ import com.android.systemui.qs.QsEventLogger
 import com.android.systemui.qs.logging.QSLogger
 import com.android.systemui.qs.tileimpl.QSTileImpl.DrawableIconWithRes
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.policy.BatteryController
 import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.statusbar.policy.LocationController
+import com.android.systemui.utils.leaks.FakeBatteryController
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Before
@@ -57,10 +59,10 @@ class UiModeNightTileTest : SysuiTestCase() {
     @Mock private lateinit var statusBarStateController: StatusBarStateController
     @Mock private lateinit var activityStarter: ActivityStarter
     @Mock private lateinit var configurationController: ConfigurationController
-    @Mock private lateinit var batteryController: BatteryController
     @Mock private lateinit var locationController: LocationController
     @Mock private lateinit var uiEventLogger: QsEventLogger
 
+    private val batteryController = FakeBatteryController(LeakCheck())
     private val falsingManager = FalsingManagerFake()
     private lateinit var testableLooper: TestableLooper
     private lateinit var tile: UiModeNightTile
@@ -120,6 +122,35 @@ class UiModeNightTileTest : SysuiTestCase() {
 
         assertThat(state.icon)
             .isEqualTo(createExpectedIcon(R.drawable.qs_light_dark_theme_icon_off))
+    }
+
+    @Test
+    fun testState_whenPowerSaveAndForceNightMode_isUnavailable() {
+        val state = QSTile.BooleanState()
+        batteryController.setPowerSaveMode(true)
+        batteryController.setIsForceNightModePowerSave(true)
+        setNightModeOff()
+
+        tile.handleUpdateState(state, /* arg= */ null)
+
+        assertThat(state.state).isEqualTo(Tile.STATE_UNAVAILABLE)
+        assertThat(state.secondaryLabel)
+            .isEqualTo(
+                mContext.getString(R.string.quick_settings_dark_mode_secondary_label_battery_saver)
+            )
+    }
+
+    @Test
+    fun testState_whenPowerSaveButNotForceNightMode_isActive() {
+        val state = QSTile.BooleanState()
+        batteryController.setPowerSaveMode(true)
+        batteryController.setIsForceNightModePowerSave(false)
+        setNightModeOn()
+
+        tile.handleUpdateState(state, /* arg= */ null)
+
+        assertThat(state.state).isEqualTo(Tile.STATE_ACTIVE)
+        assertThat(state.secondaryLabel).isNull()
     }
 
     private fun setNightModeOn() {

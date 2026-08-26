@@ -116,7 +116,6 @@ import android.window.RemoteTransition;
 import android.window.SystemPerformanceHinter;
 import android.window.TaskFragmentAnimationParams;
 import android.window.TaskFragmentOrganizer;
-import android.window.TopActivityCompatInfo;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo.DisplayChange;
 import android.window.WindowContainerTransaction;
@@ -128,6 +127,7 @@ import androidx.annotation.NonNull;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.graphics.ColorUtils;
+import com.android.server.wm.Transition.ChangeInfo;
 import com.android.server.wm.TransitionController.OnStartCollect;
 import com.android.server.wm.utils.StubOrganizer;
 import com.android.window.flags.Flags;
@@ -4563,6 +4563,90 @@ public class TransitionTests extends WindowTestsBase {
         transition.collectReparentChange(task, newParent);
         assertFalse(transition.mChanges.containsKey(task));
         assertFalse(transition.mChanges.containsKey(task.getParent()));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_POPULATE_ALL_PARENT_CHANGES)
+    public void testSplitScreenEnterTransitionIncludesAllStagesAndChildren() {
+        final Task splitRoot = createTask(mDisplayContent);
+        final Task mainStage = createTaskInRootTask(splitRoot, 1);
+        final Task sideStage = createTaskInRootTask(splitRoot, 2);
+        final Task mainApp = createTask(mDisplayContent);
+        final Task sideApp = createTask(mDisplayContent);
+
+        final var targets = createSplitScreenEnterTransitionTargets(splitRoot, mainStage, sideStage,
+                        mainApp, sideApp);
+
+        assertTrue("sideStage must be in targets", containsChangeFor(sideStage, targets));
+        assertTrue("mainStage must be in targets", containsChangeFor(mainStage, targets));
+        assertTrue("splitRoot must be in targets", containsChangeFor(splitRoot, targets));
+        assertTrue("mainApp must be in targets", containsChangeFor(mainApp, targets));
+        assertTrue("sideApp must be in targets", containsChangeFor(sideApp, targets));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_POPULATE_ALL_PARENT_CHANGES)
+    public void testSplitScreenEnterTransitionDoesNotIncludeSideStage() {
+        final Task splitRoot = createTask(mDisplayContent);
+        final Task mainStage = createTaskInRootTask(splitRoot, 1);
+        final Task sideStage = createTaskInRootTask(splitRoot, 2);
+        final Task mainApp = createTask(mDisplayContent);
+        final Task sideApp = createTask(mDisplayContent);
+
+        final var targets = createSplitScreenEnterTransitionTargets(splitRoot, mainStage, sideStage,
+                        mainApp, sideApp);
+
+        assertFalse(containsChangeFor(sideStage, targets));
+        assertTrue("mainStage must be in targets", containsChangeFor(mainStage, targets));
+        assertTrue("splitRoot must be in targets", containsChangeFor(splitRoot, targets));
+        assertTrue("mainApp must be in targets", containsChangeFor(mainApp, targets));
+        assertTrue("sideApp must be in targets", containsChangeFor(sideApp, targets));
+    }
+
+    private static boolean containsChangeFor(WindowContainer wc, List<Transition.ChangeInfo> list) {
+        return list.stream().anyMatch(change -> change.mContainer == wc);
+    }
+
+    private List<Transition.ChangeInfo> createSplitScreenEnterTransitionTargets(
+            Task splitRoot, Task mainStage, Task sideStage, Task mainApp, Task sideApp) {
+        final Transition transition = createTestTransition(TRANSIT_OPEN);
+        final ArrayMap<WindowContainer, ChangeInfo> changes = transition.mChanges;
+        final ArraySet<WindowContainer> participants = transition.mParticipants;
+
+        final DisplayArea<?> defaultTda = mDisplayContent.getDefaultTaskDisplayArea();
+        makeTaskOrganized(splitRoot, mainStage, sideStage);
+        makeDisplayAreaOrganized(defaultTda, defaultTda);
+
+        changes.put(defaultTda, new ChangeInfo(defaultTda, false /* vis */,
+                true /* existChange */));
+        changes.put(splitRoot, new ChangeInfo(splitRoot, false /* vis */,
+                true /* existChange */));
+        changes.put(mainStage, new ChangeInfo(mainStage, false /* vis */,
+                true /* existChange */));
+        changes.put(sideStage, new ChangeInfo(sideStage, false /* vis */,
+                true /* existChange */));
+        changes.put(mainApp, new ChangeInfo(mainApp, false /* vis */,
+                true /* existChange */));
+        changes.put(sideApp, new ChangeInfo(sideApp, false /* vis */,
+                true /* existChange */));
+
+        mainApp.reparent(mainStage, POSITION_TOP);
+        sideApp.reparent(sideStage, POSITION_TOP);
+        mainApp.setVisibleRequested(true);
+        sideApp.setVisibleRequested(true);
+        mainStage.setVisibleRequested(true);
+        sideStage.setVisibleRequested(true);
+        splitRoot.setVisibleRequested(true);
+        defaultTda.setVisibleRequested(true);
+
+        // side stage is not added to the participants because it only has a visibility change
+        participants.add(defaultTda);
+        participants.add(splitRoot);
+        participants.add(mainStage);
+        participants.add(mainApp);
+        participants.add(sideApp);
+
+        return Transition.calculateTargets(participants, changes);
     }
 
     private void tryFinishTransitionSyncSet(Transition transition) {

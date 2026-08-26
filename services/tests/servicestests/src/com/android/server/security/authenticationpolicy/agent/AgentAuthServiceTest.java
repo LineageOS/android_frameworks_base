@@ -20,6 +20,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
@@ -166,9 +167,10 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE),
                 null,
                 null);
-        when(mPackageManager.getPackageInfo(
+        when(mPackageManager.getPackageInfoAsUser(
                 eq(TEST_PACKAGE),
-                any(PackageManager.PackageInfoFlags.class)))
+                any(PackageManager.PackageInfoFlags.class),
+                anyInt()))
             .thenReturn(packageInfo);
 
         when(mPackageManager.currentToCanonicalPackageNames(any(String[].class)))
@@ -195,7 +197,7 @@ public class AgentAuthServiceTest {
         when(mMockCDMService.isDevicePresent(123)).thenReturn(true);
         when(mMockCDMService.isSystemDataTransportAttached(123)).thenReturn(true);
 
-        mService = new AgentAuthService(mMockContext, mHandler, mClock);
+        mService = new AgentAuthService(mMockContext, mHandler, (userId) -> mHandler, mClock);
 
         when(mSettings.getCrossDeviceLastStrongAuthenticationIntervalMinutes(any()))
                 .thenReturn((int) TimeUnit.MILLISECONDS.toMinutes(AUTH_INTERVAL));
@@ -230,7 +232,7 @@ public class AgentAuthServiceTest {
         // Process the user switch scheduled during start() to trigger CDMAgentMonitor instantiation
         mTestableLooper.processAllMessages();
 
-        // Verify that mMockCDMService gets called to register IOnMessageReceivedListener inside CDMAgentMonitor
+        // Verify that mMockCDMService gets called to register IOnMessageReceivedListener
         ArgumentCaptor<IOnMessageReceivedListener> msgCaptor =
                 ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
         verify(mMockCDMService).addOnMessageReceivedListener(
@@ -262,9 +264,8 @@ public class AgentAuthServiceTest {
 
     @After
     public void tearDown() {
-        // Stop current user monitoring by switching to USER_NULL
         if (mService != null) {
-            mService.initInBackgroundForUser(UserHandle.USER_NULL);
+            mService.onUserStopped(USER_ID);
         }
         try {
             mTestableLooper.processAllMessages();
@@ -283,6 +284,7 @@ public class AgentAuthServiceTest {
             String requestingPackageName,
             IParseCrossDeviceAuthenticationCallback callback) {
         mService.parseCrossDeviceAuthenticationRequest(
+                USER_ID,
                 requestUuid,
                 requestingPackageName,
                 new CrossDeviceAuthenticationExtensions.Builder().build(),
@@ -306,14 +308,15 @@ public class AgentAuthServiceTest {
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .setDeviceId(deviceId)
                 .build();
-        when(mMockCDMService.getAssociationByAssociationToken(anyInt(), eq(new ParcelUuid(obfuscatedDeviceId))))
+        when(mMockCDMService.getAssociationByAssociationToken(
+                anyInt(), eq(new ParcelUuid(obfuscatedDeviceId))))
                 .thenReturn(associationInfo);
 
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
         mService.createCrossDeviceAuthenticationRequest(
-                obfuscatedDeviceId, TEST_PACKAGE, callback);
+                USER_ID, obfuscatedDeviceId, TEST_PACKAGE, callback);
         mTestableLooper.processAllMessages();
 
         final byte[] result = callback.awaitOutcome();
@@ -363,21 +366,23 @@ public class AgentAuthServiceTest {
                 .setTrustTypes(new int[]{CompanionDeviceManager.TRUST_TYPE_SCREEN_AUTOMATION})
                 .setDeviceId(deviceId)
                 .build();
-        when(mMockCDMService.getAssociationByAssociationToken(anyInt(), eq(new ParcelUuid(obfuscatedDeviceId))))
+        when(mMockCDMService.getAssociationByAssociationToken(
+                anyInt(), eq(new ParcelUuid(obfuscatedDeviceId))))
                 .thenReturn(associationInfo);
 
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
         mService.createCrossDeviceAuthenticationRequest(
-                obfuscatedDeviceId, TEST_PACKAGE, callback);
+                USER_ID, obfuscatedDeviceId, TEST_PACKAGE, callback);
         mTestableLooper.processAllMessages();
 
         // Verify that callback succeeds (we return the UUID token to the client immediately)
         final byte[] result = callback.awaitOutcome();
         assertThat(result).isNotNull();
 
-        // Verify that NO message was sent through CompanionDeviceManager because the transport was detached
+        // Verify that NO message was sent through CompanionDeviceManager because the transport
+        // was detached
         verify(mMockCDMService, never()).sendMessage(anyInt(), any(), any());
 
         // Simulate that the transport has now CONNECTED
@@ -390,7 +395,8 @@ public class AgentAuthServiceTest {
         });
         mTestableLooper.processAllMessages();
 
-        // Verify that the queued message was automatically flushed and sent once the transport connected
+        // Verify that the queued message was automatically flushed and sent once the transport
+        // connected
         ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
         verify(mMockCDMService).sendMessage(
                 eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
@@ -414,7 +420,7 @@ public class AgentAuthServiceTest {
                 new TestCreateCrossDeviceAuthenticationCallback();
 
         mService.createCrossDeviceAuthenticationRequest(
-                obfuscatedDeviceId, TEST_PACKAGE, callback);
+                USER_ID, obfuscatedDeviceId, TEST_PACKAGE, callback);
         mTestableLooper.processAllMessages();
 
         final CrossDeviceAuthenticationException exception = assertThrows(
@@ -449,7 +455,8 @@ public class AgentAuthServiceTest {
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
-        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, false, callback);
+        mService.createTestCrossDeviceAuthenticationRequest(
+                USER_ID, info, deviceId, false, callback);
         mTestableLooper.processAllMessages();
 
         // Verify that the message was NOT sent to the remote device
@@ -501,7 +508,8 @@ public class AgentAuthServiceTest {
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
-        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, true, callback);
+        mService.createTestCrossDeviceAuthenticationRequest(
+                USER_ID, info, deviceId, true, callback);
         mTestableLooper.processAllMessages();
 
         // Verify that the message was sent to the remote device via CDMAgentMonitor
@@ -536,7 +544,8 @@ public class AgentAuthServiceTest {
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
-        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, false, callback);
+        mService.createTestCrossDeviceAuthenticationRequest(
+                USER_ID, info, deviceId, false, callback);
         mTestableLooper.processAllMessages();
 
         final CrossDeviceAuthenticationException exception = assertThrows(
@@ -548,7 +557,8 @@ public class AgentAuthServiceTest {
     }
 
     @Test
-    public void testCreateTestRequest_invalidDeviceId_throwsIllegalArgumentException() throws Exception {
+    public void testCreateTestRequest_invalidDeviceId_throwsIllegalArgumentException()
+            throws Exception {
         startService();
 
         final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder().build();
@@ -558,7 +568,8 @@ public class AgentAuthServiceTest {
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
-        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, false, callback);
+        mService.createTestCrossDeviceAuthenticationRequest(
+                USER_ID, info, deviceId, false, callback);
         mTestableLooper.processAllMessages();
 
         final CrossDeviceAuthenticationException exception = assertThrows(
@@ -1053,9 +1064,10 @@ public class AgentAuthServiceTest {
     @Test
     public void testParseRequest_localPackageNotInstalled_throwsException() throws Exception {
         // Mock package manager to throw NameNotFoundException for this call
-        when(mPackageManager.getPackageInfo(
+        when(mPackageManager.getPackageInfoAsUser(
                 eq(TEST_PACKAGE),
-                any(PackageManager.PackageInfoFlags.class)))
+                any(PackageManager.PackageInfoFlags.class),
+                anyInt()))
             .thenThrow(new PackageManager.NameNotFoundException());
 
         final CrossDeviceAuthenticationSourceDeviceInfo info =
@@ -1104,9 +1116,10 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE),
                 null,
                 null);
-        when(mPackageManager.getPackageInfo(
+        when(mPackageManager.getPackageInfoAsUser(
                 eq(renamedPackage),
-                any(PackageManager.PackageInfoFlags.class)))
+                any(PackageManager.PackageInfoFlags.class),
+                anyInt()))
             .thenReturn(packageInfo);
 
         // Payload has the original package name (e.g. from an older device)
@@ -1162,8 +1175,8 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE),
                 null,
                 List.of(TEST_SIGNATURE_2, TEST_SIGNATURE));
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
                 .thenReturn(localPackageInfo);
 
         // Remote has old key (TEST_SIGNATURE_2)
@@ -1213,8 +1226,8 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE_2),
                 null,
                 null);
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
                 .thenReturn(localPackageInfo);
 
         // Remote has rotated key: history has TEST_SIGNATURE_2 and TEST_SIGNATURE,
@@ -1266,8 +1279,8 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE),
                 null,
                 List.of(TEST_SIGNATURE_2, TEST_SIGNATURE));
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
                 .thenReturn(localPackageInfo);
 
         // Remote also has rotated key
@@ -1321,8 +1334,8 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE),
                 null,
                 List.of(sigOld1, TEST_SIGNATURE));
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
                 .thenReturn(localPackageInfo);
 
         // Remote has rotated key lineage 2 (sigOld2 -> TEST_SIGNATURE_2)
@@ -1361,8 +1374,8 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE, TEST_SIGNATURE_2),
                 null,
                 null);
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
                 .thenReturn(localPackageInfo);
 
         // Remote has same multiple signers [TEST_SIGNATURE, TEST_SIGNATURE_2]
@@ -1412,8 +1425,8 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE, TEST_SIGNATURE_2),
                 null,
                 null);
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
                 .thenReturn(localPackageInfo);
 
         // Remote only has [TEST_SIGNATURE]
@@ -1451,8 +1464,8 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE),
                 null,
                 null);
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
                 .thenReturn(localPackageInfo);
 
         // Remote has TEST_SIGNATURE_2 (different key)
@@ -1511,8 +1524,8 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE),
                 null,
                 null);
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
                 .thenReturn(localPackageInfo);
 
         // Remote has TEST_SIGNATURE_2 (different key)
@@ -1550,7 +1563,8 @@ public class AgentAuthServiceTest {
     }
 
     @Test
-    public void testVerifySignatures_trustedCertificateLimitExceeded_onlyFirstFiveChecked() throws Exception {
+    public void testVerifySignatures_trustedCertificateLimitExceeded_onlyFirstFiveChecked()
+            throws Exception {
         // Local has TEST_SIGNATURE
         final PackageInfo localPackageInfo = new PackageInfo();
         localPackageInfo.packageName = TEST_PACKAGE;
@@ -1559,8 +1573,8 @@ public class AgentAuthServiceTest {
                 List.of(TEST_SIGNATURE),
                 null,
                 null);
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
                 .thenReturn(localPackageInfo);
 
         // Remote has TEST_SIGNATURE_2
@@ -1796,7 +1810,7 @@ public class AgentAuthServiceTest {
         final TestParseCrossDeviceAuthenticationCallback callback =
                 new TestParseCrossDeviceAuthenticationCallback();
         mService.parseCrossDeviceAuthenticationRequest(
-            requestUuid, TEST_PACKAGE, extensions, callback);
+            USER_ID, requestUuid, TEST_PACKAGE, extensions, callback);
         mTestableLooper.processAllMessages();
 
         final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
@@ -1836,7 +1850,7 @@ public class AgentAuthServiceTest {
         final TestParseCrossDeviceAuthenticationCallback callback =
                 new TestParseCrossDeviceAuthenticationCallback();
         mService.parseCrossDeviceAuthenticationRequest(
-            requestUuid, TEST_PACKAGE, extensions, callback);
+            USER_ID, requestUuid, TEST_PACKAGE, extensions, callback);
         mTestableLooper.processAllMessages();
 
         final CrossDeviceAuthenticationException exception = assertThrows(
@@ -1879,14 +1893,15 @@ public class AgentAuthServiceTest {
         final TestParseCrossDeviceAuthenticationCallback callback =
                 new TestParseCrossDeviceAuthenticationCallback();
         mService.parseCrossDeviceAuthenticationRequest(
-                requestUuid, TEST_PACKAGE, extensions, callback);
+                USER_ID, requestUuid, TEST_PACKAGE, extensions, callback);
         mTestableLooper.processAllMessages();
 
         final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
         assertThat(result).isNotNull();
     }
 
-    private byte[] createAndCacheTestRequest(CrossDeviceAuthenticationSourceDeviceInfo info) throws Exception {
+    private byte[] createAndCacheTestRequest(
+            CrossDeviceAuthenticationSourceDeviceInfo info) throws Exception {
         startService();
 
         final byte[] payloadBytes = new byte[]{1, 2, 3};
@@ -1897,15 +1912,185 @@ public class AgentAuthServiceTest {
 
         // Re-evaluate strong auth and trigger remote session connection starting
         // callbacks directly on the service
-        mService.onAgentConnectionStarted(123);
+        mService.onAgentConnectionStarted(USER_ID, 123);
         mTestableLooper.processAllMessages();
 
         // Trigger message received synchronously directly on the service, passing the
         // original payload timestamp
-        mService.onMessageReceived(123, payloadBytes, info.getTimestamp().toEpochMilli());
+        mService.onMessageReceived(USER_ID, 123, payloadBytes, info.getTimestamp().toEpochMilli());
         mTestableLooper.processAllMessages();
 
         return info.getUuidBytes();
+    }
+
+    @Test
+    public void testMultiUser_concurrentUsers_maintainIsolatedSessions() throws Exception {
+        final int user0 = 0;
+        final int user10 = 10;
+        mService.start(mLockSettings, mPackageManager, mBiometricManager, mKeyguardManager,
+                mCompanionDeviceManager, mParser, mSettings, user0, user10);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo infoUser0 =
+                createDeviceBuilder()
+                        .setPackageName(TEST_PACKAGE)
+                        .setCallingPackageInForeground(true)
+                        .setTimestamp(Instant.now(mClock))
+                        .setDeviceWatch(true)
+                        .setDeviceSecure(true)
+                        .setDeviceLocked(false)
+                        .setUserId(user0)
+                        .build();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo infoUser10 =
+                createDeviceBuilder()
+                        .setPackageName(TEST_PACKAGE)
+                        .setCallingPackageInForeground(true)
+                        .setTimestamp(Instant.now(mClock))
+                        .setDeviceWatch(true)
+                        .setDeviceSecure(true)
+                        .setDeviceLocked(false)
+                        .setUserId(user10)
+                        .build();
+
+        final byte[] payloadUser0 = new byte[]{1, 2, 3};
+        final byte[] payloadUser10 = new byte[]{4, 5, 6};
+
+        when(mParser.deserialize(eq(payloadUser0))).thenReturn(infoUser0);
+        when(mParser.deserialize(eq(payloadUser10))).thenReturn(infoUser10);
+
+        // User 0 gets connection & message on association 123
+        mService.onAgentConnectionStarted(user0, 123);
+        mService.onMessageReceived(
+                user0, 123, payloadUser0, infoUser0.getTimestamp().toEpochMilli());
+
+        // User 10 gets connection & message on association 123 (or another association)
+        mService.onAgentConnectionStarted(user10, 123);
+        mService.onMessageReceived(
+                user10, 123, payloadUser10, infoUser10.getTimestamp().toEpochMilli());
+        mTestableLooper.processAllMessages();
+
+        // User 0 parses User 0's request -> succeeds
+        final TestParseCrossDeviceAuthenticationCallback callback0 =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(
+                user0, infoUser0.getUuidBytes(), TEST_PACKAGE,
+                new CrossDeviceAuthenticationExtensions.Builder().build(), callback0);
+        mTestableLooper.processAllMessages();
+        assertThat(callback0.awaitOutcome()).isNotNull();
+
+        // User 10 attempts to parse User 0's request -> fails (not in user 10's session map)
+        final TestParseCrossDeviceAuthenticationCallback callback10Cross =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(
+                user10, infoUser0.getUuidBytes(), TEST_PACKAGE,
+                new CrossDeviceAuthenticationExtensions.Builder().build(), callback10Cross);
+        mTestableLooper.processAllMessages();
+        assertThrows(CrossDeviceAuthenticationException.class, callback10Cross::awaitOutcome);
+
+        // User 10 parses User 10's request -> succeeds
+        final TestParseCrossDeviceAuthenticationCallback callback10 =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(
+                user10, infoUser10.getUuidBytes(), TEST_PACKAGE,
+                new CrossDeviceAuthenticationExtensions.Builder().build(), callback10);
+        mTestableLooper.processAllMessages();
+        assertThat(callback10.awaitOutcome()).isNotNull();
+
+        // Stop user 10
+        mService.onUserStopped(user10);
+        mTestableLooper.processAllMessages();
+
+        // Now requests for user 10 should fail immediately with user not running
+        final TestParseCrossDeviceAuthenticationCallback callbackAfterStop =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(
+                user10, infoUser10.getUuidBytes(), TEST_PACKAGE,
+                new CrossDeviceAuthenticationExtensions.Builder().build(), callbackAfterStop);
+        mTestableLooper.processAllMessages();
+        final CrossDeviceAuthenticationException stopException = assertThrows(
+                CrossDeviceAuthenticationException.class, callbackAfterStop::awaitOutcome);
+        assertThat(stopException.getMessage()).contains("not running");
+
+        // Clean up user 0
+        mService.onUserStopped(user0);
+    }
+
+    @Test
+    public void testMultiUser_unstartedUser_returnsError() throws Exception {
+        startService();
+
+        final int unstartedUserId = 99;
+        final TestCreateCrossDeviceAuthenticationCallback createCallback =
+                new TestCreateCrossDeviceAuthenticationCallback();
+        mService.createCrossDeviceAuthenticationRequest(
+                unstartedUserId, UUID.randomUUID(), TEST_PACKAGE, createCallback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException createEx = assertThrows(
+                CrossDeviceAuthenticationException.class, createCallback::awaitOutcome);
+        assertThat(createEx.getMessage()).contains("not running");
+
+        final TestParseCrossDeviceAuthenticationCallback parseCallback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(
+                unstartedUserId, new byte[16], TEST_PACKAGE,
+                new CrossDeviceAuthenticationExtensions.Builder().build(), parseCallback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException parseEx = assertThrows(
+                CrossDeviceAuthenticationException.class, parseCallback::awaitOutcome);
+        assertThat(parseEx.getMessage()).contains("not running");
+    }
+
+    @Test
+    public void testMultiUser_hsum_headlessSystemUserNotInitialized() throws Exception {
+        final AgentAuthService hsumService = new AgentAuthService(
+                mMockContext, mHandler, (userId) -> mHandler,
+                /* isHeadlessSystemUserMode= */ true, mClock);
+
+        try {
+            hsumService.start(mLockSettings, mPackageManager, mBiometricManager, mKeyguardManager,
+                    mCompanionDeviceManager, mParser, mSettings, 0, 10);
+            mTestableLooper.processAllMessages();
+
+            // User 0 is headless in HSUM and must not be initialized
+            assertThat(hsumService.getAgentAuthUserState(0)).isNull();
+            // User 10 is the main human user and must be initialized
+            assertThat(hsumService.getAgentAuthUserState(10)).isNotNull();
+        } finally {
+            hsumService.onUserStopped(10);
+        }
+    }
+
+    @Test
+    public void testStart_companionDeviceManagerNull_returnsCdmNotPresentError() throws Exception {
+        mService.start(mLockSettings, mPackageManager, mBiometricManager, mKeyguardManager,
+                /* companionDeviceManager= */ null, mParser, mSettings, USER_ID);
+        mTestableLooper.processAllMessages();
+
+        final TestCreateCrossDeviceAuthenticationCallback createCallback =
+                new TestCreateCrossDeviceAuthenticationCallback();
+        mService.createCrossDeviceAuthenticationRequest(
+                USER_ID, UUID.randomUUID(), TEST_PACKAGE, createCallback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException createEx = assertThrows(
+                CrossDeviceAuthenticationException.class, createCallback::awaitOutcome);
+        assertThat(createEx.getErrorCode()).isEqualTo(
+                CrossDeviceAuthenticationException.ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT);
+
+        final TestParseCrossDeviceAuthenticationCallback parseCallback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(
+                USER_ID, new byte[16], TEST_PACKAGE,
+                new CrossDeviceAuthenticationExtensions.Builder().build(), parseCallback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException parseEx = assertThrows(
+                CrossDeviceAuthenticationException.class, parseCallback::awaitOutcome);
+        assertThat(parseEx.getErrorCode()).isEqualTo(
+                CrossDeviceAuthenticationException.ERROR_COMPANION_DEVICE_MANAGER_NOT_PRESENT);
     }
 
     private static class TestParseCrossDeviceAuthenticationCallback
@@ -1945,9 +2130,12 @@ public class AgentAuthServiceTest {
                 if (mExceptionRef.get() != null) {
                     throw mExceptionRef.get();
                 }
-                throw new IllegalStateException("No result or error received inside callback proxy stub");
+                throw new IllegalStateException(
+                        "No result or error received inside callback proxy stub");
             }
-            throw new IllegalStateException("OutcomeReceiver timed out waiting for callback. CountDownLatch count: " + mLatch.getCount());
+            throw new IllegalStateException(
+                    "OutcomeReceiver timed out waiting for callback. CountDownLatch count: "
+                            + mLatch.getCount());
         }
     }
 

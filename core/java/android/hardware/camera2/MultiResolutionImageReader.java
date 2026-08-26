@@ -110,7 +110,7 @@ public class MultiResolutionImageReader implements AutoCloseable {
             @NonNull Collection<MultiResolutionStreamInfo> streams,
             @Format             int format,
             @IntRange(from = 1) int maxImages) {
-        mFormat = format;
+
         mMaxImages = maxImages;
         mConcurrencyEnabled = false;
 
@@ -209,7 +209,7 @@ public class MultiResolutionImageReader implements AutoCloseable {
             @Format             int format,
             @IntRange(from = 1) int maxImages,
             @Usage              long usage) {
-        mFormat = format;
+
         mMaxImages = maxImages;
         mConcurrencyEnabled = false;
 
@@ -248,7 +248,7 @@ public class MultiResolutionImageReader implements AutoCloseable {
             @IntRange(from = 1) int maxImages,
             @Usage              long usage,
             boolean enableConcurrency) {
-        mFormat = format;
+
         mMaxImages = maxImages;
         mConcurrencyEnabled = enableConcurrency;
 
@@ -696,7 +696,7 @@ public class MultiResolutionImageReader implements AutoCloseable {
 
     private final HashMap<Long, ImageReader> mUniqueIdReaderMap;
 
-    private final int mFormat;
+
     private final int mMaxImages;
     private final boolean mConcurrencyEnabled;
 

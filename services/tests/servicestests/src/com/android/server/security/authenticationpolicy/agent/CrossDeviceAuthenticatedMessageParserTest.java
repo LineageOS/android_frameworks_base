@@ -19,6 +19,8 @@ package com.android.server.security.authenticationpolicy.agent;
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
@@ -93,8 +95,8 @@ public class CrossDeviceAuthenticatedMessageParserTest {
 
         final PackageInfo packageInfo = new PackageInfo();
         packageInfo.signingInfo = new SigningInfo();
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
             .thenReturn(packageInfo);
     }
 
@@ -298,8 +300,8 @@ public class CrossDeviceAuthenticatedMessageParserTest {
 
     @Test
     public void testSerialize_packageNotFound_successWithEmptySignatures() throws Exception {
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
             .thenThrow(new PackageManager.NameNotFoundException());
         when(mKeyguardManager.isDeviceSecure(TEST_USER_ID)).thenReturn(true);
         when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);
@@ -323,8 +325,8 @@ public class CrossDeviceAuthenticatedMessageParserTest {
                 List.of(sig1, sig2),
                 null,
                 null);
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
             .thenReturn(packageInfo);
         when(mKeyguardManager.isDeviceSecure(TEST_USER_ID)).thenReturn(true);
         when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);
@@ -349,8 +351,8 @@ public class CrossDeviceAuthenticatedMessageParserTest {
                 null,
                 List.of(sigOld, sigNew));
 
-        when(mPackageManager.getPackageInfo(
-                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+        when(mPackageManager.getPackageInfoAsUser(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class), anyInt()))
             .thenReturn(packageInfo);
         when(mKeyguardManager.isDeviceSecure(TEST_USER_ID)).thenReturn(true);
         when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);

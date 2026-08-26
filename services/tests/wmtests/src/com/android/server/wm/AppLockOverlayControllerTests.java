@@ -1883,6 +1883,10 @@ public class AppLockOverlayControllerTests extends WindowTestsBase {
                 MediaStore.ACTION_IMAGE_CAPTURE_SECURE)).isTrue();
         assertThat(AppLockOverlayController.isIntentActionPermittedToBypassAppLock(
                 MediaStore.ACTION_MOTION_PHOTO_CAPTURE_SECURE)).isTrue();
+        assertThat(AppLockOverlayController.isIntentActionPermittedToBypassAppLock(
+                Intent.ACTION_CALL_EMERGENCY)).isTrue();
+        assertThat(AppLockOverlayController.isIntentActionPermittedToBypassAppLock(
+                Intent.ACTION_DIAL_EMERGENCY)).isTrue();
     }
 
     @Test

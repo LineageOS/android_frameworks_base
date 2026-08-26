@@ -431,9 +431,6 @@ public final class HintProcessingWorkflow {
 
             refiner.refine(interestedHints, callback);
         } else if (component instanceof Understander understander) {
-            // TODO(b/534431572): Filter destination specs based on whether the understander is an
-            // agent or legacy understander.
-
             UnderstanderComponentCallback callback = new UnderstanderComponentCallback(
                     mFragileSelf, mFlowId, understander, mExecutor);
 

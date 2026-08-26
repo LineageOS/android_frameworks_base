@@ -70,6 +70,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.Message;
 import android.os.PersistableBundle;
 import android.os.PowerExemptionManager;
@@ -87,6 +88,7 @@ import android.service.notification.StatusBarNotification;
 import android.speech.RecognizerIntent;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.view.KeyEvent;
@@ -1338,7 +1340,7 @@ public class MediaSessionService extends SystemService implements Monitor {
         private IBinder.DeathRecipient mOnMediaKeyListenerDeathRecipient;
 
         private final SessionManagerImpl.MediaKeyResultReceiverQueue mMediaKeyResultReceiverQueue =
-                new SessionManagerImpl.MediaKeyResultReceiverQueue();
+                new SessionManagerImpl.MediaKeyResultReceiverQueue(mHandler.getLooper());
 
         FullUserRecord(int fullUserId) {
             mFullUserId = fullUserId;
@@ -3136,12 +3138,19 @@ public class MediaSessionService extends SystemService implements Monitor {
 
         private static final class MediaKeyResultReceiverQueue {
             private final ArrayDeque<MediaKeyListenerResultReceiver> mQueue = new ArrayDeque<>();
+            private final Looper mExpectedLooper;
+
+            private MediaKeyResultReceiverQueue(Looper expectedLooper) {
+                mExpectedLooper = expectedLooper;
+            }
 
             private void enqueue(MediaKeyListenerResultReceiver receiver) {
+                slogWtfIfWrongThread();
                 mQueue.add(receiver);
             }
 
             private void drain() {
+                slogWtfIfWrongThread();
                 for (MediaKeyListenerResultReceiver head = mQueue.peek();
                         head != null && head.mIsComplete;
                         head = mQueue.peek()) {
@@ -3151,6 +3160,7 @@ public class MediaSessionService extends SystemService implements Monitor {
             }
 
             private void flush() {
+                slogWtfIfWrongThread();
                 while (!mQueue.isEmpty()) {
                     MediaKeyListenerResultReceiver head = mQueue.peek();
                     if (head.mIsComplete) {
@@ -3160,6 +3170,18 @@ public class MediaSessionService extends SystemService implements Monitor {
                                 MediaSessionManager.RESULT_MEDIA_KEY_NOT_HANDLED,
                                 /* resultData= */ null);
                     }
+                }
+            }
+
+            private void slogWtfIfWrongThread() {
+                if (!mExpectedLooper.isCurrentThread()) {
+                    Slog.wtfStack(
+                            TAG,
+                            "Wrong thread! Expected "
+                                    + mExpectedLooper.getThread().getName()
+                                    + " but was "
+                                    + Thread.currentThread().getName()
+                                    + ".");
                 }
             }
         }

@@ -88,6 +88,7 @@ import android.companion.virtual.audio.VirtualAudioDevice;
 import android.companion.virtual.computercontrol.ComputerControlNotificationParams;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
+import android.companion.virtual.computercontrol.ComputerControlUiSnapshot;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
 import android.companion.virtual.computercontrol.IComputerControlSession.IInteractionResultReceiver;
 import android.companion.virtual.computercontrol.IComputerControlSession.IUiSnapshotResultReceiver;
@@ -144,6 +145,7 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 import android.view.autofill.AutofillManagerInternal;
 import android.view.inputmethod.EditorInfo;
+import android.window.ScreenCaptureInternal.ScreenshotHardwareBuffer;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -279,6 +281,8 @@ public class ComputerControlSessionImplTest {
     private static class TestPolicy implements ComputerControlInteractionPolicy {
         private final int mResult;
         private final List<String> mCheckedInteractions = new ArrayList<>();
+        private ScreenshotHardwareBuffer mCapturedScreenshot;
+        private ComputerControlUiSnapshot mCapturedUiSnapshot;
 
         TestPolicy(int result) {
             mResult = result;
@@ -288,9 +292,31 @@ public class ComputerControlSessionImplTest {
             return mCheckedInteractions;
         }
 
+        ScreenshotHardwareBuffer getCapturedScreenshot() {
+            return mCapturedScreenshot;
+        }
+
+        ComputerControlUiSnapshot getCapturedUiSnapshot() {
+            return mCapturedUiSnapshot;
+        }
+
         @Override
         public void checkInteractionFallback(String interactionName, Callback callback) {
             mCheckedInteractions.add(interactionName);
+            callback.onResult(mResult);
+        }
+
+        @Override
+        public void checkScreenshot(ScreenshotHardwareBuffer screenshot, Callback callback) {
+            mCheckedInteractions.add("screenshot");
+            mCapturedScreenshot = screenshot;
+            callback.onResult(mResult);
+        }
+
+        @Override
+        public void checkUiSnapshot(ComputerControlUiSnapshot snapshot, Callback callback) {
+            mCheckedInteractions.add("uiSnapshot");
+            mCapturedUiSnapshot = snapshot;
             callback.onResult(mResult);
         }
     }
@@ -4458,23 +4484,105 @@ public class ComputerControlSessionImplTest {
         }
     }
 
+    @Test
+    public void remotePolicy_allowsScreenshot_passesBufferAndDeliversSuccess() throws Exception {
+        TestPolicy testPolicy = new TestPolicy(IInteractionResultReceiver.Result.SUCCESS);
+        createComputerControlSessionWithRemotePolicy(mDefaultParams, testPolicy);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
+                anyInt(), anyLong(), any(), any())).thenReturn(true);
+        ScreenshotHardwareBuffer mockBuffer = mock(ScreenshotHardwareBuffer.class);
+        when(mWindowManagerInternal.takeContextualSearchScreenshot(
+                anyInt(), eq(VIRTUAL_DISPLAY_ID))).thenReturn(mockBuffer);
+
+        IInteractionResultReceiver receiver = mock(IInteractionResultReceiver.class);
+        mSession.requestScreenshot(receiver);
+        waitForIdle();
+
+        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+        waitForIdle();
+
+        verify(mWindowManagerInternal).takeContextualSearchScreenshot(
+                eq(mSession.getOwnerUid()), eq(VIRTUAL_DISPLAY_ID));
+        assertThat(testPolicy.getCheckedInteractions()).contains("screenshot");
+        assertThat(testPolicy.getCapturedScreenshot()).isEqualTo(mockBuffer);
+        verify(mockBuffer).close();
+        verify(receiver).onInteractionResult(IInteractionResultReceiver.Result.SUCCESS);
+    }
+
+    @Test
+    public void remotePolicy_deniesScreenshot_deliversNotPermittedAndCleansUp() throws Exception {
+        TestPolicy denyPolicy = new TestPolicy(IInteractionResultReceiver.Result.NOT_PERMITTED);
+        createComputerControlSessionWithRemotePolicy(mDefaultParams, denyPolicy);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        when(mWindowManagerInternal.requestHardwareRendererOutputEnabled(
+                anyInt(), anyLong(), any(), any())).thenReturn(true);
+        ScreenshotHardwareBuffer mockBuffer = mock(ScreenshotHardwareBuffer.class);
+        when(mWindowManagerInternal.takeContextualSearchScreenshot(
+                anyInt(), eq(VIRTUAL_DISPLAY_ID))).thenReturn(mockBuffer);
+
+        IInteractionResultReceiver receiver = mock(IInteractionResultReceiver.class);
+        mSession.requestScreenshot(receiver);
+        waitForIdle();
+
+        verify(mWindowManagerInternal).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), anyLong(), mWindowsDrawnCallbackCaptor.capture(), any());
+        mWindowsDrawnCallbackCaptor.getValue().accept(true);
+        waitForIdle();
+
+        assertThat(denyPolicy.getCheckedInteractions()).contains("screenshot");
+        assertThat(denyPolicy.getCapturedScreenshot()).isEqualTo(mockBuffer);
+        verify(mockBuffer).close();
+        verify(receiver).onInteractionResult(IInteractionResultReceiver.Result.NOT_PERMITTED);
+
+        // Verify subsequent request works because waiting state was cleaned up
+        IInteractionResultReceiver secondReceiver = mock(IInteractionResultReceiver.class);
+        mSession.requestScreenshot(secondReceiver);
+        waitForIdle();
+        verify(mWindowManagerInternal, times(2)).requestHardwareRendererOutputEnabled(
+                eq(VIRTUAL_DISPLAY_ID), anyLong(), any(), any());
+    }
+
+    @Test
+    public void remotePolicy_allowsUiSnapshot_deliversSnapshotAndSuccess() throws Exception {
+        TestPolicy testPolicy = new TestPolicy(IInteractionResultReceiver.Result.SUCCESS);
+        createComputerControlSessionWithRemotePolicy(mDefaultParams, testPolicy);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
+        mSession.requestUiSnapshot(receiver);
+        waitForIdle();
+
+        assertThat(testPolicy.getCheckedInteractions()).contains("uiSnapshot");
+        assertThat(testPolicy.getCapturedUiSnapshot()).isNotNull();
+        verify(receiver).onUiSnapshotResult(
+                eq(testPolicy.getCapturedUiSnapshot()),
+                eq(IInteractionResultReceiver.Result.SUCCESS));
+    }
+
+    @Test
+    public void remotePolicy_deniesUiSnapshot_deliversNullAndNotPermitted() throws Exception {
+        TestPolicy denyPolicy = new TestPolicy(IInteractionResultReceiver.Result.NOT_PERMITTED);
+        createComputerControlSessionWithRemotePolicy(mDefaultParams, denyPolicy);
+        startAppAndAdoptTask(ALLOWED_TASK_ID);
+
+        IUiSnapshotResultReceiver receiver = mock(IUiSnapshotResultReceiver.class);
+        mSession.requestUiSnapshot(receiver);
+        waitForIdle();
+
+        assertThat(denyPolicy.getCheckedInteractions()).contains("uiSnapshot");
+        verify(receiver).onUiSnapshotResult(
+                isNull(), eq(IInteractionResultReceiver.Result.NOT_PERMITTED));
+    }
+
     private void createComputerControlSessionWithRemotePolicy(
             ComputerControlSessionParams params, ComputerControlInteractionPolicy remotePolicy) {
-        DisplayManagerGlobal displayManagerGlobal = new DisplayManagerGlobal(mDisplayManager);
-        displayManagerGlobal.disableLocalDisplayInfoCaches();
-        var attributionSource = new AttributionSource(
-                UserHandle.getUid(USER_ID, 0), AGENT_PACKAGE, ATTRIBUTION_TAG);
-        var request = ComputerControlSessionRequest.create(
-                mContext, mAppThread, attributionSource, params, mCallback);
-        mSession = new ComputerControlSessionImpl(
-                mContext, displayManagerGlobal, mComputerControlPackageManager, mViewConfiguration,
-                GLOBAL_TIMEOUT_MILLIS, () -> mTransaction, request,
-                mVirtualDeviceFactory, mPendingIntentFactory, mOnClosedListener, Runnable::run,
-                ComputerControlDisplayConfig.EMPTY_DISPLAY_CONFIG, mScheduler, mBinderDelegate,
-                Mockito.mock(BiConsumer.class), java.util.function.Function.identity(),
-                remotePolicy);
-        mSession.initialize(mLifecycleCallback, mClientSurface);
-        waitForIdle();
+        mRemotePolicy = (TestPolicy) remotePolicy;
+        createComputerControlSession(params);
     }
 
     private static WindowManagerInternal.DisplayMirror mockDisplayMirror() {

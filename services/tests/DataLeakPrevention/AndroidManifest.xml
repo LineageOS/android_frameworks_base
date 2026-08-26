@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
         package="com.android.frameworks.dataleakpreventiontests">
 
+    <uses-permission android:name="android.permission.CHECK_DATA_LEAK_PREVENTION" />
+
     <application android:testOnly="true"
                  android:debuggable="true">
         <uses-library android:name="android.test.runner" />

@@ -219,6 +219,10 @@ final class SensorController {
         }
     }
 
+    void monitor() {
+        synchronized (mLock) { /* no-op */ }
+    }
+
     void dump(@NonNull PrintWriter fout, String indent) {
         synchronized (mLock) {
             fout.println(indent + "SensorController: " + mSensorDescriptors.size()

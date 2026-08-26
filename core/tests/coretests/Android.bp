@@ -364,6 +364,21 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FrameworksCoreTests_battery_state",
+    base: "FrameworksCoreTests",
+    test_suites: [
+        "automotive-tests",
+        "device-platinum-tests",
+        "device-tests",
+    ],
+    include_filters: ["android.os.BatteryStateTest"],
+    exclude_annotations: [
+        "androidx.test.filters.FlakyTest",
+        "org.junit.Ignore",
+    ],
+}
+
+test_module_config {
     name: "FrameworksCoreTests_environment",
     base: "FrameworksCoreTests",
     test_suites: [

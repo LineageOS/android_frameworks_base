@@ -34,6 +34,7 @@ import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.compatui.letterbox.LetterboxKey
 import com.android.wm.shell.compatui.letterbox.MixedLetterboxController
 import com.android.wm.shell.compatui.letterbox.events.LetterboxState
+import com.android.wm.shell.compatui.letterbox.lifecycle.isActivityChange
 import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_APP_COMPAT
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -83,12 +84,17 @@ constructor(
         if (info.type != TRANSIT_MOVE_LETTERBOX_REACHABILITY || info.changes.isEmpty()) {
             return false
         }
-        // We get current change
-        val change = info.changes[0]
+        val useActivityLeash = Flags.appCompatRefactoringUseActivityLeashForLetterboxing()
+        // We select the Activity change when per-activity letterboxing is enabled.
+        val change =
+            if (useActivityLeash) {
+                info.changes.firstOrNull { it.isActivityChange() } ?: return false
+            } else {
+                info.changes[0]
+            }
         val controller = mixedLetterboxController.get()
         val letterboxId = letterboxState.lastInputSourceId
         if (letterboxId >= 0) {
-            val useActivityLeash = Flags.appCompatRefactoringUseActivityLeashForLetterboxing()
             val key =
                 LetterboxKey(
                     change.endDisplayId,

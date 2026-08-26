@@ -28,6 +28,7 @@ import android.content.pm.UserInfo;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraInjectionSession;
 import android.hardware.camera2.CameraManager;
+import android.os.Binder;
 import android.os.Process;
 import android.os.UserManager;
 import android.util.ArrayMap;
@@ -200,11 +201,12 @@ final class CameraAccessController extends CameraManager.AvailabilityCallback
     }
 
     @Override
-    @RequiresPermission(android.Manifest.permission.CAMERA_INJECT_EXTERNAL_CAMERA)
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
     public void onCameraOpened(@NonNull String cameraId, @NonNull String packageName) {
+        List<UserInfo> aliveUsers = Binder.withCleanCallingIdentity(
+                mUserManager::getAliveUsers);
         synchronized (mLock) {
             InjectionSessionData data = mPackageToSessionData.get(packageName);
-            List<UserInfo> aliveUsers = mUserManager.getAliveUsers();
             ArraySet<Integer> packageUids = new ArraySet<>();
             for (UserInfo user : aliveUsers) {
                 int userId = user.getUserHandle().getIdentifier();
@@ -261,6 +263,11 @@ final class CameraAccessController extends CameraManager.AvailabilityCallback
                 }
             }
         }
+    }
+
+    void monitor() {
+        synchronized (mObserverLock) { /* no-op */ }
+        synchronized (mLock) { /* no-op */ }
     }
 
     /**

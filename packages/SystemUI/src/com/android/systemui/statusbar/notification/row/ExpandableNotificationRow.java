@@ -3475,11 +3475,11 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     }
 
     @Override
-    public void setDozing(boolean isDozing) {
-        super.setDozing(isDozing);
+    public void setIsStackLayoutVisible(boolean isVisible) {
+        super.setIsStackLayoutVisible(isVisible);
 
         if (mIsSummaryWithChildren) {
-            mChildrenContainer.setDozing(isDozing);
+            mChildrenContainer.setIsStackLayoutVisible(isVisible);
         }
     }
 

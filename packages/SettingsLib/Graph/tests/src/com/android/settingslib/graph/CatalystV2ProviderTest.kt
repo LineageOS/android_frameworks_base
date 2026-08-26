@@ -661,8 +661,14 @@ class CatalystV2ProviderTest {
     fun getPreferences_parameterizedScreen_propagatesParams() {
         runBlocking {
             val screenKey = "param_screen"
+            val paramType =
+                GeneratedParameterType("test_purpose") {
+                    listOf(
+                        GeneratedValue("val1".safe(), "desc1".safe()),
+                    )
+                }
             val schema = KeyParametersSchema {
-                parameter("param1", "test_purpose", required = true, type = AnyString)
+                parameter("param1", "test_purpose", required = true, type = paramType)
             }
             val screenFactory =
                 object : PreferenceScreenMetadataParameterizedFactory {
@@ -730,7 +736,7 @@ class CatalystV2ProviderTest {
             assertThat(paramsSchema).isNotNull()
             assertThat(paramsSchema!!.params).containsKey("param1")
             val paramSchema = paramsSchema.params["param1"]!!
-            assertThat(paramSchema.type.typeSpecKey).isEqualTo(AnyString.getKey())
+            assertThat(paramSchema.type.typeSpecKey).isEqualTo(paramType.getKey())
         }
     }
 
@@ -841,8 +847,15 @@ class CatalystV2ProviderTest {
     fun getScreens_excludeFilter_excludesSpecificParams() {
         runBlocking {
             val screenKey = "param_screen"
+            val paramType =
+                GeneratedParameterType("test_purpose") {
+                    listOf(
+                        GeneratedValue("val1".safe(), "desc1".safe()),
+                        GeneratedValue("val2".safe(), "desc2".safe()),
+                    )
+                }
             val schema = KeyParametersSchema {
-                parameter("param1", "test_purpose", required = true, type = AnyString)
+                parameter("param1", "test_purpose", required = true, type = paramType)
             }
             val screenFactory =
                 object : PreferenceScreenMetadataParameterizedFactory {
@@ -2297,6 +2310,173 @@ class CatalystV2ProviderTest {
                 "Parameters provided for non-parameterized screen"
             )
         }
+
+    @Test
+    fun getParametersFromSchema_finiteOptionsType_returnsValidatedParameters() = runBlocking {
+        val screenKey = "finite_screen"
+        val paramType =
+            GeneratedParameterType("test_purpose", key = "finite_screen_param_type") {
+                listOf(
+                    GeneratedValue("opt1".safe(), "desc1".safe()),
+                    GeneratedValue("opt2".safe(), "desc2".safe()),
+                )
+            }
+        val schema = KeyParametersSchema {
+            parameter("param1", "test_purpose", required = true, type = paramType)
+        }
+        val factory =
+            object : PreferenceScreenMetadataParameterizedFactory {
+                override val parametersSchema: KeyParametersSchema = schema
+
+                override fun createWithKeyParameters(
+                    context: Context,
+                    keyParameters: ValidatedKeyParameters,
+                ): PreferenceScreenMetadata =
+                    object : PreferencesApiScreen(screenKey, Category.SYSTEM, 1) {}
+
+                override fun keyParameters(
+                    context: Context,
+                    apiContext: ApiContext,
+                ): Flow<ValidatedKeyParameters> = emptyFlow()
+
+                override fun create(context: Context, args: Bundle): PreferenceScreenMetadata =
+                    createWithKeyParameters(context, schema.prepare(args))
+
+                override fun parameters(context: Context): Flow<Bundle> = emptyFlow()
+
+                override fun create(context: Context): PreferenceScreenMetadata =
+                    createWithKeyParameters(context, schema.prepareEmpty())
+            }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories =
+            FixedArrayMap(1) { initializer -> initializer.put(screenKey, factory) }
+
+        val apiContext =
+            object : ApiContext {
+                override fun getString(resId: Int): String = "fake"
+            }
+
+        val result =
+            (service as LocalCatalystV2Provider).getParametersFromSchema(
+                application,
+                apiContext,
+                screenKey,
+            )
+        assertThat(result).hasSize(2)
+        assertThat(result[0].values).isEqualTo(mapOf("param1" to "opt1"))
+        assertThat(result[1].values).isEqualTo(mapOf("param1" to "opt2"))
+    }
+
+    @Test
+    fun getParametersFromSchema_nonFiniteType_returnsEmptyList() = runBlocking {
+        val screenKey = "non_finite_screen"
+        val schema = KeyParametersSchema {
+            parameter("param1", "test_purpose", required = true, type = AnyString)
+        }
+        val factory =
+            object : PreferenceScreenMetadataParameterizedFactory {
+                override val parametersSchema: KeyParametersSchema = schema
+
+                override fun createWithKeyParameters(
+                    context: Context,
+                    keyParameters: ValidatedKeyParameters,
+                ): PreferenceScreenMetadata =
+                    object : PreferencesApiScreen(screenKey, Category.SYSTEM, 1) {}
+
+                override fun keyParameters(
+                    context: Context,
+                    apiContext: ApiContext,
+                ): Flow<ValidatedKeyParameters> = emptyFlow()
+
+                override fun create(context: Context, args: Bundle): PreferenceScreenMetadata =
+                    createWithKeyParameters(context, schema.prepare(args))
+
+                override fun parameters(context: Context): Flow<Bundle> = emptyFlow()
+
+                override fun create(context: Context): PreferenceScreenMetadata =
+                    createWithKeyParameters(context, schema.prepareEmpty())
+            }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories =
+            FixedArrayMap(1) { initializer -> initializer.put(screenKey, factory) }
+
+        val apiContext =
+            object : ApiContext {
+                override fun getString(resId: Int): String = "fake"
+            }
+
+        val result =
+            (service as LocalCatalystV2Provider).getParametersFromSchema(
+                application,
+                apiContext,
+                screenKey,
+            )
+        assertThat(result).isEmpty()
+    }
+
+    @Test
+    fun getParametersFromSchema_multipleParameters_returnsEmptyList() = runBlocking {
+        val screenKey = "multi_param_screen"
+        val paramType =
+            GeneratedParameterType("test_purpose") {
+                listOf(GeneratedValue("opt1".safe(), "desc1".safe()))
+            }
+        val schema = KeyParametersSchema {
+            parameter("param1", "purpose1", required = true, type = paramType)
+            parameter("param2", "purpose2", required = true, type = paramType)
+        }
+        val factory =
+            object : PreferenceScreenMetadataParameterizedFactory {
+                override val parametersSchema: KeyParametersSchema = schema
+
+                override fun createWithKeyParameters(
+                    context: Context,
+                    keyParameters: ValidatedKeyParameters,
+                ): PreferenceScreenMetadata =
+                    object : PreferencesApiScreen(screenKey, Category.SYSTEM, 1) {}
+
+                override fun keyParameters(
+                    context: Context,
+                    apiContext: ApiContext,
+                ): Flow<ValidatedKeyParameters> = emptyFlow()
+
+                override fun create(context: Context, args: Bundle): PreferenceScreenMetadata =
+                    createWithKeyParameters(context, schema.prepare(args))
+
+                override fun parameters(context: Context): Flow<Bundle> = emptyFlow()
+
+                override fun create(context: Context): PreferenceScreenMetadata =
+                    createWithKeyParameters(context, schema.prepareEmpty())
+            }
+        PreferenceScreenRegistry.apiPreferenceScreenFactories =
+            FixedArrayMap(1) { initializer -> initializer.put(screenKey, factory) }
+
+        val apiContext =
+            object : ApiContext {
+                override fun getString(resId: Int): String = "fake"
+            }
+
+        val result =
+            (service as LocalCatalystV2Provider).getParametersFromSchema(
+                application,
+                apiContext,
+                screenKey,
+            )
+        assertThat(result).isEmpty()
+    }
+
+    @Test
+    fun getParametersFromSchema_unregisteredScreen_returnsEmptyList() = runBlocking {
+        val apiContext =
+            object : ApiContext {
+                override fun getString(resId: Int): String = "fake"
+            }
+        val result =
+            (service as LocalCatalystV2Provider).getParametersFromSchema(
+                application,
+                apiContext,
+                "unknown_screen",
+            )
+        assertThat(result).isEmpty()
+    }
 }
 
 private fun ParametersMap.toStringMap(): Map<String, String> {

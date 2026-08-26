@@ -109,6 +109,7 @@ import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.autofill.AutofillManagerInternal;
 import android.view.inputmethod.EditorInfo;
+import android.window.ScreenCaptureInternal.ScreenshotHardwareBuffer;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -361,6 +362,28 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                         return;
                     }
                     callback.onResult(IInteractionResultReceiver.Result.SUCCESS);
+                }
+
+                @Override
+                public void checkScreenshot(@Nullable ScreenshotHardwareBuffer screenshot,
+                        @NonNull Callback callback) {
+                    int result = getScreenshotAllowedResult();
+                    if (result != IInteractionResultReceiver.Result.SUCCESS) {
+                        Slog.w(TAG, "Screenshot blocked by session policy with reason: "
+                                + resultToString(result));
+                    }
+                    callback.onResult(result);
+                }
+
+                @Override
+                public void checkUiSnapshot(@Nullable ComputerControlUiSnapshot snapshot,
+                        @NonNull Callback callback) {
+                    int result = getScreenshotAllowedResult();
+                    if (result != IInteractionResultReceiver.Result.SUCCESS) {
+                        Slog.w(TAG, "UI Snapshot blocked by session policy with reason: "
+                                + resultToString(result));
+                    }
+                    callback.onResult(result);
                 }
             };
 
@@ -1580,34 +1603,50 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
             return;
         }
-        {
-            int result = getScreenshotAllowedResult();
-            if (result != IInteractionResultReceiver.Result.SUCCESS) {
-                Slog.w(TAG, "Screenshot blocked with reason: " + resultToString(result));
-                deliverResult(receiver, result);
-                return;
-            }
-        }
-
-        mPowerSync.ensureDisplayOn(null, (success) -> {
-            if (!success) {
-                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+        mSessionPolicy.checkScreenshot(/* screenshot= */ null, (sessionPolicyResult) -> {
+            if (sessionPolicyResult != IInteractionResultReceiver.Result.SUCCESS) {
+                deliverResult(receiver, sessionPolicyResult);
                 return;
             }
 
-            int result = getScreenshotAllowedResult();
-            if (result != IInteractionResultReceiver.Result.SUCCESS) {
-                Slog.w(TAG, "Screenshot blocked with reason: " + resultToString(result));
-                deliverResult(receiver, result);
-                return;
-            }
+            mPowerSync.ensureDisplayOn(null, (displayOnSuccess) -> {
+                if (!displayOnSuccess) {
+                    deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+                    return;
+                }
 
-            requestScreenshotInternal((screenshotSuccess) -> {
-                deliverResult(receiver,
-                        screenshotSuccess
-                                ? IInteractionResultReceiver.Result.SUCCESS
-                                : IInteractionResultReceiver.Result.FAILED);
-            }, /* waitForClientResult= */true);
+                final int result = getScreenshotAllowedResult();
+                if (result != IInteractionResultReceiver.Result.SUCCESS) {
+                    Slog.w(TAG, "Screenshot blocked with reason: " + resultToString(result));
+                    deliverResult(receiver, result);
+                    return;
+                }
+
+                requestScreenshotInternal((drawSuccess) -> {
+                    if (!drawSuccess) {
+                        deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+                        return;
+                    }
+
+                    final ScreenshotHardwareBuffer screenshotBuffer =
+                            mWindowManagerInternal.takeContextualSearchScreenshot(
+                                    mRequest.ownerUid(), mVirtualDisplayId);
+
+                    mRemotePolicy.checkScreenshot(screenshotBuffer, (remotePolicyResult) -> {
+                        if (screenshotBuffer != null) {
+                            screenshotBuffer.close();
+                        }
+                        if (remotePolicyResult != IInteractionResultReceiver.Result.SUCCESS) {
+                            Slog.w(TAG, "Screenshot disallowed by remote policy with result: "
+                                    + resultToString(remotePolicyResult));
+                            finishScreenshotResultWaiting();
+                            deliverResult(receiver, remotePolicyResult);
+                            return;
+                        }
+                        deliverResult(receiver, IInteractionResultReceiver.Result.SUCCESS);
+                    });
+                }, /* waitForClientResult= */ true);
+            });
         });
     }
 
@@ -1646,6 +1685,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     @Override
     public void notifyScreenshotResult() {
+        finishScreenshotResultWaiting();
+    }
+
+    private void finishScreenshotResultWaiting() {
         synchronized (mInteractiveMirrors) {
             synchronized (mWindowDrawLock) {
                 if (!mIsWaitingForScreenshotResult) {
@@ -1878,22 +1921,35 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (receiver == null) {
             return;
         }
-        int result = getScreenshotAllowedResult();
-        if (result != IInteractionResultReceiver.Result.SUCCESS) {
-            Slog.w(TAG, "UI Snapshot blocked with reason: " + resultToString(result));
-            receiver.onUiSnapshotResult(null, result);
-            return;
-        }
-
-        Binder.withCleanCallingIdentity(() -> {
-            List<AccessibilityWindowInfo> windows = mA11yProxy.getWindows();
-            ComputerControlUiSnapshot snapshot =
-                    ComputerControlUiSnapshot.fromAccessibilityWindowInfos(windows);
-            try {
-                receiver.onUiSnapshotResult(snapshot, IInteractionResultReceiver.Result.SUCCESS);
-            } catch (RemoteException e) {
-                Slog.e(TAG, "Failed to call onUiSnapshotResult", e);
+        mSessionPolicy.checkUiSnapshot(/* snapshot= */ null, (sessionPolicyResult) -> {
+            if (sessionPolicyResult != IInteractionResultReceiver.Result.SUCCESS) {
+                try {
+                    receiver.onUiSnapshotResult(null, sessionPolicyResult);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to call onUiSnapshotResult", e);
+                }
+                return;
             }
+
+            Binder.withCleanCallingIdentity(() -> {
+                List<AccessibilityWindowInfo> windows = mA11yProxy.getWindows();
+                ComputerControlUiSnapshot snapshot =
+                        ComputerControlUiSnapshot.fromAccessibilityWindowInfos(windows);
+                mRemotePolicy.checkUiSnapshot(snapshot, (remotePolicyResult) -> {
+                    try {
+                        if (remotePolicyResult != IInteractionResultReceiver.Result.SUCCESS) {
+                            Slog.w(TAG, "UI Snapshot disallowed by remote policy with result: "
+                                    + resultToString(remotePolicyResult));
+                            receiver.onUiSnapshotResult(null, remotePolicyResult);
+                            return;
+                        }
+                        receiver.onUiSnapshotResult(snapshot,
+                                IInteractionResultReceiver.Result.SUCCESS);
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to call onUiSnapshotResult", e);
+                    }
+                });
+            });
         });
     }
 

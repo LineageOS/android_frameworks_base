@@ -1435,11 +1435,6 @@ class DesktopTasksController(
         //  Remove this once we remove the cached DisplayLayout on disconnect.
         if (displayController.getDisplay(displayId) == null) return
         if (oldDisplayLayout == null) return
-        if (
-            Flags.desktopOverviewRotationTaskResizeBugfix() &&
-                newDisplayLayout.isSameRotatedGeometry(oldDisplayLayout)
-        )
-            return
         val oldStableBounds = Rect()
         oldDisplayLayout.getStableBounds(oldStableBounds)
         val newToOldDpiRatio =
@@ -4228,7 +4223,6 @@ class DesktopTasksController(
      * Quick-resize to the right or left half of the stable bounds.
      *
      * @param taskInfo current task that is being snap-resized via dragging or maximize menu button
-     * @param taskSurface the leash of the task being dragged
      * @param currentDragBounds current position of the task leash being dragged (or current task
      *   bounds if being snapped resize via maximize menu button)
      * @param position the portion of the screen (RIGHT or LEFT) we want to snap the task to.
@@ -4238,7 +4232,6 @@ class DesktopTasksController(
      */
     fun snapToHalfScreen(
         taskInfo: RunningTaskInfo,
-        taskSurface: SurfaceControl?,
         currentDragBounds: Rect,
         position: SnapPosition,
         resizeTrigger: ResizeTrigger,
@@ -4307,7 +4300,6 @@ class DesktopTasksController(
 
         snapToHalfScreen(
             taskInfo,
-            null,
             taskInfo.configuration.windowConfiguration.bounds,
             position,
             resizeTrigger,
@@ -4376,7 +4368,6 @@ class DesktopTasksController(
             )
             return snapToHalfScreen(
                 taskInfo,
-                taskSurface,
                 currentDragBounds,
                 position,
                 resizeTrigger,
@@ -4753,7 +4744,7 @@ class DesktopTasksController(
                     handleLockTask(triggerTask, transition)
                 // Check if the closing task needs to be handled
                 TransitionUtil.isClosingType(request.type) ->
-                    handleTaskClosing(triggerTask, transition, request.type)
+                    handleTaskClosing(triggerTask, request.type)
                 // Check if the top task shouldn't be allowed to enter desktop mode
                 isIncompatibleTask(triggerTask) ->
                     handleIncompatibleTaskLaunch(triggerTask, transition)
@@ -5948,7 +5939,6 @@ class DesktopTasksController(
      */
     private fun handleTaskClosing(
         task: RunningTaskInfo,
-        transition: IBinder,
         @WindowManager.TransitionType requestType: Int,
     ): WindowContainerTransaction? {
         ProtoLog.v(
@@ -6551,6 +6541,7 @@ class DesktopTasksController(
      * null and may be used to run other desktop policies, such as minimizing another task if the
      * task limit has been exceeded.
      */
+    @Suppress("UnusedParameter")
     fun addDeskActivationChanges(
         deskId: Int,
         wct: WindowContainerTransaction,
@@ -7974,13 +7965,11 @@ class DesktopTasksController(
     /**
      * Perform checks required when drag ends under status bar area.
      *
-     * @param displayId the displayId of the input event.
      * @param taskInfo the task being dragged.
      * @param y height of drag, to be checked against status bar height.
      * @return the [IndicatorType] used for the resulting transition
      */
     fun onDragPositioningEndThroughStatusBar(
-        displayId: Int,
         inputCoordinates: PointF,
         taskInfo: RunningTaskInfo,
         taskSurface: SurfaceControl,

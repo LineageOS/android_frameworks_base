@@ -155,6 +155,10 @@ public class ViewConfigurationController {
         Binder.withCleanCallingIdentity(() -> mOverlayManager.commit(transaction));
     }
 
+    void monitor() {
+        synchronized (mLock) { /* no-op */ }
+    }
+
     private void applyResourceOverlays(int deviceId,
             @NonNull ViewConfigurationParams viewConfigurationParams) {
         FabricatedOverlay overlay = new FabricatedOverlay.Builder(

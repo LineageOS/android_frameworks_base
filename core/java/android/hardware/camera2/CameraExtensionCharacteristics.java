@@ -26,7 +26,6 @@ import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.ServiceConnection;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraCharacteristics.Key;
@@ -39,8 +38,6 @@ import android.hardware.camera2.extension.LatencyRange;
 import android.hardware.camera2.extension.SizeList;
 import android.hardware.camera2.impl.CameraExtensionUtils;
 import android.hardware.camera2.impl.CameraMetadataNative;
-import android.hardware.camera2.impl.ExtensionKey;
-import android.hardware.camera2.impl.PublicKey;
 import android.hardware.camera2.params.ExtensionSessionConfiguration;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.os.Binder;
@@ -285,7 +282,7 @@ public final class CameraExtensionCharacteristics {
         private final Object mLock = new Object();
         private final int PROXY_SERVICE_DELAY_MS = 2000;
         private ExtensionConnectionManager mConnectionManager = new ExtensionConnectionManager();
-        private boolean mIsFallbackEnabled = false;
+
 
         // Singleton, don't allow construction
         private CameraExtensionManagerGlobal() {}
@@ -343,7 +340,7 @@ public final class CameraExtensionCharacteristics {
                                 "Choosing the fallback software implementation service: "
                                 + serviceName);
                         intent.setClassName(packageName, serviceName);
-                        mIsFallbackEnabled = true;
+
                     }
                 }
 
@@ -1079,8 +1076,7 @@ public final class CameraExtensionCharacteristics {
             sz.width = captureSize.getWidth();
             sz.height = captureSize.getHeight();
 
-            StreamConfigurationMap streamMap = mCharacteristicsMap.get(mCameraId).get(
-                    CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+
 
             if (areAdvancedExtensionsSupported(extension)) {
                 switch(format) {

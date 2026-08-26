@@ -78,10 +78,10 @@ genrule {
 
 genrule {
     name: "remote-color-resources-arsc",
+    tools: ["zipsync"],
     srcs: [":remote-color-resources-apk"],
     out: ["res/raw/remote_views_color_resources.arsc"],
-    cmd: "mkdir -p $(genDir)/remote-color-resources-arsc && " +
-        "unzip -x $(in) resources.arsc -d $(genDir)/remote-color-resources-arsc && " +
+    cmd: "$(location zipsync) -d $(genDir)/remote-color-resources-arsc -f resources.arsc $(in) && " +
         "mkdir -p $$(dirname $(out)) && " +
         "mv $(genDir)/remote-color-resources-arsc/resources.arsc $(out) && " +
         "echo 'Created $(out)'",

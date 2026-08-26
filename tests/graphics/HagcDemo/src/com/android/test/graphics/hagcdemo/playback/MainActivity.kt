@@ -204,6 +204,8 @@ class MainActivity : ComponentActivity() {
           VideoSource("av1_2094-50T_20260616.mp4", AssetType.EMBEDDED),
           VideoSource("hevc_2094-50T_20260616.mp4", AssetType.EMBEDDED),
           VideoSource("vp9_2094-50A.webm_20260616.webm", AssetType.EMBEDDED),
+          VideoSource("testpattern_hlg_tmt.mp4", AssetType.EMBEDDED),
+          VideoSource("testpattern_hlg_tmt_cdsc.mp4", AssetType.EMBEDDED),
         )
       var selectedContent by remember { mutableStateOf<VideoSource>(hardcodedContentOptions[0]) }
       var isDumpingLuts by remember { mutableStateOf(false) }

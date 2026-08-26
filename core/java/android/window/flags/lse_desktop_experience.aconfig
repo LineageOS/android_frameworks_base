@@ -119,16 +119,6 @@ flag {
 }
 
 flag {
-   name: "desktop_overview_rotation_task_resize_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Does not resize task due to rotation only display changes when in overview."
-    bug: "452131033"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "desktop_scrim_always_use_altered_task_bounds_bugfix"
     namespace: "lse_desktop_experience"
     description: "Always use altered task bounds when activating a desk."
@@ -1578,6 +1568,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Merges restored display window settings with existing ones."
     bug: "453888832"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "mutable_edu_drawables"
+    namespace: "lse_desktop_experience"
+    description: "Mutates drawables in education tooltips and promos before tinting to prevent cross-thread CalledFromWrongThreadException crashes"
+    bug: "544531439"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

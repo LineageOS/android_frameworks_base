@@ -18,9 +18,11 @@ package com.android.server.companion.virtual.computercontrol;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.companion.virtual.computercontrol.ComputerControlUiSnapshot;
 import android.companion.virtual.computercontrol.IComputerControlSession.IInteractionResultReceiver;
 import android.content.Intent;
 import android.os.Bundle;
+import android.window.ScreenCaptureInternal.ScreenshotHardwareBuffer;
 
 /**
  * Policy interface for validating computer control session interactions asynchronously before
@@ -103,5 +105,29 @@ public interface ComputerControlInteractionPolicy {
     default void checkInsertText(@NonNull String text, boolean replaceExisting, boolean commit,
             @NonNull Callback callback) {
         checkInteractionFallback("insertText", callback);
+    }
+
+    /**
+     * Checks if taking a screenshot is allowed by policy.
+     *
+     * @param screenshot The screenshot buffer captured after window draw, or {@code null} if
+     *                   capture failed or during initial fail-fast checks.
+     * @param callback   Callback to receive the policy decision.
+     */
+    default void checkScreenshot(@Nullable ScreenshotHardwareBuffer screenshot,
+            @NonNull Callback callback) {
+        checkInteractionFallback("screenshot", callback);
+    }
+
+    /**
+     * Checks if capturing a UI snapshot is allowed by policy.
+     *
+     * @param snapshot The UI snapshot of the current windows, or {@code null} if unavailable
+     *                 or during initial fail-fast checks.
+     * @param callback Callback to receive the policy decision.
+     */
+    default void checkUiSnapshot(@Nullable ComputerControlUiSnapshot snapshot,
+            @NonNull Callback callback) {
+        checkInteractionFallback("uiSnapshot", callback);
     }
 }

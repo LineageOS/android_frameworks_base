@@ -1073,4 +1073,18 @@ interface IActivityManager {
      * If the observer is already registered, calling this method updates its active event mask.
      */
     void registerProcessObserverForEvents(in IProcessObserver observer, int which);
+
+    /**
+     * Sets the prewarmed apps in OomAdjuster.
+     *
+     * @param added               List of package names to add to the prewarmed set, or {@code null}
+     *                            if none.
+     * @param removed             List of package names to remove from the prewarmed set, or
+     *                            {@code null} if none.
+     * @param userId              Target user ID.
+     * @param triggerOomAdjUpdate Whether ActivityManager should immediately recompute OOM scores.
+     */
+    @EnforcePermission("MANAGE_ACTIVITY_TASKS")
+    void setPrewarmedApps(in @nullable List<String> added, in @nullable List<String> removed,
+            int userId, boolean triggerOomAdjUpdate);
 }

@@ -20,6 +20,7 @@ import static android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE;
 import static android.platform.test.flag.junit.SetFlagsRule.DefaultInitValueType.NULL_DEFAULT;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.spy;
 
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,6 +35,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageInfoList;
 import android.content.pm.PackageManager;
 import android.os.Binder;
+import android.os.Build;
 import android.os.Process;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -133,8 +135,7 @@ public final class ComputerEngineTest {
         when(mAppsFilter.shouldFilterApplication(any(), anyInt(), any(), any(), anyInt()))
                 .thenReturn(false);
         doReturn(true).when(() -> PackageManagerServiceUtils.isSystemOrRoot(anyInt()));
-
-        mCe = new ComputerEngine(mSettings, mUserManager, mInjector, mAppsFilter, 1);
+        mCe = spy(new ComputerEngine(mSettings, mUserManager, mInjector, mAppsFilter, 1));
     }
 
     private void initialiseAllPkgs() {
@@ -224,7 +225,8 @@ public final class ComputerEngineTest {
 
     @Test
     @EnableFlags(android.content.pm.Flags.FLAG_RETURN_ONLY_SYSTEM_APPS_INSTALLED_IN_USER)
-    public void testGetInstalledPackages_systemAppNotReturnedIfNotInstalled() {
+    public void testGetInstalledPackages_callerTargetSdkAbove37_systemAppNotReturnedIfNotInstalled() {
+        doReturn(Build.VERSION_CODES.CUR_DEVELOPMENT).when(mCe).getUidTargetSdkVersion(anyInt());
         // All the apps will be returned since all are installed in User0.
         PackageInfoList pkgInfoListUser1 = mCe.getInstalledPackages(MATCH_UNINSTALLED_PACKAGES, 1);
         expect.withMessage("systemApp1 found on System User").that(appFoundInResult(
@@ -241,6 +243,35 @@ public final class ComputerEngineTest {
                 10);
         expect.withMessage("systemApp1 found on User10").that(appFoundInResult(
                 pkgInfoListUser10, SYSTEM_APP_1_PKG_NAME)).isFalse();
+        expect.withMessage("systemApp2 found on User10").that(appFoundInResult(
+                pkgInfoListUser10, SYSTEM_APP_2_PKG_NAME)).isTrue();
+        expect.withMessage("nonSystemApp1 found on User10").that(appFoundInResult(
+                pkgInfoListUser10, NON_SYSTEM_APP_1_PKG_NAME)).isFalse();
+        expect.withMessage("nonSystemApp2 found on User10").that(appFoundInResult(
+                pkgInfoListUser10, NON_SYSTEM_APP_2_PKG_NAME)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.content.pm.Flags.FLAG_RETURN_ONLY_SYSTEM_APPS_INSTALLED_IN_USER)
+    public void testGetInstalledPackages_callerTargetSdkBelow38_systemAppReturnedIfInstalledForAnyUser() {
+        doReturn(Build.VERSION_CODES.CINNAMON_BUN).when(mCe).getUidTargetSdkVersion(anyInt());
+        // All the apps will be returned since all are installed in User0.
+        PackageInfoList pkgInfoListUser1 = mCe.getInstalledPackages(MATCH_UNINSTALLED_PACKAGES, 1);
+        expect.withMessage("systemApp1 found on System User").that(appFoundInResult(
+                pkgInfoListUser1, SYSTEM_APP_1_PKG_NAME)).isTrue();
+        expect.withMessage("systemApp2 found on System User").that(appFoundInResult(
+                pkgInfoListUser1, SYSTEM_APP_2_PKG_NAME)).isTrue();
+        expect.withMessage("nonSystemApp1 found on System User").that(appFoundInResult(
+                pkgInfoListUser1, NON_SYSTEM_APP_1_PKG_NAME)).isTrue();
+        expect.withMessage("nonSystemApp2 found on System User").that(appFoundInResult(
+                pkgInfoListUser1, NON_SYSTEM_APP_2_PKG_NAME)).isTrue();
+
+        // systemApp1 (system app not installed for User10 but installed for User0), systemApp2 and
+        // nonSystemApp2 should be returned for User10.
+        PackageInfoList pkgInfoListUser10 = mCe.getInstalledPackages(MATCH_UNINSTALLED_PACKAGES,
+                10);
+        expect.withMessage("systemApp1 found on User10").that(appFoundInResult(
+                pkgInfoListUser10, SYSTEM_APP_1_PKG_NAME)).isTrue();
         expect.withMessage("systemApp2 found on User10").that(appFoundInResult(
                 pkgInfoListUser10, SYSTEM_APP_2_PKG_NAME)).isTrue();
         expect.withMessage("nonSystemApp1 found on User10").that(appFoundInResult(
@@ -279,7 +310,8 @@ public final class ComputerEngineTest {
 
     @Test
     @EnableFlags(android.content.pm.Flags.FLAG_RETURN_ONLY_SYSTEM_APPS_INSTALLED_IN_USER)
-    public void testGetInstalledApplications_systemAppNotReturnedIfNotInstalled() {
+    public void testGetInstalledApplications_callerTargetSdkAbove37_systemAppNotReturnedIfNotInstalled() {
+        doReturn(Build.VERSION_CODES.CUR_DEVELOPMENT).when(mCe).getUidTargetSdkVersion(anyInt());
         // All the apps will be returned since all are installed in User0.
         List<ApplicationInfo> appInfoListUser1 = mCe.getInstalledApplications(
                 MATCH_UNINSTALLED_PACKAGES, 1, Binder.getCallingUid(), false);
@@ -297,6 +329,36 @@ public final class ComputerEngineTest {
                 MATCH_UNINSTALLED_PACKAGES, 10, Binder.getCallingUid(), false);
         expect.withMessage("systemApp1 found on User10").that(appFoundInResult(
                 appInfoListUser10, SYSTEM_APP_1_PKG_NAME)).isFalse();
+        expect.withMessage("systemApp2 found on User10").that(appFoundInResult(
+                appInfoListUser10, SYSTEM_APP_2_PKG_NAME)).isTrue();
+        expect.withMessage("nonSystemApp1 found on User10").that(appFoundInResult(
+                appInfoListUser10, NON_SYSTEM_APP_1_PKG_NAME)).isFalse();
+        expect.withMessage("nonSystemApp2 found on User10").that(appFoundInResult(
+                appInfoListUser10, NON_SYSTEM_APP_2_PKG_NAME)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.content.pm.Flags.FLAG_RETURN_ONLY_SYSTEM_APPS_INSTALLED_IN_USER)
+    public void testGetInstalledApplications_callerTargetSdkBelow38_systemAppReturnedIfInstalledForAnyUser() {
+        doReturn(Build.VERSION_CODES.CINNAMON_BUN).when(mCe).getUidTargetSdkVersion(anyInt());
+        // All the apps will be returned since all are installed in User0.
+        List<ApplicationInfo> appInfoListUser1 = mCe.getInstalledApplications(
+                MATCH_UNINSTALLED_PACKAGES, 1, Binder.getCallingUid(), false);
+        expect.withMessage("systemApp1 found on System User").that(appFoundInResult(
+                appInfoListUser1, SYSTEM_APP_1_PKG_NAME)).isTrue();
+        expect.withMessage("systemApp2 found on System User").that(appFoundInResult(
+                appInfoListUser1, SYSTEM_APP_2_PKG_NAME)).isTrue();
+        expect.withMessage("nonSystemApp1 found on System User").that(appFoundInResult(
+                appInfoListUser1, NON_SYSTEM_APP_1_PKG_NAME)).isTrue();
+        expect.withMessage("nonSystemApp2 found on System User").that(appFoundInResult(
+                appInfoListUser1, NON_SYSTEM_APP_2_PKG_NAME)).isTrue();
+
+        // systemApp1 (system app not installed for User10 but installed for User0), systemApp2 and
+        // nonSystemApp2 should be returned for User10.
+        List<ApplicationInfo> appInfoListUser10 = mCe.getInstalledApplications(
+                MATCH_UNINSTALLED_PACKAGES, 10, Binder.getCallingUid(), false);
+        expect.withMessage("systemApp1 found on User10").that(appFoundInResult(
+                appInfoListUser10, SYSTEM_APP_1_PKG_NAME)).isTrue();
         expect.withMessage("systemApp2 found on User10").that(appFoundInResult(
                 appInfoListUser10, SYSTEM_APP_2_PKG_NAME)).isTrue();
         expect.withMessage("nonSystemApp1 found on User10").that(appFoundInResult(
@@ -442,5 +504,48 @@ public final class ComputerEngineTest {
         mCe.enforceCrossUserOrProfilePermission(
                 TEST_PID, TEST_UID, TEST_USER_ID, true /* requireFullOrSingletonPermission */,
                 false /* checkShell */, "test");
+    }
+
+    @Test
+    public void testFilterAppAccess_sdkSandboxUid_callingUidIsSandbox_returnsFalse() {
+        final int clientAppUid = 10123;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(clientAppUid);
+
+        expect.withMessage("Sandbox querying itself should not be filtered")
+                .that(mCe.filterAppAccess(sdkSandboxUid, sdkSandboxUid))
+                .isFalse();
+    }
+
+    @Test
+    public void testFilterAppAccess_sdkSandboxUid_callingUidIsClientApp_returnsFalse() {
+        final int clientAppUid = 10123;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(clientAppUid);
+
+        expect.withMessage("Client app querying its sdk sandbox process should not be filtered")
+                .that(mCe.filterAppAccess(sdkSandboxUid, clientAppUid))
+                .isFalse();
+    }
+
+    @Test
+    public void testFilterAppAccess_sdkSandboxUid_callingUidIsOtherApp_returnsTrue() {
+        final int clientAppUid = 10123;
+        final int otherAppUid = 10124;
+        final int sdkSandboxUid = Process.toSdkSandboxUid(clientAppUid);
+
+        expect.withMessage("Other app querying sdk sandbox process must be filtered")
+                .that(mCe.filterAppAccess(sdkSandboxUid, otherAppUid))
+                .isTrue();
+    }
+
+    @Test
+    public void testFilterAppAccess_sdkSandboxUid_callingUidIsOtherSandbox_returnsTrue() {
+        final int clientAppUid1 = 10123;
+        final int clientAppUid2 = 10124;
+        final int sdkSandboxUid1 = Process.toSdkSandboxUid(clientAppUid1);
+        final int sdkSandboxUid2 = Process.toSdkSandboxUid(clientAppUid2);
+
+        expect.withMessage("Different sdk sandbox querying this sandbox process must be filtered")
+                .that(mCe.filterAppAccess(sdkSandboxUid1, sdkSandboxUid2))
+                .isTrue();
     }
 }

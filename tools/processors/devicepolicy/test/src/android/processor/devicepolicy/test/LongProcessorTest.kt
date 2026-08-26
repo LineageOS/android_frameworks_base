@@ -98,8 +98,10 @@ class LongProcessorTest {
                 * min cannot be > max.
                 */
                 @LongPolicyDefinition(
-                        minValue = 101L,
-                        maxValue = 100L,
+                        validation = @LongValidation(
+                                minValue = 101L,
+                                maxValue = 100L
+                        ),
                         base = @PolicyDefinition(
                                 allowedScopes = { POLICY_SCOPE_USER },
                                 affectedResource = RESOURCE_DEVICE_WIDE,
@@ -231,8 +233,10 @@ class LongProcessorTest {
                                     affectedResource = RESOURCE_DEVICE_WIDE,
                                     $ALLOWED_ROLES_AND_DPC_TYPES_SNIPPET
                             ),
-                            minValue = 10,
-                            maxValue = 100,
+                            validation = @LongValidation(
+                                    minValue = 10,
+                                    maxValue = 100
+                            ),
                             resolutionMechanism = @LongResolutionMechanism(custom = true)
                     )
                     public static final PolicyIdentifier<Long> SIMPLE_LONG_POLICY_WITH_RANGE =

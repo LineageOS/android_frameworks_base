@@ -39,6 +39,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.hardware.health.V1_0.Constants;
 
+import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.IBatteryStats;
 
 import java.lang.annotation.Retention;
@@ -591,7 +593,7 @@ public class BatteryManager {
      * This value should be treated as advisory only, reflecting design goals of the battery
      * subsystem without making any statements about the absolute limits or its guarantees.
      *
-     * <p class="note>
+     * <p class="note">
      * The sender must hold the {@link android.Manifest.permission#BATTERY_STATS} permission.
      */
     @RequiresPermission(permission.BATTERY_STATS)
@@ -680,12 +682,16 @@ public class BatteryManager {
     @Hide
     public static final int BATTERY_PROPERTY_PLUGGED_TYPE = 24;
 
-
-
-
+    private final Object mCacheLock = new Object();
+    private static final long CACHE_TIMEOUT_MS = 150;
     private final Context mContext;
     private final IBatteryStats mBatteryStats;
     private final IBatteryPropertiesRegistrar mBatteryPropertiesRegistrar;
+
+    @GuardedBy("mCacheLock")
+    private BatteryState mCachedBatteryState = null;
+    @GuardedBy("mCacheLock")
+    private long mCacheTimestampMs = 0;
 
     /**
      * Removed as was previously made visible by accident.
@@ -723,6 +729,53 @@ public class BatteryManager {
         }
     }
 
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    private BatteryState getBatteryStateInternal() throws RemoteException {
+        if (!Flags.batteryStateChangeListener()) {
+            return null;
+        }
+        synchronized (mCacheLock) {
+            if (mCachedBatteryState != null
+                    && (SystemClock.elapsedRealtime() - mCacheTimestampMs) <= CACHE_TIMEOUT_MS) {
+                return mCachedBatteryState;
+            }
+        }
+        if (mBatteryPropertiesRegistrar == null) {
+            return null;
+        }
+        final BatteryState state = mBatteryPropertiesRegistrar.getBatteryState();
+        if (state != null) {
+            synchronized (mCacheLock) {
+                mCachedBatteryState = state;
+                mCacheTimestampMs = SystemClock.elapsedRealtime();
+            }
+        }
+        return state;
+    }
+
+    /**
+     * Set the cache timestamp for testing.
+     */
+    @Hide
+    @VisibleForTesting
+    public void setCacheTimestampForTest(long timestampMs) {
+        synchronized (mCacheLock) {
+            mCacheTimestampMs = timestampMs;
+        }
+    }
+
+    /**
+     * Reset the cached battery state for testing.
+     */
+    @Hide
+    @VisibleForTesting
+    public void resetCacheForTest() {
+        synchronized (mCacheLock) {
+            mCachedBatteryState = null;
+            mCacheTimestampMs = 0;
+        }
+    }
+
     /**
      * Query a battery property from the batteryproperties service.
      *
@@ -730,6 +783,44 @@ public class BatteryManager {
      * supported on this system or on other error.
      */
     private long queryProperty(int id) {
+        // If property is not populated in the cached state (e.g. caller lacks permission
+        // or flag is disabled), break out of switch to fall through to
+        // mBatteryPropertiesRegistrar.getProperty() for system_server enforcement.
+        switch (id) {
+            case BATTERY_PROPERTY_CAPACITY:
+            case BATTERY_PROPERTY_STATUS:
+            case BATTERY_PROPERTY_BATTERY_TIME_REMAINING_ESTIMATE:
+            case BATTERY_PROPERTY_PLUGGED_TYPE:
+                try {
+                    BatteryState state = getBatteryStateInternal();
+                    if (state != null) {
+                        if (id == BATTERY_PROPERTY_CAPACITY
+                                && state.hasProperty(BatteryStateFlags.FLAG_BATTERY_LEVEL)) {
+                            final int level = state.getBatteryLevel();
+                            return (level == -1) ? Long.MIN_VALUE : level;
+                        } else if (id == BATTERY_PROPERTY_STATUS
+                                && state.hasProperty(BatteryStateFlags.FLAG_BATTERY_STATUS)) {
+                            final int status = state.getBatteryStatus();
+                            return (status <= 0) ? Long.MIN_VALUE : status;
+                        } else if (id == BATTERY_PROPERTY_BATTERY_TIME_REMAINING_ESTIMATE
+                                && state.hasProperty(
+                                        BatteryStateFlags.FLAG_BATTERY_TIME_REMAINING_ESTIMATE)) {
+                            final long estimate =
+                                    state.getBatteryTimeRemainingEstimateMillis();
+                            return (estimate < 0) ? Long.MIN_VALUE : estimate;
+                        } else if (id == BATTERY_PROPERTY_PLUGGED_TYPE
+                                && state.hasProperty(BatteryStateFlags.FLAG_PLUGGED_TYPE)) {
+                            return state.getPluggedType();
+                        }
+                    }
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+                break;
+            default:
+                break;
+        }
+
         long ret;
 
         if (mBatteryPropertiesRegistrar == null) {
@@ -773,6 +864,55 @@ public class BatteryManager {
      * Same as queryProperty, but for booleans.
      */
     private boolean queryBooleanProperty(int id) {
+        // If property is not populated in the cached state (e.g. caller lacks permission
+        // or flag is disabled), break out of switch to fall through to
+        // mBatteryPropertiesRegistrar.getProperty() for system_server enforcement.
+        switch (id) {
+            case BATTERY_PROPERTY_PLUGGED_IN:
+            case BATTERY_PROPERTY_BATTERY_DEFENDER_ACTIVE:
+            case BATTERY_PROPERTY_INCOMPATIBLE_CHARGING:
+            case BATTERY_PROPERTY_POWER_SAVE:
+            case BATTERY_PROPERTY_EXTREME_POWER_SAVE:
+            case BATTERY_PROPERTY_STATE_UNKNOWN:
+            case BATTERY_PROPERTY_SHOW_BATTERY_PERCENT_SETTING:
+                try {
+                    BatteryState state = getBatteryStateInternal();
+                    if (state != null) {
+                        if (id == BATTERY_PROPERTY_PLUGGED_IN
+                                && state.hasProperty(BatteryStateFlags.FLAG_PLUGGED_IN)) {
+                            return state.isPluggedIn();
+                        } else if (id == BATTERY_PROPERTY_BATTERY_DEFENDER_ACTIVE
+                                && state.hasProperty(
+                                        BatteryStateFlags.FLAG_BATTERY_DEFENDER_ACTIVE)) {
+                            return state.isBatteryDefenderActive();
+                        } else if (id == BATTERY_PROPERTY_INCOMPATIBLE_CHARGING
+                                && state.hasProperty(
+                                        BatteryStateFlags.FLAG_INCOMPATIBLE_CHARGING)) {
+                            return state.isIncompatibleCharging();
+                        } else if (id == BATTERY_PROPERTY_POWER_SAVE
+                                && state.hasProperty(BatteryStateFlags.FLAG_POWER_SAVE)) {
+                            return state.isPowerSaveEnabled();
+                        } else if (id == BATTERY_PROPERTY_EXTREME_POWER_SAVE
+                                && state.hasProperty(
+                                        BatteryStateFlags.FLAG_EXTREME_POWER_SAVE)) {
+                            return state.isExtremePowerSaveEnabled();
+                        } else if (id == BATTERY_PROPERTY_STATE_UNKNOWN
+                                && state.hasProperty(BatteryStateFlags.FLAG_STATE_UNKNOWN)) {
+                            return state.isStateUnknown();
+                        } else if (id == BATTERY_PROPERTY_SHOW_BATTERY_PERCENT_SETTING
+                                && state.hasProperty(
+                                        BatteryStateFlags.FLAG_SHOW_BATTERY_PERCENT_SETTING)) {
+                            return state.isShowBatteryPercentSettingEnabled();
+                        }
+                    }
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+                break;
+            default:
+                break;
+        }
+
         if (mBatteryPropertiesRegistrar == null) {
             return false;
         }

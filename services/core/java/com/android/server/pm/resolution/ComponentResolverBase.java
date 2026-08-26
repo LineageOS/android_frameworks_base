@@ -24,6 +24,7 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ProviderInfo;
 import android.content.pm.ResolveInfo;
+import android.os.Binder;
 import android.os.UserHandle;
 import android.util.ArrayMap;
 import android.util.Pair;
@@ -156,13 +157,17 @@ public abstract class ComponentResolverBase extends WatchableImpl implements Com
             return null;
         }
         final PackageUserStateInternal state = packageState.getUserStateOrDefault(userId);
+        final boolean shouldFixSystemAppInstalledInUserBehavior =
+                computer.shouldFixSystemAppInstalledInUserBehavior(
+                        packageState, flags, Binder.getCallingUid());
         ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
-                pkg, flags, state, userId, packageState);
+                pkg, flags, state, userId, packageState,
+                shouldFixSystemAppInstalledInUserBehavior);
         if (appInfo == null) {
             return null;
         }
         return PackageInfoUtils.generateProviderInfo(pkg, p, flags, state, appInfo, userId,
-                packageState);
+                packageState, shouldFixSystemAppInstalledInUserBehavior);
     }
 
     @Nullable
@@ -224,14 +229,18 @@ public abstract class ComponentResolverBase extends WatchableImpl implements Com
                 appInfoGenerator = new PackageInfoUtils.CachedApplicationInfoGenerator();
             }
             final PackageUserStateInternal state = ps.getUserStateOrDefault(userId);
-            final ApplicationInfo appInfo =
-                    appInfoGenerator.generate(pkg, flags, state, userId, ps);
+            final boolean shouldFixSystemAppInstalledInUserBehavior =
+                    computer.shouldFixSystemAppInstalledInUserBehavior(
+                            ps, flags, Binder.getCallingUid());
+            final ApplicationInfo appInfo = appInfoGenerator.generate(pkg, flags, state, userId,
+                    ps, shouldFixSystemAppInstalledInUserBehavior);
             if (appInfo == null) {
                 continue;
             }
 
             final ProviderInfo info = PackageInfoUtils.generateProviderInfo(
-                    pkg, p, flags, state, appInfo, userId, ps);
+                    pkg, p, flags, state, appInfo, userId, ps,
+                    shouldFixSystemAppInstalledInUserBehavior);
             if (info == null) {
                 continue;
             }
@@ -303,13 +312,15 @@ public abstract class ComponentResolverBase extends WatchableImpl implements Com
             }
             final PackageUserStateInternal state = ps.getUserStateOrDefault(userId);
             final ApplicationInfo appInfo =
-                    appInfoGenerator.generate(pkg, 0, state, userId, ps);
+                    appInfoGenerator.generate(pkg, 0, state, userId, ps,
+                            false /* shouldFixSystemAppInstalledInUserBehavior: false since flags is 0 */);
             if (appInfo == null) {
                 continue;
             }
 
             final ProviderInfo info = PackageInfoUtils.generateProviderInfo(
-                    pkg, p, 0, state, appInfo, userId, ps);
+                    pkg, p, 0, state, appInfo, userId, ps,
+                    false /* shouldFixSystemAppInstalledInUserBehavior: false since flags is 0 */);
             if (info == null) {
                 continue;
             }

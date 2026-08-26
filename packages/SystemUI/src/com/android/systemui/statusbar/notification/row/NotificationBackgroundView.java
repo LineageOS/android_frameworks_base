@@ -89,13 +89,16 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private BackgroundBlurDrawable mBlurDrawable;
     private boolean mShouldBlurBehind;
     private boolean mFocused;
+    private int mBlurDrawableAlpha = 255;
     private final AlphaPropagationHelper mAlphaPropagationHelper = new AlphaPropagationHelper(
             combinedAlpha -> {
-                if (mBlurDrawable != null) {
-                    int alpha = (int) (255 * combinedAlpha);
-                    boolean needsToRefresh = alpha > 0 && mBlurDrawable.getAlpha() == 0;
+                mBlurDrawableAlpha = (int) (255 * combinedAlpha);
 
-                    mBlurDrawable.setAlpha(alpha);
+                if (mBlurDrawable != null) {
+                    boolean needsToRefresh = mBlurDrawableAlpha > 0
+                            && mBlurDrawable.getAlpha() == 0;
+
+                    mBlurDrawable.setAlpha(mBlurDrawableAlpha);
 
                     // Force invalidate so that BackgroundBlurDrawable can get its dummy
                     // RenderNode to redraw and then trigger its internal position update
@@ -333,6 +336,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             mBlurDrawable.setXfermode(null);
             updateBackgroundRadii();
             mBlurDrawable.setVisible(false, false);
+            mBlurDrawable.setAlpha(mBlurDrawableAlpha);
         }
     }
 

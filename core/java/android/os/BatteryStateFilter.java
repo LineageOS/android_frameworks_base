@@ -40,7 +40,7 @@ public final class BatteryStateFilter {
      * Returns the bitwise OR combination of the {@link BatteryStateFlags} representing the
      * configured properties.
      */
-    int getFlags() {
+    public int getFlags() {
         return mFlags;
     }
 

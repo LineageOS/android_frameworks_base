@@ -94,7 +94,8 @@ java_library_host {
 genrule {
     name: "com.android.apex.apkrollback.test.pem",
     out: ["com.android.apex.apkrollback.test.pem"],
-    cmd: "openssl genrsa -out $(out) 4096",
+    tools: ["openssl"],
+    cmd: "$(location openssl) genrsa -out $(out) 4096",
 }
 
 genrule {

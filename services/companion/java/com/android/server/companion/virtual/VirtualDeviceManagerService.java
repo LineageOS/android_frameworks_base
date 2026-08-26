@@ -323,26 +323,20 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         synchronized (mVirtualDeviceManagerLock) { /* no-op */ }
         mComputerControlSessionProcessor.monitor();
         mAutomatedPackagesRepository.monitor();
-        // TODO: b/488023190 - Integrate all VDM locks into this monitor request.
+        final ArrayList<VirtualDeviceImpl> virtualDevicesSnapshot = getVirtualDevicesSnapshot();
+        for (int i = 0; i < virtualDevicesSnapshot.size(); i++) {
+            virtualDevicesSnapshot.get(i).monitor();
+        }
     }
 
     @Initializer
     @Override
     @RequiresPermission(Manifest.permission.MANAGE_COMPANION_DEVICES)
     public void onStart() {
-        mComputerControlSessionProcessor.initialize();
         publishLocalService(
                 ComputerControlPeripheralManagerInternal.class, mComputerControlPeripheralService);
 
         final Context context = getContext();
-        final boolean isWatch =
-                context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
-        // No need for any of the below initializations on Wear, as VDM is used only
-        // for syncing cross-device notifications for ComputerControl on Wear.
-        if (isWatch) {
-            return;
-        }
-
         publishBinderService(Context.VIRTUAL_DEVICE_SERVICE, mImpl, /* allowIsolated= */ false,
                 DUMP_FLAG_PRIORITY_NORMAL);
         publishBinderService(VIRTUAL_DEVICE_NATIVE_SERVICE, mNativeImpl);
@@ -368,6 +362,8 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
         mStrongAuthTracker = new StrongAuthTracker(context);
         new LockPatternUtils(context).registerStrongAuthTracker(mStrongAuthTracker);
+
+        mComputerControlSessionProcessor.initialize();
     }
 
     @Override

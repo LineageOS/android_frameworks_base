@@ -247,14 +247,16 @@ public class InsightSurfaceClientInfoTest {
         verify(mClient).onSurfaceCreated(mSurfacePackage, mSession);
     }
 
-    @Test(expected = RuntimeException.class)
-    public void testOnSurfaceCreated_remoteException_throws() throws RemoteException {
+    @Test
+    public void testOnSurfaceCreated_remoteException_doesNotThrow() throws RemoteException {
         doThrow(new RemoteException("Test Exception"))
                 .when(mClient).onSurfaceCreated(mSurfacePackage, mSession);
 
         final InsightSurfaceClientInfo clientInfo = createClientInfo(mClient);
 
         clientInfo.onSurfaceCreated(mSurfacePackage, mSession);
+
+        verify(mClient).onSurfaceCreated(mSurfacePackage, mSession);
     }
 
     @Test
@@ -268,14 +270,16 @@ public class InsightSurfaceClientInfoTest {
         verify(mClient).onSurfaceUpdated(mSurfacePackage);
     }
 
-    @Test(expected = RuntimeException.class)
-    public void testOnSurfaceUpdated_remoteException_throws() throws RemoteException {
+    @Test
+    public void testOnSurfaceUpdated_remoteException_doesNotThrow() throws RemoteException {
         doThrow(new RemoteException("Test Exception"))
                 .when(mClient).onSurfaceUpdated(mSurfacePackage);
 
         final InsightSurfaceClientInfo clientInfo = createClientInfo(mClient);
 
         clientInfo.onSurfaceUpdated(mSurfacePackage);
+
+        verify(mClient).onSurfaceUpdated(mSurfacePackage);
     }
 
     @Test
@@ -289,14 +293,16 @@ public class InsightSurfaceClientInfoTest {
         verify(mClient).onSurfaceReleased(mSurfacePackage);
     }
 
-    @Test(expected = RuntimeException.class)
-    public void testOnSurfaceReleased_remoteException_throws() throws RemoteException {
+    @Test
+    public void testOnSurfaceReleased_remoteException_doesNotThrow() throws RemoteException {
         doThrow(new RemoteException("Test Exception"))
                 .when(mClient).onSurfaceReleased(mSurfacePackage);
 
         final InsightSurfaceClientInfo clientInfo = createClientInfo(mClient);
 
         clientInfo.onSurfaceReleased(mSurfacePackage);
+
+        verify(mClient).onSurfaceReleased(mSurfacePackage);
     }
 
     @Test
@@ -311,14 +317,16 @@ public class InsightSurfaceClientInfoTest {
         verify(mClient).onReceiveInsight(any());
     }
 
-    @Test(expected = RuntimeException.class)
-    public void testOnReceiveInsight_remoteException_throws() throws RemoteException {
+    @Test
+    public void testOnReceiveInsight_remoteException_doesNotThrow() throws RemoteException {
         doThrow(new RemoteException("Test Exception")).when(mClient).onReceiveInsight(any());
 
         final InsightSurfaceClientInfo clientInfo = createClientInfo(mClient);
 
         final ContextInsight insight = new BundleInsight.Builder().build();
         clientInfo.onReceiveInsight(insight);
+
+        verify(mClient).onReceiveInsight(any());
     }
 
     @Test
@@ -332,14 +340,16 @@ public class InsightSurfaceClientInfoTest {
         verify(mClient).onSizeChanged(100, 200);
     }
 
-    @Test(expected = RuntimeException.class)
-    public void testOnSizeChanged_remoteException_throws() throws RemoteException {
+    @Test
+    public void testOnSizeChanged_remoteException_doesNotThrow() throws RemoteException {
         doThrow(new RemoteException("Test Exception"))
                 .when(mClient).onSizeChanged(anyInt(), anyInt());
 
         final InsightSurfaceClientInfo clientInfo = createClientInfo(mClient);
 
         clientInfo.onSizeChanged(100, 200);
+
+        verify(mClient).onSizeChanged(100, 200);
     }
 
     @Test

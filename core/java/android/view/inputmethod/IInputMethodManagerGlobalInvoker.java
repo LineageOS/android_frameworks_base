@@ -31,6 +31,9 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ServiceManager;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint;
 
@@ -65,6 +68,7 @@ import java.util.function.Consumer;
  * <p>If you want to use any of this method outside of {@code android.view.inputmethod}, create a
  * wrapper method in {@link InputMethodManagerGlobal} instead of making this class public.
  */
+@RavenwoodKeepWholeClass(comment = "This class is no-op on Ravenwood; getService() returns null")
 final class IInputMethodManagerGlobalInvoker {
     @Nullable
     private static volatile IInputMethodManager sServiceCache = null;
@@ -75,12 +79,14 @@ final class IInputMethodManagerGlobalInvoker {
      * @return {@code true} if {@link IInputMethodManager} is available.
      */
     @AnyThread
+    @RavenwoodKeep
     static boolean isAvailable() {
         return getService() != null;
     }
 
     @AnyThread
     @Nullable
+    @RavenwoodIgnore
     static IInputMethodManager getService() {
         IInputMethodManager service = sServiceCache;
         if (service == null) {
@@ -746,6 +752,7 @@ final class IInputMethodManagerGlobalInvoker {
 
     @AnyThread
     @Nullable
+    @RavenwoodIgnore
     static ImeTrackerServiceWrapper getImeTrackerService() {
         final var service = getService();
         if (service == null) {

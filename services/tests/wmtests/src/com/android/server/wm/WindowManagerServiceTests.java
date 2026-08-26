@@ -835,6 +835,36 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     }
 
     @Test
+    public void testMoveDisplayToTopInternal_withActionChain() {
+        final DisplayContent secondaryDisplay = createNewDisplay();
+        mWm.mRoot.positionChildAt(WindowContainer.POSITION_TOP, secondaryDisplay,
+                false /* includingParents */);
+        assertThat(mWm.mRoot.getTopChild()).isEqualTo(secondaryDisplay);
+
+        final ActionChain chain = mAtm.mChainTracker.startTransit("testChain");
+        try {
+            final boolean moved = mWm.moveDisplayToTopInternal(DEFAULT_DISPLAY, chain);
+            assertTrue(moved);
+            assertThat(mWm.mRoot.getTopChild()).isEqualTo(mDefaultDisplay);
+            assertNotNull(chain.getTransition());
+        } finally {
+            mAtm.mChainTracker.endPartial();
+        }
+    }
+
+    @Test
+    public void testMoveDisplayToTopInternal_withoutActionChain() {
+        final DisplayContent secondaryDisplay = createNewDisplay();
+        mWm.mRoot.positionChildAt(WindowContainer.POSITION_TOP, secondaryDisplay,
+                false /* includingParents */);
+        assertThat(mWm.mRoot.getTopChild()).isEqualTo(secondaryDisplay);
+
+        final boolean moved = mWm.moveDisplayToTopInternal(DEFAULT_DISPLAY);
+        assertTrue(moved);
+        assertThat(mWm.mRoot.getTopChild()).isEqualTo(mDefaultDisplay);
+    }
+
+    @Test
     public void testAttachWindowContextToWindowToken_InvalidToken_EarlyReturn() {
         spyOn(mWm.mWindowContextListenerController);
 

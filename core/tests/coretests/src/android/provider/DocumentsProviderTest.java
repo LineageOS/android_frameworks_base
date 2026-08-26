@@ -158,6 +158,18 @@ public class DocumentsProviderTest extends ProviderTestCase2<TestDocumentsProvid
         }
     }
 
+    public void testGetDocumentMetadata_enforcesReadPermission() throws Exception {
+        mProvider.enforceReadPermissionCalled = false;
+
+        final Uri docUri =
+                DocumentsContract.buildDocumentUri(TestDocumentsProvider.AUTHORITY, DOCUMENT_ID);
+        try (ContentProviderClient client =
+                     mResolver.acquireUnstableContentProviderClient(docUri)) {
+            DocumentsContract.getDocumentMetadata(ContentResolver.wrap(client), docUri);
+            assertTrue(mProvider.enforceReadPermissionCalled);
+        }
+    }
+
     private static Uri buildTreeDocumentUri(String authority, String parentDocId, String docId) {
         final Uri treeUri = DocumentsContract.buildTreeDocumentUri(authority, parentDocId);
         return DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);

@@ -26,7 +26,6 @@ import android.util.SparseArray;
 import com.android.server.people.prediction.linkage.AnnotatedEntityId.Provenance;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -40,9 +39,9 @@ import java.util.Set;
 public final class EntityIdMapper {
     /* package */ static final EntityIdMapper EMPTY = new EntityIdMapper(Collections.emptyList());
 
-    @NonNull private final Map<EntityId, Set<EntityCluster>> mEntityClusters;
+    @NonNull private final Map<EntityId, ArraySet<EntityCluster>> mEntityClusters;
 
-    /* package */ EntityIdMapper(@NonNull Collection<EntityCluster> clusters) {
+    /* package */ EntityIdMapper(@NonNull List<EntityCluster> clusters) {
         Objects.requireNonNull(clusters);
         mEntityClusters = new ArrayMap<>();
         for (EntityCluster cluster : clusters) {
@@ -63,24 +62,24 @@ public final class EntityIdMapper {
 
     /** Returns all IDs of the given {@code targetType} that are linked to {@code key}. */
     @NonNull
-    public Set<EntityId> getTargetIds(@NonNull EntityId key, @EntityId.Type int targetType) {
+    public List<EntityId> getTargetIds(@NonNull EntityId key, @EntityId.Type int targetType) {
         if (targetType == key.getType()) {
-            return Set.of(key);
+            return List.of(key);
         }
         // App package translation is derived directly from the shortcut ID's package name.
         if (targetType == EntityId.TYPE_USER_PACKAGE) {
             ShortcutId sId = key.getShortcutId();
             if (sId == null) {
-                return Collections.emptySet();
+                return Collections.emptyList();
             }
-            return Set.of(EntityId.userPackage(sId.getUserPackage()));
+            return List.of(EntityId.userPackage(sId.getUserPackage()));
         }
         if (!linkable(key.getType(), targetType)) {
-            return Collections.emptySet();
+            return Collections.emptyList();
         }
-        Set<EntityCluster> firstHopClusters = mEntityClusters.get(key);
+        ArraySet<EntityCluster> firstHopClusters = mEntityClusters.get(key);
         if (firstHopClusters == null || firstHopClusters.isEmpty()) {
-            return Collections.emptySet();
+            return Collections.emptyList();
         }
         return new TargetIdCollector(key, targetType, firstHopClusters).collect();
     }
@@ -106,27 +105,30 @@ public final class EntityIdMapper {
     private final class TargetIdCollector {
         private final EntityId mKey;
         private final @EntityId.Type int mTargetType;
-        private final Set<EntityCluster> mFirstHopClusters;
+        private final ArraySet<EntityCluster> mFirstHopClusters;
         // Tracks 2nd-hop hoppers evaluated per cluster source type to prevent infinite reference
         // loops.
         private final SparseArray<Set<EntityId>> mVisitedHoppers = new SparseArray<>();
-        private final Set<EntityCluster> mVisitedSecondHops = new ArraySet<>();
+        private final ArraySet<EntityCluster> mVisitedSecondHops = new ArraySet<>();
 
         TargetIdCollector(
-                EntityId key, @EntityId.Type int targetType, Set<EntityCluster> firstHopClusters) {
+                EntityId key,
+                @EntityId.Type int targetType,
+                ArraySet<EntityCluster> firstHopClusters) {
             mKey = key;
             mTargetType = targetType;
             mFirstHopClusters = firstHopClusters;
         }
 
-        Set<EntityId> collect() {
-            Map<EntityId, AnnotatedEntityId> resultIdMap = new ArrayMap<>();
+        List<EntityId> collect() {
+            ArrayMap<EntityId, AnnotatedEntityId> resultIdMap = new ArrayMap<>();
             Set<Integer> hitClusterTypes = new ArraySet<>();
 
             // Step 1: Process 1st-hop clusters.
             // Record source types that yield native results to prune redundant 2nd-hop expansion
             // along those same axes.
-            for (EntityCluster cluster : mFirstHopClusters) {
+            for (int i = 0; i < mFirstHopClusters.size(); i++) {
+                EntityCluster cluster = mFirstHopClusters.valueAt(i);
                 List<AnnotatedEntityId> firstHopResults = getTargetIdsFromCluster(cluster);
                 if (firstHopResults.isEmpty()) {
                     continue;
@@ -147,20 +149,28 @@ public final class EntityIdMapper {
             }
 
             // Step 2: Expand to 2nd-hop clusters along axes that did not produce native hits.
-            for (EntityCluster cluster : mFirstHopClusters) {
+            for (int i = 0; i < mFirstHopClusters.size(); i++) {
+                EntityCluster cluster = mFirstHopClusters.valueAt(i);
                 // No need to expand from the clusters with the same source id types as the ones
                 // that have produced results, because their resulting 2nd-hop clusters would have
                 // been included in the first hop if they had any valid results.
                 if (hitClusterTypes.contains(cluster.source.getType())) {
                     continue;
                 }
-                for (AnnotatedEntityId res : collectFromSecondHop(cluster)) {
+                ArraySet<AnnotatedEntityId> secondHopResults = collectFromSecondHop(cluster);
+                for (int j = 0; j < secondHopResults.size(); j++) {
+                    AnnotatedEntityId res = secondHopResults.valueAt(j);
                     resultIdMap.compute(
                             res.id(),
                             (__, existing) -> existing == null ? res : existing.merge(res));
                 }
             }
-            return resultIdMap.keySet();
+
+            List<EntityId> result = new ArrayList<>(/* initialCapacity= */ resultIdMap.size());
+            for (int i = 0; i < resultIdMap.size(); i++) {
+                result.add(resultIdMap.keyAt(i));
+            }
+            return result;
         }
 
         @NonNull
@@ -183,10 +193,10 @@ public final class EntityIdMapper {
             return filtered;
         }
 
-        private Set<AnnotatedEntityId> collectFromSecondHop(@NonNull EntityCluster cluster) {
+        private ArraySet<AnnotatedEntityId> collectFromSecondHop(@NonNull EntityCluster cluster) {
             int clusterType = cluster.source.getType();
-            Set<EntityId> primaryHoppers = new ArraySet<>();
-            Set<EntityId> secondaryHoppers = new ArraySet<>();
+            ArraySet<EntityId> primaryHoppers = new ArraySet<>();
+            ArraySet<EntityId> secondaryHoppers = new ArraySet<>();
             Set<EntityCluster> clusterBlocklist = new ArraySet<>();
             Set<EntityCluster> secondaryBlocklist = new ArraySet<>();
 
@@ -206,7 +216,7 @@ public final class EntityIdMapper {
                     // hoppers from looping back through its linked clusters.
                     if (memberType == mKey.getType()) {
                         if (!member.id().equals(mKey)) {
-                            Set<EntityCluster> linked = mEntityClusters.get(member.id());
+                            ArraySet<EntityCluster> linked = mEntityClusters.get(member.id());
                             if (linked != null) {
                                 secondaryBlocklist.addAll(linked);
                             }
@@ -218,7 +228,7 @@ public final class EntityIdMapper {
                     }
                     if (!linkable(memberType, mKey.getType())
                             || !linkable(memberType, mTargetType)) {
-                        Set<EntityCluster> linked = mEntityClusters.get(member.id());
+                        ArraySet<EntityCluster> linked = mEntityClusters.get(member.id());
                         if (linked != null) {
                             clusterBlocklist.addAll(linked);
                         }
@@ -232,7 +242,7 @@ public final class EntityIdMapper {
                 }
             }
 
-            Set<AnnotatedEntityId> res = new ArraySet<>();
+            ArraySet<AnnotatedEntityId> res = new ArraySet<>();
             res.addAll(
                     getSecondHopTargetIds(
                             clusterType,
@@ -245,14 +255,15 @@ public final class EntityIdMapper {
             return res;
         }
 
-        private Set<AnnotatedEntityId> getSecondHopTargetIds(
+        private ArraySet<AnnotatedEntityId> getSecondHopTargetIds(
                 int firstHopClusterType,
-                Set<EntityId> hoppers,
+                ArraySet<EntityId> hoppers,
                 Set<EntityCluster> clusterBlocklist,
                 Set<EntityCluster> secondaryBlocklist) {
-            Set<AnnotatedEntityId> result = new ArraySet<>();
-            for (EntityId hopper : hoppers) {
-                Set<EntityCluster> secondHopClusters = mEntityClusters.get(hopper);
+            ArraySet<AnnotatedEntityId> result = new ArraySet<>();
+            for (int i = 0; i < hoppers.size(); i++) {
+                EntityId hopper = hoppers.valueAt(i);
+                ArraySet<EntityCluster> secondHopClusters = mEntityClusters.get(hopper);
                 if (secondHopClusters == null || secondHopClusters.isEmpty()) {
                     continue;
                 }
@@ -261,7 +272,8 @@ public final class EntityIdMapper {
                     continue; // Suppress ambiguous matches between overlapping contacts
                 }
 
-                for (EntityCluster secondHopCluster : secondHopClusters) {
+                for (int j = 0; j < secondHopClusters.size(); j++) {
+                    EntityCluster secondHopCluster = secondHopClusters.valueAt(j);
                     if (clusterBlocklist.contains(secondHopCluster)) {
                         continue;
                     }
@@ -300,7 +312,7 @@ public final class EntityIdMapper {
          * sourced clusters match the same name, they must share at least one common phone number or
          * email address to confirm they represent the exact same person.
          */
-        private boolean isLinkageAmbiguous(EntityId member, Set<EntityCluster> clusters) {
+        private boolean isLinkageAmbiguous(EntityId member, ArraySet<EntityCluster> clusters) {
             if (member.getType() != EntityId.TYPE_NAME) {
                 return false;
             }
@@ -309,9 +321,10 @@ public final class EntityIdMapper {
             }
 
             int contactClusterCount = 0;
-            Set<EntityId> commonContactMethods = null;
+            ArraySet<EntityId> commonContactMethods = null;
 
-            for (EntityCluster cluster : clusters) {
+            for (int i = 0; i < clusters.size(); i++) {
+                EntityCluster cluster = clusters.valueAt(i);
                 if (cluster.source.getType() != EntityId.TYPE_CONTACT_ID) {
                     continue;
                 }

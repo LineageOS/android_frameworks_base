@@ -270,7 +270,7 @@ constructor(
         contentBuilder: PromotedNotificationContentModel.Builder,
         systemUiContext: Context,
     ) {
-        val style = contentBuilder.style ?: return
+        val style = contentBuilder.style
         val res = getLayoutSource(style) ?: return
         // Inflating with `sysuiContext` is intentional here.
         // As we transition to Jetpack Compose, the view layer will no longer have direct

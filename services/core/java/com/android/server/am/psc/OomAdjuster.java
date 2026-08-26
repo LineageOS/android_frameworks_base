@@ -39,6 +39,7 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ACTIVITY;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ALLOWLIST;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_BACKUP;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_BATCH_UPDATE_REQUEST;
+import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_PREWARMING;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_BIND_SERVICE;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_COMPONENT_DISABLED;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_COUNT;
@@ -102,6 +103,7 @@ import static com.android.server.am.psc.Constants.INVALID_ADJ;
 import static com.android.server.am.psc.Constants.PERCEPTIBLE_APP_ADJ;
 import static com.android.server.am.psc.Constants.PERCEPTIBLE_LOW_APP_ADJ;
 import static com.android.server.am.psc.Constants.PERCEPTIBLE_MEDIUM_APP_ADJ;
+import static com.android.server.am.psc.Constants.PREWARMED_APP_ADJ_OFFSET;
 import static com.android.server.am.psc.Constants.PREVIOUS_APP_ADJ;
 import static com.android.server.am.psc.Constants.PREVIOUS_APP_MAX_ADJ;
 import static com.android.server.am.psc.Constants.SCHED_GROUP_BACKGROUND;
@@ -146,12 +148,14 @@ import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManagerInternal.OomAdjReason;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
+import android.content.res.Resources;
 import android.net.NetworkPolicyManager;
 import android.os.Handler;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
+import android.util.SparseArray;
 import android.util.Slog;
 import android.util.SparseBooleanArray;
 import android.util.proto.ProtoOutputStream;
@@ -162,6 +166,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.procstats.DumpUtils;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder;
+import com.android.internal.R;
 import com.android.server.ServiceThread;
 import com.android.server.am.ActivityManagerServiceDumpProcessesProto;
 import com.android.server.am.Flags;
@@ -173,6 +178,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * All of the code required to compute proc states and oom_adj values.
@@ -302,6 +308,7 @@ public abstract class OomAdjuster {
             case OOM_ADJ_REASON_RECONFIGURATION -> "reconfiguration";
             case OOM_ADJ_REASON_SERVICE_BINDER_CALL -> "serviceBinderCall";
             case OOM_ADJ_REASON_BATCH_UPDATE_REQUEST -> "batchUpdateRequest";
+            case OOM_ADJ_REASON_PREWARMING -> "prewarming";
             default -> "unknown";
         };
     }
@@ -364,6 +371,8 @@ public abstract class OomAdjuster {
     protected final ArrayList<UidRecordInternal> mTmpBecameIdle = new ArrayList<>();
     protected final ActiveUidsInternal mTmpUidRecords;
     protected final ArraySet<ProcessRecordInternal> mPendingProcessSet = new ArraySet<>();
+    @GuardedBy("mProcLock")
+    protected final SparseArray<ArraySet<String>> mPrewarmedPackages = new SparseArray<>();
 
     /**
      * List of processes that we want to batch for LMKD to adjust their respective
@@ -469,6 +478,14 @@ public abstract class OomAdjuster {
 
         /** Notifies when the process group for an application process has been updated. */
         void onProcessGroupUpdated(ProcessRecordInternal app, int group);
+
+        /**
+         * Notifies when the scheduling group for an application process has been updated.
+         *
+         * @param app The application process whose scheduling group changed.
+         * @param newSchedGroup The new scheduling group.
+         */
+        void onSchedGroupChanged(@NonNull ProcessRecordInternal app, @SchedGroup int newSchedGroup);
 
         /**
          * Notifies when a process's state has changed. This is triggered when there are
@@ -697,6 +714,8 @@ public abstract class OomAdjuster {
         public volatile int mFreezerCutoffAdj;
         /** The minimum duration to wait before scheduling another follow-up update. */
         public volatile long mFollowUpOomadjUpdateWaitDuration;
+        /** Whether the Activity Prewarming Service is enabled. */
+        public volatile boolean mApwsEnabled;
     }
 
     /**
@@ -1043,6 +1062,7 @@ public abstract class OomAdjuster {
     }
 
     @GuardedBy({"mServiceLock", "mProcLock"})
+    @SuppressWarnings("GuardedBy")
     protected void applyLruAdjust(ArrayList<? extends ProcessRecordInternal> lruList) {
         final int numLru = lruList.size();
         int nextVisibleAppAdj = VISIBLE_APP_ADJ;
@@ -1051,9 +1071,15 @@ public abstract class OomAdjuster {
         // First update the OOM adjustment for each of the
         // application processes based on their current state.
         int curCachedAdj = CACHED_APP_MIN_ADJ;
+        if (isWearActivityPrewarmingEnabled()) {
+            curCachedAdj += PREWARMED_APP_ADJ_OFFSET;
+        }
         int nextCachedAdj = curCachedAdj + (CACHED_APP_IMPORTANCE_LEVELS * 2);
         int curCachedImpAdj = 0;
         int curEmptyAdj = CACHED_APP_MIN_ADJ + CACHED_APP_IMPORTANCE_LEVELS;
+        if (isWearActivityPrewarmingEnabled()) {
+            curEmptyAdj += PREWARMED_APP_ADJ_OFFSET;
+        }
         int nextEmptyAdj = curEmptyAdj + (CACHED_APP_IMPORTANCE_LEVELS * 2);
 
         final int emptyProcessLimit = mOomConstants.mCurMaxEmptyProcesses;
@@ -1098,6 +1124,18 @@ public abstract class OomAdjuster {
             } else if (!app.isKilledByAm() && app.isProcessRunning() && curAdj >= UNKNOWN_ADJ) {
                 // If we haven't yet assigned the final cached adj to the process, do that now.
                 final ProcessServiceRecordInternal psr = app.getServices();
+                boolean isPrewarmed = false;
+                if (isWearActivityPrewarmingEnabled()) {
+                    final ArraySet<String> packages = mPrewarmedPackages.get(app.userId);
+                    if (packages != null) {
+                        for (int pkgIdx = packages.size() - 1; pkgIdx >= 0; pkgIdx--) {
+                            if (app.hasPackage(packages.valueAt(pkgIdx))) {
+                                isPrewarmed = true;
+                                break;
+                            }
+                        }
+                    }
+                }
                 switch (app.getCurProcState()) {
                     case PROCESS_STATE_LAST_ACTIVITY:
                     case PROCESS_STATE_CACHED_ACTIVITY:
@@ -1126,7 +1164,7 @@ public abstract class OomAdjuster {
                                 lastCachedGroupImportance = connectionImportance;
                             }
                         }
-                        if (!inGroup && curCachedAdj != nextCachedAdj) {
+                        if (!isPrewarmed && !inGroup && curCachedAdj != nextCachedAdj) {
                             stepCached++;
                             curCachedImpAdj = 0;
                             if (stepCached >= cachedFactor) {
@@ -1141,7 +1179,12 @@ public abstract class OomAdjuster {
                         // This process is a cached process holding activities...
                         // assign it the next cached value for that type, and then
                         // step that cached level.
-                        final int rawAdj = curCachedAdj + curCachedImpAdj;
+                        final int rawAdj = isPrewarmed
+                                ? CACHED_APP_MIN_ADJ
+                                : curCachedAdj + curCachedImpAdj;
+                        if (isPrewarmed) {
+                            app.setAdjType("prewarmed");
+                        }
                         app.setCurRawAdj(rawAdj);
                         app.setCurAdj(
                                 applyBindAboveClientToAdj(psr.hasBindAboveClient(), rawAdj));
@@ -1154,7 +1197,7 @@ public abstract class OomAdjuster {
                         break;
                     default:
                         // Figure out the next cached level.
-                        if (curEmptyAdj != nextEmptyAdj) {
+                        if (!isPrewarmed && curEmptyAdj != nextEmptyAdj) {
                             stepEmpty++;
                             if (stepEmpty >= emptyFactor) {
                                 stepEmpty = 0;
@@ -1170,9 +1213,13 @@ public abstract class OomAdjuster {
                         // long-running services that have dropped down to the
                         // cached level will be treated as empty (since their process
                         // state is still as a service), which is what we want.
-                        app.setCurRawAdj(curEmptyAdj);
+                        final int emptyRawAdj = isPrewarmed ? CACHED_APP_MIN_ADJ : curEmptyAdj;
+                        app.setCurRawAdj(emptyRawAdj);
                         app.setCurAdj(applyBindAboveClientToAdj(psr.hasBindAboveClient(),
-                                curEmptyAdj));
+                                emptyRawAdj));
+                        if (isPrewarmed) {
+                            app.setAdjType("prewarmed");
+                        }
                         if (DEBUG) {
                             Slog.d(TAG, "Assigning empty LRU #" + i
                                     + " adj: " + app.getCurAdj()
@@ -2347,6 +2394,9 @@ public abstract class OomAdjuster {
             success = false;
         } else if (oldSchedGroup != curSchedGroup) {
             state.setSetSchedGroup(curSchedGroup);
+            if (Flags.encapsulateCurSchedGroup()) {
+                mCallback.onSchedGroupChanged(state, curSchedGroup);
+            }
             if (reportDebugMsgs) {
                 String msg = "Setting sched group of " + state.processName
                         + " to " + curSchedGroup + ": " + state.getAdjType();
@@ -2656,6 +2706,46 @@ public abstract class OomAdjuster {
         pw.print("mNewNumServiceProcs", mNewNumServiceProcs).println();
     }
 
+    /** Dumps the currently prewarmed packages to a PrintWriter. */
+    @GuardedBy("mProcLock")
+    public void dumpPrewarmedPackagesLocked(@NonNull IndentingPrintWriter pw,
+            @Nullable String dumpPackage) {
+        if (!isWearActivityPrewarmingEnabled()) {
+            return;
+        }
+        final int numUsers = mPrewarmedPackages.size();
+        if (numUsers > 0) {
+            boolean printedHeader = false;
+            pw.println();
+            for (int i = 0; i < numUsers; i++) {
+                final int userId = mPrewarmedPackages.keyAt(i);
+                final ArraySet<String> pkgs = mPrewarmedPackages.valueAt(i);
+                if (pkgs == null || pkgs.isEmpty()) {
+                    continue;
+                }
+                if (dumpPackage != null && !pkgs.contains(dumpPackage)) {
+                    continue;
+                }
+                if (!printedHeader) {
+                    pw.println("Prewarmed packages (Wear activity prewarming):");
+                    pw.increaseIndent();
+                    printedHeader = true;
+                }
+                pw.print("User ");
+                pw.print(userId);
+                pw.print(": ");
+                if (dumpPackage != null) {
+                    pw.println(dumpPackage);
+                } else {
+                    pw.println(pkgs.toString());
+                }
+            }
+            if (printedHeader) {
+                pw.decreaseIndent();
+            }
+        }
+    }
+
     /**
      * Return whether or not a process should be frozen.
      * A process is unfrozen only if it is important enough (see {@link #getCpuCapability} and
@@ -2905,5 +2995,56 @@ public abstract class OomAdjuster {
         // They will be cleared during the message while no locks are being held.
         mNextFollowUpUpdateUptimeMs = updateUptimeMs;
         mUpdateHandler.sendEmptyMessageAtTime(FOLLOW_UP_UPDATE_MSG, mNextFollowUpUpdateUptimeMs);
+    }
+
+    @GuardedBy({"mServiceLock", "mProcLock"})
+    public void setPrewarmedApps(@Nullable List<String> added, @Nullable List<String> removed,
+            int userId, boolean triggerOomAdjUpdate) {
+        if (isWearActivityPrewarmingEnabled()) {
+            ArraySet<String> packages = mPrewarmedPackages.get(userId);
+            boolean changed = false;
+
+            if (added != null && !added.isEmpty()) {
+                if (packages == null) {
+                    packages = new ArraySet<>();
+                    mPrewarmedPackages.put(userId, packages);
+                }
+                changed |= packages.addAll(added);
+            }
+
+            if (removed != null && !removed.isEmpty()) {
+                if (packages != null) {
+                    changed |= packages.removeAll(removed);
+                    if (packages.isEmpty()) {
+                        mPrewarmedPackages.remove(userId);
+                    }
+                }
+            }
+
+            if (changed || triggerOomAdjUpdate) {
+                updateOomAdjLocked(OOM_ADJ_REASON_PREWARMING);
+            }
+        }
+    }
+
+    public boolean isWearActivityPrewarmingEnabled() {
+        return android.server.Flags.enableWearActivityPrewarmingService()
+                && mOomConstants.mApwsEnabled;
+    }
+
+    public void onUserStoppedOrRemoved(int userId) {
+        if (isWearActivityPrewarmingEnabled()) {
+            mUpdateHandler.post(() -> {
+                synchronized (mServiceLock) {
+                    synchronized (mProcLock) {
+                        // Remove stale prewarmed packages for the user.
+                        if (mPrewarmedPackages.indexOfKey(userId) >= 0) {
+                            mPrewarmedPackages.remove(userId);
+                            updateOomAdjLocked(OOM_ADJ_REASON_PREWARMING);
+                        }
+                    }
+                }
+            });
+        }
     }
 }

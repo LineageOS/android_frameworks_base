@@ -134,6 +134,14 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
                     View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                 )
+                .addReceiver { serviceInsight ->
+                    Log.d(TAG, "Insight received on surface: $serviceInsight")
+                    val appInsight = HintConversionUtils.toApp(serviceInsight)
+                    if (appInsight != null) {
+                        runOnUiThread { onInsightReceived(appInsight) }
+                    }
+                    true
+                }
                 .build()
 
         Log.d(TAG, "Registering InsightSurfaceClient with width=$width")
@@ -197,6 +205,13 @@ class AttributionActivity @Inject internal constructor() : ComponentActivity() {
                     show()
                     window?.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
                 }
+    }
+
+    /** Handles incoming insights from the Understander service. */
+    private fun onInsightReceived(insight: ContextInsight) {
+        if (AttributionUtils.handleInsightAction(this, insight)) {
+            finish()
+        }
     }
 
     override fun onDestroy() {

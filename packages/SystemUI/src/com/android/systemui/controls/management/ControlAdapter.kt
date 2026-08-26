@@ -160,14 +160,13 @@ class ControlAdapter(
     }
 
     override fun getItemViewType(position: Int): Int {
-        model?.let {
-            return when (it.elements.get(position)) {
-                is ZoneNameWrapper -> TYPE_ZONE
-                is ControlStatusWrapper -> TYPE_CONTROL
-                is ControlInfoWrapper -> TYPE_CONTROL
-                is DividerWrapper -> TYPE_DIVIDER
-            }
-        } ?: throw IllegalStateException("Getting item type for null model")
+        val model = model ?: throw IllegalStateException("Getting item type for null model")
+        return when (model.elements[position]) {
+            is ZoneNameWrapper -> TYPE_ZONE
+            is ControlStatusWrapper -> TYPE_CONTROL
+            is ControlInfoWrapper -> TYPE_CONTROL
+            is DividerWrapper -> TYPE_DIVIDER
+        }
     }
 }
 

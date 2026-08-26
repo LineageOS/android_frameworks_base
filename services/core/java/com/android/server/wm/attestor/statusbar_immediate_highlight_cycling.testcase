@@ -1,0 +1,26 @@
+---
+testcase_id: statusbar_immediate_highlight_cycling
+testcase_namespace: android_platform_systemui
+title: "Status Bar - Jetpack Compose Immediate Focus Highlight"
+priority: 2
+---
+
+## Objective: Status Bar - Jetpack Compose Immediate Focus Highlight
+
+# Preconditions
+- Device is unlocked and in Desktop Mode.
+- Feature flags enabled:
+  - android.view.flags.enable_global_keyboard_window_navigation
+  - com.android.systemui.enable_material_focus_rings
+- Status Bar (implemented using Compose) is visible at the top.
+- An application is focused.
+
+# Steps
+1. Press Meta + Back to cycle focus to the Status Bar.
+2. Verify that the first item in the Status Bar immediately displays a focus highlight without needing to press Tab first.
+3. Verify Compose successfully enters Keyboard mode (triggered by the inert key dispatch) and displays the highlight.
+4. Press Tab or Arrow keys to move focus within the Status Bar.
+5. Verify that Compose correctly updates focus states without retaining stale focus from prior visits.
+
+# Postconditions
+- Jetpack Compose status bar elements cleanly display focus highlights immediately upon window focus cycling.

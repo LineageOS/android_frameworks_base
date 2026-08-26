@@ -44,11 +44,11 @@ class BubbleTransitionsPlanner(
         info: TransitionInfo,
         startTransaction: SurfaceControl.Transaction,
     ) {
-        detachTasksLeavingBubbleMode(fullInfo, plan)
+        detachTasksLeavingBubbleMode(fullInfo)
         planTransitionAnimations(plan, fullInfo, transition, info, startTransaction)
     }
 
-    private fun detachTasksLeavingBubbleMode(fullInfo: TransitionInfo, plan: AnimationPlan) {
+    private fun detachTasksLeavingBubbleMode(fullInfo: TransitionInfo) {
         fullInfo.changes.forEach { change ->
             val taskInfo = change.taskInfo ?: return@forEach // no task info, ignore
             val taskId = taskInfo.taskId

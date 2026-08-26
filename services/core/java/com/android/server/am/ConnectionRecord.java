@@ -222,21 +222,15 @@ final class ConnectionRecord extends ConnectionRecordInternal {
         }
     }
 
-    @Override
-    public void trackProcState(@ProcessState int procState, int seq) {
-        if (association != null) {
-            synchronized (mProcStatsLock) {
-                association.trackProcState(procState, seq, SystemClock.uptimeMillis());
-            }
-        }
-    }
-
     public void stopAssociation() {
-        if (association != null) {
-            synchronized (mProcStatsLock) {
+        if (association == null) {
+            return;
+        }
+        synchronized (mProcStatsLock) {
+            if (association != null) {
                 association.stop();
+                association = null;
             }
-            association = null;
         }
     }
 

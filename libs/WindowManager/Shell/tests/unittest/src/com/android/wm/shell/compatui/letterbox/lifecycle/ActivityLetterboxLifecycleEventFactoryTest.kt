@@ -24,6 +24,7 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
+import android.view.WindowManager
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import com.android.window.flags.Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING
@@ -251,6 +252,62 @@ class ActivityLetterboxLifecycleEventFactoryTest : ShellTestCase() {
                     assertNull(event.activityToken)
                     assertNull(event.activityLeash)
                     assertEquals(Point(10, 20), event.activityOffset)
+                }
+            }
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `letterboxBounds is null for closing transition when flag enabled`() {
+        runTestScenario { r ->
+            testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
+                val testLeash = mock<SurfaceControl>()
+                val testToken = mock<WindowContainerToken>()
+                inputChange {
+                    mode = WindowManager.TRANSIT_CLOSE
+                    endAbsBounds = Rect(100, 50, 2000, 1500)
+                    activityTransitionInfo {
+                        taskId = 10
+                        appCompatTransitionInfo { letterboxBounds = Rect(500, 50, 1500, 800) }
+                    }
+                }
+                r.addToTaskRepository(
+                    10,
+                    LetterboxTaskInfoState(testToken, testLeash, configuration = Configuration()),
+                )
+                validateCreateLifecycleEvent { event ->
+                    assertNotNull(event)
+                    assertEquals(LetterboxLifecycleEventType.CLOSE, event.type)
+                    assertNull(event.letterboxBounds)
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `letterboxBounds is present for closing transition when flag disabled`() {
+        runTestScenario { r ->
+            testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
+                val testLeash = mock<SurfaceControl>()
+                val testToken = mock<WindowContainerToken>()
+                inputChange {
+                    mode = WindowManager.TRANSIT_CLOSE
+                    endAbsBounds = Rect(100, 50, 2000, 1500)
+                    activityTransitionInfo {
+                        taskId = 10
+                        appCompatTransitionInfo { letterboxBounds = Rect(500, 50, 1500, 800) }
+                    }
+                }
+                r.addToTaskRepository(
+                    10,
+                    LetterboxTaskInfoState(testToken, testLeash, configuration = Configuration()),
+                )
+                validateCreateLifecycleEvent { event ->
+                    assertNotNull(event)
+                    assertEquals(LetterboxLifecycleEventType.CLOSE, event.type)
+                    assertEquals(Rect(400, 0, 1400, 750), event.letterboxBounds)
                 }
             }
         }

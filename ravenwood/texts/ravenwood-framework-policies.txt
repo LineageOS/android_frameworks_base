@@ -96,7 +96,10 @@ package android.accessibilityservice throw
 package android.transition throw
 package android.view.translation throw
 package com.android.internal.transition throw
-
+package android.tracing.inputmethod throw
+package android.view.inputmethod throw
+package com.android.internal.inputmethod throw
+package android.inputmethodservice throw
 
 # For testing experimental API
 class com.android.internal.ravenwood.RavenwoodHelperBridge
@@ -108,7 +111,6 @@ package android.app exp
 package android.gesture exp
 package android.graphics.drawable exp
 package android.hardware exp
-package android.inputmethodservice exp
 package android.tracing exp
 package android.util exp
 package android.view exp

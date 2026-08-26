@@ -21,6 +21,7 @@ import android.graphics.Rect
 import android.view.SurfaceControl
 import android.window.WindowContainerToken
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.window.flags.Flags
 import com.android.wm.shell.compatui.letterbox.LetterboxMatchers.asAnyMode
 import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
@@ -45,12 +46,14 @@ abstract class LetterboxControllerRobotTest {
     lateinit var letterboxController: LetterboxController
     val transaction: SurfaceControl.Transaction
     val parentLeash: SurfaceControl
+    val taskLeash: SurfaceControl
 
     private val createdKeys = mutableSetOf<LetterboxKey>()
 
     init {
         transaction = getTransactionMock()
         parentLeash = mock<SurfaceControl>()
+        taskLeash = mock<SurfaceControl>()
     }
 
     fun initController() {
@@ -64,7 +67,7 @@ abstract class LetterboxControllerRobotTest {
         taskId: Int,
         activityToken: android.os.IBinder?,
     ): LetterboxKey =
-        if (com.android.window.flags.Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+        if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
             LetterboxKey(displayId, taskId, activityToken)
         } else {
             LetterboxKey(displayId, taskId)
@@ -83,6 +86,7 @@ abstract class LetterboxControllerRobotTest {
             transaction = transaction,
             parentLeash = parentLeash,
             token = token,
+            taskLeash = taskLeash,
         )
     }
 
@@ -98,6 +102,20 @@ abstract class LetterboxControllerRobotTest {
 
     fun releaseController() {
         createdKeys.forEach { key -> letterboxController.destroyLetterboxSurface(key, transaction) }
+        // When activity leash refactoring is enabled, createdKeys may contain keys with specific
+        // activity tokens. Some controllers (like LetterboxInputController) manage task-scoped
+        // resources and ignore destruction requests with non-null activity tokens. Explicitly
+        // trigger task-level destruction (activityToken = null) to ensure task-scoped resources
+        // (e.g., InputEventReceiver) are properly disposed.
+        if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+            val taskIds = createdKeys.map { it.taskId }.toSet()
+            taskIds.forEach { taskId ->
+                letterboxController.destroyLetterboxSurface(
+                    LetterboxKey(DISPLAY_ID, taskId, null),
+                    transaction,
+                )
+            }
+        }
         createdKeys.clear()
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
     }

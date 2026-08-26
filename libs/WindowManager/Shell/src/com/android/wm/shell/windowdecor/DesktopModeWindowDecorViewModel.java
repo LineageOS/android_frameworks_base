@@ -695,9 +695,13 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     public void onFocusedTaskChanged(RunningTaskInfo taskInfo, boolean isFocusedOnDisplay,
             boolean isFocusedGlobally) {
         final WindowDecorationWrapper decor = mWindowDecorByTaskId.get(taskInfo.taskId);
-        if (decor != null) {
-            decor.relayout(decor.getTaskInfo(), isFocusedGlobally, decor.getExclusionRegion());
+        if (decor == null) {
+            return;
         }
+        if (!isFocusedGlobally) {
+            decor.cancelDrag();
+        }
+        decor.relayout(decor.getTaskInfo(), isFocusedGlobally, decor.getExclusionRegion());
     }
 
     @Override
@@ -1964,7 +1968,6 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private void endDragToDesktop(MotionEvent ev, WindowDecorationWrapper relevantDecor) {
         DesktopModeVisualIndicator.IndicatorType resultType =
                 mDesktopTasksController.onDragPositioningEndThroughStatusBar(
-                        ev.getDisplayId(),
                         new PointF(ev.getRawX(), ev.getRawY()),
                         relevantDecor.getTaskInfo(),
                         relevantDecor.getTaskSurface());
@@ -2339,7 +2342,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskInfo.taskId);
             if (decoration == null) return;
             final boolean isVeilLess = DesktopModeUtils.isVeilLessResizeAnimationEnabled(
-                    mContext, change.getTaskInfo(), mDesktopConfig);
+                    change.getTaskInfo(), mDesktopConfig);
             final boolean sizeChanged =
                     change.getStartAbsBounds().width() != change.getEndAbsBounds().width()
                     || change.getStartAbsBounds().height() != change.getEndAbsBounds().height();

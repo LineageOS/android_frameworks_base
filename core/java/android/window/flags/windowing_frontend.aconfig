@@ -865,3 +865,14 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "back_key_event_track_down"
+    namespace: "windowing_frontend"
+    description: "Track KEYCODE_BACK down events using DispatcherState to ensure matching up event in predictive back dispatch."
+    bug: "552837954"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+

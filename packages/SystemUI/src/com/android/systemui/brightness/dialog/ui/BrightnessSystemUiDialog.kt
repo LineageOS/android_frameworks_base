@@ -54,6 +54,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.theme.PlatformTheme
+import com.android.systemui.Flags
 import com.android.systemui.brightness.dialog.shared.BrightnessDialogDimensions
 import com.android.systemui.brightness.dialog.shared.brightnessDialogPaddings
 import com.android.systemui.brightness.dialog.shared.flag.BrightnessSystemUiDialogFlag
@@ -104,8 +105,15 @@ constructor(
         dialog.window?.apply {
             // Configure Flags and Background
             addPrivateFlags(WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY)
+            val focusableFlag =
+                if (Flags.brightnessDialogNotFocusable()) {
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                } else {
+                    0
+                }
             addFlags(
-                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+                focusableFlag or
+                    WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
                     WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                     WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
             )
@@ -123,23 +131,22 @@ constructor(
             }
 
             // Configure Attributes
-            attributes =
-                attributes.apply {
-                    title = dialog.context.getString(R.string.brightness_dialog_title)
-                    if (isExpandedAudioTileDetailsEnabled) {
-                        x =
-                            dialog.context.resources.getDimensionPixelSize(
-                                R.dimen.brightness_dialog_margin_end
-                            )
-                        y =
-                            dialog.context.resources.getDimensionPixelSize(
-                                R.dimen.brightness_dialog_margin_top
-                            )
-                    }
-                    windowAnimations = R.style.Animation_SystemUiDialogFade
-                    fitInsetsTypes = WindowInsets.Type.systemBars()
-                    receiveInsetsIgnoringZOrder = true
+            attributes = attributes.apply {
+                title = dialog.context.getString(R.string.brightness_dialog_title)
+                if (isExpandedAudioTileDetailsEnabled) {
+                    x =
+                        dialog.context.resources.getDimensionPixelSize(
+                            R.dimen.brightness_dialog_margin_end
+                        )
+                    y =
+                        dialog.context.resources.getDimensionPixelSize(
+                            R.dimen.brightness_dialog_margin_top
+                        )
                 }
+                windowAnimations = R.style.Animation_SystemUiDialogFade
+                fitInsetsTypes = WindowInsets.Type.systemBars()
+                receiveInsetsIgnoringZOrder = true
+            }
         }
     }
 

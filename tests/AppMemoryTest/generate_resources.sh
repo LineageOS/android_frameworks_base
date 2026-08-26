@@ -1,7 +1,7 @@
 #!/bin/bash
 
-if [ "$#" -ne 4 ]; then
-  echo "Usage: $0 <num_files> <num_strings_per_file> <temp_dir> <output_file>"
+if [ "$#" -ne 5 ]; then
+  echo "Usage: $0 <num_files> <num_strings_per_file> <temp_dir> <output_file> <soong_zip>"
   exit 1
 fi
 
@@ -9,6 +9,7 @@ NUM_FILES=$1
 NUM_STRINGS=$2
 TEMP_DIR=$3
 OUTPUT_FILE=$4
+SOONG_ZIP=$5
 
 VALUES_DIR=$TEMP_DIR/res/values
 mkdir -p $VALUES_DIR
@@ -24,5 +25,4 @@ for i in $(seq 1 $NUM_FILES); do
   echo '</resources>' >> $FILE_PATH
 done
 
-(cd $TEMP_DIR && zip -r temp.zip .)
-mv $TEMP_DIR/temp.zip $OUTPUT_FILE
+$SOONG_ZIP -o $OUTPUT_FILE -C $TEMP_DIR -D $TEMP_DIR

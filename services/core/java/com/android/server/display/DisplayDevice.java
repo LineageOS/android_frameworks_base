@@ -137,6 +137,7 @@ public abstract class DisplayDevice {
      * @return The display token, or null if the display is not being managed
      * by Surface Flinger.
      */
+    @Nullable
     public final IBinder getDisplayTokenLocked() {
         return mDisplayToken;
     }

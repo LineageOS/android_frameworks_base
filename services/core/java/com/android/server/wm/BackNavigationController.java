@@ -2015,19 +2015,6 @@ class BackNavigationController {
                 return this;
             }
 
-            // WC must be Activity/TaskFragment/Task
-            boolean containTarget(@NonNull WindowContainer wc) {
-                if (mOpenTargets != null) {
-                    for (int i = mOpenTargets.length - 1; i >= 0; --i) {
-                        if (wc == mOpenTargets[i] || mOpenTargets[i].hasChild(wc)
-                                || wc.hasChild(mOpenTargets[i])) {
-                            return true;
-                        }
-                    }
-                }
-                return wc == mCloseTarget || mCloseTarget.hasChild(wc) || wc.hasChild(mCloseTarget);
-            }
-
             private Transition prepareTransitionIfNeeded(ActivityRecord[] visibleOpenActivities,
                     WindowContainer promoteToClose, WindowContainer[] promoteToOpen) {
                 if (mCloseTarget.asWindowState() != null) {
@@ -2075,8 +2062,6 @@ class BackNavigationController {
                 if (!composeAnimations(this, openingActivities)) {
                     return null;
                 }
-                mCloseTarget.mTransitionController.mSnapshotController
-                        .mActivitySnapshotController.clearOnBackPressedActivities();
                 if (!shouldLaunchBehind && mShowWindowlessSurface) {
                     final TaskSnapshot snapshot = getSnapshot(mOpenTargets[0], openingActivities);
                     if (snapshot != null) {
@@ -2241,8 +2226,6 @@ class BackNavigationController {
 
         for (int i = affects.size() - 1; i >= 0; --i) {
             final ActivityRecord activity = affects.get(i);
-            activity.mTransitionController.mSnapshotController
-                    .mActivitySnapshotController.addOnBackPressedActivity(activity);
             activity.mLaunchTaskBehind = true;
 
             ProtoLog.d(WM_DEBUG_BACK_PREVIEW,
@@ -2272,9 +2255,6 @@ class BackNavigationController {
                 activity.commitVisibility(false /* visible */, false /* performLayout */,
                         true /* fromTransition */);
             }
-            // Ignore all change
-            activity.mTransitionController.mSnapshotController
-                    .mActivitySnapshotController.clearOnBackPressedActivities();
         }
     }
 

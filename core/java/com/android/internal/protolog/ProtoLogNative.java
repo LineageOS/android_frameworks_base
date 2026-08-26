@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.Log;
 
+import dalvik.annotation.optimization.CriticalNative;
 import dalvik.annotation.optimization.FastNative;
 
 import java.lang.annotation.Retention;
@@ -58,6 +59,9 @@ public final class ProtoLogNative {
     public static final int PROTO_LOG_LEVEL_ERROR = 5;
     public static final int PROTO_LOG_LEVEL_WTF = 6;
 
+    private static final long[] EMPTY_PRIMITIVE_ARGS = new long[0];
+    private static final Object[] EMPTY_STRING_ARGS = new Object[0];
+
     /**
      * Log a ProtoLog message.
      *
@@ -91,6 +95,17 @@ public final class ProtoLogNative {
             // a 2-bit type identifier for each argument (2 bits * 32 args = 64 bits).
             throw new IllegalArgumentException(
                     "ProtoLog does not support more than 32 arguments: " + message);
+        }
+
+        if (args.length == 0) {
+            if (stacktrace != null) {
+                logWithThrowable(stacktrace, level, tag, message, 0L, 0,
+                                EMPTY_PRIMITIVE_ARGS, EMPTY_STRING_ARGS);
+            } else {
+                log(level, tag, message, 0L, 0, EMPTY_PRIMITIVE_ARGS,
+                        EMPTY_STRING_ARGS);
+            }
+            return;
         }
 
         // NOTE: Ensure that nothing in this function call triggers a ProtoLog call otherwise we
@@ -206,6 +221,17 @@ public final class ProtoLogNative {
             // a 2-bit type identifier for each argument (2 bits * 32 args = 64 bits).
             throw new IllegalArgumentException(
                     "ProtoLog does not support more than 32 arguments. Hash: " + messageHash);
+        }
+
+        if (args.length == 0) {
+            if (stacktrace != null) {
+                logWithThrowable(stacktrace, level, tag, messageHash, paramsMask, 0,
+                                EMPTY_PRIMITIVE_ARGS, EMPTY_STRING_ARGS);
+            } else {
+                log(level, tag, messageHash, paramsMask, 0, EMPTY_PRIMITIVE_ARGS,
+                        EMPTY_STRING_ARGS);
+            }
+            return;
         }
 
         // NOTE: Ensure that nothing in this function call triggers a ProtoLog call otherwise we
@@ -334,6 +360,12 @@ public final class ProtoLogNative {
     private static native void logWithThrowable(@NonNull String stacktrace, int level,
             @NonNull String group, long messageHash, long paramsMask, int argCount,
             long[] primitiveArgs, Object[] stringArgs);
+
+    /**
+     * Check whether native ProtoLog tracing is active.
+     */
+    @CriticalNative
+    public static native boolean isProtoLogActive();
 
     /**
      * Set whether logging calls on the current thread should route to the test datasource.

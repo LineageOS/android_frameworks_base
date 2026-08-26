@@ -117,7 +117,7 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     }
 
     @Override
-    public void advanceTo(long timeMillis) {
+    public void advanceToMillis(long timeMillis) {
         if (isAccumulatingVelocity()) {
             long stableTimeMillis =
                     getStableAccumulationTimeMillis(mCurrentTimeMillis, mCurrentVelocity);

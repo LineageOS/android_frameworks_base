@@ -1,0 +1,35 @@
+---
+testcase_id: global_focus_cycle_basic_backward
+testcase_namespace: android_platform_wm
+title: "Global Focus Cycling - Basic Backward Cycle"
+priority: 1
+---
+
+## Objective: Global Focus Cycling - Basic Backward Cycle
+
+# Preconditions
+- Device is unlocked and in Desktop Mode.
+- Feature flags are enabled:
+  - android.view.flags.enable_global_keyboard_window_navigation
+  - com.android.systemui.enable_material_focus_rings
+  - com.android.launcher3.enable_focus_rings
+- A single application is open and focused in a window.
+- The Taskbar and Status Bar are visible.
+- A physical keyboard is connected.
+
+# Steps
+1. Press Meta + Shift + Back.
+   - Verify focus moves backward from the app content to the Status Bar.
+   - Verify the Status Bar shows focus.
+2. Press Meta + Shift + Back.
+   - Verify focus moves backward to the Taskbar.
+   - Verify the Taskbar shows focus.
+3. Press Meta + Shift + Back.
+   - Verify focus moves backward to the App Window Caption Bar.
+   - Verify the Caption Bar shows focus.
+4. Press Meta + Shift + Back.
+   - Verify focus returns to the Main App Window Content.
+   - Verify that the app window is focused again and can receive inputs.
+
+# Postconditions
+- Focus is successfully cycled backward through the major UI regions and returned to the starting application.

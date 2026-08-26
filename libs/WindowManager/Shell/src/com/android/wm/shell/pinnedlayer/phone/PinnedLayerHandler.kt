@@ -349,6 +349,7 @@ class PinnedLayerHandler(
      * @param request the transition request.
      * @param outWct the [WindowContainerTransaction] to augment.
      */
+    @Suppress("UnusedParameter")
     fun augmentRequestDismissPinnedTask(
         transition: IBinder,
         request: TransitionRequestInfo,

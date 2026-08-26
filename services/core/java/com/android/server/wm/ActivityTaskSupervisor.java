@@ -998,7 +998,10 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         }
         // Perform OOM scoring after the activity state is set, so the process can be updated with
         // the latest state.
-        proc.onStartActivity(mService.mTopProcessState, r.info);
+        final int procState = !r.mPrewarming
+                ? mService.mTopProcessState
+                : ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND;
+        proc.onStartActivity(procState, r.info);
 
         // Launch the new version setup screen if needed.  We do this -after-
         // launching the initial activity (that is, home), so that it can have

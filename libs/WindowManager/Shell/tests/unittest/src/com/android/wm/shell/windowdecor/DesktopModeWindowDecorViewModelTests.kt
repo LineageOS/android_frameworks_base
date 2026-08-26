@@ -617,7 +617,6 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         verify(mockDesktopTasksController, never())
             .snapToHalfScreen(
                 eq(decor.taskInfo),
-                any(),
                 eq(currentBounds),
                 eq(SnapPosition.LEFT),
                 eq(ResizeTrigger.MAXIMIZE_BUTTON),
@@ -657,7 +656,6 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         verify(mockDesktopTasksController, never())
             .snapToHalfScreen(
                 eq(decor.taskInfo),
-                any(),
                 eq(currentBounds),
                 eq(SnapPosition.RIGHT),
                 eq(ResizeTrigger.MAXIMIZE_BUTTON),
@@ -2400,6 +2398,36 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
                 classification,
             )!!
         return ev
+    }
+
+    @Test
+    fun testOnFocusedTaskChanged_notFocusedGlobally_cancelsDrag() {
+        val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
+        val decoration = setUpMockDecorationForTask(task)
+        windowDecorByTaskIdSpy.put(task.taskId, decoration)
+
+        desktopModeWindowDecorViewModel.onFocusedTaskChanged(
+            task,
+            false /* isFocusedOnDisplay */,
+            false, /* isFocusedGlobally */
+        )
+
+        verify(decoration).cancelDrag()
+    }
+
+    @Test
+    fun testOnFocusedTaskChanged_focusedGlobally_doesNotCancelDrag() {
+        val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
+        val decoration = setUpMockDecorationForTask(task)
+        windowDecorByTaskIdSpy.put(task.taskId, decoration)
+
+        desktopModeWindowDecorViewModel.onFocusedTaskChanged(
+            task,
+            true /* isFocusedOnDisplay */,
+            true, /* isFocusedGlobally */
+        )
+
+        verify(decoration, never()).cancelDrag()
     }
 
     @Test

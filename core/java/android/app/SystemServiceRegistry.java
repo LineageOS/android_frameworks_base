@@ -36,6 +36,8 @@ import android.annotation.SystemApi;
 import android.app.ContextImpl.ServiceInitializationState;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.IDevicePolicyManager;
+import android.app.admin.dataleakprevention.DataLeakPreventionManager;
+import android.app.admin.dataleakprevention.IDataLeakPreventionManager;
 import android.app.ambientcontext.AmbientContextManager;
 import android.app.ambientcontext.IAmbientContextManager;
 import android.app.appfunctions.AppFunctionManager;
@@ -1213,11 +1215,15 @@ public final class SystemServiceRegistry {
         registerService(Context.VIRTUAL_DEVICE_SERVICE, VirtualDeviceManager.class,
                 new CachedServiceFetcher<VirtualDeviceManager>() {
             @Override
-            public VirtualDeviceManager createService(ContextImpl ctx) {
+            public VirtualDeviceManager createService(ContextImpl ctx)
+                    throws ServiceNotFoundException {
+                if (!ctx.getResources().getBoolean(R.bool.config_enableVirtualDeviceManager)) {
+                    return null;
+                }
+
                 IVirtualDeviceManager service = IVirtualDeviceManager.Stub.asInterface(
-                        ServiceManager.getService(Context.VIRTUAL_DEVICE_SERVICE));
-                return service != null ? new VirtualDeviceManager(service, ctx.getOuterContext())
-                        : null;
+                        ServiceManager.getServiceOrThrow(Context.VIRTUAL_DEVICE_SERVICE));
+                return new VirtualDeviceManager(service, ctx.getOuterContext());
             }});
 
         registerService(Context.CONSUMER_IR_SERVICE, ConsumerIrManager.class,
@@ -2294,6 +2300,24 @@ public final class SystemServiceRegistry {
                     }
                 });
 
+        if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()) {
+            registerService(Context.DATA_LEAK_PREVENTION_SERVICE, DataLeakPreventionManager.class,
+                    new CachedServiceFetcher<DataLeakPreventionManager>() {
+                        @Override
+                        public DataLeakPreventionManager createService(ContextImpl ctx)
+                                throws ServiceNotFoundException {
+                            IBinder binder = ServiceManager.getService(
+                                Context.DATA_LEAK_PREVENTION_SERVICE);
+                            if (binder == null) {
+                                return null;
+                            }
+                            return new DataLeakPreventionManager(
+                                ctx, IDataLeakPreventionManager.Stub.asInterface(binder));
+                        }
+                    });
+        }
+
+
         sInitializing = true;
         try {
             // Note: the following functions need to be @SystemApis, once they become mainline
@@ -2345,9 +2369,7 @@ public final class SystemServiceRegistry {
                 EnhancedConfirmationFrameworkInitializer.registerServiceWrappers();
             }
             ProfilingFrameworkInitializer.registerServiceWrappers();
-            if (android.os.profiling.anomaly.flags.Flags.anomalyDetectorCoreC()) {
-                AnomalyDetectorFrameworkInitializer.registerServiceWrappers();
-            }
+            AnomalyDetectorFrameworkInitializer.registerServiceWrappers();
             WebViewBootstrapFrameworkInitializer.registerServiceWrappers();
             // This is guarded by aconfig flag "com.android.ranging.flags.ranging_stack_enabled"
             // when the build flag RELEASE_RANGING_STACK is enabled. When disabled, this calls the

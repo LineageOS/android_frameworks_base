@@ -39,7 +39,6 @@ import android.view.WindowManager;
 import android.view.WindowManagerImpl;
 import android.view.autofill.AutofillManager;
 import android.view.contentcapture.ContentCaptureManager;
-import android.view.inputmethod.InputMethodManager;
 import android.view.textclassifier.TextClassificationManager;
 import android.view.textservice.TextServicesManager;
 
@@ -212,14 +211,6 @@ public class SystemServiceRegistry_ravenwood {
         if (!isExperimentalApiEnabled()) {
             return;
         }
-
-        registerService(InputMethodManager.class,
-                new CachedServiceFetcher<>() {
-                    @Override
-                    public InputMethodManager createService(ContextImpl ctx) {
-                        return InputMethodManager.forContext(ctx.getOuterContext());
-                    }
-                });
 
         registerService(WindowManager.class,
                 new CachedServiceFetcher<>() {

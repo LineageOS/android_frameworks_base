@@ -284,6 +284,11 @@ public abstract class PackageManagerInternal {
     public abstract void flushPackageRestrictions(int userId);
 
     /**
+     * Schedules writing of package restrictions for the specified user to disk in the background.
+     */
+    public abstract void scheduleWritePackageRestrictions(int userId);
+
+    /**
      * Get the name of the package that suspended the given package. Packages can be suspended by
      * device administrators or apps holding {@link android.Manifest.permission#MANAGE_USERS} or
      * {@link android.Manifest.permission#SUSPEND_APPS}.

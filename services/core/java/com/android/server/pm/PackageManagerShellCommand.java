@@ -27,6 +27,7 @@ import static android.content.pm.PackageManager.RESTRICTION_CONFIRM_WITH_SPEEDBU
 import static android.content.pm.PackageManager.RESTRICTION_HIDE_FROM_SUGGESTIONS;
 import static android.content.pm.PackageManager.RESTRICTION_HIDE_NOTIFICATIONS;
 import static android.content.pm.PackageManager.RESTRICTION_NONE;
+
 import static com.android.server.LocalManagerRegistry.ManagerNotFoundException;
 
 import android.accounts.IAccountManager;
@@ -114,6 +115,7 @@ import android.util.Pair;
 import android.util.PrintWriterPrinter;
 import android.util.Slog;
 import android.util.SparseArray;
+
 import com.android.internal.content.InstallLocationUtils;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.IndentingPrintWriter;
@@ -130,6 +132,11 @@ import com.android.server.pm.permission.LegacyPermissionManagerInternal;
 import com.android.server.pm.permission.PermissionAllowlist;
 import com.android.server.pm.verify.domain.DomainVerificationShell;
 import com.android.server.utils.Slogf;
+
+import libcore.io.IoUtils;
+import libcore.io.Streams;
+import libcore.util.HexEncoding;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -155,9 +162,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import libcore.io.IoUtils;
-import libcore.io.Streams;
-import libcore.util.HexEncoding;
 
 class PackageManagerShellCommand extends ShellCommand {
     /** Path for streaming APK content */
@@ -870,10 +874,16 @@ class PackageManagerShellCommand extends ShellCommand {
         if (forceFetch) {
             final CountDownLatch latch = new CountDownLatch(1);
             final AtomicBoolean fetchSuccess = new AtomicBoolean(false);
+            final AtomicBoolean initPending = new AtomicBoolean(false);
             RemoteCallback callback = new RemoteCallback(result -> {
-                if (result != null
-                        && result.getBoolean(Intent.EXTRA_RETURN_RESULT, false)) {
-                    fetchSuccess.set(true);
+                if (result != null) {
+                    if (result.getBoolean(Intent.EXTRA_RETURN_RESULT, false)) {
+                        fetchSuccess.set(true);
+                    }
+                    if (result.getBoolean(
+                            RegisteredAppStoreController.EXTRA_INITIALIZATION_PENDING, false)) {
+                        initPending.set(true);
+                    }
                 }
                 latch.countDown();
             });
@@ -882,6 +892,9 @@ class PackageManagerShellCommand extends ShellCommand {
                 if (!latch.await(5, TimeUnit.SECONDS)) {
                     getErrPrintWriter().println(
                             "Warning: Force fetch timed out waiting for AllowlistManager");
+                } else if (initPending.get()) {
+                    getErrPrintWriter().println(
+                            "Warning: Waiting for RegisteredAppStoreController to be initialized");
                 } else if (!fetchSuccess.get()) {
                     getErrPrintWriter().println(
                             "Warning: Force fetch failed to query AllowlistManager");

@@ -1284,25 +1284,25 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         final SignedPackage existingRegisteredAppStore =
                 existingInstallSource != null ? existingInstallSource.mRegisteredAppStore : null;
         // A reinstalled registered app store can seamlessly update a package it originally
-        // installed if it originally claimed update ownership and no interim updates were
-        // performed by other installers (which would have cleared
-        // mRegisteredAppStoreClaimedUpdateOwner).
-        final boolean isSameRegisteredAppStore =
+        // installed if there is no previous installer on record (i.e. no interim updates were
+        // performed by other installers).
+        final boolean isReclaimedByRegisteredAppStore =
                 android.permission.flags.Flags.registeredAppStore()
                         && isInstallAsRegisteredAppStorePermissionGranted
                         && existingRegisteredAppStore != null
-                        && existingInstallSource.mRegisteredAppStoreClaimedUpdateOwner
+                        && TextUtils.isEmpty(existingInstallerPackageName)
                         && mPm.isSameRegisteredAppStore(
                                 existingRegisteredAppStore, getInstallerPackageName(),
                                 getInstallerUid());
 
         // If the installer is a registered app store, it can silently install the package if it is
         // a new installation or it is an update that doesn't involve a switch of the installer of
-        // record or update owner, or if it is the same registered app store reclaiming update
-        // ownership.
+        // record or update owner, or if it is the same registered app store updating a package it
+        // originally installed after reinstallation.
         if (!forceUserActionPrompt
                 && isInstallAsRegisteredAppStorePermissionGranted
-                && (!isUpdate || isUpdateWithSameOwnerOrInstaller || isSameRegisteredAppStore)) {
+                && (!isUpdate || isUpdateWithSameOwnerOrInstaller
+                        || isReclaimedByRegisteredAppStore)) {
             return USER_ACTION_NOT_NEEDED;
         }
 

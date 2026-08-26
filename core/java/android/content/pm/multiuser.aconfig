@@ -339,6 +339,13 @@ flag {
 }
 
 flag {
+    name: "frosted_glass_on_identity_surfaces"
+    namespace: "users_and_accounts"
+    description: "On HSUM devices, enable frosted glass effect with containerized blur on Login App, User Switching Dialog and Bouncer."
+    bug: "535111015"
+}
+
+flag {
      name: "user_switching_dialog_signout_message"
      namespace: "multiuser"
      description: "Show a signout message when the user switch is triggered by a logout"

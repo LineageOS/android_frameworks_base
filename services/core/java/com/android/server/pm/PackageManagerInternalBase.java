@@ -878,4 +878,9 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
     public boolean isCompliantRegisteredAppStore(@NonNull String packageName, int userId) {
         return mService.isCompliantRegisteredAppStore(packageName, userId);
     }
+
+    @Override
+    public void scheduleWritePackageRestrictions(int userId) {
+        mService.scheduleWritePackageRestrictions(userId);
+    }
 }

@@ -55,16 +55,18 @@ android_test {
 // a real large app.
 genrule {
     name: "AppMemoryTest_Helper_gen_sources",
+    tools: ["soong_zip"],
     tool_files: ["generate_java_sources.sh"],
-    cmd: "bash $(location generate_java_sources.sh) 5000 100 $(genDir) $(out)",
+    cmd: "bash $(location generate_java_sources.sh) 5000 100 $(genDir)/src $(out) $(location soong_zip)",
     out: ["generated_sources.srcjar"],
 }
 
 // Generate resources to artificially bloat the test helper app.
 genrule {
     name: "AppMemoryTest_Helper_gen_resources",
+    tools: ["soong_zip"],
     tool_files: ["generate_resources.sh"],
-    cmd: "bash $(location generate_resources.sh) 100 1000 $(genDir) $(out)",
+    cmd: "bash $(location generate_resources.sh) 100 1000 $(genDir)/res $(out) $(location soong_zip)",
     out: ["generated_resources.zip"],
 }
 

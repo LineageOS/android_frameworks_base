@@ -298,6 +298,13 @@ flag {
 }
 
 flag {
+    name: "computer_control_v7"
+    namespace: "virtual_devices"
+    description: "Add support for the ComputerControl v7 APIs"
+    bug: "549621118"
+}
+
+flag {
     name: "remote_submix_improvements"
     namespace: "virtual_devices"
     description: "Latency improvements, timestamp propagation and multichannel support for remote submix as prerequisites for virtual audio devices"

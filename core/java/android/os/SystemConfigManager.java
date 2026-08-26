@@ -258,4 +258,18 @@ public class SystemConfigManager {
             throw e.rethrowFromSystemServer();
         }
     }
+
+    /**
+     * Returns the set of Wear OS prewarmed package names parsed from sysconfig XMLs.
+     */
+    @Hide
+    @NonNull
+    public Set<String> getWearPrewarmPackages() {
+        try {
+            List<String> apps = mInterface.getWearPrewarmPackages();
+            return new ArraySet<>(apps);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
 }

@@ -118,6 +118,11 @@ object Generator {
             TypeMetadataCase.STRING_METADATA -> generateStringPolicyMetadata(policy)
             TypeMetadataCase.LIST_METADATA -> generateListPolicyMetadata(policy)
             TypeMetadataCase.PACKAGE_METADATA -> generatePackagePolicyMetadata(policy)
+            TypeMetadataCase.COMPLEX_TYPE_METADATA ->
+                // TODO(b/500963120): Add support for complex type policies in Generator.
+                throw IllegalArgumentException(
+                    "Complex type policies are not yet supported in Generator"
+                )
             TypeMetadataCase.TYPEMETADATA_NOT_SET ->
                 throw IllegalArgumentException("Type specific metadata unset")
         }

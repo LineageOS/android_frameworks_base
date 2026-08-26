@@ -29,12 +29,6 @@ filegroup {
 }
 
 filegroup {
-    name: "NetworkStack-budget-manifest",
-    srcs: ["NetworkStack-budget.xml"],
-    visibility: ["//packages/modules/NetworkStack:__subpackages__"],
-}
-
-filegroup {
     name: "CalendarProvider-budget-manifest",
     srcs: ["CalendarProvider-budget.xml"],
     visibility: ["//packages/providers/CalendarProvider:__subpackages__"],

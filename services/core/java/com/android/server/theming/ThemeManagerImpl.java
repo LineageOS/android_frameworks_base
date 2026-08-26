@@ -321,7 +321,7 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
                 List<Color> wallpaperSeeds;
                 if (newSettings.seedColors().isEmpty()) {
                     // Client wants system to extract seeds (True Auto).
-                    wallpaperSeeds = mWallpaperManager.getSeedColors(userId, true, requiredSeeds);
+                    wallpaperSeeds = mWallpaperManager.getSeedColors(userId, requiredSeeds);
                     if (wallpaperSeeds.isEmpty()) {
                         Slog.w(TAG,
                                 "Wallpaper colors not suitable, falling back to device defaults.");
@@ -694,8 +694,11 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
                 Context.CONTEXT_IGNORE_SECURITY).getContentResolver();
         ThemeSettings settings = mThemeSettingsManager.getSettingsOrDefault(userId, resolver);
         if (settings.isWallpaperSeed()) {
+            if (mWallpaperManager.containsSeeds(colors, settings.seedColors())) {
+                return;
+            }
             int requiredSeeds = settings.themeStyle() == ThemeStyle.CMF ? 2 : 1;
-            List<Color> newColors = mWallpaperManager.resolveSeedColors(colors, true,
+            List<Color> newColors = mWallpaperManager.resolveSeedColors(colors,
                     requiredSeeds);
             if (newColors.isEmpty()) return;
 
@@ -764,13 +767,21 @@ public class ThemeManagerImpl implements ThemeManagerInternal, ThemeEventDispatc
         mStateManager.onUserStopped(userId);
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public boolean isUserLoaded(int userId) {
+        return mStateManager.hasState(userId);
+    }
+
     private List<Integer> getEffectiveSeedColors(ThemeSettings userSettings, int userId) {
         if (!userSettings.isWallpaperSeed()) {
             return userSettings.seedColors().stream().map(Color::toArgb).toList();
         } else {
             int requiredSeeds = ThemeStyle.getRequiredSeedCount(userSettings.themeStyle());
-            List<Color> wallpaperSeeds = mWallpaperManager.getSeedColors(userId, false,
-                    requiredSeeds);
+            List<Color> wallpaperSeeds = mWallpaperManager.getSeedColors(userId, requiredSeeds);
             if (earlyWallpaperColorsCaching()) {
                 if (!wallpaperSeeds.isEmpty()) {
                     return wallpaperSeeds.stream().map(Color::toArgb).toList();

@@ -92,6 +92,7 @@ class FakeBatteryControllerImpl : BatteryController {
         }
 
     var _isAodPowerSave = false
+    var _isForceNightModePowerSave = false
 
     var _isReverseSupported = false
     var _isReverseOn = false
@@ -148,6 +149,8 @@ class FakeBatteryControllerImpl : BatteryController {
     override fun isPowerSave() = _isPowerSave
 
     override fun isAodPowerSave() = _isAodPowerSave
+
+    override fun isForceNightModePowerSave() = _isForceNightModePowerSave
 
     override fun init() {
         // nop

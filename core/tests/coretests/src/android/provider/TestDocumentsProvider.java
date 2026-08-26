@@ -41,6 +41,7 @@ public class TestDocumentsProvider extends DocumentsProvider {
     public Path nextPath;
 
     public boolean nextIsChildDocument;
+    public boolean enforceReadPermissionCalled = false;
 
     public Cursor nextDocumentCursor;
 
@@ -95,7 +96,13 @@ public class TestDocumentsProvider extends DocumentsProvider {
     }
 
     @Override
+    public android.os.Bundle getDocumentMetadata(String documentId) throws FileNotFoundException {
+        return new android.os.Bundle();
+    }
+
+    @Override
     protected int enforceReadPermissionInner(Uri uri, AttributionSource attributionSource) {
+        enforceReadPermissionCalled = true;
         return AppOpsManager.MODE_ALLOWED;
     }
 

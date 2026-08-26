@@ -177,6 +177,16 @@ flag {
 }
 
 flag {
+    name: "brightness_dialog_not_focusable"
+    namespace: "systemui"
+    description: "Sets FLAG_NOT_FOCUSABLE on the brightness dialog to prevent stealing text input focus."
+    bug: "540841220"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "brightness_slider_focus_state"
     namespace: "systemui"
     description: "enables new focus outline for the brightness slider when focused on with physical keyboard"

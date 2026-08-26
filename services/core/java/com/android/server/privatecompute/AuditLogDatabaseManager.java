@@ -16,6 +16,7 @@
 
 package com.android.server.privatecompute;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.privatecompute.AuditLogDataEntry;
@@ -108,9 +109,8 @@ class AuditLogDatabaseManager implements AutoCloseable {
             long realTimeNanos,
             long currentTimeMillis,
             int callingUid,
-            String callingPackage,
-            PersistableBundle bundle,
-            byte[] dataBundle,
+            @NonNull String callingPackage,
+            @NonNull PersistableBundle bundle,
             @Nullable String gatewayPackageName) {
         UserDatabaseHandler handler = getUserDatabaseHandler(userId);
         handler.execute(() -> {
@@ -125,7 +125,6 @@ class AuditLogDatabaseManager implements AutoCloseable {
                         callingUid,
                         callingPackage,
                         bundle,
-                        dataBundle,
                         gatewayPackageName);
             } catch (IllegalStateException e) {
                 Log.w(TAG, "Handler is closed, dropping write task", e);

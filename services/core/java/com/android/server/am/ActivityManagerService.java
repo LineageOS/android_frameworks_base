@@ -546,11 +546,13 @@ import com.android.server.Watchdog;
 import com.android.server.am.LowMemDetector.MemFactor;
 import com.android.server.am.psc.ActiveUidsInternal;
 import com.android.server.am.psc.Constants.OomAdjust;
+import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.OomAdjusterDebugLogger;
 import com.android.server.am.psc.ProcessListInternal.ProcessChangeItem;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
+import com.android.server.am.psc.ProcStatsUpdater;
 import com.android.server.am.psc.UidRecordInternal;
 import com.android.server.appop.AppOpsService;
 import com.android.server.compat.PlatformCompat;
@@ -1047,6 +1049,7 @@ public class ActivityManagerService extends IActivityManager.Stub
      * bad app behavior.
      */
     final ProcessStatsService mProcessStats;
+    final ProcStatsUpdater mProcStatsUpdater;
 
     /**
      * Non-persistent appId allowlist for background restrictions
@@ -2732,15 +2735,17 @@ public class ActivityManagerService extends IActivityManager.Stub
         mPhantomProcessList = new PhantomProcessList(this);
 
         mCachedAppOptimizer = new CachedAppOptimizer(this);
+        mProcessStats = new ProcessStatsService(this, mContext.getCacheDir());
+        mProcStatsUpdater = new ProcStatsUpdaterImpl(mProcessStats);
         mProcessStateController = new ProcessStateController
                 .Builder(mProcessList, activeUids, oomConstants, new OomAdjusterCallback())
                 .setHandlerThread(handlerThread)
+                .setProcStatsUpdater(mProcStatsUpdater)
                 .setHostingTypeProvider(this)
                 .build();
         mOomAdjuster = mProcessStateController.getOomAdjuster();
 
         mIntentFirewall = injector.getIntentFirewall();
-        mProcessStats = new ProcessStatsService(this, mContext.getCacheDir());
         // Set createProviderMap to true to allow test environments to invoke
         // ContentProviderHelper methods without crashing.
         mCpHelper = new ContentProviderHelper(this, true /* createProviderMap */);
@@ -2811,11 +2816,16 @@ public class ActivityManagerService extends IActivityManager.Stub
                 new LowMemDetector(this));
         mPhantomProcessList = new PhantomProcessList(this);
         final Looper activityTaskLooper = DisplayThread.get().getLooper();
+        final File systemDir = SystemServiceManager.ensureSystemDir();
+        mProcessStats = new ProcessStatsService(this, new File(systemDir, "procstats"));
+        mProcStatsUpdater = new ProcStatsUpdaterImpl(mProcessStats);
+
         mCachedAppOptimizer = new CachedAppOptimizer(this);
         mProcessStateController = new ProcessStateController
                 .Builder(mProcessList, activeUids, oomConstants, new OomAdjusterCallback())
                 .setLockObject(this)
                 .setProcLockObject(this.mProcLock)
+                .setProcStatsUpdater(mProcStatsUpdater)
                 .setTopProcessChangeCallback(this::updateTopAppListeners)
                 .setProcessLruUpdater(mProcessList)
                 .setHostingTypeProvider(this)
@@ -2832,15 +2842,11 @@ public class ActivityManagerService extends IActivityManager.Stub
         mAppErrors = new AppErrors(mUiContext, this, mPackageWatchdog);
         mUidObserverController = new UidObserverController(mUiHandler);
 
-        final File systemDir = SystemServiceManager.ensureSystemDir();
-
         // TODO: Move creation of battery stats service outside of activity manager service.
         mBatteryStatsService = BatteryStatsService.create(systemContext, systemDir,
                 BackgroundThread.getHandler(), this);
         mOnBattery = DEBUG_POWER ? true
                 : mBatteryStatsService.getActiveStatistics().getIsOnBattery();
-
-        mProcessStats = new ProcessStatsService(this, new File(systemDir, "procstats"));
 
         mAppOpsService = mInjector.getAppOpsService(mHandler);
 
@@ -4787,6 +4793,38 @@ public class ActivityManagerService extends IActivityManager.Stub
             stopAppForUserInternal(packageName, userId, callingUid, callingPid);
         } finally {
             Binder.restoreCallingIdentity(callingId);
+        }
+    }
+
+    /**
+     * Sets the list of apps that should receive elevated OOM adjustment due to prewarming.
+     *
+     * <p>Note: Target packages are intentionally not validated against
+     * {@code SystemConfig.getWearPrewarmPackages()}. The {@code wear-prewarm-packages} system
+     * configuration declares default apps to prewarm rather than an allowlist; privileged callers
+     * with {@link android.Manifest.permission#MANAGE_ACTIVITY_TASKS} may dynamically adjust
+     * prewarmed apps (e.g. for active complication providers).
+     */
+    @Override
+    @EnforcePermission(MANAGE_ACTIVITY_TASKS)
+    @SuppressWarnings("GuardedBy")
+    public void setPrewarmedApps(@Nullable List<String> added, @Nullable List<String> removed,
+            int userId, boolean triggerOomAdjUpdate) {
+        setPrewarmedApps_enforcePermission();
+        if (!mOomAdjuster.isWearActivityPrewarmingEnabled()) {
+            return;
+        }
+        userId = mUserController.handleIncomingUser(Binder.getCallingPid(), Binder.getCallingUid(),
+                userId, false, ALLOW_NON_FULL, "setPrewarmedApps", null);
+        final long origId = Binder.clearCallingIdentity();
+        try {
+            synchronized (mGlobalLock) {
+                synchronized (mProcLock) {
+                    mOomAdjuster.setPrewarmedApps(added, removed, userId, triggerOomAdjUpdate);
+                }
+            }
+        } finally {
+            Binder.restoreCallingIdentity(origId);
         }
     }
 
@@ -9571,8 +9609,8 @@ public class ActivityManagerService extends IActivityManager.Stub
                     Slog.d("UI_FIFO", "Set RenderThread tid " + tid + " for pid " + pid);
                 }
                 // promote to FIFO now
-                if (proc.getCurrentSchedulingGroup() == SCHED_GROUP_TOP_APP) {
-                    if (DEBUG_OOM_ADJ) Slog.d("UI_FIFO", "Promoting " + tid + "out of band");
+                if (proc.getSchedGroup() == SCHED_GROUP_TOP_APP) {
+                    if (DEBUG_OOM_ADJ) Slog.d("UI_FIFO", "Promoting " + tid + " out of band");
                     if (proc.useFifoUiScheduling()) {
                         setThreadScheduler(proc.getRenderThreadTid(),
                                 SCHED_FIFO | SCHED_RESET_ON_FORK, 1);
@@ -21415,6 +21453,16 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
+        @GuardedBy({"ActivityManagerService.this", "ActivityManagerService.this.mProcLock"})
+        public void onSchedGroupChanged(@NonNull ProcessRecordInternal appInternal,
+                @SchedGroup int newSchedGroup) {
+            // ProcessRecord is the only derived class of the abstract ProcessRecordInternal class,
+            // so it's safe to cast the type.
+            final ProcessRecord app = (ProcessRecord) appInternal;
+            app.onSchedGroupUpdated(newSchedGroup);
+        }
+
+        @Override
         public void onProcessChanged(@NonNull ProcessRecordInternal appInternal, int changes) {
             // ProcessRecord is the only derived class of the abstract ProcessRecordInternal class,
             // so it's safe to cast the type.
@@ -21466,15 +21514,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                 mAtmInternal.scheduleDestroyAllActivities("always-finish");
             }
 
-            synchronized (mProcessStats.mLock) {
-                final long nowUptime = SystemClock.uptimeMillis();
-                if (mProcessStats.shouldWriteNowLocked(nowUptime)) {
-                    mHandler.post(new ProcStatsRunnable());
-                }
-
-                // Run this after making sure all procstates are updated.
-                mProcessStats.updateTrackingAssociationsLocked(adjSeq, nowUptime);
-            }
+            mProcStatsUpdater.completeUpdate(adjSeq, SystemClock.uptimeMillis());
         }
 
         @Override

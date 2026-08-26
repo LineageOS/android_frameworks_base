@@ -252,7 +252,7 @@ constructor(
             applicationContext.resources.getString(
                 com.android.internal.R.string.config_setupWizardAssistiveOptionsActivity
             )
-        ComponentName.unflattenFromString(activityString ?: "")
+        ComponentName.unflattenFromString(activityString)
     }
 
     companion object {

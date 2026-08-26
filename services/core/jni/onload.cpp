@@ -15,19 +15,21 @@
  */
 
 #include <android/graphics/jni_runtime.h>
+#include <com_android_media_audio.h>
 #include <nativehelper/JNIHelp.h>
-#include "jni.h"
-#include "utils/Log.h"
-#include "utils/misc.h"
 
 #include "BroadcastRadio/BroadcastRadioService.h"
 #include "BroadcastRadio/Tuner.h"
+#include "jni.h"
+#include "utils/Log.h"
+#include "utils/misc.h"
 
 namespace android {
 int register_android_server_BatteryStatsService(JNIEnv* env);
 int register_android_server_InputManager(JNIEnv* env);
 int register_android_server_input_VirtualInputDeviceController(JNIEnv* env);
 int register_android_server_PowerManagerService(JNIEnv* env);
+int register_com_android_server_audio_AudioRoutingCache(JNIEnv* env);
 int register_android_server_PowerStatsService(JNIEnv* env);
 int register_android_server_power_stats_CpuPowerStatsCollector(JNIEnv* env);
 int register_android_server_power_stats_attribution_PowerAttributionService(JNIEnv* env);
@@ -126,6 +128,9 @@ extern "C" jint JNI_OnLoad(JavaVM* vm, void* /* reserved */)
     register_android_server_am_MemoryLimiter(env);
     register_android_server_utils_AnrTimer(env);
     register_android_server_utils_LazyJniRegistrar(env);
+    if (com::android::media::audio::audio_service_routing_cache_shared_memory()) {
+        register_com_android_server_audio_AudioRoutingCache(env);
+    }
     register_com_android_server_soundtrigger_middleware_AudioSessionProviderImpl(env);
     register_com_android_server_soundtrigger_middleware_ExternalCaptureStateTracker(env);
     register_android_server_com_android_server_pm_PackageManagerShellCommandDataLoader(env);

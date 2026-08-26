@@ -66,7 +66,7 @@ import java.util.UUID;
 public class CDMAgentMonitorTest {
 
     private static final int USER_ID = 10;
-    private static final String SERVICE_NAME = "CDMAgentMonitor";
+    private static final String SERVICE_NAME = "CDMAgentMonitor_" + USER_ID;
     private static final String TEST_PACKAGE_NAME = "pkg";
 
     @Rule

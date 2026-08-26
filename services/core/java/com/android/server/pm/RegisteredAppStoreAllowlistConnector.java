@@ -203,9 +203,9 @@ public class RegisteredAppStoreAllowlistConnector {
     }
 
     /**
-     * Notifies the connector that a new user has been added.
+     * Notifies the connector that a user profile has been unlocked.
      */
-    public void onUserAdded(int userId) {
+    public void onUserUnlocked(int userId) {
         initializeUserState(userId);
     }
 
@@ -546,8 +546,14 @@ public class RegisteredAppStoreAllowlistConnector {
     /**
      * Checks if the given package name and {@link SigningDetails} are allowlisted
      * as a registered app store for the given user.
+     *
+     * @return {@code Boolean.TRUE} if allowlisted and signature matches,
+     *         {@code Boolean.FALSE} if not allowlisted or signature mismatch,
+     *         or {@code null} if the user state is not yet initialized or the initial query
+     *         is pending.
      */
-    public boolean isAllowlisted(@NonNull String packageName,
+    @Nullable
+    public Boolean isAllowlisted(@NonNull String packageName,
             @NonNull SigningDetails signingDetails, int userId) {
         return isAllowlisted(packageName, signingDetails, null, null, userId);
     }
@@ -555,8 +561,14 @@ public class RegisteredAppStoreAllowlistConnector {
     /**
      * Checks if the given package name and {@link SigningDetails} are allowlisted
      * as a registered app store for the given user, using cached digests if available.
+     *
+     * @return {@code Boolean.TRUE} if allowlisted and signature matches,
+     *         {@code Boolean.FALSE} if not allowlisted or signature mismatch,
+     *         or {@code null} if the user state is not yet initialized or the initial query
+     *         is pending.
      */
-    public boolean isAllowlisted(@NonNull String packageName,
+    @Nullable
+    public Boolean isAllowlisted(@NonNull String packageName,
             @NonNull SigningDetails signingDetails,
             @Nullable byte[][] cachedDigests,
             @Nullable byte[][] cachedPastDigests,
@@ -567,11 +579,15 @@ public class RegisteredAppStoreAllowlistConnector {
         SignedPackage allowlistedPkg;
         synchronized (mLock) {
             UserState userState = mUserStates.get(userId);
-            if (userState == null) {
-                Slog.w(TAG, "isAllowlisted: Package " + packageName
-                        + " is NOT allowlisted for user " + userId
-                        + ": UserState not initialized for user");
-                return false;
+            if (userState == null || !userState.mInitialQueryProcessed) {
+                // If user state is not yet initialized or the initial query is pending, return
+                // null to indicate an indeterminate state.
+                if (DEBUG) {
+                    Slog.i(TAG, "isAllowlisted: Package " + packageName
+                            + " returned null for user " + userId
+                            + ": UserState not initialized or initial query pending");
+                }
+                return null;
             }
             RegisteredAppStoreRecord record = userState.mRegisteredAppStores.get(packageName);
             if (record == null) {

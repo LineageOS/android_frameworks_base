@@ -2,7 +2,7 @@
   "postsubmit": [
     { "name": "CtsMultiUserHostTestCases" },
     { "name": "CtsMultiUserTestCases" },
-    { "name": "MultiUserTests" },
+    { "name": "MultiuserTests" },
     { "name": "SettingsLibTests_settingslib_users" },
     {
       "name": "FrameworksServicesTests",

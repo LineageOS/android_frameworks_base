@@ -60,16 +60,17 @@ class LongProcessor(processingEnv: ProcessingEnvironment) :
             )
         }
 
+        val validation = longDefinition.validation
         val longMetadataBuilder =
             TypeSpecificPolicyMetadata.LongPolicyMetadata.newBuilder()
                 .setResolutionMechanism(getResolutionMechanism(longDefinition, element))
-        if (longDefinition.minValue != Long.MIN_VALUE) {
-            longMetadataBuilder.setMinValue(longDefinition.minValue)
+        if (validation.minValue != Long.MIN_VALUE) {
+            longMetadataBuilder.setMinValue(validation.minValue)
         }
-        if (longDefinition.maxValue != Long.MAX_VALUE) {
-            longMetadataBuilder.setMaxValue(longDefinition.maxValue)
+        if (validation.maxValue != Long.MAX_VALUE) {
+            longMetadataBuilder.setMaxValue(validation.maxValue)
         }
-        if (longDefinition.minValue > longDefinition.maxValue) {
+        if (validation.minValue > validation.maxValue) {
             printError(element, "minValue cannot be larger than maxValue.")
         }
 

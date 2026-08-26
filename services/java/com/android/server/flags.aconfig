@@ -57,3 +57,10 @@ flag {
      description: "Remove AdServicesManagerService from Tv"
      bug: "551638577"
 }
+
+flag {
+    name: "enable_wear_activity_prewarming_service"
+    namespace: "watch_software_performance"
+    description: "Enable the Activity prewarming service on wearable devices."
+    bug: "448356479"
+}

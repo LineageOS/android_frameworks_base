@@ -49,6 +49,7 @@ import android.hardware.input.IVirtualTouchpad;
 import android.hardware.input.IVirtualTouchscreen;
 import android.hardware.input.InputManagerGlobal;
 import android.hardware.input.ViewBehaviorConfig;
+import android.hardware.input.VirtualGamepadMotionEvent;
 import android.hardware.input.VirtualKeyEvent;
 import android.hardware.input.VirtualMouseButtonEvent;
 import android.hardware.input.VirtualMouseRelativeEvent;
@@ -83,7 +84,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.mockito.invocation.InvocationOnMock;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -132,7 +132,7 @@ public class VirtualInputDeviceControllerTest {
 
     @Mock
     private DisplayManagerInternal mDisplayManagerInternalMock;
-    @Mock
+
     private VirtualInputDeviceController.NativeWrapper mNativeWrapperMock;
     @Mock
     private InputManagerService mInputManagerService;
@@ -146,24 +146,7 @@ public class VirtualInputDeviceControllerTest {
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
         mTestableLooper = TestableLooper.get(this);
-
-        doAnswer(this::handleNativeOpenInputDevice).when(mNativeWrapperMock)
-                .openUinputMouse(anyString(), anyInt(), anyInt(), anyString());
-        doAnswer(this::handleNativeOpenInputDevice).when(mNativeWrapperMock)
-                .openUinputDpad(anyString(), anyInt(), anyInt(), anyString());
-        doAnswer(this::handleNativeOpenInputDevice).when(mNativeWrapperMock)
-                .openUinputKeyboard(anyString(), anyInt(), anyInt(), anyString());
-        doAnswer(this::handleNativeOpenInputDevice).when(mNativeWrapperMock)
-                .openUinputTouchscreen(anyString(), anyInt(), anyInt(), anyString(), anyInt(),
-                        anyInt());
-        doAnswer(this::handleNativeOpenInputDevice).when(mNativeWrapperMock)
-                .openUinputTouchpad(anyString(), anyInt(), anyInt(), anyString(), anyInt(),
-                        anyInt(), anyInt(), anyInt());
-        doAnswer(this::handleNativeOpenInputDevice).when(mNativeWrapperMock)
-                .openUinputStylus(anyString(), anyInt(), anyInt(), anyString(), anyInt(),
-                        anyInt());
-        doAnswer(this::handleNativeOpenInputDevice).when(mNativeWrapperMock)
-                .openUinputRotaryEncoder(anyString(), anyInt(), anyInt(), anyString());
+        mNativeWrapperMock = spy(new TestNativeWrapper());
 
         doAnswer(inv -> mDevicesChangedListener = inv.getArgument(0))
                 .when(mInputManagerService).registerInputDevicesChangedListener(notNull());
@@ -218,16 +201,153 @@ public class VirtualInputDeviceControllerTest {
         mDisplayIdMapping.put(uniqueId, displayId);
     }
 
-    private long handleNativeOpenInputDevice(InvocationOnMock inv) {
-        final String phys = inv.getArgument(3);
+    private class TestNativeWrapper extends VirtualInputDeviceController.NativeWrapper {
+        @Override
+        public long openUinputMouse(String deviceName, int vendorId, int productId, String phys) {
+            return addTestInputDevice(deviceName, vendorId, productId, phys);
+        }
+
+        @Override
+        public long openUinputDpad(String deviceName, int vendorId, int productId, String phys) {
+            return addTestInputDevice(deviceName, vendorId, productId, phys);
+        }
+
+        @Override
+        public long openUinputKeyboard(String deviceName, int vendorId, int productId,
+                String phys) {
+            return addTestInputDevice(deviceName, vendorId, productId, phys);
+        }
+
+        @Override
+        public long openUinputTouchscreen(String deviceName, int vendorId, int productId,
+                String phys, int height, int width) {
+            return addTestInputDevice(deviceName, vendorId, productId, phys);
+        }
+
+        @Override
+        public long openUinputTouchpad(String deviceName, int vendorId,
+                int productId, String phys, int height, int width, int densityXDpi,
+                int densityYDpi) {
+            return addTestInputDevice(deviceName, vendorId, productId, phys);
+        }
+
+        @Override
+        public long openUinputGamepad(String deviceName, int vendorId,
+                int productId, String phys, boolean registerTriggerAxes) {
+            return addTestInputDevice(deviceName, vendorId, productId, phys);
+        }
+
+        @Override
+        public long openUinputStylus(String deviceName, int vendorId, int productId, String phys,
+                int height, int width) {
+            return addTestInputDevice(deviceName, vendorId, productId, phys);
+        }
+
+        @Override
+        public long openUinputRotaryEncoder(String deviceName, int vendorId, int productId,
+                String phys) {
+            return addTestInputDevice(deviceName, vendorId, productId, phys);
+        }
+
+        @Override
+        public void closeUinput(long ptr) {
+            // No-op for tests.
+        }
+
+        @Override
+        public boolean writeDpadKeyEvent(long ptr, int androidKeyCode, int action,
+                long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeKeyEvent(long ptr, int androidKeyCode, int action,
+                long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeGamepadKeyEvent(long ptr, int androidKeyCode, int action,
+                long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeGamepadMotionEvent(long ptr, VirtualGamepadMotionEvent event) {
+            return true;
+        }
+
+        @Override
+        public boolean writeButtonEvent(long ptr, int buttonCode, int action,
+                long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeTouchEvent(long ptr, int pointerId, int toolType, int action,
+                float locationX, float locationY, float pressure, float majorAxisSize,
+                long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeTouchpadEvent(long ptr, int pointerId, int toolType, int action,
+                float locationX, float locationY, float pressure, float majorAxisSize,
+                long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeTouchpadButtonEvent(long ptr, int buttonCode, int action,
+                long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeSyncTouchpadEvent(long ptr, long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeRelativeEvent(long ptr, float relativeX, float relativeY,
+                long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeScrollEvent(long ptr, float xAxisMovement, float yAxisMovement,
+                long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeStylusMotionEvent(long ptr, int toolType, int action, int locationX,
+                int locationY, int pressure, int tiltX, int tiltY, long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeStylusButtonEvent(long ptr, int buttonCode, int action,
+                long eventTimeNanos) {
+            return true;
+        }
+
+        @Override
+        public boolean writeRotaryEncoderScrollEvent(long ptr, float scrollAmount,
+                long eventTimeNanos) {
+            return true;
+        }
+    }
+
+    private long addTestInputDevice(String name, int vendorId, int productId, String phys) {
         final int displayId = mUniqueIdAssociationByPort.containsKey(phys)
                 ? mDisplayIdMapping.get(mUniqueIdAssociationByPort.get(phys)) :
                 Display.INVALID_DISPLAY;
         final InputDevice device = new InputDevice.Builder()
                 .setId(mDevices.size())
-                .setName(inv.getArgument(0))
-                .setVendorId(inv.getArgument(1))
-                .setProductId(inv.getArgument(2))
+                .setName(name)
+                .setVendorId(vendorId)
+                .setProductId(productId)
                 .setDescriptor(phys)
                 .setExternal(true)
                 .setIsVirtualDevice(mVirtualDevices.contains(phys))

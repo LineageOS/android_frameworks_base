@@ -1,0 +1,21 @@
+---
+testcase_id: oobe_accessibility_button_focus_ring
+testcase_namespace: android_platform_setupdesign
+title: "OOBE Setup Wizard - Accessibility Button Focus Ring"
+priority: 2
+---
+
+## Objective: OOBE Setup Wizard - Accessibility Button Focus Ring
+
+# Preconditions
+- Device is booting for the first time or reset (OOBE Flow / Setup Wizard).
+- A physical keyboard is connected.
+
+# Steps
+1. Boot the device to the OOBE Setup Wizard welcome screen.
+2. Use the Tab key to cycle focus through the interactive UI elements on screen until focus lands on the Accessibility button.
+3. Verify that a clear and visible FocusRingDrawable is displayed around the Accessibility button.
+4. Verify that Setup Wizard does not crash or throw lint/runtime errors.
+
+# Postconditions
+- The accessibility button correctly displays its focus ring during OOBE, meeting setup accessibility standards.

@@ -546,6 +546,42 @@ public class SystemConfigTest {
     }
 
     /**
+     * Tests that readPermissions works correctly for the tag: {@code wear-prewarm-package}.
+     */
+    @Test
+    public void readPermissions_wearPrewarmPackage() throws IOException {
+        final String contents =
+                "<config>\n"
+                        + "    <wear-prewarm-package package=\"com.example.prewarm1\" />\n"
+                        + "</config>";
+        final File folder = createTempSubfolder("folder");
+        createTempFile(folder, "prewarm-allowlist.xml", contents);
+
+        readPermissions(folder, /* Grant all permission flags */ ~0);
+
+        assertThat(mSysConfig.getWearPrewarmPackages())
+                .containsExactly("com.example.prewarm1");
+    }
+
+    /**
+     * Tests that readPermissions works correctly for the tag: {@code wear-prewarm-packages}.
+     */
+    @Test
+    public void readPermissions_wearPrewarmPackages() throws IOException {
+        final String contents =
+                "<config>\n"
+                        + "    <wear-prewarm-packages package=\"com.example.prewarm2\" />\n"
+                        + "</config>";
+        final File folder = createTempSubfolder("folder");
+        createTempFile(folder, "prewarm-allowlist.xml", contents);
+
+        readPermissions(folder, /* Grant all permission flags */ ~0);
+
+        assertThat(mSysConfig.getWearPrewarmPackages())
+                .containsExactly("com.example.prewarm2");
+    }
+
+    /**
      * Tests that readPermissions works correctly for the tag: {@code install-constraints-allowed}.
      */
     @Test

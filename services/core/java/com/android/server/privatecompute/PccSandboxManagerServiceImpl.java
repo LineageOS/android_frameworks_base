@@ -574,6 +574,13 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         return mInternal.isPccTrustedSystemComponent(uid, packageName);
     }
 
+    private boolean isPccAllowedPackage(String packageName, int userId) {
+        if (mInternal == null) {
+            return false;
+        }
+        return mInternal.isPccAllowedPackage(packageName, userId);
+    }
+
     private boolean isAuditModeEnabled() {
         return Flags.enablePccAuditabilityUpdates()
                 ? mInjector.getAuditModeStatus() != PccSandboxManager.STATUS_OFF
@@ -669,13 +676,15 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 Log.w(TAG, "Package " + packageName + " not found for user " + userId);
                 return false;
             }
-            if (!isPccTrustedSystemComponent(logUid, packageName)) {
+            if (!isPccTrustedSystemComponent(logUid, packageName)
+                    && !isPccAllowedPackage(packageName, userId)) {
                 logUid = mPackageManagerInternal.getPccUidForPackage(packageName, 0, userId);
             }
         }
 
         if (!Process.isPrivateComputeCoreUid(logUid)
-                && !isPccTrustedSystemComponent(logUid, packageName)) {
+                && !isPccTrustedSystemComponent(logUid, packageName)
+                && !isPccAllowedPackage(packageName, userId)) {
             return false;
         }
 
@@ -734,9 +743,8 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                 if (bundle == null) {
                     continue;
                 }
-                PersistableBundle copyBundle = new PersistableBundle(bundle);
                 int entryType =
-                        copyBundle.getInt(
+                        bundle.getInt(
                                 AuditLogBundleKeys.ENTRY_TYPE,
                                 AuditLogDataEntry.ENTRY_TYPE_UNKNOWN);
 
@@ -746,34 +754,70 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                             "Only system server (SYSTEM_UID) can log "
                                     + "ENTRY_TYPE_PROACTIVE_ASSISTANCE entries");
                 }
+                int feature =
+                        bundle.getInt(
+                                AuditLogBundleKeys.FEATURE,
+                                AuditLogDataEntry.FEATURE_UNSET);
                 if (isSystemServer) {
-                    copyBundle.putInt(
-                            AuditLogBundleKeys.ENTRY_TYPE,
-                            AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE);
-                    copyBundle.putInt(
-                            AuditLogBundleKeys.FEATURE,
-                            AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE);
                     entryType = AuditLogDataEntry.ENTRY_TYPE_PROACTIVE_ASSISTANCE;
+                    feature = AuditLogDataEntry.FEATURE_PROACTIVE_ASSISTANCE;
                 }
-                if (isPcs && copyBundle.containsKey(AuditLogBundleKeys.URL)) {
-                    copyBundle.putInt(
-                            AuditLogBundleKeys.ENTRY_TYPE,
-                            AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK);
+                if (isPcs && bundle.containsKey(AuditLogBundleKeys.URL)) {
                     entryType = AuditLogDataEntry.ENTRY_TYPE_PCC_GATEWAY_NETWORK;
                 }
 
                 boolean isLimitedData = LIMITED_DATA_ENTRY_TYPES.contains(entryType);
-                copyBundle.putBoolean(SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA, isLimitedData);
 
                 if (Flags.enablePccAuditabilityUpdates()
                         && auditStatus == PccSandboxManager.STATUS_LIMITED
                         && !isLimitedData) {
                     continue;
                 }
-                context.writeToAuditLog(copyBundle, packageName, logUid, gatewayPackageName);
+
+                PersistableBundle clientBundle = new PersistableBundle(bundle);
+                PersistableBundle envelope = new PersistableBundle();
+                envelope.putInt(AuditLogBundleKeys.ENTRY_TYPE, entryType);
+                envelope.putInt(AuditLogBundleKeys.FEATURE, feature);
+                envelope.putBoolean(SqliteAuditLogDatabase.KEY_IS_LIMITED_DATA, isLimitedData);
+
+                moveStringValue(clientBundle, envelope, AuditLogBundleKeys.TRIGGER);
+                moveStringValue(clientBundle, envelope, AuditLogBundleKeys.EGRESS_PACKAGE_NAME);
+                moveIntValue(clientBundle, envelope, AuditLogBundleKeys.DESTINATION_UID);
+                moveStringValue(clientBundle, envelope, AuditLogBundleKeys.QUERY);
+                moveStringValue(clientBundle, envelope, AuditLogBundleKeys.RESPONSE);
+
+                clientBundle.remove(AuditLogBundleKeys.ENTRY_TYPE);
+                clientBundle.remove(AuditLogBundleKeys.FEATURE);
+
+                envelope.putPersistableBundle(SqliteAuditLogDatabase.KEY_DATA_BUNDLE, clientBundle);
+                context.writeToAuditLog(envelope, packageName, logUid, gatewayPackageName);
             }
         }
         return true;
+    }
+
+    /**
+     * Moves a String value for {@code key} from {@code src} to {@code dst},
+     * removing the key-value pair from {@code src} if it exists.
+     */
+    private static void moveStringValue(
+            PersistableBundle src, PersistableBundle dst, String key) {
+        if (src.containsKey(key)) {
+            dst.putString(key, src.getString(key));
+            src.remove(key);
+        }
+    }
+
+    /**
+     * Moves an int value for {@code key} from {@code src} to {@code dst},
+     * removing the key-value pair from {@code src} if it exists.
+     */
+    private static void moveIntValue(
+            PersistableBundle src, PersistableBundle dst, String key) {
+        if (src.containsKey(key)) {
+            dst.putInt(key, src.getInt(key));
+            src.remove(key);
+        }
     }
 
     private class PccSandboxManagerNativeImpl extends IPccSandboxManagerNative.Stub {
@@ -1807,15 +1851,12 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         if (Process.isPrivateComputeCoreUid(callingUid)) {
             return true;
         }
-        if (mInternal == null) {
-            return false;
-        }
         final String packageName = mContext.getPackageManager().getNameForUid(callingUid);
         if (packageName == null) {
             return false;
         }
         final int userId = UserHandle.getUserId(callingUid);
-        return mInternal.isPccAllowedPackage(packageName, userId);
+        return isPccAllowedPackage(packageName, userId);
     }
 
     @Override

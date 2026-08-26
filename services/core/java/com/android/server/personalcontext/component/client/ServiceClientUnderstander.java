@@ -21,6 +21,11 @@ import android.annotation.PermissionManuallyEnforced;
 import android.app.personalcontext.PersonalContextManager;
 import android.app.personalcontext.PersonalContextManager.UnderstanderType;
 import android.app.personalcontext.destination.ContextDestination;
+import android.app.personalcontext.destination.DestinationSpec;
+import android.app.personalcontext.destination.EmbeddedDestinationSpec;
+import android.app.personalcontext.destination.LegacyCatchAllDestinationSpec;
+import android.app.personalcontext.destination.RemoteAutofillDestinationSpec;
+import android.app.personalcontext.destination.ScreenWhisperDestinationSpec;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
@@ -51,6 +56,7 @@ import com.android.server.personalcontext.component.UnderstanderOutputParams;
 import com.android.server.privatecompute.EgressValidationHelperInternal;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -207,13 +213,20 @@ public class ServiceClientUnderstander
                     }
                 };
 
+        final List<ContextDestination> filteredDestinations = new ArrayList<>();
+        for (ContextDestination destination : destinations) {
+            if (isDestinationAllowed(destination)) {
+                filteredDestinations.add(destination);
+            }
+        }
+
         runWithScopedBinder((binder, opCallback) -> {
             try {
                 binder.understand(
                         getParcelComponentId(),
                         egressSessionId,
                         HintConversionUtils.toAppList(ContextHintWrapper.wrapList(inputHints)),
-                        new ArrayList<>(destinations),
+                        filteredDestinations,
                         understandCallback,
                         opCallback);
             } catch (RemoteException e) {
@@ -224,6 +237,22 @@ public class ServiceClientUnderstander
                 }
             }
         });
+    }
+
+    private boolean isDestinationAllowed(@NonNull ContextDestination destination) {
+        final DestinationSpec spec = destination.getDestinationSpec();
+        if (spec instanceof ScreenWhisperDestinationSpec
+                || spec instanceof RemoteAutofillDestinationSpec) {
+            return mType == PersonalContextManager.UNDERSTANDER_TYPE_AGENT;
+        }
+        if (spec instanceof EmbeddedDestinationSpec) {
+            return mType == PersonalContextManager.UNDERSTANDER_TYPE_AGENT
+                    || mType == PersonalContextManager.UNDERSTANDER_TYPE_OEM;
+        }
+        if (spec instanceof LegacyCatchAllDestinationSpec) {
+            return mType == PersonalContextManager.UNDERSTANDER_TYPE_UNKNOWN;
+        }
+        return true;
     }
 
     @Override

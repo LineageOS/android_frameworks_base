@@ -63,9 +63,6 @@ import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
 import android.content.pm.UserPackage;
 import android.content.pm.VerifierDeviceIdentity;
-import android.util.PackageUtils;
-
-import libcore.util.HexEncoding;
 import android.content.pm.overlay.OverlayPaths;
 import android.net.Uri;
 import android.os.Binder;
@@ -92,6 +89,7 @@ import android.util.AtomicFile;
 import android.util.IntArray;
 import android.util.Log;
 import android.util.LogPrinter;
+import android.util.PackageUtils;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -157,13 +155,14 @@ import com.android.server.utils.Watcher;
 import dalvik.annotation.optimization.NeverCompile;
 
 import libcore.io.IoUtils;
+import libcore.util.HexEncoding;
 
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 import org.xmlpull.v1.XmlSerializer;
 
-import java.io.ByteArrayOutputStream;
 import java.io.BufferedWriter;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -172,7 +171,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.text.SimpleDateFormat;
@@ -389,6 +387,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
     private static final String ATTR_MIN_ASPECT_RATIO = "min-aspect-ratio";
     private static final String ATTR_VIRTUAL_GAMEPAD_USER_OPTION = "virtual-gamepad-user-option";
     private static final String ATTR_PERSONAL_CONTEXT_MODE = "personal-context-mode";
+    private static final String ATTR_RAS_TRANSITION_STATE = "ras-transition-state";
 
     private static final String ATTR_PACKAGE_NAME = "packageName";
     private static final String ATTR_BUILD_FINGERPRINT = "buildFingerprint";
@@ -1243,7 +1242,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                                 null /*archiveState*/,
                                 false /*appLockEnabled*/,
                                 PackageManager.VIRTUAL_GAMEPAD_USER_OPTION_UNSET,
-                                PackageManager.PERSONAL_CONTEXT_MODE_UNSET
+                                PackageManager.PERSONAL_CONTEXT_MODE_UNSET,
+                                PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE
                         );
                     }
                 }
@@ -2012,7 +2012,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                                     null /*archiveState*/,
                                     false /*appLockEnabled*/,
                                     PackageManager.VIRTUAL_GAMEPAD_USER_OPTION_UNSET,
-                                    PackageManager.PERSONAL_CONTEXT_MODE_UNSET
+                                    PackageManager.PERSONAL_CONTEXT_MODE_UNSET,
+                                    PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE
                             );
                         }
                         return;
@@ -2124,6 +2125,9 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                         final int personalContextMode = parser.getAttributeInt(null,
                                 ATTR_PERSONAL_CONTEXT_MODE,
                                 PackageManager.PERSONAL_CONTEXT_MODE_UNSET);
+                        final int rasTransitionState = parser.getAttributeInt(null,
+                                ATTR_RAS_TRANSITION_STATE,
+                                PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
 
                         ArraySet<String> enabledComponents = null;
                         ArraySet<String> disabledComponents = null;
@@ -2153,7 +2157,7 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                                     break;
                                 case TAG_SUSPENDED_APP_EXTRAS:
                                     oldSuspendedAppExtras = PersistableBundle.restoreFromXml(
-                                            parser);
+                                             parser);
                                     break;
                                 case TAG_SUSPENDED_LAUNCHER_EXTRAS:
                                     oldSuspendedLauncherExtras = PersistableBundle.restoreFromXml(
@@ -2207,7 +2211,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                                 firstInstallTime != 0 ? firstInstallTime
                                         : origFirstInstallTimes.getOrDefault(name, 0L),
                                 minAspectRatio, archiveState, appLockEnabled,
-                                virtualGamepadUserOption, personalContextMode);
+                                virtualGamepadUserOption, personalContextMode,
+                                rasTransitionState);
                         mDomainVerificationManager.setLegacyUserState(name, userId, verifState);
                     } else if (tagName.equals("preferred-activities")) {
                         readPreferredActivitiesLPw(parser, userId);
@@ -2616,6 +2621,11 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                     != PackageManager.PERSONAL_CONTEXT_MODE_UNSET) {
                 serializer.attributeInt(null, ATTR_PERSONAL_CONTEXT_MODE,
                         ustate.getPersonalContextMode());
+            }
+            if (ustate.getRegisteredAppStoreTransitionState()
+                    != PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE) {
+                serializer.attributeInt(null, ATTR_RAS_TRANSITION_STATE,
+                        ustate.getRegisteredAppStoreTransitionState());
             }
             if (ustate.isSuspended()) {
                 for (int i = 0; i < ustate.getSuspendParams().size(); i++) {

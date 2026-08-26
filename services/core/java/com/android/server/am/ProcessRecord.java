@@ -69,6 +69,7 @@ import com.android.internal.app.procstats.ProcessStats;
 import com.android.internal.os.Zygote;
 import com.android.server.FgThread;
 import com.android.server.am.psc.Constants.OomAdjust;
+import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.OomAdjusterImpl.ProcessRecordNode;
 import com.android.server.am.psc.ProcessRecordInternal;
@@ -1712,6 +1713,17 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         }
     }
 
+    /**
+     * Called when the scheduling group of this process has changed.
+     *
+     * @param newSchedGroup The new scheduling group.
+     */
+    void onSchedGroupUpdated(@SchedGroup int newSchedGroup) {
+        if (Flags.encapsulateCurSchedGroup()) {
+            mWindowProcessController.setCurrentSchedulingGroup(newSchedGroup);
+        }
+    }
+
     /*
      *  Delete all packages from list except the package indicated in info
      */
@@ -1752,6 +1764,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     /** Returns an array of package names associated with this process. */
     public String[] getProcessPackageNames() {
         return mPkgList.getPackageNames();
+    }
+
+    @Override
+    public boolean hasPackage(String packageName) {
+        return mPkgList.containsKey(packageName);
     }
 
     @Override

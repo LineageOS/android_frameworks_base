@@ -210,6 +210,18 @@ message TypeSpecificPolicyMetadata {
     ResolutionMechanism resolution_mechanism = 1;
   }
 
+  message ComplexTypePolicyMetadata {
+    FullyQualifiedClassName complex_type_name = 1;
+
+    message ResolutionMechanism {
+      oneof mechanism {
+        bool custom = 1;
+      }
+    }
+
+    ResolutionMechanism resolution_mechanism = 2;
+  }
+
   oneof type_metadata {
     BooleanPolicyMetadata boolean_metadata = 1;
     IntegerPolicyMetadata integer_metadata = 2;
@@ -218,13 +230,20 @@ message TypeSpecificPolicyMetadata {
     ListPolicyMetadata list_metadata = 6;
     LongPolicyMetadata long_metadata = 7;
     PackagePolicyMetadata package_metadata = 8;
+    ComplexTypePolicyMetadata complex_type_metadata = 9;
   }
 
   reserved 5;
   reserved "list_of_string_metadata";
 }
 
+message ComplexType {
+  FullyQualifiedClassName name = 1;
+  // TODO(b/500963120): Add fields and documentation.
+}
+
 message PolicyMetadataList {
   repeated PolicyMetadata policy_metadata = 1;
   repeated PolicyGroup policy_groups = 2;
+  repeated ComplexType complex_types = 3;
 }

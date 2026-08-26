@@ -474,6 +474,10 @@ final class GenericWindowPolicyController extends DisplayWindowPolicyController 
         return false;
     }
 
+    void monitor() {
+        synchronized (mGenericWindowPolicyControllerLock) { /* no-op */ }
+    }
+
     private boolean activityMatchesDisplayCategory(ActivityInfo activityInfo) {
         if (mDisplayCategories.isEmpty()) {
             return activityInfo.requiredDisplayCategory == null;
@@ -536,57 +540,37 @@ final class GenericWindowPolicyController extends DisplayWindowPolicyController 
     }
 
     private static final class WindowFlagsTracker {
-        private final Object mLock = new Object();
-        @GuardedBy("mLock")
         private final Map<ComponentName, Integer> mComponentNameToWindowFlagsMap = new ArrayMap<>();
-        @GuardedBy("mLock")
         @Nullable
         private ComponentName mTopComponentName = null;
 
         int getWindowFlagsForComponentName(@NonNull ComponentName componentName) {
-            synchronized (mLock) {
-                return getWindowFlagsForComponentNameLocked(componentName);
-            }
+            return mComponentNameToWindowFlagsMap.getOrDefault(componentName, FLAG_NONE);
         }
 
         int getCurrentWindowFlags() {
-            synchronized (mLock) {
-                if (mTopComponentName == null) {
-                    return FLAG_NONE;
-                }
-                return getWindowFlagsForComponentNameLocked(mTopComponentName);
+            if (mTopComponentName == null) {
+                return FLAG_NONE;
             }
+            return getWindowFlagsForComponentName(mTopComponentName);
         }
 
         void setWindowFlagsForComponentName(@NonNull ComponentName componentName, int windowFlags) {
-            synchronized (mLock) {
-                mComponentNameToWindowFlagsMap.put(componentName, windowFlags);
-            }
+            mComponentNameToWindowFlagsMap.put(componentName, windowFlags);
         }
 
         @Nullable
         ComponentName getTopComponentName() {
-            synchronized (mLock) {
-                return mTopComponentName;
-            }
+            return mTopComponentName;
         }
 
         void setTopComponentName(@NonNull ComponentName componentName) {
-            synchronized (mLock) {
-                mTopComponentName = componentName;
-            }
+            mTopComponentName = componentName;
         }
 
         void clear() {
-            synchronized (mLock) {
-                mComponentNameToWindowFlagsMap.clear();
-                mTopComponentName = null;
-            }
-        }
-
-        @GuardedBy("mLock")
-        private int getWindowFlagsForComponentNameLocked(@NonNull ComponentName componentName) {
-            return mComponentNameToWindowFlagsMap.getOrDefault(componentName, FLAG_NONE);
+            mComponentNameToWindowFlagsMap.clear();
+            mTopComponentName = null;
         }
     }
 }

@@ -63,7 +63,7 @@ class AppAdapter(
             backgroundExecutor.execute {
                 val collator = Collator.getInstance(resources.configuration.locales[0])
                 val localeComparator = compareBy<ControlsServiceInfo, CharSequence>(collator) {
-                    it.loadLabel() ?: ""
+                    it.loadLabel()
                 }
                 // No panel or the panel is not authorized
                 listOfServices = serviceInfos.filter {

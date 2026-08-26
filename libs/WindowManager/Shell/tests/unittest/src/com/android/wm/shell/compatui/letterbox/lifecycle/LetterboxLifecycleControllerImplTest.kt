@@ -18,11 +18,16 @@ package com.android.wm.shell.compatui.letterbox.lifecycle
 
 import android.graphics.Point
 import android.graphics.Rect
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.UsesFlags
 import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
+import com.android.window.flags.Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.compatui.letterbox.LetterboxController
 import com.android.wm.shell.compatui.letterbox.LetterboxControllerStrategy
@@ -32,8 +37,11 @@ import java.util.function.Consumer
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 
 /**
@@ -43,19 +51,23 @@ import org.mockito.kotlin.verify
  */
 @RunWith(AndroidTestingRunner::class)
 @SmallTest
+@UsesFlags(Flags::class)
 class LetterboxLifecycleControllerImplTest : ShellTestCase() {
 
     @Test
-    fun `Letterbox is hidden with OPEN Transition but not letterboxed`() {
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Letterbox is hidden with OPEN Transition but not letterboxed when flag enabled`() {
         runTestScenario { r ->
             r.invokeLifecycleControllerWith(
                 r.createLifecycleEvent(type = LetterboxLifecycleEventType.OPEN)
             )
             r.verifyUpdateLetterboxSurfaceVisibility(expected = true)
+            r.verifyDestroyLetterboxSurface(expected = true)
         }
     }
 
     @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
     fun `Letterbox is hidden with OPEN Transition but not letterboxed as empty`() {
         runTestScenario { r ->
             r.invokeLifecycleControllerWith(
@@ -65,6 +77,7 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
                 )
             )
             r.verifyUpdateLetterboxSurfaceVisibility(expected = true)
+            r.verifyDestroyLetterboxSurface(expected = true)
         }
     }
 
@@ -79,11 +92,18 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
             )
             r.verifyStrategyIsInvoked(expected = true)
             r.verifyCreateLetterboxSurface(expected = true)
+            r.verifyDestroyLetterboxSurface(expected = false)
+            r.verifyUpdateLetterboxSurfaceVisibility(
+                expected = true,
+                useStartTransaction = true,
+                visible = true,
+            )
         }
     }
 
     @Test
-    fun `Surface NOT created with OPEN Transition and NO letterboxed with leash`() {
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Surface NOT created with OPEN Transition and NO letterboxed with leash when flag enabled`() {
         runTestScenario { r ->
             r.invokeLifecycleControllerWith(
                 r.createLifecycleEvent(
@@ -93,6 +113,7 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
             )
             r.verifyStrategyIsInvoked(expected = false)
             r.verifyCreateLetterboxSurface(expected = false)
+            r.verifyDestroyLetterboxSurface(expected = true)
         }
     }
 
@@ -103,7 +124,104 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
                 r.createLifecycleEvent(
                     type = LetterboxLifecycleEventType.OPEN,
                     letterboxBounds = Rect(500, 0, 800, 1800),
+                    eventActivityLeash = null,
                     eventTaskLeash = null,
+                )
+            )
+            r.verifyStrategyIsInvoked(expected = false)
+            r.verifyCreateLetterboxSurface(expected = false)
+        }
+    }
+
+    @Test
+    fun `Surface is NOT destroyed across multiple invocations for the same key`() {
+        runTestScenario { r ->
+            val leash1 = mock<SurfaceControl>()
+            val leash2 = mock<SurfaceControl>()
+
+            r.invokeLifecycleControllerWith(
+                r.createLifecycleEvent(
+                    type = LetterboxLifecycleEventType.OPEN,
+                    letterboxBounds = Rect(500, 0, 800, 1800),
+                    eventActivityLeash = leash1,
+                    eventTaskLeash = leash1,
+                )
+            )
+            r.verifyCreateLetterboxSurface(
+                expected = true,
+                expectedParentLeash = leash1,
+                expectedTaskLeash = leash1,
+            )
+
+            r.resetInvocations()
+
+            r.invokeLifecycleControllerWith(
+                r.createLifecycleEvent(
+                    type = LetterboxLifecycleEventType.OPEN,
+                    letterboxBounds = Rect(500, 0, 800, 1800),
+                    eventActivityLeash = leash2,
+                    eventTaskLeash = leash2,
+                )
+            )
+            r.verifyDestroyLetterboxSurface(expected = false)
+            r.verifyCreateLetterboxSurface(
+                expected = true,
+                expectedParentLeash = leash2,
+                expectedTaskLeash = leash2,
+            )
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Parent leash uses activityLeash when flag is enabled`() {
+        runTestScenario { r ->
+            r.invokeLifecycleControllerWith(
+                r.createLifecycleEvent(
+                    type = LetterboxLifecycleEventType.OPEN,
+                    letterboxBounds = Rect(500, 0, 800, 1800),
+                    eventActivityLeash = r.activityLeash,
+                    eventTaskLeash = r.taskLeash,
+                )
+            )
+            r.verifyCreateLetterboxSurface(
+                expected = true,
+                expectedParentLeash = r.activityLeash,
+                expectedTaskLeash = r.taskLeash,
+            )
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Parent leash uses taskLeash when flag is disabled`() {
+        runTestScenario { r ->
+            r.invokeLifecycleControllerWith(
+                r.createLifecycleEvent(
+                    type = LetterboxLifecycleEventType.OPEN,
+                    letterboxBounds = Rect(500, 0, 800, 1800),
+                    eventActivityLeash = r.activityLeash,
+                    eventTaskLeash = r.taskLeash,
+                )
+            )
+            r.verifyCreateLetterboxSurface(
+                expected = true,
+                expectedParentLeash = r.taskLeash,
+                expectedTaskLeash = r.taskLeash,
+            )
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Surface NOT created when flag is enabled and activityLeash is null`() {
+        runTestScenario { r ->
+            r.invokeLifecycleControllerWith(
+                r.createLifecycleEvent(
+                    type = LetterboxLifecycleEventType.OPEN,
+                    letterboxBounds = Rect(500, 0, 800, 1800),
+                    eventActivityLeash = null,
+                    eventTaskLeash = r.taskLeash,
                 )
             )
             r.verifyStrategyIsInvoked(expected = false)
@@ -155,8 +273,9 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
         private val letterboxModeStrategy: LetterboxControllerStrategy
         private val startTransaction: Transaction
         private val finishTransaction: Transaction
-        private val token: WindowContainerToken
-        private val taskLeash: SurfaceControl
+        val token: WindowContainerToken
+        val taskLeash: SurfaceControl
+        val activityLeash: SurfaceControl
 
         companion object {
             @JvmStatic private val DISPLAY_ID = 1
@@ -173,6 +292,7 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
             finishTransaction = mock<Transaction>()
             token = mock<WindowContainerToken>()
             taskLeash = mock<SurfaceControl>()
+            activityLeash = mock<SurfaceControl>()
             lifecycleController =
                 LetterboxLifecycleControllerImpl(letterboxController, letterboxModeStrategy)
         }
@@ -185,6 +305,7 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
             letterboxBounds: Rect? = null,
             letterboxActivityToken: WindowContainerToken = token,
             eventTaskLeash: SurfaceControl? = taskLeash,
+            eventActivityLeash: SurfaceControl? = activityLeash,
             activityOffset: Point = Point(0, 0),
         ): LetterboxLifecycleEvent =
             LetterboxLifecycleEvent(
@@ -195,6 +316,7 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
                 letterboxBounds = letterboxBounds,
                 containerToken = letterboxActivityToken,
                 taskLeash = eventTaskLeash,
+                activityLeash = eventActivityLeash,
                 activityOffset = activityOffset,
             )
 
@@ -210,13 +332,34 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
             expected: Boolean,
             displayId: Int = DISPLAY_ID,
             taskId: Int = TASK_ID,
+            expectedParentLeash: SurfaceControl =
+                if (Flags.appCompatRefactoringUseActivityLeashForLetterboxing()) {
+                    activityLeash
+                } else {
+                    taskLeash
+                },
+            expectedTaskLeash: SurfaceControl = taskLeash,
         ) {
             verify(letterboxController, expected.asMode())
                 .createLetterboxSurface(
                     eq(LetterboxKey(displayId, taskId)),
                     eq(startTransaction),
-                    eq(taskLeash),
+                    eq(expectedParentLeash),
                     eq(token),
+                    eq(expectedTaskLeash),
+                )
+        }
+
+        fun verifyDestroyLetterboxSurface(
+            expected: Boolean,
+            displayId: Int = DISPLAY_ID,
+            taskId: Int = TASK_ID,
+            times: Int = 1,
+        ) {
+            verify(letterboxController, if (expected) times(times) else never())
+                .destroyLetterboxSurface(
+                    eq(LetterboxKey(displayId, taskId)),
+                    eq(finishTransaction),
                 )
         }
 
@@ -224,12 +367,14 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
             expected: Boolean,
             displayId: Int = DISPLAY_ID,
             taskId: Int = TASK_ID,
+            useStartTransaction: Boolean = false,
+            visible: Boolean = false,
         ) {
             verify(letterboxController, expected.asMode())
                 .updateLetterboxSurfaceVisibility(
                     eq(LetterboxKey(displayId, taskId)),
-                    eq(startTransaction),
-                    eq(false),
+                    eq(if (useStartTransaction) startTransaction else finishTransaction),
+                    eq(visible),
                 )
         }
 
@@ -254,6 +399,10 @@ class LetterboxLifecycleControllerImplTest : ShellTestCase() {
         fun verifyStrategyIsInvoked(expected: Boolean = true) {
             verify(letterboxModeStrategy, expected.asMode())
                 .configureLetterboxMode(any<LetterboxLifecycleEvent>())
+        }
+
+        fun resetInvocations() {
+            clearInvocations(letterboxController, letterboxModeStrategy)
         }
     }
 }

@@ -95,7 +95,7 @@ public class AuditLogDatabaseManagerTest {
         bundle.putBoolean("is_limited_data", false);
 
         mManager.writeAsync(
-                0, 1000L, System.currentTimeMillis(), 123, "com.test", bundle, new byte[0], null);
+                0, 1000L, System.currentTimeMillis(), 123, "com.test", bundle, null);
         mManager.getUserDatabaseHandler(0).execute(latch::countDown);
 
         assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
@@ -113,7 +113,7 @@ public class AuditLogDatabaseManagerTest {
         bundle.putBoolean("is_limited_data", false);
 
         mManager.writeAsync(
-                0, 1000L, System.currentTimeMillis(), 123, "com.test", bundle, new byte[0], null);
+                0, 1000L, System.currentTimeMillis(), 123, "com.test", bundle, null);
         mManager.clearAndVacuumAsync(0);
         mManager.getUserDatabaseHandler(0).execute(latch::countDown);
 
@@ -130,7 +130,7 @@ public class AuditLogDatabaseManagerTest {
         bundle.putBoolean("is_limited_data", false);
 
         mManager.writeAsync(
-                0, 1000L, System.currentTimeMillis(), 123, "com.test", bundle, new byte[0], null);
+                0, 1000L, System.currentTimeMillis(), 123, "com.test", bundle, null);
         mManager.deleteNonLimitedDataAndVacuumAsync(0);
         mManager.getUserDatabaseHandler(0).execute(latch::countDown);
 
@@ -162,7 +162,6 @@ public class AuditLogDatabaseManagerTest {
                 123,
                 "com.test",
                 new PersistableBundle(),
-                new byte[0],
                 null);
         handler.execute(writeLatch::countDown);
         assertThat(writeLatch.await(5, TimeUnit.SECONDS)).isTrue();

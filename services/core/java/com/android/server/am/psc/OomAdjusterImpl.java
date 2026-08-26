@@ -610,14 +610,16 @@ public class OomAdjusterImpl extends OomAdjuster {
             new ComputeConnectionsConsumer();
 
     private int mZramWritebackOomAdj = DEFAULT_ZRAM_WRITEBACK_OOM_ADJ;
+    private final ProcStatsUpdater mProcStatsUpdater;
 
     public OomAdjusterImpl(Object serviceLock, Object procLock, ProcessListInternal processList,
             ActiveUidsInternal activeUids, ServiceThread adjusterThread, Constants oomConstants,
             @NonNull GlobalState globalState, Injector injector, Callback callback,
-            Handler updateHandler,
-            HostingTypeProvider hostingTypeProvider) {
+            Handler updateHandler, HostingTypeProvider hostingTypeProvider,
+            ProcStatsUpdater procStatsUpdater) {
         super(serviceLock, procLock, processList, activeUids, adjusterThread, oomConstants,
                 globalState, injector, callback, updateHandler, hostingTypeProvider);
+        mProcStatsUpdater = procStatsUpdater;
 
         if (ProcessGraph.isEnabled()) {
             SystemNode.initInstance(processList);
@@ -2186,7 +2188,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                             schedGroup = SCHED_GROUP_DEFAULT;
                             procState = ActivityManager.PROCESS_STATE_PERSISTENT;
                             if (!dryRun) {
-                                cr.trackProcState(procState, mAdjSeq);
+                                mProcStatsUpdater.trackProcState(cr, procState, mAdjSeq, now);
                             }
                             trackedProcState = true;
                         }
@@ -2330,7 +2332,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             }
 
             if (!trackedProcState && !dryRun) {
-                cr.trackProcState(clientProcState, mAdjSeq);
+                mProcStatsUpdater.trackProcState(cr, clientProcState, mAdjSeq, now);
             }
 
             if (procState > clientProcState) {
@@ -2472,6 +2474,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         final int prevProcState = procState;
         final int prevSchedGroup = schedGroup;
         final int prevCapability = capability;
+        final long now = mInjector.getUptimeMillis();
 
         final boolean reportDebugMsgs = DEBUG || mGlobalState.isDebugEnabled(app);
 
@@ -2529,7 +2532,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         // LINT.ThenChange(ProcStateController.java:evaluateProviderPolicy)
 
         if (!dryRun) {
-            conn.trackProcState(clientProcState, mAdjSeq);
+            mProcStatsUpdater.trackProcState(conn, clientProcState, mAdjSeq, now);
         }
         if (procState > clientProcState) {
             procState = clientProcState;

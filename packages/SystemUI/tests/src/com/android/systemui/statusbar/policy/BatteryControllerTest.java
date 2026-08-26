@@ -106,6 +106,10 @@ public class BatteryControllerTest extends SysuiTestCase {
                 .mockStatic(BatterySaverUtils.class)
                 .startMocking();
 
+        setPowerSave(false);
+        setAodPowerSave(false);
+        setNightModePowerSave(false);
+
         mBatteryController = new BatteryControllerImpl(getContext(),
                 mEnhancedEstimates,
                 mPowerManager,
@@ -133,33 +137,138 @@ public class BatteryControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void testIndependentAODBatterySaver_true() {
-        PowerSaveState state = new PowerSaveState.Builder()
-                .setBatterySaverEnabled(true)
-                .build();
-        Intent intent = new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
-        when(mPowerManager.getPowerSaveState(PowerManager.ServiceType.AOD)).thenReturn(state);
-        when(mPowerManager.isPowerSaveMode()).thenReturn(true);
+    public void testPowerSaverTurnOff() {
+        // When power saver is off, power saving policies are always false.
+        setPowerSave(false);
+        setAodPowerSave(false);
+        setNightModePowerSave(false);
 
-        mBatteryController.onReceive(getContext(), intent);
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+
+        Assert.assertFalse(mBatteryController.isPowerSave());
+        Assert.assertFalse(mBatteryController.isAodPowerSave());
+        Assert.assertFalse(mBatteryController.isForceNightModePowerSave());
+    }
+
+    @Test
+    public void testPowerSaverTurnOnWithAODPolicy_true() {
+        setPowerSave(true);
+        setAodPowerSave(true);
+
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
 
         Assert.assertTrue(mBatteryController.isPowerSave());
         Assert.assertTrue(mBatteryController.isAodPowerSave());
     }
 
     @Test
-    public void testIndependentAODBatterySaver_false() {
-        PowerSaveState state = new PowerSaveState.Builder()
-                .setBatterySaverEnabled(false)
-                .build();
-        Intent intent = new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
-        when(mPowerManager.getPowerSaveState(PowerManager.ServiceType.AOD)).thenReturn(state);
-        when(mPowerManager.isPowerSaveMode()).thenReturn(true);
+    public void testPowerSaverTurnOnWithAODPolicy_false() {
+        setPowerSave(true);
+        setAodPowerSave(false);
 
-        mBatteryController.onReceive(getContext(), intent);
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
 
         Assert.assertTrue(mBatteryController.isPowerSave());
         Assert.assertFalse(mBatteryController.isAodPowerSave());
+    }
+
+    @Test
+    public void testPowerSaverTurnOnWithForceNightModePolicy_true() {
+        setPowerSave(true);
+        setNightModePowerSave(true);
+
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+
+        Assert.assertTrue(mBatteryController.isPowerSave());
+        Assert.assertTrue(mBatteryController.isForceNightModePowerSave());
+    }
+
+    @Test
+    public void testPowerSaverTurnOnWithForceNightModePolicy_false() {
+        setPowerSave(true);
+        setNightModePowerSave(false);
+
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+
+        Assert.assertTrue(mBatteryController.isPowerSave());
+        Assert.assertFalse(mBatteryController.isForceNightModePowerSave());
+    }
+
+    @Test
+    public void testPowerSaverAODPolicyUpdated_true() {
+        setPowerSave(true);
+        setAodPowerSave(false);
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+        Assert.assertTrue(mBatteryController.isPowerSave());
+        Assert.assertFalse(mBatteryController.isAodPowerSave());
+
+        // Policy is updated while power saver is still on
+        setAodPowerSave(true);
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+
+        Assert.assertTrue(mBatteryController.isPowerSave());
+        Assert.assertTrue(mBatteryController.isAodPowerSave());
+    }
+
+    @Test
+    public void testPowerSaverAODPolicyUpdated_false() {
+        setPowerSave(true);
+        setAodPowerSave(true);
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+        Assert.assertTrue(mBatteryController.isPowerSave());
+        Assert.assertTrue(mBatteryController.isAodPowerSave());
+
+        // Policy is updated while power saver is still on
+        setAodPowerSave(false);
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+
+        Assert.assertTrue(mBatteryController.isPowerSave());
+        Assert.assertFalse(mBatteryController.isAodPowerSave());
+    }
+
+    @Test
+    public void testPowerSaverForceNightModePolicyUpdated_true() {
+        setPowerSave(true);
+        setNightModePowerSave(false);
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+        Assert.assertTrue(mBatteryController.isPowerSave());
+        Assert.assertFalse(mBatteryController.isForceNightModePowerSave());
+
+        // Policy is updated while power saver is still on
+        setNightModePowerSave(true);
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+
+        Assert.assertTrue(mBatteryController.isPowerSave());
+        Assert.assertTrue(mBatteryController.isForceNightModePowerSave());
+    }
+
+    @Test
+    public void testPowerSaverForceNightModePolicyUpdated_false() {
+        setPowerSave(true);
+        setNightModePowerSave(true);
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+        Assert.assertTrue(mBatteryController.isPowerSave());
+        Assert.assertTrue(mBatteryController.isForceNightModePowerSave());
+
+        // Policy is updated while power saver is still on
+        setNightModePowerSave(false);
+        mBatteryController.onReceive(getContext(),
+                new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
+
+        Assert.assertTrue(mBatteryController.isPowerSave());
+        Assert.assertFalse(mBatteryController.isForceNightModePowerSave());
     }
 
     @Test
@@ -426,13 +535,10 @@ public class BatteryControllerTest extends SysuiTestCase {
 
     @Test
     public void plugAndUnplugWhenInBatterySaver_stateUpdatedWithoutBatterySaverBroadcast() {
-        PowerSaveState state = new PowerSaveState.Builder()
-                .setBatterySaverEnabled(false)
-                .build();
-        when(mPowerManager.getPowerSaveState(PowerManager.ServiceType.AOD)).thenReturn(state);
+        setAodPowerSave(false);
 
         // Set up on power save and not charging
-        when(mPowerManager.isPowerSaveMode()).thenReturn(true);
+        setPowerSave(true);
         mBatteryController.onReceive(
                 getContext(), new Intent(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED));
         mBatteryController.onReceive(getContext(), createChargingIntent(false));
@@ -444,14 +550,14 @@ public class BatteryControllerTest extends SysuiTestCase {
         assertThat(callback.powerSaverOn).isTrue();
 
         // Plug in (battery saver turns off)
-        when(mPowerManager.isPowerSaveMode()).thenReturn(false);
+        setPowerSave(false);
         mBatteryController.onReceive(getContext(), createChargingIntent(true));
 
         assertThat(callback.pluggedIn).isTrue();
         assertThat(callback.powerSaverOn).isFalse();
 
         // Unplug (battery saver turns back on)
-        when(mPowerManager.isPowerSaveMode()).thenReturn(true);
+        setPowerSave(true);
         mBatteryController.onReceive(getContext(), createChargingIntent(false));
 
         assertThat(callback.pluggedIn).isFalse();
@@ -526,6 +632,25 @@ public class BatteryControllerTest extends SysuiTestCase {
         when(mUsbPortStatus.isConnected()).thenReturn(true);
         when(mUsbPortStatus.getComplianceWarnings())
                 .thenReturn(new int[]{UsbPortStatus.COMPLIANCE_WARNING_DEBUG_ACCESSORY});
+    }
+
+    private void setPowerSave(boolean enabled) {
+        when(mPowerManager.isPowerSaveMode()).thenReturn(enabled);
+    }
+
+    private void setAodPowerSave(boolean enabled) {
+        PowerSaveState state = new PowerSaveState.Builder()
+                .setBatterySaverEnabled(enabled)
+                .build();
+        when(mPowerManager.getPowerSaveState(PowerManager.ServiceType.AOD)).thenReturn(state);
+    }
+
+    private void setNightModePowerSave(boolean enabled) {
+        PowerSaveState state = new PowerSaveState.Builder()
+                .setBatterySaverEnabled(enabled)
+                .build();
+        when(mPowerManager.getPowerSaveState(PowerManager.ServiceType.NIGHT_MODE))
+                .thenReturn(state);
     }
 
     private static class TestCallback

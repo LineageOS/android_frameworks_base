@@ -325,7 +325,8 @@ final class InputMonitor {
                     TaskFragment parent = w.getTaskFragment();
                     touchableRegionCrop = parent != null ? parent.getSurfaceControl() : null;
                 }
-            } else if (task.cropWindowsToRootTaskBounds() && !w.inFreeformWindowingMode()) {
+            } else if (task.cropWindowsToRootTaskBounds()
+                    && !task.canOrganizedChildTaskOverrideBounds()) {
                 touchableRegionCrop = task.getRootTask().getSurfaceControl();
             }
         }

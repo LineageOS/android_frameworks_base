@@ -7375,7 +7375,6 @@ public abstract class Context {
      * @see #getSystemService(String)
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
-    @FlaggedApi(android.os.profiling.anomaly.flags.Flags.FLAG_ANOMALY_DETECTOR_CORE_C)
     public static final String ANOMALY_DETECTOR_SERVICE = "anomaly_detector";
 
     /**
@@ -7425,8 +7424,8 @@ public abstract class Context {
     public static final String CLOCK_MANAGER_SERVICE = "clock_manager";
 
     /**
-     * Use with {@link #getSystemService(String)} to retrieve a
-     * {@link android.app.MemoryBudgetManager} for monitoring memory budgets.
+     * Use with {@link #getSystemService(String)} to retrieve a {@link
+     * android.app.MemoryBudgetManager} for monitoring memory budgets.
      *
      * @see #getSystemService(String)
      * @see android.app.MemoryBudgetManager
@@ -7435,25 +7434,35 @@ public abstract class Context {
     public static final String MEMORY_BUDGET_SERVICE = "memory_budget";
 
     /**
-     * Determine whether the given permission is allowed for a particular
-     * process and user ID running in the system.
+     * Use with {@link #getSystemService(String)} to retrieve a {@link
+     * android.app.admin.dataleakprevention.DataLeakPreventionManager} for data leak prevention.
+     *
+     * @see #getSystemService(String)
+     * @see android.app.admin.dataleakprevention.DataLeakPreventionManager
+     */
+    @SystemApi
+    @FlaggedApi(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public static final String DATA_LEAK_PREVENTION_SERVICE = "data_leak_prevention";
+
+    /**
+     * Determine whether the given permission is allowed for a particular process and user ID
+     * running in the system.
      *
      * @param permission The name of the permission being checked.
-     * @param pid The process ID being checked against.  Must be > 0.
-     * @param uid The UID being checked against.  A uid of 0 is the root
-     * user, which will pass every permission check.
-     *
-     * @return {@link PackageManager#PERMISSION_GRANTED} if the given
-     * pid/uid is allowed that permission, or
-     * {@link PackageManager#PERMISSION_DENIED} if it is not.
-     *
+     * @param pid The process ID being checked against. Must be > 0.
+     * @param uid The UID being checked against. A uid of 0 is the root user, which will pass every
+     *     permission check.
+     * @return {@link PackageManager#PERMISSION_GRANTED} if the given pid/uid is allowed that
+     *     permission, or {@link PackageManager#PERMISSION_DENIED} if it is not.
      * @see PackageManager#checkPermission(String, String)
      * @see #checkCallingPermission
      */
-    @CheckResult(suggest="#enforcePermission(String,int,int,String)")
+    @CheckResult(suggest = "#enforcePermission(String,int,int,String)")
     @PackageManager.PermissionResult
     @PermissionMethod
-    @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl",
+    @RavenwoodSupported(
+            type = SupportType.SUBCLASS,
+            subclass = "ContextImpl",
             comment = "Returns PERMISSION_DENIED by default on Ravenwood")
     public abstract int checkPermission(
             @NonNull @PermissionName String permission, int pid, int uid);

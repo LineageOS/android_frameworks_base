@@ -87,7 +87,7 @@ public final class ByteStream {
      */
     public byte peekByte() {
         if (available() > 0) {
-            return mBytes[mIndex + 1];
+            return mBytes[mIndex];
         } else {
             throw new IndexOutOfBoundsException();
         }

@@ -46,6 +46,7 @@ import static org.mockito.Mockito.when;
 
 import android.animation.ValueAnimator;
 import android.app.ActivityManager.RunningTaskInfo;
+import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.Point;
 import android.graphics.PointF;
@@ -60,6 +61,7 @@ import android.util.Log;
 import android.view.Surface;
 import android.view.SurfaceControl;
 import android.view.animation.AlphaAnimation;
+import android.window.ActivityTransitionInfo;
 import android.window.TransitionInfo;
 import android.window.WindowContainerToken;
 
@@ -70,6 +72,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.testing.wm.util.ChangeBuilder;
 import com.android.testing.wm.util.TransitionInfoBuilder;
+import com.android.window.flags.Flags;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
@@ -679,6 +682,73 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
         assertTrue(mTransitionHandler.startAnimation(token, info, startT, finishT,
                 mock(Transitions.TransitionFinishCallback.class)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    public void startAnimation_activityWithOffset_flagEnabled_shiftsClipRect() {
+        final int dx = 100;
+        final int dy = 200;
+        final TransitionInfo.Change taskChange =
+                ChangeBuilder.forTask(createTaskInfo(1), TRANSIT_OPEN).build();
+        final Rect bounds = new Rect(dx, dy, 500, 800);
+        final TransitionInfo.Change activityChange =
+                ChangeBuilder.withMode(TRANSIT_OPEN)
+                        .setActivityTransitionInfo(new ActivityTransitionInfo(
+                                new ComponentName("test.pkg", "TestActivity"), 1))
+                        .setBounds(bounds, bounds)
+                        .build();
+        activityChange.setEndRelOffset(dx, dy);
+
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(taskChange)
+                .addChange(activityChange)
+                .build();
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+
+        mTransitionHandler.startAnimation(token, info, startT, finishT,
+                mock(Transitions.TransitionFinishCallback.class));
+
+        // When the flag is enabled, the clipRect (0, 0, bounds.width(), bounds.height()) is offset
+        // by (-dx, -dy), resulting in Rect(-dx, -dy, bounds.width() - dx, bounds.height() - dy).
+        final Rect expectedClipRect =
+                new Rect(-dx, -dy, bounds.width() - dx, bounds.height() - dy);
+        verify(startT).setCrop(any(), eq(expectedClipRect));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    public void startAnimation_activityWithoutOffset_flagEnabled_keepsClipRectUnshifted() {
+        final int dx = 0;
+        final int dy = 0;
+        final TransitionInfo.Change taskChange =
+                ChangeBuilder.forTask(createTaskInfo(1), TRANSIT_OPEN).build();
+        final Rect bounds = new Rect(0, 0, 400, 600);
+        final TransitionInfo.Change activityChange =
+                ChangeBuilder.withMode(TRANSIT_OPEN)
+                        .setActivityTransitionInfo(new ActivityTransitionInfo(
+                                new ComponentName("test.pkg", "TestActivity"), 1))
+                        .setBounds(bounds, bounds)
+                        .build();
+        activityChange.setEndRelOffset(dx, dy);
+
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(taskChange)
+                .addChange(activityChange)
+                .build();
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+
+        mTransitionHandler.startAnimation(token, info, startT, finishT,
+                mock(Transitions.TransitionFinishCallback.class));
+
+        // For non-letterboxed apps where offset is 0, the clipRect remains unshifted at
+        // (0, 0, bounds.width(), bounds.height()).
+        final Rect expectedClipRect = new Rect(0, 0, bounds.width(), bounds.height());
+        verify(startT).setCrop(any(), eq(expectedClipRect));
     }
 
     private static void mergeSync(Transitions.TransitionHandler handler, IBinder token) {

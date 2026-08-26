@@ -262,12 +262,8 @@ public final class ComputerControlSessionProcessor {
 
     /** Perform initialization tasks (if any). */
     public void initialize() {
-        final boolean isWatch =
-                mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
-        if (!isWatch) {
-            mComputerControlPackageManager.initialize();
-            mConsentController.initialize();
-        }
+        mComputerControlPackageManager.initialize();
+        mConsentController.initialize();
 
         if (mCompanionDeviceManager == null || !Flags.computerControlCrossDeviceNotifications()) {
             return;
@@ -279,22 +275,20 @@ public final class ComputerControlSessionProcessor {
 
         initializeCdmMonitorForUser(mContext.getUserId());
 
-        if (!isWatch) {
-            final ComputerControlCrossDeviceHostController hostController =
-                    new ComputerControlCrossDeviceHostController(
-                            (deviceId, bytes) -> {
-                                final ComputerControlCdmMonitor monitor;
-                                synchronized (mCdmMonitorLock) {
-                                    monitor = mCdmMonitor;
-                                }
-                                if (monitor != null) {
-                                    monitor.sendPayload(deviceId, bytes);
-                                    return;
-                                }
-                                Slog.e(TAG, "No CDM monitor found for sending payload");
-                            }, this::getCrossDeviceAuthenticatedMessage);
-            addSessionStateListener(hostController);
-        }
+        final ComputerControlCrossDeviceHostController hostController =
+                new ComputerControlCrossDeviceHostController(
+                        (deviceId, bytes) -> {
+                            final ComputerControlCdmMonitor monitor;
+                            synchronized (mCdmMonitorLock) {
+                                monitor = mCdmMonitor;
+                            }
+                            if (monitor != null) {
+                                monitor.sendPayload(deviceId, bytes);
+                                return;
+                            }
+                            Slog.e(TAG, "No CDM monitor found for sending payload");
+                        }, this::getCrossDeviceAuthenticatedMessage);
+        addSessionStateListener(hostController);
     }
 
     /** Perform tasks (if any) when a new user switch happens. */

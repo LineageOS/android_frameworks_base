@@ -146,6 +146,7 @@ import com.android.server.LocalServices;
 import com.android.server.SystemService.UserCompletedEventType;
 import com.android.server.SystemServiceManager;
 import com.android.server.am.UserState.KeyEvictedCallback;
+import com.android.server.am.psc.OomAdjuster;
 import com.android.server.locksettings.LockSettingsInternal;
 import com.android.server.pm.UserJourneyLogger;
 import com.android.server.pm.UserJourneyLogger.UserJourneySession;
@@ -1625,6 +1626,7 @@ class UserController implements Handler.Callback {
             mInjector.getUserManagerInternal().removeUserState(userId);
 
             mInjector.activityManagerOnUserStopped(userId);
+            mInjector.getOomAdjuster().onUserStoppedOrRemoved(userId);
             // Clean up all state and processes associated with the user.
             // Kill all the processes for the user.
             t.traceBegin("stopPackagesOfStoppedUser-" + userId + "-[stopUser]");
@@ -3936,6 +3938,7 @@ class UserController implements Handler.Callback {
             mUserLru.remove((Integer) userId);
             mStartedUsers.remove(userId);
             updateStartedUserArrayLU();
+            mInjector.getOomAdjuster().onUserStoppedOrRemoved(userId);
         }
     }
 
@@ -4578,6 +4581,10 @@ class UserController implements Handler.Callback {
 
         AlarmManagerInternal getAlarmManagerInternal() {
             return LocalServices.getService(AlarmManagerInternal.class);
+        }
+
+        OomAdjuster getOomAdjuster() {
+            return mService.mOomAdjuster;
         }
 
         KeyguardManager getKeyguardManager() {

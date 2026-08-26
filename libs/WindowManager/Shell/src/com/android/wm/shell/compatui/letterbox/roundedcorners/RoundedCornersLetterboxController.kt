@@ -59,6 +59,7 @@ constructor(
         transaction: SurfaceControl.Transaction,
         parentLeash: SurfaceControl,
         token: WindowContainerToken?,
+        taskLeash: SurfaceControl,
     ) {
         roundedCornersMap.runOnItem(
             key.toMapKey(),
@@ -74,6 +75,20 @@ constructor(
         key: LetterboxKey,
         transaction: SurfaceControl.Transaction,
     ) {
+        // When a Task vanishes or is destroyed the destroy request arrives with
+        // activityToken = null. In this case, clean up all letterbox surfaces associated with the
+        // taskId.
+        if (
+            Flags.appCompatRefactoringUseActivityLeashForLetterboxing() && key.activityToken == null
+        ) {
+            val toRemove =
+                roundedCornersMap.filterKeys { k -> (k as? LetterboxKey)?.taskId == key.taskId }
+            toRemove.forEach { (k, item) ->
+                item.release()
+                roundedCornersMap.remove(k)
+            }
+            return
+        }
         val mapKey = key.toMapKey()
         roundedCornersMap.runOnItem(mapKey, onFound = { item -> item.release() })
         roundedCornersMap.remove(mapKey)

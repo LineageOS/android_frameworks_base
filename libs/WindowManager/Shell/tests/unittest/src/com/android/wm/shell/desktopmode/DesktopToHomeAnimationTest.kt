@@ -18,7 +18,6 @@ package com.android.wm.shell.desktopmode
 
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
-import android.os.Binder
 import android.os.Handler
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -48,6 +47,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Answers
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -121,7 +121,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_executesAnimationAndDispatchesRemainingHome() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
@@ -131,7 +130,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
         var dispatched = false
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -146,11 +144,80 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
         assertThat(result).isTrue()
         assertThat(dispatched).isTrue()
         verify(startTransaction).show(leash)
+        // totalChanges = 2, zSplitLine = 3, baseLayer = 5, layer = 5 + (1 - 0) = 6
+        verify(startTransaction).setLayer(leash, 6)
+    }
+
+    @Test
+    fun handleTransition_multipleTasks_maintainsZOrderAboveHome() {
+        val leash1 = mock<SurfaceControl>()
+        val leash2 = mock<SurfaceControl>()
+        val freeformChange1 =
+            createChange(mode = TRANSIT_TO_BACK, isFreeform = true, customLeash = leash1)
+        val freeformChange2 =
+            createChange(mode = TRANSIT_TO_BACK, isFreeform = true, customLeash = leash2)
+        val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
+        val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
+        info.addChange(freeformChange1)
+        info.addChange(freeformChange2)
+        info.addChange(homeChange)
+
+        val result =
+            animation.handleTransition(
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback = {},
+            ) {
+                true
+            }
+
+        animExecutor.flushAll()
+
+        assertThat(result).isTrue()
+        // totalChanges = 3, zSplitLine = 4, baseLayer = 7
+        // task1: baseLayer + (2 - 0) = 9
+        // task2: baseLayer + (2 - 1) = 8
+        verify(startTransaction).setLayer(leash1, 9)
+        verify(startTransaction).setLayer(leash2, 8)
+    }
+
+    @Test
+    fun handleTransition_multipleTasks_withHomeAtBeginning() {
+        val leash1 = mock<SurfaceControl>()
+        val leash2 = mock<SurfaceControl>()
+        val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
+        val freeformChange1 =
+            createChange(mode = TRANSIT_TO_BACK, isFreeform = true, customLeash = leash1)
+        val freeformChange2 =
+            createChange(mode = TRANSIT_TO_BACK, isFreeform = true, customLeash = leash2)
+        val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
+        info.addChange(homeChange)
+        info.addChange(freeformChange1)
+        info.addChange(freeformChange2)
+
+        val result =
+            animation.handleTransition(
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback = {},
+            ) {
+                true
+            }
+
+        animExecutor.flushAll()
+
+        assertThat(result).isTrue()
+        // totalChanges = 3, zSplitLine = 4, baseLayer = 7
+        // task1: baseLayer + (2 - 0) = 9
+        // task2: baseLayer + (2 - 1) = 8
+        verify(startTransaction).setLayer(leash1, 9)
+        verify(startTransaction).setLayer(leash2, 8)
     }
 
     @Test
     fun handleTransition_detectsAlreadyRunningHome() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val homeChange =
             createChange(
@@ -164,7 +231,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -178,14 +244,12 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_failsWithoutFreeform() {
-        val transition = Binder()
         val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
         info.addChange(homeChange)
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -199,14 +263,12 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_failsWithoutHome() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
         info.addChange(freeformChange)
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -220,7 +282,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
     @Test
     fun handleTransition_excludesDeskChanges() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val deskLeash = mock<SurfaceControl>()
         val deskChange =
@@ -235,7 +296,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -249,12 +309,12 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
         assertThat(result).isTrue()
         verify(startTransaction).show(leash)
         verify(startTransaction, never()).show(deskLeash)
+        verify(startTransaction, never()).setLayer(eq(deskLeash), any())
     }
 
     @Test
     @EnableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
     fun handleTransition_flagEnabled_notifiesRecentTasksController() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
@@ -263,7 +323,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,
@@ -279,7 +338,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
     @Test
     @DisableFlags(Flags.FLAG_NOTIFY_RECENTS_MINIMIZE)
     fun handleTransition_flagDisabled_doesNotNotifyRecentTasksController() {
-        val transition = Binder()
         val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
         val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
         val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
@@ -288,7 +346,6 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
 
         val result =
             animation.handleTransition(
-                transition,
                 info,
                 startTransaction,
                 finishTransaction,

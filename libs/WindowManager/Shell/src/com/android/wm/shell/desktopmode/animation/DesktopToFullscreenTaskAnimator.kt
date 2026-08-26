@@ -66,7 +66,7 @@ class DesktopToFullscreenTaskAnimator(
         val surfaceControlPropertyValuesHolder =
             onTaskResizeAnimationListener?.onAnimationCreate(task.taskId, startBounds, endBounds)
 
-        val isVeilLess = isVeilLessResizeAnimationEnabled(context, task, desktopConfig)
+        val isVeilLess = isVeilLessResizeAnimationEnabled(task, desktopConfig)
         val snapshot = change.snapshot
         val veilLessHelper =
             if (isVeilLess && snapshot != null) {

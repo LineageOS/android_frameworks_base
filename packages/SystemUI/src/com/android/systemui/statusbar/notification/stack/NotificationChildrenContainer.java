@@ -1891,10 +1891,10 @@ public class NotificationChildrenContainer extends ViewGroup
         }
     }
 
-    public void setDozing(boolean isDozing) {
+    public void setIsStackLayoutVisible(boolean isVisible) {
         if (!isLockscreenBlurForNotificationsEnabled()) return;
         for (ExpandableNotificationRow child : mAttachedChildren) {
-            child.setDozing(isDozing);
+            child.setIsStackLayoutVisible(isVisible);
         }
     }
 

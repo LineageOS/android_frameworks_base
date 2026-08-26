@@ -29,6 +29,7 @@ import android.view.DisplayInfo
 import com.android.server.display.DisplayDeviceInfo.FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY
 import com.android.server.display.feature.flags.Flags
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.Executor
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
@@ -58,7 +59,6 @@ class DisplayTopologyCoordinatorTest {
     private val mockTopologyGraph = mock<DisplayTopologyGraph>()
     private val mockIsExtendedDisplayAllowed = mock<() -> Boolean>()
     private val mockShouldIncludeDefaultDisplayInTopology = mock<() -> Boolean>()
-    private val mockTopologySavedCallback = mock<() -> Unit>()
     private val mockTopologyChangedCallback =
         mock<(android.util.Pair<DisplayTopology, DisplayTopologyGraph>) -> Unit>()
 
@@ -90,7 +90,9 @@ class DisplayTopologyCoordinatorTest {
             override fun getTopology() = mockTopology
             override fun createTopologyStoreManager(
                 displayIdToUniqueId: SparseArray<String>,
-                uniqueIdToDisplayId: MutableMap<String, Int>
+                uniqueIdToDisplayId: MutableMap<String, Int>,
+                topologySavedCallback: Runnable,
+                executor: Executor
             ): DisplayTopologyStoreManager {
                 uniqueIdToDisplayIdMapping = uniqueIdToDisplayId
                 displayIdToUniqueIdMapping = displayIdToUniqueId
@@ -101,16 +103,22 @@ class DisplayTopologyCoordinatorTest {
         whenever(mockShouldIncludeDefaultDisplayInTopology()).thenReturn(true)
         whenever(mockTopology.copy()).thenReturn(mockTopologyCopy)
         whenever(mockTopologyCopy.graph).thenReturn(mockTopologyGraph)
-        coordinator = DisplayTopologyCoordinator(injector, mockIsExtendedDisplayAllowed,
+        coordinator = DisplayTopologyCoordinator(
+            injector,
+            mockIsExtendedDisplayAllowed,
             { defaultPosition },
-            mockShouldIncludeDefaultDisplayInTopology, mockTopologyChangedCallback,
-            topologyChangeExecutor, DisplayManagerService.SyncRoot(), mockTopologySavedCallback,
-            displayInfos::get, displayDeviceInfos::get)
+            mockShouldIncludeDefaultDisplayInTopology,
+            mockTopologyChangedCallback,
+            topologyChangeExecutor,
+            DisplayManagerService.SyncRoot(),
+            /* topologySavedCallback= */ {},
+            displayInfos::get,
+            displayDeviceInfos::get
+        )
     }
 
     @Test
     fun addDisplay() {
-        whenever(mockTopologyStoreManager.saveTopology(mockTopology)).thenReturn(true)
         displayInfos.forEachIndexed { i, displayInfo ->
             // When adding the first two displays, there is a topology to restore.
             whenever(mockTopologyStoreManager.restoreTopology(mockTopology)).thenReturn(
@@ -137,14 +145,12 @@ class DisplayTopologyCoordinatorTest {
         // For all displays apart from the first 2, there was no topology to restore, so it was
         // saved for future use.
         verify(mockTopologyStoreManager, times(displayInfos.size - 2)).saveTopology(mockTopology)
-        verify(mockTopologySavedCallback, times(displayInfos.size - 2)).invoke()
 
         // Clear invocations for other tests that call this method
         clearInvocations(
             mockTopologyCopy,
             mockTopologyChangedCallback,
             mockTopologyStoreManager,
-            mockTopologySavedCallback
         )
     }
 
@@ -401,7 +407,6 @@ class DisplayTopologyCoordinatorTest {
         )
         // The topology wasn't restored, so it should be saved for future use.
         verify(mockTopologyStoreManager).saveTopology(mockTopology)
-        verify(mockTopologySavedCallback).invoke()
     }
 
     @Test
@@ -435,7 +440,6 @@ class DisplayTopologyCoordinatorTest {
 
         // Back to external
         displayInfo.type = Display.TYPE_EXTERNAL
-        whenever(mockTopologyStoreManager.saveTopology(restoredTopology)).thenReturn(true)
         coordinator.onDisplayChanged(displayInfo)
 
         assertThat(displayIdToUniqueIdMapping.get(displayInfo.displayId))
@@ -448,7 +452,6 @@ class DisplayTopologyCoordinatorTest {
         verify(mockTopologyChangedCallback, never()).invoke(any())
         // This time, restoreTopology() returned null, so the topology was saved for future use.
         verify(mockTopologyStoreManager).saveTopology(restoredTopology)
-        verify(mockTopologySavedCallback).invoke()
     }
 
     @Test
@@ -502,7 +505,6 @@ class DisplayTopologyCoordinatorTest {
         verify(mockTopologyChangedCallback, never()).invoke(any())
         verify(mockTopologyStoreManager, never()).restoreTopology(any())
         verify(mockTopologyStoreManager, never()).saveTopology(any())
-        verify(mockTopologySavedCallback, never()).invoke()
     }
 
     @Test
@@ -585,7 +587,6 @@ class DisplayTopologyCoordinatorTest {
 
     @Test
     fun removeDisplay() {
-        whenever(mockTopologyStoreManager.saveTopology(mockTopology)).thenReturn(true)
         val displaysToRemove = listOf(0, 2, 3).map { displayInfos[it] }
         for (displayInfo in displaysToRemove) {
             whenever(mockTopology.removeDisplay(displayInfo.displayId)).thenReturn(true)
@@ -608,7 +609,6 @@ class DisplayTopologyCoordinatorTest {
         verify(mockTopologyStoreManager, times(displaysToRemove.size)).restoreTopology(mockTopology)
         // Called twice (out of 3 displays), when there was no topology to restore.
         verify(mockTopologyStoreManager, times(2)).saveTopology(mockTopology)
-        verify(mockTopologySavedCallback, times(2)).invoke()
     }
 
     @Test
@@ -681,7 +681,6 @@ class DisplayTopologyCoordinatorTest {
         val topologyGraph = mock<DisplayTopologyGraph>()
         whenever(topology.copy()).thenReturn(topologyCopy)
         whenever(topologyCopy.graph).thenReturn(topologyGraph)
-        whenever(mockTopologyStoreManager.saveTopology(topology)).thenReturn(true)
 
         coordinator.topology = topology
 
@@ -693,7 +692,6 @@ class DisplayTopologyCoordinatorTest {
             )
         )
         verify(mockTopologyStoreManager).saveTopology(topology)
-        verify(mockTopologySavedCallback).invoke()
     }
 
     @Test
@@ -1013,7 +1011,7 @@ class DisplayTopologyCoordinatorTest {
 
         coordinator.reloadUserTopologies(/* userId= */ 10, /* isUserSwitching= */ false)
 
-        verify(mockTopologyStoreManager).reloadUserTopologies(10)
+        verify(mockTopologyStoreManager).reloadUserTopologies(/* userId= */ 10)
         verify(mockTopologyStoreManager).restoreTopology(mockTopology)
         verify(restoredTopology).setDefaultPosition(defaultPosition)
         verify(restoredTopology).normalize()
@@ -1024,13 +1022,26 @@ class DisplayTopologyCoordinatorTest {
             )
         )
         verify(mockTopologyStoreManager, never()).saveTopology(any())
-        verify(mockTopologySavedCallback, never()).invoke()
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_LAST_USED_TOPOLOGIES_STORE)
     fun reloadUserTopologies_topologyNotRestored_userSwitching() {
         whenever(mockTopologyStoreManager.restoreTopology(mockTopology)).thenReturn(null)
-        whenever(mockTopologyStoreManager.saveTopology(mockTopology)).thenReturn(true)
+        whenever(mockTopologyStoreManager.reloadUserTopologies(/* userId= */ 10)).thenReturn(true)
+
+        coordinator.reloadUserTopologies(10, /* isUserSwitching= */ true)
+
+        verify(mockTopologyStoreManager).reloadUserTopologies(10)
+        verify(mockTopologyStoreManager).restoreTopology(mockTopology)
+        verify(mockTopologyChangedCallback, never()).invoke(any())
+        verify(mockTopologyStoreManager, never()).saveTopology(mockTopology)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_LAST_USED_TOPOLOGIES_STORE)
+    fun reloadUserTopologies_topologyNotRestored_userSwitching_flagDisabled() {
+        whenever(mockTopologyStoreManager.restoreTopology(mockTopology)).thenReturn(null)
         whenever(mockTopologyStoreManager.reloadUserTopologies(/* userId= */ 10)).thenReturn(true)
 
         coordinator.reloadUserTopologies(10, /* isUserSwitching= */ true)
@@ -1039,7 +1050,6 @@ class DisplayTopologyCoordinatorTest {
         verify(mockTopologyStoreManager).restoreTopology(mockTopology)
         verify(mockTopologyChangedCallback, never()).invoke(any())
         verify(mockTopologyStoreManager).saveTopology(mockTopology)
-        verify(mockTopologySavedCallback).invoke()
     }
 
     @Test
@@ -1049,11 +1059,10 @@ class DisplayTopologyCoordinatorTest {
 
         coordinator.reloadUserTopologies(10, /* isUserSwitching= */ false)
 
-        verify(mockTopologyStoreManager).reloadUserTopologies(10)
+        verify(mockTopologyStoreManager).reloadUserTopologies(/* userId= */ 10)
         verify(mockTopologyStoreManager).restoreTopology(mockTopology)
         verify(mockTopologyChangedCallback, never()).invoke(any())
         verify(mockTopologyStoreManager, never()).saveTopology(any())
-        verify(mockTopologySavedCallback, never()).invoke()
     }
 
     @Test
@@ -1063,10 +1072,9 @@ class DisplayTopologyCoordinatorTest {
 
         coordinator.reloadUserTopologies(10, /* isUserSwitching= */ false)
 
-        verify(mockTopologyStoreManager).reloadUserTopologies(10)
+        verify(mockTopologyStoreManager).reloadUserTopologies(/* userId= */ 10)
         verify(mockTopologyStoreManager, never()).restoreTopology(mockTopology)
         verify(mockTopologyChangedCallback, never()).invoke(any())
         verify(mockTopologyStoreManager, never()).saveTopology(any())
-        verify(mockTopologySavedCallback, never()).invoke()
     }
 }
