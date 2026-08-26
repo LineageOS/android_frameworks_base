@@ -249,7 +249,7 @@ private fun rememberIconDrawablePainter(
             if (loadedDrawable is Animatable && !viewModel.iconAnimatedAtLeastOnce) {
                 val animationDuration =
                     if (shouldLoopAnimation) LOOPING_ICON_ANIMATION_DURATION
-                    else AgentIconConfig.Icon.maxAnimationDuration
+                    else AgentIconConfig.Icon.maxSingleLoopAnimationDuration
                 val tag = if (shouldLoopAnimation) TAG_LOOPING else TAG_ONE_SHOT
 
                 animatedIconJob =
@@ -301,15 +301,17 @@ private fun startAnimatedIconJob(
             InteractionJankMonitor.getInstance().traceJank(
                 cuj = Cuj.CUJ_AGENT_ICON_ANIMATION,
                 view = view,
-                timeoutMs = (AgentIconConfig.Icon.maxAnimationDuration * 2).inWholeMilliseconds,
+                timeoutMs =
+                    (AgentIconConfig.Icon.maxSingleLoopAnimationDuration * 2).inWholeMilliseconds,
                 tag = tag,
             ) {
                 // Only trace the first loop of the animation for the CUJ, even if the
                 // animation will end up repeating numerous times.
-                delay(AgentIconConfig.Icon.maxAnimationDuration)
+                delay(AgentIconConfig.Icon.maxSingleLoopAnimationDuration)
             }
 
-            val remainingDuration = animationDuration - AgentIconConfig.Icon.maxAnimationDuration
+            val remainingDuration =
+                animationDuration - AgentIconConfig.Icon.maxSingleLoopAnimationDuration
             if (remainingDuration > 0.seconds) {
                 delay(remainingDuration)
             }

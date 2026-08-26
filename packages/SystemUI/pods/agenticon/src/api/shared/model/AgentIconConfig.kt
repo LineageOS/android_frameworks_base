@@ -26,19 +26,19 @@ object AgentIconConfig {
     /** Configuration specific to agent state icons. */
     object Icon {
         /** The maximum time we allow for an icon to animate. */
-        val maxAnimationDuration: Duration = 3.seconds
+        val maxSingleLoopAnimationDuration: Duration = 3.seconds
 
         /** The maximum duration for looping icon animations. */
         val maxLoopingAnimationDuration: Duration = 60.seconds
 
         /**
-         * Buffer added to [maxAnimationDuration] to account for dispatch / render lag before timing
-         * out.
+         * Buffer added to [maxSingleLoopAnimationDuration] to account for dispatch / render lag
+         * before timing out.
          */
         val animationSafetyBuffer: Duration = 250.milliseconds
 
         /** Total timeout for icon animation before falling back and completing. */
-        val animationTimeout: Duration = maxAnimationDuration + animationSafetyBuffer
+        val animationTimeout: Duration = maxSingleLoopAnimationDuration + animationSafetyBuffer
 
         /** The maximum time we allow for an icon request to be queued and processed. */
         val timeout: Duration = 60.seconds
