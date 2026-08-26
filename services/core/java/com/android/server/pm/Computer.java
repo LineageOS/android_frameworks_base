@@ -724,6 +724,29 @@ public interface Computer extends PackageDataSnapshot {
     int getUidTargetSdkVersion(int uid);
 
     /**
+     * Returns true if the system app installed-in-user behavior fix should be applied for the
+     * caller, given the package state and query flags.
+     *
+     * <p>Historically (legacy behavior), system apps were treated as installed across all users or
+     * returned when queried with flag {@link PackageManager#MATCH_UNINSTALLED_PACKAGES},
+     * even if the system app was uninstalled for the target user. When the fix is applied, queries
+     * for system apps will strictly respect the per-user installation state.
+     *
+     * <p>This behavior is gated behind the feature flag
+     * {@link android.content.pm.Flags#returnOnlySystemAppsInstalledInUser()} and applies to callers
+     * targeting an SDK version strictly greater than
+     * {@link android.os.Build.VERSION_CODES#CINNAMON_BUN}.
+     *
+     * @param ps the {@link PackageStateInternal} for the package being queried, or null if unknown
+     * @param flags the query flags passed by the caller (e.g.
+     *     {@link PackageManager#MATCH_UNINSTALLED_PACKAGES})
+     * @param callingUid the UID of the calling process
+     * @return {@code true} if the fixed behavior should be applied, {@code false} otherwise
+     */
+    boolean shouldFixSystemAppInstalledInUserBehavior(@Nullable PackageStateInternal ps,
+            long flags, int callingUid);
+
+    /**
      * @see PackageManagerInternal#getProcessesForUid(int)
      */
     @Nullable

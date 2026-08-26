@@ -35,6 +35,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.os.Binder;
 import android.os.UserHandle;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -1128,8 +1129,12 @@ public class ComponentResolver extends ComponentResolverLocked implements
                 return null;
             }
             final PackageUserStateInternal userState = packageState.getUserStateOrDefault(userId);
+            final boolean shouldFixSystemAppInstalledInUserBehavior =
+                    computer.shouldFixSystemAppInstalledInUserBehavior(
+                            packageState, customFlags, Binder.getCallingUid());
             ActivityInfo ai = PackageInfoUtils.generateActivityInfo(packageState.getPkg(), activity,
-                    customFlags, userState, userId, packageState);
+                    customFlags, userState, userId, packageState,
+                    shouldFixSystemAppInstalledInUserBehavior);
             if (ai == null) {
                 if (DEBUG) {
                     log("Failed to create ActivityInfo based on " + activity, info, match,
@@ -1458,13 +1463,18 @@ public class ComponentResolver extends ComponentResolverLocked implements
             if (userState.isInstantApp() && packageState.isUpdateAvailable()) {
                 return null;
             }
+            final boolean shouldFixSystemAppInstalledInUserBehavior =
+                    computer.shouldFixSystemAppInstalledInUserBehavior(
+                            packageState, customFlags, Binder.getCallingUid());
             final ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(
-                    packageState.getPkg(), customFlags, userState, userId, packageState);
+                    packageState.getPkg(), customFlags, userState, userId, packageState,
+                    shouldFixSystemAppInstalledInUserBehavior);
             if (appInfo == null) {
                 return null;
             }
             ProviderInfo pi = PackageInfoUtils.generateProviderInfo(packageState.getPkg(), provider,
-                    customFlags, userState, appInfo, userId, packageState);
+                    customFlags, userState, appInfo, userId, packageState,
+                    shouldFixSystemAppInstalledInUserBehavior);
             if (pi == null) {
                 return null;
             }
@@ -1678,8 +1688,12 @@ public class ComponentResolver extends ComponentResolverLocked implements
             }
 
             final PackageUserStateInternal userState = packageState.getUserStateOrDefault(userId);
+            final boolean shouldFixSystemAppInstalledInUserBehavior =
+                    computer.shouldFixSystemAppInstalledInUserBehavior(
+                            packageState, customFlags, Binder.getCallingUid());
             ServiceInfo si = PackageInfoUtils.generateServiceInfo(packageState.getPkg(), service,
-                    customFlags, userState, userId, packageState);
+                    customFlags, userState, userId, packageState,
+                    shouldFixSystemAppInstalledInUserBehavior);
             if (si == null) {
                 return null;
             }

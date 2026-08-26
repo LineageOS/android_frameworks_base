@@ -226,7 +226,8 @@ public class CompatibilityModeTest {
         info.flags |= flags;
         when(mMockAndroidPackage.toAppInfoWithoutState()).thenReturn(info);
         return PackageInfoUtils.generateApplicationInfo(mMockAndroidPackage,
-                0 /*flags*/, mMockUserState, 0 /*userId*/, mMockPackageState);
+                0 /*flags*/, mMockUserState, 0 /*userId*/, mMockPackageState,
+                false /*shouldFixSystemAppInstalledInUserBehavior*/);
     }
 
     private void setGlobalCompatibilityMode(boolean enabled) {

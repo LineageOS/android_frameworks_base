@@ -69,6 +69,7 @@ import android.content.pm.Signature;
 import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
 import android.content.res.AssetManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -313,7 +314,8 @@ public class PackageParserTest {
         // Create application info
         pkg.hideAsFinal();
         ApplicationInfo aInfo = PackageInfoUtils.generateApplicationInfo(pkg, 0,
-                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(pkg));
+                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(pkg),
+                false /*shouldFixSystemAppInstalledInUserBehavior*/);
 
         // verify ext flag for hidden APIs allowlist
         assertEquals(PRIVATE_FLAG_EXT_ALLOWLISTED_FOR_HIDDEN_APIS,
@@ -366,7 +368,8 @@ public class PackageParserTest {
         AndroidPackage androidPackage = pkg.hideAsParsed().hideAsFinal();
         ApplicationInfo aInfo = PackageInfoUtils.generateApplicationInfo(androidPackage,
                 PackageManager.GET_MEMORY_BUDGETS,
-                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(androidPackage));
+                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(androidPackage),
+                false /*shouldFixSystemAppInstalledInUserBehavior*/);
         assertNotNull(aInfo);
         assertEquals(1, aInfo.memoryBudgets.size());
         MemoryBudgetInfo b = aInfo.memoryBudgets.get(0);
@@ -1270,29 +1273,34 @@ public class PackageParserTest {
             final ParsedPackage pkg = new TestPackageParser2().parsePackage(testFile, 0, false);
             var pkgSetting = mockPkgSetting(pkg);
             ApplicationInfo appInfo = PackageInfoUtils.generateApplicationInfo(pkg, 0,
-                    PackageUserStateInternal.DEFAULT, 0, pkgSetting);
+                    PackageUserStateInternal.DEFAULT, 0, pkgSetting,
+                    false /*shouldFixSystemAppInstalledInUserBehavior*/);
             for (ParsedActivity activity : pkg.getActivities()) {
                 assertNotNull(activity.getMetaData());
                 assertNull(PackageInfoUtils.generateActivityInfo(pkg, activity, 0,
-                        PackageUserStateInternal.DEFAULT, appInfo, 0, pkgSetting)
+                        PackageUserStateInternal.DEFAULT, appInfo, 0, pkgSetting,
+                        false /*shouldFixSystemAppInstalledInUserBehavior*/)
                         .metaData);
             }
             for (ParsedProvider provider : pkg.getProviders()) {
                 assertNotNull(provider.getMetaData());
                 assertNull(PackageInfoUtils.generateProviderInfo(pkg, provider, 0,
-                        PackageUserStateInternal.DEFAULT, appInfo, 0, pkgSetting)
+                        PackageUserStateInternal.DEFAULT, appInfo, 0, pkgSetting,
+                        false /*shouldFixSystemAppInstalledInUserBehavior*/)
                         .metaData);
             }
             for (ParsedActivity receiver : pkg.getReceivers()) {
                 assertNotNull(receiver.getMetaData());
                 assertNull(PackageInfoUtils.generateActivityInfo(pkg, receiver, 0,
-                        PackageUserStateInternal.DEFAULT, appInfo, 0, pkgSetting)
+                        PackageUserStateInternal.DEFAULT, appInfo, 0, pkgSetting,
+                        false /*shouldFixSystemAppInstalledInUserBehavior*/)
                         .metaData);
             }
             for (ParsedService service : pkg.getServices()) {
                 assertNotNull(service.getMetaData());
                 assertNull(PackageInfoUtils.generateServiceInfo(pkg, service, 0,
-                        PackageUserStateInternal.DEFAULT, appInfo, 0, pkgSetting)
+                        PackageUserStateInternal.DEFAULT, appInfo, 0, pkgSetting,
+                        false /*shouldFixSystemAppInstalledInUserBehavior*/)
                         .metaData);
             }
         } finally {
@@ -2341,10 +2349,10 @@ public class PackageParserTest {
 
         PackageInfo aInfo = PackageInfoUtils.generate(a, new int[]{}, 0, 0, 0,
                 Collections.emptySet(), Collections.emptySet(), PackageUserStateInternal.DEFAULT, 0,
-                mockPkgSetting(a));
+                mockPkgSetting(a), false /*shouldFixSystemAppInstalledInUserBehavior*/);
         PackageInfo bInfo = PackageInfoUtils.generate(b, new int[]{}, 0, 0, 0,
                 Collections.emptySet(), Collections.emptySet(), PackageUserStateInternal.DEFAULT, 0,
-                mockPkgSetting(b));
+                mockPkgSetting(b), false /*shouldFixSystemAppInstalledInUserBehavior*/);
         assertApplicationInfoEqual(aInfo.applicationInfo, bInfo.applicationInfo);
 
         assertEquals(ArrayUtils.size(a.getPermissions()), ArrayUtils.size(b.getPermissions()));
@@ -2500,9 +2508,11 @@ public class PackageParserTest {
 
         // Validity check for ServiceInfo.
         ServiceInfo aInfo = PackageInfoUtils.generateServiceInfo(aPkg, a, 0,
-                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(aPkg));
+                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(aPkg),
+                false /*shouldFixSystemAppInstalledInUserBehavior*/);
         ServiceInfo bInfo = PackageInfoUtils.generateServiceInfo(bPkg, b, 0,
-                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(bPkg));
+                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(bPkg),
+                false /*shouldFixSystemAppInstalledInUserBehavior*/);
         assertApplicationInfoEqual(aInfo.applicationInfo, bInfo.applicationInfo);
         assertEquals(a.getName(), b.getName());
     }
@@ -2527,9 +2537,11 @@ public class PackageParserTest {
 
         // Validity check for ActivityInfo.
         ActivityInfo aInfo = PackageInfoUtils.generateActivityInfo(aPkg, a, 0,
-                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(aPkg));
+                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(aPkg),
+                false /*shouldFixSystemAppInstalledInUserBehavior*/);
         ActivityInfo bInfo = PackageInfoUtils.generateActivityInfo(bPkg, b, 0,
-                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(bPkg));
+                PackageUserStateInternal.DEFAULT, 0, mockPkgSetting(bPkg),
+                false /*shouldFixSystemAppInstalledInUserBehavior*/);
         assertApplicationInfoEqual(aInfo.applicationInfo, bInfo.applicationInfo);
         assertEquals(a.getName(), b.getName());
     }
@@ -2804,7 +2816,7 @@ public class PackageParserTest {
                 new int[]{}, PackageManager.GET_PERMISSIONS, 0, 0, Collections.emptySet(),
                 Collections.emptySet(),
                 com.android.server.pm.pkg.PackageUserStateInternal.DEFAULT, 0,
-                mockPkgSetting(pkg));
+                mockPkgSetting(pkg), false /*shouldFixSystemAppInstalledInUserBehavior*/);
 
         assertNotNull(info);
         assertEquals(1, info.requestedPermissions.length);
@@ -2827,7 +2839,7 @@ public class PackageParserTest {
                 new int[]{}, PackageManager.GET_PERMISSIONS, 0, 0, Collections.emptySet(),
                 Collections.emptySet(),
                 com.android.server.pm.pkg.PackageUserStateInternal.DEFAULT, 0,
-                mockPkgSetting(pkg));
+                mockPkgSetting(pkg), false /*shouldFixSystemAppInstalledInUserBehavior*/);
 
         assertNotNull(info);
         assertEquals(1, info.requestedPermissions.length);
