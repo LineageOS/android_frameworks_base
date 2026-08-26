@@ -59,7 +59,6 @@ import static android.media.audio.Flags.autoPublicVolumeApiHardening;
 import static android.media.audio.Flags.bleHearingAidDevice;
 import static android.media.audio.Flags.blePeripheralDevices;
 import static android.media.audio.Flags.concurrentAudioRecordBypassPermission;
-
 import static android.media.audio.Flags.featureSpatialAudioHeadtrackingLowLatency;
 import static android.media.audio.Flags.focusFreezeTestApi;
 import static android.media.audio.Flags.manageAssistantAudioPermissionSpecial;
@@ -167,8 +166,8 @@ import android.hardware.hdmi.HdmiTvClient;
 import android.hardware.input.InputManager;
 import android.hardware.usb.UsbManager;
 import android.hidl.manager.V1_0.IServiceManager;
-import android.media.AudioAttributes.AttributeSystemUsage;
 import android.media.AudioAttributes;
+import android.media.AudioAttributes.AttributeSystemUsage;
 import android.media.AudioDescriptor;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioDeviceInfo;
@@ -177,9 +176,9 @@ import android.media.AudioFocusInfo;
 import android.media.AudioFocusRequest;
 import android.media.AudioFormat;
 import android.media.AudioHalVersionInfo;
+import android.media.AudioManager;
 import android.media.AudioManager.AudioDeviceCategory;
 import android.media.AudioManager.FocusIsolationExitMode;
-import android.media.AudioManager;
 import android.media.AudioManagerInternal;
 import android.media.AudioMixerAttributes;
 import android.media.AudioPlaybackConfiguration;
@@ -333,7 +332,6 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -341,6 +339,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
@@ -485,7 +484,8 @@ public class AudioService extends IAudioService.Stub
     }
 
     /** The controller for the volume UI. */
-    private final VolumeController mVolumeController = new VolumeController();
+    @VisibleForTesting
+    final VolumeController mVolumeController = new VolumeController();
 
     /** Used only for testing to enable/disable the long press timeout volume actions. */
     private final AtomicBoolean mVolumeControllerLongPressEnabled = new AtomicBoolean(true);
@@ -15309,30 +15309,6 @@ public class AudioService extends IAudioService.Stub
     @Override
     public void setVolumeController(final IVolumeController controller) {
         enforceVolumeController("set the volume controller");
-
-        // return early if things are not actually changing
-        if (mVolumeController.isSameBinder(controller)) {
-            return;
-        }
-
-        // dismiss the old volume controller
-        mVolumeController.postDismiss();
-        if (controller != null) {
-            // we are about to register a new controller, listen for its death
-            try {
-                controller.asBinder().linkToDeath(new DeathRecipient() {
-                    @Override
-                    public void binderDied() {
-                        if (mVolumeController.isSameBinder(controller)) {
-                            Slog.w(TAG, "Current remote volume controller died, unregistering");
-                            setVolumeController(null);
-                        }
-                    }
-                }, 0);
-            } catch (RemoteException e) {
-                // noop
-            }
-        }
         mVolumeController.setController(controller);
         if (DEBUG_VOL) Slog.d(TAG, "Volume controller: " + mVolumeController);
     }
@@ -15395,18 +15371,70 @@ public class AudioService extends IAudioService.Stub
     public class VolumeController implements ISafeHearingVolumeController {
         private static final String TAG = "AudioSvc.VolController";
 
+        private final Object mLock = new Object();
+        @GuardedBy("mLock")
         private IVolumeController mController;
         private boolean mVisible;
         private long mNextLongPress;
         private int mLongPressTimeout;
 
+        private final IBinder.DeathRecipient mDeathRecipient = new IBinder.DeathRecipient() {
+            @Override
+            public void binderDied(IBinder who) {
+                synchronized (mLock) {
+                    if (!isSameBinder(who)) {
+                        return;
+                    }
+                    Slog.w(TAG, "Current remote volume controller died, unregistering");
+                    mController = null;
+                }
+                mVisible = false;
+            }
+
+            @Override
+            public void binderDied() {
+                // binderDied(IBinder) is preferred.
+            }
+        };
+
         public void setController(IVolumeController controller) {
-            mController = controller;
+            IVolumeController oldController = null;
+            synchronized (mLock) {
+                if (isSameBinder(controller)) {
+                    return;
+                }
+                oldController = mController;
+                if (oldController != null) {
+                    try {
+                        oldController.asBinder().unlinkToDeath(mDeathRecipient, 0);
+                    } catch (NoSuchElementException e) {
+                        // noop
+                    }
+                }
+                if (controller != null) {
+                    try {
+                        controller.asBinder().linkToDeath(mDeathRecipient, 0);
+                    } catch (RemoteException e) {
+                        Slog.w(TAG, "Error linking to death", e);
+                        controller = null;
+                    }
+                }
+                mController = controller;
+            }
             mVisible = false;
+            if (oldController != null) {
+                try {
+                    oldController.dismiss();
+                } catch (RemoteException e) {
+                    Slog.w(TAG, "Error calling dismiss", e);
+                }
+            }
         }
 
         public IVolumeController getController() {
-            return mController;
+            synchronized (mLock) {
+                return mController;
+            }
         }
 
         public void loadSettings(ContentResolver cr) {
@@ -15433,7 +15461,7 @@ public class AudioService extends IAudioService.Stub
             // the volume when media is playing (whether by long press or repeated individual
             // presses), or to bring up the volume UI when media is not playing, in order to make
             // another change (e.g. switch ringer modes) without changing media volume.
-            if (resolvedStream == DEFAULT_VOL_STREAM_NO_PLAYBACK && mController != null) {
+            if (resolvedStream == DEFAULT_VOL_STREAM_NO_PLAYBACK && getController() != null) {
                 // never suppress media vol adjustement during media playback
                 if (resolvedStream == AudioSystem.STREAM_MUSIC
                         && mAudioSystem.isStreamActive(AudioSystem.STREAM_MUSIC, mLongPressTimeout))
@@ -15469,11 +15497,20 @@ public class AudioService extends IAudioService.Stub
         }
 
         public boolean isSameBinder(IVolumeController controller) {
-            return Objects.equals(asBinder(), binder(controller));
+            return isSameBinder(binder(controller));
+        }
+
+        /** Checks whether the given binder is the active volume controller's binder. */
+        public boolean isSameBinder(IBinder binder) {
+            synchronized (mLock) {
+                return Objects.equals(asBinder(), binder);
+            }
         }
 
         public IBinder asBinder() {
-            return binder(mController);
+            synchronized (mLock) {
+                return binder(mController);
+            }
         }
 
         private IBinder binder(IVolumeController controller) {
@@ -15487,11 +15524,13 @@ public class AudioService extends IAudioService.Stub
 
         @Override
         public void postDisplaySafeVolumeWarning(int flags) {
-            if (mController == null)
+            IVolumeController controller = getController();
+            if (controller == null) {
                 return;
+            }
             flags = flags | AudioManager.FLAG_SHOW_UI;
             try {
-                mController.displaySafeVolumeWarning(flags);
+                controller.displaySafeVolumeWarning(flags);
             } catch (RemoteException e) {
                 Slog.w(TAG, "Error calling displaySafeVolumeWarning", e);
             }
@@ -15500,62 +15539,73 @@ public class AudioService extends IAudioService.Stub
         @Override
         public void postDisplayCsdWarning(
                 @AudioManager.CsdWarning int csdWarning, int displayDurationMs) {
-            if (mController == null) {
+            IVolumeController controller = getController();
+            if (controller == null) {
                 Slog.e(TAG, "Unable to display CSD warning, no controller");
                 return;
             }
             try {
-                mController.displayCsdWarning(csdWarning, displayDurationMs);
+                controller.displayCsdWarning(csdWarning, displayDurationMs);
             } catch (RemoteException e) {
                 Slog.w(TAG, "Error calling displayCsdWarning for warning " + csdWarning, e);
             }
         }
 
         public void postVolumeChanged(int streamType, int flags) {
-            if (mController == null)
+            IVolumeController controller = getController();
+            if (controller == null) {
                 return;
+            }
             try {
-                mController.volumeChanged(streamType, flags);
+                controller.volumeChanged(streamType, flags);
             } catch (RemoteException e) {
                 Slog.w(TAG, "Error calling volumeChanged", e);
             }
         }
 
         public void postMasterMuteChanged(int flags) {
-            if (mController == null)
+            IVolumeController controller = getController();
+            if (controller == null) {
                 return;
+            }
             try {
-                mController.masterMuteChanged(flags);
+                controller.masterMuteChanged(flags);
             } catch (RemoteException e) {
                 Slog.w(TAG, "Error calling masterMuteChanged", e);
             }
         }
 
         public void setLayoutDirection(int layoutDirection) {
-            if (mController == null)
+            IVolumeController controller = getController();
+            if (controller == null) {
                 return;
+            }
             try {
-                mController.setLayoutDirection(layoutDirection);
+                controller.setLayoutDirection(layoutDirection);
             } catch (RemoteException e) {
                 Slog.w(TAG, "Error calling setLayoutDirection", e);
             }
         }
 
         public void postDismiss() {
-            if (mController == null)
+            IVolumeController controller = getController();
+            if (controller == null) {
                 return;
+            }
             try {
-                mController.dismiss();
+                controller.dismiss();
             } catch (RemoteException e) {
                 Slog.w(TAG, "Error calling dismiss", e);
             }
         }
 
         public void setA11yMode(int a11yMode) {
-            if (mController == null)
+            IVolumeController controller = getController();
+            if (controller == null) {
                 return;
+            }
             try {
-                mController.setA11yMode(a11yMode);
+                controller.setA11yMode(a11yMode);
             } catch (RemoteException e) {
                 Slog.w(TAG, "Error calling setA11Mode", e);
             }
