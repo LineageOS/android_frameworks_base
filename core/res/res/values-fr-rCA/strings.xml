@@ -691,6 +691,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Autorisez l\'appli à déterminer la position relative entre des appareils à proximité"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Information sur le service préféré de paiement CCP"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Permet à l\'appli d\'obtenir de l\'information sur le service préféré de paiement CCP comme les aides enregistrées et la route de destination."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"gérer la communication en champ proche"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Permet à l\'appli de communiquer avec des bornes, des cartes et des lecteurs compatibles avec la technologie CCP (communication en champ proche)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Événement de transaction relatif à un élément sécurisé"</string>
@@ -828,8 +836,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Déplacez l\'appareil vers votre droite"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Regardez votre caméra plus directement"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Visage non détecté. Tenez le téléphone au niveau des yeux."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Visage non détecté. Vérifiez le commutateur de confidentialité de la caméra."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Trop de mouvement. Tenez le téléphone immobile."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Trop de mouvement. Gardez l\'appareil stable."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Veuillez inscrire votre visage à nouveau."</string>
@@ -1527,27 +1534,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Touchez ici pour effectuer la configuration"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Vous avez changé de fuseau horaire"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Voici le fuseau horaire dans lequel vous vous trouvez maintenant : <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Vous êtes maintenant dans le fuseau horaire <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), qui a <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> d\'avance sur votre fuseau horaire."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Vous êtes maintenant dans le fuseau horaire <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), qui a <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> de retard sur votre fuseau horaire."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Vous êtes maintenant dans le fuseau horaire <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), qui correspond à votre fuseau horaire."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Changement d\'heure"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Les horloges ont avancé de <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Voici le fuseau horaire dans lequel vous vous trouvez maintenant : <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Les horloges ont avancé de <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Vous êtes maintenant dans le fuseau horaire <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), qui a <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> d\'avance sur votre fuseau horaire."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Les horloges ont avancé de <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Vous êtes maintenant dans le fuseau horaire <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), qui a <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> de retard sur votre fuseau horaire."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Les horloges ont avancé de <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Vous êtes maintenant dans le fuseau horaire <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), qui correspond à votre fuseau horaire."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Les horloges ont reculé de <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Voici le fuseau horaire dans lequel vous vous trouvez maintenant : <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Les horloges ont reculé de <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Vous êtes maintenant dans le fuseau horaire <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), qui a <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> d\'avance sur votre fuseau horaire."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Les horloges ont reculé de <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Vous êtes maintenant dans le fuseau horaire <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), qui a <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> de retard sur votre fuseau horaire."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Les horloges ont reculé de <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Vous êtes maintenant dans le fuseau horaire <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), qui correspond à votre fuseau horaire."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Définir l\'heure"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Définir la date"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Paramètres"</string>
@@ -1631,7 +1629,7 @@
     <string name="ext_media_unsupported_notification_message" msgid="8463636521459807981">"Touchez pour configurer ."</string>
     <string name="ext_media_unsupported_notification_message" product="tv" msgid="1595482802187036532">"Sélectionner pour configurer <xliff:g id="NAME">%s</xliff:g> dans un format pris en charge."</string>
     <string name="ext_media_unsupported_notification_message" product="automotive" msgid="3412494732736336330">"Vous devrez peut-être reformater l\'appareil"</string>
-    <string name="ext_media_badremoval_notification_title" msgid="4114625551266196872">"Retrait inattendu de la mémoire « <xliff:g id="NAME">%s</xliff:g> »"</string>
+    <string name="ext_media_badremoval_notification_title" msgid="4114625551266196872">"<xliff:g id="NAME">%s</xliff:g> retirée inopinément"</string>
     <string name="ext_media_badremoval_notification_message" msgid="1986514704499809244">"Éjectez les périphériques avant de les retirer pour éviter toute perte de données."</string>
     <string name="ext_media_nomedia_notification_title" msgid="742671636376975890">"<xliff:g id="NAME">%s</xliff:g> retiré(e)"</string>
     <string name="ext_media_nomedia_notification_message" msgid="2832724384636625852">"Il se peut que certaines fonctionnalités ne fonctionnent pas correctement. Veuillez insérer un nouveau dispositif de stockage."</string>
@@ -2758,8 +2756,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Changer d\'utilisateur"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Désactiver le son"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Touchez pour désactiver le son"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Sons d\'autres utilisateurs"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Navigateur"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Contacts"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Courriel"</string>
@@ -2835,8 +2832,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Sécurité et confidentialité"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"L\'assistance proactive est activée"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Vous recevez des suggestions personnalisées selon vos notifications, votre position et ce qui s\'affiche sur votre écran"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ne plus afficher"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confiance multiappareil"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent de confiance multiappareil"</string>

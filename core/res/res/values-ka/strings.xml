@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"ტაბლეტის მეხსიერება გავსებულია. ადგილის გასათავისუფლებლად წაშალეთ ფაილების ნაწილი."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"საათის მეხსიერება გავსებულია. ადგილის გასათავისუფლებლად წაშალეთ ფაილების ნაწილი."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV მოწყობილობის მეხსიერება სავსეა. წაშალეთ ზოგიერთი ფაილი ადგილის გასათავისუფლებლად."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"მოწყობილობის მეხსიერება სავსეა. წაშალეთ ზოგიერთი ფაილი ადგილის გასათავისუფლებლად."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"ტელეფონის მეხსიერება გავსებულია. ადგილის გასათავისუფლებლად წაშალეთ ფაილების ნაწილი."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{დაინსტალირებულია სერტიფიცირების ორგანო}other{დაინსტალირებულია სერტიფიცირების ორგანოები}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"უცნობი მესამე მხარის მიერ"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"თქვენი ტაბლეტი გაითიშება."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"თქვენი Android TV მოწყობილობა გამოირთვება."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"თქვენი საათი გაითიშება."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"თქვენი მოწყობილობა გამოირთვება."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"თქვენი ტელეფონი გაითიშება."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"გსურთ გამორთვა?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"უსაფრთხო რეჟიმის ჩატვირთვა"</string>
@@ -688,6 +686,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"აპისთვის ახლომახლო მოწყობილობებთან მიმართებაში პოზიციის დადგენის ნების დართვა"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"უპირატესი NFC გადახდის სერვისის ინფორმაცია"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"საშუალებას აძლევს აპს, მიიღოს უპირატესი NFC გადახდის სერვისის ინფორმაცია, მაგალითად, რეგისტრირებული დახმარება და დანიშნულება."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"ახლო მოქმედების რადიოკავშირი (NFC) მართვა"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"აპს შეეძლება ახლო მოქმედების რადიოკავშირის (NFC) მეშვეობით ტეგების, ბარათებისა და წამკითხველების შემცველი მონაცემების მიმოცვლა."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"უსაფრთხო ელემენტის ტრანზაქციის ღონისძიება"</string>
@@ -825,8 +831,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"გაწიეთ მოწყობილობა თქვენგან მარჯვნივ"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"პირდაპირ უყურეთ კამერას"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"სახე არ ჩანს. დაიჭირეთ ტელ. თვალის დონეზე."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"სახე არ არის ამოცნობილი. შეამოწმეთ კამერის კონფიდენციალურობის გადამრთველი."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"მეტისმეტად მოძრაობთ. მყარად დაიჭირეთ ტელეფონი."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"მეტისმეტად მოძრაობთ. მყარად დაიჭირეთ მოწყობილობა."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"გთხოვთ, ხელახლა დაარეგისტრიროთ თქვენი სახე."</string>
@@ -1834,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"მოწყობილობასთან დაკავშირება"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"ეკრანის მოწყობილობაზე გადაცემა"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"მოწყობილობების ძიება…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"ტრანსლირებისას თქვენი ეკრანი და მოწყობილობის აუდიო გაზიარდება, სენსიტიური შეტყობინებების გარდა. ყურადღება მიაქციეთ პერსონალური ინფორმაციის ჩვენებას."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"პარამეტრები"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"კავშირის გაწყვეტა"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"სკანირება..."</string>
@@ -2746,8 +2750,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"მომხმარებლის გადართვა"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"დადუმება"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"შეეხეთ ხმის დასადუმებლად"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"ხმები სხვა მომხმარებლებისგან"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"ბრაუზერი"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"კონტაქტები"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ელფოსტა"</string>
@@ -2803,14 +2806,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>-თან კავშირი გაწყვეტილია"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"მოწყობილობათშორისი ეკრანის ავტომატიზაცია"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"კოპირებულია თქვენს სინქრონიზებულ მოწყობილობებზე"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"ჩასმულია თქვენი გაცვლის ბუფერიდან <xliff:g id="DEVICE_NAME">%1$s</xliff:g>-ზე"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> ჩასმულია თქვენი გაცვლის ბუფერიდან <xliff:g id="DEVICE_NAME">%2$s</xliff:g>-ზე"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"მაღაზიის სტატუსი შეიცვალა"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"ეს აპების მაღაზია აღარ არის რეგისტრირებული Android-ში. &lt;a href=%1$s&gt;შეიტყვეთ მეტი&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"ეს აპების მაღაზია აღარ არის რეგისტრირებული Android-ში."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"გაითვალისწინეთ"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"ამ აპს აქვს ნებართვა, დააინსტალიროს და მართოს აპები თქვენს მოწყობილობაზე. თქვენი პარამეტრების განახლება შეგიძლიათ "<annotation id="settings_link">"პარამეტრებში"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"დახურვა"</string>
@@ -2823,8 +2823,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"გასაგებია"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"უსაფრთხოება და კონფიდენციალურობა"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"პროაქტიური დახმარება ჩართულია"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"თქვენ იღებთ პერსონალიზებულ შემოთავაზებებს თქვენს ეკრანზე არსებული ინფორმაციის, შეტყობინებებისა და მდებარეობის მიხედვით"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"აღარ მაჩვენო"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"მოწყობილობათშორისი ნდობა"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"მოწყობილობათშორისი ნდობის აგენტი"</string>

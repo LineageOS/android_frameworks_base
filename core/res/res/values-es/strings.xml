@@ -689,6 +689,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Permite que la aplicación determine la posición relativa de los dispositivos cercanos"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Información sobre el servicio de pago por NFC preferido"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Permite que la aplicación obtenga información sobre el servicio de pago por NFC preferido, como identificadores de aplicación registrados y destinos de rutas."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"controlar Comunicación de campo cercano (NFC)"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Permite que la aplicación se comunique con lectores, tarjetas y etiquetas de Comunicación de campo cercano (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Evento de transacción de elemento seguro"</string>
@@ -826,8 +834,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Mueve el dispositivo hacia la derecha"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Mira más directamente a la cámara"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"No se ve tu cara. Sujeta el teléfono a la altura de los ojos."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Cara no detectada. Comprueba el interruptor de privacidad de la cámara."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"El teléfono se mueve demasiado. Mantenlo quieto."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"El dispositivo se mueve mucho. Sujétalo firmemente."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Vuelve a registrar tu cara."</string>
@@ -1525,27 +1532,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Toca para configurar"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Tu zona horaria ha cambiado"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Ahora estás en la <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), que está <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> por delante de tu zona horaria de residencia."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), que está <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> por detrás de tu zona horaria de residencia."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), que es la misma hora que tu zona horaria de residencia."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Cambio de hora"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Los relojes se han adelantado <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Los relojes se han adelantado <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), que está <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> por delante de tu zona horaria de residencia."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Los relojes se han adelantado <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), que está <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> por detrás de tu zona horaria de residencia."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Los relojes se han adelantado <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), que es la misma hora que tu zona horaria de residencia."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Los relojes se han atrasado <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Los relojes se han atrasado <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), que está <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> por delante de tu zona horaria de residencia."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Los relojes se han atrasado <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), que está <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> por detrás de tu zona horaria de residencia."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Los relojes se han atrasado <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ahora estás en <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), que es la misma hora que tu zona horaria de residencia."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Establecer hora"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Establecer fecha"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Establecer"</string>
@@ -2756,8 +2754,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Cambiar de usuario"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Silenciar"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Toca para silenciar el sonido"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Sonidos de otros usuarios"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Navegador"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Contactos"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Correo"</string>

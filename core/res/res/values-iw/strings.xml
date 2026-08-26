@@ -233,8 +233,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"נפח האחסון של הטאבלט מלא. צריך למחוק קבצים כדי לפנות מקום."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"מקום האחסון של השעון מלא. אפשר למחוק כמה קבצים כדי לפנות מקום."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"‏האחסון של מכשיר ה-Android TV מלא. יש למחוק חלק מהקבצים כדי לפנות מקום."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"נפח האחסון במכשיר מלא. כדי לפנות מקום, צריך למחוק חלק מהקבצים."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"מקום האחסון של הטלפון מלא. אפשר למחוק חלק מהקבצים כדי לפנות מקום."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{רשות אישורים הותקנה}one{רשויות אישורים הותקנו}two{רשויות אישורים הותקנו}other{רשויות אישורים הותקנו}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"על ידי צד שלישי לא ידוע"</string>
@@ -294,8 +293,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"הטאבלט שלך ייכבה."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"‏מכשיר ה-Android TV יכבה."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"השעון יכבה."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"המכשיר שלך יכובה."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"הטלפון שלך ייכבה."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"לכבות את הטלפון?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"אתחול למצב בטוח"</string>
@@ -689,6 +687,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"האפליקציה תזהה את המיקום היחסי בין מכשירים קרובים"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"‏פרטים על שירות תשלום מועדף ב-NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"‏מאפשרת לאפליקציה לקבל פרטים על שירות תשלום מועדף ב-NFC, כמו עזרים רשומים ויעד של נתיב."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"שליטה בתקשורת מטווח קצר"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"‏מאפשרת לאפליקציה נהל תקשורת עם תגים, כרטיסים וקוראים מסוג \'תקשורת מטווח קצר\' (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"אירוע עסקה של רכיב מאובטח"</string>
@@ -826,8 +832,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"צריך להזיז את המכשיר ימינה"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"צריך להביט ישירות במצלמה"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"לא רואים את הפנים שלך. יש להחזיק את הטלפון בגובה העיניים."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"הפנים לא זוהו. צריך לבדוק את מתג הפרטיות של המצלמה."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"יותר מדי תנועה. יש להחזיק את הטלפון בצורה יציבה."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"יש יותר מדי תנועה. צריך להחזיק את המכשיר בצורה יציבה."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"יש לסרוק שוב את הפנים."</string>
@@ -1525,27 +1530,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"יש ללחוץ כדי להגדיר"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"אזור הזמן שלך השתנה"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> ‏ (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), שמקדים את אזור הזמן של הבית שלך ב-<xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), שנמצא <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> אחרי אזור הזמן של הבית שלך."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), והוא זהה לאזור הזמן של הבית שלך."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"שינוי השעה בשעון"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"השעונים הוזזו קדימה ב-<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"השעונים הוזזו קדימה ב<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), שמקדים את אזור הזמן של הבית שלך ב-<xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"השעונים הוזזו קדימה ב<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), שנמצא <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> אחרי אזור הזמן של הבית שלך."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"השעונים הוזזו קדימה ב<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), שהוא אזור הזמן של הבית שלך."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"השעונים הוזזו אחורה ב<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"השעונים הוזזו אחורה ב<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), שמקדים את אזור הזמן של הבית שלך ב-<xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"השעונים הוזזו אחורה ב<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), שנמצא <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> אחרי אזור הזמן של הבית שלך."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"השעונים הוזזו אחורה ב<xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. אזור הזמן הנוכחי שלך הוא <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> ‏(<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), שהוא אזור הזמן של הבית שלך."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"הגדרת שעה"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"הגדרת תאריך"</string>
     <string name="date_time_set" msgid="4603445265164486816">"הגדרה"</string>
@@ -1844,8 +1840,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"התחברות למכשיר"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"‏הפעלת Cast של התוכן במסך אל מכשיר"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"המערכת מחפשת מכשירים…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"‏בזמן הפעלת Cast, המסך והאודיו מהמכשיר ישותפו, חוץ מהתראות רגישות. חשוב לשים לב אם מוצגים פרטים אישיים."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"הגדרות"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"ניתוק"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"מתבצעת סריקה..."</string>
@@ -2756,8 +2751,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"החלפת משתמש"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"השתקה"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"כדי להשתיק את הצליל, צריך ללחוץ כאן"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"צלילים ממשתמשים אחרים"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"דפדפן"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"אנשי קשר"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"אימייל"</string>
@@ -2813,14 +2807,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"מנותק מ-<xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"משימות אוטומטיות במסך במכשירים מקושרים אחרים"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"הועתק למכשירים המסונכרנים"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"התוכן הודבק מהלוח במכשיר <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> הדביקה מהלוח במכשיר <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"סטטוס החנות השתנה"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"‏חנות האפליקציות הזו כבר לא רשומה ב-Android. &lt;a href=%1$s&gt;למידע נוסף&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"‏חנות האפליקציות הזו כבר לא רשומה ב-Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"חשוב לזכור"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"לאפליקציה הזו יש הרשאה להתקין ולנהל אפליקציות במכשיר שלך. אפשר לשנות את ההעדפה ב"<annotation id="settings_link">"הגדרות"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"סגירה"</string>
@@ -2832,10 +2823,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"מידע נוסף על התנאים, המדיניות והתמיכה לגבי החנות"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"הבנתי"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"אבטחה ופרטיות"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"התכונה \"הצעות שימושיות\" מופעלת"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"מוצגות לך הצעות בהתאמה אישית על סמך התוכן במסך, ההתראות והמיקום שלך"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"לא להציג את זה שוב"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"מהימנות בין מכשירים"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"סביבה אמינה בין מכשירים"</string>

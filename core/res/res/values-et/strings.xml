@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Tahvelarvuti mäluruum on täis. Ruumi vabastamiseks kustutage mõned failid."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Kella talletusruum on täis. Ruumi vabastamiseks kustutage mõned failid."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV seadme salvestusruum on täis. Ruumi vabastamiseks kustutage mõned failid."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Seadme salvestusruum on täis. Ruumi vabastamiseks kustutage mõned failid."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Telefonimälu on täis. Ruumi vabastamiseks kustutage mõned failid."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Sertifikaadi volitus on installitud}other{Sertifikaadi volitused on installitud}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"Tundmatu kolmas osapool:"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Teie tahvelarvuti lülitub välja."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Teie Android TV seade lülitub välja."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Teie kell lülitub välja."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Teie seade lülitub välja."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Teie telefon lülitub välja."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Kas soovite välja lülitada?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Taaskäivitamine turvarežiimis"</string>
@@ -688,6 +686,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Võimaldab rakendusel määrata läheduses olevate seadmete suhtelise kauguse üksteisest"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Eelistatud NFC-makseteenuse teave"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Võimaldab rakendusel hankida eelistatud NFC-makseteenuse teavet (nt registreeritud abi ja marsruudi sihtkoht)."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"lähiväljaside juhtimine"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Võimaldab rakendusel suhelda lähiväljaside (NFC) märgendite, kaartide ja lugeritega."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Turvaelemendiga tehingu sündmus"</string>
@@ -825,8 +831,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Liigutage seadet paremale."</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Vaadake otse kaamerasse."</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Teie nägu ei ole näha. Hoidke telefoni silmade kõrgusel."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"Nägu ei tuvastatud. Kontrollige kaamera privaatsuse lülitit."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Liiga palju liikumist. Hoidke telefoni paigal."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Liiga palju liikumist. Hoidke seadet paigal."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Registreerige oma nägu uuesti."</string>
@@ -1524,27 +1529,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Puudutage seadistamiseks"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Teie ajavöönd muutus"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Olete praegu ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Olete nüüd ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), mis on teie kodu ajavööndist <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> ees."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Olete nüüd ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), mis on teie kodu ajavööndist <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> taga."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Olete nüüd ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), mis on sama mis teie kodu ajavöönd."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Kellakeeramine"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Kella keerati <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> edasi. Olete ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Kella keerati <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> edasi. Olete nüüd ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), mis on teie kodu ajavööndist <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ees."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Kella keerati <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> edasi. Olete nüüd ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), mis on teie kodu ajavööndist <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> taga."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Kella keerati <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> edasi. Olete nüüd ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), mis on sama mis teie kodu ajavöönd."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Kella keerati <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> tagasi. Olete ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Kella keerati <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> tagasi. Olete nüüd ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), mis on teie kodu ajavööndist <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ees."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Kella keerati <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> tagasi. Olete nüüd ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), mis on teie kodu ajavööndist <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> taga."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Kella keerati <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> tagasi. Olete nüüd ajavööndis <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), mis on sama mis teie kodu ajavöönd."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Kellaaja määramine"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Kuupäeva määramine"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Määra"</string>
@@ -1843,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Seadmega ühendamine"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Ekraanikuva ülekandmine seadmesse"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Seadmete otsimine …"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"Ülekandmise ajal jagatakse teie ekraani ja seadme heli, välja arvatud tundlikke märguandeid. Olge ettevaatlik, et te ei kuvaks isiklikku teavet."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Seaded"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Katkesta ühendus"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Skaneering ..."</string>
@@ -2755,8 +2750,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Vaheta kasutajat"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Vaigista"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Puudutage heli vaigistamiseks"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Helid teistelt kasutajatelt"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Brauser"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Kontaktid"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"E-post"</string>
@@ -2812,14 +2806,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Ühendus seadmega <xliff:g id="DEVICE_NAME">%1$s</xliff:g> katkestati"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Seadmeülene ekraani automatiseerimine"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopeeritud teie sünkroonitud seadmetesse"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Kleebitud teie lõikelaualt seadmes <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> kleepis teie lõikelaualt seadmes <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Poe olek muutus"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"See rakenduste pood ei ole enam Androidis registreeritud. &lt;a href=%1$s&gt;Lisateave&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"See rakenduste pood ei ole enam Androidis registreeritud."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Pidage meeles"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"Rakendusel on luba teie seadmes rakendusi installida ja hallata. Saate oma eelistust muuta "<annotation id="settings_link">"seadetes"</annotation>"."</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Sule"</string>
@@ -2832,8 +2823,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Selge"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Turvalisus ja privaatsus"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Ennetav abi on sisse lülitatud"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Saate isikupärastatud soovitusi, mis põhinevad teie ekraanil kuvataval sisul, märguannetel ja asukohal."</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Ära enam näita"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Seadmeülene usaldus"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Seadmeülene usaldusväärne agent"</string>

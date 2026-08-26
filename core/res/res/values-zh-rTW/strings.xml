@@ -688,6 +688,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"允許應用程式判斷鄰近裝置間的相對位置"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"首選 NFC 付費服務資訊"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"允許應用程式取得首選 NFC 付費服務資訊，例如已註冊的輔助工具和路線目的地。"</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"控制近距離無線通訊"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"允許應用程式與近距離無線通訊 (NFC) 電子感應標籤、卡片及感應器進行通訊。"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"安全元件交易事件"</string>
@@ -825,8 +833,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"請將裝置向右移"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"請盡可能直視鏡頭"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"未偵測到你的臉，請將手機舉到與眼睛同高的位置。"</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"未偵測到臉孔。請檢查相機的隱私權切換鈕。"</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"鏡頭過度晃動，請拿穩手機。"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"鏡頭過度晃動，請拿穩裝置。"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"請重新註冊你的臉孔。"</string>
@@ -1524,27 +1531,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"輕觸這裡即可進行設定"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"時區已變更"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)，時間比住家時區快 <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>。"</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)，時間比住家時區慢 <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>。"</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)，時間與住家時區相同。"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"時鐘變更"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"時鐘已撥快 <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)。"</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"時鐘已撥快 <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)，時間比住家時區快 <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>。"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"時鐘已撥快 <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)，時間比住家時區慢 <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>。"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"時鐘已撥快 <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)，時間與住家時區相同。"</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"時鐘已撥慢 <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)。"</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"時鐘已撥慢 <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)，時間比住家時區快 <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>。"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"時鐘已撥慢 <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)，時間比住家時區慢 <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>。"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"時鐘已撥慢 <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>。你現在位於<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)，時間與住家時區相同。"</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"設定時間"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"日期設定"</string>
     <string name="date_time_set" msgid="4603445265164486816">"設定"</string>
@@ -2755,8 +2753,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"切換使用者"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"靜音"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"輕觸即可設為靜音"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"其他使用者的聲音"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"瀏覽器"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"聯絡人"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"電子郵件"</string>
@@ -2831,10 +2828,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"查看商店條款、政策和客戶服務"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"我知道了"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"安全性與隱私權"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"「主動協助」已開啟"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"系統會根據畫面內容、通知和位置資訊提供個人化建議"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"不要再顯示"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"跨裝置信任機制"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"跨裝置信任的代理程式"</string>

@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"Tablet storage is full. Delete some files to free space."</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"Watch storage is full. Delete some files to free up space."</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV device storage is full. Delete some files to free up space."</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"Device storage is full. Delete some files to free up space."</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"Phone storage is full. Delete some files to free space."</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{Certificate authority installed}other{Certificate authorities installed}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"By an unknown third party"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"Your tablet will shut down."</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Your Android TV device will shut down."</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"Your watch will shut down."</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"Your device will shut down."</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"Your phone will shut down."</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"Do you want to shut down?"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"Reboot to safe mode"</string>
@@ -688,6 +686,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Allow the app to determine relative position between nearby devices"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Preferred NFC payment service information"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Allows the app to get preferred NFC payment service information, such as registered aids and route destination."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"control Near-Field Communication"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Allows the app to communicate with Near Field Communication (NFC) tags, cards and readers."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Secure Element transaction event"</string>
@@ -1834,8 +1840,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"Connect to device"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"Cast screen to device"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"Searching for devices…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"While casting, your screen and device audio will be shared, except for sensitive notifications. Be mindful of displaying personal info."</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"Settings"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"Disconnect"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"Scanning..."</string>
@@ -2803,14 +2808,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"Disconnected from <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"Cross-device screen automation"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copied to your synced devices"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"Pasted from your clipboard on <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="APP_NAME">%1$s</xliff:g> pasted from your clipboard on <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"Shop status changed"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"This app store is no longer registered with Android. &lt;a href=%1$s&gt;Learn more&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"This app store is no longer registered with Android."</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"Bear in mind"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"This app has permission to install and manage apps on your device. You can update your preference in "<annotation id="settings_link">"Settings"</annotation></string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"Close"</string>
@@ -2823,8 +2825,7 @@
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Got it"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Security and privacy"</string>
     <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Proactive Assistance is on"</string>
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"You\'re getting personalised suggestions based on what\'s on your screen, notifications, location"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"Don\'t show again"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Cross-device trust"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Cross-device trust agent"</string>

@@ -688,6 +688,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"ಸಮೀಪದಲ್ಲಿರುವ ಸಾಧನಗಳ ನಡುವಿನ ಸಂಬಂಧಿತ ಸ್ಥಾನವನ್ನು ನಿರ್ಧರಿಸಲು ಆ್ಯಪ್‌ಗೆ ಅನುಮತಿಸಿ"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"ಆದ್ಯತೆಯ NFC ಪಾವತಿ ಸೇವಾ ಮಾಹಿತಿ"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"ನೋಂದಾಯಿತ ಆ್ಯಪ್ ಗುರುತಿಸುವಿಕೆಗಳು ಮತ್ತು ಮಾರ್ಗ ಗಮ್ಯಸ್ಥಾನಗಳಂತಹ ಆದ್ಯತೆಯ NFC ಪಾವತಿ ಸೇವೆಗಳ ಬಗ್ಗೆ ಮಾಹಿತಿಯನ್ನು ಪಡೆಯಲು ಆ್ಯಪ್‌ಗೆ ಅನುಮತಿಸುತ್ತದೆ."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"ಸಮೀಪ ಕ್ಷೇತ್ರ ಸಂವಹನವನ್ನು ನಿಯಂತ್ರಿಸಿ"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"ಸಮೀಪದ ಕ್ಷೇತ್ರ ಸಂವಹನ (NFC) ಟ್ಯಾಗ್‌ಗಳು, ಕಾರ್ಡ್‌ಗಳು, ಮತ್ತು ಓದುಗರನ್ನು ಆ್ಯಪ್‌ ಅನುಮತಿಸುತ್ತದೆ."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"ಸುರಕ್ಷಿತ ಅಂಶದ ವಹಿವಾಟು ಈವೆಂಟ್"</string>
@@ -825,8 +833,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"ಸಾಧನವನ್ನು ನಿಮ್ಮ ಬಲಕ್ಕೆ ಸರಿಸಿ"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"ನಿಮ್ಮ ಕ್ಯಾಮರಾವನ್ನು ಹೆಚ್ಚು ನೇರವಾಗಿ ನೋಡಿ"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"ನಿಮ್ಮ ಮುಖ ಕಾಣಿಸುತ್ತಿಲ್ಲ. ನಿಮ್ಮ ಫೋನ್ ಅನ್ನು ಕಣ್ಣಿನ ನೇರಕ್ಕೆ ಹಿಡಿದುಕೊಳ್ಳಿ."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"ಮುಖ ಪತ್ತೆಯಾಗಿಲ್ಲ. ಕ್ಯಾಮರಾ ಗೌಪ್ಯತೆ ಸ್ವಿಚ್ ಅನ್ನು ಪರಿಶೀಲಿಸಿ."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"ತುಂಬಾ ಅಲುಗಾಡುತ್ತಿದೆ ಫೋನ್ ಅನ್ನು ಸ್ಥಿರವಾಗಿ ಹಿಡಿಯಿರಿ."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"ಅಲುಗಾಡುತ್ತಿದೆ. ಸಾಧನವನ್ನು ಸ್ಥಿರವಾಗಿ ಹಿಡಿದುಕೊಳ್ಳಿ."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"ನಿಮ್ಮ ಮುಖವನ್ನು ಮರುನೋಂದಣಿ ಮಾಡಿ."</string>
@@ -1524,27 +1531,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"ಇದನ್ನು ಸ್ಥಾಪಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"ನಿಮ್ಮ ಸಮಯವಲಯ ಬದಲಾಗಿದೆ."</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ, ಇದು ನಿಮ್ಮ ಮನೆಯ ಸಮಯವಲಯಕ್ಕಿಂತ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> ಮುಂದಿದೆ."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ, ಇದು ನಿಮ್ಮ ಮನೆಯ ಸಮಯವಲಯಕ್ಕಿಂತ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> ಹಿಂದಿದೆ."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ, ಇದು ನಿಮ್ಮ ಮನೆಯ ಸಮಯವಲಯದಂತೆಯೇ ಇದೆ."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"ಗಡಿಯಾರದ ಬದಲಾವಣೆ"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"ಗಡಿಯಾರಗಳನ್ನು <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ಮುಂದಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ. ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"ಗಡಿಯಾರಗಳನ್ನು <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ಮುಂದಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ. ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ, ಇದು ನಿಮ್ಮ ಮನೆಯ ಸಮಯವಲಯಕ್ಕಿಂತ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ಮುಂದಿದೆ."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"ಗಡಿಯಾರಗಳನ್ನು <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ಮುಂದಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ. ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ, ಇದು ನಿಮ್ಮ ಮನೆಯ ಸಮಯವಲಯಕ್ಕಿಂತ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ಹಿಂದಿದೆ."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"ಗಡಿಯಾರಗಳನ್ನು <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ಮುಂದಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ. ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ, ಇದು ನಿಮ್ಮ ಮನೆಯ ಸಮಯವಲಯದಂತೆಯೇ ಇದೆ."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"ಗಡಿಯಾರಗಳನ್ನು <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ಹಿಂದಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ. ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"ಗಡಿಯಾರಗಳನ್ನು <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ಹಿಂದಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ. ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ, ಇದು ನಿಮ್ಮ ಮನೆಯ ಸಮಯವಲಯಕ್ಕಿಂತ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ಮುಂದಿದೆ."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"ಗಡಿಯಾರಗಳನ್ನು <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ಹಿಂದಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ. ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ, ಇದು ನಿಮ್ಮ ಮನೆಯ ಸಮಯವಲಯಕ್ಕಿಂತ <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ಹಿಂದಿದೆ."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"ಗಡಿಯಾರಗಳನ್ನು <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ಹಿಂದಕ್ಕೆ ಸರಿಸಲಾಗಿದೆ. ನೀವು ಈಗ <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ನಲ್ಲಿದ್ದೀರಿ, ಇದು ನಿಮ್ಮ ಮನೆಯ ಸಮಯವಲಯದಂತೆಯೇ ಇದೆ."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"ಸಮಯವನ್ನು ಸೆಟ್ ಮಾಡಿ"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"ದಿನಾಂಕವನ್ನು ಸೆಟ್ ಮಾಡಿ"</string>
     <string name="date_time_set" msgid="4603445265164486816">"ಹೊಂದಿಸು"</string>
@@ -2755,8 +2753,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"ಬಳಕೆದಾರರನ್ನು ಬದಲಿಸಿ"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"ಮ್ಯೂಟ್ ಮಾಡಿ"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"ಧ್ವನಿಯನ್ನು ಮ್ಯೂಟ್ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"ಇತರ ಬಳಕೆದಾರರ ಸೌಂಡ್‌ಗಳು"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"ಬ್ರೌಸರ್"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"ಸಂಪರ್ಕಗಳು"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ಇಮೇಲ್"</string>
@@ -2831,8 +2828,7 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ಸ್ಟೋರ್ ನಿಯಮಗಳು, ನೀತಿಗಳು ಮತ್ತು ಬೆಂಬಲ"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"ಅರ್ಥವಾಯಿತು"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"ಭದ್ರತೆ ಮತ್ತು ಗೌಪ್ಯತೆ"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ಪ್ರೋಆ್ಯಕ್ಟಿವ್ ಅಸಿಸ್ಟೆನ್ಸ್ ಆನ್ ಆಗಿದೆ"</string>
     <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
     <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"ಮತ್ತೊಮ್ಮೆ ತೋರಿಸಬೇಡಿ"</string>

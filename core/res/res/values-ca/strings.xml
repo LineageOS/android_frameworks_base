@@ -689,6 +689,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"Permet que l\'aplicació determini la posició relativa entre els dispositius propers"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Informació preferent sobre el servei de pagament per NFC"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"Permet que l\'aplicació obtingui informació preferent sobre el servei de pagament per NFC, com ara complements registrats i destinacions de rutes."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"controlar Comunicació de camp proper (NFC)"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"Permet que l\'aplicació es comuniqui amb les etiquetes, les targetes i els lectors de Comunicació de camp proper (NFC)."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"Esdeveniment de transacció d\'un element segur"</string>
@@ -826,8 +834,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Mou el dispositiu cap a la dreta"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Mira més directament a la càmera"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"No se\'t veu la cara. Mantén el telèfon a l\'altura dels ulls."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"No s\'ha detectat cap cara. Comprova l\'interruptor de privadesa de la càmera."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Massa moviment. Subjecta bé el telèfon."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Massa moviment. Subjecta bé el dispositiu."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Torna a registrar la teva cara."</string>
@@ -1525,27 +1532,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Toca per configurar-la"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"La zona horària ha canviat"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Ara ets a l\'<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"Ara ets a <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), que va <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> per davant de la teva zona horària de residència."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"Ara ets a <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), que va <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> per darrere de la teva zona horària de residència."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"Ara ets a <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>), amb la mateixa hora que la teva zona horària de residència."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Canvi d\'hora"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Els rellotges s\'han avançat <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ara la teva zona horària és <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"Els rellotges s\'han avançat <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ara ets a <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), que va <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> per davant de la teva zona horària de residència."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"Els rellotges s\'han avançat <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ara ets a <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), que va <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> per darrere de la teva zona horària de residència."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"Els rellotges s\'han avançat <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ara ets a <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), amb la mateixa hora que la teva zona horària de residència."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Els rellotges s\'han endarrerit <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ara la teva zona horària és <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"Els rellotges s\'han endarrerit <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ara ets a <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), que va <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> per davant de la teva zona horària de residència."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"Els rellotges s\'han endarrerit <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ara ets a <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), que va <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> per darrere de la teva zona horària de residència."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"Els rellotges s\'han endarrerit <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Ara ets a <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>), amb la mateixa hora que la teva zona horària de residència."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Defineix l\'hora"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Establiment de data"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Defineix"</string>
@@ -2756,8 +2754,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"Canvia d\'usuari"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"Silencia"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"Toca per silenciar el so"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"Sons d\'altres usuaris"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"Navegador"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Contactes"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"Correu electrònic"</string>
@@ -2832,10 +2829,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"Consulta les condicions, les polítiques i el servei d\'assistència de la botiga"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"Entesos"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"Seguretat i privadesa"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"Assistència proactiva està activada"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"Rebràs suggeriments personalitzats basats en el que es mostra en pantalla, les notificacions i la ubicació"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"No ho tornis a mostrar"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"Confiança multidispositiu"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"Agent de confiança multidispositiu"</string>

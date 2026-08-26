@@ -232,8 +232,7 @@
     <string name="low_memory" product="tablet" msgid="5557552311566179924">"タブレットのストレージに空き領域がありません。ファイルを削除して空き領域を確保してください。"</string>
     <string name="low_memory" product="watch" msgid="3479447988234030194">"ウォッチのストレージに空き領域がありません。ファイルを削除して空き領域を確保してください。"</string>
     <string name="low_memory" product="tv" msgid="6663680413790323318">"Android TV デバイスのストレージに空き領域がありません。ファイルを削除して空き領域を確保してください。"</string>
-    <!-- no translation found for low_memory (461904490546137284) -->
-    <skip />
+    <string name="low_memory" product="desktop" msgid="461904490546137284">"デバイスに空き容量がありません。ファイルを削除して空き領域を確保してください。"</string>
     <string name="low_memory" product="default" msgid="2539532364144025569">"デバイスのストレージに空き領域がありません。ファイルを削除して空き領域を確保してください。"</string>
     <string name="ssl_ca_cert_warning" msgid="7233573909730048571">"{count,plural, =1{認証局がインストールされました}other{認証局がインストールされました}}"</string>
     <string name="ssl_ca_cert_noti_by_unknown" msgid="4961102218216815242">"不明な第三者"</string>
@@ -293,8 +292,7 @@
     <string name="shutdown_confirm" product="tablet" msgid="2872769463279602432">"タブレットの電源をOFFにします。"</string>
     <string name="shutdown_confirm" product="tv" msgid="7975942887313518330">"Android TV デバイスをシャットダウンします。"</string>
     <string name="shutdown_confirm" product="watch" msgid="2977299851200240146">"ウォッチの電源をOFFにします。"</string>
-    <!-- no translation found for shutdown_confirm (5371770487023111130) -->
-    <skip />
+    <string name="shutdown_confirm" product="desktop" msgid="5371770487023111130">"デバイスの電源を切ります。"</string>
     <string name="shutdown_confirm" product="default" msgid="136816458966692315">"携帯電話の電源を切ります。"</string>
     <string name="shutdown_confirm_question" msgid="796151167261608447">"シャットダウンしますか？"</string>
     <string name="reboot_safemode_title" msgid="5853949122655346734">"再起動してセーフモードに変更"</string>
@@ -688,6 +686,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"付近のデバイス間の相対位置の特定をアプリに許可します"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"優先される NFC お支払いサービスの情報"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"登録されている支援やルートの目的地など、優先される NFC お支払いサービスの情報を取得することをアプリに許可します。"</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"NFCの管理"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"NFCタグ、カード、リーダーとの通信をアプリに許可します。"</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"セキュア エレメントのトランザクション イベント"</string>
@@ -825,8 +831,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"デバイスを右に動かしてください"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"もっとまっすぐカメラに顔を向けてください"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"顔を確認できません。目の高さに合わせてください"</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"顔が検出されませんでした。カメラのプライバシー スイッチを確認してください。"</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"あまり動かさないでください。安定させてください。"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"あまり動かさず、デバイスをしっかり持ってください。"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"顔を登録し直してください。"</string>
@@ -1524,27 +1529,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"タップして設定"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"タイムゾーンを変更しました"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>）に変更しました"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"現在のタイムゾーンは、<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>）で、自宅のタイムゾーンより <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>進んでいます。"</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"現在のタイムゾーンは、<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>）で、自宅のタイムゾーンより <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g>遅れています。"</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"現在のタイムゾーンは、<xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>）で、自宅のタイムゾーンと同じです。"</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"時計の変更"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"時計が <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>進みました。現在の時間帯は<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>）です。"</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"時計が <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>進みました。現在のタイムゾーンは、<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>）で、自宅のタイムゾーンより <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>進んでいます。"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"時計が <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>進みました。現在のタイムゾーンは、<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>）で、自宅のタイムゾーンより <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>遅れています。"</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"時計が <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>進みました。現在のタイムゾーンは、<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>）で、自宅のタイムゾーンと同じです。"</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"時計が <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>戻りました。現在の時間帯は<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>）です。"</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"時計が <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>戻りました。現在のタイムゾーンは、<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>）で、自宅のタイムゾーンより <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>進んでいます。"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"時計が <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>戻りました。現在のタイムゾーンは、<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>）で、自宅のタイムゾーンより <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g>遅れています。"</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"時計が <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>戻りました。現在のタイムゾーンは、<xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>（<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>）で、自宅のタイムゾーンと同じです。"</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"時刻設定"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"日付設定"</string>
     <string name="date_time_set" msgid="4603445265164486816">"設定"</string>
@@ -1843,8 +1839,7 @@
     <string name="media_route_chooser_title" msgid="6646594924991269208">"デバイスに接続"</string>
     <string name="media_route_chooser_title_for_remote_display" msgid="3105906508794326446">"デバイスに画面をキャスト"</string>
     <string name="media_route_chooser_searching" msgid="6119673534251329535">"デバイスを検索しています…"</string>
-    <!-- no translation found for media_route_chooser_consent_description (7672920648733818495) -->
-    <skip />
+    <string name="media_route_chooser_consent_description" android:featureFlag="android.companion.virtualdevice.flags.support_single_app_mirroring" msgid="7672920648733818495">"キャスト中は、画面とデバイスの音声が共有されます（機密性の高い通知を除く）。個人情報が表示されないよう注意してください。"</string>
     <string name="media_route_chooser_extended_settings" msgid="2506352159381327741">"設定"</string>
     <string name="media_route_controller_disconnect" msgid="7362617572732576959">"接続を解除"</string>
     <string name="media_route_status_scanning" msgid="8045156315309594482">"スキャン中..."</string>
@@ -2755,8 +2750,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"ユーザーを切り替え"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"ミュート"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"通知音をミュートするにはタップしてください"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"他のユーザーの音"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"ブラウザ"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"連絡先"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"メール"</string>
@@ -2812,14 +2806,11 @@
     <string name="computer_control_notification_text_disconnected" msgid="6294183934066576761">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> との接続を解除しました"</string>
     <string name="computer_control_notification_channel_name" msgid="7001440258130055234">"クロスデバイスのスクリーン オートメーション"</string>
     <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"同期されたデバイスにコピーしました"</string>
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (7183775322380893469) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (2599148200087721234) -->
-    <skip />
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="7183775322380893469">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> のクリップボードから貼り付けました"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="2599148200087721234">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g> のクリップボードから <xliff:g id="APP_NAME">%1$s</xliff:g> に貼り付けました"</string>
     <string name="ras_lost_dialog_title" msgid="5056602887283291569">"ストアのステータスが変更されました"</string>
     <string name="ras_lost_dialog_message" msgid="4483047268411285105">"このアプリストアは Android の登録済みアプリストアではなくなりました。&lt;a href=%1$s&gt;詳細&lt;/a&gt;"</string>
-    <!-- no translation found for ras_lost_dialog_message_generic (2741853490425317804) -->
-    <skip />
+    <string name="ras_lost_dialog_message_generic" msgid="2741853490425317804">"このアプリストアは Android の登録済みアプリストアではなくなりました。"</string>
     <string name="ras_dialog_keep_in_mind_header" msgid="4955714328807260858">"留意点"</string>
     <string name="ras_lost_detail_permission" msgid="4647153747796911344">"このアプリには、デバイスにアプリをインストールして管理する権限があります。この設定は、"<annotation id="settings_link">"設定"</annotation>"で変更できます"</string>
     <string name="ras_dialog_button_close" msgid="6580479460250255405">"閉じる"</string>
@@ -2831,10 +2822,8 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"ストアの利用規約、ポリシー、サポート"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"OK"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"セキュリティとプライバシー"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
-    <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"先回りアシストは ON になっています"</string>
+    <string name="pcc_egress_reminder_text" msgid="5920345091876192384">"画面に表示されている内容、通知、位置情報に基づいてパーソナライズされた提案が表示されます"</string>
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"次回から表示しない"</string>
     <string name="cross_device_trust_title" msgid="1529536332528805913">"クロスデバイス トラスト"</string>
     <string name="cross_device_trust_summary" msgid="1056357265098044705">"クロスデバイス信頼エージェント"</string>

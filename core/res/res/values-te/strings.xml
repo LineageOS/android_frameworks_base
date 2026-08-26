@@ -688,6 +688,14 @@
     <string name="permdesc_ranging" msgid="6703905535621521710">"సమీపంలోని పరికరాల మధ్య సాపేక్ష స్థానాన్ని నిర్ణయించడానికి యాప్‌ను అనుమతించండి"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"ప్రాధాన్యత ఇవ్వబడిన NFC చెల్లింపు సేవల సమాచారం"</string>
     <string name="permdesc_preferredPaymentInfo" msgid="8583552469807294967">"ప్రాధాన్యత ఇవ్వబడిన NFC చెల్లింపు సేవల సమాచారాన్ని, అంటే రిజిస్టర్ చేయబడిన సహాయక సాధనాలు, మార్గం, గమ్యస్థానం వంటి వాటిని పొందేందుకు యాప్‌ను అనుమతిస్తుంది."</string>
+    <!-- no translation found for permlab_nfcPaymentAidCE (5958691119762675031) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidCE (2795659963268074056) -->
+    <skip />
+    <!-- no translation found for permlab_nfcPaymentAidReader (7198223649424474259) -->
+    <skip />
+    <!-- no translation found for permdesc_nfcPaymentAidReader (8755321263842707354) -->
+    <skip />
     <string name="permlab_nfc" msgid="1904455246837674977">"సమీప క్షేత్ర కమ్యూనికేషన్‌ను నియంత్రించడం"</string>
     <string name="permdesc_nfc" msgid="8352737680695296741">"సమీప ఫీల్డ్ కమ్యూనికేషన్ (NFC) ట్యాగ్‌లు, కార్డులు మరియు రీడర్‌లతో కమ్యూనికేట్ చేయడానికి యాప్‌ను అనుమతిస్తుంది."</string>
     <string name="permlab_nfcTransactionEvent" msgid="5868209446710407679">"సెక్యూర్ ఎలిమెంట్ లావాదేవీ ఈవెంట్"</string>
@@ -825,8 +833,7 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"డివైజ్‌ను మీ కుడి వైపునకు జరపండి"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"మీ కెమెరా వైపు మరింత నేరుగా చూడండి"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"మీ ముఖం కనిపించడం లేదు. మీ ఫోన్‌ను కళ్లకు ఎదురుగా పట్టుకోండి."</string>
-    <!-- no translation found for face_acquired_not_detected (7610347433522934361) -->
-    <skip />
+    <string name="face_acquired_not_detected" product="desktop" msgid="7610347433522934361">"ముఖం కనిపించడం లేదు. కెమెరా గోప్యతా స్విచ్‌ను చెక్ చేయండి."</string>
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"బాగా కదుపుతున్నారు. ఫోన్‌ను స్థిరంగా పట్టుకోండి"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"మోషన్ ఎక్కువ ఉంది. డివైజ్‌ను స్థిరంగా పట్టుకోండి."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"దయచేసి మీ ముఖాన్ని మళ్లీ నమోదు చేయండి."</string>
@@ -1524,27 +1531,18 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"దీన్ని సెటప్ చేయడానికి నొక్కండి"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"మీ టైమ్ జోన్ మారింది"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g>‌లో (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) ఉన్నారు"</string>
-    <!-- no translation found for time_zone_change_notification_body_htz_ahead (1214396672676464908) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_behind (5135809327764818348) -->
-    <skip />
-    <!-- no translation found for time_zone_change_notification_body_htz_same (6424001289927214386) -->
-    <skip />
+    <string name="time_zone_change_notification_body_htz_ahead" msgid="1214396672676464908">"మీరు ప్రస్తుతం <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)లో ఉన్నారు, ఇది మీ హోమ్ టైమ్ జోన్ కంటే <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> ముందు ఉంది."</string>
+    <string name="time_zone_change_notification_body_htz_behind" msgid="5135809327764818348">"మీరు ప్రస్తుతం <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)లో ఉన్నారు, ఇది మీ హోమ్ టైమ్ జోన్ కంటే <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%3$s</xliff:g> వెనుక ఉంది."</string>
+    <string name="time_zone_change_notification_body_htz_same" msgid="6424001289927214386">"మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)లో ఉన్నారు, ఇక్కడి సమయం మీ హోమ్ టైమ్ జోన్‌తో సమానంగా ఉంటుంది."</string>
     <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"గడియారం మార్పు"</string>
     <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"గడియారాలలోని సమయం <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ముందుకు తిప్పబడ్డాయి. మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‌లో (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ఉన్నారు."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_ahead (3034962734997775542) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_behind (7272996230798608154) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_forward_htz_same (1421082512973096156) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_forward_htz_ahead" msgid="3034962734997775542">"గడియారాలు <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ముందుకు జరిగాయి. మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)లో ఉన్నారు, ఇది మీ హోమ్ టైమ్ జోన్ కంటే <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ముందు ఉంది."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_behind" msgid="7272996230798608154">"గడియారాలు <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ముందుకు జరిగాయి. మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)లో ఉన్నారు, ఇది మీ హోమ్ టైమ్ జోన్ కంటే <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> వెనుక ఉంది."</string>
+    <string name="time_zone_offset_change_notification_body_forward_htz_same" msgid="1421082512973096156">"గడియారాలు <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> ముందుకు జరిగాయి. మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)లో ఉన్నారు, ఇది మీ హోమ్ టైమ్ జోన్‌తో సమానంగా ఉంటుంది."</string>
     <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"గడియారాలలోని సమయం <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> వెనక్కి తిప్పబడ్డాయి. మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g>‌లో (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) ఉన్నారు."</string>
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_ahead (6061882476270879824) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_behind (6088026766836598451) -->
-    <skip />
-    <!-- no translation found for time_zone_offset_change_notification_body_backward_htz_same (5509755376590231799) -->
-    <skip />
+    <string name="time_zone_offset_change_notification_body_backward_htz_ahead" msgid="6061882476270879824">"గడియారాలు <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> వెనక్కి జరిగాయి. మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)లో ఉన్నారు, ఇది మీ హోమ్ టైమ్ జోన్ కంటే <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> ముందు ఉంది."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_behind" msgid="6088026766836598451">"గడియారాలు <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> వెనక్కి జరిగాయి. మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)లో ఉన్నారు, ఇది మీ హోమ్ టైమ్ జోన్ కంటే <xliff:g id="HOME_TIME_ZONE_DIFFERENCE">%4$s</xliff:g> వెనుక ఉంది."</string>
+    <string name="time_zone_offset_change_notification_body_backward_htz_same" msgid="5509755376590231799">"గడియారాలు <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> వెనక్కి జరిగాయి. మీరు ఇప్పుడు <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)లో ఉన్నారు, ఇది మీ హోమ్ టైమ్ జోన్‌తో సమానంగా ఉంటుంది."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"సమయాన్ని సెట్ చేయండి"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"తేదీని సెట్ చేయండి"</string>
     <string name="date_time_set" msgid="4603445265164486816">"సెట్ చేయి"</string>
@@ -2755,8 +2753,7 @@
     <string name="bg_user_sound_notification_button_switch_user" msgid="3091969648572788946">"యూజర్‌ను మార్చండి"</string>
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"మ్యూట్ చేయండి"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"సౌండ్‌ను మ్యూట్ చేయడానికి ట్యాప్ చేయండి"</string>
-    <!-- no translation found for notification_channel_background_user_sound (3501021969604982424) -->
-    <skip />
+    <string name="notification_channel_background_user_sound" msgid="3501021969604982424">"ఇతర యూజర్‌ల నుండి వచ్చే సౌండ్‌లు"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"బ్రౌజర్"</string>
     <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"కాంటాక్ట్‌లు"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ఈమెయిల్"</string>
@@ -2831,8 +2828,7 @@
     <string name="ras_gained_detail_terms" msgid="295051606305630418">"స్టోర్ నియమాలు, పాలసీలు &amp; సపోర్ట్‌ను చూడండి"</string>
     <string name="ras_dialog_button_got_it" msgid="6416230444775430621">"అర్థమైంది"</string>
     <string name="pcc_egress_reminder_substitute_app_name" msgid="8799975020136166683">"సెక్యూరిటీ &amp; గోప్యత"</string>
-    <!-- no translation found for pcc_egress_reminder_title (8547233548180520254) -->
-    <skip />
+    <string name="pcc_egress_reminder_title" msgid="8547233548180520254">"ముందస్తు సహాయం ఆన్‌లో ఉంది"</string>
     <!-- no translation found for pcc_egress_reminder_text (5920345091876192384) -->
     <skip />
     <string name="pcc_egress_reminder_action_do_not_show_again" msgid="1855877441764827510">"మళ్లీ చూపవద్దు"</string>
