@@ -55,6 +55,7 @@ import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
@@ -65,6 +66,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.ImageLoaderDimensions
+import com.android.systemui.agenticon.ui.R
 import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.graphics.ImageLoader
@@ -135,6 +137,8 @@ fun AgentIconContent(
         val bounds by rememberUpdatedState(modifiableBounds)
 
         val interactionSource = remember { MutableInteractionSource() }
+        val iconStartPadding = dimensionResource(R.dimen.agent_icon_start_padding)
+        val iconEndPadding = dimensionResource(R.dimen.agent_icon_end_padding)
 
         Box(
             modifier =
@@ -151,7 +155,7 @@ fun AgentIconContent(
                         }
                     }
                     .fillMaxHeight()
-                    .padding(start = insetStart, end = AgentIconDimensions.IconEndPadding)
+                    .padding(start = insetStart + iconStartPadding, end = iconEndPadding)
         ) {
             val sizeDp = with(LocalDensity.current) { AgentIconDimensions.IconSize.toDp() }
             val touchRippleRadiusDp = (sizeDp / 2) * 1.5f
