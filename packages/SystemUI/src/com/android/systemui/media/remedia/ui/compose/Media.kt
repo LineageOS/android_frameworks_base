@@ -1685,9 +1685,10 @@ private fun CardGuts(
             Icon(
                 icon = checkNotNull(viewModel.settingsButton.icon),
                 modifier =
-                    Modifier.align(Alignment.TopEnd)
-                        .padding(top = 16.dp, end = 16.dp)
-                        .clickable(
+                    Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 16.dp).thenIf(
+                        viewModel.isVisible
+                    ) {
+                        Modifier.clickable(
                             interactionSource = settingsInteractionSource,
                             indication =
                                 ripple(
@@ -1696,7 +1697,8 @@ private fun CardGuts(
                                     enableFocusIndication = enableFocusIndication,
                                 ),
                             onClick = viewModel.settingsButton.onClick,
-                        ),
+                        )
+                    },
                 tint = Color.White,
             )
 
@@ -1724,6 +1726,7 @@ private fun CardGuts(
                     PlatformButton(
                         onClick = viewModel.primaryAction.onClick,
                         modifier = Modifier.sysuiResTag(MediaRes.HIDE_BTN),
+                        enabled = viewModel.isVisible,
                         colors = ButtonDefaults.buttonColors(containerColor = colorScheme.primary),
                     ) {
                         Text(
@@ -1737,6 +1740,7 @@ private fun CardGuts(
                     viewModel.secondaryAction?.let { button ->
                         PlatformOutlinedButton(
                             onClick = button.onClick,
+                            enabled = viewModel.isVisible,
                             border = BorderStroke(width = 1.dp, color = colorScheme.primary),
                         ) {
                             Text(
