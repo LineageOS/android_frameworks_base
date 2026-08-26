@@ -2652,9 +2652,10 @@ class UserController implements Handler.Callback {
         final long timeout = getUserSwitchTimeoutMs();
         mHandler.postDelayed(() -> {
             if (isFirst.getAndSet(false)) {
-                String unresponsiveObservers;
+                final String unresponsiveObservers;
                 synchronized (mLock) {
-                    unresponsiveObservers = String.join(", ", mCurWaitingUserSwitchCallbacks);
+                    unresponsiveObservers = mCurWaitingUserSwitchCallbacks == null ? null :
+                            String.join(", ", mCurWaitingUserSwitchCallbacks);
                 }
                 Slogf.e(TAG, "Timeout on dispatchOnBeforeUserSwitching. These UserSwitchObservers "
                         + "did not respond in " + timeout + "ms: " + unresponsiveObservers + ".");
