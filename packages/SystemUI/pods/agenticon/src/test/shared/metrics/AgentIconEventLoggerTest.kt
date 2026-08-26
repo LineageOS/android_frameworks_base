@@ -116,4 +116,28 @@ class AgentIconEventLoggerTest : SysuiTestCase() {
         assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
         assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(fakeInstanceId)
     }
+
+    @Test
+    fun logTaskWhisperDismissed() = kosmos.runTest {
+        val testPkgName = "test"
+        val fakeInstanceId = InstanceId.fakeInstanceId(123)
+        underTest.logTaskWhisperDismissed(testPkgName, fakeInstanceId)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.eventId(0))
+            .isEqualTo(AgentIconUiEvent.AGENT_TASK_EVENT_DISMISSED.id)
+        assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
+        assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(fakeInstanceId)
+    }
+
+    @Test
+    fun logContextualWhisperDismissed() = kosmos.runTest {
+        val testPkgName = "test"
+        val fakeInstanceId = InstanceId.fakeInstanceId(456)
+        underTest.logContextualWhisperDismissed(testPkgName, fakeInstanceId)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.eventId(0))
+            .isEqualTo(AgentIconUiEvent.AGENT_CONTEXTUAL_EVENT_DISMISSED.id)
+        assertThat(uiEventLoggerFake.get(0).packageName).isEqualTo(testPkgName)
+        assertThat(uiEventLoggerFake.get(0).instanceId).isEqualTo(fakeInstanceId)
+    }
 }

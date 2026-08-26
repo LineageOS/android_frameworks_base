@@ -41,4 +41,10 @@ interface AgentIconEventLogger {
 
     /** Logs when a contextual event (whisper) is clicked. */
     fun logContextualWhisperClicked(packageName: String, instanceId: InstanceId?)
+
+    /** Logs when a task event (whisper) is dismissed. */
+    fun logTaskWhisperDismissed(packageName: String, instanceId: InstanceId?)
+
+    /** Logs when a contextual event (whisper) is dismissed. */
+    fun logContextualWhisperDismissed(packageName: String, instanceId: InstanceId?)
 }

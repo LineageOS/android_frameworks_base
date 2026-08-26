@@ -2294,6 +2294,110 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun dismissWhisper_taskWhisper_swipe_logsDismiss() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Event Text"),
+                background = null,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val update = AgentTaskUpdateModel(state = null, event = event)
+        testScope.launch { underTest.setAgentTask(update) }
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
+        assertThat(agentIconEventLogger.withTracking.taskWhispersShown).isEqualTo(1)
+
+        // WHEN whisper is dismissed by swipe
+        underTest.dismissWhisper(WhisperDismissReason.USER_SWIPE)
+
+        // THEN there is a task whisper dismissal logged, due to user action
+        assertThat(agentIconEventLogger.withTracking.taskWhispersDismissed).isEqualTo(1)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun dismissWhisper_taskWhisper_click_doesNotLogDismiss() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val event =
+            AgentTaskEventModel(
+                mainContent = EventMainContentModel(text = "Event Text"),
+                background = null,
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        val update = AgentTaskUpdateModel(state = null, event = event)
+        testScope.launch { underTest.setAgentTask(update) }
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Event Text")
+        assertThat(agentIconEventLogger.withTracking.taskWhispersShown).isEqualTo(1)
+
+        // WHEN whisper dismissed because of user click (automatically dismissed)
+        underTest.dismissWhisper(WhisperDismissReason.USER_CLICK)
+
+        // THEN we see no log for this dismissal
+        assertThat(agentIconEventLogger.withTracking.taskWhispersDismissed).isEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun dismissWhisper_contextualEvent_swipe_logsDismiss() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val event =
+            AgentContextualEventModel(
+                mainContent = EventMainContentModel(text = "Contextual Text"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        testScope.launch { underTest.publishContextualEvent(event) }
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual Text")
+        assertThat(agentIconEventLogger.withTracking.contextualWhispersShown).isEqualTo(1)
+
+        // WHEN whisper is dismissed
+        underTest.dismissWhisper(WhisperDismissReason.USER_SWIPE)
+
+        // THEN there is a contextual whisper dismissal logged
+        assertThat(agentIconEventLogger.withTracking.contextualWhispersDismissed).isEqualTo(1)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun dismissWhisper_contextualEvent_automaticDismiss_doesNotLog() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.setDefaultAgentState(package1DefaultState)
+
+        val event =
+            AgentContextualEventModel(
+                mainContent = EventMainContentModel(text = "Contextual Text"),
+                clickAction = EventClickAction.PendingIntent(fakeClickAction),
+            )
+
+        testScope.launch { underTest.publishContextualEvent(event) }
+
+        assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.ShortWhisper)
+        assertThat(shortWhisperSceneRepository.mainContent?.text).isEqualTo("Contextual Text")
+        assertThat(agentIconEventLogger.withTracking.contextualWhispersShown).isEqualTo(1)
+
+        // WHEN whisper is automatically dismissed due to context change
+        underTest.dismissWhisper(WhisperDismissReason.TASK_CHANGE)
+
+        // THEN no new whisper dismiss is logged
+        assertThat(agentIconEventLogger.withTracking.contextualWhispersDismissed).isEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun onTransitionEnd_userSwipeToIcon_dismissesActiveWhisper() = kosmos.runTest {
         enableAgentIconSetting()
         underTest.setDefaultAgentState(package1DefaultState)

@@ -410,6 +410,24 @@ constructor(
                 activeEvent is SchedulableItem.TaskWhisper ||
                     activeEvent is SchedulableItem.ContextualWhisper
             ) {
+                if (reason.shouldLog) {
+                    defaultState?.let {
+                        when (activeEvent) {
+                            is SchedulableItem.TaskWhisper ->
+                                eventLogger.logTaskWhisperDismissed(
+                                    it.packageName,
+                                    shortWhisperSceneRepository.instanceId,
+                                )
+
+                            is SchedulableItem.ContextualWhisper ->
+                                eventLogger.logContextualWhisperDismissed(
+                                    it.packageName,
+                                    shortWhisperSceneRepository.instanceId,
+                                )
+                        }
+                    }
+                }
+
                 backgroundScope.launch(backgroundDispatcher) {
                     scheduler.clear { it === activeEvent }
                 }
