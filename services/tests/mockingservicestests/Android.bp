@@ -145,6 +145,25 @@ java_library {
     ],
 }
 
+java_library {
+    name: "mockingservicestests-pm-utils",
+    srcs: [
+        "src/com/android/server/pm/MockSystem.kt",
+    ],
+    static_libs: [
+        "services.core",
+        "mockito-target-extended-minus-junit4",
+        "servicestests-utils-mockito-extended",
+        "mockingservicestests-utils-mockito",
+        "junit",
+        "servicestests-core-utils",
+        "service-sdksandbox.impl",
+        "modules-utils-testable-system-properties",
+        "modules-utils-extended-mockito-rule",
+    ],
+    visibility: ["//visibility:public"],
+}
+
 java_defaults {
     name: "FrameworksMockingServicesTests_params-defaults",
     javacflags: [
