@@ -198,12 +198,12 @@ private fun AgentUi(
                 mapOf(
                     Swipe.Start to
                         UserActionResult(
-                            AgentIconStl.Scenes.Icon,
+                            viewModel.restingScene(),
                             transitionKey = SwipeStartDismissKey,
                         ),
                     Swipe.End to
                         UserActionResult(
-                            AgentIconStl.Scenes.Icon,
+                            viewModel.restingScene(),
                             transitionKey = SwipeEndDismissKey,
                         ),
                 ),
