@@ -245,7 +245,9 @@ public final class Proxy {
         if (!Uri.EMPTY.equals(pacFileUrl)) {
             ProxySelector.setDefault(new PacProxySelector());
         } else {
-            ProxySelector.setDefault(sDefaultProxySelector);
+            if (ProxySelector.getDefault() != sDefaultProxySelector) {
+                ProxySelector.setDefault(sDefaultProxySelector);
+            }
         }
     }
 }
