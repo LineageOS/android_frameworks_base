@@ -26,6 +26,7 @@ import android.os.ParcelFileDescriptor;
 import android.security.trusttoken.TrustTokenManager;
 import android.util.Slog;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.companion.association.AssociationStore;
 import com.android.server.companion.securechannel.AttestationVerificationException;
 import com.android.server.companion.securechannel.AttestationVerifier;
@@ -88,6 +89,14 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
                         preSharedKey,
                         verifier,
                         flags);
+    }
+
+    @VisibleForTesting
+    SecureTransport(int associationId, ParcelFileDescriptor fd, Context context,
+            SecureChannel secureChannel, AssociationStore associationStore) {
+        super(associationId, fd, context);
+        mAssociationStore = associationStore;
+        mSecureChannel = secureChannel;
     }
 
     @Override
@@ -190,6 +199,18 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
             while (mIsSecureChannelEstablished) {
                 try {
                     byte[] request = mMessageQueue.take();
+                    final int message = ByteBuffer.wrap(request).getInt();
+                    if (!mSecureChannel.isPskVerified()) {
+                        final int minAttestationLevel =
+                                CompanionDeviceManager.getMinAttestationLevel(message);
+                        if (attestationLevel < minAttestationLevel) {
+                            Slog.e(TAG, "Attestation level " + attestationLevel
+                                    + " is insufficient for message 0x"
+                                    + Integer.toHexString(message)
+                                    + ", required " + minAttestationLevel);
+                            continue;
+                        }
+                    }
                     mSecureChannel.sendSecureMessage(request);
                 } catch (Exception e) {
                     Slog.e(TAG, "Failed to send secure message.", e);
@@ -209,6 +230,14 @@ public class SecureTransport extends Transport implements SecureChannel.Callback
         final int length = payload.getInt();
         final byte[] content = new byte[length];
         payload.get(content);
+
+        final int minAttestationLevel = CompanionDeviceManager.getMinAttestationLevel(message);
+        if (!mSecureChannel.isPskVerified() && getAttestationLevel() < minAttestationLevel) {
+            Slog.e(TAG, "Attestation level " + getAttestationLevel()
+                    + " is insufficient for message 0x" + Integer.toHexString(message)
+                    + ", required " + minAttestationLevel);
+            return;
+        }
 
         try {
             handleMessage(message, sequence, content);
