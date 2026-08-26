@@ -25539,7 +25539,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         Bitmap cache = null;
         int layerType = getLayerType(); // TODO: signify cache state with just 'cache' local
         if (layerType == LAYER_TYPE_SOFTWARE || !drawingWithRenderNode) {
-            if (!skipDrawingCacheForLayers() && layerType != LAYER_TYPE_NONE) {
+            if (layerType == LAYER_TYPE_SOFTWARE
+                    || (!skipDrawingCacheForLayers() && layerType != LAYER_TYPE_NONE)) {
                  // If not drawing with RenderNode, treat HW layers as SW
                  layerType = LAYER_TYPE_SOFTWARE;
                  buildDrawingCache(true);
@@ -25670,11 +25671,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 if (offsetForScroll) {
                     canvas.clipRect(sx, sy, sx + getWidth(), sy + getHeight());
                 } else {
-                    if (!scalingRequired || cache == null) {
-                        canvas.clipRect(0, 0, getWidth(), getHeight());
-                    } else {
-                        canvas.clipRect(0, 0, cache.getWidth(), cache.getHeight());
-                    }
+                    canvas.clipRect(0, 0, getWidth(), getHeight());
                 }
             }
 
