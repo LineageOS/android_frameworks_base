@@ -34998,7 +34998,6 @@ Lcom/android/internal/infra/AbstractRemoteService$PendingRequest;
 Lcom/android/internal/infra/AbstractRemoteService$RemoteServiceConnection;
 Lcom/android/internal/infra/AbstractRemoteService$VultureCallback;
 Lcom/android/internal/infra/AbstractRemoteService;
-Lcom/android/internal/infra/AbstractSinglePendingRequestRemoteService;
 Lcom/android/internal/infra/AndroidFuture$$ExternalSyntheticLambda1;
 Lcom/android/internal/infra/AndroidFuture$$ExternalSyntheticLambda3;
 Lcom/android/internal/infra/AndroidFuture$1;
