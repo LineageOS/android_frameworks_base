@@ -128,32 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Царайгаар түгжээг тайлсан. Нээхийн тулд дарна уу."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Царайгаар түгжээг тайлсан"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Царайгаар түгжээг тайлсан"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"Хурууны хээгээр түгжээ тайлахыг дахин тохируулахын тулд таны одоогийн хурууны хээний зураг, загварыг устгана.\n\nЭдгээрийг устгасны дараа та хурууны хээгээ ашиглан утасныхаа түгжээг тайлах, өөрийгөө мөн болохыг баталгаажуулахын тулд Хурууны хээгээр түгжээ тайлахыг дахин тохируулах шаардлагатай болно."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"Хурууны хээгээр түгжээ тайлахыг дахин тохируулахын тулд таны одоогийн хурууны хээний зураг, загварыг устгана.\n\nЭдгээрийг устгасны дараа та хурууны хээгээ ашиглан төхөөрөмжийнхөө түгжээг тайлах, өөрийгөө мөн болохыг баталгаажуулахын тулд Хурууны хээгээр түгжээ тайлахыг дахин тохируулах шаардлагатай болно."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"Хурууны хээгээр түгжээ тайлахыг дахин тохируулахын тулд таны одоогийн хурууны хээний зураг, загварыг устгана.\n\nЭдгээрийг устгасны дараа та хурууны хээгээ ашиглан утасныхаа түгжээг тайлах, өөрийгөө мөн болохыг баталгаажуулахын тулд Хурууны хээгээр түгжээ тайлахыг дахин тохируулах шаардлагатай болно."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"Хурууны хээгээр түгжээ тайлахыг дахин тохируулахын тулд таны одоогийн хурууны хээний зураг, загварыг устгана.\n\nЭдгээрийг устгасны дараа та хурууны хээгээ ашиглан төхөөрөмжийнхөө түгжээг тайлах, өөрийгөө мөн болохыг баталгаажуулахын тулд Хурууны хээгээр түгжээ тайлахыг дахин тохируулах шаардлагатай болно."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"Утсаараа илүү хурдан, аюулгүй худалдан авалт хийхийн тулд тохируулаарай"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"Төхөөрөмжөөрөө илүү хурдан, аюулгүй худалдан авалт хийхийн тулд тохируулаарай"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"Та түгжээтэй дэлгэцэд гаднын төхөөрөмжүүдийнхээ тохиргоо нэмэх боломжтой.\n\nТа утас, таблетынхаа түгжээг тайлахгүйгээр төхөөрөмжийн апп ашиглан зарим төхөөрөмжийг хянах боломжтой байж магадгүй.\n\nТа Тохиргооноос хүссэн үедээ өөрчлөлт хийх боломжтой."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"Та түгжээтэй дэлгэцэд гаднын төхөөрөмжүүдийнхээ тохиргоог нэмэх боломжтой.\n\nТа төхөөрөмжийнхөө түгжээг тайлахгүйгээр төхөөрөмжийн апп ашиглан зарим төхөөрөмжийг хянах боломжтой байж магадгүй.\n\nТа Тохиргооноос хүссэн үедээ өөрчлөлт хийх боломжтой."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"Та утас, таблетынхаа түгжээг тайлахгүйгээр зарим төхөөрөмжийг хянах боломжтой. Төхөөрөмжийн апп тань энэ аргаар ямар төхөөрөмжүүдийг хянаж болохыг тодорхойлно."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Та төхөөрөмжийнхөө түгжээг тайлахгүйгээр зарим төхөөрөмжийг хянах боломжтой. Төхөөрөмжийн апп тань энэ аргаар ямар төхөөрөмжүүдийг хянаж болохыг тодорхойлно."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Хурууны хээ мэдрэгчид хүрнэ үү. Энэ нь утасны хажуу талын арай богино товч юм"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Хурууны хээ мэдрэгчид хүрнэ үү. Энэ нь төхөөрөмжийн хажуу талын товч юм"</string>
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"<xliff:g id="DEVICENAME">%1$s</xliff:g> дээр тоглуулахын тулд ойртоно уу"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"<xliff:g id="DEVICENAME">%1$s</xliff:g> дээр тоглуулахын тулд ойртоно уу"</string>
 </resources>

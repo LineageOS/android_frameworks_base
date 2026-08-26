@@ -128,30 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Отклучено со лик. Притиснете за да се отвори."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Отклучено со лик"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Отклучено со лик"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"За повторно да ја поставите „Отклучување со отпечаток“, вашите тековни слики и модели на отпечатоци ќе бидат избришани.\n\nОткако ќе се избришат, ќе треба повторно да ја поставите „Отклучување со отпечаток“ за да го користите отпечатокот за да го отклучите телефонот или да потврдите дека сте вие."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"За повторно да ја поставите „Отклучување со отпечаток“, вашите тековни слики и модели на отпечатоци ќе бидат избришани.\n\nОткако ќе се избришат, ќе треба повторно да поставите ја „Отклучување со отпечаток“ за да го користите отпечатокот за отклучување на уредот или за потврда на идентитетот."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"За повторно да ја поставите „Отклучување со отпечаток“, вашите тековни слики и модел на отпечатоци ќе бидат избришани.\n\nОткако ќе се избришат, ќе треба повторно да ја поставите „Отклучување со отпечаток“ за да го користите отпечатокот за да го отклучите телефонот или да потврдите дека сте вие."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"За повторно да ја поставите „Отклучување со отпечаток“, вашите тековни слики и модел на отпечаток ќе бидат избришани.\n\nОткако ќе се избришат, ќе треба повторно да ја поставите „Отклучување со отпечаток“ за да може да го користите отпечатокот за отклучување на уредот или за потврда на идентитетот."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"Поставете за да купувате побрзо и побезбедно преку вашиот телефон"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"Поставете за да купувате побрзо и побезбедно преку вашиот уред"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"Можете да додадете контроли за вашите надворешни уреди на заклучениот екран.\n\nАпликацијата на уредот може да ви овозможи да управувате со одредени уреди без да го отклучувате телефонот или таблетот.\n\nМожете да направите измени во секое време во „Поставки“."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"Можете да додадете контроли за вашите надворешни уреди на заклучениот екран.\n\nАпликацијата на уредот може да ви овозможи да управувате со одредени уреди без да го отклучувате уредот.\n\nМожете да направите измени во секое време во „Поставки“."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"Може да контролирате одредени уреди без отклучување на телефонот или таблетот. Апликацијата на вашиот уред одредува кои уреди може да се контролираат вака."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Може да контролирате одредени уреди без отклучување на вашиот уред. Апликацијата на вашиот уред одредува кои уреди може да се контролираат вака."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Допрете го сензорот за отпечатоци. Тоа е пократкото копче отстрана на телефонот"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Допрете го сензорот за отпечатоци. Тоа е копче отстрана на уредот"</string>
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
     <skip />
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->

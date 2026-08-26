@@ -128,30 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"Sbloccato con il volto. Premi per aprire."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"Sbloccato mediante il volto"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"Sbloccato con il volto"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"Per riconfigurare lo Sblocco con l\'Impronta, i modelli e le immagini dell\'impronta correnti verranno eliminati.\n\nDopo l\'eliminazione, dovrai riconfigurare la funzionalità per usare l\'impronta se vuoi sbloccare lo smartphone o verificare la tua identità."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"Per riconfigurare lo Sblocco con l\'Impronta, i modelli e le immagini dell\'impronta correnti verranno eliminati.\n\nDopo l\'eliminazione, dovrai riconfigurare la funzionalità per usare l\'impronta se vuoi sbloccare il dispositivo o verificare la tua identità."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"Per riconfigurare lo Sblocco con l\'Impronta, il modello e le immagini dell\'impronta correnti verranno eliminati.\n\nDopo l\'eliminazione, dovrai riconfigurare la funzionalità per usare l\'impronta se vuoi sbloccare lo smartphone o verificare la tua identità."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"Per riconfigurare lo Sblocco con l\'Impronta, il modello e le immagini dell\'impronta correnti verranno eliminati.\n\nDopo l\'eliminazione, dovrai riconfigurare la funzionalità per usare l\'impronta se vuoi sbloccare il dispositivo o verificare la tua identità."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"Preparati a fare acquisti in modo più rapido e sicuro con il tuo smartphone"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"Preparati a fare acquisti in modo più rapido e sicuro con il tuo dispositivo"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"Puoi aggiungere impostazioni alla schermata di blocco per i tuoi dispositivi esterni.\n\nL\'app del dispositivo potrebbe consentirti di controllare alcuni dispositivi senza dover sbloccare il tuo smartphone o tablet.\n\nPuoi apportare modifiche in qualsiasi momento in Impostazioni."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"Puoi aggiungere impostazioni alla schermata di blocco per i tuoi dispositivi esterni.\n\nL\'app del dispositivo potrebbe consentirti di controllare alcuni dispositivi senza dover sbloccare il tuo dispositivo.\n\nPuoi apportare modifiche in qualsiasi momento in Impostazioni."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"Puoi controllare alcuni dispositivi senza sbloccare il tuo smartphone o tablet. L\'app del dispositivo determina quali dispositivi possono essere controllati in questo modo."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"Puoi controllare alcuni dispositivi senza sbloccare il tuo dispositivo. L\'app del dispositivo determina quali dispositivi possono essere controllati in questo modo."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"Tocca il sensore di impronte digitali. È il tasto più corto sul lato dello smartphone"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"Tocca il sensore di impronte digitali. È un pulsante sul lato del dispositivo"</string>
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
     <skip />
     <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->

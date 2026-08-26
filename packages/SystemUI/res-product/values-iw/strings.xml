@@ -128,32 +128,18 @@
     <string name="keyguard_face_successful_unlock_press_alt_1" product="desktop" msgid="1612731733090835687">"הנעילה נפתחה בזיהוי פנים. כדי לפתוח, צריך ללחוץ כאן."</string>
     <string name="keyguard_face_successful_unlock" product="default" msgid="5544493091450184889">"הנעילה נפתחה בזיהוי פנים"</string>
     <string name="keyguard_face_successful_unlock" product="desktop" msgid="5348626087316804379">"הנעילה נפתחה בזיהוי פנים"</string>
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (8616552657290332929) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content (1785574730772858727) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (8193784117226074218) -->
-    <skip />
-    <!-- no translation found for fingerprint_re_enroll_dialog_content_singular (6907734329879181545) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (516492458001888407) -->
-    <skip />
-    <!-- no translation found for wallet_empty_state_label (4695130960406489618) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (4251233913751455329) -->
-    <skip />
-    <!-- no translation found for controls_settings_show_controls_dialog_message (8120667096264928743) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2133309861715575655) -->
-    <skip />
-    <!-- no translation found for controls_settings_trivial_controls_dialog_message (2887342684779044084) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (7369888280857798779) -->
-    <skip />
-    <!-- no translation found for accessibility_side_fingerprint_indicator_label (406271738901949923) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
-    <!-- no translation found for media_move_closer_to_start_cast (4572105582834476815) -->
-    <skip />
+    <string name="fingerprint_re_enroll_dialog_content" product="default" msgid="8616552657290332929">"כדי להגדיר שוב את התכונה \"ביטול הנעילה בטביעת אצבע\", עליך למחוק את התבניות והמודלים הנוכחיים של טביעת האצבע.\n\nאחרי המחיקה יהיה צורך להגדיר שוב את \"ביטול הנעילה בטביעת אצבע\" כדי להשתמש בטביעת האצבע לביטול הנעילה של הטלפון ולאמת את זהותך."</string>
+    <string name="fingerprint_re_enroll_dialog_content" product="desktop" msgid="1785574730772858727">"כדי להגדיר שוב את התכונה \"פתיחה בטביעת אצבע\", התבניות והמודלים הנוכחיים של טביעת האצבע יימחקו.\n\nאחרי המחיקה יהיה צורך להגדיר שוב את \"פתיחה בטביעת אצבע\" כדי להשתמש בטביעת האצבע לפתיחת הנעילה של המכשיר ולאמת את זהותך."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="default" msgid="8193784117226074218">"כדי להגדיר שוב את התכונה \"פתיחה בטביעת אצבע\", התבניות והמודל הנוכחיים של טביעת האצבע יימחקו.\n\nאחרי המחיקה יהיה צורך להגדיר שוב את \"פתיחה בטביעת אצבע\" כדי להשתמש בטביעת האצבע לפתיחת הנעילה של הטלפון ולאמת את זהותך."</string>
+    <string name="fingerprint_re_enroll_dialog_content_singular" product="desktop" msgid="6907734329879181545">"כדי להגדיר שוב את התכונה \"פתיחה בטביעת אצבע\", התבניות והמודל הנוכחיים של טביעת האצבע יימחקו.\n\nאחרי המחיקה יהיה צורך להגדיר שוב את \"פתיחה בטביעת אצבע\" כדי להשתמש בטביעת האצבע לפתיחת הנעילה של המכשיר ולאמת את זהותך."</string>
+    <string name="wallet_empty_state_label" product="default" msgid="516492458001888407">"כדי לבצע רכישות מהירות ובטוחות יותר באמצעות הטלפון, צריך להגדיר את אמצעי התשלום"</string>
+    <string name="wallet_empty_state_label" product="desktop" msgid="4695130960406489618">"כדי לבצע רכישות מהירות ובטוחות יותר באמצעות המכשיר, צריך להגדיר את אמצעי התשלום"</string>
+    <string name="controls_settings_show_controls_dialog_message" product="default" msgid="4251233913751455329">"ניתן להוסיף למסך הנעילה אמצעי בקרה למכשירים החיצוניים.\n\nיכול להיות שהאפליקציה לניהול המכשיר המשני תאפשר לך לשלוט בחלק מהמכשירים בלי לבטל את הנעילה של הטלפון או הטאבלט.\n\nאפשר לבצע שינויים בכל שלב בהגדרות."</string>
+    <string name="controls_settings_show_controls_dialog_message" product="desktop" msgid="8120667096264928743">"ניתן להוסיף למסך הנעילה אמצעי בקרה למכשירים החיצוניים.\n\nיכול להיות שהאפליקציה לניהול המכשיר השני תאפשר לך לשלוט בחלק מהמכשירים בלי לבטל את הנעילה של המכשיר.\n\nאפשר לבצע שינויים בכל שלב בהגדרות."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="default" msgid="2133309861715575655">"אפשר לשלוט בחלק מהמכשירים בלי לפתוח את הנעילה של הטלפון או הטאבלט. האפליקציה לניהול המכשיר המשני קובעת באילו מכשירים אפשר לשלוט כך."</string>
+    <string name="controls_settings_trivial_controls_dialog_message" product="desktop" msgid="2887342684779044084">"אפשר לשלוט בחלק מהמכשירים בלי לבטל את הנעילה של המכשיר. האפליקציה לניהול המכשיר המשני קובעת באילו מכשירים אפשר לשלוט כך."</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="default" msgid="7369888280857798779">"צריך לגעת בחיישן טביעות האצבע. זה הלחצן הקצר יותר בצד של הטלפון"</string>
+    <string name="accessibility_side_fingerprint_indicator_label" product="desktop" msgid="406271738901949923">"צריך לגעת בחיישן טביעות האצבע. זה כפתור בצד המכשיר"</string>
+    <string name="media_move_closer_to_start_cast" product="default" msgid="4572105582834476815">"כדי להפעיל את זה במכשיר <xliff:g id="DEVICENAME">%1$s</xliff:g>, צריך להתקרב אליו"</string>
+    <string name="media_move_closer_to_start_cast" product="desktop" msgid="4572105582834476815">"כדי להפעיל את זה במכשיר <xliff:g id="DEVICENAME">%1$s</xliff:g>, צריך להתקרב אליו"</string>
 </resources>
