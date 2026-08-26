@@ -87,6 +87,7 @@ import com.android.server.permission.access.util.andInv
 import com.android.server.permission.access.util.hasAnyBit
 import com.android.server.permission.access.util.hasBits
 import com.android.server.permission.access.util.withClearedCallingIdentity
+import com.android.server.permission.access.util.withIndent
 import com.android.server.pm.KnownPackages
 import com.android.server.pm.PackageInstallerService
 import com.android.server.pm.PackageManagerLocal
@@ -2283,7 +2284,7 @@ class PermissionService(private val service: AccessCheckingService) :
                 .getOrPut(packageState.appId) { MutableIndexedSet() }
                 .add(packageState.packageName)
         }
-        // add non-package app IDs which might not be reported by package manager.
+        // Add non-package app IDs which might not be reported by package manager.
         appIds.forEachIndexed { _, appId ->
             appIdPackageNames.getOrPut(appId) { MutableIndexedSet() }
         }
@@ -2394,12 +2395,6 @@ class PermissionService(private val service: AccessCheckingService) :
                 }
             }
         }
-    }
-
-    private inline fun IndentingPrintWriter.withIndent(block: IndentingPrintWriter.() -> Unit) {
-        increaseIndent()
-        block()
-        decreaseIndent()
     }
 
     override fun getPermissionTEMP(permissionName: String): LegacyPermission2? {

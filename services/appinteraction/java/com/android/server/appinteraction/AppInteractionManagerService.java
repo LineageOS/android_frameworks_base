@@ -48,6 +48,8 @@ import android.util.Slog;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
 
+import java.io.FileDescriptor;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -330,6 +332,13 @@ public class AppInteractionManagerService extends SystemService {
             } catch (PackageManager.NameNotFoundException e) {
                 return Process.INVALID_UID;
             }
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        protected void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter fout,
+                @Nullable String[] args) {
+            mAppInteractionAccessService.dump(fd, fout, args);
         }
     }
 }

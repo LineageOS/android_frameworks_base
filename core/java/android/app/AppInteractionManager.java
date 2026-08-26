@@ -319,6 +319,29 @@ public final class AppInteractionManager {
     }
 
     /**
+     * Converts a single access flag to its string representation.
+     *
+     * @param flag The access flag.
+     * @return The string representation.
+     */
+    @Hide
+    @NonNull
+    public static String flagToString(int flag) {
+        return switch (flag) {
+            case ACCESS_FLAG_OTHER_GRANTED -> "OTHER_GRANTED";
+            case ACCESS_FLAG_OTHER_REVOKED -> "OTHER_REVOKED";
+            case ACCESS_FLAG_UPGRADE_GRANTED -> "UPGRADE_GRANTED";
+            case ACCESS_FLAG_COMPAT_GRANTED -> "COMPAT_GRANTED";
+            case ACCESS_FLAG_USER_GRANTED -> "USER_GRANTED";
+            case ACCESS_FLAG_USER_REVOKED -> "USER_REVOKED";
+            case ACCESS_FLAG_ONE_TIME -> "ONE_TIME";
+            case ACCESS_FLAG_UNREQUESTABLE -> "UNREQUESTABLE";
+            case ACCESS_FLAG_PREGRANTED -> "PREGRANTED";
+            default -> "0x" + Integer.toHexString(flag);
+        };
+    }
+
+    /**
      * Get the access flags for a given interactor and target. These flags include extra information
      * about the access state (whether it is pregranted, if the user has set state, etc.).
      *
