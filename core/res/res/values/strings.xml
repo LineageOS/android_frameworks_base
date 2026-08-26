@@ -6360,6 +6360,9 @@
     <!-- Accessibility title for the autofill dialog used to select a list of options to autofill an activity. [CHAR LIMIT=NONE] -->
     <string name="autofill_picker_accessibility_title">Autofill options</string>
 
+    <!-- Accessibility title for the inline autofill suggestion view. [CHAR LIMIT=NONE] -->
+    <string name="autofill_inline_suggestion_accessibility_title">Autofill suggestion</string>
+
     <!-- Accessibility title for the autofill dialog used to ask user to save the information on the screen by sending it to an Autofill Service. [CHAR LIMIT=NONE] -->
     <string name="autofill_save_accessibility_title">Save for Autofill</string>
 
