@@ -95,7 +95,6 @@ class PipMode(
         root: Container,
         windowContext: Context,
     ) {
-        val density = root.props.config.densityDpi / 160f
         val overlay =
             ViewOverlayContainer(
                 WindowContainerToken.createProxy(":pip_mode_overlay"),

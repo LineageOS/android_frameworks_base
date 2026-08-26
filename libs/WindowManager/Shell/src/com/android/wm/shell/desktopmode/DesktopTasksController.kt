@@ -8173,7 +8173,7 @@ class DesktopTasksController(
                 }
                 else -> error("Invalid indicator type: $indicatorType")
             }
-        val displayLayout = displayController.getDisplayLayout(destinationDisplay) ?: return false
+        displayController.getDisplayLayout(destinationDisplay) ?: return false
 
         val newWindowBounds = Rect()
         when (indicatorType) {

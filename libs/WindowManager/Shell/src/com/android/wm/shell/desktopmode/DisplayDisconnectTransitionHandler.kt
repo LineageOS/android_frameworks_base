@@ -18,7 +18,6 @@ package com.android.wm.shell.desktopmode
 
 import android.os.IBinder
 import android.util.Log
-import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
 import android.view.SurfaceControl
 import android.window.DesktopExperienceFlags
@@ -193,12 +192,6 @@ class DisplayDisconnectTransitionHandler(
                 ?.isDisplayDesktopFirstOrPending(reparentDisplay) ?: false
 
         var handled = false
-
-        // TODO(b/489707090): Use this to distinguish between physical display disconnections vs
-        //  close lid disconnect transitions for animation purposes.
-        val isCloseLidDisconnect =
-            uniqueIdByDisplayId[displayChange.displayId] ==
-                displayController.getDisplay(DEFAULT_DISPLAY).uniqueId
 
         val focusedTaskId = focusTransitionObserver.globallyFocusedTaskId
 

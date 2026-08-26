@@ -220,7 +220,7 @@ class DesktopTasksLimiter(
             var taskIds = expandedTaskIds
             val tasksToMinimize = mutableListOf<RunningTaskInfo>()
 
-            for (i in 1..expandedTaskIds.size) {
+            repeat(expandedTaskIds.size) {
                 val taskIdToMinimize =
                     getTaskIdToMinimize(taskIds, /* launchingNewIntent= */ false)
                         ?: return tasksToMinimize
