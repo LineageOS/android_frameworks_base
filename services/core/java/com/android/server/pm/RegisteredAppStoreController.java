@@ -345,13 +345,13 @@ public class RegisteredAppStoreController {
             return false;
         }
         final CachedDigests cached = getCachedDigests(ps);
-        boolean isAllowlisted = mAllowlistConnector.isAllowlisted(packageName,
+        Boolean isAllowlisted = mAllowlistConnector.isAllowlisted(packageName,
                 ps.getSigningDetails(), cached.mDigests, cached.mPastDigests, userId);
         if (DEBUG) {
             Slog.i(TAG, "checkPackageQualified: packageName=" + packageName + ", userId=" + userId
                     + ", isAllowlisted=" + isAllowlisted);
         }
-        return isAllowlisted;
+        return Boolean.TRUE.equals(isAllowlisted);
     }
 
     private void handlePackageAllowlisted(SignedPackage signedPackage, int userId) {
@@ -375,7 +375,7 @@ public class RegisteredAppStoreController {
 
         final CachedDigests cached = getCachedDigests(ps);
         boolean isCandidate = ps.getPkg().isRegisteredAppStoreCandidate();
-        boolean allowlisted = isPackageAllowlisted(packageName, ps.getSigningDetails(),
+        Boolean allowlisted = isPackageAllowlisted(packageName, ps.getSigningDetails(),
                 cached.mDigests, cached.mPastDigests, userId);
         if (DEBUG) {
             Slog.i(TAG, "handlePackageAllowlisted: packageName=" + packageName
@@ -383,7 +383,7 @@ public class RegisteredAppStoreController {
                     + ", isAllowlisted=" + allowlisted);
         }
         // Make sure the installed package matches the registered app store criteria and cert
-        if (!isCandidate || !allowlisted) {
+        if (!isCandidate || !Boolean.TRUE.equals(allowlisted)) {
             Slog.w(TAG, "handlePackageAllowlisted: Skipping grant for " + packageName
                     + " (isCandidate=" + isCandidate + ", isAllowlisted=" + allowlisted + ")");
             return;
@@ -663,8 +663,14 @@ public class RegisteredAppStoreController {
     /**
      * Checks if the package (represented by its package name and its {@link SigningDetails})
      * is allowlisted in the allowlist for the given user.
+     *
+     * @return {@code Boolean.TRUE} if allowlisted and signature matches,
+     *         {@code Boolean.FALSE} if not allowlisted or signature mismatch,
+     *         or {@code null} if the user state is not yet initialized or the initial query
+     *         is pending.
      */
-    public boolean isPackageAllowlisted(@NonNull String packageName,
+    @Nullable
+    public Boolean isPackageAllowlisted(@NonNull String packageName,
             @NonNull SigningDetails signingDetails, int userId) {
         return isPackageAllowlisted(packageName, signingDetails,
                 /* cachedDigests= */ null, /* cachedPastDigests= */ null, userId);
@@ -673,8 +679,14 @@ public class RegisteredAppStoreController {
     /**
      * Checks if the package (represented by its package name and its {@link SigningDetails})
      * is allowlisted in the allowlist for the given user, using cached digests if available.
+     *
+     * @return {@code Boolean.TRUE} if allowlisted and signature matches,
+     *         {@code Boolean.FALSE} if not allowlisted or signature mismatch,
+     *         or {@code null} if the user state is not yet initialized or the initial query
+     *         is pending.
      */
-    public boolean isPackageAllowlisted(@NonNull String packageName,
+    @Nullable
+    public Boolean isPackageAllowlisted(@NonNull String packageName,
             @NonNull SigningDetails signingDetails,
             @Nullable byte[][] cachedDigests,
             @Nullable byte[][] cachedPastDigests,
@@ -891,8 +903,9 @@ public class RegisteredAppStoreController {
 
             if (isFreshInstall) {
                 // Fresh install: only grant role if qualified; do not query existing holders
-                boolean isQualified = isPackageAllowlisted(packageName,
+                Boolean isAllowlisted = isPackageAllowlisted(packageName,
                         pkg.getSigningDetails(), cached.mDigests, cached.mPastDigests, userId);
+                boolean isQualified = Boolean.TRUE.equals(isAllowlisted);
                 if (isQualified) {
                     actions.add((onComplete) -> grantRole(packageName, user, executor,
                             onComplete, /* updateGainedStatus= */ false));
@@ -903,8 +916,14 @@ public class RegisteredAppStoreController {
                         RoleManager.ROLE_REGISTERED_APP_STORE, user);
                 boolean currentlyHoldsRole = roleHolders != null
                         && roleHolders.contains(packageName);
-                boolean isQualified = isCandidate && isPackageAllowlisted(packageName,
+                Boolean isAllowlisted = isPackageAllowlisted(packageName,
                         pkg.getSigningDetails(), cached.mDigests, cached.mPastDigests, userId);
+
+                // Only accept an uninitialized (null) allowlist state if the existing package
+                // already holds the role, to avoid prematurely revoking on update while the
+                // initial query is pending. If it does not hold the role, null is not accepted.
+                boolean allowlisted = isAllowlisted != null ? isAllowlisted : currentlyHoldsRole;
+                boolean isQualified = isCandidate && allowlisted;
 
                 if (!currentlyHoldsRole && isQualified) {
                     // Update gained status

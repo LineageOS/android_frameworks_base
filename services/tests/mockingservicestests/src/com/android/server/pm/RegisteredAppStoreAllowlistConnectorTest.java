@@ -349,9 +349,9 @@ public class RegisteredAppStoreAllowlistConnectorTest {
 
     @Test
     public void testListener_allowlistAndDisallowlist_notifiesStatusChanged() {
-        // Uninitialized state treats package as allowlisted to prevent premature role revocation
+        // Uninitialized state returns null
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isNull();
 
         setAllowlistedStores();
         assertThat(mConnector.isAllowlisted(
@@ -647,20 +647,20 @@ public class RegisteredAppStoreAllowlistConnectorTest {
     }
 
     @Test
-    public void testIsAllowlisted_userStateNull_returnsTrue() {
+    public void testIsAllowlisted_userStateNull_returnsNull() {
         // UserState is not initialized for user 999
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 999)).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 999)).isNull();
     }
 
     @Test
-    public void testIsAllowlisted_initialQueryNotProcessed_returnsTrue() {
+    public void testIsAllowlisted_initialQueryNotProcessed_returnsNull() {
         // UserState created but query response has not been received yet
         doNothing().when(mAllowlistManager).queryAllowlist(any(), any(), any());
         mConnector.onUserUnlocked(10);
 
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isNull();
     }
 
     @Test
@@ -686,18 +686,18 @@ public class RegisteredAppStoreAllowlistConnectorTest {
     }
 
     @Test
-    public void testOnUserUnlocked_pendingQuery_returnsTrue_thenTransitionsToActualAllowlist() {
+    public void testOnUserUnlocked_pendingQuery_returnsNull_thenTransitionsToActualAllowlist() {
         // Capture query callback without immediate invocation
         doNothing().when(mAllowlistManager).queryAllowlist(any(), any(), any());
 
-        // 1. Before unlock: userState is null -> returns true
+        // 1. Before unlock: userState is null -> returns null
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isNull();
 
-        // 2. User unlocks: initial query is pending -> still returns true
+        // 2. User unlocks: initial query is pending -> still returns null
         mConnector.onUserUnlocked(10);
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isNull();
 
         ArgumentCaptor<Consumer<AllowlistResponse>> callbackCaptor =
                 ArgumentCaptor.forClass(Consumer.class);
@@ -719,7 +719,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
     }
 
     @Test
-    public void testOnUserUnlocked_queryErrorResponse_staysAllowlistedWhileRetrying() {
+    public void testOnUserUnlocked_queryErrorResponse_returnsNullWhileRetrying() {
         doNothing().when(mAllowlistManager).queryAllowlist(any(), any(), any());
         mConnector.onUserUnlocked(10);
 
@@ -731,9 +731,9 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         callbackCaptor.getValue().accept(new AllowlistResponse(
                 AllowlistManager.RESPONSE_STATUS_ERROR_NETWORK, new Bundle()));
 
-        // Since query failed, initialQueryProcessed is still false -> remains allowlisted
+        // Since query failed, initialQueryProcessed is still false -> returns null (indeterminate)
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isNull();
     }
 
     @Test
@@ -743,9 +743,9 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         assertThat(mConnector.isAllowlisted(
                 mPackageA.getPackageName(), mockSigningDetails(mPackageA), 0)).isFalse();
 
-        // User 10 is locked (uninitialized) -> returns true to prevent premature role revocation
+        // User 10 is locked (uninitialized) -> returns null (indeterminate)
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isNull();
 
         // User 10 unlocks and query completes with Package A
         setAllowlistedStoresForUser(10,
@@ -761,7 +761,7 @@ public class RegisteredAppStoreAllowlistConnectorTest {
     }
 
     @Test
-    public void testOnUserRemoved_cleansUpUserState_subsequentQueryReturnsTrue() {
+    public void testOnUserRemoved_cleansUpUserState_subsequentQueryReturnsNull() {
         setAllowlistedStoresForUser(10);
         assertThat(mConnector.isAllowlisted(
                 mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isFalse();
@@ -769,11 +769,10 @@ public class RegisteredAppStoreAllowlistConnectorTest {
         mConnector.onUserRemoved(10);
         verify(mAllowlistManager).removeOnAllowlistChangedListener(any());
 
-        // After removal, UserState is null so isAllowlisted returns true (the uninitialized
-        // state). This is safe because when a user is removed, the package is no longer installed
-        // for that user and all roles are revoked by the system.
+        // After removal, UserState is null so isAllowlisted returns null (the uninitialized
+        // state).
         assertThat(mConnector.isAllowlisted(
-                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isTrue();
+                mPackageA.getPackageName(), mockSigningDetails(mPackageA), 10)).isNull();
     }
 
     @Test

@@ -352,6 +352,15 @@ public class RegisteredAppStoreControllerTest {
     }
 
     @Test
+    public void testIsPackageAllowlisted_uninitialized_returnsNull() throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        // Do not initialize connector, so UserState is null.
+        assertThat(controller.isPackageAllowlisted(
+                ALLOWED_PACKAGE_NAME, mockSigningDetails(mAllowedPackage), 0)).isNull();
+    }
+
+    @Test
     public void testOnInitialQueryComplete_syncsRolesAndRevokesDisallowed() {
         // Setup currently active role holders for both users.
         // User 0 holds both the allowed and disallowed stores.
@@ -687,6 +696,126 @@ public class RegisteredAppStoreControllerTest {
         assertThat(controller.getRegisteredAppStoreTransitionState(
                 ALLOWED_PACKAGE_NAME, 0))
                 .isEqualTo(PackageManager.REGISTERED_APP_STORE_STATUS_NO_CHANGE);
+    }
+
+    @Test
+    public void testMaybeUpdateRole_update_nullAllowlistExistingHolder_keepsRole()
+            throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+        clearInvocations(mRoleManager);
+
+        InstallRequest request = mock(InstallRequest.class);
+        AndroidPackage pkg = mock(AndroidPackage.class);
+        when(request.getPkg()).thenReturn(pkg);
+        when(request.isInstallReplace()).thenReturn(true);
+        when(pkg.isRegisteredAppStoreCandidate()).thenReturn(true);
+        when(pkg.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        SigningDetails signingDetails = mockSigningDetails(mAllowedPackage);
+        when(pkg.getSigningDetails()).thenReturn(signingDetails);
+        PackageSetting packageState = mock(PackageSetting.class);
+        when(packageState.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        when(packageState.getSigningDetails()).thenReturn(signingDetails);
+        when(request.getScannedPackageSetting()).thenReturn(packageState);
+        when(request.getNewUsers()).thenReturn(new int[]{0});
+        doReturn(null).when(mConnector).isAllowlisted(
+                eq(ALLOWED_PACKAGE_NAME), any(), any(), any(), eq(0));
+        when(mRoleManager.getRoleHoldersAsUser(
+                RoleManager.ROLE_REGISTERED_APP_STORE, UserHandle.of(0)))
+                .thenReturn(List.of(ALLOWED_PACKAGE_NAME));
+
+        AtomicBoolean callbackRun = new AtomicBoolean(false);
+        Runnable callback = () -> callbackRun.set(true);
+
+        controller.maybeUpdateRegisteredAppStoreRole(request, Runnable::run, callback);
+
+        verify(mRoleManager, never()).addRoleHolderAsUser(
+                any(), any(), anyInt(), any(), any(), any());
+        verify(mRoleManager, never()).removeRoleHolderAsUser(
+                any(), any(), anyInt(), any(), any(), any());
+        assertThat(callbackRun.get()).isTrue();
+    }
+
+    @Test
+    public void testMaybeUpdateRole_update_nullAllowlistNonHolder_doesNotGrant()
+            throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+        clearInvocations(mRoleManager);
+
+        InstallRequest request = mock(InstallRequest.class);
+        AndroidPackage pkg = mock(AndroidPackage.class);
+        when(request.getPkg()).thenReturn(pkg);
+        when(request.isInstallReplace()).thenReturn(true);
+        when(pkg.isRegisteredAppStoreCandidate()).thenReturn(true);
+        when(pkg.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        SigningDetails signingDetails = mockSigningDetails(mAllowedPackage);
+        when(pkg.getSigningDetails()).thenReturn(signingDetails);
+        PackageSetting packageState = mock(PackageSetting.class);
+        when(packageState.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        when(packageState.getSigningDetails()).thenReturn(signingDetails);
+        when(request.getScannedPackageSetting()).thenReturn(packageState);
+        when(request.getNewUsers()).thenReturn(new int[]{0});
+        doReturn(null).when(mConnector).isAllowlisted(
+                eq(ALLOWED_PACKAGE_NAME), any(), any(), any(), eq(0));
+        when(mRoleManager.getRoleHoldersAsUser(
+                RoleManager.ROLE_REGISTERED_APP_STORE, UserHandle.of(0)))
+                .thenReturn(Collections.emptyList());
+
+        AtomicBoolean callbackRun = new AtomicBoolean(false);
+        Runnable callback = () -> callbackRun.set(true);
+
+        controller.maybeUpdateRegisteredAppStoreRole(request, Runnable::run, callback);
+
+        verify(mRoleManager, never()).addRoleHolderAsUser(
+                any(), any(), anyInt(), any(), any(), any());
+        verify(mRoleManager, never()).removeRoleHolderAsUser(
+                any(), any(), anyInt(), any(), any(), any());
+        assertThat(callbackRun.get()).isTrue();
+    }
+
+    @Test
+    public void testMaybeUpdateRole_update_nullAllowlistExistingHolderNotCandidate_revokesRole()
+            throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0, 10});
+        clearInvocations(mRoleManager);
+
+        InstallRequest request = mock(InstallRequest.class);
+        AndroidPackage pkg = mock(AndroidPackage.class);
+        when(request.getPkg()).thenReturn(pkg);
+        when(request.isInstallReplace()).thenReturn(true);
+        when(pkg.isRegisteredAppStoreCandidate()).thenReturn(false);
+        when(pkg.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        SigningDetails signingDetails = mockSigningDetails(mAllowedPackage);
+        when(pkg.getSigningDetails()).thenReturn(signingDetails);
+        PackageSetting packageState = mock(PackageSetting.class);
+        when(packageState.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        when(packageState.getSigningDetails()).thenReturn(signingDetails);
+        when(request.getScannedPackageSetting()).thenReturn(packageState);
+        when(request.getNewUsers()).thenReturn(new int[]{0});
+        doReturn(null).when(mConnector).isAllowlisted(
+                eq(ALLOWED_PACKAGE_NAME), any(), any(), any(), eq(0));
+        when(mRoleManager.getRoleHoldersAsUser(
+                RoleManager.ROLE_REGISTERED_APP_STORE, UserHandle.of(0)))
+                .thenReturn(List.of(ALLOWED_PACKAGE_NAME));
+
+        ArgumentCaptor<Consumer<Boolean>> consumerCaptor =
+                ArgumentCaptor.forClass(Consumer.class);
+        AtomicBoolean callbackRun = new AtomicBoolean(false);
+        Runnable callback = () -> callbackRun.set(true);
+
+        controller.maybeUpdateRegisteredAppStoreRole(request, Runnable::run, callback);
+
+        verify(mRoleManager).removeRoleHolderAsUser(eq(RoleManager.ROLE_REGISTERED_APP_STORE),
+                eq(ALLOWED_PACKAGE_NAME), eq(0), eq(UserHandle.of(0)), any(),
+                consumerCaptor.capture());
+
+        consumerCaptor.getValue().accept(true);
+        assertThat(callbackRun.get()).isTrue();
     }
 
     @Test
@@ -1796,6 +1925,44 @@ public class RegisteredAppStoreControllerTest {
 
         doReturn(false).when(mConnector).isAllowlisted(
                 eq(DISALLOWED_PACKAGE_NAME), any(), any(), any(), eq(0));
+
+        AtomicBoolean callbackRun = new AtomicBoolean(false);
+        controller.maybeUpdateRegisteredAppStoreRole(
+                request, Runnable::run, () -> callbackRun.set(true));
+
+        assertThat(callbackRun.get()).isTrue();
+        verify(mRoleManager, never()).addRoleHolderAsUser(
+                any(), any(), anyInt(), any(), any(), any());
+    }
+
+    /**
+     * Verifies that maybeUpdateRegisteredAppStoreRole executes the callback immediately
+     * without granting roles on fresh install when the allowlist state is uninitialized (null).
+     */
+    @Test
+    public void testMaybeUpdateRegisteredAppStoreRole_freshInstall_nullAllowlist_doesNotGrant()
+            throws Exception {
+        RegisteredAppStoreController controller = new RegisteredAppStoreController(
+                mContext, mHandler, mConnector, mSnapshotSupplier);
+        controller.initialize(new int[]{0});
+        clearInvocations(mRoleManager);
+
+        InstallRequest request = mock(InstallRequest.class);
+        AndroidPackage pkg = mock(AndroidPackage.class);
+        when(request.getPkg()).thenReturn(pkg);
+        when(request.isInstallReplace()).thenReturn(false);
+        when(pkg.isRegisteredAppStoreCandidate()).thenReturn(true);
+        when(pkg.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        SigningDetails signingDetails = mockSigningDetails(mAllowedPackage);
+        when(pkg.getSigningDetails()).thenReturn(signingDetails);
+        PackageSetting packageState = mock(PackageSetting.class);
+        when(packageState.getPackageName()).thenReturn(ALLOWED_PACKAGE_NAME);
+        when(packageState.getSigningDetails()).thenReturn(signingDetails);
+        when(request.getScannedPackageSetting()).thenReturn(packageState);
+        when(request.getNewUsers()).thenReturn(new int[]{0});
+
+        doReturn(null).when(mConnector).isAllowlisted(
+                eq(ALLOWED_PACKAGE_NAME), any(), any(), any(), eq(0));
 
         AtomicBoolean callbackRun = new AtomicBoolean(false);
         controller.maybeUpdateRegisteredAppStoreRole(
