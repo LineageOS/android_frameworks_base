@@ -281,7 +281,8 @@ public final class AppInteractionManager {
                     | ACCESS_FLAG_USER_GRANTED
                     | ACCESS_FLAG_USER_REVOKED
                     | ACCESS_FLAG_UNREQUESTABLE
-                    | ACCESS_FLAG_ONE_TIME;
+                    | ACCESS_FLAG_ONE_TIME
+                    | ACCESS_FLAG_COMPAT_GRANTED;
 
     @Hide
     @IntDef(
@@ -295,7 +296,8 @@ public final class AppInteractionManager {
                     ACCESS_FLAG_USER_GRANTED,
                     ACCESS_FLAG_USER_REVOKED,
                     ACCESS_FLAG_UNREQUESTABLE,
-                    ACCESS_FLAG_ONE_TIME
+                    ACCESS_FLAG_ONE_TIME,
+                    ACCESS_FLAG_COMPAT_GRANTED
             })
     @Retention(RetentionPolicy.SOURCE)
     @interface AppInteractionAccessFlags {}
