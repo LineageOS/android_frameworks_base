@@ -29,7 +29,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.calls;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -56,6 +58,7 @@ import android.service.autofill.InlinePresentation;
 import android.service.autofill.InlineSuggestionRenderService;
 import android.service.autofill.augmented.IAugmentedAutofillService;
 import android.service.autofill.augmented.IFillCallback;
+import android.service.personalcontext.builtin.InlineAutofillData;
 import android.service.personalcontext.hint.AutofillInlineRequestHint;
 import android.service.personalcontext.hint.BundleHint;
 import android.service.personalcontext.hint.ContextHint;
@@ -85,6 +88,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
@@ -467,6 +471,7 @@ public class RemoteAugmentedAutofillServiceTest {
     }
 
     @EnableFlags({FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE, FLAG_ALLOW_NULL_AUTOFILL_VALUE_IN_HINT})
+    @DisableFlags({FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION, FLAG_SURFACE_BASED_WORKFLOWS})
     @Test
     public void onRequestAutofillLocked_noAutofillValue_sendsHint()
             throws Exception {
@@ -492,6 +497,39 @@ public class RemoteAugmentedAutofillServiceTest {
         AutofillInlineRequestHint firstAutofillHint =
                 verifySingleHintSent(AutofillInlineRequestHint.class);
         assertThat(firstAutofillHint.getAutofillValue()).isNull();
+    }
+
+    @EnableFlags({
+        FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        FLAG_ALLOW_NULL_AUTOFILL_VALUE_IN_HINT,
+        FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION,
+        FLAG_SURFACE_BASED_WORKFLOWS
+    })
+    @Test
+    public void onRequestAutofillLocked_noAutofillValue_destinationEnabled_sendsHint()
+            throws Exception {
+        final int sessionId = 1234;
+        mService.onRequestAutofillLocked(
+                sessionId,
+                mClient,
+                TASK_ID,
+                ACTIVITY_COMPONENT_NAME,
+                mActivityToken,
+                FOCUSED_ID,
+                null, // autofillValue
+                INLINE_SUGGESTIONS_REQUEST,
+                mInlineSuggestionsCallback,
+                () -> {}, // onErrorCallback
+                mRemoteInlineSuggestionRenderService,
+                USER_ID);
+
+        // Augmented autofill service receives fill request.
+        triggerAugmentedAutofillRequest(sessionId);
+
+        // Verify AutofillInlineRequestHint was sent via publishAugmentedAutofillHint.
+        AutofillInlineRequestHint firstAutofillHint = verifySingleAugmentedAutofillHintSent();
+        assertThat(firstAutofillHint.getAutofillValue()).isNull();
+        verify(mContextManagerInternal, never()).publishTriggeringHint(any(), any(), anyInt());
     }
 
     @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
@@ -560,6 +598,7 @@ public class RemoteAugmentedAutofillServiceTest {
     }
 
     @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @DisableFlags({FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION, FLAG_SURFACE_BASED_WORKFLOWS})
     @Test
     public void onRequestAutofillLocked_personalContextChosen_sendsFillEventHistory()
             throws Exception {
@@ -587,38 +626,105 @@ public class RemoteAugmentedAutofillServiceTest {
         fillCallback = triggerAugmentedAutofillRequest(sessionId2);
 
         // Two hints are captured, the first should be the bundle hint.
-        BundleHint bundleHint = verifySingleHintSent(BundleHint.class, times(2), /* index= */ 0);
+        InOrder inOrder = inOrder(mContextManagerInternal);
+        BundleHint bundleHint = verifySingleHintSent(inOrder, BundleHint.class);
         // Bundle hint contains the sessionId and hintId from the first request.
         verifyFillEventHistoryHint(
                 bundleHint, firstAutofillHint, FillEventHistory.Event.TYPE_DATASETS_SHOWN);
 
         // Request hint sent after fill event history hint.
         AutofillInlineRequestHint secondAutofillHint =
-                verifySingleHintSent(AutofillInlineRequestHint.class, times(2), /* index= */ 1);
+                verifySingleHintSent(inOrder, AutofillInlineRequestHint.class);
 
         sendAutofillResponse(FOCUSED_ID, fillCallback, false);
         sendPersonalContextResponse(sessionId2, FOCUSED_ID);
 
         // One more round of request and responses.
         Mockito.clearInvocations(mClient, mAugmentedService, mContextManagerInternal);
-        final int sessionId3 = 5050;
+        final int sessionId3 = 7777;
         requestAugmentedAutofill(sessionId3);
         fillCallback = triggerAugmentedAutofillRequest(sessionId3);
 
         // Bundle hint is sent first, before request hint.
-        BundleHint bundleHint2 = verifySingleHintSent(BundleHint.class, times(2), /* index= */ 0);
+        InOrder inOrder2 = inOrder(mContextManagerInternal);
+        BundleHint bundleHint2 = verifySingleHintSent(inOrder2, BundleHint.class);
         // Bundle hint contains the sessionId and hintId from the second request.
         verifyFillEventHistoryHint(
                 bundleHint2, secondAutofillHint, FillEventHistory.Event.TYPE_DATASETS_SHOWN);
 
         // Request hint sent after fill event history hint.
-        verifySingleHintSent(AutofillInlineRequestHint.class, times(2), /* index= */ 1);
+        verifySingleHintSent(inOrder2, AutofillInlineRequestHint.class);
+
+        sendAutofillResponse(FOCUSED_ID, fillCallback, false);
+        sendPersonalContextResponse(sessionId3, FOCUSED_ID);
+    }
+
+    @EnableFlags({
+        FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION,
+        FLAG_SURFACE_BASED_WORKFLOWS
+    })
+    @Test
+    public void onRequestAutofillLocked_personalContextChosen_destinationEnabled_sendsHistory()
+            throws Exception {
+        final int sessionId1 = 1234;
+        requestAugmentedAutofill(sessionId1);
+
+        // Augmented autofill service receives fill request.
+        IFillCallback fillCallback = triggerAugmentedAutofillRequest(sessionId1);
+
+        // Verify AutofillInlineRequestHint was sent via publishAugmentedAutofillHint.
+        AutofillInlineRequestHint firstAutofillHint = verifySingleAugmentedAutofillHintSent();
+
+        // Both augmented autofill and personal context provide a response.
+        sendAutofillResponse(FOCUSED_ID, fillCallback, false);
+        sendPersonalContextResponse(sessionId1, FOCUSED_ID);
+
+        // Discarded event is logged for augmented autofill service.
+        verify(mAutofillServiceCallbacks).logAugmentedAutofillResponseDiscarded(sessionId1, null);
+
+        // Go through another round of request and responses.
+        Mockito.clearInvocations(mClient, mAugmentedService, mContextManagerInternal);
+        final int sessionId2 = 5050;
+        requestAugmentedAutofill(sessionId2);
+        fillCallback = triggerAugmentedAutofillRequest(sessionId2);
+
+        // Bundle hint is sent via publishTriggeringHint.
+        InOrder inOrder = inOrder(mContextManagerInternal);
+        BundleHint bundleHint = verifySingleHintSent(inOrder, BundleHint.class);
+        // Bundle hint contains the sessionId and hintId from the first request.
+        verifyFillEventHistoryHint(
+                bundleHint, firstAutofillHint, FillEventHistory.Event.TYPE_DATASETS_SHOWN);
+
+        // Request hint sent after fill event history hint via publishAugmentedAutofillHint.
+        AutofillInlineRequestHint secondAutofillHint =
+                verifySingleAugmentedAutofillHintSent(inOrder);
+
+        sendAutofillResponse(FOCUSED_ID, fillCallback, false);
+        sendPersonalContextResponse(sessionId2, FOCUSED_ID);
+
+        // One more round of request and responses.
+        Mockito.clearInvocations(mClient, mAugmentedService, mContextManagerInternal);
+        final int sessionId3 = 7777;
+        requestAugmentedAutofill(sessionId3);
+        fillCallback = triggerAugmentedAutofillRequest(sessionId3);
+
+        // Bundle hint is sent first via publishTriggeringHint, before request hint.
+        InOrder inOrder2 = inOrder(mContextManagerInternal);
+        BundleHint bundleHint2 = verifySingleHintSent(inOrder2, BundleHint.class);
+        // Bundle hint contains the sessionId and hintId from the second request.
+        verifyFillEventHistoryHint(
+                bundleHint2, secondAutofillHint, FillEventHistory.Event.TYPE_DATASETS_SHOWN);
+
+        // Request hint sent after fill event history hint via publishAugmentedAutofillHint.
+        verifySingleAugmentedAutofillHintSent(inOrder2);
 
         sendAutofillResponse(FOCUSED_ID, fillCallback, false);
         sendPersonalContextResponse(sessionId3, FOCUSED_ID);
     }
 
     @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @DisableFlags({FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION, FLAG_SURFACE_BASED_WORKFLOWS})
     @Test
     public void onRequestAutofillLocked_noPersonalContextResponse_doesNotSendFillEventHistory()
             throws Exception {
@@ -629,8 +735,7 @@ public class RemoteAugmentedAutofillServiceTest {
         IFillCallback fillCallback = triggerAugmentedAutofillRequest(sessionId1);
 
         // Verify AutofillInlineRequestHint was sent.
-        AutofillInlineRequestHint firstAutofillHint =
-                verifySingleHintSent(AutofillInlineRequestHint.class);
+        verifySingleHintSent(AutofillInlineRequestHint.class);
 
         // Empty personal context response is sent.
         sendAutofillResponse(FOCUSED_ID, fillCallback, false);
@@ -647,7 +752,41 @@ public class RemoteAugmentedAutofillServiceTest {
         verifySingleHintSent(AutofillInlineRequestHint.class);
     }
 
+    @EnableFlags({
+        FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION,
+        FLAG_SURFACE_BASED_WORKFLOWS
+    })
+    @Test
+    public void onRequestAutofillLocked_noPersonalContextResponse_destinationEnabled_noHistory()
+            throws Exception {
+        final int sessionId1 = 1234;
+        requestAugmentedAutofill(sessionId1);
+
+        // Augmented autofill service receives fill request.
+        IFillCallback fillCallback = triggerAugmentedAutofillRequest(sessionId1);
+
+        // Verify AutofillInlineRequestHint was sent.
+        verifySingleAugmentedAutofillHintSent();
+
+        // Empty personal context response is sent.
+        sendAutofillResponse(FOCUSED_ID, fillCallback, false);
+        sendEmptyPersonalContextResponse(sessionId1);
+
+        // Go through another round of request and responses.
+        Mockito.clearInvocations(mClient, mAugmentedService, mContextManagerInternal);
+        final int sessionId2 = 5050;
+        requestAugmentedAutofill(sessionId2);
+        triggerAugmentedAutofillRequest(sessionId2);
+
+        // Only request hint is sent via publishAugmentedAutofillHint, no fill history in
+        // publishTriggeringHint.
+        verifySingleAugmentedAutofillHintSent();
+        verify(mContextManagerInternal, never()).publishTriggeringHint(any(), any(), anyInt());
+    }
+
     @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @DisableFlags({FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION, FLAG_SURFACE_BASED_WORKFLOWS})
     @Test
     public void onDestroyAutofillWindowsRequest_sendsFillEventHistory() throws Exception {
         final int sessionId = 1234;
@@ -673,7 +812,38 @@ public class RemoteAugmentedAutofillServiceTest {
                 bundleHint, autofillHint, FillEventHistory.Event.TYPE_DATASETS_SHOWN);
     }
 
+    @EnableFlags({
+        FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION,
+        FLAG_SURFACE_BASED_WORKFLOWS
+    })
+    @Test
+    public void onDestroyAutofillWindowsRequest_destinationEnabled_sendsFillHistory()
+            throws Exception {
+        final int sessionId = 1234;
+        requestAugmentedAutofill(sessionId);
+
+        // Augmented autofill service receives fill request.
+        IFillCallback fillCallback = triggerAugmentedAutofillRequest(sessionId);
+
+        // Verify AutofillInlineRequestHint was sent via publishAugmentedAutofillHint.
+        AutofillInlineRequestHint autofillHint = verifySingleAugmentedAutofillHintSent();
+
+        // Both augmented autofill and personal context provide a response.
+        sendAutofillResponse(FOCUSED_ID, fillCallback, false);
+        sendPersonalContextResponse(sessionId, FOCUSED_ID);
+
+        // Session ends.
+        mService.onDestroyAutofillWindowsRequest();
+
+        // Bundle hint with fill event history is sent upon session end via publishTriggeringHint.
+        BundleHint bundleHint = verifySingleHintSent(BundleHint.class);
+        verifyFillEventHistoryHint(
+                bundleHint, autofillHint, FillEventHistory.Event.TYPE_DATASETS_SHOWN);
+    }
+
     @EnableFlags(FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @DisableFlags({FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION, FLAG_SURFACE_BASED_WORKFLOWS})
     @Test
     public void onRequestAutofillLocked_augmentedAutofillBinderMatchesHint() throws Exception {
         final int sessionId = 1234;
@@ -706,6 +876,61 @@ public class RemoteAugmentedAutofillServiceTest {
         assertThat(autofillHint.getFocusedId()).isEqualTo(FOCUSED_ID);
         assertThat(autofillHint.getAutofillValue()).isEqualTo(AUTOFILL_VALUE);
         assertThat(autofillHint.getInlineSuggestionsRequest())
+                .isEqualTo(INLINE_SUGGESTIONS_REQUEST);
+    }
+
+    @EnableFlags({
+        FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        FLAG_ENABLE_AUGMENTED_AUTOFILL_DESTINATION,
+        FLAG_SURFACE_BASED_WORKFLOWS
+    })
+    @Test
+    public void onRequestAutofillLocked_augmentedAutofillBinderMatchesHint_destinationEnabled()
+            throws Exception {
+        final int sessionId = 1234;
+        requestAugmentedAutofill(sessionId);
+
+        ArgumentCaptor<IResultReceiver.Stub> resultReceiverCaptor =
+                ArgumentCaptor.forClass(IResultReceiver.Stub.class);
+        verify(mClient).getAugmentedAutofillClient(resultReceiverCaptor.capture());
+
+        Bundle resultData = new Bundle();
+        Binder augmentedAutofillBinder = new Binder();
+        resultData.putBinder(
+                AutofillManager.EXTRA_AUGMENTED_AUTOFILL_CLIENT, augmentedAutofillBinder);
+        resultReceiverCaptor.getValue().send(0, resultData);
+
+        mTestExecutor.runAll();
+
+        // Triggering hint and inline data are sent to context engine via
+        // publishAugmentedAutofillHint.
+        ArgumentCaptor<AutofillInlineRequestHint> hintCaptor =
+                ArgumentCaptor.forClass(AutofillInlineRequestHint.class);
+        ArgumentCaptor<InlineAutofillData> inlineDataCaptor =
+                ArgumentCaptor.forClass(InlineAutofillData.class);
+        verify(mContextManagerInternal)
+                .publishAugmentedAutofillHint(
+                        hintCaptor.capture(), inlineDataCaptor.capture(), eq(USER_ID));
+        verify(mContextManagerInternal, never()).publishTriggeringHint(any(), any(), anyInt());
+
+        AutofillInlineRequestHint autofillHint = hintCaptor.getValue();
+        // The binder inside the autofill hint matches the one provided by the service.
+        assertThat(autofillHint.getAugmentedAutofillProxy().asBinder())
+                .isEqualTo(augmentedAutofillBinder);
+
+        // Verify other data matches the request to onRequestAutofillLocked.
+        assertThat(autofillHint.getSessionId()).isEqualTo(sessionId);
+        assertThat(autofillHint.getTaskId()).isEqualTo(TASK_ID);
+        assertThat(autofillHint.getActivityComponent()).isEqualTo(ACTIVITY_COMPONENT_NAME);
+        assertThat(autofillHint.getFocusedId()).isEqualTo(FOCUSED_ID);
+        assertThat(autofillHint.getAutofillValue()).isEqualTo(AUTOFILL_VALUE);
+        assertThat(autofillHint.getInlineSuggestionsRequest())
+                .isEqualTo(INLINE_SUGGESTIONS_REQUEST);
+
+        InlineAutofillData inlineAutofillData = inlineDataCaptor.getValue();
+        assertThat(inlineAutofillData.getSessionId()).isEqualTo(sessionId);
+        assertThat(inlineAutofillData.getFocusedId()).isEqualTo(FOCUSED_ID);
+        assertThat(inlineAutofillData.getInlineSuggestionsRequest())
                 .isEqualTo(INLINE_SUGGESTIONS_REQUEST);
     }
 
@@ -810,6 +1035,17 @@ public class RemoteAugmentedAutofillServiceTest {
         return verifySingleHintSent(clazz, times(1), -1);
     }
 
+    private <T extends ContextHint> T verifySingleHintSent(InOrder inOrder, Class<T> clazz) {
+        ArgumentCaptor<Set<ContextHint>> hintCaptor = ArgumentCaptor.forClass(Set.class);
+        inOrder.verify(mContextManagerInternal, calls(1))
+                .publishTriggeringHint(hintCaptor.capture(), any(), eq(USER_ID));
+        Set<ContextHint> sentHints = hintCaptor.getValue();
+        assertThat(sentHints).hasSize(1);
+        ContextHint hint = sentHints.iterator().next();
+        assertThat(hint).isInstanceOf(clazz);
+        return (T) hint;
+    }
+
     /**
      * Verifies a hint with the given type was sent to the personal context manager.
      *
@@ -828,6 +1064,22 @@ public class RemoteAugmentedAutofillServiceTest {
         ContextHint hint = sentHints.iterator().next();
         assertThat(hint).isInstanceOf(clazz);
         return (T) hint;
+    }
+
+    private AutofillInlineRequestHint verifySingleAugmentedAutofillHintSent() {
+        ArgumentCaptor<AutofillInlineRequestHint> hintCaptor =
+                ArgumentCaptor.forClass(AutofillInlineRequestHint.class);
+        verify(mContextManagerInternal)
+                .publishAugmentedAutofillHint(hintCaptor.capture(), any(), eq(USER_ID));
+        return hintCaptor.getValue();
+    }
+
+    private AutofillInlineRequestHint verifySingleAugmentedAutofillHintSent(InOrder inOrder) {
+        ArgumentCaptor<AutofillInlineRequestHint> hintCaptor =
+                ArgumentCaptor.forClass(AutofillInlineRequestHint.class);
+        inOrder.verify(mContextManagerInternal)
+                .publishAugmentedAutofillHint(hintCaptor.capture(), any(), eq(USER_ID));
+        return hintCaptor.getValue();
     }
 
     private void verifyFillEventHistoryHint(
