@@ -48,7 +48,6 @@ import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapConcat
@@ -65,7 +64,7 @@ class CurrentAssistantInteractor
 constructor(
     @Application private val applicationContext: Context,
     private val roleManager: RoleManager,
-    private val packageManager: PackageManager,
+    private val userSystemPackageManager: PackageManager,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val userLockedInteractor: UserLockedInteractor,
     private val packageChangeInteractor: PackageChangeInteractor,
@@ -167,7 +166,7 @@ constructor(
         val agentTaskMainIntent =
             Intent(StatusBarManager.ACTION_AGENT_TASK_MAIN).apply { `package` = assistantPackage }
         val resolvedActivityInfo =
-            packageManager.resolveActivityAsUser(agentTaskMainIntent, 0, user.identifier)
+            userSystemPackageManager.resolveActivityAsUser(agentTaskMainIntent, 0, user.identifier)
 
         if (resolvedActivityInfo?.activityInfo == null) {
             logger.i({
@@ -179,7 +178,21 @@ constructor(
             return
         }
 
-        if (!packageManager.isComponentActuallyEnabled(resolvedActivityInfo.activityInfo)) {
+        val packageManagerForUser =
+            if (userSystemPackageManager.userId == user.identifier) {
+                userSystemPackageManager
+            } else {
+                applicationContext.createContextAsUser(user, /* flags= */ 0).packageManager
+            }
+
+        val componentEnabled =
+            try {
+                packageManagerForUser.isComponentActuallyEnabled(resolvedActivityInfo.activityInfo)
+            } catch (_: Exception) {
+                false
+            }
+
+        if (!componentEnabled) {
             logger.i({
                 "Assistant package $str1 ACTION_AGENT_TASK_MAIN is disabled -> defaultState=null"
             }) {
@@ -215,7 +228,7 @@ constructor(
                                 resolvedActivityInfo.activityInfo.icon,
                             ),
                         contentDescription =
-                            packageManager
+                            packageManagerForUser
                                 .getApplicationLabel(
                                     resolvedActivityInfo.activityInfo.applicationInfo
                                 )
