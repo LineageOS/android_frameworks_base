@@ -34,6 +34,7 @@ interface LetterboxController {
         transaction: Transaction,
         parentLeash: SurfaceControl,
         token: WindowContainerToken?,
+        taskLeash: SurfaceControl,
     )
 
     /** Invoked to destroy the surfaces for a letterbox session for given displayId/taskId. */

@@ -48,6 +48,7 @@ constructor(private val letterboxBuilder: LetterboxSurfaceBuilder) : LetterboxCo
         transaction: Transaction,
         parentLeash: SurfaceControl,
         token: WindowContainerToken?,
+        taskLeash: SurfaceControl,
     ) {
         val surfaceBuilderFn = { position: String ->
             letterboxBuilder.createSurface(

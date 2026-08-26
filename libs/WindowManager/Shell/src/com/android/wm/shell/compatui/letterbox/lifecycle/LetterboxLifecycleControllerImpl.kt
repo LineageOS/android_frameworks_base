@@ -41,7 +41,13 @@ class LetterboxLifecycleControllerImpl(
                 // In this case the top Activity is letterboxed.
                 event.taskLeash?.let { taskLeash ->
                     letterboxModeStrategy.configureLetterboxMode(event)
-                    createLetterboxSurface(key, startTransaction, taskLeash, event.containerToken)
+                    createLetterboxSurface(
+                        key,
+                        startTransaction,
+                        taskLeash,
+                        event.containerToken,
+                        taskLeash,
+                    )
                 }
             }
             updateLetterboxSurfaceVisibility(key, startTransaction, visible = isLetterboxed)

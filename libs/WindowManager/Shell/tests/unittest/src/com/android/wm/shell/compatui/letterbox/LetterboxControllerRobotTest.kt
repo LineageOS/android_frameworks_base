@@ -45,12 +45,14 @@ abstract class LetterboxControllerRobotTest {
     lateinit var letterboxController: LetterboxController
     val transaction: SurfaceControl.Transaction
     val parentLeash: SurfaceControl
+    val taskLeash: SurfaceControl
 
     private val createdKeys = mutableSetOf<LetterboxKey>()
 
     init {
         transaction = getTransactionMock()
         parentLeash = mock<SurfaceControl>()
+        taskLeash = mock<SurfaceControl>()
     }
 
     fun initController() {
@@ -83,6 +85,7 @@ abstract class LetterboxControllerRobotTest {
             transaction = transaction,
             parentLeash = parentLeash,
             token = token,
+            taskLeash = taskLeash,
         )
     }
 

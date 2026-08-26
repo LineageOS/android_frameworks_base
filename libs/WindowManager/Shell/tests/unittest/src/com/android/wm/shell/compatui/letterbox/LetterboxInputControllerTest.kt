@@ -24,8 +24,14 @@ import android.os.Looper
 import android.testing.AndroidTestingRunner
 import android.view.IWindowSession
 import android.view.InputChannel
+import android.view.SurfaceControl
 import android.view.WindowInputChannelParams
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.annotations.UsesFlags
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
+import com.android.window.flags.Flags.FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.suppliers.WindowSessionSupplier
 import com.android.wm.shell.compatui.letterbox.LetterboxControllerRobotTest.Companion.ANOTHER_TASK_ID
@@ -54,7 +60,18 @@ import org.mockito.kotlin.whenever
  */
 @RunWith(AndroidTestingRunner::class)
 @SmallTest
+@UsesFlags(Flags::class)
 class LetterboxInputControllerTest : ShellTestCase() {
+
+    @Test
+    @EnableFlags(FLAG_APP_COMPAT_REFACTORING_USE_ACTIVITY_LEASH_FOR_LETTERBOXING)
+    fun `Input surface parent is taskLeash when flag enabled`() {
+        runTestScenario { r ->
+            r.sendCreateSurfaceRequest()
+
+            r.checkInputSurfaceBuilderInvoked(leash = r.taskLeash)
+        }
+    }
 
     @Test
     fun `When creation is requested the surface is created if not present`() {
@@ -188,13 +205,14 @@ class LetterboxInputControllerTest : ShellTestCase() {
 
         fun checkInputSurfaceBuilderInvoked(
             times: Int = 1,
+            leash: SurfaceControl = taskLeash,
             name: String = "",
             callSite: String = "",
         ) {
             verify(inputSurfaceBuilder, times(times))
                 .createInputSurface(
                     eq(transaction),
-                    eq(parentLeash),
+                    eq(leash),
                     name.asAnyMode(),
                     callSite.asAnyMode(),
                 )
