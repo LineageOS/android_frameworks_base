@@ -102,8 +102,8 @@ constructor(
                     // token happens to get selected by the system later on.
                     token = dialog.context.windowContextToken
                     gravity = resolveGravity(entryPoint)
-                    x = resolveOffsetX(entryPoint)
-                    y = resolveOffsetY(entryPoint)
+                    x = resolveOffsetX(entryPoint, this)
+                    y = resolveOffsetY(entryPoint, this)
                     windowAnimations = resolveAnimation(entryPoint)
                     privateFlags =
                         privateFlags or
@@ -234,16 +234,38 @@ constructor(
         return Gravity.getAbsoluteGravity(gravity, context.resources.configuration.layoutDirection)
     }
 
-    private fun resolveOffsetX(@IMPickerEntryPoint entryPoint: Int): Int {
+    private fun resolveOffsetX(@IMPickerEntryPoint entryPoint: Int, attributes: LayoutParams): Int {
         val offsetDp =
-            if (isTopEndAligned(entryPoint)) TOP_END_HORIZONTAL_OFFSET_DP else DEFAULT_OFFSET_DP
-        return offsetDp.dpToPx(context).toInt()
+            (if (isTopEndAligned(entryPoint)) TOP_END_HORIZONTAL_OFFSET_DP else DEFAULT_OFFSET_DP)
+                .dpToPx(context)
+                .toInt()
+
+        if (!Flags.imeSwitcherMenuPosition()) {
+            return offsetDp
+        }
+
+        if ((attributes.gravity and Gravity.HORIZONTAL_GRAVITY_MASK) == Gravity.CENTER_HORIZONTAL) {
+            return 0
+        }
+
+        return offsetDp
     }
 
-    private fun resolveOffsetY(@IMPickerEntryPoint entryPoint: Int): Int {
+    private fun resolveOffsetY(@IMPickerEntryPoint entryPoint: Int, attributes: LayoutParams): Int {
         val offsetDp =
-            if (isTopEndAligned(entryPoint)) TOP_END_VERTICAL_OFFSET_DP else DEFAULT_OFFSET_DP
-        return offsetDp.dpToPx(context).toInt()
+            (if (isTopEndAligned(entryPoint)) TOP_END_VERTICAL_OFFSET_DP else DEFAULT_OFFSET_DP)
+                .dpToPx(context)
+                .toInt()
+
+        if (!Flags.imeSwitcherMenuPosition()) {
+            return offsetDp
+        }
+
+        if ((attributes.gravity and Gravity.VERTICAL_GRAVITY_MASK) == Gravity.CENTER_VERTICAL) {
+            return 0
+        }
+
+        return offsetDp
     }
 
     private fun resolveAnimation(@IMPickerEntryPoint entryPoint: Int): Int {
