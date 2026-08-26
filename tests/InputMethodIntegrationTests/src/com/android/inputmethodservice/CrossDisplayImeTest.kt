@@ -18,9 +18,12 @@ package com.android.inputmethodservice
 
 import android.content.pm.PackageManager
 import android.provider.Settings
+import android.server.wm.LockScreenSession
 import android.server.wm.WindowManagerStateHelper
 import android.server.wm.settings.SettingsSession
 import android.view.Display.DEFAULT_DISPLAY
+import android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED
+import android.view.inputmethod.cts.util.InputMethodVisibilityVerifier.expectImeInvisible
 import android.view.inputmethod.cts.util.InputMethodVisibilityVerifier.expectImeVisible
 import android.view.inputmethod.cts.util.TestUtils
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -149,14 +152,42 @@ class CrossDisplayImeTest {
         }
     }
 
-    private fun launchTestActivityOnPrimary() {
-        val activity = TestActivity.startSync(instrumentation, DEFAULT_DISPLAY)
-        wmState.waitForAppTransitionIdleOnDisplay(DEFAULT_DISPLAY)
+    @Test
+    fun testImeHiddenOnSecondaryDisplayWhenKeyguardLocked() {
+        val stream = mockImeSession.openEventStream()
+
+        val secondaryDisplayId = createSimulatedDisplay()
+        launchTestActivityOnDisplay(secondaryDisplayId)
+        clickEditTextAndVerifyIme(stream, secondaryDisplayId)
+
+        // Prevent onImeFocusLost from resetting requested visible types on focus loss so that
+        // WindowManager's DisplayPolicy determines IME visibility behind keyguard.
+        instrumentation.runOnMainSync {
+            TestActivity.getInstance()?.window?.setSoftInputMode(SOFT_INPUT_STATE_UNCHANGED)
+        }
+
+        LockScreenSession(instrumentation, wmState).use { lockScreenSession ->
+            lockScreenSession.gotoKeyguard()
+            expectImeInvisible(
+                DEFAULT_TIMEOUT,
+                "IME must be invisible on secondary display when keyguard is locked",
+                secondaryDisplayId,
+            )
+        }
+    }
+
+    private fun launchTestActivityOnDisplay(displayId: Int = DEFAULT_DISPLAY) {
+        val activity = TestActivity.startSync(instrumentation, displayId)
+        wmState.waitForAppTransitionIdleOnDisplay(displayId)
 
         TestUtils.waitOnMainUntil(
             { activity.editText.hasWindowFocus() && activity.editText.isFocused },
             DEFAULT_TIMEOUT.toMillis(),
         )
+    }
+
+    private fun launchTestActivityOnPrimary() {
+        launchTestActivityOnDisplay(DEFAULT_DISPLAY)
     }
 
     /**
@@ -168,7 +199,9 @@ class CrossDisplayImeTest {
         val displayDevice =
             response.devices.filterIsInstance<DisplayDevice>().firstOrNull()
                 ?: error("Failed to start display")
-        return displayDevice.displayId
+        val secondaryDisplayId = displayDevice.displayId
+        wmState.waitForAppTransitionIdleOnDisplay(secondaryDisplayId)
+        return secondaryDisplayId
     }
 
     /**
