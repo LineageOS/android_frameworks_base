@@ -68,8 +68,8 @@ class AppHandleEducationController(
     private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
     private val desktopState: DesktopState,
 ) {
-    private lateinit var openHandleMenuCallback: (Int) -> Unit
-    private lateinit var toDesktopModeCallback: (Int, DesktopModeTransitionSource) -> Unit
+    private var openHandleMenuCallback: ((Int) -> Unit)? = null
+    private var toDesktopModeCallback: ((Int, DesktopModeTransitionSource) -> Unit)? = null
     private val onTertiaryFixedColor =
         context.getColor(com.android.internal.R.color.materialColorOnTertiaryFixed)
     private val tertiaryFixedColor =
@@ -221,7 +221,7 @@ class AppHandleEducationController(
                 arrowDirection =
                     DesktopWindowingEducationTooltipController.TooltipArrowDirection.UP,
                 onEducationClickAction = {
-                    openHandleMenuCallback(taskInfo.taskId)
+                    openHandleMenuCallback?.invoke(taskInfo.taskId)
                     desktopModeUiEventLogger.log(
                         taskInfo,
                         DesktopUiEventEnum.APP_HANDLE_EDUCATION_TOOLTIP_CLICKED,
@@ -289,7 +289,7 @@ class AppHandleEducationController(
                 arrowDirection =
                     DesktopWindowingEducationTooltipController.TooltipArrowDirection.HORIZONTAL,
                 onEducationClickAction = {
-                    toDesktopModeCallback(
+                    toDesktopModeCallback?.invoke(
                         taskInfo.taskId,
                         DesktopModeTransitionSource.APP_HANDLE_MENU_BUTTON,
                     )
@@ -350,7 +350,7 @@ class AppHandleEducationController(
                     )
                 },
                 onEducationClickAction = {
-                    openHandleMenuCallback(taskInfo.taskId)
+                    openHandleMenuCallback?.invoke(taskInfo.taskId)
                     desktopModeUiEventLogger.log(
                         taskInfo,
                         DesktopUiEventEnum.EXIT_DESKTOP_MODE_EDUCATION_TOOLTIP_CLICKED,

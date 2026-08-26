@@ -668,7 +668,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mDisplayController.addDisplayChangingController(mOnDisplayChangingListener);
         mDisplayController.addDisplayWindowListener(mOnDisplaysChangedListener);
         if (mShellDesktopState.canEnterDesktopModeOrShowAppHandle()
-                && Flags.enableDesktopWindowingAppHandleEducation()) {
+                && (Flags.enableDesktopWindowingAppHandleEducation()
+                        || com.android.wm.shell.Flags.enableAppHandleEduPopup())) {
             mAppHandleEducationController.setAppHandleEducationTooltipCallbacks(
                     /* appHandleTooltipClickCallback= */(taskId) -> {
                         mWindowDecorationActions.onOpenHandleMenu(taskId);

@@ -396,6 +396,21 @@ class AppHandleEducationControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_APP_HANDLE_EDU_POPUP)
+    fun clickAppHandleHint_noCallbacksSet_doesNotThrowException() = testScope.runTest {
+        // App handle is visible. Should show education tooltip.
+        setShouldShowDesktopModeEducation(true)
+        // Simulate app handle visible without setting callbacks.
+        testCaptionStateFlow.value = createAppHandleState()
+        waitForBufferDelay()
+
+        verify(mockTooltipController, times(1))
+            .showEducationTooltip(educationConfigCaptor.capture(), any())
+        // Should safely execute without throwing exception
+        educationConfigCaptor.lastValue.onEducationClickAction.invoke()
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_APP_HANDLE_EDUCATION)
     fun clickEnterDesktopModeHint_toDesktopModeCallbackInvoked() = testScope.runTest {
         // App handle is visible. Should show education tooltip.
