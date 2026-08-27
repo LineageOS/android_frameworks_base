@@ -108,3 +108,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "memory_limiter_ram_tiers"
+    namespace: "system_performance"
+    description: "MemoryLimiter application config supports tiered RAM configurations"
+    bug: "553103592"
+}
