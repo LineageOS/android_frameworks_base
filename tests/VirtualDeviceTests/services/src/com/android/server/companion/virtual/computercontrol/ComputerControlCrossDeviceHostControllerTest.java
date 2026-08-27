@@ -18,8 +18,10 @@ package com.android.server.companion.virtual.computercontrol;
 
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -110,9 +112,14 @@ public class ComputerControlCrossDeviceHostControllerTest {
 
     @Test
     public void onSessionStateChanged_closedState_sendsPayload() throws Exception {
+        // Cache the message on active state.
+        mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, LifecycleState.ACTIVE);
+
+        // Ensure provider returns null when closed.
+        when(mMessageProvider.apply(VIRTUAL_DEVICE_ID)).thenReturn(null);
         mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, new LifecycleState.Closed(0));
 
-        verify(mPayloadConsumer).accept(eq(mDeviceId), mPayloadCaptor.capture());
+        verify(mPayloadConsumer, times(2)).accept(eq(mDeviceId), mPayloadCaptor.capture());
         assertPayload(mPayloadCaptor.getValue(), ComputerControlCrossDevicePayloadProto.CLOSED);
     }
 
@@ -121,6 +128,7 @@ public class ComputerControlCrossDeviceHostControllerTest {
         mController.onSessionStateChanged(VIRTUAL_DEVICE_ID, new LifecycleState.Blocked(0, null));
 
         verify(mPayloadConsumer, never()).accept(any(), any());
+        verify(mMessageProvider, never()).apply(anyInt());
     }
 
     private static void assertPayload(byte[] payload, int expectedState) throws Exception {
