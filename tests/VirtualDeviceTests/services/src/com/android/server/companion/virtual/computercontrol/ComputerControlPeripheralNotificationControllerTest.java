@@ -58,7 +58,9 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Collections;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 
 @Presubmit
 @RunWith(AndroidJUnit4.class)
@@ -88,6 +90,8 @@ public class ComputerControlPeripheralNotificationControllerTest {
     private Notification mNotification;
     @Mock
     private IBinder mClientToken;
+    @Mock
+    private Executor mMockMainExecutor;
 
     private ComputerControlPeripheralNotificationController mController;
     private AutoCloseable mMockitoSession;
@@ -119,8 +123,11 @@ public class ComputerControlPeripheralNotificationControllerTest {
 
         when(mContext.createContextAsUser(any(UserHandle.class), anyInt())).thenReturn(mContext);
         when(mContext.getSystemService(NotificationManager.class)).thenReturn(mNotificationManager);
+        when(mContext.getMainExecutor()).thenReturn(mMockMainExecutor);
         when(mCompanionDeviceManager.getAssociationByAssociationToken(any()))
                 .thenReturn(createAssociation());
+        when(mCompanionDeviceManager.getAllAssociations()).thenReturn(
+                Collections.singletonList(createAssociation()));
 
         when(mParams.getNotificationId()).thenReturn(NOTIFICATION_ID);
         when(mParams.getNotificationTag()).thenReturn(NOTIFICATION_TAG);
@@ -470,6 +477,9 @@ public class ComputerControlPeripheralNotificationControllerTest {
         assertThat(mController.hasComputerControlPeripheralNotification(
                 PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isFalse();
         verify(mClientToken).unlinkToDeath(any(), eq(0));
+
+        // Assert that a runnable is posted for disconnection (which shows a Toast).
+        verify(mMockMainExecutor).execute(any(Runnable.class));
     }
 
     @Test

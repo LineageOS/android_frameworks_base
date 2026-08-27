@@ -38,6 +38,7 @@ import android.util.ArrayMap;
 import android.util.Slog;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoParseException;
+import android.widget.Toast;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -169,6 +170,13 @@ final class ComputerControlPeripheralNotificationController implements
         for (int i = 0; i < activeKeys.size(); i++) {
             makeNotificationDismissible(activeKeys.get(i));
         }
+
+        if (activeKeys.isEmpty()) {
+            Slog.i(TAG, "onAgentConnectionStopped: No computercontrol session for associationId "
+                    + associationId);
+            return;
+        }
+        showToastForDisconnection(associationId);
     }
 
     void setComputerControlPeripheralNotification(@NonNull UUID token,
@@ -254,6 +262,31 @@ final class ComputerControlPeripheralNotificationController implements
             }
         }
         return false;
+    }
+
+    private void showToastForDisconnection(int associationId) {
+        final AssociationInfo info = Binder.withCleanCallingIdentity(() -> {
+            final List<AssociationInfo> associations =
+                    mCompanionDeviceManager.getAllAssociations();
+            for (int j = 0; j < associations.size(); j++) {
+                if (associations.get(j).getId() == associationId) {
+                    return associations.get(j);
+                }
+            }
+            return null;
+        });
+        if (info == null || info.getDisplayName() == null) {
+            Slog.e(TAG,
+                    "showToastForDisconnection: No valid association found for "
+                            + "associationId " + associationId);
+            return;
+        }
+        final String deviceName = info.getDisplayName().toString();
+        final String text = mContext.getString(
+                com.android.internal.R.string.computer_control_text_disconnected,
+                deviceName);
+        mContext.getMainExecutor().execute(() ->
+                Toast.makeText(mContext, text, Toast.LENGTH_LONG).show());
     }
 
     @SuppressLint("AndroidFrameworkRequiresPermission")
