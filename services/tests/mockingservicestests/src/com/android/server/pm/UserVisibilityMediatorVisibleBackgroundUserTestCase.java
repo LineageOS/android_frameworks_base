@@ -34,7 +34,7 @@ import org.junit.Test;
 /**
  * Base class for {@link UserVisibilityMediator} test classe on devices that support starting
  * background users on visible displays (as defined by
- * {@link android.os.UserManagerInternal#isVisibleBackgroundUsersSupported}).
+ * {@link android.os.UserManager#isVisibleBackgroundFullUsersSupported}).
  */
 abstract class UserVisibilityMediatorVisibleBackgroundUserTestCase
         extends UserVisibilityMediatorTestCase {

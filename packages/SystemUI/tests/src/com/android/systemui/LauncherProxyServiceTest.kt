@@ -277,7 +277,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun connectToLauncherService_primaryUserNoVisibleBgUsersSupported_expectBindService() {
         `when`(processWrapper.isSystemUser).thenReturn(true)
-        `when`(userManager.isVisibleBackgroundUsersSupported()).thenReturn(false)
+        `when`(userManager.isVisibleBackgroundFullUsersSupported()).thenReturn(false)
         val spyContext = spy(context)
         val ops = createLauncherProxyService(spyContext)
         ops.startConnectionToCurrentUser()
@@ -288,7 +288,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun connectToLauncherService_nonPrimaryUserNoVisibleBgUsersSupported_expectNoBindService() {
         `when`(processWrapper.isSystemUser).thenReturn(false)
-        `when`(userManager.isVisibleBackgroundUsersSupported()).thenReturn(false)
+        `when`(userManager.isVisibleBackgroundFullUsersSupported()).thenReturn(false)
         val spyContext = spy(context)
         val ops = assertLogsWtf { createLauncherProxyService(spyContext) }.result
         ops.startConnectionToCurrentUser()
@@ -299,7 +299,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun connectToLauncherService_nonPrimaryBgUserVisibleBgUsersSupported_expectBindService() {
         `when`(processWrapper.isSystemUser).thenReturn(false)
-        `when`(userManager.isVisibleBackgroundUsersSupported()).thenReturn(true)
+        `when`(userManager.isVisibleBackgroundFullUsersSupported()).thenReturn(true)
         `when`(userManager.isUserForeground()).thenReturn(false)
         val spyContext = spy(context)
         val ops = createLauncherProxyService(spyContext)
@@ -311,7 +311,7 @@ class LauncherProxyServiceTest : SysuiTestCase() {
     @DisableFlags(Flags.FLAG_SCENE_CONTAINER)
     fun connectToLauncherService_nonPrimaryFgUserVisibleBgUsersSupported_expectNoBindService() {
         `when`(processWrapper.isSystemUser).thenReturn(false)
-        `when`(userManager.isVisibleBackgroundUsersSupported()).thenReturn(true)
+        `when`(userManager.isVisibleBackgroundFullUsersSupported()).thenReturn(true)
         `when`(userManager.isUserForeground()).thenReturn(true)
         val spyContext = spy(context)
         val ops = assertLogsWtf { createLauncherProxyService(spyContext) }.result

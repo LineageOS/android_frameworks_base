@@ -290,7 +290,7 @@ public class GrammaticalInflectionService extends SystemService {
 
             // TODO(b/356895553): Don't allow profiles and background user to change system
             //  grammaticalinflection
-            if (UserManager.isVisibleBackgroundUsersEnabled()
+            if (UserManager.isVisibleBackgroundFullUsersEnabled()
                     && mContext.getPackageManager().hasSystemFeature(
                     PackageManager.FEATURE_AUTOMOTIVE)) {
                 // The check is added only for automotive devices. On automotive devices, it is

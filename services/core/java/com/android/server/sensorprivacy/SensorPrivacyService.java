@@ -1202,7 +1202,7 @@ public final class SensorPrivacyService extends SystemService {
             // Visible background users are non current but can have UI access.
             // The main use case for visible background users is the passenger in Automotive's
             // Multi-Display configuration.
-            if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+            if (!UserManager.isVisibleBackgroundFullUsersEnabled()) {
                 return true;
             }
 

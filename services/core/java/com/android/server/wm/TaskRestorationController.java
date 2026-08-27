@@ -235,7 +235,7 @@ class TaskRestorationController {
         }
         // If visible background users (MUMD) are NOT enabled, then all secondary displays
         // also belong to the current user.
-        if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+        if (!UserManager.isVisibleBackgroundFullUsersEnabled()) {
             return true;
         }
         // On MUMD devices, we check if the user assigned to the display is a visible full

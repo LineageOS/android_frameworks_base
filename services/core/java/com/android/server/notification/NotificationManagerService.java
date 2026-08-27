@@ -4629,7 +4629,7 @@ public class NotificationManagerService extends SystemService {
 
             final int callingUid = Binder.getCallingUid();
             if (!isUiContext && displayId == Display.DEFAULT_DISPLAY
-                    && mUm.isVisibleBackgroundUsersSupported()) {
+                    && mUm.isVisibleBackgroundFullUsersSupported()) {
                 // When the caller is a visible background user using a non-UI context (like the
                 // application context), the Toast must be displayed in the display the user was
                 // started visible on.

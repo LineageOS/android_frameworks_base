@@ -277,7 +277,7 @@ public final class UiAutomation {
      * layer on the thread of the provided context main looper and perform requests for privileged
      * operations on the provided connection, and filtering display-related features to the display
      * associated with the context (or the user running the test, on devices that
-     * {@link UserManager#isVisibleBackgroundUsersSupported() support visible background users}).
+     * {@link UserManager#isVisibleBackgroundFullUsersSupported() support visible background users}).
      *
      * @param context the context associated with the automation
      * @param connection The connection for performing privileged operations.
@@ -1879,7 +1879,7 @@ public final class UiAutomation {
         UserManager userManager = context.getSystemService(UserManager.class);
         // TODO(b/255426725): given that this is a temporary solution until a11y supports multiple
         // users, the display is only set on devices that support that
-        if (!userManager.isVisibleBackgroundUsersSupported()) {
+        if (!userManager.isVisibleBackgroundFullUsersSupported()) {
             return DEFAULT_DISPLAY;
         }
 

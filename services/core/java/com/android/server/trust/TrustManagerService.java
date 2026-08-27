@@ -1165,7 +1165,7 @@ public class TrustManagerService extends SystemService {
     }
 
     private boolean isVisibleBackgroundUser(int userId) {
-        if (!mUserManager.isVisibleBackgroundUsersSupported()) {
+        if (!mUserManager.isVisibleBackgroundFullUsersSupported()) {
             return false;
         }
         if (mUserManagerInternal == null) {

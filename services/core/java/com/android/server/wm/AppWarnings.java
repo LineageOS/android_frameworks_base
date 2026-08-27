@@ -19,7 +19,7 @@ package com.android.server.wm;
 import static android.os.UserHandle.USER_NULL;
 import static android.os.UserHandle.USER_SYSTEM;
 import static android.os.UserManager.isHeadlessSystemUserMode;
-import static android.os.UserManager.isVisibleBackgroundUsersEnabled;
+import static android.os.UserManager.isVisibleBackgroundFullUsersEnabled;
 
 import android.annotation.NonNull;
 import android.annotation.UiThread;
@@ -137,7 +137,7 @@ class AppWarnings {
         mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
         readConfigFromFileAmsThread();
 
-        if (!isVisibleBackgroundUsersEnabled()) {
+        if (!isVisibleBackgroundFullUsersEnabled()) {
             return;
         }
 
@@ -337,7 +337,7 @@ class AppWarnings {
         // background users.
         // To preserve existing behavior of the other devices, handle AppWarnings as a system user
         // regardless of the actual user.
-        if (!isVisibleBackgroundUsersEnabled()) {
+        if (!isVisibleBackgroundFullUsersEnabled()) {
             userId = USER_SYSTEM;
         } else {
             // If the userId is of a profile, use the parent user ID,
@@ -797,7 +797,7 @@ class AppWarnings {
      * {@link ActivityRecord#mUserId} directly.
      */
     private @UserIdInt int getUserIdForPackageFlags(@NonNull ActivityRecord ar) {
-        if (!isVisibleBackgroundUsersEnabled()) {
+        if (!isVisibleBackgroundFullUsersEnabled()) {
             return USER_SYSTEM;
         }
 
@@ -820,7 +820,7 @@ class AppWarnings {
      * display.
      */
     private Context getUiContextForActivity(@NonNull ActivityRecord ar) {
-        if (!isVisibleBackgroundUsersEnabled()) {
+        if (!isVisibleBackgroundFullUsersEnabled()) {
             if (!isHeadlessSystemUserMode()) {
                 return mAtm.getUiContext();
             }
@@ -1096,7 +1096,7 @@ class AppWarnings {
                                         // file written from legacy logic(pre-V) which does not have
                                         // the flags per-user. (b/296334639)
                                         writeConfigToFileNeeded = true;
-                                        if (!isVisibleBackgroundUsersEnabled()) {
+                                        if (!isVisibleBackgroundFullUsersEnabled()) {
                                             // To preserve existing behavior of the devices that
                                             // doesn't enable visible background users, populate
                                             // the flags for a package as the system user.

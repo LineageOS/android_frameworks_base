@@ -313,7 +313,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      */
     static boolean shouldEnableConcurrentMultiUserMode(@NonNull Context context) {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
-                && UserManager.isVisibleBackgroundUsersEnabled()
+                && UserManager.isVisibleBackgroundFullUsersEnabled()
                 && context.getResources().getBoolean(android.R.bool.config_perDisplayFocusEnabled);
     }
 

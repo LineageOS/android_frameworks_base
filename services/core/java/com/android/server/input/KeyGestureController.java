@@ -22,7 +22,7 @@ import static android.content.PermissionChecker.PERMISSION_GRANTED;
 import static android.content.PermissionChecker.PID_UNKNOWN;
 import static android.content.pm.PackageManager.FEATURE_LEANBACK;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
-import static android.os.UserManager.isVisibleBackgroundUsersEnabled;
+import static android.os.UserManager.isVisibleBackgroundFullUsersEnabled;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.WindowManager.ScreenshotSource.SCREENSHOT_KEY_CHORD;
 import static android.view.WindowManager.ScreenshotSource.SCREENSHOT_KEY_OTHER;
@@ -301,7 +301,8 @@ final class KeyGestureController {
     private final UserManagerInternal mUserManagerInternal;
     private WindowManagerInternal mWindowManagerInternal;
 
-    private final boolean mVisibleBackgroundUsersEnabled = isVisibleBackgroundUsersEnabled();
+    private final boolean mVisibleBackgroundFullUsersEnabled =
+            isVisibleBackgroundFullUsersEnabled();
 
     public KeyGestureController(Context context, Looper looper, Looper ioLooper,
             InputDataStore inputDataStore) {
@@ -615,7 +616,8 @@ final class KeyGestureController {
     }
 
     public boolean interceptKeyBeforeQueueing(KeyEvent event, @PolicyFlag int policyFlags) {
-        if (mVisibleBackgroundUsersEnabled && shouldIgnoreKeyEventForVisibleBackgroundUser(event)) {
+        if (mVisibleBackgroundFullUsersEnabled
+                && shouldIgnoreKeyEventForVisibleBackgroundUser(event)) {
             return false;
         }
         if ((event.getFlags() & KeyEvent.FLAG_FALLBACK) == 0) {
@@ -1460,7 +1462,7 @@ final class KeyGestureController {
     }
 
     private void handleKeyGesture(AidlKeyGestureEvent event, @Nullable IBinder focusedToken) {
-        if (mVisibleBackgroundUsersEnabled && event.displayId != DEFAULT_DISPLAY
+        if (mVisibleBackgroundFullUsersEnabled && event.displayId != DEFAULT_DISPLAY
                 && shouldIgnoreGestureEventForVisibleBackgroundUser(event.gestureType,
                 event.displayId)) {
             return;

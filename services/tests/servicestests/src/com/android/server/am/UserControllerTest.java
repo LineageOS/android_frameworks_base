@@ -822,7 +822,7 @@ public class UserControllerTest {
     /** Test scheduling judgement of background users after a user-switch. */
     @Test
     public void testScheduleJudgementOfBackgroundUser_switch() {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -868,7 +868,7 @@ public class UserControllerTest {
     /** Test scheduling judgement of background users that were started in the background. */
     @Test
     public void testScheduleJudgementOfBackgroundUser_startInBackground() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -905,7 +905,7 @@ public class UserControllerTest {
     /** Test lack of scheduling judgement of background users if config has it disabled. */
     @Test
     public void testScheduleJudgementOfBackgroundUser_configOff() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         // Disable default background scheduled judging via a value of -1.
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
@@ -922,7 +922,7 @@ public class UserControllerTest {
     /** Test no scheduling judgement for foreground profiles until they leave the foreground. */
     @Test
     public void testScheduleJudgementOfBackgroundUser_foregroundProfiles() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -978,7 +978,7 @@ public class UserControllerTest {
     /** Test schedule for judging a background user is cleared when the user is stopped. */
     @Test
     public void testScheduleJudgementOfBackgroundUser_cancelWhenStopUser() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1018,7 +1018,7 @@ public class UserControllerTest {
     /** Test schedule for judging background user is not set if it only started temporarily. */
     @Test
     public void testScheduleJudgementOfBackgroundUser_skipIfTempStart() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1054,7 +1054,7 @@ public class UserControllerTest {
     @Test
     public void testJudgeFateOfBackgroundUser_firstJudgementSchedulesFinalJudgement()
             throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1084,7 +1084,7 @@ public class UserControllerTest {
 
     @Test
     public void testJudgeFateOfBackgroundUser_allTrialPhases() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1102,7 +1102,7 @@ public class UserControllerTest {
 
     @Test
     public void testJudgeFateOfBackgroundUser_lmkNotIncreased() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1142,7 +1142,7 @@ public class UserControllerTest {
 
     @Test
     public void testJudgeFateOfBackgroundUser_cancelledByStopUser() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1165,7 +1165,7 @@ public class UserControllerTest {
 
     @Test
     public void testJudgeFateOfBackgroundUser_cancelledByForegroundStart() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1189,7 +1189,7 @@ public class UserControllerTest {
     /** Test schedule for stopping background user is cleared when the user is stopped. */
     @Test
     public void testScheduleStopOfBackgroundUser_stopUser() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1233,7 +1233,7 @@ public class UserControllerTest {
     /** Test scheduling stopping of background users via startUserInBackgroundTemporarily. */
     @Test
     public void testScheduleStopOfBackgroundUser_startInBackgroundTemporarily() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         // startUserInBackgroundTemporarily should work regardless.
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
@@ -1257,7 +1257,7 @@ public class UserControllerTest {
     /** Test scheduling stopping of background users that were started multiples times in bg. */
     @Test
     public void testScheduleStopOfBackgroundUser_multipleSchedulesObeyLast() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1293,7 +1293,7 @@ public class UserControllerTest {
     /** Test that startUserInBackgroundTemporarily has no effect if user already running forever. */
     @Test
     public void testScheduleStopOfBackgroundUser_startForeverThenStartTemp() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1319,7 +1319,7 @@ public class UserControllerTest {
     /** Test that startUserInBackgroundTemporarily won't stop if subsequently started forever. */
     @Test
     public void testScheduleStopOfBackgroundUser_startTempThenStartForever() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1343,7 +1343,7 @@ public class UserControllerTest {
     /** Test scheduling stopping of background users - reschedule if current user is a guest. */
     @Test
     public void testScheduleStopOfBackgroundUser_rescheduleWhenGuest() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1398,7 +1398,7 @@ public class UserControllerTest {
     /** Test scheduling stopping of background users - reschedule if user with a scheduled alarm. */
     @Test
     public void testScheduleStopOfBackgroundUser_rescheduleIfAlarm() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1436,7 +1436,7 @@ public class UserControllerTest {
     /** Test scheduling stopping of background users - reschedule if user is sounding audio. */
     @Test
     public void testScheduleStopOfBackgroundUser_rescheduleIfAudio() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,
@@ -1465,7 +1465,7 @@ public class UserControllerTest {
     /** Test scheduling stopping of background users - reschedule if user has visible activity. */
     @Test
     public void testScheduleStopOfBackgroundUser_rescheduleIfVisibleActivity() throws Exception {
-        assumeFalse(UserManager.isVisibleBackgroundUsersEnabled());
+        assumeFalse(UserManager.isVisibleBackgroundFullUsersEnabled());
 
         mUserController.setInitialConfig(/* userSwitchUiEnabled= */ true,
                 /* maxRunningUsers= */ 10, /* delayUserDataLocking= */ false,

@@ -317,7 +317,7 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
     private static final float CLIENT_RENDERING_LIMITATION_FRAME_RATE_OVERRIDE = 10;
 
     private final boolean mVisibleBackgroundUserEnabled =
-            UserManager.isVisibleBackgroundUsersEnabled();
+            UserManager.isVisibleBackgroundFullUsersEnabled();
 
     /**
      * Default engagement mode: visuals and audio are on.

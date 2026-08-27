@@ -1233,7 +1233,7 @@ public class Instrumentation {
     }
 
     private void setDisplayIfNeeded(KeyEvent event) {
-        if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+        if (!UserManager.isVisibleBackgroundFullUsersEnabled()) {
             return;
         }
         // In devices that support visible background users visible, the display id must be set to
