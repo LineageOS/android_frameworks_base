@@ -110,7 +110,7 @@ val Kosmos.currentAssistantInteractor by Kosmos.Fixture {
     CurrentAssistantInteractor(
         applicationContext = applicationContext,
         roleManager = roleManager,
-        packageManager = packageManager,
+        userSystemPackageManager = packageManager,
         selectedUserInteractor = selectedUserInteractor,
         userLockedInteractor = userLockedInteractor,
         packageChangeInteractor = packageChangeInteractor,

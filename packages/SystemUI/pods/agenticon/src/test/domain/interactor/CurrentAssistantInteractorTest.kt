@@ -20,12 +20,16 @@ import android.app.StatusBarManager
 import android.app.role.OnRoleHoldersChangedListener
 import android.app.role.RoleManager
 import android.app.role.mockRoleManager
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.applicationContext
 import android.content.mockPackageManager
 import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.content.pm.UserInfo
+import android.content.testableContext
 import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -49,9 +53,12 @@ import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.AdditionalAnswers.delegatesTo
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
 import org.mockito.kotlin.verify
@@ -60,7 +67,11 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class CurrentAssistantInteractorTest : SysuiTestCase() {
-    private val kosmos = testKosmosNew().apply { setAgentIconSupported(true) }
+    private val kosmos =
+        testKosmosNew().apply {
+            setAgentIconSupported(true)
+            testableContext.setMockPackageManager(mockPackageManager)
+        }
 
     private val Kosmos.underTest by Kosmos.Fixture { currentAssistantInteractor }
 
@@ -383,6 +394,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
 
         // WHEN we switch to a new user with the setting enabled & different assistant package
         val newUserHandle = UserHandle.of(10)
+        context.prepareCreateContextAsUser(newUserHandle, applicationContext)
         val newUserInfo = UserInfo(10, "new_user", 0)
         fakeSettings.putIntForUser(
             Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
@@ -442,6 +454,7 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
         getRoleChangedListener().onRoleHoldersChanged(RoleManager.ROLE_ASSISTANT, defaultUser)
 
         val mainUser = fakeUserRepository.asMainUser().userHandle
+        context.prepareCreateContextAsUser(mainUser, applicationContext)
         setPackageAsAssistantRoleHolderForUser(packageName = ASSISTANT_APP_PACKAGE, user = mainUser)
         getRoleChangedListener().onRoleHoldersChanged(RoleManager.ROLE_ASSISTANT, mainUser)
 
@@ -451,6 +464,76 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
 
         // THEN the default state still has the same package
         assertThat(agentIconRepository.defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun appNotInstalledInSystemUser_secondaryUser_defaultSelected() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+
+        // Start as the default user (0)
+        fakeUserRepository.asDefaultUser()
+        val mainUser = fakeUserRepository.getMainUser().userHandle
+        setPackageAsAssistantRoleHolderForUser(packageName = ASSISTANT_APP_PACKAGE, user = mainUser)
+        getRoleChangedListener().onRoleHoldersChanged(RoleManager.ROLE_ASSISTANT, mainUser)
+
+        // Throw an exception when mockPackageManager is queried for getComponentEnabledSetting,
+        whenever(mockPackageManager.getComponentEnabledSetting(any())).thenThrow(RuntimeException())
+
+        // And use a different package manager that doesn't throw for the secondary user
+        context.prepareCreateContextAsUser(
+            mainUser,
+            object : ContextWrapper(applicationContext) {
+                override fun getPackageManager(): PackageManager {
+                    return mock<PackageManager>(defaultAnswer = delegatesTo(mockPackageManager))
+                        .also {
+                            doReturn(PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+                                .`when`(it)
+                                .getComponentEnabledSetting(any())
+                        }
+                }
+            },
+        )
+        // Switch to main user (10)
+        fakeUserRepository.asMainUser()
+
+        // THEN the default state still has the correct value and there's no exception
+        assertThat(agentIconRepository.defaultState!!.packageName).isEqualTo(ASSISTANT_APP_PACKAGE)
+    }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun appNotInstalledInSystemUser_secondaryUserPackageManagerThrows_noCrash() = kosmos.runTest {
+        enableAgentIconSetting()
+        underTest.start()
+
+        // Start as the default user (0)
+        fakeUserRepository.asDefaultUser()
+        val secondaryUser = fakeUserRepository.getMainUser().userHandle
+        setPackageAsAssistantRoleHolderForUser(
+            packageName = ASSISTANT_APP_PACKAGE,
+            user = secondaryUser,
+        )
+        getRoleChangedListener().onRoleHoldersChanged(RoleManager.ROLE_ASSISTANT, secondaryUser)
+
+        // Throw an exception when mockPackageManager is queried for getComponentEnabledSetting,
+        whenever(mockPackageManager.getComponentEnabledSetting(any())).thenThrow(RuntimeException())
+
+        // And use a different package manager that doesn't throw for the secondary user
+        context.prepareCreateContextAsUser(
+            secondaryUser,
+            object : ContextWrapper(applicationContext) {
+                override fun getPackageManager(): PackageManager {
+                    return mock<PackageManager>(defaultAnswer = delegatesTo(mockPackageManager))
+                }
+            },
+        )
+        // Switch to secondary user (10)
+        fakeUserRepository.asMainUser()
+
+        // THEN the default state is null, but there's no crash
+        assertThat(agentIconRepository.defaultState).isNull()
     }
 
     private fun Kosmos.setPackageAsAssistantRoleHolderForUser(
@@ -470,6 +553,8 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
     private fun Kosmos.setUpPackageManagerForPackage(
         packageName: String,
         isActivityEnabled: Boolean = true,
+        @PackageManager.EnabledState
+        componentEnabledSetting: Int = PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
         appLabel: String = ASSISTANT_APP_LABEL,
     ) {
         val appInfo = ApplicationInfo().apply { this.packageName = packageName }
@@ -489,6 +574,9 @@ class CurrentAssistantInteractorTest : SysuiTestCase() {
             .thenReturn(resolveInfo)
 
         whenever(mockPackageManager.getApplicationLabel(eq(appInfo))).thenReturn(appLabel)
+
+        whenever(mockPackageManager.getComponentEnabledSetting(activityInfo.componentName))
+            .thenReturn(componentEnabledSetting)
     }
 
     private fun Kosmos.getRoleChangedListener(): OnRoleHoldersChangedListener {
