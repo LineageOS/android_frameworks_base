@@ -155,7 +155,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
         kosmos.testScope.runCurrent()
 
-        verify(agentIconInteractor).dismissWhisper()
+        verify(agentIconInteractor).dismissWhisper("handleTaskChange")
     }
 
     @Test
@@ -278,7 +278,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
         kosmos.testScope.runCurrent()
 
-        verify(agentIconInteractor).dismissWhisper()
+        verify(agentIconInteractor).dismissWhisper("handleTaskChange")
     }
 
     @Test
@@ -302,7 +302,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         taskStackChangeListeners.listenerImpl.onTaskMovedToFront(sameTask)
         kosmos.testScope.runCurrent()
 
-        verify(agentIconInteractor, never()).dismissWhisper()
+        verify(agentIconInteractor, never()).dismissWhisper(any())
     }
 
     @Test
@@ -323,7 +323,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
         kosmos.testScope.runCurrent()
 
-        verify(agentIconInteractor, never()).dismissWhisper()
+        verify(agentIconInteractor, never()).dismissWhisper(any())
     }
 
     @Test
@@ -353,7 +353,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
             taskStackChangeListeners.listenerImpl.onTaskMovedToFront(otherTask)
             kosmos.testScope.runCurrent()
 
-            verify(agentIconInteractor).dismissWhisper()
+            verify(agentIconInteractor).dismissWhisper("handleTaskChange")
         }
 
     @Test
@@ -379,7 +379,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         callbackCaptor.firstValue.setImeWindowStatus(0, InputMethodService.IME_VISIBLE, 0, false)
         kosmos.testScope.runCurrent()
 
-        verify(agentIconInteractor).dismissWhisper()
+        verify(agentIconInteractor).dismissWhisper("isImeVisible")
     }
 
     @Test
@@ -405,7 +405,7 @@ class ScreenWhisperBridgeServiceTest : SysuiTestCase() {
         callbackCaptor.firstValue.setImeWindowStatus(0, 0, 0, false)
         kosmos.testScope.runCurrent()
 
-        verify(agentIconInteractor, never()).dismissWhisper()
+        verify(agentIconInteractor, never()).dismissWhisper(any())
     }
 
     @Test
