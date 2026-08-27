@@ -551,6 +551,23 @@ public class ComputerControlPeripheralNotificationControllerTest {
                 PACKAGE_NAME, USER_ID, "wrong_channel")).isFalse();
     }
 
+    @Test
+    public void onMessageReceived_invalidProto_doesNotCrashOrChangeState() {
+        UUID token = UUID.randomUUID();
+        mController.setComputerControlPeripheralNotification(token, mParams, mAttributionSource,
+                mClientToken);
+
+        byte[] invalidProtoBytes = new byte[]{(byte) 0xFF, (byte) 0xFF, (byte) 0xFF};
+        mController.onMessageReceived(ASSOCIATION_ID, invalidProtoBytes);
+
+        verify(mNotificationManager, never())
+                .notifyAsPackage(anyString(), anyString(), anyInt(), any());
+        verify(mNotificationManagerInternal, never())
+                .removeComputerControlFlagFromNotification(anyString(), anyInt(), anyInt());
+        assertThat(mController.hasComputerControlPeripheralNotification(
+                PACKAGE_NAME, USER_ID, ASSOCIATION_ID)).isTrue();
+    }
+
     private static AssociationInfo createAssociation() {
         return new AssociationInfo.Builder(ASSOCIATION_ID, USER_ID, PACKAGE_NAME)
                 .setDisplayName("Device")

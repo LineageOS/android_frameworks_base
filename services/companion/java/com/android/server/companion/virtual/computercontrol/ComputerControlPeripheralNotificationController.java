@@ -47,6 +47,7 @@ import com.android.server.LocalServices;
 import com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils;
 import com.android.server.notification.NotificationManagerInternal;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -108,7 +109,7 @@ final class ComputerControlPeripheralNotificationController implements
     public void onMessageReceived(int associationId, byte[] message) {
         Slog.v(TAG, "onMessageReceived called for associationId " + associationId);
         try {
-            final ProtoInputStream proto = new ProtoInputStream(message);
+            final ProtoInputStream proto = new ProtoInputStream(new ByteArrayInputStream(message));
             String agentPackageName = null;
             int sessionState = ComputerControlCrossDevicePayloadProto.UNKNOWN;
             int userId = UserHandle.USER_SYSTEM;
