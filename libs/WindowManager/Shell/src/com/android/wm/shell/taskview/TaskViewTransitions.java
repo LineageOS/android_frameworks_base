@@ -610,7 +610,6 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             wct = overrideTransaction;
         } else {
             wct = new WindowContainerTransaction();
-            updateTaskViewTaskBounds(wct, taskView.getTaskInfo(), state.mBounds);
             if (reorder && !syncHiddenWithVisibilityOnReorder) {
                 // Reset hidden state to fix corner case where surface was destroyed before task
                 // appeared in #prepareOpenAnimation.
@@ -624,6 +623,7 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
                 wct.reorder(taskView.getTaskInfo().token, visible /* onTop */);
             }
         }
+        updateTaskViewTaskBounds(wct, taskView.getTaskInfo(), state.mBounds);
 
         ProtoLog.d(WM_SHELL_BUBBLES, "Transitions.setTaskViewVisible(): taskView=%d "
                 + "visible=%b", taskView.hashCode(), visible);

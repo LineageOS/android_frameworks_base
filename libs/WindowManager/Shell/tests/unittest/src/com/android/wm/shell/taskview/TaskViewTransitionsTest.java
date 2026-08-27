@@ -399,6 +399,33 @@ public class TaskViewTransitionsTest extends ShellTestCase {
     }
 
     @Test
+    public void testSetTaskViewVisible_withOverrideTransaction_updatesBounds() {
+        final Rect bounds = new Rect(0, 0, 100, 100);
+        mTaskViewRepository.byTaskView(mTaskViewTaskController).mBounds = bounds;
+        mTaskViewRepository.byTaskView(mTaskViewTaskController).mVisible = false;
+        final IBinder mockBinder = mock(IBinder.class);
+        when(mToken.asBinder()).thenReturn(mockBinder);
+
+        final WindowContainerTransaction overrideWct = new WindowContainerTransaction();
+        mTaskViewTransitions.setTaskViewVisible(
+                mTaskViewTaskController,
+                true /* visible */,
+                false /* reorder */,
+                false /* syncHiddenWithVisibilityOnReorder */,
+                false /* nonBlockingIfPossible */,
+                overrideWct);
+
+        final TaskViewTransitions.PendingTransition pending =
+                mTaskViewTransitions.findPending(mTaskViewTaskController, TRANSIT_TO_FRONT);
+        assertThat(pending).isNotNull();
+        assertThat(pending.mWct).isSameInstanceAs(overrideWct);
+        final Map<IBinder, WindowContainerTransaction.Change> chgs = pending.mWct.getChanges();
+        assertThat(chgs.keySet()).contains(mockBinder);
+        assertThat(chgs.get(mockBinder).getConfiguration().windowConfiguration.getBounds())
+                .isEqualTo(bounds);
+    }
+
+    @Test
     public void testReorderTask_movedToFrontTransaction() {
         mTaskViewTransitions.reorderTaskViewTask(mTaskViewTaskController, true);
         // Consume the pending transaction from order change
