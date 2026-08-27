@@ -263,6 +263,12 @@ public class InstallationFragment extends DialogFragment {
         viewModel.logDialogAction(stageCode, action);
     }
 
+    private void startRecordingLatencyNextStage(int stageCode) {
+        InstallViewModel viewModel =
+                new ViewModelProvider(requireActivity()).get(InstallViewModel.class);
+        viewModel.startRecordingNextStage(stageCode);
+    }
+
 
     @Override
     public void onCancel(@NonNull DialogInterface dialog) {
@@ -387,6 +393,7 @@ public class InstallationFragment extends DialogFragment {
     }
 
     private void updateInstallAbortedUI(Dialog dialog, InstallAborted installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_ABORTED_SCREEN);
         mAppSnippet.setVisibility(View.GONE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -427,6 +434,7 @@ public class InstallationFragment extends DialogFragment {
             updateInstallRegisteredAppStoreFailedUI(installStage);
             return;
         }
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_FAILED);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
 
@@ -719,6 +727,7 @@ public class InstallationFragment extends DialogFragment {
             updateUnknownSourceThreeButton(dialog, installStage);
             return;
         }
+        startRecordingLatencyNextStage(PIA_INSTALL_UNKNOWN_SOURCE_SCREEN);
 
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -769,6 +778,8 @@ public class InstallationFragment extends DialogFragment {
 
     private void updateUnknownSourceThreeButton(
             Dialog dialog, InstallUserActionRequired installStage) {
+        startRecordingLatencyNextStage(
+                PIA_INSTALL_STAGE_INSTALL_UNKNOWN_APP_THREE_BUTTON_DIALOG_SCREEN);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
         // Hide standard horizontal app snippet
@@ -872,6 +883,8 @@ public class InstallationFragment extends DialogFragment {
     }
 
     private void updateAnonymousSourceUI(Dialog dialog, InstallUserActionRequired installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_ANONYMOUS_APP_SCREEN);
+
         mAppSnippet.setVisibility(View.GONE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -927,6 +940,7 @@ public class InstallationFragment extends DialogFragment {
 
     private void updateInstallConfirmationUI(Dialog dialog,
             InstallUserActionRequired installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_INSTALL_CONFIRMATION);
         mCustomMessageTextView.setVisibility(View.GONE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -1009,6 +1023,7 @@ public class InstallationFragment extends DialogFragment {
 
     private void updateInstallRegisteredAppStoreConfirmationUI(Dialog dialog,
             InstallUserActionRequired installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_REGISTERED_APP_STORE_CONFIRMATION_SCREEN);
         mCustomMessageTextView.setVisibility(View.GONE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -1149,6 +1164,7 @@ public class InstallationFragment extends DialogFragment {
 
     private void updateInstallRegisteredAppStoreSuccessUI(Dialog dialog,
             InstallSuccess installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_REGISTERED_APP_STORE_SUCCESS_SCREEN);
         mCustomMessageTextView.setVisibility(View.GONE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
@@ -1221,6 +1237,7 @@ public class InstallationFragment extends DialogFragment {
     }
 
     private void updateInstallRegisteredAppStoreFailedUI(InstallFailed installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_REGISTERED_APP_STORE_FAILED_SCREEN);
         mIndeterminateProgressBar.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
 
@@ -1330,6 +1347,7 @@ public class InstallationFragment extends DialogFragment {
 
     private void updateVerificationFailureUI(Dialog dialog,
             InstallVerificationFailure installStage) {
+        startRecordingLatencyNextStage(PIA_INSTALL_STAGE_VERIFICATION_FAILURE);
         mAppSnippet.setVisibility(View.GONE);
         mCustomMessageTextView.setVisibility(View.VISIBLE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
@@ -1378,6 +1396,7 @@ public class InstallationFragment extends DialogFragment {
     @RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA_1)
     private void updateVerificationConfirmationUI(Dialog dialog,
             InstallUserActionRequired installStage) {
+        startRecordingLatencyNextStage(PIA_UPDATE_STAGE_VERIFICATION_CONFIRMATION_REQUIRED);
         mAppSnippet.setVisibility(View.VISIBLE);
         mCustomMessageTextView.setVisibility(View.VISIBLE);
         mIndeterminateProgressBar.setVisibility(View.GONE);
