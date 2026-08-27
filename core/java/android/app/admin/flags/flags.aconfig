@@ -976,6 +976,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_content_capture"
+  namespace: "enterprise"
+  description: "Policy streamlining for the CONTENT_CAPTURE API."
+  bug: "495250533"
+  is_exported: true
+}
+
+flag {
   name: "global_private_dns_profile_owner"
   namespace: "enterprise"
   description: "Allow profile owner of organization-owned device to set global private DNS."
