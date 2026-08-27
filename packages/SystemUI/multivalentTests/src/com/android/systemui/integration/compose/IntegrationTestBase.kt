@@ -73,6 +73,17 @@ open class IntegrationTestBase : SysuiTestCase() {
     }
 
     /**
+     * Advances the test scheduler virtual clock by [duration] on the UI thread and waits for
+     * Compose to become idle.
+     */
+    protected fun advanceTestTime(duration: Duration) {
+        composeTestRule.runOnUiThread {
+            kosmos.testScope.testScheduler.advanceTimeBy(duration.inWholeMilliseconds)
+        }
+        runCurrentAndIdle()
+    }
+
+    /**
      * Cleanly resets the activity's content view on the UI thread to dispose Compose content before
      * [kosmos.runTest] teardown.
      */

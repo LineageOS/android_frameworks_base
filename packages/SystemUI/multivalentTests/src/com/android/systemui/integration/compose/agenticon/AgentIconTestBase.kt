@@ -127,5 +127,7 @@ open class AgentIconTestBase : IntegrationTestBase() {
         const val NEW_STATE_ICON_CONTENT_DESCRIPTION = "New State Icon"
         const val WHISPER_TEXT = "Whisper Text"
         const val WHISPER_DESCRIPTION = "Whisper Description"
+        const val SCREEN_WHISPER_TEXT = "Screen Whisper Text"
+        const val SCREEN_WHISPER_DESCRIPTION = "Screen Whisper Description"
     }
 }
