@@ -144,7 +144,7 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void testSendClip_isRemote_doesNotSend() {
+    public void testSendClip_isRemote_doesNotClearRemoteStateAndDoesNotSend() {
         mUniversalClipboardController.enable();
         int associationId = 1;
         AssociationInfo association =
@@ -158,6 +158,31 @@ public class UniversalClipboardControllerTest extends TaskContinuityTest {
 
         mUniversalClipboardController.sendClip(clipData);
 
+        // Verify remote state was NOT cleared and message was NOT sent
+        verify(mMockClipboardWrapper, never()).setPrimaryClip(any(), anyInt());
+        // Verify clip changed message was not sent
+        verify(mMockSystemDataTransportMessenger, never())
+                .sendMessage(any(TaskContinuityMessage.class));
+    }
+
+    @Test
+    public void testSendClip_optedOut_clearsRemoteState() {
+        mUniversalClipboardController.enable();
+        int associationId = 1;
+        AssociationInfo association =
+                createAssociationInfo(
+                        USER_ID, associationId, CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD);
+        when(mMockSystemDataTransportMessenger.getConnectedAssociations())
+                .thenReturn(List.of(association));
+
+        ClipData clipData = ClipData.newPlainText("label", "text content");
+        clipData.getDescription().setExcludedFromRemoteClipboard(true);
+
+        mUniversalClipboardController.sendClip(clipData);
+
+        // Verify remote state was cleared
+        verify(mMockClipboardWrapper).setPrimaryClip(clipData, 0);
+        // Verify clip changed message was not sent
         verify(mMockSystemDataTransportMessenger, never())
                 .sendMessage(any(TaskContinuityMessage.class));
     }

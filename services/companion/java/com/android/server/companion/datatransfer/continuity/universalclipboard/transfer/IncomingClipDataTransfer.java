@@ -37,6 +37,7 @@ public class IncomingClipDataTransfer {
     private final int mAssociationId;
     private final EncodedClipDescription mEncodedClipDescription;
     private final int mItemCount;
+    private final long mReceivedTimestampMs;
 
     @GuardedBy("this")
     private boolean mIsCancelled = false;
@@ -51,9 +52,14 @@ public class IncomingClipDataTransfer {
         mAssociationId = associationId;
         mEncodedClipDescription = Objects.requireNonNull(encodedClipDescription);
         mItemCount = itemCount;
+        mReceivedTimestampMs = System.currentTimeMillis();
         if (mItemCount > MAX_ITEM_COUNT) {
             mIsCancelled = true;
         }
+    }
+
+    public long getReceivedTimestampMs() {
+        return mReceivedTimestampMs;
     }
 
     public boolean isFinished() {

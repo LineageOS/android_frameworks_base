@@ -71,7 +71,7 @@ public class UniversalClipboardController extends FeatureController {
         if (!isEnabled()) {
             return;
         }
-        if (clipData != null && (isClipRemote(clipData) || isClipOptedOut(clipData))) {
+        if (clipData != null && isClipRemote(clipData)) {
             return;
         }
 
@@ -80,6 +80,10 @@ public class UniversalClipboardController extends FeatureController {
             mClipboardWrapper.setPrimaryClip(clipData, 0);
 
             if (clipData == null) {
+                return;
+            }
+
+            if (isClipOptedOut(clipData)) {
                 return;
             }
 

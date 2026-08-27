@@ -57,6 +57,19 @@ public class ClipboardWrapper {
      * @param associationId The association ID of the remote clip, or 0 if it's a local clip.
      */
     public void setPrimaryClip(@Nullable ClipData clipData, int associationId) {
+        setPrimaryClip(clipData, associationId, System.currentTimeMillis());
+    }
+
+    /**
+     * Sets the primary clip if it's newer than the local clip, or clears the remote state if a
+     * local clip is set.
+     *
+     * @param clipData The clip data.
+     * @param associationId The association ID of the remote clip, or 0 if it's a local clip.
+     * @param receivedTimestampMs The timestamp when the remote clip description was received.
+     */
+    public void setPrimaryClip(
+            @Nullable ClipData clipData, int associationId, long receivedTimestampMs) {
         if (associationId == 0) {
             synchronized (this) {
                 mRemoteClipState = null;
@@ -72,19 +85,16 @@ public class ClipboardWrapper {
             return;
         }
 
-        ClipData localClip =
-                clipboardInternal.getPrimaryClip(mUserId, mContext.getDeviceId());
+        ClipData localClip = clipboardInternal.getPrimaryClip(mUserId, mContext.getDeviceId());
         ClipDescription localClipDescription =
                 localClip == null ? null : localClip.getDescription();
 
-        // TODO(b//522431353): Use the timestamp of when remote clip metadata is received.
         if (localClipDescription != null
-                && localClipDescription.getTimestamp()
-                        >= clipData.getDescription().getTimestamp()) {
+                && localClipDescription.getTimestamp() >= receivedTimestampMs) {
             Slog.i(
                     TAG,
-                    "Received clip is copied later than local clip, ignore the new clip and"
-                            + " keep local clip");
+                    "Received clip is older than local clip, ignore the new clip and keep local"
+                            + " clip");
             return;
         }
         clipboardInternal.setPrimaryClipFromRemoteClipboard(
@@ -94,8 +104,6 @@ public class ClipboardWrapper {
         synchronized (this) {
             mRemoteClipState = new RemoteClipState(associationId, clipData.getDescription());
         }
-
-        Slog.i(TAG, "Successfully set new remote clip");
     }
 
     /** Returns the remote clip state if a notification should be sent, null otherwise. */
@@ -121,6 +129,19 @@ public class ClipboardWrapper {
 
         synchronized (this) {
             if (mRemoteClipState == null) {
+                return null;
+            }
+
+            ClipboardManagerInternal clipboardInternal =
+                    LocalServices.getService(ClipboardManagerInternal.class);
+            ClipData currentClip =
+                    clipboardInternal != null
+                            ? clipboardInternal.getPrimaryClip(mUserId, mContext.getDeviceId())
+                            : null;
+            if (currentClip == null
+                    || currentClip.getDescription() == null
+                    || !currentClip.getDescription().isRemoteClipboard()) {
+                mRemoteClipState = null;
                 return null;
             }
 

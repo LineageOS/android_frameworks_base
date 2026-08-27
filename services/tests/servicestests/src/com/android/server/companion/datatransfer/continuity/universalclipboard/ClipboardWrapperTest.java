@@ -34,8 +34,6 @@ import android.platform.test.annotations.Presubmit;
 import com.android.server.clipboard.ClipboardManagerInternal;
 import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
 
-import com.android.server.LocalServices;
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
@@ -71,6 +69,12 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
     public void setUp() throws Exception {
         mClipboardWrapper = new TestClipboardWrapper(mMockContext, USER_ID);
         when(mClipData.getDescription()).thenReturn(mClipDescription);
+        when(mClipDescription.isRemoteClipboard()).thenReturn(true);
+        when(mLocalClipDescription.isRemoteClipboard()).thenReturn(true);
+        when(mLocalClipDescription.getTimestamp()).thenReturn(0L);
+        when(mLocalClipData.getDescription()).thenReturn(mLocalClipDescription);
+        when(mMockClipboardManagerInternal.getPrimaryClip(anyInt(), anyInt()))
+                .thenReturn(mLocalClipData);
 
         ClipData.Item mockItem = new ClipData.Item("text");
         when(mClipData.getItemCount()).thenReturn(1);
@@ -79,13 +83,9 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
 
     @Test
     public void testSetPrimaryClip_newerThanLocal() throws RemoteException {
-        when(mClipDescription.getTimestamp()).thenReturn(200L);
-        when(mMockClipboardManagerInternal.getPrimaryClip(anyInt(), anyInt()))
-                .thenReturn(mLocalClipData);
-        when(mLocalClipData.getDescription()).thenReturn(mLocalClipDescription);
         when(mLocalClipDescription.getTimestamp()).thenReturn(100L);
 
-        mClipboardWrapper.setPrimaryClip(mClipData, 1);
+        mClipboardWrapper.setPrimaryClip(mClipData, 1, 200L);
 
         verify(mMockClipboardManagerInternal)
                 .setPrimaryClipFromRemoteClipboard(any(), any(), eq(USER_ID), anyInt());
@@ -96,13 +96,9 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
 
     @Test
     public void testSetPrimaryClip_olderThanLocal() throws RemoteException {
-        when(mClipDescription.getTimestamp()).thenReturn(100L);
-        when(mMockClipboardManagerInternal.getPrimaryClip(anyInt(), anyInt()))
-                .thenReturn(mLocalClipData);
-        when(mLocalClipData.getDescription()).thenReturn(mLocalClipDescription);
         when(mLocalClipDescription.getTimestamp()).thenReturn(200L);
 
-        mClipboardWrapper.setPrimaryClip(mClipData, 1);
+        mClipboardWrapper.setPrimaryClip(mClipData, 1, 100L);
 
         verify(mMockClipboardManagerInternal, never())
                 .setPrimaryClipFromRemoteClipboard(any(), any(), anyInt(), anyInt());
@@ -111,8 +107,8 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
 
     @Test
     public void testSetPrimaryClip_localClipClearsRemoteState() throws RemoteException {
-        when(mClipDescription.getTimestamp()).thenReturn(200L);
-        mClipboardWrapper.setPrimaryClip(mClipData, 1);
+        when(mLocalClipDescription.getTimestamp()).thenReturn(100L);
+        mClipboardWrapper.setPrimaryClip(mClipData, 1, 200L);
 
         mClipboardWrapper.setPrimaryClip(mClipData, 0);
 
@@ -120,9 +116,20 @@ public class ClipboardWrapperTest extends TaskContinuityTest {
     }
 
     @Test
+    public void testGetRemoteClipStateToNotify_nullIfCurrentClipNotRemote() throws RemoteException {
+        when(mLocalClipDescription.getTimestamp()).thenReturn(100L);
+        mClipboardWrapper.setPrimaryClip(mClipData, 1, 200L);
+
+        // Simulate local clipboard overwritten by a local non-remote clip
+        when(mLocalClipDescription.isRemoteClipboard()).thenReturn(false);
+
+        assertThat(mClipboardWrapper.getRemoteClipStateToNotify("pkg", 0)).isNull();
+    }
+
+    @Test
     public void testGetRemoteClipOriginAssociationId_ignoresFlags() throws RemoteException {
-        when(mClipDescription.getTimestamp()).thenReturn(200L);
-        mClipboardWrapper.setPrimaryClip(mClipData, 1);
+        when(mLocalClipDescription.getTimestamp()).thenReturn(100L);
+        mClipboardWrapper.setPrimaryClip(mClipData, 1, 200L);
 
         // Standard access should return association ID
         RemoteClipState state = mClipboardWrapper.getRemoteClipStateToNotify("pkg", 0);
