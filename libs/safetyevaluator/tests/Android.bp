@@ -1,0 +1,73 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    default_team: "trendy_team_system_intelligence",
+    default_applicable_licenses: [
+        "Android-Apache-2.0",
+    ],
+}
+
+android_ravenwood_test {
+    name: "SafetyEvaluatorServiceTestsRavenwood",
+    srcs: [
+        "src/com/android/extensions/safetyevaluator/SafetyEvaluationResultTest.java",
+        "src/com/android/extensions/safetyevaluator/SafetyEvaluatorExceptionTest.java",
+        "src/com/android/extensions/safetyevaluator/SafetyEvaluationScopeTest.java",
+        "src/com/android/extensions/safetyevaluator/SafetyEvaluatorScopeTest.java",
+        "src/com/android/extensions/safetyevaluator/SafetyEvaluatorExtensionsTest.java",
+        "src/com/android/extensions/safetyevaluator/events/AppInteractionSessionCreateSafetyEventTest.java",
+        "src/com/android/extensions/safetyevaluator/events/AppInteractionSessionUpdateSafetyEventTest.java",
+        "src/com/android/extensions/safetyevaluator/events/SafetyEventTest.java",
+        "src/com/android/extensions/safetyevaluator/events/TestSafetyEvent.java",
+    ],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.test.rules",
+        "androidx.test.ext.junit",
+        "truth",
+        "mockito-target-minus-junit4",
+        "safetyevaluator-internal-lib",
+    ],
+    libs: [
+        "android.test.runner.stubs.system",
+        "android.test.base.stubs.system",
+    ],
+    auto_gen_config: true,
+}
+
+android_test {
+    name: "SafetyEvaluatorUnitTests",
+    srcs: [
+        "src/**/*.java",
+    ],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.test.rules",
+        "androidx.test.ext.junit",
+        "truth",
+        "mockito-target-minus-junit4",
+        "services.safetyevaluator",
+        "safetyevaluator-internal-lib",
+        "services.core",
+    ],
+    libs: [
+        "android.test.runner.stubs.system",
+        "android.test.base.stubs.system",
+    ],
+    platform_apis: true,
+    test_suites: [
+        "general-tests",
+    ],
+}

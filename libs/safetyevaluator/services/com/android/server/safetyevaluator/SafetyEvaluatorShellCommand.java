@@ -53,6 +53,10 @@ public final class SafetyEvaluatorShellCommand extends ShellCommand {
                 case "reset" -> {
                     return handleReset(pw);
                 }
+                case "help" -> {
+                    onHelp();
+                    return 0;
+                }
                 default -> {
                     return handleDefaultCommands(cmd);
                 }
