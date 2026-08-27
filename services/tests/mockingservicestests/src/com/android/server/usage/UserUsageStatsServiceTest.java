@@ -279,7 +279,7 @@ public class UserUsageStatsServiceTest {
         assertEquals(2, count);
 
         // Query around just the first event
-        now = event1ReportTime;
+        now = event1ReportTime + 1;
         startTime = now - forcedDiff * 2;
         events =
                 mService.queryEarliestEventsForPackage(
@@ -363,7 +363,7 @@ public class UserUsageStatsServiceTest {
         assertEquals(2, count);
 
         // Query around just the first event and then shift end time to include second event
-        now = event1ReportTime;
+        now = event1ReportTime + 1;
         startTime = now - forcedDiff * 2;
         events =
                 mService.queryEarliestEventsForPackage(
@@ -854,6 +854,143 @@ public class UserUsageStatsServiceTest {
         verifyAppUsageDuration(appUsageDurations.get(0), todayMidnight, tomorrowMidnight);
         verifyAppUsageDuration(
                 appUsageDurations.get(1), tomorrowMidnight, dayAfterTomorrowMidnight);
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testQueryAppUsageDuration_inMemoryDuration_backwardsClockDriftBeforeThreshold()
+            throws Exception {
+        // Set up snapshot so System.currentTimeMillis() is 1500ms behind expectedSystemTime
+        // (backward drift < 2s threshold).
+        long driftMillis = 1500;
+        Field systemTimeSnapshotField =
+                UserUsageStatsService.class.getDeclaredField("mSystemTimeSnapshot");
+        systemTimeSnapshotField.setAccessible(true);
+        Field realTimeSnapshotField =
+                UserUsageStatsService.class.getDeclaredField("mRealTimeSnapshot");
+        realTimeSnapshotField.setAccessible(true);
+
+        long startRealtime = SystemClock.elapsedRealtime();
+        realTimeSnapshotField.setLong(mService, startRealtime);
+        systemTimeSnapshotField.setLong(mService, System.currentTimeMillis() + driftMillis);
+
+        // Report active activity resumed
+        Event resumeEvent = new Event(ACTIVITY_RESUMED, startRealtime);
+        resumeEvent.mPackage = TEST_PACKAGE_NAME;
+        mService.reportEvent(resumeEvent);
+
+        Instant todayMidnight = getMidnightOffsetDays(0);
+        Instant tomorrowMidnight = getMidnightOffsetDays(1);
+        AppUsageDurationQuery query =
+                new AppUsageDurationQuery.Builder(
+                                todayMidnight.toEpochMilli(),
+                                tomorrowMidnight.toEpochMilli(),
+                                UsageStatsManager.INTERVAL_DAILY)
+                        .build();
+
+        SystemClock.sleep(50);
+        List<AppUsageDuration> result1 = mService.queryAppUsageDuration(query);
+        assertFalse(result1.isEmpty());
+        long duration1 = result1.get(0).getTotalUsageDurationMillis();
+        // If raw System.currentTimeMillis() was used, duration would be 0 due to the 1500ms
+        // backward drift. With expectedSystemTime, duration accurately reflects elapsed
+        // realtime (>= 50ms).
+        assertTrue(
+                "Duration should reflect elapsed realtime despite backward clock drift, but was "
+                        + duration1,
+                duration1 >= 50);
+
+        SystemClock.sleep(50);
+        List<AppUsageDuration> result2 = mService.queryAppUsageDuration(query);
+        assertFalse(result2.isEmpty());
+        long duration2 = result2.get(0).getTotalUsageDurationMillis();
+        assertTrue(
+                "Duration must be monotonic: duration2 ("
+                        + duration2
+                        + ") >= duration1 ("
+                        + duration1
+                        + ") + 50",
+                duration2 >= duration1 + 50);
+
+        SystemClock.sleep(50);
+        List<AppUsageDuration> result3 = mService.queryAppUsageDuration(query);
+        assertFalse(result3.isEmpty());
+        long duration3 = result3.get(0).getTotalUsageDurationMillis();
+        assertTrue(
+                "Duration must be monotonic: duration3 ("
+                        + duration3
+                        + ") >= duration2 ("
+                        + duration2
+                        + ") + 50",
+                duration3 >= duration2 + 50);
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testQueryAppUsageDuration_inMemoryDuration_forwardClockDriftBeforeThreshold()
+            throws Exception {
+        // Set up snapshot so System.currentTimeMillis() is 1500ms ahead of expectedSystemTime
+        // (forward drift < 2s threshold).
+        long driftMillis = 1500;
+        Field systemTimeSnapshotField =
+                UserUsageStatsService.class.getDeclaredField("mSystemTimeSnapshot");
+        systemTimeSnapshotField.setAccessible(true);
+        Field realTimeSnapshotField =
+                UserUsageStatsService.class.getDeclaredField("mRealTimeSnapshot");
+        realTimeSnapshotField.setAccessible(true);
+
+        long startRealtime = SystemClock.elapsedRealtime();
+        realTimeSnapshotField.setLong(mService, startRealtime);
+        systemTimeSnapshotField.setLong(mService, System.currentTimeMillis() - driftMillis);
+
+        // Report active activity resumed
+        Event resumeEvent = new Event(ACTIVITY_RESUMED, startRealtime);
+        resumeEvent.mPackage = TEST_PACKAGE_NAME;
+        mService.reportEvent(resumeEvent);
+
+        Instant todayMidnight = getMidnightOffsetDays(0);
+        Instant tomorrowMidnight = getMidnightOffsetDays(1);
+        AppUsageDurationQuery query =
+                new AppUsageDurationQuery.Builder(
+                                todayMidnight.toEpochMilli(),
+                                tomorrowMidnight.toEpochMilli(),
+                                UsageStatsManager.INTERVAL_DAILY)
+                        .build();
+
+        SystemClock.sleep(50);
+        List<AppUsageDuration> result1 = mService.queryAppUsageDuration(query);
+        assertFalse(result1.isEmpty());
+        long duration1 = result1.get(0).getTotalUsageDurationMillis();
+        // If raw System.currentTimeMillis() was used, duration would be inflated by 1500ms
+        // (>= 1550ms). With expectedSystemTime, duration accurately reflects elapsed realtime
+        // (< 500ms).
+        assertTrue(
+                "Duration should not be inflated by forward clock drift, but was " + duration1,
+                duration1 >= 50 && duration1 < 500);
+
+        SystemClock.sleep(50);
+        List<AppUsageDuration> result2 = mService.queryAppUsageDuration(query);
+        assertFalse(result2.isEmpty());
+        long duration2 = result2.get(0).getTotalUsageDurationMillis();
+        assertTrue(
+                "Duration must be monotonic: duration2 ("
+                        + duration2
+                        + ") >= duration1 ("
+                        + duration1
+                        + ") + 50",
+                duration2 >= duration1 + 50);
+
+        SystemClock.sleep(50);
+        List<AppUsageDuration> result3 = mService.queryAppUsageDuration(query);
+        assertFalse(result3.isEmpty());
+        long duration3 = result3.get(0).getTotalUsageDurationMillis();
+        assertTrue(
+                "Duration must be monotonic: duration3 ("
+                        + duration3
+                        + ") >= duration2 ("
+                        + duration2
+                        + ") + 50",
+                duration3 >= duration2 + 50);
     }
 
     @Test
