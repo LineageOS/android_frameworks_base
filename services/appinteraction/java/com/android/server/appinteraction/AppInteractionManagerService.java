@@ -38,6 +38,7 @@ import android.content.Context;
 import android.content.IntentSender;
 import android.content.pm.PackageManager;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.RemoteException;
@@ -215,9 +216,11 @@ public class AppInteractionManagerService extends SystemService {
                 @NonNull String callingPackageName,
                 @NonNull String[] targetPackageNames,
                 int targetUserId,
+                @NonNull Bundle extras,
                 @NonNull IAppInteractionSessionCreateCallback callback) {
             Objects.requireNonNull(callingPackageName);
             Objects.requireNonNull(targetPackageNames);
+            Objects.requireNonNull(extras);
             Objects.requireNonNull(callback);
 
             int callingUid = Binder.getCallingUid();
@@ -246,32 +249,19 @@ public class AppInteractionManagerService extends SystemService {
                             @Override
                             public void onSuccess(
                                     @NonNull List<String> allowThisTimePackageNames) {
-                                AppInteractionSessionServer session =
-                                        AppInteractionSessionServer.startSession(
-                                                getContext(),
-                                                targetUserId,
-                                                callingUid,
-                                                callingPackageName,
-                                                displayId,
-                                                new ArrayList<>(allowThisTimePackageNames),
-                                                callback.asBinder(),
-                                                mServiceConfig,
-                                                mInternalService);
-                                if (session == null) {
-                                    try {
-                                        callback.onError(
-                                                AppInteractionException.ERROR_UNKNOWN,
-                                                "Failed to start session");
-                                    } catch (RemoteException re) {
-                                        Slog.w(TAG, "Failed to send error callback", re);
-                                    }
-                                    return;
-                                }
-                                try {
-                                    callback.onSessionCreated(session);
-                                } catch (RemoteException e) {
-                                    Slog.w(TAG, "Failed to send session callback", e);
-                                }
+                                AppInteractionSessionServer.startSession(
+                                        getContext(),
+                                        targetUserId,
+                                        callingUid,
+                                        callingPackageName,
+                                        displayId,
+                                        Arrays.asList(targetPackageNames),
+                                        new ArrayList<>(allowThisTimePackageNames),
+                                        callback.asBinder(),
+                                        mServiceConfig,
+                                        mInternalService,
+                                        extras,
+                                        callback);
                             }
 
                             @Override

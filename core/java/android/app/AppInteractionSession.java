@@ -123,6 +123,7 @@ public final class AppInteractionSession implements AutoCloseable {
         try {
             mSession.update(
                     params.getAdditionalTargetPackages(),
+                    params.getExtras(),
                     new IAppInteractionSessionUpdateCallback.Stub() {
                         @Override
                         public void onUpdatePending(IntentSender intentSender) {

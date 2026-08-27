@@ -18,6 +18,7 @@ package android.app;
 
 import android.app.IAppInteractionLifecycleListener;
 import android.app.IAppInteractionSessionUpdateCallback;
+import android.os.Bundle;
 import java.util.List;
 
 /**
@@ -36,6 +37,7 @@ interface IAppInteractionSession {
     @RequiresNoPermission
     oneway void update(
             in List<String> additionalTargetPackages,
+            in Bundle extras,
             in IAppInteractionSessionUpdateCallback callback);
 
     @EnforcePermission("MANAGE_APP_INTERACTION_ACCESS")
