@@ -2081,8 +2081,8 @@ public abstract class OomAdjuster {
      *
      * <p>Note: This method evaluates intrinsic reasons only and does not handle the freeze
      * debounce reason ({@link #CPU_TIME_REASON_FREEZE_DEBOUNCE}). Scoped freeze debounce reasons
-     * are evaluated separately in {@link #getCpuCapability(ProcessRecordInternal, int, boolean,
-     * long)}.
+     * are evaluated separately in
+     * {@link #processCpuCapabilityAndReasons(ProcessRecordInternal, int, int, boolean, long)}.
      */
     // LINT.IfChange(getCpuCapability)
     @CpuTimeReasons
@@ -2150,16 +2150,53 @@ public abstract class OomAdjuster {
     }
 
     /**
-     * Evaluates CPU capabilities and records observability reasons for a process, updating freeze
-     * timestamp tracking and scheduling follow-up updates as needed.
+     * Returns true if the process's current or maximum OOM adj score is below the freezer cutoff
+     * score {@link OomAdjuster.Constants#mFreezerCutoffAdj} (via {@link #mOomConstants}),
+     * meaning the process is exempt from freezing based on its priority and receives implicit
+     * CPU time capability.
+     *
+     * @param app The target process record.
+     * @param adj The current computed OOM adj score of the process.
+     * @return {@code true} if the process is below the freezer cutoff adjustment threshold.
+     */
+    @GuardedBy("mServiceLock")
+    private boolean isBelowFreezerCutoffAdj(ProcessRecordInternal app, @OomAdjust int adj) {
+        return adj < mOomConstants.mFreezerCutoffAdj
+                || app.getMaxAdj() < mOomConstants.mFreezerCutoffAdj;
+    }
+
+    /**
+     * Evaluates CPU capabilities (both explicit and implicit) and records observability reasons
+     * for a process, updating freeze timestamp tracking and scheduling follow-up updates as needed.
+     *
+     * @param app The target process record.
+     * @param procState The current process state.
+     * @param adj The current computed OOM adj score of the process.
+     * @param hasForegroundActivities Whether the process has foreground activities.
+     * @param now The current uptime in milliseconds.
+     * @return The combined CPU capability flags (explicit and implicit).
      */
     @GuardedBy({"mServiceLock", "mProcLock"})
-    protected int processCpuCapabilityAndReasons(ProcessRecordInternal app,
-            @ProcessState int procState, boolean hasForegroundActivities, long now) {
+    protected @ProcessCapability int processCpuCapabilityAndReasons(ProcessRecordInternal app,
+            @ProcessState int procState, @OomAdjust int adj, boolean hasForegroundActivities,
+            long now) {
+        @ProcessCapability int capability = PROCESS_CAPABILITY_NONE;
+
+        if (isBelowFreezerCutoffAdj(app, adj)) {
+            app.addCurImplicitCpuTimeReasons(IMPLICIT_CPU_TIME_REASON_OTHER);
+            if (Flags.enableCapabilityControllerComputation()) {
+                app.getProcessNode().setHasIntrinsicImplicitCpuTime(true);
+            }
+            capability |= PROCESS_CAPABILITY_IMPLICIT_CPU_TIME;
+        }
+
         if (!Flags.alignProcessFreezeExecution()) {
             final int reasons = getCpuTimeReasons(app, procState, hasForegroundActivities);
             app.addCurCpuTimeReasons(reasons);
-            return reasons != CPU_TIME_REASON_NONE ? PROCESS_CAPABILITY_CPU_TIME : 0;
+            if (reasons != CPU_TIME_REASON_NONE) {
+                capability |= PROCESS_CAPABILITY_CPU_TIME;
+            }
+            return capability;
         }
 
         if (requiresCpuTimeIntrinsically(app, procState, hasForegroundActivities)) {
@@ -2167,38 +2204,28 @@ public abstract class OomAdjuster {
             final int reasons =
                     getIntrinsicCpuTimeReasons(app, procState, hasForegroundActivities);
             app.addCurCpuTimeReasons(reasons);
-            return PROCESS_CAPABILITY_CPU_TIME;
+            capability |= PROCESS_CAPABILITY_CPU_TIME;
+        } else if ((capability & PROCESS_CAPABILITY_IMPLICIT_CPU_TIME) != 0) {
+            app.setFrozenStartTimeMillis(0);
+        } else {
+            if (app.getFrozenStartTimeMillis() == 0) {
+                // Since intrinsic CPU requirements are gone and process is freezable,
+                // initialize the freeze debounce deadline.
+                // After this, app.isFreezeDebouncing(now) will evaluate to true for the grace
+                // period duration.
+                app.setFrozenStartTimeMillis(now + app.getFreezerDebounceTimeout());
+            }
+
+            if (app.isFreezeDebouncing(now)) {
+                app.addCurCpuTimeReasons(CPU_TIME_REASON_FREEZE_DEBOUNCE);
+                maybeSetProcessFollowUpUpdateLocked(app, app.getFrozenStartTimeMillis(), now);
+                capability |= PROCESS_CAPABILITY_CPU_TIME;
+            }
         }
 
-        if (app.getFrozenStartTimeMillis() == 0) {
-            // Since intrinsic CPU requirements are gone, initialize the freeze debounce deadline.
-            // After this, app.isFreezeDebouncing(now) will evaluate to true for the grace period
-            // duration.
-            app.setFrozenStartTimeMillis(now + app.getFreezerDebounceTimeout());
-        }
-
-        if (app.isFreezeDebouncing(now)) {
-            app.addCurCpuTimeReasons(CPU_TIME_REASON_FREEZE_DEBOUNCE);
-            maybeSetProcessFollowUpUpdateLocked(app, app.getFrozenStartTimeMillis(), now);
-            return PROCESS_CAPABILITY_CPU_TIME;
-        }
-
-        return 0;
+        return capability;
     }
     // LINT.ThenChange(CapabilityController.java:evaluateCpuTimePolicy)
-
-    // Grant PROCESS_CAPABILITY_IMPLICIT_CPU_TIME to processes based on oom adj score.
-    protected int getImplicitCpuCapability(ProcessRecordInternal app, @OomAdjust int adj) {
-        if (adj < mOomConstants.mFreezerCutoffAdj
-                || app.getMaxAdj() < mOomConstants.mFreezerCutoffAdj) {
-            app.addCurImplicitCpuTimeReasons(IMPLICIT_CPU_TIME_REASON_OTHER);
-            if (Flags.enableCapabilityControllerComputation()) {
-                app.getProcessNode().setHasIntrinsicImplicitCpuTime(true);
-            }
-            return PROCESS_CAPABILITY_IMPLICIT_CPU_TIME;
-        }
-        return 0;
-    }
 
     /**
      * @return the BFSL capability from a client (of a service binding or provider).
@@ -2748,8 +2775,8 @@ public abstract class OomAdjuster {
 
     /**
      * Return whether or not a process should be frozen.
-     * A process is unfrozen only if it is important enough (see {@link #getCpuCapability} and
-     * {@link #getImplicitCpuCapability}) or bound by something important enough (see
+     * A process is unfrozen only if it is important enough (see
+     * {@link #processCpuCapabilityAndReasons}) or bound by something important enough (see
      * {@link #getCpuCapabilitiesFromClient}).
      */
     public static boolean getFreezePolicy(ProcessRecordInternal proc) {
