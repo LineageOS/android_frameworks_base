@@ -354,12 +354,12 @@ public final class UserManagerTest {
                 .that(userTypeDetails).isNotNull();
         final UserProperties typeProps = userTypeDetails.getDefaultUserPropertiesReference();
 
+        final int mainUserId = mainUser.getIdentifier();
         // Only run the test if private profile creation is enabled on the device
         assumeTrue("Private profile not enabled on the device",
-                mUserManager.canAddPrivateProfile());
+                mUserManager.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUserId));
 
         // Test that only one private profile  can be created
-        final int mainUserId = mainUser.getIdentifier();
         UserInfo privateProfileUser = createProfileForUser("Private profile1",
                 USER_TYPE_PROFILE_PRIVATE,
                 mainUserId);
@@ -1676,7 +1676,6 @@ public final class UserManagerTest {
         mUserManager.setUserRestriction(UserManager.DISALLOW_ADD_PRIVATE_PROFILE,
                 true, mainUserHandle);
         try {
-            assertThat(mUserManager.canAddPrivateProfile()).isFalse();
             UserInfo privateProfileInfo = createProfileForUser("Private",
                     USER_TYPE_PROFILE_PRIVATE, mainUserId);
             assertThat(privateProfileInfo).isNull();
@@ -1689,11 +1688,11 @@ public final class UserManagerTest {
     @MediumTest
     @Test
     public void testPrivateProfileCreationRestrictions() {
-        assumeTrue(mUserManager.canAddPrivateProfile());
-        final int mainUserId = ActivityManager.getCurrentUser();
+        final int currentUserId = ActivityManager.getCurrentUser();
+        assumeTrue(mUserManager.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, currentUserId));
         try {
             UserInfo privateProfileInfo = createProfileForUser("Private",
-                            USER_TYPE_PROFILE_PRIVATE, mainUserId);
+                            USER_TYPE_PROFILE_PRIVATE, currentUserId);
             assertThat(privateProfileInfo).isNotNull();
         } catch (Exception e) {
             fail("Creation of private profile failed due to " + e.getMessage());
@@ -1703,8 +1702,8 @@ public final class UserManagerTest {
     @MediumTest
     @Test
     public void testDefaultUserRestrictionsForPrivateProfile() {
-        assumeTrue(mUserManager.canAddPrivateProfile());
         final int currentUserId = ActivityManager.getCurrentUser();
+        assumeTrue(mUserManager.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, currentUserId));
         UserInfo privateProfileInfo = null;
         try {
             privateProfileInfo = createProfileForUser("Private",
