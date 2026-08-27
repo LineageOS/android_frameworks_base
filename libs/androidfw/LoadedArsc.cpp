@@ -48,6 +48,9 @@ constexpr const static int kAppPackageId = 0x7f;
 
 namespace {
 
+constexpr size_t kMaxByNameTargetPackages = 10;
+constexpr size_t kMaxByNameEntriesPerTarget = 4096;
+
 // Builder that helps accumulate Type structs and then create a single
 // contiguous block of memory to store both the TypeSpec struct and
 // the Type structs.
@@ -888,6 +891,94 @@ std::unique_ptr<const LoadedPackage> LoadedPackage::Load(const Chunk& chunk,
           }
       } break;
 
+      case RES_TABLE_BY_NAME_MAP_TYPE: {
+        if (!android::content::res::generate_external_resource_idmaps()) {
+          break;
+        }
+
+        const auto by_name_header = child_chunk.header<ResTable_by_name_map_header>();
+        if (!by_name_header) {
+          LOG(ERROR) << "RES_TABLE_BY_NAME_MAP_TYPE is too small.";
+          return {};
+        }
+
+        const size_t entry_count = dtohl(by_name_header->count);
+        if (entry_count > kMaxByNameEntriesPerTarget) {
+          LOG(ERROR) << StringPrintf(
+              "RES_TABLE_BY_NAME_MAP_TYPE has too many entries (%zu > %zu).", entry_count,
+              kMaxByNameEntriesPerTarget);
+          return {};
+        }
+
+        if (child_chunk.data_size() / sizeof(ResTable_by_name_map_entry) < entry_count) {
+          LOG(ERROR) << "RES_TABLE_BY_NAME_MAP_TYPE is too small to hold entries.";
+          return {};
+        }
+
+        const uint32_t target_pkg_str_idx = dtohl(by_name_header->targetPackageKeyPoolRef.index);
+        std::string target_package_name =
+            util::GetString(loaded_package->key_string_pool_, target_pkg_str_idx);
+        if (target_package_name.empty()) {
+          LOG(ERROR) << "Target package name in RES_TABLE_BY_NAME_MAP_TYPE is empty.";
+          return {};
+        }
+
+        auto target_map_it = std::find_if(
+            loaded_package->by_name_id_maps_.begin(), loaded_package->by_name_id_maps_.end(),
+            [&](const auto& pair) { return pair.first == target_package_name; });
+        if (target_map_it == loaded_package->by_name_id_maps_.end()) {
+          if (loaded_package->by_name_id_maps_.size() + 1 > kMaxByNameTargetPackages) {
+            LOG(ERROR) << StringPrintf(
+                "Too many target packages in RES_TABLE_BY_NAME_MAP_TYPE (max %zu).",
+                kMaxByNameTargetPackages);
+            return {};
+          }
+          loaded_package->by_name_id_maps_.emplace_back(std::move(target_package_name),
+                                                        ByNameEntryMap{});
+          target_map_it = std::prev(loaded_package->by_name_id_maps_.end());
+        }
+
+        auto& target_map = target_map_it->second;
+        if (target_map.size() + entry_count > kMaxByNameEntriesPerTarget) {
+          LOG(ERROR) << StringPrintf(
+              "Too many entries for target package '%s' in RES_TABLE_BY_NAME_MAP_TYPE (%zu > %zu).",
+              target_map_it->first.c_str(), target_map.size() + entry_count,
+              kMaxByNameEntriesPerTarget);
+          return {};
+        }
+        if (target_map.empty()) {
+          target_map.reserve(entry_count);
+        }
+
+        const auto entry_begin = child_chunk.data_ptr().convert<ResTable_by_name_map_entry>();
+        const auto entry_end = entry_begin + entry_count;
+        for (auto entry_iter = entry_begin; entry_iter != entry_end; ++entry_iter) {
+          if (!entry_iter) {
+            LOG(ERROR) << "NULL ResTable_by_name_map_entry record??";
+            return {};
+          }
+
+          const uint32_t compile_time_id = dtohl(entry_iter->compileTimeResId);
+          const uint32_t name_str_idx = dtohl(entry_iter->nameKeyPoolRef.index);
+
+          std::string resource_name =
+              util::GetString(loaded_package->key_string_pool_, name_str_idx);
+          if (resource_name.empty()) {
+            LOG(ERROR) << "Resource name in RES_TABLE_BY_NAME_MAP_TYPE is empty.";
+            return {};
+          }
+
+          auto [_, inserted] = target_map.emplace(compile_time_id, std::move(resource_name));
+          if (!inserted) {
+            LOG(ERROR) << StringPrintf(
+                "Duplicate compile-time resource ID 0x%08x for target package '%s' "
+                "in RES_TABLE_BY_NAME_MAP_TYPE.",
+                compile_time_id, target_map_it->first.c_str());
+            return {};
+          }
+        }
+      } break;
+
       default:
         LOG(WARNING) << StringPrintf("Unknown chunk type '%02x'.", chunk.type());
         break;
@@ -909,6 +1000,16 @@ std::unique_ptr<const LoadedPackage> LoadedPackage::Load(const Chunk& chunk,
   }
 
   return std::move(loaded_package);
+}
+
+const LoadedPackage::ByNameEntryMap* LoadedPackage::GetByNameMapForPackage(
+    std::string_view target_package_name) const {
+  for (const auto& [pkg_name, map] : by_name_id_maps_) {
+    if (pkg_name == target_package_name) {
+      return &map;
+    }
+  }
+  return nullptr;
 }
 
 bool LoadedArsc::LoadTable(const Chunk& chunk, const LoadedIdmap* loaded_idmap,

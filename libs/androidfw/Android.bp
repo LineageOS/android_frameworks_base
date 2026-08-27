@@ -257,6 +257,7 @@ cc_test {
     ],
     static_libs: [
         "libgmock",
+        "libflagtest",
         "android.content.res.flags-aconfig-cc-host-ro",
     ],
     target: {
