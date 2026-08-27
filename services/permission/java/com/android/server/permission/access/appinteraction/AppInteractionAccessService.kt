@@ -43,6 +43,7 @@ import android.app.PendingIntent
 import android.app.appfunctions.AppFunctionManager.PROPERTY_SUPPORT_APP_FUNCTION_USER_CONTROL
 import android.content.Intent
 import android.content.IntentSender
+import android.content.pm.PackageManager
 import android.os.Binder
 import android.os.Build
 import android.os.Handler
@@ -771,13 +772,18 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
             filterPackageState(it.packageStates[packageName], packageName, userId, methodName)
         }
 
+    // Filters out uninstalled and disabled packages.
     private fun filterPackageState(
         packageState: PackageState?,
         packageName: String,
         userId: Int,
         methodName: String? = null,
     ): PackageState? {
-        if (packageState == null || !packageState.getUserStateOrDefault(userId).isInstalled) {
+        if (
+            packageState == null ||
+                !packageState.getUserStateOrDefault(userId).isInstalled ||
+                !packageState.isEnabled(userId)
+        ) {
             if (methodName != null) {
                 Slog.w(LOG_TAG, "$methodName: Unknown package $packageName")
             }
@@ -785,6 +791,16 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         }
         return packageState
     }
+
+    // See also ApplicationInfo.enabled and PackageUserStateUtils.isPackageEnabled()
+    private fun PackageState.isEnabled(userId: Int): Boolean =
+        when (getUserStateOrDefault(userId).enabledState) {
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER,
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> false
+            else -> androidPackage?.isEnabled ?: true
+        }
 
     private fun getInteractorPackageNamesInternal(userId: Int): ArraySet<String> {
         val interactors = arraySetOf<String>()
