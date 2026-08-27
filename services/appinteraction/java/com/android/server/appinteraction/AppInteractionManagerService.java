@@ -111,6 +111,19 @@ public class AppInteractionManagerService extends SystemService {
                     interactorPackageName, targetPackageNames, userId, displayId, executor,
                     callback);
         }
+
+        // This method must be in sync with
+        // com.android.permissioncontroller.appinteraction.AppInteractionUtil.isAppInteractionUiEnabled
+        @Override
+        public boolean isAppInteractionUserControlSupported() {
+            PackageManager packageManager = getContext().getPackageManager();
+            if (packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                    || packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+                    || packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)) {
+                return false;
+            }
+            return true;
+        }
     }
 
     private final class BinderService extends IAppInteractionManager.Stub {

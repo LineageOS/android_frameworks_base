@@ -44,6 +44,13 @@ final class AppInteractionAccessRequestHelper {
             int displayId,
             @NonNull Executor executor,
             @NonNull AccessRequestCallback callback) {
+        if (!internalService.isAppInteractionUserControlSupported()) {
+            // Default to allow if app interaction user control is not supported.
+            executor.execute(
+                    () ->
+                            callback.onSuccess(new ArrayList<String>()));
+            return;
+        }
 
         ArraySet<String> uniqueTargetPackageNames = new ArraySet<>(targetPackageNames);
 

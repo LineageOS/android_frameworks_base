@@ -31,6 +31,7 @@ import android.content.Context;
 import android.content.IntentSender;
 import android.content.pm.PackageManager;
 import android.os.Binder;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Process;
@@ -50,6 +51,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 public final class AppInteractionSessionServer extends IAppInteractionSession.Stub {
     private static final String TAG = "AppInteractionSessionServer";
+    private static final boolean DEBUG = Build.TYPE.equals("eng");
 
     private static final int CLOSED_REASON_UNSET = -1;
 
@@ -259,6 +261,13 @@ public final class AppInteractionSessionServer extends IAppInteractionSession.St
             @NonNull String interactorPackageName, @NonNull String targetPackageName, int userId) {
         checkAccess_enforcePermission();
         validateInteractorPackage(interactorPackageName);
+        if (!mAppInteractionManagerInternal.isAppInteractionUserControlSupported()) {
+            if (DEBUG) {
+                Slog.d(TAG, "App Interaction user control is not supported on this device. "
+                        + "Fail open.");
+            }
+            return true;
+        }
         if (interactorPackageName.equals(targetPackageName)) {
             return true;
         }
