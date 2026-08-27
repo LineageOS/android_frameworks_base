@@ -21,12 +21,15 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.PowerSaveState;
 import android.os.Process;
 import android.os.ResultReceiver;
 import android.os.health.HealthStatsParceler;
@@ -385,5 +388,73 @@ public final class BatteryStatsServiceTest {
         } finally {
             service.shutdown();
         }
+    }
+
+    @Test
+    public void testProxy_onLowPowerModeChanged() {
+        BatteryStatsService.BatteryStatsServiceProxy mockProxy =
+                mock(BatteryStatsService.BatteryStatsServiceProxy.class);
+        mBatteryStatsService.mProxy = mockProxy;
+
+        PowerSaveState state = new PowerSaveState.Builder().setBatterySaverEnabled(true).build();
+        mBatteryStatsService.onLowPowerModeChanged(state);
+
+        verify(mockProxy).onLowPowerModeChanged(state);
+    }
+
+    @Test
+    public void testProxy_scheduleWriteToDisk() {
+        BatteryStatsService.BatteryStatsServiceProxy mockProxy =
+                mock(BatteryStatsService.BatteryStatsServiceProxy.class);
+        mBatteryStatsService.mProxy = mockProxy;
+
+        mBatteryStatsService.scheduleWriteToDisk();
+
+        verify(mockProxy).scheduleWriteToDisk();
+    }
+
+    @Test
+    public void testProxy_removeUid() {
+        BatteryStatsService.BatteryStatsServiceProxy mockProxy =
+                mock(BatteryStatsService.BatteryStatsServiceProxy.class);
+        mBatteryStatsService.mProxy = mockProxy;
+
+        mBatteryStatsService.removeUid(12345);
+
+        verify(mockProxy).removeUid(12345);
+    }
+
+    @Test
+    public void testProxy_onCleanupUser() {
+        BatteryStatsService.BatteryStatsServiceProxy mockProxy =
+                mock(BatteryStatsService.BatteryStatsServiceProxy.class);
+        mBatteryStatsService.mProxy = mockProxy;
+
+        mBatteryStatsService.onCleanupUser(10);
+
+        verify(mockProxy).onCleanupUser(10);
+    }
+
+    @Test
+    public void testProxy_onUserRemoved() {
+        BatteryStatsService.BatteryStatsServiceProxy mockProxy =
+                mock(BatteryStatsService.BatteryStatsServiceProxy.class);
+        mBatteryStatsService.mProxy = mockProxy;
+
+        mBatteryStatsService.onUserRemoved(10);
+
+        verify(mockProxy).onUserRemoved(10);
+    }
+
+    @Test
+    public void testProxy_updateBatteryStatsOnActivityUsage() {
+        BatteryStatsService.BatteryStatsServiceProxy mockProxy =
+                mock(BatteryStatsService.BatteryStatsServiceProxy.class);
+        mBatteryStatsService.mProxy = mockProxy;
+
+        mBatteryStatsService.updateBatteryStatsOnActivityUsage(
+                "com.example.app", "MainActivity", 12345, 0, true);
+
+        verify(mockProxy).updateBatteryStatsOnActivityUsage(12345, true);
     }
 }
