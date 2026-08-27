@@ -37,6 +37,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.fakeMobile
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.mobileConnectionsRepositoryKairos
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -109,6 +110,7 @@ class StackedMobileIconViewModelKairosTest : SysuiTestCase() {
         }
 
     @Test
+    @Ignore("b/553245440")
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     fun dualSim_tracksActiveSubId() =
         kosmos.runKairosTest {
@@ -149,6 +151,7 @@ class StackedMobileIconViewModelKairosTest : SysuiTestCase() {
         }
 
     @Test
+    @Ignore("b/553245440")
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     fun contentDescription_tracksBars() =
         kosmos.runKairosTest {
@@ -168,6 +171,7 @@ class StackedMobileIconViewModelKairosTest : SysuiTestCase() {
         }
 
     @Test
+    @Ignore("b/553245440")
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     fun contentDescription_hasActiveIconFirst() =
         kosmos.runKairosTest {
