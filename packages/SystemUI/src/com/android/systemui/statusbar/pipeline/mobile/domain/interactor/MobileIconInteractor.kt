@@ -36,7 +36,6 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconMod
 import com.android.systemui.statusbar.pipeline.satellite.ui.model.SatelliteIconModel
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.ConnectivityInteractor
-import com.android.systemui.statusbar.pipeline.shared.domain.model.ConnectivityCapabilitiesModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -44,7 +43,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -179,11 +177,20 @@ class MobileIconInteractorImpl(
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     override val networkName =
-        combine(connectionRepository.operatorAlphaShort, connectionRepository.networkName) {
-                operatorAlphaShort,
-                networkName ->
-                if (networkName is NetworkNameModel.Default && operatorAlphaShort != null) {
-                    NetworkNameModel.IntentDerived(operatorAlphaShort)
+        combine(
+                connectionRepository.operatorAlphaShort,
+                connectionRepository.networkName,
+                connectionRepository.carrierName,
+                connectionRepository.isInService,
+            ) { operatorAlphaShort, networkName, carrierName, isInService ->
+                if (networkName is NetworkNameModel.Default) {
+                    if (operatorAlphaShort != null) {
+                        NetworkNameModel.IntentDerived(operatorAlphaShort)
+                    } else if (isInService && carrierName is NetworkNameModel.SubscriptionDerived) {
+                        carrierName
+                    } else {
+                        networkName
+                    }
                 } else {
                     networkName
                 }
@@ -404,15 +411,14 @@ class MobileIconInteractorImpl(
             )
         }
 
-    private val satelliteIcon: Flow<SignalIconModel.Satellite> =
-        satelliteShownLevel.map {
-            SignalIconModel.Satellite(
-                level = it,
-                icon =
-                    SatelliteIconModel.fromSignalStrength(it)
-                        ?: SatelliteIconModel.fromSignalStrength(0)!!,
-            )
-        }
+    private val satelliteIcon: Flow<SignalIconModel.Satellite> = satelliteShownLevel.map {
+        SignalIconModel.Satellite(
+            level = it,
+            icon =
+                SatelliteIconModel.fromSignalStrength(it)
+                    ?: SatelliteIconModel.fromSignalStrength(0)!!,
+        )
+    }
 
     private val satelliteIconV2: Flow<SignalIconModel.CellularTypeIconModel.SatelliteV2> =
         combine(satelliteShownLevelV2, numberOfLevels, showExclamationMarkForSatellite) {
