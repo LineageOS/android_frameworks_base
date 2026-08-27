@@ -294,7 +294,15 @@ public abstract class ContextUnderstanderService extends Service {
         if ((destinations & PersonalContextManager.DESTINATION_LEGACY_CATCH_ALL) != 0) {
             result.put(PersonalContextManager.DESTINATION_LEGACY_CATCH_ALL, resultInsight);
         }
-
+        if ((destinations & PersonalContextManager.DESTINATION_UNIVERSAL) != 0) {
+            // Only include this destination if there's a TextClassificationHint.
+            for (android.app.personalcontext.hint.ContextHint hint : hints) {
+                if (hint instanceof android.app.personalcontext.hint.TextClassificationHint) {
+                    result.put(PersonalContextManager.DESTINATION_UNIVERSAL, resultInsight);
+                    break;
+                }
+            }
+        }
         return result;
     }
 
