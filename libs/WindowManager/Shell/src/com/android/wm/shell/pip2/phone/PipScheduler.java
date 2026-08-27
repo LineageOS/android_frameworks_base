@@ -220,6 +220,19 @@ public class PipScheduler implements PipTransitionState.PipTransitionStateChange
         return null;
     }
 
+    /**
+     * Helper to add necessary changes for Desktop Windowing to remove-Pip wct.
+     *
+     * @param wct wct for the removal
+     */
+    public void augmentRemovePipWCT(WindowContainerTransaction wct) {
+        if (mDesktopPipTransitionController.isPresent()) {
+            TaskInfo pipTask = mPipTransitionState.getPipTaskInfo();
+            if (pipTask == null) return;
+            mDesktopPipTransitionController.get().updateRemoveWctForDesktop(wct, pipTask.taskId);
+        }
+    }
+
     /** Schedules remove PiP transition. */
     public void scheduleRemovePip(boolean withFadeout) {
         mMainExecutor.execute(() -> {

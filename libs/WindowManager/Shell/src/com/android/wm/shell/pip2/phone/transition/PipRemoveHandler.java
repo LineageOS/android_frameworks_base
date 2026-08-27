@@ -39,6 +39,7 @@ import com.android.wm.shell.common.pip.PipDisplayLayoutState;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
 import com.android.wm.shell.pip2.animation.PipAlphaAnimator;
 import com.android.wm.shell.pip2.phone.PipInteractionHandler;
+import com.android.wm.shell.pip2.phone.PipScheduler;
 import com.android.wm.shell.pip2.phone.PipTransitionState;
 import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.transition.Transitions;
@@ -50,6 +51,7 @@ public class PipRemoveHandler implements Transitions.TransitionHandler,
     private Context mContext;
     private final PipBoundsState mPipBoundsState;
     private final PipTransitionState mPipTransitionState;
+    private final PipScheduler mPipScheduler;
     @NonNull
     private final PipSurfaceTransactionHelper mSurfaceTransactionHelper;
     @NonNull
@@ -67,11 +69,13 @@ public class PipRemoveHandler implements Transitions.TransitionHandler,
             @NonNull PipSurfaceTransactionHelper pipSurfaceTransactionHelper,
             PipBoundsState pipBoundsState,
             PipTransitionState pipTransitionState,
+            PipScheduler pipScheduler,
             PipInteractionHandler pipInteractionHandler) {
         mContext = context;
         mSurfaceTransactionHelper = pipSurfaceTransactionHelper;
         mPipBoundsState = pipBoundsState;
         mPipTransitionState = pipTransitionState;
+        mPipScheduler = pipScheduler;
         mPipAlphaAnimatorSupplier = PipAlphaAnimator::new;
         mPipInteractionHandler = pipInteractionHandler;
     }
@@ -91,10 +95,13 @@ public class PipRemoveHandler implements Transitions.TransitionHandler,
 
         if (TransitionUtil.isClosingType(request.getType())
                 && triggerTask.getToken().equals(mPipTransitionState.getPipTaskToken())) {
-            // Do some bookkeeping, but return an empty WCT; we do not need any extra WM changes,
-            // but we do want to have PipTransition cached as the firstHandler in case of an abort.
+            // Do some bookkeeping, but return an empty WCT; we do not need any extra WM changes
+            // (unless we are in Desktop),but we do want to have PipTransition cached as the
+            // firstHandler in case of an abort.
             mRemoveTransition = transition;
-            return new WindowContainerTransaction();
+            final WindowContainerTransaction wct = new WindowContainerTransaction();
+            mPipScheduler.augmentRemovePipWCT(wct);
+            return wct;
         }
         return null;
     }

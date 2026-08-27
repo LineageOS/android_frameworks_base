@@ -6045,16 +6045,18 @@ class DesktopTasksController(
         wct: WindowContainerTransaction,
         task: RunningTaskInfo,
         deskId: Int,
+        minimized: Boolean = false,
     ): Rect? {
         val repository = userRepositories.getProfile(task.userId)
         val targetDisplayId = repository.getDisplayForDesk(deskId)
         val displayLayout = displayController.getDisplayLayout(targetDisplayId) ?: return null
         ProtoLog.v(
             WM_SHELL_DESKTOP_MODE,
-            "addMoveToDeskTaskChanges taskId=%d deskId=%d displayId=%d",
+            "addMoveToDeskTaskChanges taskId=%d deskId=%d displayId=%d minimized=%b",
             task.taskId,
             deskId,
             targetDisplayId,
+            minimized,
         )
 
         val sourceDeskId = repository.getDeskIdForTask(task.taskId)
@@ -6071,7 +6073,12 @@ class DesktopTasksController(
             }
 
         wct.setBounds(task.token, taskBounds)
-        desksOrganizer.moveTaskToDesk(wct = wct, deskId = deskId, task = task)
+        desksOrganizer.moveTaskToDesk(
+            wct = wct,
+            deskId = deskId,
+            task = task,
+            minimized = minimized,
+        )
         if (desktopConfig.useDesktopOverrideDensity) {
             wct.setDensityDpi(task.token, desktopConfig.desktopDensityOverride)
         }
