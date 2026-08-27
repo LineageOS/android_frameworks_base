@@ -928,6 +928,13 @@ flag {
 }
 
 flag {
+    name: "enable_mime_icon_dynamic_color"
+    namespace: "lse_desktop_experience"
+    description: "Enable dynamic color support for MIME icons."
+    bug: "400263417"
+}
+
+flag {
     name: "enable_multi_display_split"
     namespace: "lse_desktop_experience"
     description: "Enables split screen on multiple displays at the same time"
