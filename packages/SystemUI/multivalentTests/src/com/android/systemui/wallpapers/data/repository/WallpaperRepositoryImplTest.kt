@@ -73,11 +73,14 @@ class WallpaperRepositoryImplTest : SysuiTestCase() {
     // modifiable after start, like wallpaperManager.isWallpaperSupported
     private lateinit var underTest: WallpaperRepository
 
-    lateinit var focalAreaTarget: String
+    private val focalAreaTarget = "com.example.TestFocalAreaWallpaperService"
 
     @Before
     fun setUp() {
-        focalAreaTarget = context.resources.getString(SysUIR.string.focal_area_target)
+        context.orCreateTestableResources.addOverride(
+            SysUIR.array.focal_area_targets,
+            arrayOf(focalAreaTarget),
+        )
     }
 
     @Test
