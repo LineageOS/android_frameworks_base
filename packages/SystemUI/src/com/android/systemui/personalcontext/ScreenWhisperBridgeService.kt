@@ -245,6 +245,7 @@ constructor(
                                 icon = icon,
                                 contentDescription = details.contentDescription,
                                 appPackageName = packageName,
+                                userId = userId,
                             )
                         )
                     } ?: emptyList()

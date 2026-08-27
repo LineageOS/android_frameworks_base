@@ -56,6 +56,7 @@ open class AgentIconTestBase : IntegrationTestBase() {
             Icon.createWithResource(FAKE_PACKAGE_NAME, android.R.drawable.ic_menu_delete),
             NEW_STATE_ICON_CONTENT_DESCRIPTION,
             FAKE_PACKAGE_NAME,
+            userId = 0, // Use 0 as these tests will always run in user 0.
         )
 
     @Before

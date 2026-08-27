@@ -86,27 +86,30 @@ class AgentIconInteractorTest : SysuiTestCase() {
     private val Kosmos.currentUserId: Int
         get() = selectedUserInteractor.getSelectedUserId()
 
-    private val addIcon by lazy {
+    private val Kosmos.addIcon by Kosmos.Fixture {
         UntrustedIconModel(
             Icon.createWithResource(context, android.R.drawable.ic_menu_add),
             "Add Icon",
             "test_package",
+            currentUserId,
         )
     }
 
-    private val editIcon by lazy {
+    private val Kosmos.editIcon by Kosmos.Fixture {
         UntrustedIconModel(
             Icon.createWithResource(context, android.R.drawable.ic_menu_edit),
             "Edit Icon",
             "test_package",
+            currentUserId,
         )
     }
 
-    private val deleteIcon by lazy {
+    private val Kosmos.deleteIcon by Kosmos.Fixture {
         UntrustedIconModel(
             Icon.createWithResource(context, android.R.drawable.ic_menu_delete),
             "Delete Icon",
             "test_package",
+            currentUserId,
         )
     }
 
@@ -114,50 +117,47 @@ class AgentIconInteractorTest : SysuiTestCase() {
         PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private val package1DefaultIcon =
+    private val Kosmos.package1DefaultIcon by Kosmos.Fixture {
         UntrustedIconModel(
             Icon.createWithResource("android", android.R.drawable.ic_menu_add),
             "Default Icon 1",
             PACKAGE_ONE,
-        )
-    private val package1DefaultState by lazy {
-        AgentDefaultStateModel(
-            PACKAGE_ONE,
-            kosmos.currentUserId,
-            package1DefaultIcon,
-            fakeClickAction,
+            currentUserId,
         )
     }
 
-    private val package1DefaultIconModified =
+    private val Kosmos.package1DefaultState by Kosmos.Fixture {
+        AgentDefaultStateModel(PACKAGE_ONE, currentUserId, package1DefaultIcon, fakeClickAction)
+    }
+
+    private val Kosmos.package1DefaultIconModified by Kosmos.Fixture {
         UntrustedIconModel(
             Icon.createWithResource("android", android.R.drawable.ic_menu_delete),
             "Default Icon 1 Modified",
             PACKAGE_ONE,
+            currentUserId,
         )
-    private val package1DefaultStateModified by lazy {
+    }
+    private val Kosmos.package1DefaultStateModified by Kosmos.Fixture {
         AgentDefaultStateModel(
             PACKAGE_ONE,
-            kosmos.currentUserId,
+            currentUserId,
             package1DefaultIconModified,
             fakeClickAction,
         )
     }
 
-    private val package2DefaultIcon =
+    private val Kosmos.package2DefaultIcon by Kosmos.Fixture {
         UntrustedIconModel(
             Icon.createWithResource("android", android.R.drawable.ic_menu_edit),
             "Default Icon 2",
             PACKAGE_TWO,
+            currentUserId,
         )
+    }
 
-    private val package2DefaultState by lazy {
-        AgentDefaultStateModel(
-            PACKAGE_TWO,
-            kosmos.currentUserId,
-            package2DefaultIcon,
-            fakeClickAction,
-        )
+    private val Kosmos.package2DefaultState by Kosmos.Fixture {
+        AgentDefaultStateModel(PACKAGE_TWO, currentUserId, package2DefaultIcon, fakeClickAction)
     }
 
     @Test
@@ -351,7 +351,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
         // First set to non-default state
         val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
-        val stateIcon = UntrustedIconModel(icon, "Add Icon", "test_package")
+        val stateIcon = UntrustedIconModel(icon, "Add Icon", "test_package", currentUserId)
         val state = AgentTaskStateModel(stateIcon, fakeClickAction)
         val update = AgentTaskUpdateModel(state = state, event = null)
         testScope.launch { underTest.setAgentTask(update) }
@@ -547,7 +547,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
         underTest.setDefaultAgentState(package1DefaultState)
 
         val bgIcon = Icon.createWithResource(context, android.R.drawable.ic_menu_edit)
-        val background = UntrustedIconModel(bgIcon, contentDescription = null, "test_package")
+        val background =
+            UntrustedIconModel(bgIcon, contentDescription = null, "test_package", currentUserId)
         val event =
             AgentTaskEventModel(
                 mainContent = EventMainContentModel(text = "Event Text"),
@@ -993,7 +994,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             underTest.setDefaultAgentState(package1DefaultState)
 
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_help)
-            val stateIcon = UntrustedIconModel(icon, "On Demand 1", PACKAGE_ONE)
+            val stateIcon = UntrustedIconModel(icon, "On Demand 1", PACKAGE_ONE, currentUserId)
             val state = AgentTaskStateModel(stateIcon, fakeClickAction)
             testScope.launch {
                 underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
@@ -1035,7 +1036,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             underTest.setDefaultAgentState(package1DefaultState)
 
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_help)
-            val stateIcon = UntrustedIconModel(icon, "On Demand 1", "package.one")
+            val stateIcon = UntrustedIconModel(icon, "On Demand 1", "package.one", currentUserId)
             val state = AgentTaskStateModel(stateIcon, fakeClickAction)
             testScope.launch {
                 underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
@@ -1060,7 +1061,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         underTest.setDefaultAgentState(package1DefaultState)
 
         val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_help)
-        val stateIcon = UntrustedIconModel(icon, "On Demand 1", "package.one")
+        val stateIcon = UntrustedIconModel(icon, "On Demand 1", "package.one", currentUserId)
         val state = AgentTaskStateModel(stateIcon, null)
         testScope.launch {
             underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
@@ -1100,7 +1101,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         underTest.setDefaultAgentState(package1DefaultState)
 
         val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_help)
-        val stateIcon = UntrustedIconModel(icon, "On Demand 1", "package.one")
+        val stateIcon = UntrustedIconModel(icon, "On Demand 1", "package.one", currentUserId)
         val state = AgentTaskStateModel(stateIcon, fakeClickAction)
         testScope.launch {
             underTest.setAgentTask(AgentTaskUpdateModel(state = state, event = null))
@@ -1789,6 +1790,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
                         Icon.createWithResource(context, android.R.drawable.ic_menu_add),
                         "Icon $i",
                         "test_package",
+                        currentUserId,
                     ),
                     clickAction = null,
                 )

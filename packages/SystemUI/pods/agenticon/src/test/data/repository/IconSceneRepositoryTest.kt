@@ -54,6 +54,7 @@ class IconSceneRepositoryTest : SysuiTestCase() {
             Icon.createWithResource("android", R.drawable.ic_menu_add),
             "Add Icon",
             FAKE_PACKAGE,
+            userRepository.getSelectedUserInfo().id,
         )
     }
 
