@@ -26,6 +26,12 @@ class android.graphics.Point_ChangeLogCompanion keepclass  # no-pta
 class android.graphics.Rect_ChangeLogCompanion keepclass  # no-pta
 class android.Manifest keepclass
 class android.content.AttributionSourceState keepclass # no-pta
+class android.text.internal.SystemFont keepclass # no-pta
+class android.text.internal.SystemFontFamily keepclass # no-pta
+class android.text.internal.SystemFontFamilyAlias keepclass # no-pta
+class android.text.internal.SystemFontFamilyLocaleFallback keepclass # no-pta
+class android.text.internal.SystemFontConfig keepclass # no-pta
+class android.text.internal.SystemNamedFamilyList keepclass # no-pta
 class android.app.EventLogTags keepclass  # no-pta
 class android.content.EventLogTags keepclass  # no-pta
 class android.net.EventLogTags keepclass  # no-pta
