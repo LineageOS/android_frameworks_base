@@ -247,3 +247,13 @@ flag {
     description: "Guard the top level setting for personal context"
     bug: "528334639"
 }
+
+flag {
+    namespace: "personal_context"
+    name: "client_memory_leak_fix"
+    description: "Limits max pending calls and adds binding for service clients to prevent memory leaks"
+    bug: "525528129"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}

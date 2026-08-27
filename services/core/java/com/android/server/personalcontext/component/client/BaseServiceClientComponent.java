@@ -54,10 +54,7 @@ import java.util.concurrent.TimeUnit;
  *
  * @param <C> type of client interface
  */
-@Hide
 public abstract class BaseServiceClientComponent<C> implements Component {
-    // TODO(b/484984634): Determine the optimal timeout value for binder connections.
-    private static final long BINDER_CONNECTION_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(30);
 
     @VisibleForTesting
     protected static final long UNBIND_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(10);
@@ -81,6 +78,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
     private boolean mBindingStarted = false;
 
     private Runnable mPendingUnbindRunnable;
+    private Runnable mBindingTimeoutRunnable;
 
     private C mClient;
 
@@ -89,6 +87,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
     private final List<IOpCallback> mActiveScopedCallbacks = new ArrayList<>();
 
     private final OperatingModeProvider mOperatingModeProvider;
+    private final Injector mInjector;
 
     private final ServiceConnection mServiceConnection = new ServiceConnection() {
         @Override
@@ -169,7 +168,8 @@ public abstract class BaseServiceClientComponent<C> implements Component {
      */
     private IOpCallback initiateCall() {
         final OpCallback callback = new OpCallback(this);
-        mHandler.postDelayed(callback.getCompletionRunnable(), BINDER_CONNECTION_TIMEOUT_MS);
+        mHandler.postDelayed(
+                callback.getCompletionRunnable(), mInjector.getBinderConnectionTimeoutMs());
         mActiveScopedCallbacks.add(callback);
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.asyncTraceBegin(
@@ -201,6 +201,24 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         });
     }
 
+    /** Interface to inject configuration or test dependencies. */
+    @VisibleForTesting
+    public interface Injector {
+        /**
+         * As a final safety net against memory leaks, limit the number of pending calls we queue
+         * up. This is not expected to happen during normal operation as these are only accumulated
+         * while the client is not connected yet.
+         */
+        default int getMaxPendingCalls() {
+            return 50;
+        }
+
+        /** Returns timeout in milliseconds before a binding attempt is considered timed out. */
+        default long getBinderConnectionTimeoutMs() {
+            return TimeUnit.SECONDS.toMillis(30);
+        }
+    }
+
     protected BaseServiceClientComponent(
             Context context,
             AccessController accessController,
@@ -210,6 +228,29 @@ public abstract class BaseServiceClientComponent<C> implements Component {
             Executor executor,
             Handler handler,
             OperatingModeProvider operatingModeProvider) {
+        this(
+                context,
+                accessController,
+                componentId,
+                serviceInfo,
+                userHandle,
+                executor,
+                handler,
+                operatingModeProvider,
+                new Injector() {});
+    }
+
+    @VisibleForTesting
+    protected BaseServiceClientComponent(
+            Context context,
+            AccessController accessController,
+            UUID componentId,
+            ServiceInfo serviceInfo,
+            UserHandle userHandle,
+            Executor executor,
+            Handler handler,
+            OperatingModeProvider operatingModeProvider,
+            Injector injector) {
         mExecutor = executor;
         mContext = context;
         mAccessController = accessController;
@@ -221,6 +262,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         mServiceIntent.setComponent(mComponentName);
         mHandler = handler;
         mOperatingModeProvider = operatingModeProvider;
+        mInjector = injector;
     }
 
     @Override
@@ -290,7 +332,14 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                 final IOpCallback opCallback = initiateCall();
                 callback.run(mClient, opCallback);
             } else {
-                mScopedPendingCalls.add(callback);
+                final int maxPendingCalls = mInjector.getMaxPendingCalls();
+                if (!(Flags.clientMemoryLeakFix()
+                        && mScopedPendingCalls.size() >= maxPendingCalls)) {
+                    mScopedPendingCalls.add(callback);
+                } else {
+                    Slog.w(TAG, this + " mScopedPendingCalls reached the pending call limit ("
+                            + maxPendingCalls + "), ignoring callback.");
+                }
             }
         });
     }
@@ -311,7 +360,20 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                         mServiceConnection,
                         Context.BIND_AUTO_CREATE | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
                         mUserHandle);
-                if (!bound && Flags.forceStopClientUnbind()) {
+                if (bound && Flags.clientMemoryLeakFix()) {
+                    // Start a timeout between binding and connection to prevent a service ANR from
+                    // causing a memory leak.
+                    cancelBindingTimeout();
+                    final long timeoutMs = mInjector.getBinderConnectionTimeoutMs();
+                    mBindingTimeoutRunnable = () -> mExecutor.execute(() -> {
+                        if (mBindingStarted && mClient == null) {
+                            Slog.w(TAG, this + " bindServiceAsUser timed out after " + timeoutMs
+                                    + "ms without onServiceConnected. Calling forceStop().");
+                            forceStop();
+                        }
+                    });
+                    mHandler.postDelayed(mBindingTimeoutRunnable, timeoutMs);
+                } else if (!bound && Flags.forceStopClientUnbind()) {
                     mBindingStarted = false;
                     Slog.w(TAG,
                             TextUtils.formatSimple("Failed to bind to %s (returned false)",
@@ -330,6 +392,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
 
     protected final void onStarted(C client) {
         mExecutor.execute(() -> {
+            cancelBindingTimeout();
             if (!mBindingStarted) return;
             mClient = client;
 
@@ -337,13 +400,15 @@ public abstract class BaseServiceClientComponent<C> implements Component {
                 Slog.d(TAG, BaseServiceClientComponent.this + " is available");
             }
 
-            for (RunWithScopedBinderCallback<C> callback : mScopedPendingCalls) {
-                final IOpCallback opCallback = initiateCall();
-                callback.run(client, opCallback);
+            try {
+                for (RunWithScopedBinderCallback<C> callback : mScopedPendingCalls) {
+                    final IOpCallback opCallback = initiateCall();
+                    callback.run(client, opCallback);
+                }
+            } finally {
+                mScopedPendingCalls.clear();
+                stop();
             }
-
-            mScopedPendingCalls.clear();
-            stop();
         });
     }
 
@@ -372,6 +437,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
     }
 
     private void performUnbind(boolean force) {
+        cancelBindingTimeout();
         if (force) {
             cancelPendingUnbind();
 
@@ -431,6 +497,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
 
     @Override
     public void release() {
+        cancelBindingTimeout();
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Slog.d(TAG, this + " service is released");
         }
@@ -448,6 +515,13 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         if (mPendingUnbindRunnable != null) {
             mHandler.removeCallbacks(mPendingUnbindRunnable);
             mPendingUnbindRunnable = null;
+        }
+    }
+
+    private void cancelBindingTimeout() {
+        if (mBindingTimeoutRunnable != null) {
+            mHandler.removeCallbacks(mBindingTimeoutRunnable);
+            mBindingTimeoutRunnable = null;
         }
     }
 
