@@ -70,6 +70,7 @@ public final class WallpaperDescription implements Parcelable {
     private static final String TAG = "WallpaperDescription";
     private static final  String XML_TAG_CONTENT = "content";
     private static final String XML_TAG_DESCRIPTION = "description";
+    private static final String XML_TAG_PREVIEW_CONFIG = "previewConfig";
 
     @Nullable private final ComponentName mComponent;
     @Nullable private final String mId;
@@ -246,6 +247,12 @@ public final class WallpaperDescription implements Parcelable {
         for (CharSequence s : mDescription) out.attribute(null, "descriptionline", toHtml(s));
         out.endTag(null, XML_TAG_DESCRIPTION);
 
+        if (mPreviewConfig != null) {
+            out.startTag(null, XML_TAG_PREVIEW_CONFIG);
+            mPreviewConfig.saveToXml(out);
+            out.endTag(null, XML_TAG_PREVIEW_CONFIG);
+        }
+
         try {
             out.startTag(null, XML_TAG_CONTENT);
             mContent.saveToXml(out);
@@ -289,6 +296,7 @@ public final class WallpaperDescription implements Parcelable {
         String settingsActivityOverride = in.getAttributeValue(null, "settingsActivityOverride");
 
         List<CharSequence> description = new ArrayList<>();
+        PreviewConfig previewConfig = null;
         PersistableBundle content = null;
         int type;
         while ((type = in.next()) != XmlPullParser.END_DOCUMENT
@@ -301,13 +309,15 @@ public final class WallpaperDescription implements Parcelable {
                 for (int i = 0; i < in.getAttributeCount(); i++) {
                     description.add(fromHtml(in.getAttributeValue(i)));
                 }
+            } else if (XML_TAG_PREVIEW_CONFIG.equals(name)) {
+                previewConfig = PreviewConfig.restoreFromXml(in);
             } else if (XML_TAG_CONTENT.equals(name)) {
                 content = PersistableBundle.restoreFromXml(in);
             }
         }
 
         return new WallpaperDescription(componentName, id, thumbnail, title, description,
-                contextUri, contextDescription, content, cropHints, null, sampleSize,
+                contextUri, contextDescription, content, cropHints, previewConfig, sampleSize,
                 settingsActivityOverride);
     }
 

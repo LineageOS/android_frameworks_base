@@ -25,6 +25,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import android.content.ComponentName;
+import android.content.Context;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Parcel;
@@ -32,6 +33,8 @@ import android.os.PersistableBundle;
 import android.util.SparseArray;
 import android.util.Xml;
 
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.android.frameworks.coretests.R;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
@@ -49,7 +52,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @android.platform.test.annotations.DisabledOnRavenwood
-@RunWith(JUnit4.class)
+@RunWith(AndroidJUnit4.class)
 public class WallpaperDescriptionTest {
     private static final Rect DEFAULT_CROP_PORTRAIT = new Rect(1, 2, 3, 4);
     private static final Rect DEFAULT_CROP_LANDSCAPE = new Rect(5, 6, 7, 8);
@@ -57,12 +60,15 @@ public class WallpaperDescriptionTest {
     private static final Rect DEFAULT_CROP_SQUARE_LANDSCAPE = new Rect(13, 14, 15, 16);
     private static final Rect DEFAULT_CROP_UNKNOWN = new Rect(17, 18, 19, 20);
 
+    private final Context context = ApplicationProvider.getApplicationContext();
     private final ComponentName mTestComponent = new ComponentName("fakePackage", "fakeClass");
     private final PreviewConfig mTestPreviewConfig =
             new PreviewConfig.Builder()
                     .setEffectsButton(
-                            new PreviewConfig.Option(
-                                    "fakeValue", R.drawable.test_icon, R.string.test_label, null))
+                            new PreviewConfig.Option.Builder(mTestComponent, context)
+                                    .setIconId(R.drawable.test_icon)
+                                    .setLabelId(R.string.test_label)
+                                    .build())
                     .build();
 
     @Test
@@ -187,7 +193,7 @@ public class WallpaperDescriptionTest {
         assertThat(destination.getCropHints().get(ORIENTATION_UNKNOWN))
                 .isEqualTo(DEFAULT_CROP_UNKNOWN);
         assertThat(destination.getSampleSize()).isEqualTo(sampleSize);
-        assertThat(destination.getPreviewConfig()).isNull();
+        assertThat(destination.getPreviewConfig()).isNotNull();
         assertThat(destination.getSettingsActivityOverride()).isEqualTo(settingsActivityOverride);
     }
 
@@ -338,8 +344,8 @@ public class WallpaperDescriptionTest {
     public void contentChange_leavesSourceUnchanged() {
         PersistableBundle content = new PersistableBundle();
         content.putString("key", "value1");
-        WallpaperDescription source = new WallpaperDescription.Builder().setContent(
-                content).build();
+        WallpaperDescription source =
+                new WallpaperDescription.Builder().setContent(content).build();
 
         PersistableBundle content2 = source.getContent();
         content2.putString("key", "value2");
