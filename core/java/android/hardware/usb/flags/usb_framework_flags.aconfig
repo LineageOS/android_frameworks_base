@@ -125,3 +125,13 @@ flag {
     description: "Flag-guards the removal of legacy MtpDevHandle fallback in MtpServer."
     bug: "526413491"
 }
+
+flag {
+    name: "enable_mtp_parameter_leak_fix"
+    namespace: "usb"
+    description: "Flag-guards the fix for MTP query loop format parameter leak causing property omissions."
+    bug: "542907336"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
