@@ -54,6 +54,14 @@ public class CustomizationEventLogger {
         mLogger.logItemsRestoreFailed(DATA_TYPE_GENERAL_CLOCK, 1, errorMsg);
     }
 
+    void onClockManagerNotAvailable() {
+        if (mLogger.getOperationType() == android.app.backup.BackupAnnotations.OperationType.BACKUP) {
+            mLogger.logItemsBackupFailed(DATA_TYPE_GENERAL_CLOCK, 1, "ClockManager is null");
+        } else {
+            mLogger.logItemsRestoreFailed(DATA_TYPE_GENERAL_CLOCK, 1, "ClockManager is null");
+        }
+    }
+
     void onNoClockToBackup() {
         // Logging 0 items backed up indicates a successful run where nothing needed backing up
         mLogger.logItemsBackedUp(DATA_TYPE_GENERAL_CLOCK, 0);

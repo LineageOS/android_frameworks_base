@@ -80,6 +80,11 @@ public class CustomizationBackupAgent extends BackupAgent {
     @Override
     public void onFullBackup(FullBackupDataOutput data) throws IOException {
         Slog.d(TAG, "onFullBackup()");
+        if (mClockManager == null) {
+            Slog.w(TAG, "ClockManager is null");
+            mEventLogger.onClockManagerNotAvailable();
+            return;
+        }
         try {
             // Ensure absence of clock produces a non-empty backup stream
             final File empty = new File(getFilesDir(), EMPTY_SENTINEL);
@@ -120,6 +125,11 @@ public class CustomizationBackupAgent extends BackupAgent {
     @Override
     public void onRestoreFinished() {
         Slog.d(TAG, "onRestoreFinished()");
+        if (mClockManager == null) {
+            Slog.w(TAG, "ClockManager is null");
+            mEventLogger.onClockManagerNotAvailable();
+            return;
+        }
         final File filesDir = getFilesDir();
         final File clockDescriptionStage = new File(filesDir, CLOCK_DESCRIPTION_STAGE);
 
