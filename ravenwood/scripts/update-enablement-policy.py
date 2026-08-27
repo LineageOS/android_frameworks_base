@@ -23,6 +23,7 @@ $ ./update-enablement-policy.py ../texts/enablement-policy-sysui.txt
 
 import csv
 import operator
+import os
 import pathlib
 import sys
 
@@ -190,7 +191,12 @@ def usage():
 def update_policy(path: Path):
   file = PolicyFile(path)
 
-  csv_file = Path(f"/tmp/Ravenwood-stats_{file.module}_latest.csv")
+  host_out = os.environ.get("ANDROID_HOST_OUT")
+  if not host_out:
+    print("ANDROID_HOST_OUT environment variable is not set", file=sys.stderr)
+    exit(1)
+
+  csv_file = Path(host_out) / "ravenwood-temp" / f"Ravenwood-stats_{file.module}_latest.csv"
   if not csv_file.exists():
     print(f"{csv_file} not found")
     return

@@ -57,8 +57,8 @@ import java.util.regex.Pattern;
  * We don't log methods that are trivial, uninteresting, or would be too noisy.
  * e.g. we don't want to log any logging related methods or collection APIs.
  *
- * This class also dumps all the called method names in the
- * {@link #CALLED_METHOD_POLICY_FILE} file in the form of a policy file.
+ * This class also dumps all the called method names in a policy file under
+ * the Ravenwood temp directory.
  * Optionally, if $RAVENWOOD_METHOD_DUMP_REASON_FILTER is defined, the method policy dump
  * will only contain methods with filter reasons matching it as a regex.
  */
@@ -83,9 +83,6 @@ public class RavenwoodMethodCallLogger {
      */
     private static final String METHOD_FILTER_RE = System.getenv(
             "RAVENWOOD_METHOD_LOG_FILTER");
-
-    /** The policy file is created with this filename. */
-    private static final String CALLED_METHOD_POLICY_FILE = "/tmp/ravenwood-called-methods.txt";
 
     /**
      * If set, we filter methods by applying this regex on the HostStubGen "filter reason"
@@ -424,12 +421,16 @@ public class RavenwoodMethodCallLogger {
         return Os.gettid();
     }
 
+    private static final String CALLED_METHODS_FILENAME = "/ravenwood-called-methods.txt";
+
     /**
      * Print all called methods in the form of "policy" file.
      */
     public void dumpAllCalledMethods() {
+        var filename = RavenwoodEnvironment.getInstance().getTempDir().getAbsolutePath()
+                + CALLED_METHODS_FILENAME;
         dumpAllCalledMethodsForFileInner(
-                CALLED_METHOD_POLICY_FILE, CALLED_METHOD_DUMP_REASON_FILTER_RE);
+                filename, CALLED_METHOD_DUMP_REASON_FILTER_RE);
     }
 
     /**

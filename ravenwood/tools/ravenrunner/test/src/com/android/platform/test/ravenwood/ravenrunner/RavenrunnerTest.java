@@ -164,4 +164,14 @@ public class RavenrunnerTest {
         assertThat(state.mActiveClasses).doesNotContainKey("com.example.MyTestClass");
         assertThat(state.mCompletedClasses).isEqualTo(1);
     }
+
+    @Test
+    public void testGetDefaultLogBaseDir() {
+        assertThat(Ravenrunner.getDefaultLogBaseDir("/out/host").getAbsolutePath())
+                .isEqualTo("/out/host/ravenwood-temp/ravenrunner/logs");
+        assertThat(Ravenrunner.getDefaultLogBaseDir(null).getAbsolutePath())
+                .isEqualTo("/tmp/ravenrunner/logs");
+        assertThat(Ravenrunner.getDefaultLogBaseDir("").getAbsolutePath())
+                .isEqualTo("/tmp/ravenrunner/logs");
+    }
 }

@@ -66,6 +66,9 @@ run-ravenwood-tests-wrapper-no-dry() {
 export ALL_TESTS="RavenwoodCoreTest Test1 Test2 Test3 SystemUiRavenTests"
 export HOST_TESTS="hoststubgentest tiny-framework-dump-test tiny-framework-dump-default-keep-test tiny-framework-dump-default-throw-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test ravenrunner-test"
 
+# Provide dummy ANDROID_HOST_OUT for scripts that require it.
+export ANDROID_HOST_OUT=/tmp/ravenwood-temp/
+
 # We use this function instead of list-ravenwood-tests.sh during this test.
 list_tests() {
     echo "List test options: $*" 1>&2
@@ -285,6 +288,7 @@ output_filter() {
     # which is unstable. Let's just remove the value...
     sed -e "/^RAVENWOOD_TEST_ENABLEMENT_POLICY/{s/=.*/=.../}" \
         -e "s/[[:space:]]*$//" \
+        -e "s|${ANDROID_HOST_OUT}|[ANDROID_HOST_OUT]|g" \
         -e "s|[^ <(]*/run-ravenwood-tests.sh|run-ravenwood-tests.sh|g"
 }
 
