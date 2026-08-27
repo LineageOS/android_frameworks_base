@@ -18,6 +18,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import android.graphics.Rect
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
+import com.android.compose.animation.scene.SceneKey
 
 /**
  * View model for the agent icon state in the status bar, which shows the status of agentic
@@ -42,4 +43,7 @@ interface AgentIconViewModel {
      * given display.
      */
     fun updateAgentStateIconBounds(displayId: Int, bounds: Rect?)
+
+    /** Returns the resting scene to transition to when dismissing a whisper. */
+    fun restingScene(): SceneKey
 }
