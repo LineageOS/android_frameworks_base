@@ -116,6 +116,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
                 requireNotNull(defaultAgentIconState.icon.contentDescription)
             )
             .assertIsDisplayed()
+        checkpoint("Initial default state")
 
         // Prepare task update with event (whisper) and new state icon.
         val customTaskState = AgentTaskStateModel(icon = customStateIcon, clickAction = null)
@@ -131,6 +132,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
 
         // Verify whisper is displayed.
         composeTestRule.onNodeWithText(WHISPER_TEXT).assertIsDisplayed()
+        checkpoint("Whisper displayed")
 
         // Fast-forward virtual clock past the whisper duration.
         advanceTestTime(AgentIconConfig.Whisper.Task.defaultDuration + 1.seconds)
@@ -140,6 +142,7 @@ class AgentIconJourneyTest : AgentIconTestBase() {
         composeTestRule
             .onNodeWithContentDescription(requireNotNull(customStateIcon.contentDescription))
             .assertIsDisplayed()
+        checkpoint("New state icon displayed")
     }
 
     @Test

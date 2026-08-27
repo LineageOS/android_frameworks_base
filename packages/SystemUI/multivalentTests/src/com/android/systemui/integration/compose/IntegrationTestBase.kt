@@ -18,6 +18,7 @@ package com.android.systemui.integration.compose
 
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.util.Log
 import android.view.Display
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -27,7 +28,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.printToString
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.compose.runTestWithSnapshots
 import com.android.systemui.kosmos.Kosmos
@@ -152,5 +156,70 @@ open class IntegrationTestBase : SysuiTestCase() {
         composeTestRule.setContent {
             CompositionLocalProvider(LocalContext provides displayContext) { content() }
         }
+    }
+
+    /**
+     * Reads the `dump_tree` input instrumentation argument (e.g. `-e dump_tree true` or TradeFed
+     * `dump_tree:=true`) to determine whether to dump the Compose semantics tree at checkpoints.
+     * Wrapped in [runCatching] to safely fallback to `false` in host JVM environments.
+     */
+    private val shouldDumpTree: Boolean by lazy {
+        runCatching { InstrumentationRegistry.getArguments().getString("dump_tree")?.toBoolean() }
+            .getOrNull() ?: false
+    }
+
+    /**
+     * Reads the `sleep` input instrumentation argument (e.g. `-e sleep <seconds>` or TradeFed
+     * `sleep:=<seconds>`) to determine pause duration at checkpoints. Wrapped in [runCatching] to
+     * safely fallback to `0L` in host JVM environments.
+     */
+    private val sleepDurationSeconds: Long by lazy {
+        runCatching { InstrumentationRegistry.getArguments().getString("sleep")?.toLongOrNull() }
+            .getOrNull() ?: 0L
+    }
+
+    /**
+     * Checkpoint hook called after significant state mutations or actions.
+     *
+     * Dumps the Compose semantics tree when `-e dump_tree true` is supplied, and pauses execution
+     * when `-e sleep <seconds>` is supplied to allow live visual inspection.
+     *
+     * Example TradeFed arguments:
+     * ```
+     * --test-arg com.android.tradefed.testtype.AndroidJUnitTest:instrumentation-arg:dump_tree:=true
+     * --test-arg com.android.tradefed.testtype.AndroidJUnitTest:instrumentation-arg:sleep:=5
+     * ```
+     *
+     * @param stepName Descriptive label for the current checkpoint step.
+     */
+    protected fun checkpoint(stepName: String) {
+        if (shouldDumpTree) {
+            try {
+                val allRootNodes = composeTestRule.onAllNodes(isRoot())
+                val rootNodes = allRootNodes.fetchSemanticsNodes(atLeastOneRootRequired = false)
+                if (rootNodes.isNotEmpty()) {
+                    Log.d(TAG, "=== [Checkpoint: $stepName] Semantics Tree ===")
+                    for (i in rootNodes.indices) {
+                        try {
+                            val treeStr = allRootNodes[i].printToString()
+                            Log.d(TAG, "--- Root $i ---\n$treeStr")
+                        } catch (e: Throwable) {
+                            Log.d(TAG, "--- Root $i (printToString failed: ${e.message}) ---")
+                        }
+                    }
+                }
+            } catch (t: Throwable) {
+                Log.d(TAG, "Checkpoint semantics tree dump skipped: ${t.message}")
+            }
+        }
+
+        if (sleepDurationSeconds > 0) {
+            Log.d(TAG, "Pausing for ${sleepDurationSeconds}s at checkpoint: $stepName")
+            Thread.sleep(sleepDurationSeconds * 1000)
+        }
+    }
+
+    private companion object {
+        const val TAG = "ComposeIntegrationTest"
     }
 }
