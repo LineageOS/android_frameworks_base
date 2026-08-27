@@ -61,6 +61,7 @@ import android.util.Log;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.telecom.ClientTransactionalServiceRepository;
 import com.android.internal.telecom.ClientTransactionalServiceWrapper;
+import com.android.internal.telecom.IOemCallScreeningEnabledCallback;
 import com.android.internal.telecom.ITelecomService;
 import com.android.server.telecom.flags.Flags;
 
@@ -72,6 +73,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
 /**
@@ -3518,6 +3520,168 @@ public class TelecomManager {
             if (sTelecomService != null) {
                 sTelecomService.asBinder().unlinkToDeath(SERVICE_DEATH, 0);
                 sTelecomService = null;
+            }
+        }
+    }
+
+    /**
+     * Returns whether an OEM-provided CallScreeningService is available on the device.
+     *
+     * @return {@code true} if an OEM call screening service is available, {@code false} otherwise.
+     */
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_OEM_CALL_SCREENING_HOOK)
+    public boolean isOemCallScreeningServiceAvailable() {
+        ITelecomService service = getTelecomService();
+        if (service != null) {
+            try {
+                return service.isOemCallScreeningServiceAvailable(mContext.getOpPackageName());
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns whether the OEM-provided CallScreeningService is enabled by the user.
+     *
+     * @return {@code true} if the OEM call screening service is enabled, {@code false} otherwise.
+     * @throws UnsupportedOperationException when there is no OEM call screening service available
+     * on the device.
+     */
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_OEM_CALL_SCREENING_HOOK)
+    public boolean isOemCallScreeningServiceEnabled() {
+        ITelecomService service = getTelecomService();
+        if (service != null) {
+            try {
+                return service.isOemCallScreeningServiceEnabled(mContext.getOpPackageName());
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Sets whether the OEM-provided CallScreeningService is enabled by the user.
+     *
+     * @param enabled {@code true} to enable the OEM call screening service, {@code false} to
+     *                disable it.
+     * @throws UnsupportedOperationException when there is no OEM call screening service available
+     * on the device.
+     */
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_OEM_CALL_SCREENING_HOOK)
+    public void setOemCallScreeningServiceEnabled(boolean enabled) {
+        ITelecomService service = getTelecomService();
+        if (service != null) {
+            try {
+                service.setOemCallScreeningServiceEnabled(mContext.getOpPackageName(), enabled);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+    }
+
+    private final Map<OemCallScreeningEnabledCallback, IOemCallScreeningEnabledCallback>
+            mOemCallScreeningCallbackMap = new ConcurrentHashMap<>();
+
+    /**
+     * Callback interface for listening to changes in the OEM call screening service enablement
+     * state.
+     */
+    @SystemApi
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_OEM_CALL_SCREENING_HOOK)
+    public interface OemCallScreeningEnabledCallback {
+        /**
+         * Called when the OEM call screening service enablement state changes.
+         *
+         * @param enabled {@code true} if the OEM call screening service is enabled,
+         *                {@code false} otherwise.
+         */
+        void onOemCallScreeningEnabledChanged(boolean enabled);
+    }
+
+    /**
+     * Registers a callback to receive notifications when the OEM call screening service
+     * enablement state changes.
+     *
+     * @param executor the {@link Executor} on which the callback will be called.
+     * @param callback the {@link OemCallScreeningEnabledCallback} to register.
+     */
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_OEM_CALL_SCREENING_HOOK)
+    public void registerOemCallScreeningEnabledCallback(
+            @NonNull @CallbackExecutor java.util.concurrent.Executor executor,
+            @NonNull OemCallScreeningEnabledCallback callback) {
+        Objects.requireNonNull(executor, "executor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        ITelecomService service = getTelecomService();
+        if (service != null) {
+            if (mOemCallScreeningCallbackMap.containsKey(callback)) {
+                Log.w(TAG, "Callback is already registered.");
+                return;
+            }
+            try {
+                IOemCallScreeningEnabledCallback internalCallback =
+                        new IOemCallScreeningEnabledCallback.Stub() {
+                            @Override
+                            public void onOemCallScreeningEnabledChanged(boolean enabled) {
+                                long token = android.os.Binder.clearCallingIdentity();
+                                try {
+                                    executor.execute(() ->
+                                            callback.onOemCallScreeningEnabledChanged(enabled));
+                                } finally {
+                                    android.os.Binder.restoreCallingIdentity(token);
+                                }
+                            }
+                        };
+                mOemCallScreeningCallbackMap.put(callback, internalCallback);
+                boolean success = false;
+                try {
+                    service.registerOemCallScreeningEnabledCallback(internalCallback);
+                    success = true;
+                } finally {
+                    if (!success) {
+                        mOemCallScreeningCallbackMap.remove(callback);
+                    }
+                }
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+    }
+
+    /**
+     * Unregisters a callback previously registered with
+     * {@link #registerOemCallScreeningEnabledCallback}.
+     *
+     * @param callback the {@link OemCallScreeningEnabledCallback} to unregister.
+     */
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_OEM_CALL_SCREENING_HOOK)
+    public void unregisterOemCallScreeningEnabledCallback(
+            @NonNull OemCallScreeningEnabledCallback callback) {
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        ITelecomService service = getTelecomService();
+        if (service != null) {
+            try {
+                IOemCallScreeningEnabledCallback internalCallback =
+                        mOemCallScreeningCallbackMap.remove(callback);
+                if (internalCallback != null) {
+                    service.unregisterOemCallScreeningEnabledCallback(internalCallback);
+                }
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
             }
         }
     }

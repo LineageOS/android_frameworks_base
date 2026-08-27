@@ -27,6 +27,7 @@ import android.telecom.PhoneAccount;
 import com.android.modules.utils.ParceledListSlice;
 import android.telecom.CallAttributes;
 import com.android.internal.telecom.ICallEventCallback;
+import com.android.internal.telecom.IOemCallScreeningEnabledCallback;
 
 /**
  * Interface used to interact with Telecom. Mostly this is used by TelephonyManager for passing
@@ -488,4 +489,34 @@ interface ITelecomService {
      * @see TelecomServiceImpl#setTestOemCallScreeningService
      */
     void setTestOemCallScreeningService(in String packageName);
+
+    /**
+     * @see TelecomServiceImpl#isOemCallScreeningServiceAvailable
+     */
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)")
+    boolean isOemCallScreeningServiceAvailable(in String callingPackage);
+
+    /**
+     * @see TelecomServiceImpl#isOemCallScreeningServiceEnabled
+     */
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)")
+    boolean isOemCallScreeningServiceEnabled(in String callingPackage);
+
+    /**
+     * @see TelecomServiceImpl#setOemCallScreeningServiceEnabled
+     */
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)")
+    void setOemCallScreeningServiceEnabled(in String callingPackage, boolean enabled);
+
+    /**
+     * @see TelecomServiceImpl#registerOemCallScreeningEnabledCallback
+     */
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)")
+    void registerOemCallScreeningEnabledCallback(in IOemCallScreeningEnabledCallback callback);
+
+    /**
+     * @see TelecomServiceImpl#unregisterOemCallScreeningEnabledCallback
+     */
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)")
+    void unregisterOemCallScreeningEnabledCallback(in IOemCallScreeningEnabledCallback callback);
 }
