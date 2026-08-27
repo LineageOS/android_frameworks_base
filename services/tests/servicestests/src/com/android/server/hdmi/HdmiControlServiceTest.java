@@ -26,6 +26,7 @@ import static com.android.server.hdmi.Constants.ADDR_AUDIO_SYSTEM;
 import static com.android.server.hdmi.Constants.ADDR_PLAYBACK_1;
 import static com.android.server.hdmi.Constants.ADDR_PLAYBACK_2;
 import static com.android.server.hdmi.Constants.ADDR_PLAYBACK_3;
+import static com.android.server.hdmi.Constants.ADDR_TV;
 import static com.android.server.hdmi.HdmiControlService.DEVICE_CLEANUP_TIMEOUT;
 import static com.android.server.hdmi.HdmiControlService.INITIATED_BY_ENABLE_CEC;
 import static com.android.server.hdmi.HdmiControlService.INITIATED_BY_HOTPLUG;
@@ -1845,6 +1846,96 @@ public class HdmiControlServiceTest {
 
         verify(mHdmiControlServiceSpy, times(0))
                 .allocateLogicalAddress(any(), eq(INITIATED_BY_HOTPLUG));
+    }
+
+    @Test
+    public void addVendorCommandForStandby_addsRecordSuccessfully() {
+        int id = mHdmiControlServiceSpy.addVendorCommandForStandby(
+                DEVICE_PLAYBACK, ADDR_TV, new byte[]{0x01, 0x02}, true);
+        assertThat(id).isGreaterThan(0);
+    }
+
+    @Test
+    public void addVendorCommandForStandby_quotaExceeded_returnsNegativeOne() {
+        for (int i = 0; i < 100; i++) {
+            int id = mHdmiControlServiceSpy.addVendorCommandForStandby(
+                    DEVICE_PLAYBACK, ADDR_TV, new byte[]{(byte) i}, false);
+            assertThat(id).isGreaterThan(0);
+        }
+        int exceededId = mHdmiControlServiceSpy.addVendorCommandForStandby(
+                DEVICE_PLAYBACK, ADDR_TV, new byte[]{0x00}, false);
+        assertThat(exceededId).isEqualTo(-1);
+    }
+
+    @Test
+    public void removeVendorCommandForStandby_removesRecordSuccessfully() {
+        int id = mHdmiControlServiceSpy.addVendorCommandForStandby(
+                DEVICE_PLAYBACK, ADDR_TV, new byte[]{0x01}, true);
+        assertThat(id).isGreaterThan(0);
+
+        mHdmiControlServiceSpy.removeVendorCommandForStandby(id);
+
+        // When removed, quota is freed so we can add up to 100 again.
+        for (int i = 0; i < 100; i++) {
+            int nextId = mHdmiControlServiceSpy.addVendorCommandForStandby(
+                    DEVICE_PLAYBACK, ADDR_TV, new byte[]{(byte) i}, false);
+            assertThat(nextId).isGreaterThan(0);
+        }
+    }
+
+    @Test
+    public void onStandby_sendsRegisteredVendorCommands() {
+        byte[] paramsNoId = new byte[]{0x11, 0x22};
+        byte[] paramsWithId = new byte[]{0x33, 0x44};
+
+        mHdmiControlServiceSpy.addVendorCommandForStandby(
+                DEVICE_PLAYBACK, ADDR_TV, paramsNoId, false);
+        mHdmiControlServiceSpy.addVendorCommandForStandby(
+                DEVICE_PLAYBACK, ADDR_TV, paramsWithId, true);
+
+        mNativeWrapper.clearResultMessages();
+        mHdmiControlServiceSpy.onStandby(HdmiControlService.STANDBY_SCREEN_OFF);
+        mTestLooper.dispatchAll();
+
+        HdmiCecMessage expectedNoId = HdmiCecMessageBuilder.buildVendorCommand(
+                ADDR_PLAYBACK_1, ADDR_TV, paramsNoId);
+        HdmiCecMessage expectedWithId = HdmiCecMessageBuilder.buildVendorCommandWithId(
+                ADDR_PLAYBACK_1, ADDR_TV, mHdmiControlServiceSpy.getVendorId(), paramsWithId);
+
+        assertThat(mNativeWrapper.getResultMessages()).contains(expectedNoId);
+        assertThat(mNativeWrapper.getResultMessages()).contains(expectedWithId);
+    }
+
+    @Test
+    public void onStandby_sendsRegisteredVendorCommands_nullParams() {
+        mHdmiControlServiceSpy.addVendorCommandForStandby(
+                DEVICE_PLAYBACK, ADDR_TV, null, true);
+        mHdmiControlServiceSpy.addVendorCommandForStandby(
+                DEVICE_PLAYBACK, ADDR_TV, null, false);
+
+        mNativeWrapper.clearResultMessages();
+        mHdmiControlServiceSpy.onStandby(HdmiControlService.STANDBY_SCREEN_OFF);
+        mTestLooper.dispatchAll();
+
+        HdmiCecMessage expectedWithId = HdmiCecMessageBuilder.buildVendorCommandWithId(
+                ADDR_PLAYBACK_1, ADDR_TV, mHdmiControlServiceSpy.getVendorId(),
+                HdmiCecMessage.EMPTY_PARAM);
+        HdmiCecMessage expectedNoId = HdmiCecMessageBuilder.buildVendorCommand(
+                ADDR_PLAYBACK_1, ADDR_TV, HdmiCecMessage.EMPTY_PARAM);
+
+        assertThat(mNativeWrapper.getResultMessages()).contains(expectedWithId);
+        assertThat(mNativeWrapper.getResultMessages()).contains(expectedNoId);
+    }
+
+    @Test
+    public void sendVendorCommand_localDeviceNotAvailable_doesNotSend() {
+        mNativeWrapper.clearResultMessages();
+        // DEVICE_TV is not in mLocalDevices for this setup
+        mHdmiControlServiceSpy.sendVendorCommand(DEVICE_TV, ADDR_AUDIO_SYSTEM,
+                new byte[]{0x01}, false);
+        mTestLooper.dispatchAll();
+
+        assertThat(mNativeWrapper.getResultMessages()).isEmpty();
     }
 
     protected static class MockPlaybackDevice extends HdmiCecLocalDevicePlayback {

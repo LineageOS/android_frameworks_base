@@ -127,6 +127,7 @@ import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -598,6 +599,13 @@ public class HdmiControlService extends SystemService {
 
     private DreamManagerInternal mDreamManagerInternal;
 
+    // List of records for vendor command to be sent before sending <Standby>.
+    @GuardedBy("mLock")
+    private final SparseArray<VendorCommandForStandbyRecord> mVendorCommandForStandbyRecords =
+            new SparseArray<>();
+    // Hard Limit of number of records for vendor command to be sent before sending <Standby>
+    private static final int MAX_VENDOR_COMMANDS_FOR_STANDBY = 100;
+
     /**
      * Constructor for testing.
      *
@@ -738,6 +746,44 @@ public class HdmiControlService extends SystemService {
         }
         if (mMhlController != null) {
             mMhlController.setOption(OPTION_MHL_SERVICE_CONTROL, ENABLED);
+        }
+    }
+
+    @VisibleForTesting
+    int addVendorCommandForStandby(final int deviceType, final int targetAddress,
+            final byte[] params, final boolean hasVendorId) {
+        synchronized (mLock) {
+            int id = 0;
+            while (true) {
+                if (id == Integer.MAX_VALUE) {
+                    Slog.e(TAG, "addVendorCommandForStandby: ID space exhausted");
+                    return -1;
+                }
+                id++;
+                if (mVendorCommandForStandbyRecords.get(id) == null) {
+                    Slog.i(TAG, "addVendorCommandForStandby registered ID: " + id);
+                    break;
+                }
+            }
+            if (mVendorCommandForStandbyRecords.size() >= MAX_VENDOR_COMMANDS_FOR_STANDBY) {
+                Slog.e(TAG, "addVendorCommandForStandby: Quota exceeded");
+                return -1;
+            }
+            VendorCommandForStandbyRecord record =
+                    new VendorCommandForStandbyRecord(Binder.getCallingUid(), deviceType,
+                            targetAddress, params, hasVendorId);
+            mVendorCommandForStandbyRecords.put(id, record);
+            return id;
+        }
+    }
+
+    @VisibleForTesting
+    void removeVendorCommandForStandby(int id) {
+        synchronized (mLock) {
+            VendorCommandForStandbyRecord record = mVendorCommandForStandbyRecords.get(id);
+            if (record != null && record.mUid == Binder.getCallingUid()) {
+                mVendorCommandForStandbyRecords.remove(id);
+            }
         }
     }
 
@@ -2345,6 +2391,25 @@ public class HdmiControlService extends SystemService {
         }
     }
 
+    static class VendorCommandForStandbyRecord {
+        private final int mUid;
+        private final int mDeviceType;
+        private final int mTargetAddress;
+        private final byte[] mParams;
+        private final boolean mHasVendorId;
+
+        VendorCommandForStandbyRecord(int uid, int deviceType, int targetAddress, byte[] params,
+                boolean hasVendorId) {
+            mUid = uid;
+            mDeviceType = deviceType;
+            mTargetAddress = targetAddress;
+            mParams = (params != null)
+                    ? Arrays.copyOf(params, params.length)
+                    : HdmiCecMessage.EMPTY_PARAM;
+            mHasVendorId = hasVendorId;
+        }
+    }
+
     /**
      * Sets the work source UID to the Binder calling UID.
      * Work source UID allows access to the original calling UID of a Binder call in the Runnables
@@ -2819,19 +2884,8 @@ public class HdmiControlService extends SystemService {
             runOnServiceThread(new Runnable() {
                 @Override
                 public void run() {
-                    HdmiCecLocalDevice device = mHdmiCecNetwork.getLocalDevice(deviceType);
-                    if (device == null) {
-                        Slog.w(TAG, "Local device not available");
-                        return;
-                    }
-                    if (hasVendorId) {
-                        sendCecCommand(HdmiCecMessageBuilder.buildVendorCommandWithId(
-                                device.getDeviceInfo().getLogicalAddress(), targetAddress,
-                                getVendorId(), params));
-                    } else {
-                        sendCecCommand(HdmiCecMessageBuilder.buildVendorCommand(
-                                device.getDeviceInfo().getLogicalAddress(), targetAddress, params));
-                    }
+                    HdmiControlService.this.sendVendorCommand(deviceType, targetAddress, params,
+                            hasVendorId);
                 }
             });
         }
@@ -3030,6 +3084,20 @@ public class HdmiControlService extends SystemService {
         }
 
         @Override
+        public int addVendorCommandForStandby(final int deviceType, final int targetAddress,
+                final byte[] params, final boolean hasVendorId) {
+            initBinderCall();
+            return HdmiControlService.this.addVendorCommandForStandby(deviceType, targetAddress,
+                    params, hasVendorId);
+        }
+
+        @Override
+        public void removeVendorCommandForStandby(int id) {
+            initBinderCall();
+            HdmiControlService.this.removeVendorCommandForStandby(id);
+        }
+
+        @Override
         protected void dump(FileDescriptor fd, final PrintWriter writer, String[] args) {
             if (!DumpUtils.checkDumpPermission(getContext(), TAG, writer)) return;
             final IndentingPrintWriter pw = new IndentingPrintWriter(writer, "  ");
@@ -3089,6 +3157,20 @@ public class HdmiControlService extends SystemService {
                 mCecController.dump(pw);
                 pw.decreaseIndent();
             }
+            pw.println("Vendor commands for standby:");
+            pw.increaseIndent();
+            synchronized (mLock) {
+                for (int i = 0; i < mVendorCommandForStandbyRecords.size(); i++) {
+                    int key = mVendorCommandForStandbyRecords.keyAt(i);
+                    VendorCommandForStandbyRecord r = mVendorCommandForStandbyRecords.valueAt(i);
+                    pw.println("ID=" + key
+                            + " deviceType=" + r.mDeviceType
+                            + " targetAddr=" + r.mTargetAddress
+                            + " hasVendorId=" + r.mHasVendorId
+                            + " paramsLen=" + (r.mParams != null ? r.mParams.length : "null"));
+                }
+            }
+            pw.decreaseIndent();
         }
 
         @Override
@@ -4010,6 +4092,19 @@ public class HdmiControlService extends SystemService {
         if (shouldAcquireWakeLockOnStandby()) {
             acquireWakeLock();
         }
+
+        SparseArray<VendorCommandForStandbyRecord> snapshot;
+        synchronized (mLock) {
+            snapshot = mVendorCommandForStandbyRecords.clone();
+        }
+        for (int i = 0; i < snapshot.size(); i++) {
+            int key = snapshot.keyAt(i);
+            VendorCommandForStandbyRecord value = snapshot.valueAt(i);
+            sendVendorCommand(value.mDeviceType, value.mTargetAddress, value.mParams,
+                    value.mHasVendorId);
+            Slog.i(TAG, "Send vendor command for standby, Id: " + key);
+        }
+
         mWakeUpMessageReceived = false;
         assertRunOnServiceThread();
         mPowerStatusController.setPowerStatus(HdmiControlManager.POWER_STATUS_TRANSIENT_TO_STANDBY,
@@ -4236,6 +4331,25 @@ public class HdmiControlService extends SystemService {
                 }
             }
             return notifiedVendorCommandToListeners;
+        }
+    }
+
+    @ServiceThreadOnly
+    void sendVendorCommand(final int deviceType, final int targetAddress,
+            final byte[] params, final boolean hasVendorId) {
+        assertRunOnServiceThread();
+        HdmiCecLocalDevice device = mHdmiCecNetwork.getLocalDevice(deviceType);
+        if (device == null) {
+            Slog.w(TAG, "Local device not available");
+            return;
+        }
+        if (hasVendorId) {
+            sendCecCommand(HdmiCecMessageBuilder.buildVendorCommandWithId(
+                    device.getDeviceInfo().getLogicalAddress(), targetAddress,
+                    getVendorId(), params));
+        } else {
+            sendCecCommand(HdmiCecMessageBuilder.buildVendorCommand(
+                    device.getDeviceInfo().getLogicalAddress(), targetAddress, params));
         }
     }
 
