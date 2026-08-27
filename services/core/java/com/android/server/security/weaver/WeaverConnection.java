@@ -30,6 +30,7 @@ import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 /**
@@ -44,7 +45,7 @@ public class WeaverConnection {
 
     // WARNING: Do not access this directly! It can die and throw NullPointerExceptions.
     // Always route access through getWeaver() to ensure safe reconnection logic.
-    private volatile IWeaver mWeaver;
+    private final AtomicReference<IWeaver> mWeaver = new AtomicReference<>();
     private WeaverConfig mConfig;
 
     public WeaverConnection() {
@@ -57,23 +58,21 @@ public class WeaverConnection {
     }
 
     @VisibleForTesting
+    public void setWeaverForTesting(IWeaver weaver) {
+        mWeaver.set(weaver);
+    }
+
+    @VisibleForTesting
+    public IWeaver getWeaverForTesting() {
+        return mWeaver.get();
+    }
+
+    @VisibleForTesting
     protected android.hardware.weaver.V1_0.IWeaver getWeaverHidlService() throws RemoteException {
         try {
             return android.hardware.weaver.V1_0.IWeaver.getService(/* retry */ true);
         } catch (NoSuchElementException e) {
             return null;
-        }
-    }
-
-    private class WeaverDiedRecipient implements IBinder.DeathRecipient {
-        @Override
-        public void binderDied() {
-            // Weaver died. Try to recover by setting mWeaver to null, which makes initialize() look
-            // up the service again. This is done only as a simple robustness measure; it should not
-            // be relied on. If this triggers, the root cause is almost certainly a bug in the
-            // device's Weaver implementation, which must be fixed.
-            Slog.wtf(TAG, "Weaver service has died");
-            mWeaver = null;
         }
     }
 
@@ -116,11 +115,6 @@ public class WeaverConnection {
         IWeaver aidlWeaver = getWeaverAidlService();
         if (aidlWeaver != null) {
             Slog.i(TAG, "Using AIDL weaver service");
-            try {
-                aidlWeaver.asBinder().linkToDeath(new WeaverDiedRecipient(), 0);
-            } catch (RemoteException e) {
-                Slog.w(TAG, "Unable to register Weaver death recipient", e);
-            }
             return aidlWeaver;
         }
 
@@ -143,7 +137,7 @@ public class WeaverConnection {
      * connection was successfully opened and had its configuration successfully retrieved.
      */
     public boolean initialize(Supplier<Set<Integer>> usedWeaverSlotsSupplier) {
-        IWeaver weaver = mWeaver;
+        IWeaver weaver = mWeaver.get();
         if (weaver != null) {
             return true;
         }
@@ -165,15 +159,45 @@ public class WeaverConnection {
             return false;
         }
 
-        mWeaver = weaver;
         mConfig = weaverConfig;
+        mWeaver.set(weaver);
+
+        // Register the death recipient only after the service is successfully configured.
+        // Registering earlier could leak a death recipient and proxy reference if getConfig()
+        // fails and aborts initialization.
+        if (!(weaver instanceof WeaverHidlAdapter)) {
+            final IWeaver finalWeaver = weaver;
+            try {
+                finalWeaver.asBinder().linkToDeath(() -> onWeaverDied(finalWeaver), 0);
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Unable to register Weaver death recipient", e);
+                mWeaver.set(null);
+                mConfig = null;
+                return false;
+            }
+        }
+
         mPasswordSlotManager.refreshActiveSlots(usedWeaverSlotsSupplier.get());
+
         Slog.i(TAG, "Weaver service initialized");
         return true;
     }
 
+    @VisibleForTesting
+    public void onWeaverDied(IWeaver diedWeaver) {
+        // Weaver died. Try to recover by atomically clearing the reference if it
+        // hasn't already been replaced by a concurrent initialize() request.
+        // This forces the next operation to call initialize() to look up the service again.
+        // This is done only as a simple robustness measure; it should not be relied on.
+        // If this triggers, the root cause is almost certainly a bug in the device's
+        // Weaver implementation, which must be fixed.
+        if (mWeaver.compareAndSet(diedWeaver, null)) {
+            Slog.wtf(TAG, "Weaver service died");
+        }
+    }
+
     private IWeaver getWeaver() throws RemoteException {
-        IWeaver weaver = mWeaver;
+        IWeaver weaver = mWeaver.get();
         if (weaver == null) {
             throw new RemoteException("Weaver service disconnected");
         }
