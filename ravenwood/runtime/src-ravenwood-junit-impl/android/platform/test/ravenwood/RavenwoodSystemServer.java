@@ -34,7 +34,7 @@ import android.hardware.display.IDisplayManager;
 import android.hardware.input.IInputManager;
 import android.hardware.input.IInputManager_ravenwood;
 import android.media.IAudioService;
-import android.os.IUserManager;
+import android.os.IBinder;
 import android.os.ServiceManager;
 import android.os.ServiceManager_ravenwood;
 import android.os.SystemClock;
@@ -57,8 +57,6 @@ import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
 import android.view.WindowRelayoutResult;
 
-import com.android.internal.app.IVoiceInteractionManagerService;
-import com.android.internal.view.IInputMethodManager;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 import com.android.server.FakeClipboardService;
 import com.android.server.LocalServices;
@@ -74,7 +72,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -187,40 +184,41 @@ public class RavenwoodSystemServer {
             case Context.AUTOFILL_SERVICE:
             case Context.ACCESSIBILITY_SERVICE:
             case Context.INPUT_METHOD_SERVICE:
+            case Context.USER_SERVICE:
+            case Context.VOICE_INTERACTION_MANAGER_SERVICE:
                 return false;
         }
         return true;
+    }
+
+    private static void registerExperimentalServices(String name, IBinder object) {
+        if (!shouldRegisterBinderService(name)) {
+            throw new RavenwoodIntegrityChecker.RavenwoodIntegrityException(
+                    "Binder object \"" + name + "\" should not be registered");
+        }
+        ServiceManager.addService(name, object);
     }
 
     private static void maybeRegisterExperimentalServices() {
         if (!isExperimentalApiEnabled()) {
             return;
         }
-        ServiceManager.addService(Context.USER_SERVICE,
-                IUserManager_ravenwood.sIBinder.asBinder());
-
-        ServiceManager.addService(Context.ACTIVITY_TASK_SERVICE,
+        registerExperimentalServices(Context.ACTIVITY_TASK_SERVICE,
                 IActivityTaskManager_ravenwood.sIBinder.asBinder());
 
-        ServiceManager.addService(Context.WINDOW_SERVICE,
+        registerExperimentalServices(Context.WINDOW_SERVICE,
                 IWindowManager_ravenwood.sIBinder.asBinder());
 
-        ServiceManager.addService(Context.DISPLAY_SERVICE,
+        registerExperimentalServices(Context.DISPLAY_SERVICE,
                 IDisplayManager_ravenwood.sIBinder.asBinder());
 
-        ServiceManager.addService(Context.INPUT_METHOD_SERVICE,
-                IInputMethodManager_ravenwood.sIBinder.asBinder());
-
-        ServiceManager.addService(Context.VOICE_INTERACTION_MANAGER_SERVICE,
-                IVoiceInteractionManagerService_ravenwood.sIBinder.asBinder());
-
-        ServiceManager.addService(Context.ACTIVITY_SERVICE,
+        registerExperimentalServices(Context.ACTIVITY_SERVICE,
                 IActivityManager_ravenwood.sIBinder.asBinder());
 
-        ServiceManager.addService(Context.AUDIO_SERVICE,
+        registerExperimentalServices(Context.AUDIO_SERVICE,
                 IAudioService_ravenwood.sIBinder.asBinder());
 
-        ServiceManager.addService(Context.WINDOW_SERVICE,
+        registerExperimentalServices(Context.WINDOW_SERVICE,
                 IWindowManager_ravenwood.sIBinder.asBinder());
 
         WindowManagerGlobal.setWindowManagerServiceForSystemProcess(
@@ -252,23 +250,6 @@ public class RavenwoodSystemServer {
             final SystemService instance = sServiceManager.startService(serviceClass);
             startServices(instance.getDependencies());
         }
-    }
-
-    /**
-     * Minimal implementation of {@link IUserManager} to allow experimental APIs to work.
-     */
-    public static class IUserManager_ravenwood {
-        private static final String TAG = "IUserManager_ravenwood";
-
-        public static final IUserManager sIBinder =
-                newExperimentalProxy(IUserManager.class, (proxy, method, args) -> {
-                    return switch (method.getName()) {
-                        case "getUserRestrictionSources" -> Collections.emptyList();
-                        case "isHeadlessSystemUserMode" -> false;
-                        case "isUserUnlockingOrUnlocked" -> true;
-                        default -> sNotImplementedHandler.invoke(proxy, method, args);
-                    };
-                });
     }
 
     /**
@@ -468,41 +449,6 @@ public class RavenwoodSystemServer {
                 newExperimentalProxy(IActivityTaskManager.class, (proxy, method, args) -> {
                     return switch (method.getName()) {
                         case "getActivityClientController" -> sACC;
-                        default -> sNotImplementedHandler.invoke(proxy, method, args);
-                    };
-                });
-    }
-
-    /**
-     * Minimal implementation of {@link IInputMethodManager} to allow experimental APIs to work.
-     */
-    public static class IInputMethodManager_ravenwood {
-        private static final String TAG = "IInputMethodManager_ravenwood";
-
-        public static final IInputMethodManager sIBinder =
-                newExperimentalProxy(IInputMethodManager.class, (proxy, method, args) -> {
-                    return switch (method.getName()) {
-                        case "addClient",
-                             "getImeTrackerService",
-                             "startInputOrWindowGainedFocus" ->
-                                sDefaultHandler.invoke(proxy, method, args);
-                        default -> sNotImplementedHandler.invoke(proxy, method, args);
-                    };
-                });
-    }
-
-    /**
-     * Minimal implementation of {@link IVoiceInteractionManagerService} to allow experimental
-     * APIs to work.
-     */
-    public static class IVoiceInteractionManagerService_ravenwood {
-        private static final String TAG = "IVoiceInteractionManagerService_ravenwood";
-
-        public static final IVoiceInteractionManagerService sIBinder =
-                newExperimentalProxy(IVoiceInteractionManagerService.class,
-                        (proxy, method, args) -> {
-                    return switch (method.getName()) {
-                        case "notifyActivityEventChanged" -> null;
                         default -> sNotImplementedHandler.invoke(proxy, method, args);
                     };
                 });
