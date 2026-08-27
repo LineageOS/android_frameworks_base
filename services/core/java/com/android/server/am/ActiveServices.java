@@ -1867,6 +1867,9 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
+    // Suppress GuardedBy as ServiceRecordInternal#isStartRequested is guarded by mServiceLock,
+    // which is the ActivityManagerService instance (mAm) held here.
+    @SuppressWarnings("GuardedBy")
     void stopInBackgroundLocked(int uid) {
         // Stop all services associated with this uid due to it going to the background
         // stopped state.
@@ -1875,7 +1878,12 @@ public final class ActiveServices {
         if (services != null) {
             for (int i = services.mServicesByInstanceName.size() - 1; i >= 0; i--) {
                 ServiceRecord service = services.mServicesByInstanceName.valueAt(i);
-                if (getServiceUid(service) == uid && service.isStartRequested()) {
+                // When FLAG_SKIP_RESTARTING_SERVICES_ON_APP_IDLE is enabled, skip services
+                // that are currently waiting on mRestartingServices so that the app idle check
+                // is deferred to restart execution time.
+                if (getServiceUid(service) == uid && service.isStartRequested()
+                        && !(Flags.skipRestartingServicesOnAppIdle()
+                                && mRestartingServices.contains(service))) {
                     if (mAm.getAppStartModeLOSP(getServiceUid(service), service.packageName,
                             service.appInfo.targetSdkVersion, -1, false, false, false)
                             != ActivityManager.APP_START_MODE_NORMAL) {
@@ -6400,9 +6408,31 @@ public final class ActiveServices {
     }
 
     @GuardedBy("mAm")
+    // Suppress GuardedBy as ServiceRecordInternal#isStartRequested is guarded by mServiceLock,
+    // which is the ActivityManagerService instance (mAm) held here.
+    @SuppressWarnings("GuardedBy")
     final void performServiceRestartLocked(ServiceRecord r) {
         if (!mRestartingServices.contains(r)) {
             return;
+        }
+        // When FLAG_SKIP_RESTARTING_SERVICES_ON_APP_IDLE is enabled, check app start mode
+        // restrictions at restart execution time. If the app's start mode is restricted
+        // (e.g. app idle), unschedule the restart and skip bringing up the service.
+        if (Flags.skipRestartingServicesOnAppIdle()
+                && r.isStartRequested()
+                && mAm.getAppStartModeLOSP(getServiceUid(r), r.packageName,
+                        r.appInfo.targetSdkVersion, -1, false, false, false)
+                        != ActivityManager.APP_START_MODE_NORMAL) {
+            Slog.i(TAG, "Not restarting service " + r.shortInstanceName
+                    + " due to app start mode restriction");
+            mAm.mProcessStateController.setStartRequested(r, false);
+            bringDownServiceIfNeededLocked(r, false, false, false,
+                    SERVICE_BIND_OOMADJ_POLICY_LEGACY, "app start mode restriction", -1, -1);
+
+            // Only explicitly exit if bringDownServiceIfNeededLocked truly tore down the service
+            if (!mRestartingServices.contains(r)) {
+                return;
+            }
         }
         final @NeededReason int needed = r.getNeededReasonsLocked(false, false);
         if (needed == ServiceRecord.NEEDED_NONE) {
