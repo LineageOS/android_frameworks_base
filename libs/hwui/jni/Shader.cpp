@@ -266,6 +266,16 @@ static jlong RuntimeShader_createShaderBuilder(JNIEnv* env, jobject, jstring sks
     return reinterpret_cast<jlong>(new SkRuntimeShaderBuilder(std::move(result.effect)));
 }
 
+static jlong RuntimeShader_copyShaderBuilder(JNIEnv* env, jobject, jlong origShaderBuilder) {
+    SkRuntimeShaderBuilder* origBuilder =
+            reinterpret_cast<SkRuntimeShaderBuilder*>(origShaderBuilder);
+    if (!origBuilder) {
+        jniThrowNullPointerException(env, "origShaderBuilder cannot be null");
+        return 0;
+    }
+    return reinterpret_cast<jlong>(new SkRuntimeShaderBuilder(*origBuilder));
+}
+
 static void SkRuntimeShaderBuilder_delete(SkRuntimeShaderBuilder* builder) {
     delete builder;
 }
@@ -400,6 +410,7 @@ static const JNINativeMethod gRuntimeShaderMethods[] = {
         {"nativeCreateShader", "(JJ)J", (void*)RuntimeShader_no},
         {"nativeCreateShader", "(JJJ)J", (void*)RuntimeShader_create},
         {"nativeCreateBuilder", "(Ljava/lang/String;)J", (void*)RuntimeShader_createShaderBuilder},
+        {"nativeCreateBuilderFromExisting", "(J)J", (void*)RuntimeShader_copyShaderBuilder},
         {"nativeUpdateUniforms", "(JLjava/lang/String;[FZ)V",
          (void*)RuntimeShader_updateFloatArrayUniforms},
         {"nativeUpdateUniforms", "(JLjava/lang/String;FFFFI)V",

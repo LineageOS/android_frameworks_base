@@ -19984,6 +19984,7 @@ package android.graphics {
   }
 
   public class RuntimeShader extends android.graphics.Shader {
+    ctor @FlaggedApi("com.android.graphics.hwui.flags.runtime_shader_copy_constructor") public RuntimeShader(@NonNull android.graphics.RuntimeShader);
     ctor public RuntimeShader(@NonNull String);
     method public void setColorUniform(@NonNull String, @NonNull android.graphics.Color);
     method public void setColorUniform(@NonNull String, @ColorInt int);
