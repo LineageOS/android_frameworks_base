@@ -9621,7 +9621,10 @@ package android.app.admin.dataleakprevention {
 
   @FlaggedApi("android.app.dataleakprevention.flags.enable_data_leak_prevention") public final class EnforcementAction implements android.os.Parcelable {
     ctor public EnforcementAction(int, boolean);
+    method @NonNull public static android.app.admin.dataleakprevention.EnforcementAction createAllowWithHelpMessage(boolean, @Nullable String, @Nullable String);
     method public int describeContents();
+    method @Nullable public String getBriefHelpMessage();
+    method @Nullable public String getDetailedHelpMessage();
     method public int getVerdict();
     method public boolean isReportingEnabled();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
