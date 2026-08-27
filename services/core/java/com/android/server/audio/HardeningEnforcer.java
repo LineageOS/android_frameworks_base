@@ -19,7 +19,6 @@ import static android.Manifest.permission.USE_EXACT_ALARM;
 import static android.media.audio.Flags.autoPublicVolumeApiHardening;
 
 import static com.android.media.audio.Flags.hardeningPartial;
-import static com.android.media.audio.Flags.hardeningPartialVolume;
 import static com.android.media.audio.metrics.AudioAtomsLog.AUDIO_HARDENING_REPORTED__API_TYPE__AUDIO_HARDENING_API_TYPE_FOCUS;
 import static com.android.media.audio.metrics.AudioAtomsLog.AUDIO_HARDENING_REPORTED__API_TYPE__AUDIO_HARDENING_API_TYPE_RINGER;
 import static com.android.media.audio.metrics.AudioAtomsLog.AUDIO_HARDENING_REPORTED__API_TYPE__AUDIO_HARDENING_API_TYPE_VOLUME;
@@ -348,9 +347,6 @@ public class HardeningEnforcer {
                             mPermissionProvider.hasScheduleExactAlarm(uid)) {
                         yield new int[]{DENIED_IF_PARTIAL,
                             AUDIO_HARDENING_REPORTED__EXEMPTION_REASON__HARDENING_EXEMPTION_ALARM};
-                    } else if (!hardeningPartialVolume()) {
-                        yield new int[]{ALLOWED,
-                            AUDIO_HARDENING_REPORTED__EXEMPTION_REASON__HARDENING_EXEMPTION_FLAG_DISABLED};
                     } else if (isPreCinnamonBun) {
                         yield new int[]{DENIED_IF_PARTIAL,
                             AUDIO_HARDENING_REPORTED__EXEMPTION_REASON__HARDENING_EXEMPTION_TARGET_SDK};
