@@ -35,4 +35,6 @@
     <!-- 2: gestures only for back, home and overview -->
     <integer name="config_navBarInteractionMode">2</integer>
 
+    <!-- Enable HSU activities allowlist mode -->
+    <integer name="config_hsuActivitiesAllowlistMode">1</integer>
 </resources>

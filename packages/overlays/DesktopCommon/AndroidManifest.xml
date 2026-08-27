@@ -18,5 +18,5 @@
     package="com.android.internal.overlay.desktop.common"
     android:versionCode="1"
     android:versionName="1.0">
-    <overlay android:targetPackage="android" android:priority="2" android:isStatic="true" />
+    <overlay android:targetPackage="android" android:priority="0" android:isStatic="true" />
 </manifest>
