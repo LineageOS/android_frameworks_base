@@ -265,10 +265,6 @@ final class RemoteAugmentedAutofillService {
         return mComponentName;
     }
 
-    public AutofillUriGrantsManager getAutofillUriGrantsManager() {
-        return mUriGrantsManager;
-    }
-
     public void unbind() {
         mServiceConnector.unbind();
     }
