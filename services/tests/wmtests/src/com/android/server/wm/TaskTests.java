@@ -3511,4 +3511,23 @@ public class TaskTests extends WindowTestsBase {
             assertTrue(childTask.canOrganizedChildTaskOverrideBounds());
         }
     }
+
+    @EnableFlags(Flags.FLAG_TASK_POSITION_CHILD_AT_UPDATE_TOP_RESUMED_ACTIVITY)
+    public void testPositionChildAt_updateTopResumedActivity() {
+        final Task task = createTask(mDisplayContent);
+        final Task childTask = createTaskInRootTask(task, 0 /* userId */);
+
+        clearInvocations(task.mTaskSupervisor);
+
+        task.positionChildAt(POSITION_TOP, childTask, false /* includingParents */);
+        verify(task.mTaskSupervisor).updateTopResumedActivityIfNeeded("positionChildTaskAt");
+
+        clearInvocations(task.mTaskSupervisor);
+
+        task.positionChildAt(POSITION_TOP, childTask, true /* includingParents */);
+        verify(task.mTaskSupervisor, never())
+                .updateTopResumedActivityIfNeeded("positionChildTaskAt");
+        verify(task.mTaskSupervisor)
+                .updateTopResumedActivityIfNeeded("positionChildTaskDisplayAreaAt");
+    }
 }

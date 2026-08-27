@@ -1779,6 +1779,16 @@ flag {
 }
 
 flag {
+    name: "task_position_child_at_update_top_resumed_activity"
+    namespace: "lse_desktop_experience"
+    description: "Let Task#positionChildAt trigger a call to update the top-resumed activity."
+    bug: "522360876"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "task_restoration_on_boot_up"
     namespace: "lse_desktop_experience"
     description: "Allow users to choose to restore and reactivate previous desks and tasks on /n"
