@@ -383,11 +383,8 @@ public class UserRestrictionsUtils {
 
     /** User restrictions available to a profile owner on a multi-user managed device. */
     private static final Set<String> MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS =
-            Sets.newArraySet();
+            Sets.newArraySet(UserManager.DISALLOW_ADD_USER);
 
-    static {
-        updateMultiUserManagedDevicePolicyProfileOwnerRestrictions();
-    }
 
     /**
      * Returns whether the given restriction name is valid (and logs it if it isn't).
@@ -561,7 +558,8 @@ public class UserRestrictionsUtils {
             boolean isProfileOwnerOnOrgOwnedDevice,
             boolean isDeviceMultiuserManaged) {
         if (isDeviceMultiuserManaged
-                && MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS.contains(restriction)) {
+                && MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS.contains(restriction)
+                && Flags.enableAddUserDisabledForMultiuserManagementPo()) {
             return true;
         }
         if (IMMUTABLE_BY_OWNERS.contains(restriction)) {
@@ -1045,13 +1043,4 @@ public class UserRestrictionsUtils {
                 && userManager.hasUserRestriction(restriction, deviceOwnerUserId);
     }
 
-    @VisibleForTesting
-    static void updateMultiUserManagedDevicePolicyProfileOwnerRestrictions() {
-        if (Flags.enableAddUserDisabledForMultiuserManagementPo()) {
-            MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS.add(UserManager.DISALLOW_ADD_USER);
-        } else {
-            MULTIUSER_MANAGED_DEVICE_PROFILE_OWNER_RESTRICTIONS.remove(
-                    UserManager.DISALLOW_ADD_USER);
-        }
-    }
 }
