@@ -48,7 +48,7 @@ import java.util.regex.Pattern;
  * called with indentation.
  *
  * Enable this method call logging by adding the following lines to the options file.
- * (frameworks/base/ravenwood/texts/ravenwood-standard-options.txt)
+ * (frameworks/base/ravenwood/texts/ravenwood-runtime-options.txt)
 
  --default-method-call-hook
  android.platform.test.ravenwood.RavenwoodMethodCallLogger.logMethodCall

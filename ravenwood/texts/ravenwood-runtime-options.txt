@@ -1,4 +1,4 @@
-# File containing standard options to HostStubGen for Ravenwood
+# File containing options to HostStubGen for all framework code in ravenwood-runtime
 
 --warn
 # --debug # To enable debug log on console
