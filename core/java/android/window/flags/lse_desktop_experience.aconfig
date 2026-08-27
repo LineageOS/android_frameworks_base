@@ -878,6 +878,16 @@ flag {
 }
 
 flag {
+    name: "enable_home_screen_peeking_input_channel"
+    namespace: "lse_desktop_experience"
+    description: "Uses window input channel in home screen peeking touch monitor to eliminate gralloc memory allocations."
+    bug: "553092036"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_interactive_picture_in_picture"
     namespace: "web_apps_on_chromeos_and_android"
     description: "Enables the Interactive Picture-in-Picture window API."
