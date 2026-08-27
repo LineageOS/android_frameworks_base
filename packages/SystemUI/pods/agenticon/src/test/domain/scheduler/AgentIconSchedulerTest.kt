@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:Suppress("FunctionName")
+
 package com.android.systemui.agenticon.domain.scheduler
 
 import android.graphics.drawable.Icon
@@ -134,7 +136,7 @@ class AgentIconSchedulerTest : SysuiTestCase() {
 
         assertThat(output).contains("AgentIconScheduler:")
         assertThat(output).contains("activeState: Active")
-        assertThat(output).contains("isSuppressed: false")
+        assertThat(output).contains("availableUi: SHORT_WHISPER")
         assertThat(output).contains("queuedBuckets:")
     }
 }

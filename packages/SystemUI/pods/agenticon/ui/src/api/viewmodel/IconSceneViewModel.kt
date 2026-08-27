@@ -17,8 +17,8 @@
 package com.android.systemui.agenticon.ui.viewmodel
 
 import android.graphics.Rect
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import kotlin.time.TimeMark
 
 /** View model for the icon scene. */
@@ -58,4 +58,10 @@ interface IconSceneViewModel {
 
     /** Launches the click action for the icon, which should show the agent UI. */
     fun launchAgentClickAction(bounds: Rect? = null)
+
+    /** Registers that an icon UI surface at [location] is currently active/attached. */
+    fun registerSurface(location: AgentIconLocation)
+
+    /** Unregisters an icon UI surface at [location] when it is detached or destroyed. */
+    fun unregisterSurface(location: AgentIconLocation)
 }

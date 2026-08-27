@@ -85,7 +85,7 @@ class AgentIconSchedulerScenarioTest : SysuiTestCase() {
         )
 
     @Test
-    fun integrationScenario_taskWhisperPreemptsContextualWhisper_handlesSuppressionAndResumesInOrder() =
+    fun integrationScenario_taskWhisperPreemptsContextualWhisper_handlesAvailableUiChangesAndResumesInOrder() =
         kosmos.runTest {
             // 1. Start a Contextual Whisper (Priority 50)
             val contextual = SchedulableItem.ContextualWhisper(createContextualEvent("Contextual"))
@@ -111,12 +111,14 @@ class AgentIconSchedulerScenarioTest : SysuiTestCase() {
                 (taskWhisper.duration - taskWhisper.resumptionBehavior.minRemainingDuration) / 2
             advanceTimeBy(firstTaskShown)
 
-            // 3. Privacy chip triggers suppression -> Task Whisper pauses, scheduler goes Idle
+            // 3. Privacy chip drops availableUi to ICON -> Task Whisper is interrupted, scheduler
+            // goes Idle
             fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
             runCurrent()
             assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
 
-            // 4. While suppressed, a non-suppressible StateIcon arrives -> Plays immediately
+            // 4. While availableUi is ICON, a StateIcon (requiredUi = ICON) arrives -> Plays
+            // immediately
             val icon = SchedulableItem.StateIcon(createStateModel("Exempt State Icon"))
             val iconDeferred = underTest.schedule(icon)
 
@@ -127,10 +129,11 @@ class AgentIconSchedulerScenarioTest : SysuiTestCase() {
             icon.onAnimationCompleted.complete(Unit)
             iconDeferred.assertCompletedWithTrue()
 
-            // Scheduler returns to Idle while still suppressed
+            // Scheduler returns to Idle while whispers still cannot display
             assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
 
-            // 5. Unsuppress -> Task Whisper resumes with full duration restart extension
+            // 5. Privacy chip dismissed (availableUi = SHORT_WHISPER) -> Task Whisper resumes with
+            // full duration restart extension
             fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = false
             runCurrent()
             assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Active(taskWhisper))
@@ -234,17 +237,17 @@ class AgentIconSchedulerScenarioTest : SysuiTestCase() {
 
         // Advance until only 4s remain (< 5s minRemainingDuration)
         val minRemaining = contextual2.resumptionBehavior.minRemainingDuration
-        val shownBeforeSuppression = contextual2.duration - minRemaining + 500.milliseconds
-        advanceTimeBy(shownBeforeSuppression)
+        val shownBeforeUiDrop = contextual2.duration - minRemaining + 500.milliseconds
+        advanceTimeBy(shownBeforeUiDrop)
 
-        // Suppress and unsuppress
+        // Temporarily drop availableUi to ICON and restore
         fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = true
         runCurrent()
         advanceTimeBy(500.milliseconds)
         fakePrivacySensitiveChipInteractor.hasPrivacySensitiveChip.value = false
         runCurrent()
 
-        // Remaining duration < 5s floor -> Drops on unsuppress but was shown >= 2s threshold
+        // Remaining duration < 5s floor -> Drops on UI restoration but was shown >= 2s threshold
         assertThat(underTest.activeState.value).isEqualTo(SchedulerState.Idle)
         contextualDeferred2.assertCompletedWithTrue()
     }

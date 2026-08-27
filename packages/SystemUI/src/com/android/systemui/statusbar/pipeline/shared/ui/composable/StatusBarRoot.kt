@@ -93,6 +93,7 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.Flags
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.composable.AgentIcon
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.clock.ClockModernization
@@ -785,6 +786,7 @@ private fun BoxScope.AgentIconContent(
         val maxHeight = dimensionResource(R.dimen.status_bar_height)
         agentIconComposer.Content(
             viewModel = agentIconViewModel,
+            location = AgentIconLocation.STATUS_BAR,
             iconColor = tint,
             insetStart = insetStart,
             onAgentIconWidthChangedForStatusBar = statusBarViewModel::onAgentIconWidthChanged,

@@ -52,8 +52,8 @@ interface SchedulableItem {
     val category: ItemCategory
 
     /**
-     * The default duration this event is supposed to stay on screen when no interruptions and/or
-     * suppressions happen. This duration can be extended when interrupted, according to
+     * The default duration this event is supposed to stay on screen when no interruptions and/or UI
+     * capability changes happen. This duration can be extended when interrupted, according to
      * [ResumptionBehavior].
      */
     val duration: Duration
@@ -80,14 +80,14 @@ interface SchedulableItem {
     val insertionBehavior: InsertionBehavior
 
     /**
-     * The behavior of the event when interrupted by a higher-priority event or suppression.
+     * The behavior of the event when interrupted by a higher-priority event or unavailable UI.
      *
      * @see InterruptionBehavior
      */
     val interruptionBehavior: InterruptionBehavior
 
     /**
-     * The behavior of the event when resumed after an interruption or suppression.
+     * The behavior of the event when resumed after an interruption or unavailable UI.
      *
      * @see ResumptionBehavior
      */

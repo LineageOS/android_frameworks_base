@@ -29,6 +29,7 @@ import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.agentIconUiDispatcher
 import com.android.systemui.agenticon.domain.interactor.defaultAgentIconState
 import com.android.systemui.agenticon.domain.interactor.enableAgentIconSetting
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
@@ -43,6 +44,7 @@ import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.scene.initialSceneKey
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.sceneContainerSetup
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StatusBarRoot
@@ -93,11 +95,15 @@ open class AgentIconTestBase : IntegrationTestBase() {
     }
 
     /** Sets up the standalone AgentIcon composable on screen for journey and lifecycle testing. */
-    protected fun Kosmos.setupAgentIconComposer(initialScene: SceneKey) {
+    protected fun Kosmos.setupAgentIconComposer(
+        initialScene: SceneKey = Scenes.Gone,
+        location: AgentIconLocation = AgentIconLocation.STATUS_BAR,
+    ) {
         initAgentIconTest(initialScene)
         setContentWithDisplay {
             agentIconComposer.Content(
                 viewModel = agentIconViewModel,
+                location = location,
                 iconColor = Color.Black,
                 insetStart = 0.dp,
                 onAgentIconWidthChangedForStatusBar = {},

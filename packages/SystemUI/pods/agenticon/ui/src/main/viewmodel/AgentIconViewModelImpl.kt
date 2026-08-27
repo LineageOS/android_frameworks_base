@@ -23,6 +23,8 @@ import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
+import com.android.systemui.agenticon.domain.interactor.AgentIconUiStateInteractor
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.display.dagger.PerDisplaySingleton
 import javax.inject.Inject
@@ -32,6 +34,7 @@ class AgentIconViewModelImpl
 @Inject
 constructor(
     private val interactor: AgentIconInteractor,
+    private val agentIconUiStateInteractor: AgentIconUiStateInteractor,
     override val iconSceneViewModel: IconSceneViewModel,
     override val shortWhisperSceneViewModel: ShortWhisperSceneViewModel,
 ) : AgentIconViewModel {
@@ -51,4 +54,12 @@ constructor(
         } else {
             AgentIconStl.Scenes.Gone
         }
+
+    override fun registerSurface(location: AgentIconLocation) {
+        agentIconUiStateInteractor.registerSurface(location)
+    }
+
+    override fun unregisterSurface(location: AgentIconLocation) {
+        agentIconUiStateInteractor.unregisterSurface(location)
+    }
 }

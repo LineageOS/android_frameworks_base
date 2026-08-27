@@ -14,11 +14,17 @@
  * limitations under the License.
  */
 
-package com.android.systemui.agenticon.ui.model
+package com.android.systemui.agenticon.shared.model
 
-enum class AgentIconLocation {
-    STATUS_BAR,
-    SHADE,
-    QUICK_SETTINGS,
-    LOCK_SCREEN,
+/**
+ * UI locations where an Agent Icon can be presented.
+ *
+ * @property supportedUi The maximum UI capability supported by this surface location.
+ */
+enum class AgentIconLocation(val supportedUi: AvailableUi) {
+    STATUS_BAR(supportedUi = AvailableUi.SHORT_WHISPER),
+    SHADE(supportedUi = AvailableUi.ICON),
+    QUICK_SETTINGS(supportedUi = AvailableUi.ICON),
+    LOCK_SCREEN(supportedUi = AvailableUi.ICON),
+    TEST(supportedUi = AvailableUi.SHORT_WHISPER),
 }

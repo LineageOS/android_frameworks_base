@@ -32,8 +32,8 @@ import com.android.systemui.agenticon.domain.interactor.enableAgentIconSetting
 import com.android.systemui.agenticon.domain.interactor.fakeIconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AppEgressModel
-import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.classifier.fakeFalsingManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runCurrent

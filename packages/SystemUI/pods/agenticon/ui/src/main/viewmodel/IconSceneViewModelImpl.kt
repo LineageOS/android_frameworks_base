@@ -18,12 +18,13 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import android.graphics.Rect
 import com.android.systemui.agenticon.domain.interactor.AgentEgressInteractor
+import com.android.systemui.agenticon.domain.interactor.AgentIconUiStateInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.metrics.AgentIconEventLogger
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AppEgressModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
-import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
@@ -37,6 +38,7 @@ class IconSceneViewModelImpl
 @Inject
 constructor(
     private val interactor: IconSceneInteractor,
+    private val agentIconUiStateInteractor: AgentIconUiStateInteractor,
     private val egressInteractor: AgentEgressInteractor,
     private val agentIconViewModelHelper: AgentIconViewModelHelper,
     private val eventLogger: AgentIconEventLogger,
@@ -86,6 +88,14 @@ constructor(
         val clickIntent = interactor.clickIntent ?: return
         eventLogger.logIconClick(icon)
         agentIconViewModelHelper.launchAgentIntent(clickIntent, bounds)
+    }
+
+    override fun registerSurface(location: AgentIconLocation) {
+        agentIconUiStateInteractor.registerSurface(location)
+    }
+
+    override fun unregisterSurface(location: AgentIconLocation) {
+        agentIconUiStateInteractor.unregisterSurface(location)
     }
 }
 

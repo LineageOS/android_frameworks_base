@@ -25,6 +25,7 @@ import android.provider.Settings
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.data.repository.agentEgressRepository
 import com.android.systemui.agenticon.data.repository.agentIconRepository
+import com.android.systemui.agenticon.data.repository.agentIconUiStateRepository
 import com.android.systemui.agenticon.data.repository.iconSceneRepository
 import com.android.systemui.agenticon.data.repository.shortWhisperSceneRepository
 import com.android.systemui.agenticon.shared.agentIconLogger
@@ -90,6 +91,14 @@ val Kosmos.agentIconApiInteractor by Kosmos.Fixture {
     )
 }
 
+val Kosmos.agentIconUiStateInteractor: AgentIconUiStateInteractor by Kosmos.Fixture {
+    AgentIconUiStateInteractorImpl(
+        backgroundScope = backgroundScope,
+        agentIconUiStateRepository = agentIconUiStateRepository,
+        privacySensitiveChipInteractor = privacySensitiveChipInteractor,
+    )
+}
+
 var Kosmos.agentIconUiDispatcher: CoroutineDispatcher by Kosmos.Fixture { testDispatcher }
 
 val Kosmos.realAgentIconInteractor: AgentIconInteractorImpl by Kosmos.Fixture {
@@ -97,7 +106,7 @@ val Kosmos.realAgentIconInteractor: AgentIconInteractorImpl by Kosmos.Fixture {
         agentIconRepository = agentIconRepository,
         iconSceneRepository = iconSceneRepository,
         shortWhisperSceneRepository = shortWhisperSceneRepository,
-        privacySensitiveChipInteractor = privacySensitiveChipInteractor,
+        agentIconUiStateInteractor = agentIconUiStateInteractor,
         timeSource = timeSource,
         backgroundScope = backgroundScope,
         backgroundDispatcher = testDispatcher,

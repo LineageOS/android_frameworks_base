@@ -19,6 +19,7 @@ package com.android.systemui.agenticon.ui.viewmodel
 import android.graphics.Rect
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 
 /**
  * View model for the agent icon state in the status bar, which shows the status of agentic
@@ -46,4 +47,10 @@ interface AgentIconViewModel {
 
     /** Returns the resting scene to transition to when dismissing a whisper. */
     fun restingScene(): SceneKey
+
+    /** Registers that an agent icon UI surface at [location] is currently active/attached. */
+    fun registerSurface(location: AgentIconLocation)
+
+    /** Unregisters an agent icon UI surface at [location] when it is detached or destroyed. */
+    fun unregisterSurface(location: AgentIconLocation)
 }

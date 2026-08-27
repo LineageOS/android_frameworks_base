@@ -37,6 +37,7 @@ import com.android.systemui.agenticon.domain.interactor.fakeIconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.iconSceneInteractor
 import com.android.systemui.agenticon.shared.createPendingIntent
 import com.android.systemui.agenticon.shared.model.AgentIconConfig
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
 import com.android.systemui.graphics.FakeImageLoader
@@ -71,6 +72,7 @@ class IconSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -105,6 +107,7 @@ class IconSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -137,6 +140,7 @@ class IconSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -178,6 +182,7 @@ class IconSceneTest : SysuiTestCase() {
                         )
                         .Content(
                             viewModel = agentIconViewModel,
+                            location = AgentIconLocation.TEST,
                             iconColor = Color.Black,
                             insetStart = 0.dp,
                             onAgentIconWidthChangedForStatusBar = {},
@@ -222,6 +227,7 @@ class IconSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -257,6 +263,7 @@ class IconSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -297,6 +304,7 @@ class IconSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -335,6 +343,7 @@ class IconSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -383,6 +392,7 @@ class IconSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -420,6 +430,7 @@ class IconSceneTest : SysuiTestCase() {
                         )
                         .Content(
                             viewModel = agentIconViewModel,
+                            location = AgentIconLocation.TEST,
                             iconColor = Color.Black,
                             insetStart = 0.dp,
                             onAgentIconWidthChangedForStatusBar = {},
@@ -466,6 +477,7 @@ class IconSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -509,6 +521,7 @@ class IconSceneTest : SysuiTestCase() {
                         )
                         .Content(
                             viewModel = agentIconViewModel,
+                            location = AgentIconLocation.TEST,
                             iconColor = Color.Black,
                             insetStart = 0.dp,
                             onAgentIconWidthChangedForStatusBar = {},
@@ -556,6 +569,7 @@ class IconSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},

@@ -48,7 +48,6 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
-import com.android.systemui.statusbar.chips.domain.interactor.PrivacySensitiveChipInteractor
 import javax.inject.Inject
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
@@ -63,7 +62,6 @@ constructor(
     private val agentIconRepository: AgentIconRepository,
     private val iconSceneRepository: IconSceneRepository,
     private val shortWhisperSceneRepository: ShortWhisperSceneRepository,
-    private val privacySensitiveChipInteractor: PrivacySensitiveChipInteractor,
     private val timeSource: TimeSource,
     @Background private val backgroundScope: CoroutineScope,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
@@ -73,6 +71,7 @@ constructor(
     private val dumpManager: DumpManager,
     /** Dispatcher for scene transitions; defaults to [mainDispatcher], overridable in tests. */
     @Main private val uiDispatcher: CoroutineDispatcher = mainDispatcher,
+    agentIconUiStateInteractor: AgentIconUiStateInteractor,
 ) : AgentIconInteractor, CoreStartable {
 
     override val isFeatureSupported
@@ -85,7 +84,7 @@ constructor(
     private val scheduler =
         AgentIconScheduler(
             logBuffer = logBuffer,
-            isSuppressedFlow = privacySensitiveChipInteractor.hasPrivacySensitiveChip,
+            availableUi = agentIconUiStateInteractor.availableUi,
             timeSource = timeSource,
             backgroundScope = backgroundScope,
             backgroundDispatcher = backgroundDispatcher,

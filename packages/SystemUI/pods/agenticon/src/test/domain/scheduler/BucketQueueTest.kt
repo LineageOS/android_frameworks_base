@@ -27,6 +27,7 @@ import com.android.systemui.agenticon.domain.scheduler.model.ScheduledEntry
 import com.android.systemui.agenticon.shared.model.AgentContextualEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
+import com.android.systemui.agenticon.shared.model.AvailableUi
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.google.common.truth.Truth.assertThat
@@ -252,49 +253,63 @@ class BucketQueueTest : SysuiTestCase() {
     }
 
     @Test
-    fun peekHighestPriority_whenSuppressed_skipsSuppressibleBuckets() {
-        val suppressibleTask = createTaskWhisper("Task") // allowsSuppression = true, priority = 100
-        val suppressibleContextual =
-            createContextualWhisper("Contextual") // allowsSuppression = true, priority = 50
-        val nonSuppressibleIcon =
-            createStateIcon("Icon") // allowsSuppression = false, priority = 10
+    fun peekHighestPriority_whenAvailableUiIsIcon_skipsWhispersRequiringShortWhisper() {
+        val task = createTaskWhisper("Task") // requiredUi = SHORT_WHISPER, priority = 100
+        val contextual =
+            createContextualWhisper("Contextual") // requiredUi = SHORT_WHISPER, priority = 50
+        val icon = createStateIcon("Icon") // requiredUi = ICON, priority = 10
 
-        underTest.enqueue(suppressibleTask)
-        underTest.enqueue(suppressibleContextual)
-        underTest.enqueue(nonSuppressibleIcon)
+        underTest.enqueue(task)
+        underTest.enqueue(contextual)
+        underTest.enqueue(icon)
 
-        // When unsuppressed -> Highest is Task (100)
-        assertThat(underTest.peekHighestPriority(isSuppressed = false))
-            .isSameInstanceAs(suppressibleTask)
+        // When SHORT_WHISPER is available -> Highest is Task (100)
+        assertThat(underTest.peekHighestPriority(AvailableUi.SHORT_WHISPER)).isSameInstanceAs(task)
 
-        // When suppressed -> Skips Task and Contextual, returns non-suppressible Icon (10)
-        assertThat(underTest.peekHighestPriority(isSuppressed = true))
-            .isSameInstanceAs(nonSuppressibleIcon)
+        // When only ICON is available -> Skips Task and Contextual, returns Icon (10)
+        assertThat(underTest.peekHighestPriority(AvailableUi.ICON)).isSameInstanceAs(icon)
     }
 
     @Test
-    fun pollHighestPriority_whenSuppressed_returnsOnlyNonSuppressibleEntries() {
-        val suppressibleTask = createTaskWhisper("Task") // allowsSuppression = true, priority = 100
-        val nonSuppressibleIcon1 =
-            createStateIcon("Icon 1") // allowsSuppression = false, priority = 10
-        val nonSuppressibleIcon2 =
-            createStateIcon("Icon 2") // allowsSuppression = false, priority = 10
+    fun pollHighestPriority_whenAvailableUiIsIcon_returnsOnlyEntriesSatisfyingIcon() {
+        val task = createTaskWhisper("Task") // requiredUi = SHORT_WHISPER, priority = 100
+        val icon1 = createStateIcon("Icon 1") // requiredUi = ICON, priority = 10
+        val icon2 = createStateIcon("Icon 2") // requiredUi = ICON, priority = 10
 
-        underTest.enqueue(suppressibleTask)
-        underTest.enqueue(nonSuppressibleIcon1)
-        underTest.enqueue(nonSuppressibleIcon2)
+        underTest.enqueue(task)
+        underTest.enqueue(icon1)
+        underTest.enqueue(icon2)
 
-        // When suppressed -> polls only non-suppressible entries
-        assertThat(underTest.pollHighestPriority(isSuppressed = true))
-            .isSameInstanceAs(nonSuppressibleIcon1)
-        assertThat(underTest.pollHighestPriority(isSuppressed = true))
-            .isSameInstanceAs(nonSuppressibleIcon2)
-        assertThat(underTest.pollHighestPriority(isSuppressed = true)).isNull()
+        // When only ICON is available -> polls only entries that can display on ICON
+        assertThat(underTest.pollHighestPriority(AvailableUi.ICON)).isSameInstanceAs(icon1)
+        assertThat(underTest.pollHighestPriority(AvailableUi.ICON)).isSameInstanceAs(icon2)
+        assertThat(underTest.pollHighestPriority(AvailableUi.ICON)).isNull()
 
-        // When unsuppressed -> suppressibleTask is still in the queue!
-        assertThat(underTest.pollHighestPriority(isSuppressed = false))
-            .isSameInstanceAs(suppressibleTask)
-        assertThat(underTest.pollHighestPriority(isSuppressed = false)).isNull()
+        // When SHORT_WHISPER is available -> task is still in the queue!
+        assertThat(underTest.pollHighestPriority(AvailableUi.SHORT_WHISPER)).isSameInstanceAs(task)
+        assertThat(underTest.pollHighestPriority(AvailableUi.SHORT_WHISPER)).isNull()
+    }
+
+    @Test
+    fun peekAndPoll_whenAvailableUiIsNone_returnsNullAndPreservesQueue() {
+        val task = createTaskWhisper("Task")
+        val contextual = createContextualWhisper("Contextual")
+        val icon = createStateIcon("Icon")
+
+        underTest.enqueue(task)
+        underTest.enqueue(contextual)
+        underTest.enqueue(icon)
+
+        // When AvailableUi is NONE -> nothing can be displayed
+        assertThat(underTest.peekHighestPriority(AvailableUi.NONE)).isNull()
+        assertThat(underTest.pollHighestPriority(AvailableUi.NONE)).isNull()
+
+        // All items remain in queue and can be polled when UI becomes available
+        assertThat(underTest.pollHighestPriority(AvailableUi.ICON)).isSameInstanceAs(icon)
+        assertThat(underTest.pollHighestPriority(AvailableUi.SHORT_WHISPER)).isSameInstanceAs(task)
+        assertThat(underTest.pollHighestPriority(AvailableUi.SHORT_WHISPER))
+            .isSameInstanceAs(contextual)
+        assertThat(underTest.pollHighestPriority(AvailableUi.SHORT_WHISPER)).isNull()
     }
 
     // =============================================================================================

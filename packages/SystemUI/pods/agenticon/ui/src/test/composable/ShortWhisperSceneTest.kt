@@ -41,6 +41,7 @@ import com.android.systemui.agenticon.domain.interactor.agentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.fakeAgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.fakeShortWhisperSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.shortWhisperSceneInteractor
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.EventClickAction
 import com.android.systemui.agenticon.shared.model.EventMainContentModel
@@ -83,6 +84,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = kosmos.agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -119,6 +121,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = kosmos.agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -160,6 +163,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = kosmos.agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -200,6 +204,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = kosmos.agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -293,6 +298,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = kosmos.agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -335,6 +341,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = kosmos.agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},
@@ -377,6 +384,7 @@ class ShortWhisperSceneTest : SysuiTestCase() {
                     )
                     .Content(
                         viewModel = kosmos.agentIconViewModel,
+                        location = AgentIconLocation.TEST,
                         iconColor = Color.Black,
                         insetStart = 0.dp,
                         onAgentIconWidthChangedForStatusBar = {},

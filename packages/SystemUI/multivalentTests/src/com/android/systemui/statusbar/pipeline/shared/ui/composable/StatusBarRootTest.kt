@@ -45,8 +45,8 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.composable.AgentIcon
-import com.android.systemui.agenticon.ui.model.AgentIconLocation
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.agenticon.ui.viewmodel.agentIconViewModel
@@ -100,6 +100,7 @@ class StatusBarRootTest : SysuiTestCase() {
             @Composable
             override fun Content(
                 viewModel: AgentIconViewModel,
+                location: AgentIconLocation,
                 iconColor: Color,
                 insetStart: Dp,
                 onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
@@ -199,6 +200,7 @@ class StatusBarRootTest : SysuiTestCase() {
                 @Composable
                 override fun Content(
                     viewModel: AgentIconViewModel,
+                    location: AgentIconLocation,
                     iconColor: Color,
                     insetStart: Dp,
                     onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,
@@ -239,6 +241,7 @@ class StatusBarRootTest : SysuiTestCase() {
                 @Composable
                 override fun Content(
                     viewModel: AgentIconViewModel,
+                    location: AgentIconLocation,
                     iconColor: Color,
                     insetStart: Dp,
                     onAgentIconWidthChangedForStatusBar: (Dp) -> Unit,

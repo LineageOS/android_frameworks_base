@@ -16,17 +16,17 @@
 
 package com.android.systemui.agenticon.domain.scheduler
 
+import com.android.systemui.agenticon.domain.interactor.agentIconUiStateInteractor
 import com.android.systemui.agenticon.shared.agentIconLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.testDispatcher
-import com.android.systemui.statusbar.chips.domain.interactor.privacySensitiveChipInteractor
 import com.android.systemui.util.time.timeSource
 
 val Kosmos.agentIconScheduler: AgentIconScheduler by Kosmos.Fixture {
     AgentIconScheduler(
         logBuffer = agentIconLogger,
-        isSuppressedFlow = privacySensitiveChipInteractor.hasPrivacySensitiveChip,
+        availableUi = agentIconUiStateInteractor.availableUi,
         timeSource = timeSource,
         backgroundScope = backgroundScope,
         backgroundDispatcher = testDispatcher,
