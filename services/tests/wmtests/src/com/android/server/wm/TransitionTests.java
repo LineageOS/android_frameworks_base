@@ -1440,6 +1440,53 @@ public class TransitionTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_TREAT_LEAF_TASK_WITH_ADJACENT_TF_AS_OCCLUDING)
+    public void testAdjacentTaskFragments_opaqueNotTranslucent() {
+        final Transition transition = createTestTransition(TRANSIT_OPEN);
+        ArrayMap<WindowContainer, Transition.ChangeInfo> changes = transition.mChanges;
+        ArraySet<WindowContainer> participants = transition.mParticipants;
+
+        final Task task = createTask(mDisplayContent);
+        final TaskFragment opaqueTaskFragment = createTaskFragmentWithActivity(task);
+        final TaskFragment translucentTaskFragment = createTaskFragmentWithActivity(task);
+        opaqueTaskFragment.setAdjacentTaskFragments(
+                new TaskFragment.AdjacentSet(opaqueTaskFragment, translucentTaskFragment));
+
+        final ActivityRecord opaqueActivity = opaqueTaskFragment.getTopMostActivity();
+        opaqueActivity.setOccludesParent(true);
+        final ActivityRecord translucentActivity = translucentTaskFragment.getTopMostActivity();
+        translucentActivity.setOccludesParent(false);
+
+        // Start states.
+        changes.put(opaqueTaskFragment, new Transition.ChangeInfo(opaqueTaskFragment,
+                false /* vis */, true /* exChg */));
+        changes.put(translucentTaskFragment, new Transition.ChangeInfo(translucentTaskFragment,
+                false /* vis */, true /* exChg */));
+        changes.put(opaqueActivity, new Transition.ChangeInfo(opaqueActivity,
+                false /* vis */, true /* exChg */));
+        changes.put(translucentActivity, new Transition.ChangeInfo(translucentActivity,
+                false /* vis */, true /* exChg */));
+        fillChangeMap(changes, opaqueTaskFragment);
+        fillChangeMap(changes, translucentTaskFragment);
+
+        // End states.
+        opaqueActivity.setVisibleRequested(true);
+        translucentActivity.setVisibleRequested(true);
+
+        participants.add(translucentTaskFragment);
+        participants.add(opaqueTaskFragment);
+        ArrayList<Transition.ChangeInfo> targets =
+                Transition.calculateTargets(participants, changes);
+        TransitionInfo info = Transition.calculateTransitionInfo(
+                transition.mType, 0 /* flags */, targets, mMockT);
+
+        assertTrue(info.getChange(translucentTaskFragment.mRemoteToken.toWindowContainerToken())
+                .hasFlags(FLAG_TRANSLUCENT));
+        assertFalse(info.getChange(opaqueTaskFragment.mRemoteToken.toWindowContainerToken())
+                .hasFlags(FLAG_TRANSLUCENT));
+    }
+
+    @Test
     public void testTimeout() {
         final TransitionController controller = new TestTransitionController(mAtm);
         final BLASTSyncEngine sync = new BLASTSyncEngine(mWm);

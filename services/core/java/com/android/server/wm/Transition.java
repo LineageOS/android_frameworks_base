@@ -3241,6 +3241,11 @@ class Transition implements BLASTSyncEngine.TransactionReadyListener {
             // Non-filling without adjacent is considered as translucent.
             return !wc.fillsParent();
         }
+        if (Flags.treatLeafTaskWithAdjacentTfAsOccluding()) {
+            // An opaque TaskFragment with adjacent siblings is not translucent; adjacent
+            // TaskFragments do not inherit translucency from each other.
+            return false;
+        }
         // When the TaskFragment has an adjacent TaskFragment, sibling behind them should be
         // hidden unless any of them are translucent.
         return taskFragment.forOtherAdjacentTaskFragments(TaskFragment::isTranslucentForTransition);
