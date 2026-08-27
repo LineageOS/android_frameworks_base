@@ -22,6 +22,7 @@ import android.annotation.SystemService;
 import android.content.Context;
 import android.os.Binder;
 import android.os.DeadObjectException;
+import android.os.FileUtils;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
@@ -67,8 +68,7 @@ import java.util.TreeMap;
 @SystemService(Context.PROTOLOG_CONFIGURATION_SERVICE)
 public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationService.Stub
         implements ProtoLogConfigurationService, IBinder.DeathRecipient {
-    private static final String SERVICE_NAME = "ProtoLogConfigurationService";
-    private static final String LOG_TAG = SERVICE_NAME;
+    private static final String LOG_TAG = "ProtoLogConfigurationService";
 
     @NonNull
     private final ProtoLogDataSource mDataSource;
@@ -96,6 +96,11 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
         @NonNull
         public final IProtoLogClient client;
 
+        public final int pid;
+        public final int uid;
+        @NonNull
+        public final String processName;
+
         /** Immutable name of the viewer config file of each client if available. */
         @Nullable
         public final String configFile;
@@ -107,9 +112,18 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
         @NonNull
         public final Set<String> groups = new ArraySet<>();
 
-        public ClientRecord(@NonNull IProtoLogClient client, @Nullable String configFile) {
+        ClientRecord(@NonNull IProtoLogClient client, int pid, int uid,
+                @NonNull String processName, @Nullable String configFile) {
             this.client = client;
+            this.pid = pid;
+            this.uid = uid;
+            this.processName = processName;
             this.configFile = configFile;
+        }
+
+        @Override
+        public String toString() {
+            return processName + " (PID " + pid + ", UID " + uid + ")";
         }
     }
 
@@ -217,10 +231,37 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
         void trace(@NonNull ProtoLogDataSource dataSource, @NonNull String viewerConfigFilePath);
     }
 
+    @NonNull
+    private static String getProcessNameForPid(int pid) {
+        if (pid == Process.myPid()) {
+            return Process.myProcessName();
+        }
+        try {
+            String cmdline = FileUtils.readTextFile(
+                    new File("/proc/" + pid + "/cmdline"), 512, null);
+            if (cmdline != null) {
+                int nullIdx = cmdline.indexOf('\0');
+                if (nullIdx >= 0) {
+                    cmdline = cmdline.substring(0, nullIdx);
+                }
+                cmdline = cmdline.trim();
+                if (!cmdline.isEmpty()) {
+                    return cmdline;
+                }
+            }
+        } catch (Exception ignored) {
+            // Ignore failure to read /proc/<pid>/cmdline
+        }
+        return "PID:" + pid;
+    }
+
     @Override
     public void registerClient(@NonNull IProtoLogClient client, @NonNull RegisterClientArgs args)
             throws RemoteException {
         final IBinder clientBinder = client.asBinder();
+        final int callingPid = Binder.getCallingPid();
+        final int callingUid = Binder.getCallingUid();
+        final String processName = getProcessNameForPid(callingPid);
 
         final String viewerConfigFile = args.viewerConfigFile;
         if (viewerConfigFile != null && !isViewerConfigPathTrusted(viewerConfigFile)) {
@@ -228,8 +269,11 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
                     + "Attempted to register: " + viewerConfigFile);
         }
 
+        final ClientRecord clientRecord;
         synchronized (mConfigLock) {
-            mClientRecords.put(clientBinder, new ClientRecord(client, viewerConfigFile));
+            clientRecord = new ClientRecord(client, callingPid, callingUid, processName,
+                    viewerConfigFile);
+            mClientRecords.put(clientBinder, clientRecord);
 
             if (viewerConfigFile != null) {
                 mConfigFileCounts.put(viewerConfigFile,
@@ -238,6 +282,9 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
 
             registerGroupsLocked(client, args.groups, args.groupsDefaultLogcatStatus);
         }
+
+        Log.i(LOG_TAG, "Registered ProtoLog client: " + clientRecord + " with "
+                + args.groups.length + " groups: " + Arrays.toString(args.groups));
 
         clientBinder.linkToDeath(this, /* flags= */ 0);
     }
@@ -283,6 +330,8 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
                 }
             }
         }
+
+        Log.i(LOG_TAG, "Unregistered ProtoLog client: " + clientRecord);
 
         // Dump the tracing config now if no other client is going to dump the same config file.
         if (dumpViewerConfig) {
@@ -360,7 +409,7 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
     @Override
     public void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter pw,
             @Nullable String[] args) {
-        if (!DumpUtils.checkDumpPermission(mContext, SERVICE_NAME, pw)) {
+        if (!DumpUtils.checkDumpPermission(mContext, LOG_TAG, pw)) {
             return;
         }
 
@@ -410,7 +459,7 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
             } else {
                 for (var entry : mClientRecords.entrySet()) {
                     final var record = entry.getValue();
-                    pw.println("  - Client: " + record.client);
+                    pw.println("  - Client: " + record);
                     pw.println("    Viewer config: " + (record.configFile != null
                             ? record.configFile : "(none)"));
                     pw.println("    Groups: [" + String.join(", ", record.groups) + "]");
@@ -464,6 +513,9 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
             requestedLogToLogcat = mLogGroupToLogcatStatus.get(group);
 
             if (requestedLogToLogcat != logcatStatus) {
+                Log.i(LOG_TAG, "Applying existing logcat status (" + requestedLogToLogcat
+                        + ") to newly registered client " + clientRecord
+                        + " for group: " + group);
                 client.toggleLogcat(requestedLogToLogcat, new String[]{group});
             }
         }
@@ -489,15 +541,18 @@ public class ProtoLogConfigurationServiceImpl extends IProtoLogConfigurationServ
                 if (!affectedGroups.isEmpty()) {
                     final var clientGroups = affectedGroups.toArray(new String[0]);
                     try {
-                        pw.println("Toggling logcat logging for client " + clientRecord.client
+                        pw.println("Toggling logcat logging for client " + clientRecord
                                 + " to " + enabled + " for groups: ["
                                 + String.join(", ", clientGroups) + "]");
+                        Log.i(LOG_TAG, "Toggling logcat logging for client " + clientRecord
+                                + " to " + enabled + " for groups: "
+                                + Arrays.toString(clientGroups));
                         clientRecord.client.toggleLogcat(enabled, clientGroups);
                         pw.println("- Done");
                     } catch (DeadObjectException e) {
                         pw.println("- Failed (client may have died)");
                         Log.w(LOG_TAG, "Failed to toggle logcat status for groups on client "
-                                + clientRecord.client + ", it likely has died", e);
+                                + clientRecord + ", it likely has died", e);
                     } catch (RemoteException e) {
                         pw.println("- Failed (unexpected RemoteException)");
                         throw new RuntimeException(

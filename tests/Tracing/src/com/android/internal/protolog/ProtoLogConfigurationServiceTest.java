@@ -422,6 +422,9 @@ public class ProtoLogConfigurationServiceTest {
         Truth.assertThat(output).contains(mViewerConfigFile.getAbsolutePath());
         Truth.assertThat(output).contains("Registered Groups:");
         Truth.assertThat(output).contains(TEST_GROUP + ": logcat=true");
+        Truth.assertThat(output).contains("Clients:");
+        Truth.assertThat(output).contains("Viewer config: " + mViewerConfigFile.getAbsolutePath());
+        Truth.assertThat(output).contains("Groups: [" + TEST_GROUP + "]");
     }
 
     @Test
